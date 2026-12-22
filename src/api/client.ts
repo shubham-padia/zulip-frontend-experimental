@@ -8,6 +8,9 @@ import * as z from "zod/mini";
 // server's origin, which also serves the client.
 export type Account = {
     csrf_token: string;
+    // Whether nobody is signed in, and the organization lets anyone
+    // read its web-public channels.
+    is_spectator?: boolean;
 };
 
 type SessionRecord = {

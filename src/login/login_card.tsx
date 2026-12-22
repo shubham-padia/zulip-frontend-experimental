@@ -104,3 +104,21 @@ export function BackToLogin(props: {on_back: () => void}): JSX.Element {
         </p>
     );
 }
+
+// Shows the organization's web-public channels, as the server's
+// login.html offers where there are some.
+export function SpectateLink(props: {on_spectate: () => void}): JSX.Element {
+    return (
+        <p class="login-card-footer">
+            <button
+                type="button"
+                class="login-card-link"
+                onClick={() => {
+                    props.on_spectate();
+                }}
+            >
+                {$t({defaultMessage: "View without an account"})}
+            </button>
+        </p>
+    );
+}

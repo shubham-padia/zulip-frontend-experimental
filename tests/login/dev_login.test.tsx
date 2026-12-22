@@ -31,7 +31,14 @@ function render_login(): {container: HTMLElement; on_login: ReturnType<typeof vi
     const container = document.createElement("div");
     const on_login = vi.fn<() => void>();
     dispose = render(
-        () => <DevLogin realm={realm} on_login={on_login} on_normal_login={on_normal_login} />,
+        () => (
+            <DevLogin
+                realm={realm}
+                on_login={on_login}
+                on_normal_login={on_normal_login}
+                on_spectate={undefined}
+            />
+        ),
         container,
     );
     return {container, on_login};

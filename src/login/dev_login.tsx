@@ -8,7 +8,7 @@ import {$t} from "../i18n.ts";
 import type {DevLoginErrorKind, DevUsers} from "./dev_login_api.ts";
 import {dev_log_in, dev_login_error_kind, fetch_dev_users} from "./dev_login_api.ts";
 import type {LoginRealm} from "./login_api.ts";
-import {LoginCard, LoginErrors, LoginStatus} from "./login_card.tsx";
+import {LoginCard, LoginErrors, LoginStatus, SpectateLink} from "./login_card.tsx";
 
 type UsersState =
     | {kind: "loading"}
@@ -69,6 +69,8 @@ export function DevLogin(props: {
     realm: LoginRealm;
     on_login: () => void;
     on_normal_login: () => void;
+    // Undefined where there is nothing to see without an account.
+    on_spectate: (() => void) | undefined;
 }): JSX.Element {
     const [users_state, set_users_state] = createSignal<UsersState>({kind: "loading"});
     const [logging_in_email, set_logging_in_email] = createSignal<string>();
@@ -179,6 +181,15 @@ export function DevLogin(props: {
                     )}
                 </Match>
             </Switch>
+            <Show when={props.on_spectate}>
+                {(on_spectate) => (
+                    <SpectateLink
+                        on_spectate={() => {
+                            on_spectate()();
+                        }}
+                    />
+                )}
+            </Show>
             <p class="login-card-footer">
                 <button
                     type="button"

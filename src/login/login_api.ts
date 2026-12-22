@@ -25,6 +25,7 @@ const server_settings_schema = z.object({
     realm_name: z.optional(z.string()),
     realm_icon: z.optional(z.string()),
     realm_description: z.optional(z.string()),
+    realm_web_public_access_enabled: z.optional(z.boolean()),
     external_authentication_methods: z.array(
         z.object({
             name: z.string(),
@@ -62,6 +63,9 @@ export type LoginOptions = {
     // The page to create an account, if anyone may.
     sign_up_url: URL | undefined;
     invite_required: boolean;
+    // Whether the organization has web-public channels, which anyone
+    // may read.
+    spectator_access: boolean;
 };
 
 // The organization no longer exists; url explains it.
@@ -132,6 +136,7 @@ export async function fetch_login_options(): Promise<LoginOptions> {
             page.querySelector(".signup-form") === null
                 ? undefined
                 : web_url("/register/", realm_url),
+        spectator_access: settings.realm_web_public_access_enabled ?? false,
         invite_required: page.querySelector(".invite-hint") !== null,
     };
 }

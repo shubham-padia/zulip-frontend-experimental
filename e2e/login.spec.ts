@@ -1,7 +1,16 @@
+import type {Page} from "@playwright/test";
+
 import {expect, test} from "./fixtures.ts";
 
-test("dev login is kept across a reload, and logging out clears it", async ({page}) => {
+// "/" shows a signed-out browser the organization's web-public
+// channels.
+async function open_login_page(page: Page): Promise<void> {
     await page.goto("/");
+    await page.getByRole("banner").getByRole("button", {name: "Log in"}).click();
+}
+
+test("dev login is kept across a reload, and logging out clears it", async ({page}) => {
+    await open_login_page(page);
     await page.getByRole("button", {name: "prospero@zulip.com"}).click();
 
     const navbar = page.getByRole("banner");
@@ -21,11 +30,12 @@ test("dev login is kept across a reload, and logging out clears it", async ({pag
     await expect(page.getByRole("button", {name: "prospero@zulip.com"})).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole("button", {name: "prospero@zulip.com"})).toBeVisible();
+    await expect(navbar.getByRole("button", {name: "Log in"})).toBeVisible();
+    await expect(navbar.getByRole("button", {name: "Personal menu"})).toHaveCount(0);
 });
 
 test("logging in as someone else in another tab moves this one too", async ({page, context}) => {
-    await page.goto("/");
+    await open_login_page(page);
     await page.getByRole("button", {name: "prospero@zulip.com"}).click();
     const personal_menu = page.getByRole("banner").getByRole("button", {name: "Personal menu"});
     await personal_menu.click();
@@ -42,7 +52,7 @@ test("logging in as someone else in another tab moves this one too", async ({pag
 });
 
 test("the normal login page shows why the server refuses a password", async ({page}) => {
-    await page.goto("/");
+    await open_login_page(page);
     await page.getByRole("button", {name: "Go to the normal login page"}).click();
     await page.getByRole("textbox", {name: "Email"}).fill("nobody@zulip.com");
     await page.getByRole("textbox", {name: "Password"}).fill("wrong password");

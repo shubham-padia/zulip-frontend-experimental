@@ -1,8 +1,16 @@
 import {createEffect, createRoot, flush, onSettled} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
+import * as z from "zod/mini";
 
+import {get_messages} from "../../src/api/messages.ts";
 import {UnsupportedServerError, min_zulip_feature_level} from "../../src/api/register.ts";
+import {close_login_prompt, login_prompt, open_login_prompt} from "../../src/login/login_prompt.ts";
+import {read_user_setting} from "../../src/settings/settings_data.ts";
 import {start_session} from "../../src/state/session.ts";
+import {
+    load_spectator_settings,
+    save_spectator_setting,
+} from "../../src/storage/spectator_settings_storage.ts";
 import {register_payload, server_stream_message} from "../fixtures/server_payloads.ts";
 
 const account = {csrf_token: "test-csrf-token"};
@@ -55,8 +63,15 @@ function ok(fields: Record<string, unknown> = {}): Reply {
 }
 
 afterEach(() => {
+    localStorage.clear();
     vi.unstubAllGlobals();
 });
+
+// As the server answers a browser that is not signed in.
+function spectator_payload(): Record<string, unknown> {
+    const {last_event_id, presence_last_update_id, ...payload} = register_payload({queue_id: null});
+    return payload;
+}
 
 const signed_out_reply: Reply = [401, {result: "error", msg: "", code: "UNAUTHORIZED"}];
 
@@ -664,11 +679,66 @@ describe("start_session", () => {
         void session.stop();
     });
 
-    it("treats the data for spectators as signed out", async () => {
-        stub_server({"POST /register": [[200, register_payload({queue_id: null})]]});
+    it("shows a spectator what anyone may see, without events", async () => {
+        save_spectator_setting("color_scheme", 2);
+        const server = stub_server({
+            "POST /register": [[200, spectator_payload()]],
+            "GET /messages": [[401, {result: "error", msg: "", code: "UNAUTHORIZED"}]],
+        });
+        const on_end = vi.fn();
+        const session = await start_session(account, {may_spectate: true, on_end});
+        const {state, actions, connection} = session.context;
+        expect(session.context.account.is_spectator).toBe(true);
+        expect(state.is_spectator).toBe(true);
+        expect(read_user_setting(state.settings_data, "color_scheme", z.number())).toBe(2);
+        expect(connection.status()).toEqual({kind: "connected"});
+        expect(connection.reload_pending()).toBe(false);
+        session.context.on_received_messages(vi.fn())();
+        connection.retry_now();
+        connection.reload();
+        expect(server.calls()).toEqual(["POST /register"]);
+
+        actions.set_spectator_setting("color_scheme", 3);
+        flush();
+        expect(read_user_setting(state.settings_data, "color_scheme", z.number())).toBe(3);
+        expect(load_spectator_settings()).toEqual({color_scheme: 3});
+
+        // What the server refuses without an account asks to log in,
+        // and goes on.
+        expect(login_prompt()).toBeUndefined();
+        await expect(
+            get_messages({
+                account: session.context.account,
+                narrow: [],
+                anchor: "newest",
+                num_before: 1,
+                num_after: 0,
+            }),
+        ).rejects.toMatchObject({http_status: 401});
+        flush();
+        expect(login_prompt()).toEqual({});
+        close_login_prompt();
+        expect(on_end).not.toHaveBeenCalled();
+
+        // The dialog does not outlive the session.
+        open_login_prompt();
+        actions.log_in();
+        flush();
+        expect(login_prompt()).toBeUndefined();
+        expect(on_end).toHaveBeenCalledExactlyOnceWith("log_in");
+        await session.stop();
+    });
+
+    it("counts as signed out what anyone may see, unless asked for it", async () => {
+        window.location.hash = "#narrow/is/starred";
+        stub_server({"POST /register": [[200, spectator_payload()]]});
         await expect(start_session(account, {on_end: vi.fn()})).rejects.toMatchObject({
             http_status: 401,
         });
+        // Where to go after logging in.
+        expect(window.location.hash).toBe("#narrow/is/starred");
+        expect(login_prompt()).toBeUndefined();
+        window.location.hash = "";
     });
 
     it("ends the session when the organization is deactivated", async () => {
