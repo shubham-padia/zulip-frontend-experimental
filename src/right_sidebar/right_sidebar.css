@@ -116,6 +116,11 @@
     font-size: inherit;
 }
 
+.buddy-list-section-chevron-anchor {
+    display: flex;
+    flex: none;
+}
+
 .buddy-list-section-chevron {
     flex: none;
     width: 14px;

@@ -33,8 +33,13 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 import type {UserListStyle} from "../state/types.ts";
+import {fold_label} from "../tooltips/fold_tooltip.tsx";
 import type {TooltipController} from "../tooltips/tooltip.tsx";
-import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {
+    EXTRA_LONG_HOVER_DELAY_MS,
+    LONG_HOVER_DELAY_MS,
+    create_tooltip,
+} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
@@ -350,6 +355,7 @@ function BuddySection(props: {
 }): JSX.Element {
     const list_id = createUniqueId();
     const tooltip = create_tooltip({placement: "left"});
+    const fold_tooltip = create_tooltip({delay_ms: EXTRA_LONG_HOVER_DELAY_MS});
     return (
         <section class="buddy-list-section">
             <Show when={props.header}>
@@ -366,7 +372,23 @@ function BuddySection(props: {
                                 header().on_toggle();
                             }}
                         >
-                            <ChevronDownIcon class="buddy-list-section-chevron" />
+                            <span
+                                class="buddy-list-section-chevron-anchor"
+                                onPointerEnter={(event) => {
+                                    tooltip.hide();
+                                    fold_tooltip.anchor_props.onPointerEnter(event);
+                                }}
+                                onPointerLeave={(event) => {
+                                    fold_tooltip.hide();
+                                    const toggle = event.currentTarget.closest("button");
+                                    if (toggle !== null && event.pointerType !== "touch") {
+                                        tooltip.show(toggle);
+                                    }
+                                }}
+                                onPointerDown={fold_tooltip.hide}
+                            >
+                                <ChevronDownIcon class="buddy-list-section-chevron" />
+                            </span>
                             <span class="buddy-list-section-title">
                                 {$t(
                                     {defaultMessage: "{section} ({count})"},
@@ -378,6 +400,9 @@ function BuddySection(props: {
                             </span>
                         </button>
                         <tooltip.Tooltip>{() => header().tooltip}</tooltip.Tooltip>
+                        <fold_tooltip.Tooltip>
+                            {() => fold_label("section", header().collapsed)}
+                        </fold_tooltip.Tooltip>
                     </h2>
                 )}
             </Show>
