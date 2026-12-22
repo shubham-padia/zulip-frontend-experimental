@@ -4,10 +4,11 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {RealmIcon, is_generated_realm_icon_url} from "../layout/realm_icon.tsx";
 
 import type {DevLoginErrorKind, DevUsers} from "./dev_login_api.ts";
 import {dev_log_in, dev_login_error_kind, fetch_dev_users} from "./dev_login_api.ts";
+import type {LoginRealm} from "./login_api.ts";
+import {LoginCard, LoginErrors, LoginStatus} from "./login_card.tsx";
 
 type UsersState =
     | {kind: "loading"}
@@ -42,7 +43,7 @@ function UserGroup(props: {
                             <li>
                                 <button
                                     type="button"
-                                    class="dev-login-user-button"
+                                    class="login-card-button dev-login-user-button"
                                     disabled={props.logging_in_email !== undefined}
                                     aria-busy={
                                         props.logging_in_email === email ? "true" : undefined
@@ -64,10 +65,14 @@ function UserGroup(props: {
 
 // The login screen for a Zulip development server: a list of its
 // users, each a button that logs in as that user.
-export function DevLogin(props: {on_login: () => void}): JSX.Element {
+export function DevLogin(props: {
+    realm: LoginRealm;
+    on_login: () => void;
+    on_normal_login: () => void;
+}): JSX.Element {
     const [users_state, set_users_state] = createSignal<UsersState>({kind: "loading"});
     const [logging_in_email, set_logging_in_email] = createSignal<string>();
-    const [login_error, set_login_error] = createSignal<string>();
+    const [login_errors, set_login_errors] = createSignal<string[]>([]);
     const users_error_kind = createMemo(() => {
         const state = users_state();
         return state.kind === "error" ? state.error_kind : undefined;
@@ -80,7 +85,7 @@ export function DevLogin(props: {on_login: () => void}): JSX.Element {
     async function load_users(): Promise<void> {
         set_users_state({kind: "loading"});
         try {
-            const users = await fetch_dev_users();
+            const users = await fetch_dev_users(props.realm.url);
             set_users_state({kind: "loaded", users});
         } catch (error) {
             set_users_state({kind: "error", error_kind: dev_login_error_kind(error)});
@@ -89,16 +94,16 @@ export function DevLogin(props: {on_login: () => void}): JSX.Element {
 
     async function log_in(email: string): Promise<void> {
         set_logging_in_email(email);
-        set_login_error(undefined);
+        set_login_errors([]);
         try {
             await dev_log_in(email);
             props.on_login();
         } catch (error) {
-            set_login_error(
+            set_login_errors([
                 dev_login_error_kind(error) === "unreachable"
                     ? $t({defaultMessage: "Could not reach the Zulip server. Is it running?"})
                     : $t({defaultMessage: "Could not log in as {email}."}, {email}),
-            );
+            ]);
         } finally {
             set_logging_in_email(undefined);
         }
@@ -109,104 +114,82 @@ export function DevLogin(props: {on_login: () => void}): JSX.Element {
     });
 
     return (
-        <main class="dev-login">
-            <div class="dev-login-card">
-                <Switch>
-                    <Match when={users_state().kind === "loading"}>
-                        <p class="dev-login-status" role="status">
-                            {$t({defaultMessage: "Loading users…"})}
-                        </p>
-                    </Match>
-                    <Match when={users_error_kind()}>
-                        {(error_kind) => (
-                            <div class="dev-login-status">
-                                <p class="dev-login-error" role="alert">
-                                    {users_error_message(error_kind())}
-                                </p>
-                                <button
-                                    type="button"
-                                    class="dev-login-retry-button"
-                                    onClick={() => {
-                                        void load_users();
+        <LoginCard
+            realm={props.realm}
+            title={
+                props.realm.name === undefined
+                    ? $t({defaultMessage: "Click on a user to log in."})
+                    : $t(
+                          {defaultMessage: "Click on a user to log in to {realm_name}."},
+                          {realm_name: props.realm.name},
+                      )
+            }
+        >
+            <Switch>
+                <Match when={users_state().kind === "loading"}>
+                    <LoginStatus message={$t({defaultMessage: "Loading users…"})} />
+                </Match>
+                <Match when={users_error_kind()}>
+                    {(error_kind) => (
+                        <LoginStatus
+                            message={users_error_message(error_kind())}
+                            failed={true}
+                            on_retry={() => {
+                                void load_users();
+                            }}
+                        />
+                    )}
+                </Match>
+                <Match when={loaded_users()}>
+                    {(users) => (
+                        <>
+                            <LoginErrors errors={login_errors()} />
+                            <Show
+                                when={
+                                    users().admin_emails.length > 0 ||
+                                    users().user_emails.length > 0
+                                }
+                                fallback={
+                                    <LoginStatus
+                                        message={$t({
+                                            defaultMessage:
+                                                "This organization has no users to log in as.",
+                                        })}
+                                    />
+                                }
+                            >
+                                <UserGroup
+                                    heading={$t({defaultMessage: "Administrators"})}
+                                    emails={users().admin_emails}
+                                    logging_in_email={logging_in_email()}
+                                    on_choose={(email) => {
+                                        void log_in(email);
                                     }}
-                                >
-                                    {$t({defaultMessage: "Try again"})}
-                                </button>
-                            </div>
-                        )}
-                    </Match>
-                    <Match when={loaded_users()}>
-                        {(users) => (
-                            <>
-                                <header class="dev-login-header">
-                                    <Show when={users().realm_icon}>
-                                        {(icon) => (
-                                            <RealmIcon
-                                                class="dev-login-realm-icon"
-                                                icon_url={icon()}
-                                                uploaded={!is_generated_realm_icon_url(icon())}
-                                                realm_name={users().realm_name ?? ""}
-                                            />
-                                        )}
-                                    </Show>
-                                    <h1 class="dev-login-title">
-                                        {(() => {
-                                            const realm_name = users().realm_name;
-                                            return realm_name === undefined
-                                                ? $t({defaultMessage: "Click on a user to log in."})
-                                                : $t(
-                                                      {
-                                                          defaultMessage:
-                                                              "Click on a user to log in to {realm_name}.",
-                                                      },
-                                                      {realm_name},
-                                                  );
-                                        })()}
-                                    </h1>
-                                </header>
-                                <Show when={login_error()}>
-                                    {(message) => (
-                                        <p class="dev-login-error" role="alert">
-                                            {message()}
-                                        </p>
-                                    )}
-                                </Show>
-                                <Show
-                                    when={
-                                        users().admin_emails.length > 0 ||
-                                        users().user_emails.length > 0
-                                    }
-                                    fallback={
-                                        <p class="dev-login-status">
-                                            {$t({
-                                                defaultMessage:
-                                                    "This organization has no users to log in as.",
-                                            })}
-                                        </p>
-                                    }
-                                >
-                                    <UserGroup
-                                        heading={$t({defaultMessage: "Administrators"})}
-                                        emails={users().admin_emails}
-                                        logging_in_email={logging_in_email()}
-                                        on_choose={(email) => {
-                                            void log_in(email);
-                                        }}
-                                    />
-                                    <UserGroup
-                                        heading={$t({defaultMessage: "Normal users"})}
-                                        emails={users().user_emails}
-                                        logging_in_email={logging_in_email()}
-                                        on_choose={(email) => {
-                                            void log_in(email);
-                                        }}
-                                    />
-                                </Show>
-                            </>
-                        )}
-                    </Match>
-                </Switch>
-            </div>
-        </main>
+                                />
+                                <UserGroup
+                                    heading={$t({defaultMessage: "Normal users"})}
+                                    emails={users().user_emails}
+                                    logging_in_email={logging_in_email()}
+                                    on_choose={(email) => {
+                                        void log_in(email);
+                                    }}
+                                />
+                            </Show>
+                        </>
+                    )}
+                </Match>
+            </Switch>
+            <p class="dev-login-normal-login">
+                <button
+                    type="button"
+                    class="login-card-link"
+                    onClick={() => {
+                        props.on_normal_login();
+                    }}
+                >
+                    {$t({defaultMessage: "Go to the normal login page"})}
+                </button>
+            </p>
+        </LoginCard>
     );
 }

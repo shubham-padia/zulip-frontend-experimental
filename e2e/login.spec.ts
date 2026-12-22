@@ -40,3 +40,12 @@ test("logging in as someone else in another tab moves this one too", async ({pag
     await personal_menu.click();
     await expect(page.getByRole("banner").getByText("aaron")).toBeVisible();
 });
+
+test("the normal login page shows why the server refuses a password", async ({page}) => {
+    await page.goto("/");
+    await page.getByRole("button", {name: "Go to the normal login page"}).click();
+    await page.getByRole("textbox", {name: "Email"}).fill("nobody@zulip.com");
+    await page.getByRole("textbox", {name: "Password"}).fill("wrong password");
+    await page.getByRole("button", {name: "Log in", exact: true}).click();
+    await expect(page.getByRole("alert")).toHaveText("Incorrect email or password.");
+});

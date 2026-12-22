@@ -1,0 +1,82 @@
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+
+    .login-card-error {
+        margin: 0;
+    }
+
+    .settings-password-input {
+        width: 100%;
+    }
+}
+
+.login-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375em;
+}
+
+.login-form-label {
+    font-weight: 500;
+}
+
+.login-realm-description {
+    margin-bottom: 1.25em;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+
+    & > :first-child {
+        margin-top: 0;
+    }
+
+    & > :last-child {
+        margin-bottom: 0;
+    }
+}
+
+.login-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    margin: 1em 0;
+    font-size: 0.875em;
+    color: var(--color-text-muted);
+
+    &::before,
+    &::after {
+        content: "";
+        flex: 1;
+        border-top: 1px solid var(--color-line-strong);
+    }
+}
+
+.login-external-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+.login-external-method {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+}
+
+.login-external-method-icon {
+    width: 1.25em;
+    height: 1.25em;
+    object-fit: contain;
+    /* The logos are made for a white background, and some are black. */
+    padding: 2px;
+    border-radius: 4px;
+    background-color: hsl(0deg 0% 100%);
+}
+
+.login-hint {
+    margin: 1.25em 0 0;
+    text-align: center;
+    color: var(--color-text-muted);
+}

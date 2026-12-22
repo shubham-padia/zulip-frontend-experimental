@@ -16,6 +16,7 @@ import {
     csrf_page_response,
     dev_list_users_payload,
     json_response,
+    login_page_response,
     redirect_response,
     request_params,
     server_settings_payload,
@@ -99,6 +100,7 @@ beforeEach(() => {
         "/api/v1/server_settings": () => success_response(server_settings_payload),
         "/api/v1/dev_list_users": () => success_response(dev_list_users_payload),
         "/accounts/password/reset/": csrf_page_response,
+        "/accounts/login/": () => login_page_response(),
         "/accounts/login/local/"() {
             signed_in = true;
             return redirect_response();
@@ -352,6 +354,6 @@ describe("App", () => {
         session.reject(new ApiError({msg: "", code: "UNAUTHORIZED", http_status: 401}));
         await Promise.resolve();
         await Promise.resolve();
-        expect(container.querySelector(".dev-login")).toBeNull();
+        expect(container.querySelector(".login-page")).toBeNull();
     });
 });
