@@ -375,11 +375,14 @@ function InvitationList(): JSX.Element {
     const column = (
         label: string,
         key: string,
+        column_class = "",
     ): {
         label: string;
+        class: string;
         sort: {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
     } => ({
         label,
+        class: column_class,
         sort: {
             sorted: sort_direction(sort(), key),
             on_sort() {
@@ -389,8 +392,10 @@ function InvitationList(): JSX.Element {
     });
     const columns = createMemo(() => [
         column($t({defaultMessage: "Invitee"}), "invitee"),
-        ...(is_admin() ? [column($t({defaultMessage: "Invited by"}), "referrer")] : []),
-        column($t({defaultMessage: "Invited at"}), "invited"),
+        ...(is_admin()
+            ? [column($t({defaultMessage: "Invited by"}), "referrer", "invites-invited-by-column")]
+            : []),
+        column($t({defaultMessage: "Invited at"}), "invited", "invites-invited-at-column"),
         column($t({defaultMessage: "Expires at"}), "expiry_date"),
         column($t({defaultMessage: "Invited as"}), "invited_as"),
         {label: $t({defaultMessage: "Actions"}), class: "settings-actions-column"},
@@ -400,7 +405,7 @@ function InvitationList(): JSX.Element {
         invite.invited_as === ROLE_OWNER && !is_owner();
 
     return (
-        <div class="users-list">
+        <div class="users-list invites-list">
             <Show when={!can_invite()}>
                 <SettingsBanner variant="info">
                     {$t({
@@ -442,13 +447,14 @@ function InvitationList(): JSX.Element {
                 <For each={rows()}>
                     {(invite) => (
                         <tr class="settings-table-row">
-                            <td class="settings-table-cell">
+                            <td class="settings-table-cell settings-table-cell-wrap">
                                 <Show
                                     when={invite.is_multiuse ? invite : undefined}
                                     fallback={invitee(invite)}
                                 >
                                     {(link) => (
                                         <a
+                                            class="org-list-help-link"
                                             href={link().is_multiuse ? link().link_url : undefined}
                                             target="_blank"
                                             rel="noopener noreferrer"
@@ -459,14 +465,14 @@ function InvitationList(): JSX.Element {
                                 </Show>
                             </td>
                             <Show when={is_admin()}>
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell people-name-column invites-invited-by-column">
                                     <SettingsUserPill user_id={invite.invited_by_user_id} />
                                 </td>
                             </Show>
-                            <td class="settings-table-cell">
+                            <td class="settings-table-cell settings-table-cell-wrap invites-date-cell invites-invited-at-column">
                                 {format_invite_time(invite.invited)}
                             </td>
-                            <td class="settings-table-cell">
+                            <td class="settings-table-cell settings-table-cell-wrap invites-date-cell">
                                 <Show
                                     when={invite.expiry_date}
                                     fallback={$t({defaultMessage: "Never expires"})}

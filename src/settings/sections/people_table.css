@@ -11,9 +11,11 @@
 
 /* As the web app, narrower windows leave out the users' emails, and
    then when they were last active, so that names, roles and actions
-   fit. */
+   fit. An invitation shows who can still use it, and until when. */
 @media (width < 992px) {
-    .settings-email-column {
+    .settings-email-column,
+    .invites-invited-by-column,
+    .invites-invited-at-column {
         display: none;
     }
 }
@@ -22,6 +24,25 @@
     .people-last-active-column {
         display: none;
     }
+}
+
+/* An invitation's columns are tighter than others and its dates wrap,
+   so that the table fits without scrolling sideways. */
+.invites-list
+    :is(.settings-table-header-cell, .settings-table-cell):not(
+        :first-child,
+        :last-child
+    ) {
+    padding-right: 6px;
+    padding-left: 6px;
+}
+
+.invites-list .people-name-column {
+    max-width: 130px;
+}
+
+.settings-table-cell-wrap.invites-date-cell {
+    min-width: calc(6.5em + 12px);
 }
 
 .settings-actions-column {
