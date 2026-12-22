@@ -232,7 +232,7 @@ describe("ProfileFieldsSection", () => {
         });
     });
 
-    it("fills in a default external account and pronouns", () => {
+    it("fills in a default external account and pronouns", async () => {
         rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
         [...rendered.container.querySelectorAll("button")]
             .find((button) => button.textContent === "Add a new profile field")!
@@ -250,12 +250,23 @@ describe("ProfileFieldsSection", () => {
         type.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
         expect(label().value).toBe("");
+        // The name depends on the type of account.
+        expect(label().disabled).toBe(true);
         const subtype = dialog.querySelectorAll("select")[1]!;
+        expect(subtype.selectedOptions[0]!.textContent).toBe("Select an account type");
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(dialog.querySelector("[role=alert]")!.textContent).toBe("Select an account type");
         subtype.value = "github";
         subtype.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
         expect(label().value).toBe("GitHub username");
         expect(label().disabled).toBe(true);
+        subtype.value = "custom";
+        subtype.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        expect(label().value).toBe("");
+        expect(label().disabled).toBe(false);
     });
 
     it("asks before deleting options of an edited field", async () => {
