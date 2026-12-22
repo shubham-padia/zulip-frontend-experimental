@@ -20,6 +20,8 @@ export type User = {
     full_name: string;
     email: string;
     avatar_url: string | null;
+    // Goes up with each new avatar.
+    avatar_version: number;
     is_bot: boolean;
     is_active: boolean;
     is_guest: boolean;

@@ -34,6 +34,7 @@ import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
 
+import {LargeAvatar} from "./large_avatar.tsx";
 import {can_manage_profile, manage_tab_label, profile_role_text} from "./user_profile_data.ts";
 import {CopyButton, UserProfileFields} from "./user_profile_fields.tsx";
 import {UserChannelsTab, UserGroupsTab} from "./user_profile_lists.tsx";
@@ -74,10 +75,9 @@ function ProfileHeader(props: {
         `${state.realm.realm_url}/${user_profile_hash(user().user_id)}`;
     return (
         <div class="user-profile-identity">
-            <img
+            <LargeAvatar
+                user={user()}
                 class={["user-profile-avatar", {"user-profile-avatar-guest": user().is_guest}]}
-                src={user().avatar_url ?? `/avatar/${user().user_id}`}
-                alt=""
             />
             <div class="user-profile-identity-text">
                 <div class="user-profile-name-row">

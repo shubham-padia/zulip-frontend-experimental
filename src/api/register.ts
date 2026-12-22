@@ -171,6 +171,7 @@ export const server_user_schema = z.object({
     full_name: z.string(),
     email: z.string(),
     avatar_url: z.nullish(z.string()),
+    avatar_version: z.optional(z.number()),
     is_bot: z.boolean(),
     is_guest: z.boolean(),
     // 100 owner, 200 administrator, 300 moderator, 400 member or 600

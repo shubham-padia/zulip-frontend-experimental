@@ -21,6 +21,7 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
         full_name: `User ${fields.user_id}`,
         email: `user${fields.user_id}@zulip.com`,
         avatar_url: null,
+        avatar_version: 1,
         is_bot: false,
         is_active: true,
         is_guest: false,
