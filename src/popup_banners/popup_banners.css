@@ -42,6 +42,10 @@
     --color-popup-banner-intent: var(--color-danger);
 }
 
+.popup-banner-warning {
+    --color-popup-banner-intent: var(--color-compose-banner-warning);
+}
+
 .popup-banner-info {
     padding-inline-end: 14px;
 }

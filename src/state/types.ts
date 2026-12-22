@@ -909,11 +909,12 @@ export type AppActions = {
         message_ids: number[],
     ) => Promise<ReadonlySet<number> | undefined>;
     // Asks the server for the id of a narrow's oldest message, or of
-    // its first message at or after an ISO 8601 time (from feature
-    // level 445), else its newest. Undefined for an empty narrow.
+    // its first unread one, or of its first message at or after an ISO
+    // 8601 time (from feature level 445), else its newest. Undefined
+    // for a narrow without one.
     find_message_id: (
         narrow: Narrow,
-        place: {anchor: "oldest"} | {anchor: "date"; date: string},
+        place: {anchor: "oldest" | "first_unread"} | {anchor: "date"; date: string},
     ) => Promise<number | undefined>;
     // Fetches a loaded narrow's messages again, as for a channel the
     // user is not subscribed to, whose events they do not receive.

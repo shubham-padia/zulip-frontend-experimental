@@ -43,7 +43,7 @@ export async function get_messages(options: {
     narrow: NarrowTerm[];
     // "date" is the first message at or after anchor_date, new in
     // DATE_ANCHOR_FEATURE_LEVEL.
-    anchor: "newest" | "oldest" | "date" | number;
+    anchor: "newest" | "oldest" | "first_unread" | "date" | number;
     anchor_date?: string | undefined;
     num_before: number;
     num_after: number;
