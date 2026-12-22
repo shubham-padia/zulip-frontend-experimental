@@ -15,6 +15,11 @@
     align-items: center;
     gap: 8px;
     padding: 16px 24px 12px;
+
+    /* The name takes a line of its own before it is cut short. */
+    @media (width < 480px) {
+        flex-wrap: wrap;
+    }
 }
 
 .channel-settings-title {
