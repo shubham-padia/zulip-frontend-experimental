@@ -108,7 +108,7 @@ export function CreateGroupForm(): JSX.Element {
         const trimmed = name().trim();
         if (trimmed === "") {
             return show_empty_error()
-                ? $t({defaultMessage: "Please enter a name for the group."})
+                ? $t({defaultMessage: "Choose a name for the new user group."})
                 : undefined;
         }
         const conflict = conflicting_group();
