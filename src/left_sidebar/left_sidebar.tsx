@@ -88,6 +88,7 @@ import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {create_row_cursor} from "./row_cursor.ts";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {CountMarks, MentionMark, UnreadCount} from "./sidebar_row_parts.tsx";
+import {use_stuck_headings} from "./stuck_headings.ts";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
 import type {TopicList as TopicListData, TopicStateFilter} from "./topic_list_data.ts";
@@ -436,6 +437,21 @@ export function LeftSidebar(props: {
         !is_topic_search() &&
         !state.is_spectator &&
         (dm_list().items.length > 0 || dm_list().has_more || search_term() === "");
+
+    function scroll_to_top(): void {
+        if (scroll_element !== undefined) {
+            scroll_element.scrollTop = 0;
+        }
+    }
+    // The heading stays at the top of the sidebar. As in Zulip, when
+    // the conversations are above, a click goes to them rather than
+    // hiding them.
+    function toggle_dm_section(): void {
+        if (is_collapsed("dms") || (scroll_element?.scrollTop ?? 0) === 0) {
+            collapsed_sections.toggle("dms");
+        }
+        scroll_to_top();
+    }
 
     let more_dms_button: HTMLButtonElement | undefined;
     let dm_filter_input: HTMLInputElement | undefined;
@@ -1015,10 +1031,13 @@ export function LeftSidebar(props: {
     let glide_element: HTMLDivElement | undefined;
     let content_element: HTMLDivElement | undefined;
     use_new_unread_highlight(() => scroll_element);
+    use_stuck_headings(() => scroll_element);
     function reveal(element: Element, container: Element): void {
         const rect = element.getBoundingClientRect();
         const container_rect = container.getBoundingClientRect();
-        if (rect.top < container_rect.top || rect.bottom > container_rect.bottom) {
+        // The headings that stay at the top cover what is below them.
+        const covered_px = Number.parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
+        if (rect.top < container_rect.top + covered_px || rect.bottom > container_rect.bottom) {
             element.scrollIntoView({block: "nearest"});
         }
     }
@@ -1285,9 +1304,7 @@ export function LeftSidebar(props: {
                                             mention: "none",
                                         }}
                                         collapsed={is_collapsed("dms")}
-                                        on_toggle={() => {
-                                            collapsed_sections.toggle("dms");
-                                        }}
+                                        on_toggle={toggle_dm_section}
                                         pinned_rows={
                                             <Show
                                                 when={dm_list().items.find(

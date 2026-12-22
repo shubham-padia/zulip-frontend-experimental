@@ -538,6 +538,47 @@ it("zooms into all conversations, and back out", () => {
     expect(document.activeElement).toBe(container.querySelector(".left-sidebar-more-dms"));
 });
 
+it("goes back up to the direct messages, rather than hiding them", () => {
+    const {container} = render_sidebar(undefined, state_with_many_dms());
+    const scroller = container.querySelector<HTMLElement>(".left-sidebar-scroll")!;
+    const heading = container.querySelector<HTMLElement>(
+        ":scope .dm-section .left-sidebar-section-toggle",
+    )!;
+    scroller.scrollTop = 300;
+    heading.click();
+    flush();
+    expect(heading.ariaExpanded).toBe("true");
+    expect(scroller.scrollTop).toBe(0);
+    heading.click();
+    flush();
+    expect(heading.ariaExpanded).toBe("false");
+});
+
+it("marks the headings that stay at the top while scrolling", () => {
+    const {container} = render_sidebar(undefined, state_with_many_dms());
+    const scroller = container.querySelector<HTMLElement>(".left-sidebar-scroll")!;
+    const heading = container.querySelector<HTMLElement>(
+        ":scope .dm-section > .left-sidebar-section-header",
+    )!;
+    const rows = heading.nextElementSibling!;
+    const row_bottom = vi
+        .spyOn(rows, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(0, 0, 200, 90));
+    vi.spyOn(heading, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 30));
+    const scroll = (top: number): void => {
+        scroller.scrollTop = top;
+        scroller.dispatchEvent(new Event("scroll"));
+    };
+    scroll(10);
+    expect(heading.hasAttribute("data-stuck")).toBe(true);
+    expect(heading.hasAttribute("data-past-rows")).toBe(false);
+    row_bottom.mockReturnValue(new DOMRect(0, -100, 200, 90));
+    scroll(300);
+    expect(heading.hasAttribute("data-past-rows")).toBe(true);
+    scroll(0);
+    expect(heading.hasAttribute("data-stuck")).toBe(false);
+});
+
 it("filters the zoomed conversations and opens one from the keyboard", () => {
     Element.prototype.scrollIntoView = vi.fn();
     const {container, set_state} = render_sidebar(undefined, state_with_many_dms());
