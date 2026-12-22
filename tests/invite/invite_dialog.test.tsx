@@ -492,7 +492,13 @@ describe("InviteDialog", () => {
         const state = invite_state(400);
         state.realm.realm_create_multiuse_invite_group = 14;
         const {container, update} = await render_dialog({state});
-        expect(tab(container, "Email invitation").disabled).toBe(true);
+        const email_tab = tab(container, "Email invitation");
+        expect(email_tab.getAttribute("aria-disabled")).toBe("true");
+        expect(email_tab.dataset["tooltip"]).toBe(
+            "You do not have permissions to send invite emails in this organization.",
+        );
+        email_tab.click();
+        flush();
         expect(tab(container, "Invitation link").getAttribute("aria-selected")).toBe("true");
         // Only administrators write the Welcome Bot's message.
         expect(container.querySelector(".invite-custom-welcome")).toBeNull();

@@ -101,6 +101,8 @@ function GroupSettingField(props: {
     text_label: string;
     help_url?: string;
     disabled: boolean;
+    // Why the setting is disabled, as its tooltip.
+    disabled_reason?: string | undefined;
 }): JSX.Element {
     const {state} = use_app();
     // In the form the picker gives, so that a value compares equal to
@@ -111,7 +113,10 @@ function GroupSettingField(props: {
         props.pending.value(props.name, server_value, group_setting_value_schema);
     const id = (): string => `id_${props.name}`;
     return (
-        <div class="settings-field channel-settings-group-field">
+        <div
+            class="settings-field channel-settings-group-field"
+            data-tooltip={props.disabled ? props.disabled_reason : undefined}
+        >
             <div class="settings-field-label-row">
                 <label class="settings-field-label" for={id()}>
                     {props.label}
@@ -178,10 +183,12 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
         );
     // As the web app, private channels whose history is protected
     // need everyone to be able to start topics before it is shared.
+    const history_needs_topics_permission = (): boolean =>
+        is_private() &&
+        feature_level() >= 441 &&
+        props.channel.can_create_topic_group !== everyone_group_id();
     const history_disabled = (): boolean =>
-        !may_edit_content() ||
-        !is_private() ||
-        (feature_level() >= 441 && props.channel.can_create_topic_group !== everyone_group_id());
+        !may_edit_content() || !is_private() || history_needs_topics_permission();
     const server_default = (): boolean => is_default_channel(state, props.channel.stream_id);
     const is_default = (): boolean =>
         !is_private() && subscription.value("is_default_stream", server_default, z.boolean());
@@ -317,7 +324,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
         pending: PendingChanges,
         name: ChannelGroupSettingName,
         label: string,
-        options: {disabled?: boolean; help_url?: string} = {},
+        options: {disabled?: boolean; disabled_reason?: string; help_url?: string} = {},
     ): JSX.Element => (
         <GroupSettingField
             channel={props.channel}
@@ -327,6 +334,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
             text_label={label}
             {...(options.help_url !== undefined && {help_url: options.help_url})}
             disabled={!may_edit() || options.disabled === true}
+            disabled_reason={options.disabled_reason}
         />
     );
 
@@ -378,6 +386,14 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     help_url="/help/channel-permissions#private-channels"
                     checked={history()}
                     disabled={history_disabled()}
+                    disabled_reason={
+                        history_needs_topics_permission()
+                            ? $t({
+                                  defaultMessage:
+                                      "This setting can be changed only in channels where everyone including guests can start new topics.",
+                              })
+                            : undefined
+                    }
                     on_change={(checked) => {
                         subscription.set(
                             "history_public_to_subscribers",
@@ -391,6 +407,14 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     help_url="/help/set-default-channels-for-new-users"
                     checked={is_default()}
                     disabled={!may_edit() || !is_organization_admin(state) || is_private()}
+                    disabled_reason={
+                        is_private()
+                            ? $t({
+                                  defaultMessage:
+                                      "Private channels cannot be default channels for new users.",
+                              })
+                            : undefined
+                    }
                     on_change={(checked) => {
                         subscription.set("is_default_stream", checked, server_default());
                     }}
@@ -463,6 +487,12 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                         {
                             help_url: "/help/configure-who-can-start-new-topics",
                             disabled: !props.channel.history_public_to_subscribers,
+                            ...(!props.channel.history_public_to_subscribers && {
+                                disabled_reason: $t({
+                                    defaultMessage:
+                                        "This setting can be changed only in channels where subscribers can view messages sent before they joined.",
+                                }),
+                            }),
                         },
                     )}
                 </Show>

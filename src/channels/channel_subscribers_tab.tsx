@@ -230,15 +230,23 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                             }
                             on_change={set_pills}
                         />
-                        <SettingsButton
-                            variant="quiet"
-                            disabled={adding() || pills().length === 0}
-                            on_click={() => {
-                                void add();
-                            }}
+                        <span
+                            data-tooltip={
+                                !adding() && pills().length === 0
+                                    ? $t({defaultMessage: "Enter who should be added."})
+                                    : undefined
+                            }
                         >
-                            {$t({defaultMessage: "Add"})}
-                        </SettingsButton>
+                            <SettingsButton
+                                variant="quiet"
+                                disabled={adding() || pills().length === 0}
+                                on_click={() => {
+                                    void add();
+                                }}
+                            >
+                                {$t({defaultMessage: "Add"})}
+                            </SettingsButton>
+                        </span>
                     </div>
                     <p class="channel-settings-hint">
                         {$t({

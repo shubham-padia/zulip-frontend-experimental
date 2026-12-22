@@ -45,6 +45,7 @@ import {
     read_external_account_types,
     read_field_types,
     read_profile_fields,
+    summary_full_reason,
 } from "./profile_field_data.ts";
 
 const MAX_NAME_LENGTH = 40;
@@ -214,6 +215,7 @@ function FieldFlags(props: {
                     label={$t({defaultMessage: "Display on user card"})}
                     checked={props.display}
                     disabled={props.display_disabled}
+                    disabled_reason={summary_full_reason()}
                     on_change={props.on_display}
                 />
             </Show>
