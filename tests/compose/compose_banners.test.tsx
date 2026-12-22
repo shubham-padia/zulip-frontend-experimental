@@ -817,3 +817,37 @@ describe("notices after sending", () => {
         expect(document.querySelector(".compose-sent-toast")).toBeNull();
     });
 });
+
+describe("replying in a search", () => {
+    const starred: Narrow = {kind: "starred"};
+    const text = "This conversation may have additional messages not shown in this view.";
+
+    function reply_in(narrow: Narrow): ReturnType<typeof mount> {
+        const state = make_state();
+        const app = mount(narrow, {state});
+        compose_controller(app.state).start(
+            {message_type: "channel", trigger: "message_reply", channel_id: 9, topic: "lunch"},
+            narrow,
+        );
+        flush();
+        return app;
+    }
+
+    it("warns that the conversation may have more messages, and goes there", () => {
+        const app = reply_in(starred);
+        expect(banners(app)).toEqual([text]);
+        click_button(app, "partial-conversation", "Go to conversation");
+        expect(window.location.hash).toContain("/topic/lunch");
+        app.set_narrow(lunch);
+        expect(banners(app)).toEqual([]);
+        expect(compose_controller(app.state).is_open()).toBe(true);
+    });
+
+    it("says nothing where the conversation is complete", () => {
+        expect(banners(reply_in({kind: "combined_feed"}))).toEqual([]);
+    });
+
+    it("says nothing for a new message", () => {
+        expect(banners(mount(starred))).toEqual([]);
+    });
+});

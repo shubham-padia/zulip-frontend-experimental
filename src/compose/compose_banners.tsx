@@ -24,7 +24,7 @@ import {toggle_topic_resolved} from "../popovers/topic_actions.ts";
 import {unresolve_name} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
 import {can_resolve_topics} from "../state/message_permissions.ts";
-import {can_apply_locally} from "../state/narrow_filter.ts";
+import {can_apply_locally, contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SentMessage} from "../state/types.ts";
@@ -66,6 +66,7 @@ type ComposeBanner =
     | {key: string; source: "notice"; notice: SentNotice}
     | {key: string; source: "topic_moved"; from: MovedFrom}
     | {key: string; source: "jumped_to_conversation"}
+    | {key: string; source: "partial_conversation"}
     | {key: string; source: "messages_faded"; view: keyof typeof fading_notices}
     | {key: string; source: "long_paste"; long_paste: LongPaste};
 
@@ -104,6 +105,8 @@ function banner_type(banner: ComposeBanner): BannerType {
             return banner.notice.kind === "unmute" ? "warning" : "success";
         case "jumped_to_conversation":
             return "success";
+        case "partial_conversation":
+            return "warning";
         // "messages_faded", "topic_moved", "long_paste"
         default:
             return "info";
@@ -118,7 +121,8 @@ function banner_kind(banner: ComposeBanner): string {
             return banner.warning.kind;
         case "notice":
             return banner.notice.kind;
-        // "messages_faded", "topic_moved", "long_paste"
+        // "messages_faded", "partial_conversation", "topic_moved",
+        // "long_paste"
         default:
             return banner.source;
     }
@@ -170,6 +174,8 @@ export function create_compose_banners(options: {
     clear_error: () => void;
     // Sends the message, as the user confirmed a wildcard mention.
     confirm_wildcard: () => void;
+    // Goes to the conversation that the box sends to.
+    go_to_conversation: () => void;
     upload_file: (file: File) => void;
     get_textarea: () => HTMLTextAreaElement | undefined;
 }): ComposeBanners {
@@ -293,6 +299,18 @@ export function create_compose_banners(options: {
         );
     };
 
+    // As compose_validate.warn_if_in_search_view: a search may leave
+    // out newer messages of the conversation the user replies to.
+    const replying_to_partial_conversation = (): boolean => {
+        const narrow = options.narrow();
+        return (
+            options.open() &&
+            compose.is_reply() &&
+            narrow !== undefined &&
+            !contains_no_partial_conversations(narrow)
+        );
+    };
+
     // The view whose messages fade, for a user who was not told yet
     // why they do.
     const compose_fade = create_compose_fade(state);
@@ -341,6 +359,9 @@ export function create_compose_banners(options: {
         const fading_view = unexplained_fading();
         if (fading_view !== undefined && !dismissed().has("messages_faded")) {
             list.push({key: "messages_faded", source: "messages_faded", view: fading_view});
+        }
+        if (replying_to_partial_conversation() && !dismissed().has("partial_conversation")) {
+            list.push({key: "partial_conversation", source: "partial_conversation"});
         }
         const moved_from = compose.moved_from();
         if (moved_from !== undefined) {
@@ -415,6 +436,11 @@ export function create_compose_banners(options: {
                     },
                     {"z-highlight": bold},
                 );
+            case "partial_conversation":
+                return $t({
+                    defaultMessage:
+                        "This conversation may have additional messages not shown in this view.",
+                });
             case "messages_faded":
                 return banner.view === "conversation"
                     ? $t({
@@ -699,6 +725,12 @@ export function create_compose_banners(options: {
                 return render_got_it(banner.key, jump_to_conversation_notice);
             case "messages_faded":
                 return render_got_it(banner.key, fading_notices[banner.view]);
+            case "partial_conversation":
+                return (
+                    <Button variant="secondary" size="small" onClick={options.go_to_conversation}>
+                        {$t({defaultMessage: "Go to conversation"})}
+                    </Button>
+                );
             case "topic_moved":
                 return undefined;
             // "long_paste"
