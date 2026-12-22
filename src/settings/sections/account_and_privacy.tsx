@@ -7,7 +7,7 @@
 import "./account_and_privacy.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, createUniqueId} from "solid-js";
+import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {ApiError} from "../../api/client.ts";
@@ -23,6 +23,7 @@ import {
 } from "../api/account.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsPasswordInput} from "../controls/settings_password_input.tsx";
+import type {PasswordQuality, PasswordRules} from "../password_quality.ts";
 import {
     SaveStatusIndicator,
     SettingsButton,
@@ -157,12 +158,50 @@ function AddEmailDialog(props: {
     );
 }
 
+type RatePassword = (password: string) => PasswordQuality;
+
+function PasswordStrengthBar(props: {quality: PasswordQuality}): JSX.Element {
+    return (
+        <div
+            class="account-password-strength"
+            role="meter"
+            aria-label={$t({defaultMessage: "Password strength"})}
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow={props.quality.percent}
+        >
+            <div
+                class={[
+                    "account-password-strength-bar",
+                    {"account-password-strength-bar-acceptable": props.quality.acceptable},
+                ]}
+                style={{width: `${String(props.quality.percent)}%`}}
+            />
+        </div>
+    );
+}
+
 function ChangePasswordDialog(props: {on_close: () => void}): JSX.Element {
     const {state, account} = use_app();
     const old_id = createUniqueId();
     const new_id = createUniqueId();
     const [old_password, set_old_password] = createSignal("");
     const [new_password, set_new_password] = createSignal("");
+    const rules = createMemo((): PasswordRules => ({
+        min_length: read_setting(state.settings_data, "password_min_length", z.number()) ?? 0,
+        max_length: read_setting(state.settings_data, "password_max_length", z.number()) ?? 100,
+        min_guesses: read_setting(state.settings_data, "password_min_guesses", z.number()) ?? 0,
+    }));
+    const [rate_password, set_rate_password] = createSignal<RatePassword | undefined>(undefined);
+    const load_rate_password = async (): Promise<void> => {
+        try {
+            const {password_quality} = await import("../password_quality.ts");
+            set_rate_password(() => (password: string) => password_quality(password, rules()));
+        } catch {
+            // Submitting the dialog reports this.
+        }
+    };
+    const loading = load_rate_password();
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Change password"})}
@@ -174,8 +213,7 @@ function ChangePasswordDialog(props: {on_close: () => void}): JSX.Element {
                 if (new_password() === "") {
                     throw input_error($t({defaultMessage: "Please choose a new password."}));
                 }
-                const max_length =
-                    read_setting(state.settings_data, "password_max_length", z.number()) ?? 100;
+                const {max_length} = rules();
                 if (new_password().length > max_length) {
                     throw input_error(
                         $t(
@@ -183,6 +221,19 @@ function ChangePasswordDialog(props: {on_close: () => void}): JSX.Element {
                             {max_length},
                         ),
                     );
+                }
+                await loading;
+                const rate = rate_password();
+                if (rate === undefined) {
+                    throw input_error(
+                        $t({
+                            defaultMessage:
+                                "An internal error occurred; try reloading the page. Sorry for the trouble!",
+                        }),
+                    );
+                }
+                if (!rate(new_password()).acceptable) {
+                    throw input_error($t({defaultMessage: "New password is too weak!"}));
                 }
                 await update_user_settings(account, {
                     old_password: old_password(),
@@ -227,6 +278,9 @@ function ChangePasswordDialog(props: {on_close: () => void}): JSX.Element {
                     autocomplete="new-password"
                 />
             </div>
+            <Show when={rate_password()}>
+                {(rate) => <PasswordStrengthBar quality={rate()(new_password())} />}
+            </Show>
         </SettingsDialog>
     );
 }

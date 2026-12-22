@@ -92,6 +92,25 @@
     margin-bottom: 12px;
 }
 
+.account-password-strength {
+    width: 100%;
+    max-width: 214px;
+    height: 8px;
+    overflow: hidden;
+    background-color: var(--color-border-settings-input);
+    border-radius: 4px;
+}
+
+.account-password-strength-bar {
+    height: 100%;
+    background-color: var(--color-text-settings-banner-danger);
+    border-radius: 4px;
+}
+
+.account-password-strength-bar-acceptable {
+    background-color: var(--color-text-settings-banner-success);
+}
+
 .account-forgot-password {
     font-size: 15px;
 }
