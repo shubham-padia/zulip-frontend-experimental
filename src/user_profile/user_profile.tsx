@@ -21,6 +21,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, EditIcon} from "../icons.tsx";
@@ -297,15 +298,14 @@ function UserProfileDialog(props: {
                                 })}
                             </p>
                             <div class="user-profile-error-buttons">
-                                <button
-                                    type="button"
-                                    class="user-profile-button"
+                                <Button
+                                    variant="secondary"
                                     onClick={() => {
                                         props.on_close();
                                     }}
                                 >
                                     {$t({defaultMessage: "Close"})}
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     }

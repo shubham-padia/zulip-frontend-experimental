@@ -200,7 +200,9 @@ describe("App", () => {
             );
         });
         log_out_reply = log_out;
-        container.querySelector<HTMLButtonElement>(".app-status-button-primary")!.click();
+        container
+            .querySelector<HTMLButtonElement>(":scope .app-status-buttons .action-button-primary")!
+            .click();
         await wait_for_login(container);
     });
 
@@ -272,7 +274,9 @@ describe("App", () => {
             expect(text(container, "[role=alert]")).toBe("Could not reach the Zulip server.");
         });
 
-        container.querySelector<HTMLButtonElement>(".app-status-button-primary")!.click();
+        container
+            .querySelector<HTMLButtonElement>(":scope .app-status-buttons .action-button-primary")!
+            .click();
         const retry = await wait_for_session(2);
         await vi.waitFor(() => {
             expect(text(container, "[role=status]")).toBe("Loading…");
@@ -309,7 +313,7 @@ describe("App", () => {
         });
 
         const log_out = [
-            ...container.querySelectorAll<HTMLButtonElement>(".app-status-button"),
+            ...container.querySelectorAll<HTMLButtonElement>(":scope .app-status-buttons button"),
         ].find((button) => button.textContent === "Log out")!;
         log_out.click();
         await wait_for_login(container);

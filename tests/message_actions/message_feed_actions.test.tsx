@@ -532,7 +532,7 @@ describe("editing", () => {
         const textarea = row(app, 1).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!;
         expect(textarea.readOnly).toBe(true);
         expect(textarea.value).toBe("Raw content of 1");
-        row(app, 1).querySelector<HTMLButtonElement>(".message-action-button")!.click();
+        row(app, 1).querySelector<HTMLButtonElement>(".message-edit-close")!.click();
         flush();
         expect(row(app, 1).querySelector(".message-edit-form")).toBeNull();
         app.dispose();

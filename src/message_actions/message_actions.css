@@ -323,65 +323,6 @@
     gap: 6px;
 }
 
-/* The buttons of the menu's questions, the editor and the dialog,
-   as the Frosted look's small buttons. */
-.message-action-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 28px;
-    margin: 0;
-    padding: 0 10px;
-    font: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    border: 0;
-    border-radius: 9px;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms,
-        transform 100ms;
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-
-    &:disabled {
-        opacity: 0.45;
-        cursor: default;
-    }
-
-    &:active:not(:disabled) {
-        transform: scale(0.97);
-    }
-}
-
-.message-action-button-plain {
-    color: var(--color-accent-text);
-    background: none;
-
-    &:hover {
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.message-action-button-primary {
-    color: var(--color-on-accent);
-    background-color: var(--color-accent);
-
-    &:hover:not(:disabled) {
-        background-color: var(--color-accent-hover);
-    }
-}
-
-.message-action-button-danger {
-    color: var(--color-on-accent);
-    background-color: var(--color-danger);
-}
-
 .message-reaction-picker {
     position: fixed;
     z-index: 40;
@@ -540,7 +481,7 @@
     margin-bottom: 8px;
 }
 
-.dialog-body .message-move-count {
+.message-move-count {
     margin: 0 0 8px;
     color: var(--color-text-muted);
 }

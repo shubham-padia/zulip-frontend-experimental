@@ -52,26 +52,3 @@ export function ComposeBannerRow(props: {
         </div>
     );
 }
-
-export function BannerButton(props: {
-    primary?: boolean;
-    class?: string;
-    on_click: () => void;
-    children: JSX.Element;
-}): JSX.Element {
-    return (
-        <button
-            type="button"
-            class={[
-                "compose-banner-button",
-                props.class,
-                {"compose-banner-button-primary": props.primary === true},
-            ]}
-            onClick={() => {
-                props.on_click();
-            }}
-        >
-            {props.children}
-        </button>
-    );
-}

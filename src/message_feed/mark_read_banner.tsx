@@ -7,6 +7,7 @@ import "./mark_read_banner.css";
 
 import type {JSX} from "@solidjs/web";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 
@@ -35,15 +36,15 @@ export function MarkReadBanner(props: {
     return (
         <div class="mark-read-banner" role="status">
             <p class="mark-read-banner-text">{banner_text(props.reason)}</p>
-            <button
-                type="button"
-                class="mark-read-banner-button"
+            <Button
+                variant="quiet"
+                size="small"
                 onClick={() => {
                     props.on_mark_as_read();
                 }}
             >
                 {$t({defaultMessage: "Mark as read"})}
-            </button>
+            </Button>
             <button
                 type="button"
                 class="mark-read-banner-dismiss"

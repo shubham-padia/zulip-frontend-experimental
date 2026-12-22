@@ -6,6 +6,7 @@ import "./login_card.css";
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {RealmIcon, is_generated_realm_icon_url} from "../layout/realm_icon.tsx";
 
@@ -74,15 +75,14 @@ export function LoginStatus(props: {
             </p>
             <Show when={props.on_retry}>
                 {(on_retry) => (
-                    <button
-                        type="button"
-                        class="login-card-button"
+                    <Button
+                        variant="secondary"
                         onClick={() => {
                             on_retry()();
                         }}
                     >
                         {$t({defaultMessage: "Try again"})}
-                    </button>
+                    </Button>
                 )}
             </Show>
         </div>

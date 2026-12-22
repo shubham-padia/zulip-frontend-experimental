@@ -361,7 +361,7 @@ describe("Channels tab", () => {
         select.value = "20";
         select.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
-        click(".user-profile-add .user-profile-button-primary");
+        click(".user-profile-add .action-button-primary");
         await next_task();
         flush();
         expect(app.actions.calls).toContainEqual(["subscribe_user", 20, 8]);
@@ -416,7 +416,7 @@ describe("User groups tab", () => {
         select.value = "32";
         select.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
-        click(".user-profile-add .user-profile-button-primary");
+        click(".user-profile-add .action-button-primary");
         await next_task();
         flush();
         expect(app.actions.calls).toContainEqual(["set_user_group_member", 32, 8, true]);
@@ -483,9 +483,9 @@ describe("Manage tab", () => {
         ]);
         expect(text_of(".user-profile-saved")).toBe("Saved");
 
-        click(".user-profile-button-danger-subtle");
+        click(".user-profile-deactivate");
         expect(text_of(".user-profile-confirm-title")).toBe("Deactivate King Hamlet?");
-        click(".user-profile-confirm .user-profile-button-danger");
+        click(".user-profile-confirm .action-button-danger");
         await next_task();
         flush();
         expect(app.actions.calls).toContainEqual(["deactivate_user", 8]);
@@ -493,9 +493,9 @@ describe("Manage tab", () => {
         app.update((draft) => {
             draft.users[8]!.is_active = false;
         });
-        expect(text_of(".user-profile-button-success-subtle")).toBe("Reactivate user");
-        click(".user-profile-button-success-subtle");
-        click(".user-profile-confirm .user-profile-button-primary");
+        expect(text_of(".user-profile-reactivate")).toBe("Reactivate user");
+        click(".user-profile-reactivate");
+        click(".user-profile-confirm .action-button-primary");
         await next_task();
         expect(app.actions.calls).toContainEqual(["reactivate_user", 8]);
     });
@@ -508,7 +508,7 @@ describe("Manage tab", () => {
         expect(dialog()!.querySelector<HTMLSelectElement>(".user-profile-select")!.disabled).toBe(
             true,
         );
-        expect(dialog()?.querySelector(".user-profile-button-danger-subtle")).toBeNull();
+        expect(dialog()?.querySelector(".user-profile-deactivate")).toBeNull();
     });
 
     it("keeps the only owner's role", async () => {
@@ -524,7 +524,7 @@ describe("Manage tab", () => {
             "Because you are the only organization owner, you cannot change your role.",
         );
         // The current user is not deactivated from here.
-        expect(dialog()?.querySelector(".user-profile-button-danger-subtle")).toBeNull();
+        expect(dialog()?.querySelector(".user-profile-deactivate")).toBeNull();
     });
 
     it("shows a failed save", async () => {

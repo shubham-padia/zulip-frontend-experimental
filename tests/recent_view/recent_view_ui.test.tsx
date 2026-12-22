@@ -249,7 +249,7 @@ describe("RecentView", () => {
 
     it("loads more history, and says when loading fails", () => {
         const {container, actions, update} = render_recent();
-        click(container.querySelector(".recent-load-more-button"));
+        click(container.querySelector(":scope .recent-load-more button"));
         expect(actions.calls).toEqual([["load_more_recent_view_history"]]);
         update((draft) => {
             draft.recent_view_history.status = "loading";

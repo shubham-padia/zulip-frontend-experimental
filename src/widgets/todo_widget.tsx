@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -128,15 +129,16 @@ export function TodoWidget(props: {
                     }}
                     onKeyDown={on_input_key}
                 />
-                <button
-                    type="button"
-                    class="widget-button todo-add-task"
+                <Button
+                    variant="primary"
+                    size="small"
+                    class="todo-add-task"
                     disabled={add_task_title() !== ""}
                     data-tooltip={add_task_title()}
                     onClick={add_task}
                 >
                     {$t({defaultMessage: "Add task"})}
-                </button>
+                </Button>
             </div>
         </div>
     );

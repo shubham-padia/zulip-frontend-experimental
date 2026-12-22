@@ -9,6 +9,7 @@ import "./remind_menu.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, onSettled} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import type {MessageActions} from "../message_actions/message_actions.ts";
 import {custom_time_choice, datetime_local_value} from "../scheduled_messages/schedule_options.tsx";
@@ -162,22 +163,24 @@ export function RemindMenu(props: {
                         }}
                     />
                     <div class="remind-menu-buttons">
-                        <button
-                            type="button"
-                            class="message-action-button message-action-button-plain"
+                        <Button
+                            variant="quiet"
+                            size="small"
                             onClick={() => {
                                 set_custom(false);
                             }}
                         >
                             {$t({defaultMessage: "Back"})}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                             type="submit"
-                            class="message-action-button message-action-button-primary remind-menu-schedule"
+                            variant="primary"
+                            size="small"
+                            class="remind-menu-schedule"
                             disabled={custom_choice() === undefined}
                         >
                             {$t({defaultMessage: "Schedule"})}
-                        </button>
+                        </Button>
                     </div>
                 </form>
             </Show>
