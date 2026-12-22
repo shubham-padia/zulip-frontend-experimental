@@ -934,7 +934,18 @@ describe("ChannelSettingsPane", () => {
         );
         field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
-        button_with_text(field.closest(".settings-subsection")!, "Save changes").click();
+        const save = button_with_text(field.closest(".settings-subsection")!, "Save changes");
+        // Text that is not a pill yet keeps the section from being saved.
+        const type = (text: string): void => {
+            const input = field.querySelector("input")!;
+            input.value = text;
+            input.dispatchEvent(new Event("input", {bubbles: true}));
+            flush();
+        };
+        type("Oth");
+        expect(save.disabled).toBe(true);
+        type("");
+        save.click();
         await settle();
         expect(requests_of(fetch_mock)).toEqual([
             {

@@ -21,6 +21,7 @@ import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {Button, ButtonLink} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
+import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -94,6 +95,7 @@ export function CreateGroupForm(): JSX.Element {
         user_ids: [state.current_user_id],
         group_ids: [],
     }));
+    const texts = create_picker_texts();
     const [show_empty_error, set_show_empty_error] = createSignal(false);
     const [members_error, set_members_error] = createSignal<string>();
     const [request_error, set_request_error] = createSignal<string>();
@@ -197,6 +199,10 @@ export function CreateGroupForm(): JSX.Element {
                 novalidate
                 onSubmit={(event) => {
                     event.preventDefault();
+                    // The input that has text shows that it is invalid.
+                    if (texts.any()) {
+                        return;
+                    }
                     if (step() === "settings") {
                         if (check_name()) {
                             set_step("members");
@@ -280,6 +286,9 @@ export function CreateGroupForm(): JSX.Element {
                                     </h4>
                                     <GroupPermissionFields
                                         values={permissions()}
+                                        on_text_change={(setting, has_text) => {
+                                            texts.on_text_change(setting)(has_text);
+                                        }}
                                         on_change={(setting, value) => {
                                             set_permissions((current) => ({
                                                 ...current,
@@ -294,6 +303,7 @@ export function CreateGroupForm(): JSX.Element {
                         <CreateGroupMembers
                             input_id={members_id}
                             members={members()}
+                            on_text_change={texts.on_text_change("members")}
                             on_change={(selection) => {
                                 set_members(selection);
                                 set_members_error(undefined);

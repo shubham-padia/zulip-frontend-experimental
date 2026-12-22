@@ -58,6 +58,8 @@ function setting_groups(
 export function GroupPermissionFields(props: {
     values: GroupPermissionValues;
     on_change: (setting: GroupPermissionSetting, value: GroupSettingValue) => void;
+    // Whether a setting's input has text that is not a pill yet.
+    on_text_change: (setting: GroupPermissionSetting, has_text: boolean) => void;
     // The group whose settings these are, unless it is a new group.
     group_id?: number;
     disabled?: boolean;
@@ -96,6 +98,9 @@ export function GroupPermissionFields(props: {
                                         setting,
                                         setting_value_from_selection(state, selection),
                                     );
+                                }}
+                                on_text_change={(has_text) => {
+                                    props.on_text_change(setting, has_text);
                                 }}
                                 groups={setting_groups(roles(), groups(), setting, props.group_id)}
                                 placeholder={

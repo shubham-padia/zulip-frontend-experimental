@@ -2,13 +2,6 @@
    (zulip/zulip branch settings-tidy, web/styles/settings.css and
    input_pill.css): the field look of a text input, with soft chips. */
 
-:root {
-    --color-border-settings-field-invalid: light-dark(
-        hsl(4deg 58% 50%),
-        hsl(4deg 80% 70%)
-    );
-}
-
 .group-setting-picker {
     display: flex;
     flex-wrap: wrap;

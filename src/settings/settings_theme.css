@@ -56,6 +56,10 @@
     );
     --color-background-settings-input: var(--color-background-input);
     --color-border-settings-input: var(--color-line-strong);
+    --color-border-settings-field-invalid: light-dark(
+        hsl(4deg 58% 50%),
+        hsl(4deg 80% 70%)
+    );
     --color-border-settings-input-hover: color-mix(
         in srgb,
         var(--color-accent) 45%,

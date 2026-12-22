@@ -655,6 +655,28 @@ describe("ChannelsOverlay", () => {
             ]);
         });
 
+        it("waits for a subscriber's half-typed name", async () => {
+            const {container, actions} = await render_overlay("#channels/new", {
+                state: creator_state(),
+            });
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            const subscribers = container.querySelector<HTMLInputElement>(
+                ".settings-user-pill-input-text",
+            )!;
+            subscribers.focus();
+            type(subscribers, "Oth");
+            subscribers.blur();
+            flush();
+            expect(subscribers.value).toBe("Oth");
+            expect(subscribers.ariaInvalid).toBe("true");
+            submit(container);
+            expect(actions.calls).toEqual([]);
+            type(subscribers, "");
+            submit(container);
+            expect(actions.calls.map(([name]) => name)).toEqual(["create_channel"]);
+        });
+
         it("protects a private channel's history only while everyone starts topics", async () => {
             const state = creator_state();
             state.user_groups[2] = make_user_group({

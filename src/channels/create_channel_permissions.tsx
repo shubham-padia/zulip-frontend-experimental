@@ -197,6 +197,7 @@ function NewChannelGroupSettingField(props: {
     // Why the setting cannot be changed, if so.
     disabled_reason: string | undefined;
     value: GroupSettingValue;
+    on_text_change: (has_text: boolean) => void;
     on_change: (value: GroupSettingValue) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -225,6 +226,7 @@ function NewChannelGroupSettingField(props: {
                 disabled={props.disabled_reason !== undefined}
                 placeholder={$t({defaultMessage: "Add roles, groups or users"})}
                 on_change={props.on_change}
+                on_text_change={props.on_text_change}
             />
         </div>
     );
@@ -235,6 +237,8 @@ export function CreateChannelPermissions(props: {
     is_private: boolean;
     // Whether new subscribers see messages from before they joined.
     history_public: boolean;
+    // Whether a setting's input has text that is not a pill yet.
+    on_text_change: (name: ChannelGroupSettingName, has_text: boolean) => void;
     on_change: (changes: Partial<NewChannelPermissions>) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -288,6 +292,9 @@ export function CreateChannelPermissions(props: {
                                                             : undefined
                                                     }
                                                     value={value()}
+                                                    on_text_change={(has_text) => {
+                                                        props.on_text_change(field.name, has_text);
+                                                    }}
                                                     on_change={(next) => {
                                                         props.on_change({
                                                             group_settings: {

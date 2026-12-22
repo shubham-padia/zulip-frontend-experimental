@@ -22,6 +22,7 @@ import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {MemberTable} from "../member_table/member_table.tsx";
 import {update_realm} from "../settings/api/realm.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
+import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {load_subscribers_of_channels, loaded_subscriber_ids} from "../settings/group_pills.ts";
@@ -492,6 +493,7 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
     const can_manage = (): boolean => can_manage_user_group(state, props.group);
     // The settings as the user changed them, until saved.
     const [changes, set_changes] = createSignal<Partial<GroupPermissionValues>>({});
+    const texts = create_picker_texts();
     const request = create_request();
     createEffect(
         () => props.group.id,
@@ -591,6 +593,9 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                         values={values()}
                         group_id={props.group.id}
                         disabled={!can_manage()}
+                        on_text_change={(setting, has_text) => {
+                            texts.on_text_change(setting)(has_text);
+                        }}
                         on_change={(setting, value) => {
                             set_changes((current) => ({...current, [setting]: value}));
                         }}
@@ -610,7 +615,7 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                             <Button
                                 variant="primary"
                                 class="group-settings-save"
-                                disabled={request.pending()}
+                                disabled={request.pending() || texts.any()}
                                 onClick={() => {
                                     void save();
                                 }}
@@ -725,6 +730,7 @@ function added_members_text({
 function MembersTab(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
     const [filter, set_filter] = createSignal("");
+    const [has_text, set_has_text] = createSignal(false);
     const [to_add, set_to_add] = createSignal<MemberSelection>({user_ids: [], group_ids: []});
     const nothing_to_add = (): boolean => {
         const {user_ids, group_ids, channel_ids = []} = to_add();
@@ -898,6 +904,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                         <MemberPillInput
                             selection={to_add()}
                             on_change={set_to_add}
+                            on_text_change={set_has_text}
                             groups={subgroup_candidates()}
                             allow_channels
                             allow_expand
@@ -919,7 +926,12 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                 type="submit"
                                 variant="tinted"
                                 class="group-add-members-submit"
-                                disabled={!can_add() || add_request.pending() || nothing_to_add()}
+                                disabled={
+                                    !can_add() ||
+                                    add_request.pending() ||
+                                    nothing_to_add() ||
+                                    has_text()
+                                }
                             >
                                 {$t({defaultMessage: "Add"})}
                             </Button>

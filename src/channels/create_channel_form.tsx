@@ -16,6 +16,7 @@ import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {set_created_channel_id} from "../onboarding/first_channel.ts";
+import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
@@ -222,6 +223,7 @@ export function CreateChannelForm(props: {
         const value = permissions().group_settings["can_create_topic_group"];
         return value !== undefined && !everyone_can_create_topics(state, value);
     };
+    const texts = create_picker_texts();
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
     const [subscriber_ids, set_subscriber_ids] = create_form_value<number[]>(() => [
@@ -328,6 +330,10 @@ export function CreateChannelForm(props: {
         set_request_error(undefined);
         if (!check_settings()) {
             set_step("settings");
+            return;
+        }
+        // The input that has text shows that it is invalid.
+        if (texts.any()) {
             return;
         }
         if (step() === "settings") {
@@ -555,6 +561,9 @@ export function CreateChannelForm(props: {
                     </Show>
                     <CreateChannelPermissions
                         permissions={permissions()}
+                        on_text_change={(name, has_text) => {
+                            texts.on_text_change(name)(has_text);
+                        }}
                         is_private={privacy() === "private"}
                         history_public={is_history_public()}
                         on_change={(changes) => {
@@ -567,6 +576,8 @@ export function CreateChannelForm(props: {
                     <div class="create-channel-fields">
                         <CreateChannelSubscribers
                             subscriber_ids={subscriber_ids()}
+                            on_text_change={texts.on_text_change("subscribers")}
+                            disabled={creating_name() !== undefined}
                             on_change={(user_ids) => {
                                 set_subscriber_ids(user_ids);
                                 set_request_error(undefined);

@@ -22,6 +22,10 @@ import {use_app} from "../state/app_context.ts";
 export function CreateChannelSubscribers(props: {
     subscriber_ids: readonly number[];
     on_change: (subscriber_ids: number[]) => void;
+    // Whether the input has text that is not a pill yet.
+    on_text_change: (has_text: boolean) => void;
+    // While the channel is created, so that the list stays as sent.
+    disabled: boolean;
 }): JSX.Element {
     const {state, actions} = use_app();
     const input_id = createUniqueId();
@@ -89,6 +93,8 @@ export function CreateChannelSubscribers(props: {
                         })
                     }
                     on_change={add_pills}
+                    on_text_change={props.on_text_change}
+                    disabled={props.disabled}
                 />
                 <p class="create-channel-hint">
                     {$t({
@@ -122,7 +128,7 @@ export function CreateChannelSubscribers(props: {
                 })}
                 remove_label={$t({defaultMessage: "Remove"})}
                 remove_member_label={(name) => $t({defaultMessage: "Remove {name}"}, {name})}
-                can_remove={() => true}
+                can_remove={() => !props.disabled}
                 on_remove={(member) => {
                     props.on_change(
                         props.subscriber_ids.filter((user_id) => user_id !== member.id),
