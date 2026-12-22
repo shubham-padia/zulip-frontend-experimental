@@ -99,20 +99,6 @@ export function topic_unread_count(
     return counts.topics.get(channel_id)?.get(topic.toLowerCase()) ?? 0;
 }
 
-// A left sidebar section's count, as the web app's
-// stream_list.update_dom_unread_counts_in_section: the unmuted unread
-// messages of its channels, or the muted ones if there are no others.
-export function section_unread_count(counts: UnreadCounts, channel_ids: number[]): number {
-    let unmuted = 0;
-    let muted = 0;
-    for (const channel_id of channel_ids) {
-        const info = counts.channels.get(channel_id);
-        unmuted += info?.unmuted_count ?? 0;
-        muted += info?.muted_count ?? 0;
-    }
-    return unmuted > 0 ? unmuted : muted;
-}
-
 export function combined_feed_unread_count(counts: UnreadCounts): number {
     return counts.combined_feed;
 }
@@ -170,46 +156,95 @@ export function get_mention_counts(
     return counts;
 }
 
-// How the left sidebar shows a channel's unread count, as the web
-// app's stream_list.update_count_in_dom. count is 0 for none. A
-// masked count shows as a dot, and as its number on hover.
-export type ChannelCountDisplay = {count: number; masked: boolean};
+// How the left sidebar shows the unread messages of a channel or a
+// section, as the web app's stream_list.update_count_in_dom and
+// update_section_unread_count.
+export type CountDisplay = {
+    // 0 for none.
+    count: number;
+    // A masked count shows as a dot, and as its number on hover.
+    is_masked: boolean;
+    // Whether only muted unread messages are counted.
+    is_muted: boolean;
+    // "muted" when only muted messages mention the user.
+    mention: "none" | "muted" | "unmuted";
+};
+
+function make_count_display(
+    count: number,
+    is_muted: boolean,
+    policy: StreamUnreadsCountDisplayPolicy,
+    mention: CountDisplay["mention"],
+): CountDisplay {
+    // As the web app's settings_data.should_mask_unread_count.
+    const is_masked =
+        count > 0 && (policy === "no_channels" || (policy === "unmuted_channels" && is_muted));
+    return {count, is_masked, is_muted: count > 0 && is_muted, mention};
+}
+
+function mention_display(
+    mentions: MentionCounts,
+    channel_ids: readonly number[],
+): CountDisplay["mention"] {
+    if (channel_ids.some((channel_id) => mentions.unmuted_channels.has(channel_id))) {
+        return "unmuted";
+    }
+    return channel_ids.some((channel_id) => mentions.channels.has(channel_id)) ? "muted" : "none";
+}
 
 export function channel_count_display(
     counts: UnreadCounts,
     mentions: MentionCounts,
     channel_id: number,
     policy: StreamUnreadsCountDisplayPolicy,
-): ChannelCountDisplay {
+): CountDisplay {
     const info = counts.channels.get(channel_id);
+    const mention = mention_display(mentions, [channel_id]);
     if (info === undefined) {
-        return {count: 0, masked: false};
+        return make_count_display(0, false, policy, mention);
     }
-    let count = 0;
     if (info.unmuted_count > 0) {
-        count = info.unmuted_count;
-    } else if (info.muted_count > 0) {
-        // A channel that is not muted shows its muted unread messages
-        // only when they mention the user, so that the mention is not
-        // shown without a count.
-        const only_muted_mention =
-            mentions.channels.has(channel_id) && !mentions.unmuted_channels.has(channel_id);
-        if (info.is_muted || only_muted_mention) {
-            count = info.muted_count;
-        }
+        return make_count_display(info.unmuted_count, false, policy, mention);
     }
-    return {count, masked: count > 0 && should_mask_unread_count(info, policy)};
+    // A channel that is not muted shows its muted unread messages only
+    // when they mention the user, so that the mention is not shown
+    // without a count. Only a muted channel's are masked.
+    if (!info.is_muted) {
+        const count = mention === "muted" ? info.muted_count : 0;
+        const is_masked = count > 0 && policy === "no_channels";
+        return {count, is_masked, is_muted: count > 0, mention};
+    }
+    return make_count_display(info.muted_count, true, policy, mention);
 }
 
-// As the web app's settings_data.should_mask_unread_count.
-function should_mask_unread_count(
-    info: ChannelUnreadInfo,
+// The unmuted unread messages of the section's channels, or the muted
+// ones if there are no others.
+export function section_count_display(
+    counts: UnreadCounts,
+    mentions: MentionCounts,
+    channel_ids: readonly number[],
     policy: StreamUnreadsCountDisplayPolicy,
-): boolean {
-    if (policy === "no_channels") {
-        return true;
+): CountDisplay {
+    let unmuted = 0;
+    let muted = 0;
+    for (const channel_id of channel_ids) {
+        const info = counts.channels.get(channel_id);
+        unmuted += info?.unmuted_count ?? 0;
+        muted += info?.muted_count ?? 0;
     }
-    return policy === "unmuted_channels" && info.is_muted && info.unmuted_count === 0;
+    const mention = mention_display(mentions, channel_ids);
+    return unmuted > 0
+        ? make_count_display(unmuted, false, policy, mention)
+        : make_count_display(muted, true, policy, mention);
+}
+
+export function is_same_count_display(a: CountDisplay, b: CountDisplay): boolean {
+    return (
+        a.count === b.count &&
+        a.is_masked === b.is_masked &&
+        a.is_muted === b.is_muted &&
+        a.mention === b.mention
+    );
 }
 
 // The count in the browser tab's title, as the web app's
