@@ -1,7 +1,8 @@
 // The "General" tab of a channel's settings, as zulip/zulip's
 // web/templates/stream_settings/stream_settings.hbs (Apache-2.0):
 // the channel's description, who created it and when, its id, its
-// folder, the language of its code blocks, and its email address.
+// folder, whether new subscribers get mobile notifications, the
+// language of its code blocks, and its email address.
 
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
@@ -25,7 +26,11 @@ import type {ChannelInfo} from "../state/types.ts";
 import {ChannelDescription} from "./channel_description.tsx";
 import {ChannelEmailDialog} from "./channel_email_dialog.tsx";
 import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
-import {channel_code_language_feature_level} from "./channel_settings_data.ts";
+import {
+    channel_code_language_feature_level,
+    channel_default_push_feature_level,
+} from "./channel_settings_data.ts";
+import {DefaultPushNotificationsField} from "./default_push_notifications_field.tsx";
 
 export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => void}): JSX.Element {
     const {state, account} = use_app();
@@ -53,6 +58,11 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
     const server_folder = (): number | null => props.channel.folder_id;
     const folder = (): number | null =>
         pending.value("folder_id", server_folder, z.nullable(z.number()));
+    const has_default_push = (): boolean =>
+        state.realm.zulip_feature_level >= channel_default_push_feature_level;
+    const server_default_push = (): boolean => props.channel.default_push_notifications ?? false;
+    const default_push = (): boolean =>
+        pending.value("default_push_notifications", server_default_push, z.boolean());
     const has_code_language = (): boolean =>
         state.realm.zulip_feature_level >= channel_code_language_feature_level;
     const server_code_language = (): string => props.channel.default_code_block_language;
@@ -127,6 +137,18 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                             disabled={!may_edit()}
                             on_change={(folder_id) => {
                                 pending.set("folder_id", folder_id, server_folder());
+                            }}
+                        />
+                    </Show>
+                    <Show when={has_default_push()}>
+                        <DefaultPushNotificationsField
+                            checked={default_push()}
+                            on_change={(checked) => {
+                                pending.set(
+                                    "default_push_notifications",
+                                    checked,
+                                    server_default_push(),
+                                );
                             }}
                         />
                     </Show>

@@ -29,13 +29,17 @@ import {
     can_change_permissions_requiring_metadata_access,
     creatable_channel_privacies,
 } from "./channel_permissions.ts";
-import {channel_code_language_feature_level} from "./channel_settings_data.ts";
+import {
+    channel_code_language_feature_level,
+    channel_default_push_feature_level,
+} from "./channel_settings_data.ts";
 import {channel_settings_hash, channels_tab_hash} from "./channels_route.ts";
 import {
     CreateChannelPermissions,
     default_channel_group_settings,
 } from "./create_channel_permissions.tsx";
 import {CreateChannelSubscribers} from "./create_channel_subscribers.tsx";
+import {DefaultPushNotificationsField} from "./default_push_notifications_field.tsx";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
 
 type Step = "settings" | "subscribers";
@@ -184,6 +188,9 @@ export function CreateChannelForm(props: {
             ? requested
             : null;
     });
+    const has_default_push = (): boolean =>
+        state.realm.zulip_feature_level >= channel_default_push_feature_level;
+    const [default_push, set_default_push] = createSignal(false);
     const has_code_language = (): boolean =>
         state.realm.zulip_feature_level >= channel_code_language_feature_level;
     const [code_language, set_code_language] = createSignal("");
@@ -310,6 +317,7 @@ export function CreateChannelForm(props: {
                 is_default_stream: is_default(),
                 ...(folder !== null && {folder_id: folder}),
                 ...(code_language() !== "" && {default_code_block_language: code_language()}),
+                ...(default_push() && {default_push_notifications: true}),
                 group_settings: group_settings(),
             });
         } catch (error) {
@@ -449,6 +457,12 @@ export function CreateChannelForm(props: {
                                     "Private channels cannot be default channels for new users.",
                             })}
                             on_change={set_default_chosen}
+                        />
+                    </Show>
+                    <Show when={has_default_push() && is_organization_admin(state)}>
+                        <DefaultPushNotificationsField
+                            checked={default_push()}
+                            on_change={set_default_push}
                         />
                     </Show>
                     <Show when={has_folders()}>
