@@ -10,6 +10,7 @@ import "./users.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
+import {error_text} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
 import {$t, intl} from "../../i18n.ts";
 import {
@@ -46,7 +47,6 @@ import {
     SettingsButton,
     SettingsFilterInput,
     SettingsSelect,
-    error_message,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {section_tab_of_hash} from "../settings_sections.ts";
@@ -300,7 +300,7 @@ function InvitationList(): JSX.Element {
             set_invites(await get_invites(account));
             set_failure(undefined);
         } catch (error) {
-            set_failure(error_message(error));
+            set_failure(error_text(error, $t({defaultMessage: "Error listing invites"})));
         }
     };
     // Fetched again on each invites_changed event.
@@ -397,93 +397,98 @@ function InvitationList(): JSX.Element {
             <Show when={failure()}>
                 {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
             </Show>
-            <SettingsTable
-                label={$t({defaultMessage: "Invitations"})}
-                columns={columns()}
-                has_rows={invites() === undefined || rows().length > 0}
-                empty_message={
-                    all().length === 0
-                        ? $t({defaultMessage: "There are no invitations."})
-                        : $t({defaultMessage: "No invitations match your current filter."})
-                }
-            >
-                <For each={rows()}>
-                    {(invite) => (
-                        <tr class="settings-table-row">
-                            <td class="settings-table-cell settings-table-cell-wrap">
-                                <Show
-                                    when={invite.is_multiuse ? invite : undefined}
-                                    fallback={invitee(invite)}
-                                >
-                                    {(link) => (
-                                        <a
-                                            class="org-list-help-link"
-                                            href={link().is_multiuse ? link().link_url : undefined}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                        >
-                                            {$t({defaultMessage: "Invite link"})}
-                                        </a>
-                                    )}
-                                </Show>
-                            </td>
-                            <Show when={is_admin()}>
-                                <td class="settings-table-cell people-name-column invites-invited-by-column">
-                                    <SettingsUserPill user_id={invite.invited_by_user_id} />
-                                </td>
-                            </Show>
-                            <td class="settings-table-cell settings-table-cell-wrap invites-date-cell invites-invited-at-column">
-                                {format_invite_time(invite.invited)}
-                            </td>
-                            <td class="settings-table-cell settings-table-cell-wrap invites-date-cell">
-                                <Show
-                                    when={invite.expiry_date}
-                                    fallback={$t({defaultMessage: "Never expires"})}
-                                >
-                                    {(expiry) => <>{format_invite_time(expiry())}</>}
-                                </Show>
-                            </td>
-                            <td class="settings-table-cell">{role_name(invite.invited_as)}</td>
-                            <td class="settings-table-cell settings-actions-column">
-                                <span class="settings-row-actions">
-                                    <SettingsIconButton
-                                        icon={TrashIcon}
-                                        intent="danger"
-                                        label={$t({defaultMessage: "Revoke"})}
-                                        disabled={buttons_disabled(invite)}
-                                        on_click={() => {
-                                            set_dialog({kind: "revoke", invite});
-                                        }}
-                                    />
-                                    <Show when={!invite.is_multiuse}>
-                                        <Show
-                                            when={!resent().has(invite.id)}
-                                            fallback={
-                                                <span
-                                                    class="settings-icon-button settings-icon-button-success"
-                                                    role="img"
-                                                    aria-label={$t({defaultMessage: "Sent"})}
-                                                >
-                                                    <CheckIcon class="settings-icon-button-icon" />
-                                                </span>
-                                            }
-                                        >
-                                            <SettingsIconButton
-                                                icon={SendIcon}
-                                                label={$t({defaultMessage: "Resend"})}
-                                                disabled={buttons_disabled(invite)}
-                                                on_click={() => {
-                                                    set_dialog({kind: "resend", invite});
-                                                }}
-                                            />
-                                        </Show>
+            <Show when={failure() === undefined || invites() !== undefined}>
+                <SettingsTable
+                    label={$t({defaultMessage: "Invitations"})}
+                    columns={columns()}
+                    is_loading={invites() === undefined}
+                    has_rows={rows().length > 0}
+                    empty_message={
+                        all().length === 0
+                            ? $t({defaultMessage: "There are no invitations."})
+                            : $t({defaultMessage: "No invitations match your current filter."})
+                    }
+                >
+                    <For each={rows()}>
+                        {(invite) => (
+                            <tr class="settings-table-row">
+                                <td class="settings-table-cell settings-table-cell-wrap">
+                                    <Show
+                                        when={invite.is_multiuse ? invite : undefined}
+                                        fallback={invitee(invite)}
+                                    >
+                                        {(link) => (
+                                            <a
+                                                class="org-list-help-link"
+                                                href={
+                                                    link().is_multiuse ? link().link_url : undefined
+                                                }
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                {$t({defaultMessage: "Invite link"})}
+                                            </a>
+                                        )}
                                     </Show>
-                                </span>
-                            </td>
-                        </tr>
-                    )}
-                </For>
-            </SettingsTable>
+                                </td>
+                                <Show when={is_admin()}>
+                                    <td class="settings-table-cell people-name-column invites-invited-by-column">
+                                        <SettingsUserPill user_id={invite.invited_by_user_id} />
+                                    </td>
+                                </Show>
+                                <td class="settings-table-cell settings-table-cell-wrap invites-date-cell invites-invited-at-column">
+                                    {format_invite_time(invite.invited)}
+                                </td>
+                                <td class="settings-table-cell settings-table-cell-wrap invites-date-cell">
+                                    <Show
+                                        when={invite.expiry_date}
+                                        fallback={$t({defaultMessage: "Never expires"})}
+                                    >
+                                        {(expiry) => <>{format_invite_time(expiry())}</>}
+                                    </Show>
+                                </td>
+                                <td class="settings-table-cell">{role_name(invite.invited_as)}</td>
+                                <td class="settings-table-cell settings-actions-column">
+                                    <span class="settings-row-actions">
+                                        <SettingsIconButton
+                                            icon={TrashIcon}
+                                            intent="danger"
+                                            label={$t({defaultMessage: "Revoke"})}
+                                            disabled={buttons_disabled(invite)}
+                                            on_click={() => {
+                                                set_dialog({kind: "revoke", invite});
+                                            }}
+                                        />
+                                        <Show when={!invite.is_multiuse}>
+                                            <Show
+                                                when={!resent().has(invite.id)}
+                                                fallback={
+                                                    <span
+                                                        class="settings-icon-button settings-icon-button-success"
+                                                        role="img"
+                                                        aria-label={$t({defaultMessage: "Sent"})}
+                                                    >
+                                                        <CheckIcon class="settings-icon-button-icon" />
+                                                    </span>
+                                                }
+                                            >
+                                                <SettingsIconButton
+                                                    icon={SendIcon}
+                                                    label={$t({defaultMessage: "Resend"})}
+                                                    disabled={buttons_disabled(invite)}
+                                                    on_click={() => {
+                                                        set_dialog({kind: "resend", invite});
+                                                    }}
+                                                />
+                                            </Show>
+                                        </Show>
+                                    </span>
+                                </td>
+                            </tr>
+                        )}
+                    </For>
+                </SettingsTable>
+            </Show>
             <Show when={dialog()}>
                 {(current) => (
                     <Switch>

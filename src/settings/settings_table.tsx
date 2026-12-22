@@ -24,6 +24,8 @@ export function SettingsTable(props: {
     // Whether there are rows; without, the empty message shows.
     has_rows: boolean;
     empty_message?: string;
+    // While the rows are being fetched, the table says so.
+    is_loading?: boolean;
     children: JSX.Element;
 }): JSX.Element {
     return (
@@ -65,9 +67,14 @@ export function SettingsTable(props: {
                 </thead>
                 <tbody>{props.children}</tbody>
             </table>
-            <Show when={!props.has_rows}>
-                <p class="settings-empty-state">
-                    {props.empty_message ?? $t({defaultMessage: "None."})}
+            <Show when={props.is_loading === true || !props.has_rows}>
+                <p
+                    class="settings-empty-state"
+                    role={props.is_loading === true ? "status" : undefined}
+                >
+                    {props.is_loading === true
+                        ? $t({defaultMessage: "Loading…"})
+                        : (props.empty_message ?? $t({defaultMessage: "None."}))}
                 </p>
             </Show>
         </div>

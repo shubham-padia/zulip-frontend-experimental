@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
+import {error_text} from "../../api/error_text.ts";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
@@ -38,7 +39,6 @@ import {
     SettingsFilterInput,
     SettingsSelect,
     SettingsSubsection,
-    error_message,
 } from "../settings_controls.tsx";
 import {read_user_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
@@ -203,7 +203,7 @@ export function DataExportsSection(): JSX.Element {
                 set_fetched_exports(exports);
                 set_fetched_consents(consents);
             } catch (error) {
-                set_failure(error_message(error));
+                set_failure(error_text(error));
             }
         })();
     });
@@ -302,116 +302,128 @@ export function DataExportsSection(): JSX.Element {
                 <Show when={failure()}>
                     {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
                 </Show>
-                <Show
-                    when={tab() === "data-exports"}
-                    fallback={
-                        <>
-                            <SettingsListHeader title={$t({defaultMessage: "Export permissions"})}>
-                                <SettingsSelect
-                                    label={$t({defaultMessage: "Filter by export permission"})}
-                                    value={consent_filter()}
-                                    options={[
-                                        {value: "granted", label: $t({defaultMessage: "Granted"})},
+                <Show when={failure() === undefined || exports() !== undefined}>
+                    <Show
+                        when={tab() === "data-exports"}
+                        fallback={
+                            <>
+                                <SettingsListHeader
+                                    title={$t({defaultMessage: "Export permissions"})}
+                                >
+                                    <SettingsSelect
+                                        label={$t({defaultMessage: "Filter by export permission"})}
+                                        value={consent_filter()}
+                                        options={[
+                                            {
+                                                value: "granted",
+                                                label: $t({defaultMessage: "Granted"}),
+                                            },
+                                            {
+                                                value: "not-granted",
+                                                label: $t({defaultMessage: "Not granted"}),
+                                            },
+                                        ]}
+                                        on_change={(value) => {
+                                            set_consent_filter(
+                                                value === "not-granted" ? "not-granted" : "granted",
+                                            );
+                                        }}
+                                    />
+                                    <SettingsFilterInput
+                                        value={consent_text()}
+                                        on_input={set_consent_text}
+                                    />
+                                </SettingsListHeader>
+                                <SettingsTable
+                                    label={$t({defaultMessage: "Export permissions"})}
+                                    columns={[
                                         {
-                                            value: "not-granted",
-                                            label: $t({defaultMessage: "Not granted"}),
+                                            label: $t({defaultMessage: "Name"}),
+                                            class: "people-name-column",
                                         },
+                                        {label: $t({defaultMessage: "Export permission"})},
                                     ]}
-                                    on_change={(value) => {
-                                        set_consent_filter(
-                                            value === "not-granted" ? "not-granted" : "granted",
-                                        );
-                                    }}
-                                />
-                                <SettingsFilterInput
-                                    value={consent_text()}
-                                    on_input={set_consent_text}
-                                />
-                            </SettingsListHeader>
-                            <SettingsTable
-                                label={$t({defaultMessage: "Export permissions"})}
-                                columns={[
-                                    {
-                                        label: $t({defaultMessage: "Name"}),
-                                        class: "people-name-column",
-                                    },
-                                    {label: $t({defaultMessage: "Export permission"})},
-                                ]}
-                                has_rows={consent_rows().length > 0}
-                                empty_message={$t({
-                                    defaultMessage: "No users match your filters.",
-                                })}
-                            >
-                                <For each={consent_rows()}>
-                                    {(consent) => (
-                                        <tr class="settings-table-row">
-                                            <td class="settings-table-cell people-name-column">
-                                                <SettingsUserPill user_id={consent.user_id} />
-                                            </td>
-                                            <td class="settings-table-cell">
-                                                {consent.consented
-                                                    ? $t({defaultMessage: "Granted"})
-                                                    : $t({defaultMessage: "Not granted"})}
-                                            </td>
-                                        </tr>
-                                    )}
-                                </For>
-                            </SettingsTable>
-                        </>
-                    }
-                >
-                    <SettingsListHeader title={$t({defaultMessage: "Data exports"})} />
-                    <SettingsTable
-                        label={$t({defaultMessage: "Data exports"})}
-                        columns={[
-                            {
-                                label: $t({defaultMessage: "Requesting user"}),
-                                sort: sort.column("user"),
-                            },
-                            {label: $t({defaultMessage: "Type"})},
-                            {label: $t({defaultMessage: "Time"}), sort: sort.column("export_time")},
-                            {label: $t({defaultMessage: "Status"})},
-                            {
-                                label: $t({defaultMessage: "Actions"}),
-                                class: "settings-actions-column",
-                            },
-                        ]}
-                        has_rows={exports() === undefined || export_rows().length > 0}
-                        empty_message={$t({defaultMessage: "There are no exports."})}
-                    >
-                        <For each={export_rows()}>
-                            {(realm_export) => (
-                                <tr class="settings-table-row">
-                                    <td class="settings-table-cell">
-                                        {user_name(realm_export.acting_user_id)}
-                                    </td>
-                                    <td class="settings-table-cell settings-table-cell-wrap">
-                                        {export_type_description(
-                                            normalize_export_type(realm_export.export_type),
+                                    is_loading={exports() === undefined}
+                                    has_rows={consent_rows().length > 0}
+                                    empty_message={$t({
+                                        defaultMessage: "No users match your filters.",
+                                    })}
+                                >
+                                    <For each={consent_rows()}>
+                                        {(consent) => (
+                                            <tr class="settings-table-row">
+                                                <td class="settings-table-cell people-name-column">
+                                                    <SettingsUserPill user_id={consent.user_id} />
+                                                </td>
+                                                <td class="settings-table-cell">
+                                                    {consent.consented
+                                                        ? $t({defaultMessage: "Granted"})
+                                                        : $t({defaultMessage: "Not granted"})}
+                                                </td>
+                                            </tr>
                                         )}
-                                    </td>
-                                    <td class="settings-table-cell settings-table-cell-wrap">
-                                        {relative_time(realm_export.export_time, now)}
-                                    </td>
-                                    <td class="settings-table-cell settings-table-cell-wrap">
-                                        <ExportStatus realm_export={realm_export} now={now} />
-                                    </td>
-                                    <td class="settings-table-cell settings-actions-column">
-                                        <Show when={realm_export.export_url !== null}>
-                                            <SettingsIconButton
-                                                icon={TrashIcon}
-                                                intent="danger"
-                                                label={$t({defaultMessage: "Delete"})}
-                                                on_click={() => {
-                                                    set_delete_id(realm_export.id);
-                                                }}
-                                            />
-                                        </Show>
-                                    </td>
-                                </tr>
-                            )}
-                        </For>
-                    </SettingsTable>
+                                    </For>
+                                </SettingsTable>
+                            </>
+                        }
+                    >
+                        <SettingsListHeader title={$t({defaultMessage: "Data exports"})} />
+                        <SettingsTable
+                            label={$t({defaultMessage: "Data exports"})}
+                            columns={[
+                                {
+                                    label: $t({defaultMessage: "Requesting user"}),
+                                    sort: sort.column("user"),
+                                },
+                                {label: $t({defaultMessage: "Type"})},
+                                {
+                                    label: $t({defaultMessage: "Time"}),
+                                    sort: sort.column("export_time"),
+                                },
+                                {label: $t({defaultMessage: "Status"})},
+                                {
+                                    label: $t({defaultMessage: "Actions"}),
+                                    class: "settings-actions-column",
+                                },
+                            ]}
+                            is_loading={exports() === undefined}
+                            has_rows={export_rows().length > 0}
+                            empty_message={$t({defaultMessage: "There are no exports."})}
+                        >
+                            <For each={export_rows()}>
+                                {(realm_export) => (
+                                    <tr class="settings-table-row">
+                                        <td class="settings-table-cell">
+                                            {user_name(realm_export.acting_user_id)}
+                                        </td>
+                                        <td class="settings-table-cell settings-table-cell-wrap">
+                                            {export_type_description(
+                                                normalize_export_type(realm_export.export_type),
+                                            )}
+                                        </td>
+                                        <td class="settings-table-cell settings-table-cell-wrap">
+                                            {relative_time(realm_export.export_time, now)}
+                                        </td>
+                                        <td class="settings-table-cell settings-table-cell-wrap">
+                                            <ExportStatus realm_export={realm_export} now={now} />
+                                        </td>
+                                        <td class="settings-table-cell settings-actions-column">
+                                            <Show when={realm_export.export_url !== null}>
+                                                <SettingsIconButton
+                                                    icon={TrashIcon}
+                                                    intent="danger"
+                                                    label={$t({defaultMessage: "Delete"})}
+                                                    on_click={() => {
+                                                        set_delete_id(realm_export.id);
+                                                    }}
+                                                />
+                                            </Show>
+                                        </td>
+                                    </tr>
+                                )}
+                            </For>
+                        </SettingsTable>
+                    </Show>
                 </Show>
             </SettingsSubsection>
             <Show when={show_start()}>

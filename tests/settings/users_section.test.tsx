@@ -6,7 +6,7 @@ import {UsersSection} from "../../src/settings/sections/users.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {modal_request, set_modal_request} from "../../src/user_profile/user_profile_request.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
-import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -292,6 +292,24 @@ describe("UsersSection", () => {
         });
         await settle();
         expect(fetch_mock.mock.calls.filter(([url]) => url === "/json/invites")).toHaveLength(2);
+    });
+
+    it("says that invitations are loading, or why they did not load", async () => {
+        window.location.hash = "#organization/users/invitations";
+        const answer = Promise.withResolvers<Response>();
+        stub_fetch_routes({
+            "/json/invites": async () => await answer.promise,
+        });
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        await settle();
+        const {container} = rendered;
+        expect(container.querySelector(":scope [role=status].settings-empty-state")).not.toBeNull();
+        expect(container.textContent).toContain("Loading…");
+        answer.resolve(json_response(500, {}));
+        await settle();
+        expect(container.textContent).toContain("Error listing invites");
+        expect(container.querySelector("table")).toBeNull();
+        expect(container.textContent).not.toContain("Loading…");
     });
 
     it("opens the invite dialog only for those who may invite", async () => {
