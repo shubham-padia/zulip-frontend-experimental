@@ -189,11 +189,13 @@ describe("RecentView", () => {
         expect(narrow_link.getAttribute("tabindex")).toBe("-1");
         expect(narrow_link.hasAttribute("data-nav-col")).toBe(false);
         // Names that may be cut off have tooltips.
-        expect(lunch!.querySelector(".recent-channel-name")!.getAttribute("title")).toBe("Denmark");
-        expect(lunch!.querySelector(".recent-conversation-name")!.getAttribute("title")).toBe(
-            "lunch",
+        expect(lunch!.querySelector(".recent-channel-name")!.getAttribute("data-tooltip")).toBe(
+            "Denmark",
         );
-        expect(dm!.querySelector(".recent-conversation-name")!.getAttribute("title")).toBe(
+        expect(
+            lunch!.querySelector(".recent-conversation-name")!.getAttribute("data-tooltip"),
+        ).toBe("lunch");
+        expect(dm!.querySelector(".recent-conversation-name")!.getAttribute("data-tooltip")).toBe(
             "Othello",
         );
         // The time opens the conversation at its last message.
@@ -381,7 +383,7 @@ describe("RecentView", () => {
         const {container} = render_recent(state);
         const button = (): HTMLElement => container.querySelector(".folder-filter-button")!;
         expect(button().getAttribute("aria-label")).toBe("Filter by folder");
-        expect(button().title).toBe("Filter by folder");
+        expect(button().dataset["tooltip"]).toBe("Filter by folder");
         const menu = button().nextElementSibling;
         if (!(menu instanceof HTMLElement)) {
             throw new TypeError("No folder menu.");
@@ -400,20 +402,20 @@ describe("RecentView", () => {
         expect(menu.querySelector(".view-menu-item-name-italic")!.textContent).toBe("Any folder");
         click(items()[2]!);
         expect(names(container)).toEqual(["lunch"]);
-        expect(button().title).toBe("Viewing channels in Plays");
+        expect(button().dataset["tooltip"]).toBe("Viewing channels in Plays");
         expect(button().classList.contains("folder-filter-button-active")).toBe(true);
         expect(JSON.parse(localStorage.getItem(RECENT_VIEW_FILTERS_KEY)!)).toMatchObject({
             folder: 1,
         });
         menu.showPopover();
         click(items()[1]!);
-        expect(button().title).toBe("Viewing uncategorized channels");
+        expect(button().dataset["tooltip"]).toBe("Viewing uncategorized channels");
         expect(names(container)).toEqual(["plays"]);
         rendered?.dispose();
         const again = render_recent(state);
-        expect(again.container.querySelector(".folder-filter-button")!.getAttribute("title")).toBe(
-            "Viewing uncategorized channels",
-        );
+        expect(
+            again.container.querySelector(".folder-filter-button")!.getAttribute("data-tooltip"),
+        ).toBe("Viewing uncategorized channels");
     });
 
     it("marks as read and sets visibility", () => {

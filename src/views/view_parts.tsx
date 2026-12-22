@@ -46,7 +46,7 @@ export function MarkAsReadCount(props: {
                     },
                     {count: props.count},
                 )}
-                title={$t({defaultMessage: "Mark as read"})}
+                data-tooltip={$t({defaultMessage: "Mark as read"})}
                 onAnimationEnd={(event) => {
                     event.currentTarget.classList.remove("view-unread-count-pop");
                 }}
@@ -68,7 +68,7 @@ export function UnreadMentionMarker(props: {show: boolean}): JSX.Element {
         <Show when={props.show}>
             <span
                 class="view-unread-mention"
-                title={$t({defaultMessage: "You have unread mentions"})}
+                data-tooltip={$t({defaultMessage: "You have unread mentions"})}
                 aria-label={$t({defaultMessage: "You have unread mentions"})}
                 role="img"
             >
@@ -92,7 +92,7 @@ export function TopicMenuButton(props: {channel_id: number; topic: string}): JSX
             class="visibility-policy-button view-topic-menu-button"
             data-nav-col=""
             aria-label={$t({defaultMessage: "Topic actions"})}
-            title={$t({defaultMessage: "Topic actions"})}
+            data-tooltip={$t({defaultMessage: "Topic actions"})}
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {

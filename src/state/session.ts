@@ -5,6 +5,7 @@ import type {RegisterResponse} from "../api/register.ts";
 import {UnsupportedServerError, register} from "../api/register.ts";
 import {delete_queue} from "../api/server_events.ts";
 import {compose_drafts, drafts_storage_key} from "../compose/compose_drafts.ts";
+import {compose_controller} from "../compose/compose_state.ts";
 import {start_draft_sync} from "../drafts/draft_sync.ts";
 import {apply_settings_events} from "../settings/settings_data.ts";
 
@@ -166,7 +167,11 @@ export async function start_session(account: Account, options: SessionOptions): 
                 feature_level_changed: false,
             };
             // Views that follow moved messages read where they were.
-            notify_messages_moved(moves_of(events));
+            const moves = moves_of(events);
+            notify_messages_moved(moves);
+            for (const move of moves) {
+                compose_controller(state).follow_move(move);
+            }
             update((draft) => {
                 effects = apply_events(draft, events);
                 apply_settings_events(draft.settings_data, raw_events);

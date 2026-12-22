@@ -61,7 +61,7 @@ import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
-import {compose_controller, minimum_message_length_to_save_draft} from "./compose_state.ts";
+import {compose_controller, has_savable_content} from "./compose_state.ts";
 import {use_compose_target_hotkey} from "./compose_target.ts";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
@@ -1235,6 +1235,18 @@ export function ComposeBox(props: {
         }
     }
 
+    // As Zulip's "Save draft and start a new message".
+    function start_new_message(): void {
+        compose.start_new_message();
+        // The draft is no longer the scheduled message.
+        set_editing(undefined);
+        set_schedule_banner(undefined);
+        hide_preview();
+        update_typing(undefined);
+        set_error(undefined);
+        textarea?.focus();
+    }
+
     function format(type: FormatType): void {
         if (textarea !== undefined) {
             apply_selection(textarea, format_text(textarea_selection(textarea), type));
@@ -1252,6 +1264,24 @@ export function ComposeBox(props: {
     // As in Zulip, Send looks disabled while there is nothing to
     // send, and its tooltip says why. A click still shows the error.
     const content_is_empty = (): boolean => /^\s*$/.test(content());
+    // Why Send is disabled, which its tooltip shows instead of the
+    // key that sends, as the web app's.
+    const send_disabled_reason = (): string | undefined => {
+        if (content_is_empty()) {
+            return $t({defaultMessage: "Compose a message."});
+        }
+        if (length_level() === "over") {
+            return $t(
+                {
+                    defaultMessage:
+                        "Message length shouldn't be greater than {max_length} characters.",
+                },
+                {max_length: state.realm.max_message_length},
+            );
+        }
+        return undefined;
+    };
+    const send_tooltip = (): string => send_disabled_reason() ?? $t({defaultMessage: "Send"});
 
     function close_widget_dialog(): void {
         set_widget_dialog(undefined);
@@ -1426,7 +1456,7 @@ export function ComposeBox(props: {
                         // As Zulip's compose_closed_ui, the button is
                         // disabled where the user may not post.
                         disabled={narrow_archived_channel(reply_narrow(), state) !== undefined}
-                        title={
+                        data-tooltip={
                             narrow_archived_channel(reply_narrow(), state) === undefined
                                 ? undefined
                                 : $t({
@@ -1470,7 +1500,7 @@ export function ComposeBox(props: {
                         type="button"
                         class="compose-bar-icon-button"
                         aria-label={$t({defaultMessage: "Start new conversation"})}
-                        title={$t({defaultMessage: "Start new conversation"})}
+                        data-tooltip={$t({defaultMessage: "Start new conversation"})}
                         onClick={() => {
                             // As Zulip's mobile button: no channel or
                             // topic assumed.
@@ -1617,7 +1647,7 @@ export function ComposeBox(props: {
                             <close_tooltip.Tooltip>
                                 {() => (
                                     <>
-                                        {content().length > minimum_message_length_to_save_draft
+                                        {has_savable_content(content())
                                             ? $t({
                                                   defaultMessage: "Cancel compose and save draft",
                                               })
@@ -1700,7 +1730,7 @@ export function ComposeBox(props: {
                                             type="button"
                                             class="compose-upload-dismiss"
                                             aria-label={$t({defaultMessage: "Dismiss"})}
-                                            title={$t({defaultMessage: "Dismiss"})}
+                                            data-tooltip={$t({defaultMessage: "Dismiss"})}
                                             onClick={() => {
                                                 set_upload_errors((errors) =>
                                                     errors.filter(
@@ -1909,11 +1939,12 @@ export function ComposeBox(props: {
                                 type="button"
                                 class="compose-toolbar-button compose-preview-button"
                                 aria-label={$t({defaultMessage: "Preview mode"})}
-                                title={
+                                data-tooltip={
                                     preview() === undefined
                                         ? $t({defaultMessage: "Preview mode"})
                                         : $t({defaultMessage: "Exit preview mode"})
                                 }
+                                data-tooltip-hotkey="Alt P"
                                 aria-pressed={preview() === undefined ? "false" : "true"}
                                 aria-keyshortcuts="Alt+P"
                                 onClick={toggle_preview}
@@ -1925,7 +1956,7 @@ export function ComposeBox(props: {
                                     type="button"
                                     class="compose-toolbar-button compose-upload-files-button"
                                     aria-label={$t({defaultMessage: "Upload files"})}
-                                    title={$t({defaultMessage: "Upload files"})}
+                                    data-tooltip={$t({defaultMessage: "Upload files"})}
                                     disabled={preview() !== undefined || dm_error() !== undefined}
                                     onClick={() => {
                                         file_input?.click();
@@ -1976,6 +2007,9 @@ export function ComposeBox(props: {
                                     void schedule(choice);
                                 },
                             }}
+                            on_new_message={
+                                has_savable_content(content()) ? start_new_message : undefined
+                            }
                         />
                         <Show when={widget_dialog()}>
                             {(kind) => (
@@ -2000,13 +2034,16 @@ export function ComposeBox(props: {
                                 "compose-send-button",
                                 {
                                     "compose-send-button-disabled":
-                                        length_level() === "over" || content_is_empty(),
+                                        send_disabled_reason() !== undefined,
                                 },
                             ]}
-                            title={
-                                content_is_empty()
-                                    ? $t({defaultMessage: "Compose a message."})
-                                    : undefined
+                            data-tooltip={send_tooltip()}
+                            data-tooltip-hotkey={
+                                send_disabled_reason() !== undefined
+                                    ? undefined
+                                    : state.user_settings.enter_sends
+                                      ? "Enter"
+                                      : "Ctrl Enter"
                             }
                         >
                             <SendIcon class="compose-send-icon" />

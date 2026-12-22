@@ -39,6 +39,9 @@ export function SettingsDialog(props: {
     // More buttons or links, before the cancel button.
     footer_extra?: JSX.Element;
     on_close: () => void;
+    // For a dialog over the message feed, in the look of the feed's
+    // own dialogs rather than of the settings.
+    over_feed?: boolean;
     // Only the submit button, for a dialog that has nothing to
     // cancel, such as one whose changes save at once.
     single_button?: boolean;
@@ -88,7 +91,7 @@ export function SettingsDialog(props: {
             ref={(element) => {
                 dialog = element;
             }}
-            class="settings-dialog"
+            class={["settings-dialog", {"settings-dialog-over-feed": props.over_feed === true}]}
             aria-labelledby={title_id}
             onCancel={(event) => {
                 // Esc closes the dialog, not the settings overlay.

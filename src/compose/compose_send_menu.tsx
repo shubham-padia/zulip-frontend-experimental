@@ -6,7 +6,13 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createSignal, createUniqueId, flush, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CalendarClockIcon, CalendarDaysIcon, CalendarIcon, ChevronDownIcon} from "../icons.tsx";
+import {
+    CalendarClockIcon,
+    CalendarDaysIcon,
+    CalendarIcon,
+    ChevronDownIcon,
+    FileCheckIcon,
+} from "../icons.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {CustomTimeForm, ScheduleOptions} from "../scheduled_messages/schedule_options.tsx";
 import {
@@ -32,6 +38,9 @@ export function EnterSendsMenu(props: {
     is_mac: boolean;
     on_change: (enter_sends: boolean) => void;
     schedule?: SendMenuSchedule;
+    // Keeps the message as a draft and empties the box, while it has
+    // a message to keep.
+    on_new_message?: (() => void) | undefined;
 }): JSX.Element {
     const menu_id = createUniqueId();
     const [open, set_open] = createSignal(false);
@@ -122,6 +131,11 @@ export function EnterSendsMenu(props: {
         schedule(choice);
     };
 
+    function start_new_message(): void {
+        set_open(false);
+        props.on_new_message?.();
+    }
+
     const activate =
         (action: () => void) =>
         (event: KeyboardEvent): void => {
@@ -160,7 +174,7 @@ export function EnterSendsMenu(props: {
                 aria-haspopup="menu"
                 aria-expanded={open() ? "true" : "false"}
                 aria-controls={open() ? menu_id : undefined}
-                title={$t({defaultMessage: "Send options"})}
+                data-tooltip={$t({defaultMessage: "Send options"})}
                 onClick={() => {
                     if (open()) {
                         close_menu(false);
@@ -317,6 +331,19 @@ export function EnterSendsMenu(props: {
                                         </a>
                                     </>
                                 )}
+                            </Show>
+                            <Show when={props.on_new_message !== undefined}>
+                                <div class="compose-send-menu-separator" role="separator" />
+                                <div
+                                    class="compose-send-menu-item compose-send-menu-link"
+                                    role="menuitem"
+                                    tabindex={-1}
+                                    onClick={start_new_message}
+                                    onKeyDown={activate(start_new_message)}
+                                >
+                                    <FileCheckIcon class="compose-send-menu-icon" />
+                                    {$t({defaultMessage: "Save draft and start a new message"})}
+                                </div>
                             </Show>
                         </Match>
                         <Match when={page() === "schedule" ? props.schedule : undefined}>

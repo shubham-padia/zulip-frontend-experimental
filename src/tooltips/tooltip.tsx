@@ -1,23 +1,28 @@
 // A tooltip, as the web app's tippy.js tooltips, in the look of
-// Frosted's #tip: a small dark label beside what it describes. It
+// Frosted's #tip: a small dark label below what it describes. It
 // shows after a hover delay, or at once on keyboard focus, and hides
-// on a press, on Esc, on scroll, and when the pointer or focus leaves.
+// on a press, on Esc, on a scroll that moves what it describes, and
+// when the pointer or focus leaves.
 // Its content is built each time it shows, so it is never stale.
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, onCleanup} from "solid-js";
+import {For, Show, createSignal, createUniqueId, onCleanup} from "solid-js";
+
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 
 import type {TooltipPlacement} from "./tooltip_position.ts";
 import {compute_tooltip_position} from "./tooltip_position.ts";
 import "./tooltip.css";
 
-// As the web app's tippyjs.ts delays.
-export const INSTANT_HOVER_DELAY_MS = 100;
+// Frosted's #tip shows 380ms after the pointer comes to rest, close
+// to the web app's 425ms for interactive elements.
+export const TOOLTIP_DELAY_MS = 380;
+// As the web app's tippyjs.ts long delay, for tooltips that would get
+// in the way if they came at once.
 export const LONG_HOVER_DELAY_MS = 750;
-// Frosted's delay for the message feed's controls, close to the web
-// app's 425ms for interactive elements.
-export const FEED_HOVER_DELAY_MS = 380;
+// Frosted's #tip fades in and out over its transform's 0.15s.
+export const TOOLTIP_FADE_MS = 150;
 
 type Shown = {anchor: HTMLElement; at: Date};
 
@@ -40,23 +45,62 @@ export type TooltipController = {
     Tooltip: (props: {class?: string; children: (shown_at: Date) => JSX.Element}) => JSX.Element;
 };
 
+function prefers_reduced_motion(): boolean {
+    return (
+        typeof window.matchMedia !== "function" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+}
+
 export function create_tooltip(options: {
-    placement: TooltipPlacement;
+    placement?: TooltipPlacement;
     delay_ms?: number;
 }): TooltipController {
     const id = createUniqueId();
     const [shown, set_shown] = createSignal<Shown | undefined>(undefined);
+    const [closing, set_closing] = createSignal(false);
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let close_timer: ReturnType<typeof setTimeout> | undefined;
 
     function show(anchor: HTMLElement): void {
         clearTimeout(timer);
+        clearTimeout(close_timer);
+        set_closing(false);
         set_shown({anchor, at: new Date()});
+    }
+    function show_after_delay(anchor: HTMLElement): void {
+        clearTimeout(timer);
+        const delay = options.delay_ms ?? TOOLTIP_DELAY_MS;
+        if (delay === 0) {
+            show(anchor);
+            return;
+        }
+        timer = setTimeout(() => {
+            show(anchor);
+        }, delay);
+    }
+    function remove(): void {
+        clearTimeout(close_timer);
+        set_closing(false);
+        set_shown(undefined);
     }
     function hide(): void {
         clearTimeout(timer);
-        set_shown(undefined);
+        if (shown() === undefined || closing()) {
+            return;
+        }
+        // As Frosted's #tip, it fades out where it was.
+        if (prefers_reduced_motion()) {
+            remove();
+            return;
+        }
+        set_closing(true);
+        close_timer = setTimeout(remove, TOOLTIP_FADE_MS);
     }
-    onCleanup(hide);
+    onCleanup(() => {
+        clearTimeout(timer);
+        remove();
+    });
 
     function on_key_down(event: KeyboardEvent): void {
         // Esc dismisses the tooltip, but stays with the hotkeys, which
@@ -73,23 +117,35 @@ export function create_tooltip(options: {
         return (
             <Show when={shown()} keyed>
                 {({anchor, at}) => {
-                    window.addEventListener("scroll", hide, {capture: true, passive: true});
+                    // Only a scroll that moves the anchor, so that the
+                    // feed's own scrolling leaves a navbar tooltip.
+                    function on_scroll(event: Event): void {
+                        const target = event.target;
+                        if (!(target instanceof Node) || target.contains(anchor)) {
+                            hide();
+                        }
+                    }
+                    window.addEventListener("scroll", on_scroll, {capture: true, passive: true});
                     document.addEventListener("keydown", on_key_down, {capture: true});
                     let observer: ResizeObserver | undefined;
                     onCleanup(() => {
-                        window.removeEventListener("scroll", hide, true);
+                        window.removeEventListener("scroll", on_scroll, true);
                         document.removeEventListener("keydown", on_key_down, true);
                         observer?.disconnect();
                     });
                     function place(tooltip: HTMLElement): void {
-                        if (!tooltip.isConnected) {
+                        if (!tooltip.isConnected || closing()) {
                             return;
                         }
+                        // Measured at the window's corner, so its width
+                        // is not squeezed by where it last was.
+                        tooltip.style.left = "0px";
+                        tooltip.style.top = "0px";
                         const {left, top, side} = compute_tooltip_position(
                             anchor.getBoundingClientRect(),
                             {width: tooltip.offsetWidth, height: tooltip.offsetHeight},
                             {width: window.innerWidth, height: window.innerHeight},
-                            options.placement,
+                            options.placement ?? "bottom",
                         );
                         tooltip.style.left = `${left}px`;
                         tooltip.style.top = `${top}px`;
@@ -100,6 +156,14 @@ export function create_tooltip(options: {
                             <div
                                 ref={(tooltip) => {
                                     queueMicrotask(() => {
+                                        // In the top layer, so it shows
+                                        // over modal dialogs too.
+                                        if (
+                                            tooltip.isConnected &&
+                                            typeof tooltip.showPopover === "function"
+                                        ) {
+                                            tooltip.showPopover();
+                                        }
                                         place(tooltip);
                                     });
                                     // Content that updates live can
@@ -112,8 +176,9 @@ export function create_tooltip(options: {
                                     }
                                 }}
                                 id={id}
-                                class={["tooltip", props.class]}
+                                class={["tooltip", props.class, {"tooltip-closing": closing()}]}
                                 role="tooltip"
+                                popover="manual"
                             >
                                 {props.children(at)}
                             </div>
@@ -132,16 +197,7 @@ export function create_tooltip(options: {
                 if (event.pointerType === "touch") {
                     return;
                 }
-                const anchor = event.currentTarget;
-                clearTimeout(timer);
-                const delay = options.delay_ms ?? INSTANT_HOVER_DELAY_MS;
-                if (delay === 0) {
-                    show(anchor);
-                    return;
-                }
-                timer = setTimeout(() => {
-                    show(anchor);
-                }, delay);
+                show_after_delay(event.currentTarget);
             },
             onPointerLeave: hide,
             onPointerDown: hide,
@@ -152,9 +208,35 @@ export function create_tooltip(options: {
             },
             onBlur: hide,
         },
-        described_by: () => (shown() === undefined ? undefined : id),
+        described_by: () => (shown() === undefined || closing() ? undefined : id),
         show,
         hide,
         Tooltip,
     };
+}
+
+// As the web app's adjust_mac_hotkey_hints, a Mac keyboard's names for
+// the keys in a tooltip's hotkey hint.
+const mac_keys = new Map([
+    ["Backspace", "Delete"],
+    ["Enter", "Return"],
+    ["Ctrl", "⌘"],
+    ["Alt", "⌥"],
+]);
+
+export function tooltip_hotkey_label(key: string, is_mac: boolean): string {
+    return is_mac ? (mac_keys.get(key) ?? key) : key;
+}
+
+// The keys of a hotkey hint, as the web app's tooltip_hotkey_hints,
+// each in a Frosted .kbd chip.
+export function TooltipHotkeys(props: {keys: readonly string[]}): JSX.Element {
+    const is_mac = has_mac_keyboard();
+    return (
+        <span class="tooltip-hotkeys">
+            <For each={props.keys}>
+                {(key) => <kbd class="tooltip-hotkey">{tooltip_hotkey_label(key, is_mac)}</kbd>}
+            </For>
+        </span>
+    );
 }

@@ -16,7 +16,7 @@ import {user_role_label} from "../../layout/personal_menu.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
-import {open_user_profile} from "../../user_profile/user_profile.tsx";
+import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton, SettingsListHeader} from "../controls/settings_list.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";

@@ -2,7 +2,8 @@ import type {JSX} from "@solidjs/web";
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {InfoOverlayDialog, info_overlay} from "../../src/help/info_overlay.tsx";
+import {InfoOverlayDialog} from "../../src/help/info_overlay.tsx";
+import {info_overlay} from "../../src/help/info_overlay_state.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";

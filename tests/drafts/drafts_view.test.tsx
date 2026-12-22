@@ -160,6 +160,23 @@ it("deletes drafts, and undoes the deletion", () => {
     expect(app.container.querySelector(".drafts-toast")).toBeNull();
 });
 
+it("copies a draft's text", async () => {
+    const write_text = vi.fn();
+    vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+    const {app} = mount([channel_draft(9, "lunch", "**Pizza** today?")]);
+    const copy = button(app.container, 'button[aria-label="Copy draft"]');
+    copy.click();
+    await vi.waitFor(() => {
+        flush();
+        expect(copy.textContent).toBe("Copied!");
+    });
+    expect(write_text).toHaveBeenCalledExactlyOnceWith("**Pizza** today?");
+    // The draft stays in the list, and is not restored.
+    expect(window.location.hash).toBe("");
+    expect(card_texts(app.container)).toHaveLength(1);
+    vi.unstubAllGlobals();
+});
+
 it("selects drafts to delete many at once", () => {
     const {app} = mount([
         channel_draft(9, "lunch", "Soup?"),

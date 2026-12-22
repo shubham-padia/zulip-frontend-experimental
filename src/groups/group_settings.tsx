@@ -559,7 +559,7 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                                     type="button"
                                     class="channels-overlay-close group-settings-edit"
                                     aria-label={$t({defaultMessage: "Change group info"})}
-                                    title={$t({defaultMessage: "Change group info"})}
+                                    data-tooltip={$t({defaultMessage: "Change group info"})}
                                     onClick={() => {
                                         set_editing(true);
                                     }}
@@ -811,7 +811,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                     type="button"
                     class="channels-overlay-close group-member-remove"
                     aria-label={$t({defaultMessage: "Remove {name}"}, {name: button_props.name})}
-                    title={$t({defaultMessage: "Remove"})}
+                    data-tooltip={$t({defaultMessage: "Remove"})}
                     disabled={remove_request.pending()}
                     onClick={() => {
                         on_remove(button_props.kind, button_props.id);

@@ -120,7 +120,7 @@ describe("RightSidebar", () => {
         const row = (user_id: number): HTMLAnchorElement =>
             container.querySelector(`.buddy-row[data-user-id="${CSS.escape(String(user_id))}"]`)!;
         expect(row(8).getAttribute("href")).toBe("#narrow/dm/8-King-Hamlet");
-        expect(row(8).hasAttribute("title")).toBe(false);
+        expect(row(8).hasAttribute("data-tooltip")).toBe(false);
         expect(tooltip_lines(row(8))).toEqual(["King Hamlet", "Idle"]);
         expect(tooltip_lines(row(11))).toEqual(["Iago (you)", "Active now"]);
         expect(tooltip_lines(row(13))).toEqual(["Polonius", "Not active in the last year"]);

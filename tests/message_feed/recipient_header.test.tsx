@@ -1,5 +1,5 @@
 import {createSignal, flush} from "solid-js";
-import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {
@@ -22,19 +22,27 @@ import {
 import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
+const now = new Date(2026, 10, 30, 12);
+const today = new Date(2026, 10, 30, 9).getTime() / 1000;
+
 beforeAll(() => {
     stub_popover_api();
 });
 
+// The limits on moving messages count from the real clock, so the
+// clock is set to the day of the messages.
+beforeEach(() => {
+    vi.useFakeTimers({toFake: ["Date"], now});
+});
+
 afterEach(() => {
+    vi.useRealTimers();
     close_popover();
     vi.unstubAllGlobals();
     document.body.replaceChildren();
 });
 
 const combined_feed: Narrow = {kind: "combined_feed"};
-const now = new Date(2026, 10, 30, 12);
-const today = new Date(2026, 10, 30, 9).getTime() / 1000;
 
 function render_header(message: Message, narrow: Narrow = combined_feed): HTMLElement {
     const app = render_with_app(() => (
@@ -53,8 +61,8 @@ it("names the channel and topic in the combined feed", () => {
     const topic = header.querySelector("a.recipient-header-topic")!;
     expect(topic.textContent).toBe("lunch");
     expect(topic.getAttribute("href")).toBe("#narrow/channel/9-Denmark/topic/lunch");
-    expect(channel.getAttribute("title")).toBe("Go to #Denmark");
-    expect(topic.getAttribute("title")).toBe("Go to #Denmark > lunch");
+    expect(channel.getAttribute("data-tooltip")).toBe("Go to #Denmark");
+    expect(topic.getAttribute("data-tooltip")).toBe("Go to #Denmark > lunch");
     expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("#42c071");
     expect(header.querySelector(".recipient-header-date")!.textContent).toBe("Today");
 });
@@ -186,7 +194,7 @@ it("names the other people in a direct message conversation", () => {
     const link = header.querySelector("a")!;
     expect(link.textContent).toBe("You and King Hamlet, Othello, the Moor of Venice, Unknown user");
     expect(link.getAttribute("href")).toBe("#narrow/dm/8,12,99-group");
-    expect(link.getAttribute("title")).toBe(
+    expect(link.getAttribute("data-tooltip")).toBe(
         "Go to direct messages with King Hamlet, Othello, the Moor of Venice, Unknown user",
     );
 });
@@ -223,7 +231,7 @@ it("says when the conversation is with yourself", () => {
     const header = render_header(make_direct_message({id: 1, recipient_ids: [11]}));
     expect(header.querySelector("a")!.textContent).toBe("Messages with yourself");
     expect(header.querySelector("a")!.getAttribute("href")).toBe("#narrow/dm/11-Iago");
-    expect(header.querySelector("a")!.getAttribute("title")).toBe(
+    expect(header.querySelector("a")!.getAttribute("data-tooltip")).toBe(
         "Go to direct messages with yourself",
     );
 });
@@ -589,7 +597,7 @@ describe("renaming a topic in place", () => {
         type_topic(start_edit(header), "dinner");
         const save = header.querySelector<HTMLButtonElement>(".topic-edit-save")!;
         expect(save.disabled).toBe(true);
-        expect(save.title).toBe(
+        expect(save.dataset["tooltip"]).toBe(
             "You are not allowed to start new topics in this channel. Choose an existing topic from the typeahead.",
         );
     });

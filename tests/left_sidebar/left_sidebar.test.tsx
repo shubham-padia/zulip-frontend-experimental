@@ -197,7 +197,9 @@ it("hides the home view's unread count if the user hid it, live", () => {
 });
 
 it("has a menu on the views that have one in Zulip", () => {
-    const {container, state} = render_sidebar(undefined);
+    const old_server = make_state();
+    old_server.realm.zulip_feature_level = 389;
+    const {container, state} = render_sidebar(undefined, old_server);
     const menus = (): (string | null)[] =>
         [...container.querySelectorAll(":scope .view-item .sidebar-popover-trigger")].map(
             (button) => button.getAttribute("aria-label"),
@@ -218,6 +220,65 @@ it("has a menu on the views that have one in Zulip", () => {
     });
     flush();
     expect(menus().at(-1)).toBe("Drafts options");
+});
+
+it("has a menu on every view with navigation views", () => {
+    const {container} = render_sidebar(undefined);
+    expect(
+        [...container.querySelectorAll(":scope .view-item .sidebar-popover-trigger")].map(
+            (button) => button.getAttribute("aria-label"),
+        ),
+    ).toEqual([
+        "Inbox options",
+        "Recent conversations options",
+        "Combined feed options",
+        "Mentions options",
+        "Reactions options",
+        "Starred messages options",
+        "Drafts options",
+    ]);
+});
+
+function unpin(draft: AppState, fragment: string): void {
+    draft.navigation_views[fragment] = {fragment, is_pinned: false};
+}
+
+it("moves unpinned views to More views, live", () => {
+    const {container, set_state} = render_sidebar(undefined);
+    const names = (): string[] => view_rows(container).map((row) => row_text(row).name);
+    expect(container.querySelector(".more-views-row")).toBeNull();
+    set_state((draft) => {
+        unpin(draft, "narrow/is/mentioned");
+        unpin(draft, "drafts");
+    });
+    expect(names()).toEqual([
+        "Inbox",
+        "Recent conversations",
+        "Combined feed",
+        "Reactions",
+        "Starred messages",
+        "More views",
+    ]);
+    set_state((draft) => {
+        Reflect.deleteProperty(draft.navigation_views, "narrow/is/mentioned");
+        draft.navigation_views["drafts"] = {fragment: "drafts", is_pinned: true};
+    });
+    expect(names()).toContain("Mentions");
+    expect(names()).toContain("Drafts");
+    expect(container.querySelector(".more-views-row")).toBeNull();
+});
+
+it("shows an unpinned view while it is open, and in a search", () => {
+    const state = make_state();
+    unpin(state, "narrow/is/starred");
+    const {container, set_narrow} = render_sidebar(undefined, state);
+    const names = (): string[] => view_rows(container).map((row) => row_text(row).name);
+    expect(names()).not.toContain("Starred messages");
+    set_narrow({kind: "starred"});
+    expect(names()).toContain("Starred messages");
+    set_narrow(undefined);
+    filter(container, "star");
+    expect(names()).toEqual(["Starred messages"]);
 });
 
 it("lists the scheduled messages while there are some", () => {
@@ -242,6 +303,43 @@ it("lists the scheduled messages while there are some", () => {
     expect(row.getAttribute("href")).toBe("#scheduled");
     expect(row.getAttribute("aria-current")).toBe("page");
     expect(row_text(row).count).toBe("1");
+});
+
+it("shows the main views' icons while the views are collapsed", () => {
+    const {container, set_state, set_narrow} = render_sidebar(undefined);
+    const icons = (): (string | null)[] =>
+        [...container.querySelectorAll(".condensed-view")].map((icon) =>
+            icon.getAttribute("aria-label"),
+        );
+    expect(icons()).toEqual([]);
+    section_toggle(container, "Views").click();
+    flush();
+    expect(icons()).toEqual([
+        "Inbox",
+        "Recent conversations",
+        "Combined feed",
+        "Mentions",
+        "Starred messages",
+    ]);
+    expect(container.querySelector(".condensed-views-menu-button")).not.toBeNull();
+    const shown_rows = (): string[] =>
+        view_rows(container)
+            .filter((row) => row.closest("[hidden]") === null)
+            .map((row) => row_text(row).name);
+    expect(shown_rows()).toEqual([]);
+    set_state((draft) => {
+        unpin(draft, "inbox");
+    });
+    expect(icons()).toEqual([
+        "Recent conversations",
+        "Combined feed",
+        "Mentions",
+        "Starred messages",
+        "Reactions",
+    ]);
+    // As in Zulip, the current view's row stays.
+    set_narrow({kind: "mentions"});
+    expect(shown_rows()).toEqual(["Mentions"]);
 });
 
 it("hides the starred count unless the user shows it", () => {
@@ -319,7 +417,6 @@ it("shows the reminders' count, while there are reminders", () => {
     expect(row.getAttribute("href")).toBe("#reminders");
     expect(row.getAttribute("aria-current")).toBe("page");
     expect(row_text(row).count).toBe("2");
-    expect(row.parentElement?.querySelector(".sidebar-popover-trigger")).toBeNull();
     set_state((draft) => {
         draft.reminders = {};
     });
@@ -563,7 +660,7 @@ it("starts a new topic in a channel from its row", () => {
         return row!.parentElement!.querySelector<HTMLButtonElement>(".channel-new-topic-button")!;
     };
     expect(button(9).getAttribute("aria-label")).toBe("Start a new topic");
-    expect(button(9).title).toBe("Start a new topic");
+    expect(button(9).dataset["tooltip"]).toBe("Start a new topic");
     expect(button(11).getAttribute("aria-label")).toBe("New message");
 
     const requests: unknown[] = [];

@@ -78,14 +78,34 @@ describe("message length indicator", () => {
 
     it("shows Send as disabled while the message is empty, as Zulip", () => {
         const app = mount(1000);
-        const send_button = app.container.querySelector(".compose-send-button")!;
+        const send_button = app.container.querySelector<HTMLElement>(".compose-send-button")!;
         type(textarea(app), "");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(true);
-        expect(send_button.getAttribute("title")).toBe("Compose a message.");
+        expect(send_button.dataset["tooltip"]).toBe("Compose a message.");
+        expect(send_button.dataset["tooltipHotkey"]).toBeUndefined();
         type(textarea(app), "  \n ");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(true);
         type(textarea(app), "hi");
         expect(send_button.classList.contains("compose-send-button-disabled")).toBe(false);
-        expect(send_button.hasAttribute("title")).toBe(false);
+        expect(send_button.dataset["tooltip"]).toBe("Send");
+    });
+
+    it("names the key that sends in Send's tooltip, or why it is disabled", () => {
+        const app = mount(10);
+        const send_button = app.container.querySelector<HTMLElement>(".compose-send-button")!;
+        type(textarea(app), "hi");
+        app.update((draft) => {
+            draft.user_settings.enter_sends = true;
+        });
+        expect(send_button.dataset["tooltipHotkey"]).toBe("Enter");
+        app.update((draft) => {
+            draft.user_settings.enter_sends = false;
+        });
+        expect(send_button.dataset["tooltipHotkey"]).toBe("Ctrl Enter");
+        type(textarea(app), "a".repeat(11));
+        expect(send_button.dataset["tooltip"]).toBe(
+            "Message length shouldn't be greater than 10 characters.",
+        );
+        expect(send_button.dataset["tooltipHotkey"]).toBeUndefined();
     });
 });

@@ -7,6 +7,8 @@
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
+import {DetachedUploadsDialog} from "../message_actions/detached_uploads_dialog.tsx";
+
 import {BuddyListPopover} from "./buddy_list_popover.tsx";
 import {ChannelPopover} from "./channel_popover.tsx";
 import {FolderManageDialog} from "./folder_manage_dialog.tsx";
@@ -15,9 +17,11 @@ import {
     ChannelFolderPopover,
     LeftSidebarMenuPopover,
 } from "./left_sidebar_menu_popover.tsx";
+import {MoreViewsPopover} from "./more_views_popover.tsx";
 import {PlaygroundLinksPopover} from "./playground_links_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover_anchor, open_popover_request} from "./popover_state.ts";
+import {ResolveTopicDialog} from "./resolve_topic_dialog.tsx";
 import {ScrollToTimePopover} from "./scroll_to_time_popover.tsx";
 import {TopicLinksPopover} from "./topic_links_popover.tsx";
 import {TopicMoveDialog} from "./topic_move_dialog.tsx";
@@ -55,6 +59,17 @@ function render_popover(request: PopoverRequest): JSX.Element {
         return (
             <ViewPopover
                 view={request.view}
+                anchor={anchor()}
+                placement={request.placement}
+                on_close={close_popover}
+            />
+        );
+    }
+    if (request.kind === "more_views") {
+        return (
+            <MoreViewsPopover
+                condensed={request.condensed}
+                in_home_view={request.in_home_view}
                 anchor={anchor()}
                 placement={request.placement}
                 on_close={close_popover}
@@ -164,7 +179,9 @@ export function PopoverLayer(): JSX.Element {
         <>
             <For each={requests()}>{(request) => render_popover(request)}</For>
             <TopicMoveDialog />
+            <ResolveTopicDialog />
             <ViewConfirmDialog />
+            <DetachedUploadsDialog />
             <FolderManageDialog />
         </>
     );

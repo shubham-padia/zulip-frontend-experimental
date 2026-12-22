@@ -344,15 +344,17 @@ describe("UserCard", () => {
                     await loading.promise;
                     app.update((draft) => {
                         draft.presences[user_id] = {
-                            active_timestamp: now_seconds - 5 * 60,
+                            active_timestamp: now_seconds + 2 - 5 * 60,
                             idle_timestamp: undefined,
-                            server_timestamp: now_seconds,
+                            server_timestamp: now_seconds + 2,
                         };
                     });
                 },
             },
         });
         expect(text_of(card()!, ".user-card-last-seen")).toBe("Loading…");
+        // The answer's time counts, not the time the card opened.
+        vi.setSystemTime(now.getTime() + 2000);
         finish_loading!();
         await vi.waitFor(() => {
             flush();
@@ -565,7 +567,7 @@ describe("UserCard", () => {
         }
         flush();
         expect(button()!.getAttribute("aria-label")).toBe("Copy email");
-        expect(card()!.querySelector(".user-card-email-text")!.getAttribute("title")).toBe(
+        expect(card()!.querySelector(".user-card-email-text")!.getAttribute("data-tooltip")).toBe(
             "hamlet.prince.of.denmark@elsinore.example.com",
         );
         vi.useFakeTimers({toFake: ["Date", "setInterval", "clearInterval", "setTimeout"]});

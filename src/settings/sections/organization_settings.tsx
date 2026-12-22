@@ -427,7 +427,7 @@ function OnboardingSettings(): JSX.Element {
                                     return (
                                         <span
                                             class="realm-welcome-message-error"
-                                            title={current.text}
+                                            data-tooltip={current.text}
                                         >
                                             {$t({defaultMessage: "Error sending message"})}
                                         </span>

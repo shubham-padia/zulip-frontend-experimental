@@ -1,11 +1,12 @@
 // The drafts view at #drafts, as zulip/zulip's drafts overlay
 // (web/src/drafts_overlay_ui.ts, Apache-2.0): the drafts of the
-// current conversation, then the others, each with Restore and
-// Delete, and a selection to delete many. Frosted draws it on the
+// current conversation, then the others, each with Restore,
+// Delete and Copy, and a selection to delete many. Frosted draws it on the
 // message sheet, as a card per draft.
 
 import "./drafts_view.css";
 import "../message_feed/recipient_header.css";
+import "../popovers/user_card.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
@@ -34,6 +35,7 @@ import {
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {UserCardCopyButton} from "../popovers/user_card_copy_button.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -62,7 +64,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
     const time = (): JSX.Element => (
         <span
             class="recipient-header-date"
-            title={format_full_time(
+            data-tooltip={format_full_time(
                 props.draft.updated_at / 1000,
                 state.user_settings.twenty_four_hour_time,
             )}
@@ -297,6 +299,10 @@ function DraftCard(props: {
                 >
                     {$t({defaultMessage: "Delete"})}
                 </button>
+                <UserCardCopyButton
+                    text={props.entry.draft.content}
+                    label={$t({defaultMessage: "Copy draft"})}
+                />
                 <button
                     type="button"
                     role="checkbox"

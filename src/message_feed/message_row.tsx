@@ -66,7 +66,7 @@ function FailedMessageControls(props: {message_id: number}): JSX.Element {
             <button
                 type="button"
                 class="message-failed-button message-retry-button"
-                title={$t({defaultMessage: "Retry"})}
+                data-tooltip={$t({defaultMessage: "Retry"})}
                 onClick={() => {
                     void retry();
                 }}
@@ -77,7 +77,7 @@ function FailedMessageControls(props: {message_id: number}): JSX.Element {
             <button
                 type="button"
                 class="message-failed-button message-dismiss-button"
-                title={$t({defaultMessage: "Dismiss failed message"})}
+                data-tooltip={$t({defaultMessage: "Dismiss failed message"})}
                 onClick={() => {
                     actions.dismiss_failed_message(props.message_id);
                 }}
@@ -321,7 +321,7 @@ export function MessageRow(props: {
                         ? undefined
                         : message_hash(props.message, make_narrow_url_context(state))
                 }
-                title={
+                data-tooltip={
                     props.message.is_local_echo
                         ? undefined
                         : format_full_time(

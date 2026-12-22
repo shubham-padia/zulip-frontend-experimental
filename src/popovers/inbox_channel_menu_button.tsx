@@ -22,7 +22,7 @@ export function InboxChannelMenuButton(props: {channel_id: number}): JSX.Element
             class="inbox-channel-menu-button"
             data-nav-col=""
             aria-label={$t({defaultMessage: "Channel actions"})}
-            title={$t({defaultMessage: "Channel actions"})}
+            data-tooltip={$t({defaultMessage: "Channel actions"})}
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {

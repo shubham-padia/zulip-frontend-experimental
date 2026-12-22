@@ -40,7 +40,7 @@ import {
     SidebarPopoverButton,
     open_sidebar_popover_at_pointer,
 } from "../popovers/sidebar_popover_buttons.tsx";
-import {sidebar_menu_view} from "../popovers/view_popover_data.ts";
+import {has_view_menu} from "../popovers/view_popover_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -71,8 +71,9 @@ import {
     FolderMenuButton,
     LeftSidebarMenuButton,
 } from "./left_sidebar_menu_buttons.tsx";
+import {CondensedViews, MoreViewsRow} from "./more_views.tsx";
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
-import {get_sidebar_views} from "./navigation_views.ts";
+import {get_sidebar_views, home_view, primary_condensed_views} from "./navigation_views.ts";
 import {NewTopicButton} from "./new_topic_button.tsx";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
@@ -435,15 +436,52 @@ export function LeftSidebar(props: {
         set_dm_cursor({active: true, key: next?.key, visible: true});
     }
 
-    const views = createMemo((): SidebarView[] =>
+    const all_views = createMemo((): SidebarView[] =>
         get_sidebar_views(state, {
             counts: counts(),
             draft_count: drafts.count(),
             url_context,
-        }).filter(
-            (view) => search_term() === "" || name_matches_search_term(view.label, search_term()),
+        }),
+    );
+    // The views section's rows: the pinned views, and the current
+    // view even if it is not pinned. A search looks through every
+    // view.
+    const views = createMemo((): SidebarView[] =>
+        all_views().filter((view) =>
+            search_term() === ""
+                ? view.is_pinned || view.id === current_view()
+                : name_matches_search_term(view.label, search_term()),
         ),
     );
+    const has_more_views = (): boolean =>
+        search_term() === "" && all_views().some((view) => !view.is_pinned);
+    const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));
+    // The empty hash opens the home view.
+    const in_home_view = (): boolean =>
+        current_view() === home_view(state) || (props.narrow === undefined && props.hash === "");
+
+    function ViewRow(row_props: {view: SidebarView}): JSX.Element {
+        const is_current = (): boolean => current_view() === row_props.view.id;
+        return (
+            <li
+                class={["left-sidebar-item", "view-item", {"is-active": is_current()}]}
+                data-view={row_props.view.id}
+            >
+                <a
+                    class="left-sidebar-row view-row"
+                    href={row_props.view.href}
+                    aria-current={is_current() ? "page" : undefined}
+                >
+                    {row_props.view.icon({class: "view-icon"})}
+                    <span class="row-name">{row_props.view.label}</span>
+                    <UnreadCount count={row_props.view.count} quiet={row_props.view.quiet} />
+                </a>
+                <Show when={has_view_menu(state, row_props.view.id, drafts.count())}>
+                    <SidebarPopoverButton target={{kind: "view", view: row_props.view.id}} />
+                </Show>
+            </li>
+        );
+    }
 
     const section_count = (section: ChannelSection): number =>
         section_unread_count(
@@ -591,7 +629,7 @@ export function LeftSidebar(props: {
                         type="button"
                         class="channel-search-topics-button"
                         aria-label={$t({defaultMessage: "Search topics"})}
-                        title={$t({defaultMessage: "Search topics"})}
+                        data-tooltip={$t({defaultMessage: "Search topics"})}
                         onClick={() => {
                             zoom_in(channel().stream_id);
                         }}
@@ -777,7 +815,7 @@ export function LeftSidebar(props: {
                     <Show when={item().has_unread_mention}>
                         <span
                             class="dm-unread-mention"
-                            title={$t({defaultMessage: "You have unread mentions"})}
+                            data-tooltip={$t({defaultMessage: "You have unread mentions"})}
                             aria-label={$t({defaultMessage: "You have unread mentions"})}
                             role="img"
                         >
@@ -936,64 +974,44 @@ export function LeftSidebar(props: {
                         when={zoomed_channel()}
                         fallback={
                             <>
-                                <Show when={views().length > 0}>
+                                <Show when={views().length > 0 || has_more_views()}>
                                     <SidebarSection
                                         title={$t({defaultMessage: "Views"})}
+                                        class="views-section"
                                         collapsed={is_collapsed("views")}
                                         on_toggle={() => {
                                             toggle_section("views");
                                         }}
+                                        action={
+                                            <Show when={is_collapsed("views")}>
+                                                <CondensedViews
+                                                    views={condensed_views()}
+                                                    current_view={current_view()}
+                                                    in_home_view={in_home_view()}
+                                                />
+                                            </Show>
+                                        }
+                                        pinned_rows={
+                                            <Show
+                                                when={views().find(
+                                                    (view) => view.id === current_view(),
+                                                )}
+                                            >
+                                                {(view) => (
+                                                    <ul class="left-sidebar-list">
+                                                        <ViewRow view={view()} />
+                                                    </ul>
+                                                )}
+                                            </Show>
+                                        }
                                     >
                                         <ul class="left-sidebar-list">
                                             <For each={views()} keyed={(view) => view.id}>
-                                                {(view) => (
-                                                    <li
-                                                        class={[
-                                                            "left-sidebar-item",
-                                                            "view-item",
-                                                            {
-                                                                "is-active":
-                                                                    current_view() === view().id,
-                                                            },
-                                                        ]}
-                                                        data-view={view().id}
-                                                    >
-                                                        <a
-                                                            class="left-sidebar-row view-row"
-                                                            href={view().href}
-                                                            aria-current={
-                                                                current_view() === view().id
-                                                                    ? "page"
-                                                                    : undefined
-                                                            }
-                                                        >
-                                                            {view().icon({class: "view-icon"})}
-                                                            <span class="row-name">
-                                                                {view().label}
-                                                            </span>
-                                                            <UnreadCount
-                                                                count={view().count}
-                                                                quiet={view().quiet}
-                                                            />
-                                                        </a>
-                                                        <Show
-                                                            when={sidebar_menu_view(
-                                                                view().id,
-                                                                drafts.count(),
-                                                            )}
-                                                        >
-                                                            {(menu_view) => (
-                                                                <SidebarPopoverButton
-                                                                    target={{
-                                                                        kind: "view",
-                                                                        view: menu_view(),
-                                                                    }}
-                                                                />
-                                                            )}
-                                                        </Show>
-                                                    </li>
-                                                )}
+                                                {(view) => <ViewRow view={view()} />}
                                             </For>
+                                            <Show when={has_more_views()}>
+                                                <MoreViewsRow />
+                                            </Show>
                                         </ul>
                                     </SidebarSection>
                                 </Show>

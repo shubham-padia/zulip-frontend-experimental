@@ -2,13 +2,14 @@
 // get_first_unread_info, message_view.ts and filter.ts (Apache-2.0).
 
 import type {Narrow} from "../narrow_url.ts";
-import type {MessagePlace} from "../state/narrow_filter.ts";
+import {narrow_anchor_date} from "../state/date_anchor.ts";
 import {
     can_apply_locally,
     message_matches_narrow,
     place_matches_narrow,
 } from "../state/narrow_filter.ts";
 import type {AppState} from "../state/types.ts";
+import {unread_place} from "../state/unread.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 
 import {narrow_can_mark_messages_read} from "./read_policy.ts";
@@ -43,23 +44,6 @@ function opens_at_first_unread(narrow: Narrow): boolean {
             );
     }
     return true;
-}
-
-// Where an unread message is, from the unread state, which knows
-// messages that are not loaded.
-function unread_place(state: UnreadState, message_id: number): MessagePlace | undefined {
-    const channel = state.unread_channel_messages[message_id];
-    if (channel !== undefined) {
-        return {type: "stream", stream_id: channel.stream_id, topic: channel.topic};
-    }
-    const conversation = state.unread_direct_messages[message_id];
-    if (conversation === undefined) {
-        return undefined;
-    }
-    return {
-        type: "private",
-        recipient_ids: [...conversation.split(",").map(Number), state.current_user_id],
-    };
 }
 
 function may_be_first_unread(state: UnreadState, narrow: Narrow, message_id: number): boolean {
@@ -103,4 +87,21 @@ export function first_unread_message_id(state: UnreadState, narrow: Narrow): num
         }
     }
     return undefined;
+}
+
+// The message a feed opens at, selected: the one a link names, or
+// else the first unread one, as the web app's first_unread anchor. A
+// "date" narrow opens at its day instead, and with neither, a feed
+// opens at its newest message.
+export function opening_message_id(
+    state: AppState,
+    narrow: Narrow,
+    linked_message_id: number | undefined,
+): number | undefined {
+    return (
+        linked_message_id ??
+        (narrow_anchor_date(narrow, state) === undefined
+            ? first_unread_message_id(state, narrow)
+            : undefined)
+    );
 }

@@ -10,7 +10,7 @@ import {Show} from "solid-js";
 import {$t} from "../i18n.ts";
 import {SmilePlusIcon} from "../icons.tsx";
 import type {Message} from "../state/types.ts";
-import {FEED_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 
 import type {MessageActions} from "./message_actions.ts";
 
@@ -18,7 +18,7 @@ export function AddReactionButton(props: {
     message: Message;
     message_actions: MessageActions;
 }): JSX.Element {
-    const tooltip = create_tooltip({placement: "bottom", delay_ms: FEED_HOVER_DELAY_MS});
+    const tooltip = create_tooltip({placement: "bottom"});
     const picker_open = (): boolean =>
         props.message_actions.reaction_picker()?.message_id === props.message.id;
     return (
@@ -40,7 +40,7 @@ export function AddReactionButton(props: {
                     {() => (
                         <>
                             {$t({defaultMessage: "Add emoji reaction"})}
-                            <kbd class="tooltip-hotkey">:</kbd>
+                            <TooltipHotkeys keys={[":"]} />
                         </>
                     )}
                 </tooltip.Tooltip>

@@ -4,7 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, onSettled} from "solid-js";
 
-import {info_overlay} from "../help/info_overlay.tsx";
+import {info_overlay} from "../help/info_overlay_state.ts";
 import {$t} from "../i18n.ts";
 import {
     BoldIcon,
@@ -111,6 +111,12 @@ function keyboard_shortcut(shortcut: string, is_mac: boolean): string {
     return is_mac ? shortcut.replace("Control", "Meta") : shortcut;
 }
 
+// As the web app's tooltip_hotkey_hints, the keys of an
+// aria-keyshortcuts value, as "Ctrl Shift L".
+function tooltip_hotkey(shortcut: string): string {
+    return shortcut.replace("Control", "Ctrl").replaceAll("+", " ");
+}
+
 function enabled_buttons(toolbar: HTMLElement): HTMLButtonElement[] {
     return [...toolbar.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
 }
@@ -191,7 +197,7 @@ export function ComposeToolbar(props: {
                 type="button"
                 class="compose-toolbar-button compose-emoji-button"
                 aria-label={$t({defaultMessage: "Add emoji"})}
-                title={$t({defaultMessage: "Add emoji"})}
+                data-tooltip={$t({defaultMessage: "Add emoji"})}
                 disabled={props.preview_mode}
                 onClick={(event) => {
                     props.on_emoji(event.currentTarget);
@@ -211,7 +217,12 @@ export function ComposeToolbar(props: {
                                     class="compose-toolbar-button"
                                     data-format-type={button.type}
                                     aria-label={button.label()}
-                                    title={button.label()}
+                                    data-tooltip={button.label()}
+                                    data-tooltip-hotkey={
+                                        button.shortcut === undefined
+                                            ? undefined
+                                            : tooltip_hotkey(button.shortcut)
+                                    }
                                     aria-keyshortcuts={
                                         button.shortcut === undefined
                                             ? undefined
@@ -244,7 +255,7 @@ export function ComposeToolbar(props: {
                                     type="button"
                                     class={`compose-toolbar-button compose-add-${button.kind}-button`}
                                     aria-label={button.label()}
-                                    title={
+                                    data-tooltip={
                                         widgets().has_content
                                             ? button.disabled_title()
                                             : button.label()
@@ -269,7 +280,7 @@ export function ComposeToolbar(props: {
                 type="button"
                 class="compose-toolbar-button compose-help-button"
                 aria-label={$t({defaultMessage: "Message formatting"})}
-                title={$t({defaultMessage: "Message formatting"})}
+                data-tooltip={$t({defaultMessage: "Message formatting"})}
                 aria-haspopup="dialog"
                 onClick={() => {
                     info_overlay(state).open("message-formatting");

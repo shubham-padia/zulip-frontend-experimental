@@ -17,7 +17,10 @@ export function UserStatusEmoji(props: {user_id: number; class?: string}): JSX.E
     return (
         <Show when={emoji()}>
             {(current) => (
-                <span class={["user-status-emoji", props.class]} title={`:${current().name}:`}>
+                <span
+                    class={["user-status-emoji", props.class]}
+                    data-tooltip={`:${current().name}:`}
+                >
                     <EmojiGlyph emoji={current()} />
                 </span>
             )}

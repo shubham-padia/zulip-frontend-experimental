@@ -234,6 +234,13 @@
     padding: 0 16px 12px;
 }
 
+/* As the select button, beside the text buttons. */
+.draft-card-actions .user-card-copy-button {
+    width: 28px;
+    height: 28px;
+    margin: 0;
+}
+
 .draft-select-button {
     display: grid;
     place-items: center;

@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ComposeBox} from "../../src/compose/compose_box.tsx";
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {
@@ -285,6 +286,72 @@ describe("resolved topic warning", () => {
         type(textarea(app), "Hi there");
         expect(banners(app)).toEqual([]);
     });
+
+    function state_allowing_resolving(user_id: number): AppState {
+        const state = make_state();
+        state.realm.realm_can_resolve_topics_group = {
+            direct_members: [user_id],
+            direct_subgroups: [],
+        };
+        return state;
+    }
+
+    const resolved_lunch: Narrow = {kind: "topic", channel_id: 9, topic: "✔ lunch"};
+
+    it("offers to unresolve the topic, to those who may", async () => {
+        const app = mount(resolved_lunch, {state: state_allowing_resolving(11)});
+        type(textarea(app), "Hi");
+        click_button(app, "topic-resolved", "Unresolve topic");
+        await settle();
+        expect(app.actions.calls).toContainEqual(["toggle_topic_resolved", 1, "✔ lunch"]);
+        cleanup?.();
+
+        const other_app = mount(resolved_lunch, {state: state_allowing_resolving(8)});
+        type(textarea(other_app), "Hi");
+        expect(banner(other_app, "topic-resolved")!.textContent).not.toContain("Unresolve topic");
+    });
+
+    it("only renames the topic in the box while it has no messages", async () => {
+        const app = mount(resolved_lunch, {
+            state: state_allowing_resolving(11),
+            actions: {
+                async get_topic_message_id() {
+                    await Promise.resolve();
+                    return undefined;
+                },
+            },
+        });
+        type(textarea(app), "Hi");
+        click_button(app, "topic-resolved", "Unresolve topic");
+        await settle();
+        expect(banners(app)).toEqual([]);
+        expect(compose_controller(app.state).snapshot().recipient).toMatchObject({topic: "lunch"});
+    });
+});
+
+describe("moved topic banner", () => {
+    it("says that the message now goes to the topic's new place", () => {
+        const app = mount(lunch);
+        type(textarea(app), "Hungry");
+        compose_controller(app.state).follow_move({
+            message_ids: [1],
+            from: {stream_id: 9, topic: "lunch"},
+            to: {stream_id: 9, topic: "dinner"},
+            propagate_mode: "change_all",
+            user_id: 8,
+        });
+        flush();
+        const banner = app.container.querySelector(".compose-banner-topic-moved")!;
+        expect(banner.querySelector(".compose-banner-text")!.textContent).toBe(
+            "The topic you were composing to (#Denmark > lunch) was moved, and the destination for your message has been updated to its new location.",
+        );
+        expect(banner.querySelector("a")!.getAttribute("href")).toBe(
+            "#narrow/channel/9-Denmark/topic/lunch",
+        );
+        banner.querySelector<HTMLButtonElement>(".compose-banner-close")!.click();
+        flush();
+        expect(app.container.querySelector(".compose-banner-topic-moved")).toBeNull();
+    });
 });
 
 describe("wildcard mention banners", () => {
@@ -417,6 +484,10 @@ describe("notices after sending", () => {
         ).toBe("#narrow/channel/9-Denmark/topic/lunch");
         click_button(app, "automatic-new-visibility-policy", "Got it");
         expect(banners(app)).toEqual([]);
+        expect(app.actions.calls).toContainEqual([
+            "mark_one_time_notice_as_read",
+            "visibility_policy_banner",
+        ]);
     });
 
     it("offers to unmute a muted topic, until it is unmuted", async () => {

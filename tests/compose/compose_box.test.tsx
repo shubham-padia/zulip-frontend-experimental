@@ -6,7 +6,7 @@ import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {global_time_syntax} from "../../src/compose/compose_time_picker.tsx";
-import {info_overlay} from "../../src/help/info_overlay.tsx";
+import {info_overlay} from "../../src/help/info_overlay_state.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -974,7 +974,9 @@ describe("keyboard shortcuts", () => {
         const button = container.querySelector<HTMLButtonElement>(".compose-reply-button")!;
         expect(button.textContent).toBe("Message #Old > lunch");
         expect(button.disabled).toBe(true);
-        expect(button.title).toBe("You do not have permission to post in this channel.");
+        expect(button.dataset["tooltip"]).toBe(
+            "You do not have permission to post in this channel.",
+        );
         const feedback = hotkey_feedback(app.state);
         expect(press_key(document.body, "r").defaultPrevented).toBe(true);
         expect(is_open(container)).toBe(false);
@@ -1018,7 +1020,7 @@ describe("keyboard shortcuts", () => {
         });
         const button = container.querySelector<HTMLButtonElement>(".compose-reply-button")!;
         expect(button.disabled).toBe(false);
-        expect(button.title).toBe("");
+        expect(button.dataset["tooltip"]).toBeUndefined();
         click(container, ".compose-reply-button");
         expect(is_open(container)).toBe(true);
     });
@@ -1403,7 +1405,7 @@ describe("poll and to-do list buttons", () => {
         type(textarea(container), "Some text");
         const button = container.querySelector<HTMLButtonElement>(".compose-add-poll-button")!;
         expect(button.getAttribute("aria-disabled")).toBe("true");
-        expect(button.title).toBe("A poll must be an entire message.");
+        expect(button.dataset["tooltip"]).toBe("A poll must be an entire message.");
         button.click();
         flush();
         expect(dialog()).toBeNull();
@@ -1466,9 +1468,9 @@ describe("preview", () => {
             "<p><em>hi</em></p>",
         );
         expect(preview(container)?.getAttribute("aria-busy")).toBe("true");
-        expect(container.querySelector(".compose-preview-button")!.getAttribute("title")).toBe(
-            "Exit preview mode",
-        );
+        expect(
+            container.querySelector(".compose-preview-button")!.getAttribute("data-tooltip"),
+        ).toBe("Exit preview mode");
         await settle();
         expect(preview(container)?.querySelector(".rendered-markdown")?.innerHTML).toBe(
             "<p>*hi*</p>",
@@ -1598,6 +1600,23 @@ describe("enter_sends menu", () => {
         click(container, '[role="menuitemradio"] + [role="menuitemradio"]');
         await settle();
         expect(is_open(container)).toBe(true);
+    });
+
+    it("saves a draft and starts a new message, once there is one to save", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        const new_message_item = (): HTMLElement | undefined =>
+            [...container.querySelectorAll<HTMLElement>(".compose-send-menu-link")].find(
+                (item) => item.textContent === "Save draft and start a new message",
+            );
+        click(container, ".compose-send-hint");
+        expect(new_message_item()).toBeUndefined();
+        type(textarea(container), "Later");
+        new_message_item()!.click();
+        flush();
+        expect(textarea(container).value).toBe("");
+        expect(document.activeElement).toBe(textarea(container));
+        expect(new_message_item()).toBeUndefined();
+        expect(container.querySelector(".compose-drafts-link")?.textContent).toContain("1");
     });
 });
 

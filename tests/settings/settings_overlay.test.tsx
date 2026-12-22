@@ -57,10 +57,25 @@ async function next_task(): Promise<void> {
     });
 }
 
+// The overlay's code loads apart from the app's, which takes a while
+// the first time.
+async function settings_shown(): Promise<void> {
+    await vi.waitFor(
+        () => {
+            flush();
+            expect(document.querySelector(".settings-overlay")).not.toBeNull();
+        },
+        {timeout: 4000},
+    );
+}
+
 async function render_at(hash: string): Promise<RenderedApp> {
     window.location.hash = hash;
     await next_task();
     rendered = render_with_app(() => <AppLayout />);
+    if (!hash.startsWith("#narrow")) {
+        await settings_shown();
+    }
     return rendered;
 }
 
@@ -83,6 +98,7 @@ describe("the settings overlay", () => {
     it("opens over the view the user was on, and closes back to it", async () => {
         const {container} = await render_at("#narrow/channel/10-Verona");
         await go_to("#settings/preferences");
+        await settings_shown();
         const overlay = container.querySelector<HTMLElement>(".settings-overlay")!;
         expect(text(overlay, ".settings-header-title")).toBe("Personal settings / Preferences");
         expect(narrow_shown(container, ".stub-message-feed")).toEqual({

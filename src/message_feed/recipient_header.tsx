@@ -16,7 +16,6 @@ import {
     MoreVerticalIcon,
 } from "../icons.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
-import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash, sorted_other_user_ids} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
@@ -34,6 +33,7 @@ import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 
+import {direct_message_recipients} from "./direct_message_recipients.ts";
 import {select_when_opened} from "./follow_moved_messages.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {format_recipient_date} from "./time_format.ts";
@@ -69,7 +69,7 @@ function HeaderDate(props: {
             }}
             type="button"
             class="recipient-header-date"
-            title={date().title}
+            data-tooltip={date().title}
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {
@@ -151,7 +151,7 @@ function ChannelHeader(
                 <a
                     class="recipient-header-channel-name"
                     href={channel_url()}
-                    title={$t(
+                    data-tooltip={$t(
                         {defaultMessage: "Go to #{display_recipient}"},
                         {display_recipient: channel_name()},
                     )}
@@ -200,7 +200,7 @@ function ChannelHeader(
                         ]}
                         href={topic_url()}
                         onClick={open_topic_here}
-                        title={$t(
+                        data-tooltip={$t(
                             {
                                 defaultMessage: "Go to #{display_recipient} > {topic_display_name}",
                             },
@@ -280,7 +280,7 @@ function TopicControls(props: {
     function toggle_resolved(): void {
         void (async () => {
             try {
-                await toggle_topic_resolved(actions, topic(), props.message.id);
+                await toggle_topic_resolved(state, actions, topic(), props.message.id);
             } catch {
                 message_actions?.show_notice(
                     resolved()
@@ -315,7 +315,7 @@ function TopicControls(props: {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={$t({defaultMessage: "Open {text}"}, {text: link.text})}
-                        title={$t({defaultMessage: "Open {text}"}, {text: link.text})}
+                        data-tooltip={$t({defaultMessage: "Open {text}"}, {text: link.text})}
                     >
                         <ExternalLinkIcon class="recipient-header-control-icon" />
                     </a>
@@ -326,7 +326,7 @@ function TopicControls(props: {
                     type="button"
                     class="recipient-header-control recipient-header-edit-topic"
                     aria-label={$t({defaultMessage: "Edit topic"})}
-                    title={$t({defaultMessage: "Edit topic"})}
+                    data-tooltip={$t({defaultMessage: "Edit topic"})}
                     onClick={() => {
                         props.on_edit();
                     }}
@@ -343,7 +343,7 @@ function TopicControls(props: {
                         {"recipient-header-control-on": resolved()},
                     ]}
                     aria-label={resolve_label()}
-                    title={resolve_label()}
+                    data-tooltip={resolve_label()}
                     aria-pressed={resolved() ? "true" : "false"}
                     disabled={is_resolving(topic())}
                     onClick={toggle_resolved}
@@ -355,7 +355,7 @@ function TopicControls(props: {
                 type="button"
                 class="recipient-header-control recipient-header-copy-link"
                 aria-label={$t({defaultMessage: "Copy link to topic"})}
-                title={$t({defaultMessage: "Copy link to topic"})}
+                data-tooltip={$t({defaultMessage: "Copy link to topic"})}
                 onClick={copy_link}
             >
                 <LinkIcon class="recipient-header-control-icon" />
@@ -396,7 +396,7 @@ function TopicControls(props: {
                     type="button"
                     class="recipient-header-control recipient-header-topic-menu"
                     aria-label={$t({defaultMessage: "Topic actions"})}
-                    title={$t({defaultMessage: "Topic actions"})}
+                    data-tooltip={$t({defaultMessage: "Topic actions"})}
                     aria-haspopup="menu"
                     aria-expanded={is_popover_open_from(menu_button) ? "true" : "false"}
                     onClick={(event) => {
@@ -421,21 +421,7 @@ function TopicControls(props: {
 // where the organization asks for it.
 function DirectMessageRecipients(props: {recipient_ids: readonly number[]}): JSX.Element {
     const {state} = use_app();
-    const recipients = createMemo(() => {
-        const collator = new Intl.Collator(intl.locale);
-        return props.recipient_ids
-            .filter((user_id) => user_id !== state.current_user_id)
-            .map((user_id) => {
-                const user = is_user_muted(state, user_id) ? undefined : state.users[user_id];
-                return {
-                    name: get_recipient_names([user_id], state)[0] ?? "",
-                    is_bot: user?.is_bot === true,
-                    is_guest:
-                        user?.is_guest === true && state.realm.realm_enable_guest_user_indicator,
-                };
-            })
-            .toSorted((a, b) => collator.compare(a.name, b.name));
-    });
+    const recipients = createMemo(() => direct_message_recipients(props.recipient_ids, state));
     return (
         <For each={recipients()}>
             {(recipient, index) => (
@@ -495,7 +481,7 @@ function DirectMessageHeader(
     return (
         <div class="recipient-header recipient-header-dm">
             <DirectMessageIcon class="recipient-header-dm-icon" />
-            <a class="recipient-header-dm-label" href={url()} title={tooltip()}>
+            <a class="recipient-header-dm-label" href={url()} data-tooltip={tooltip()}>
                 <Show when={!with_self()} fallback={$t({defaultMessage: "Messages with yourself"})}>
                     {$t_parts<JSX.Element>(
                         {defaultMessage: "You and {recipients}"},

@@ -152,7 +152,7 @@ function ScheduledMessageCard(props: {
                     <span
                         class="scheduled-message-failed"
                         role="img"
-                        title={$t({
+                        data-tooltip={$t({
                             defaultMessage: "This message could not be sent at the scheduled time.",
                         })}
                         aria-label={$t({
@@ -178,7 +178,8 @@ function ScheduledMessageCard(props: {
                     class="scheduled-message-delete"
                     data-nav-col="delete"
                     aria-label={$t({defaultMessage: "Delete"})}
-                    title={$t({defaultMessage: "Delete scheduled message"})}
+                    data-tooltip={$t({defaultMessage: "Delete scheduled message"})}
+                    data-tooltip-hotkey="Backspace"
                     onClick={() => {
                         props.on_delete();
                     }}

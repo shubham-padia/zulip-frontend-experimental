@@ -113,8 +113,24 @@ describe("group_messages", () => {
             make_channel_message({id: 2, topic: "b", timestamp: day}),
         ]);
         expect(blocks.map((block) => block.sender_runs)).toEqual([
-            [{sender_id: 8, message_ids: [1], date_divider: false, year_changed: false}],
-            [{sender_id: 8, message_ids: [2], date_divider: false, year_changed: false}],
+            [
+                {
+                    sender_id: 8,
+                    message_ids: [1],
+                    continued: false,
+                    date_divider: false,
+                    year_changed: false,
+                },
+            ],
+            [
+                {
+                    sender_id: 8,
+                    message_ids: [2],
+                    continued: false,
+                    date_divider: false,
+                    year_changed: false,
+                },
+            ],
         ]);
     });
 
@@ -161,11 +177,78 @@ describe("group_messages", () => {
         expect(group_messages([1, 2, 3], by_id(messages))).toEqual([
             {
                 key: 1,
+                header_message_id: 1,
+                continued: false,
+                continues: false,
                 sender_runs: [
-                    {sender_id: 8, message_ids: [1, 3], date_divider: false, year_changed: false},
+                    {
+                        sender_id: 8,
+                        message_ids: [1, 3],
+                        continued: false,
+                        date_divider: false,
+                        year_changed: false,
+                    },
                 ],
                 year_changed: false,
             },
         ]);
+    });
+
+    function conversation(first_id: number, last_id: number): Message[] {
+        const day = at(2026, 11, 30);
+        return Array.from({length: last_id - first_id + 1}, (_value, index) =>
+            make_channel_message({id: first_id + index, timestamp: day}),
+        );
+    }
+
+    it("cuts a long conversation into blocks that share its header", () => {
+        const blocks = group([
+            ...conversation(5, 17),
+            make_channel_message({id: 18, topic: "tea", timestamp: at(2026, 11, 30)}),
+        ]);
+        expect(
+            blocks.map(({key, header_message_id, continued, continues}) => ({
+                key,
+                header_message_id,
+                continued,
+                continues,
+            })),
+        ).toEqual([
+            {key: 5, header_message_id: 5, continued: false, continues: true},
+            {key: 8, header_message_id: 5, continued: true, continues: true},
+            {key: 16, header_message_id: 5, continued: true, continues: false},
+            {key: 18, header_message_id: 18, continued: false, continues: false},
+        ]);
+        // The sender shows once, though its run is cut too.
+        expect(blocks.flatMap((block) => block.sender_runs.map((run) => run.continued))).toEqual([
+            false,
+            true,
+            true,
+            false,
+        ]);
+    });
+
+    it("shows the date where a cut block starts a new day", () => {
+        const blocks = group([
+            make_channel_message({id: 7, timestamp: at(2025, 12, 31)}),
+            make_channel_message({id: 8, timestamp: at(2026, 1, 1)}),
+        ]);
+        expect(blocks[1]!.sender_runs).toEqual([
+            {
+                sender_id: 8,
+                message_ids: [8],
+                continued: false,
+                date_divider: true,
+                year_changed: true,
+            },
+        ]);
+    });
+
+    it("keeps the other blocks when older messages load", () => {
+        const block_ids = (messages: Message[]): number[][] =>
+            group(messages).map((block) => block.sender_runs.flatMap((run) => run.message_ids));
+        const before = block_ids(conversation(21, 40));
+        const after = block_ids(conversation(3, 40));
+        expect(after.slice(-(before.length - 1))).toEqual(before.slice(1));
     });
 });

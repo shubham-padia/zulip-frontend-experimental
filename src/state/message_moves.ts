@@ -14,6 +14,8 @@ export type MessagesMoved = {
     from: TopicPlace;
     to: TopicPlace;
     propagate_mode: MessageMove["propagate_mode"];
+    // Who moved them, if a user did.
+    user_id?: number | undefined;
 };
 
 // The moves in a poll's events, in order.
@@ -36,6 +38,7 @@ export function moves_of(events: readonly ServerEvent[]): MessagesMoved[] {
                 topic: event.subject ?? event.orig_subject,
             },
             propagate_mode: event.propagate_mode ?? "change_one",
+            user_id: event.user_id ?? undefined,
         });
     }
     return moves;

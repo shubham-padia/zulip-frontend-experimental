@@ -13,6 +13,7 @@ import {
 import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
+import {deferred_component} from "../deferred_component.tsx";
 import {$t} from "../i18n.ts";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
 import {
@@ -24,9 +25,6 @@ import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_touch} from "../message_actions/message_touch.ts";
-import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
-import {ReadReceiptsDialog} from "../message_actions/read_receipts_dialog.tsx";
-import {ReportMessageDialog} from "../message_actions/report_message_dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
@@ -42,8 +40,9 @@ import {message_condense} from "./condense.ts";
 import {copy_context, install_copy_handler} from "./copy_messages.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
+import {EndOfResultsNotice} from "./end_of_results_notice.tsx";
 import {create_feed_navigation} from "./feed_navigation.ts";
-import {first_unread_message_id} from "./first_unread.ts";
+import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {
     select_when_opened,
     take_pending_selection,
@@ -65,13 +64,22 @@ import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
 import {create_scroll_to_bottom_button} from "./scroll_to_bottom_button.ts";
 import {ScrollToBottomButtonView} from "./scroll_to_bottom_button.tsx";
+import {format_recipient_date} from "./time_format.ts";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import "./message_feed.css";
 
+const FeedDialogs = deferred_component(
+    async () => (await import("./feed_dialogs.tsx")).FeedDialogs,
+);
+
 // Older messages load once the top of the feed is this close, and
 // newer ones once its bottom is.
 const LOAD_OLDER_THRESHOLD_PX = 600;
+// The min-height of .recipient-header.
+const RECIPIENT_HEADER_HEIGHT_PX = 42;
+// A message of two lines, with its sender.
+const ESTIMATED_MESSAGE_HEIGHT_PX = 70;
 // The feed counts as scrolled to the bottom within this distance,
 // to absorb subpixel rounding.
 const AT_BOTTOM_TOLERANCE_PX = 2;
@@ -147,6 +155,9 @@ function BlockView(props: {
     // The feed's first block sits at the top of the sheet, with no
     // gap above its header.
     first: boolean;
+    // The block is a continued one at the top of the screen, so it
+    // shows its conversation's header, stuck there.
+    stuck: boolean;
     narrow: Narrow;
     now: Date;
     selected_id: number | undefined;
@@ -158,6 +169,21 @@ function BlockView(props: {
     observe_size: (element: Element) => () => void;
 }): JSX.Element {
     const {state} = use_app();
+    const header = (): JSX.Element => (
+        <Show when={state.messages[props.block.header_message_id]}>
+            {(header_message) => (
+                <RecipientHeader
+                    message={header_message()}
+                    narrow={props.narrow}
+                    year_changed={props.block.year_changed}
+                    now={props.now}
+                    match_topic={
+                        props.search_matches?.[props.block.header_message_id]?.match_subject
+                    }
+                />
+            )}
+        </Show>
+    );
     let section: HTMLElement | undefined;
     onSettled(() => (section === undefined ? undefined : props.observe_size(section)));
     return (
@@ -170,19 +196,15 @@ function BlockView(props: {
                 {
                     "recipient-block-dm": state.messages[props.block.key]?.type === "private",
                     "recipient-block-first": props.first,
+                    "recipient-block-continued": props.block.continued,
+                    "recipient-block-continues": props.block.continues,
                 },
             ]}
         >
-            <Show when={state.messages[props.block.key]}>
-                {(first_message) => (
-                    <RecipientHeader
-                        message={first_message()}
-                        narrow={props.narrow}
-                        year_changed={props.block.year_changed}
-                        now={props.now}
-                        match_topic={props.search_matches?.[props.block.key]?.match_subject}
-                    />
-                )}
+            <Show when={props.block.continued} fallback={header()}>
+                <Show when={props.stuck}>
+                    <div class="recipient-block-stuck-header">{header()}</div>
+                </Show>
             </Show>
             <div class="recipient-block-messages">
                 {/* Rows are keyed by message id, so regrouping keeps
@@ -211,7 +233,7 @@ function BlockView(props: {
                                         {(message) => (
                                             <TrackedMessageRow
                                                 message={message()}
-                                                include_sender={index() === 0}
+                                                include_sender={index() === 0 && !run().continued}
                                                 selected={props.selected_id === message_id}
                                                 read_tracker={props.read_tracker}
                                                 revealed_messages={props.revealed_messages}
@@ -254,32 +276,34 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         TYPING_ITEM,
     ]);
 
+    // Until it has measured enough blocks, the list guesses their
+    // height to tell how many fill the screen. Its own guess is so low
+    // that it would first draw several screens of messages.
+    const estimated_block_height = (): number =>
+        untrack(
+            () =>
+                RECIPIENT_HEADER_HEIGHT_PX +
+                (ESTIMATED_MESSAGE_HEIGHT_PX * message_ids().length) / Math.max(1, blocks().length),
+        );
+
     // Loading older messages adds blocks before the first one, and
     // the list then keeps its position from the end, so what is on
     // screen stays still.
-    let previous_keys: readonly number[] = [];
+    let previous_ids: readonly number[] = [];
     const prepended = createMemo(() => {
-        const keys = block_keys();
+        const ids = [...message_ids()];
         const result =
-            previous_keys.length > 0 &&
-            keys.at(-1) === previous_keys.at(-1) &&
-            keys[0] !== previous_keys[0];
-        previous_keys = keys;
+            previous_ids.length > 0 &&
+            ids.at(-1) === previous_ids.at(-1) &&
+            ids[0] !== previous_ids[0];
+        previous_ids = ids;
         return result;
     });
 
     const [loading_older, set_loading_older] = createSignal(false);
 
-    // The message the feed opens at, selected: the one a link names,
-    // or else the first unread one, as the web app's first_unread
-    // anchor. A "date" narrow opens at its day instead, and with
-    // neither, the feed opens at its newest message.
-    const open_at_id = untrack(
-        () =>
-            props.anchor_message_id ??
-            (narrow_anchor_date(props.narrow, state) === undefined
-                ? first_unread_message_id(state, props.narrow)
-                : undefined),
+    const open_at_id = untrack(() =>
+        opening_message_id(state, props.narrow, props.anchor_message_id),
     );
 
     // Loads the narrow, or tries again after a failure. The state
@@ -322,6 +346,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // Only a feed that reaches the newest message follows new ones.
     // Below an older message, the bottom loads newer ones instead.
     const is_newest_loaded = (): boolean => narrow_messages()?.found_newest === true;
+    const is_oldest_loaded = createMemo(() => narrow_messages()?.found_oldest === true);
 
     // A "date" term opens the view at the day's first message.
     const anchor_date = createMemo(() => narrow_anchor_date(props.narrow, state));
@@ -619,10 +644,24 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         };
     });
 
+    // The continued block whose conversation's header is stuck to the
+    // top of the feed. A header scrolls away with the end of its own
+    // block, so the next block's header takes its place one header's
+    // height before that.
+    const [stuck_key, set_stuck_key] = createSignal<number | undefined>(undefined);
+    function update_stuck_header(): void {
+        const top = list.scrollOffset;
+        const items = blocks();
+        const next = items[list.findItemIndex(top + RECIPIENT_HEADER_HEIGHT_PX)];
+        const block = next?.continued === true ? next : items[list.findItemIndex(top)];
+        set_stuck_key(block?.continued === true ? block.key : undefined);
+    }
+
     function on_scroll(offset: number): void {
         if (list === undefined) {
             return;
         }
+        update_stuck_header();
         // While the feed moves to a linked message, the list is still
         // measuring its blocks, and can seem to be at the bottom.
         if (!positioning) {
@@ -788,6 +827,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     function keep_at_bottom(): void {
         bottom_frame ??= requestAnimationFrame(() => {
             bottom_frame = undefined;
+            if (list !== undefined) {
+                update_stuck_header();
+            }
             if (user_resized_row) {
                 user_resized_row = false;
                 if (!positioning) {
@@ -825,8 +867,20 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             block_observer.unobserve(element);
         };
     }
+    // As the message's recipient header shows it.
+    function recipient_date(message_id: number): string {
+        const block = blocks().find((candidate) =>
+            candidate.sender_runs.some((run) => run.message_ids.includes(message_id)),
+        );
+        const message = block && state.messages[block.header_message_id];
+        return block === undefined || message === undefined
+            ? ""
+            : format_recipient_date(message.timestamp, now(), block.year_changed).text;
+    }
     onSettled(() =>
-        root === undefined ? undefined : install_copy_handler(root, copy_context(state)),
+        root === undefined
+            ? undefined
+            : install_copy_handler(root, copy_context(state, recipient_date)),
     );
     onSettled(() => () => {
         block_observer.disconnect();
@@ -869,6 +923,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                         ref={list}
                         class="message-feed-list"
                         data={list_items()}
+                        itemSize={estimated_block_height()}
                         shift={prepended()}
                         onScroll={on_scroll}
                         onResize={() => {
@@ -893,21 +948,27 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                     observe_size={observe_block_size}
                                 />
                             ) : (
-                                <Show when={block_by_key().get(key)}>
-                                    {(block) => (
-                                        <BlockView
-                                            block={block()}
-                                            first={key === block_keys()[0]}
-                                            narrow={props.narrow}
-                                            now={now()}
-                                            selected_id={selection.selected_id()}
-                                            read_tracker={read_tracker}
-                                            revealed_messages={revealed_messages}
-                                            search_matches={narrow_messages()?.search_matches}
-                                            observe_size={observe_block_size}
-                                        />
-                                    )}
-                                </Show>
+                                <>
+                                    <Show when={is_oldest_loaded() && key === block_keys()[0]}>
+                                        <EndOfResultsNotice narrow={props.narrow} />
+                                    </Show>
+                                    <Show when={block_by_key().get(key)}>
+                                        {(block) => (
+                                            <BlockView
+                                                block={block()}
+                                                first={key === block_keys()[0]}
+                                                stuck={key === stuck_key()}
+                                                narrow={props.narrow}
+                                                now={now()}
+                                                selected_id={selection.selected_id()}
+                                                read_tracker={read_tracker}
+                                                revealed_messages={revealed_messages}
+                                                search_matches={narrow_messages()?.search_matches}
+                                                observe_size={observe_block_size}
+                                            />
+                                        )}
+                                    </Show>
+                                </>
                             )
                         }
                     </VList>
@@ -965,9 +1026,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     <TypingNotifications narrow={props.narrow} />
                 </Show>
                 <MessagePopovers message_actions={message_actions} root={() => root} />
-                <MoveMessagesDialog message_actions={message_actions} />
-                <ReadReceiptsDialog message_actions={message_actions} />
-                <ReportMessageDialog message_actions={message_actions} />
+                <FeedDialogs message_actions={message_actions} />
                 <MessageNotice message_actions={message_actions} />
                 <EditLastMessageHotkey
                     state={state}

@@ -39,7 +39,7 @@ export function SettingsUserPill(props: {
             <Show when={user()?.is_active === false}>
                 <span
                     class="settings-user-pill-deactivated"
-                    title={$t({defaultMessage: "This user has been deactivated."})}
+                    data-tooltip={$t({defaultMessage: "This user has been deactivated."})}
                 >
                     <SettingsActionIcon name="ban" class="settings-user-pill-deactivated-icon" />
                 </span>

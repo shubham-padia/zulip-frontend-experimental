@@ -602,6 +602,29 @@
     border-radius: 9px;
 }
 
+.message-move-unsubscribed {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: center;
+
+    > span {
+        flex: 1 1 14em;
+        overflow-wrap: anywhere;
+    }
+}
+
+.message-move-subscribe {
+    padding: 4px 10px;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    background: none;
+    border: 1px solid currentcolor;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+}
+
 .message-move-count,
 .message-move-partial {
     margin: 2px 0;

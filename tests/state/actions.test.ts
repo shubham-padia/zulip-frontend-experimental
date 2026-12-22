@@ -1,11 +1,15 @@
+import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {DataActions} from "../../src/state/actions.ts";
 import {create_actions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, SentMessage} from "../../src/state/types.ts";
+import {add_unread, set_unread_mention} from "../../src/state/unread.ts";
+import {get_visibility_policy} from "../../src/state/user_topics.ts";
 import {
     make_app_state,
     make_channel,
@@ -41,6 +45,28 @@ function setup(state: AppState = make_app_state()): {
         on_log_out,
     });
     return {state, actions, on_log_out, controller};
+}
+
+// Unread messages of two topics of a channel, one of them followed,
+// and of a direct message conversation.
+function make_unread_state(): AppState {
+    const state = make_app_state();
+    add_unread(state, 50, {stream_id: 9, topic: "lunch"});
+    add_unread(state, 51, {stream_id: 9, topic: "lunch"});
+    add_unread(state, 52, {stream_id: 9, topic: "dinner"});
+    add_unread(state, 53, {conversation: "8"});
+    set_unread_mention(state, 51, true);
+    apply_events(state, [
+        {
+            id: 1,
+            type: "user_topic",
+            stream_id: 9,
+            topic_name: "dinner",
+            last_updated: 1_764_000_000,
+            visibility_policy: 3,
+        },
+    ]);
+    return state;
 }
 
 function messages_reply(
@@ -224,6 +250,17 @@ describe("load_narrow", () => {
         expect(state.unread_mention_count).toBe(1);
         expect(state.unread_channel_messages).toEqual({30: {stream_id: 9, topic: "lunch"}});
         expect(state.messages[30]?.is_read).toBe(false);
+    });
+
+    it("fetches a narrow once while a load at the same message runs", async () => {
+        const fetch_mock = stub_fetch_sequence([messages_reply([30])]);
+        const {state, actions} = setup();
+        const narrow: Narrow = {kind: "dm", user_ids: [8]};
+        const first = actions.load_narrow(narrow, 30);
+        await actions.load_narrow(narrow, 30);
+        await first;
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+        expect(state.narrows["dm:8"]).toMatchObject({message_ids: [30], loading: false});
     });
 
     it("records a failure for every caller, and tries again on the next call", async () => {
@@ -1791,6 +1828,28 @@ describe("mark_narrow_as_read", () => {
         );
         expect(fetch_mock).toHaveBeenCalledTimes(1);
     });
+
+    it("shows a channel as read before the server answers", async () => {
+        stub_fetch_sequence([flags_reply(52, true)]);
+        const {state, actions} = setup(make_unread_state());
+        const marking = actions.mark_narrow_as_read({kind: "channel", channel_id: 9});
+        expect(state.unread_message_ids).toEqual({53: true});
+        expect(state.unread_topic_counts[9] ?? {}).toEqual({});
+        expect(state.unread_mention_ids).toEqual({});
+        await marking;
+        expect(state.unread_message_ids).toEqual({53: true});
+    });
+
+    it("makes the messages that a failed request did not reach unread again", async () => {
+        stub_fetch_sequence([flags_reply(50, false), error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(make_unread_state());
+        await expect(
+            actions.mark_narrow_as_read({kind: "channel", channel_id: 9}),
+        ).rejects.toThrow();
+        expect(state.unread_message_ids).toEqual({51: true, 52: true, 53: true});
+        expect(state.unread_topic_counts[9]).toEqual({lunch: 1, dinner: 1});
+        expect(state.unread_mention_ids).toEqual({51: true});
+    });
 });
 
 describe("mark_narrow_as_unread", () => {
@@ -1845,6 +1904,18 @@ describe("set_topic_visibility_policy", () => {
             "3",
             "0",
         ]);
+    });
+
+    it("shows the policy before the server answers, and undoes it on failure", async () => {
+        stub_fetch_sequence([success(), error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        const following = actions.set_topic_visibility_policy(9, "lunch", "followed");
+        expect(get_visibility_policy(state, 9, "lunch")).toBe("followed");
+        await following;
+        const muting = actions.set_topic_visibility_policy(9, "lunch", "muted");
+        expect(get_visibility_policy(state, 9, "lunch")).toBe("muted");
+        await expect(muting).rejects.toThrow();
+        expect(get_visibility_policy(state, 9, "lunch")).toBe("followed");
     });
 });
 
@@ -2107,6 +2178,38 @@ describe("message edits, moves and deletes", () => {
         expect(state.messages[30]?.pending_edit).toBeUndefined();
     });
 
+    it("never shows a one-time notice again once it is read", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const state = make_app_state({one_time_notices: {intro_resolve_topic: true}});
+        const {actions} = setup(state);
+        await actions.mark_one_time_notice_as_read("intro_resolve_topic");
+        expect(state.one_time_notices).toEqual({});
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/users/me/onboarding_steps",
+                params: {onboarding_step: "intro_resolve_topic"},
+            },
+        ]);
+    });
+
+    it("sends the hash of the content that an edit replaces", async () => {
+        vi.stubGlobal("isSecureContext", true);
+        const upload = {id: 7, name: "a.txt", path_id: "2/a.txt"};
+        const fetch_mock = stub_fetch_sequence([success({detached_uploads: [upload]})]);
+        const {actions} = setup();
+        expect(await actions.edit_message(30, "New", {prev_content: "Old"})).toEqual([upload]);
+        expect(requests_of(fetch_mock)).toMatchObject([
+            {
+                params: {
+                    content: "New",
+                    prev_content_sha256:
+                        "bca97160f4e1211fe659338d0a9705a7dff8aa3ea2e1be1cc1958100a33962c2",
+                },
+            },
+        ]);
+    });
+
     describe("local echo of an edit", () => {
         it("shows the edit at once, saving until the server confirms it", async () => {
             stub_fetch_sequence([success()]);
@@ -2219,6 +2322,43 @@ describe("message edits, moves and deletes", () => {
         const empty_fetch = stub_fetch_sequence([batch(null, false)]);
         await actions.mark_as_unread_from({kind: "channel", channel_id: 9}, 30);
         expect(empty_fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("names the channels whose messages stay read", async () => {
+        const batch = (channel_ids: number[], found_newest: boolean): [number, unknown] =>
+            success({
+                processed_count: 1000,
+                updated_count: 10,
+                first_processed_id: 30,
+                last_processed_id: 1029,
+                found_oldest: false,
+                found_newest,
+                ignored_because_not_subscribed_channels: channel_ids,
+            });
+        const {state, actions} = setup();
+        state.unsubscribed_channels[20] = make_channel_info({stream_id: 20, name: "design"});
+        const feedback = hotkey_feedback(state);
+        const skipped = {
+            title: "Skipped unsubscribed channels",
+            text: "Messages in unsubscribed channels (#design) were not marked as unread.",
+        };
+
+        stub_fetch_sequence([batch([20], false), batch([20], true)]);
+        await actions.mark_as_unread_from({kind: "combined_feed"}, 30);
+        flush();
+        expect(feedback.current()).toEqual(skipped);
+
+        feedback.hide();
+        stub_fetch_sequence([batch([20], true)]);
+        await actions.mark_narrow_as_unread({kind: "channel", channel_id: 9});
+        flush();
+        expect(feedback.current()).toEqual(skipped);
+
+        feedback.hide();
+        stub_fetch_sequence([batch([], true)]);
+        await actions.mark_as_unread_from({kind: "combined_feed"}, 30);
+        flush();
+        expect(feedback.current()).toBeUndefined();
     });
 });
 
@@ -2607,27 +2747,67 @@ describe("set_subscription_property", () => {
         expect(requests[1]?.params["subscription_data"]).toBe(
             JSON.stringify([{stream_id: 9, property: "color", value: "#e4523d"}]),
         );
-        // The server's subscription event changes the state.
-        expect(state.channels[9]?.pin_to_top).toBe(false);
+        expect(state.channels[9]).toMatchObject({pin_to_top: true, color: "#e4523d"});
+    });
+
+    it("shows the change before the server answers, and undoes it on failure", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        const color = state.channels[9]?.color;
+        const changing = actions.set_subscription_property(9, {
+            property: "color",
+            value: "#111111",
+        });
+        expect(state.channels[9]?.color).toBe("#111111");
+        await expect(changing).rejects.toThrow();
+        expect(state.channels[9]?.color).toBe(color);
+    });
+
+    it("fetches the combined feed again once the server has unmuted a channel", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), messages_reply([30, 31])]);
+        const {state, actions} = setup();
+        state.channels[9]!.is_muted = true;
+        state.narrows["combined_feed"] = {
+            message_ids: [31],
+            found_oldest: true,
+            found_newest: true,
+            loading: false,
+            failed: false,
+        };
+        const unmuting = actions.set_subscription_property(9, {
+            property: "is_muted",
+            value: false,
+        });
+        expect(state.channels[9]?.is_muted).toBe(false);
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+        await unmuting;
+        await vi.waitFor(() => {
+            expect(state.narrows["combined_feed"]?.message_ids).toEqual([30, 31]);
+        });
+        expect(requests_of(fetch_mock)[1]?.path).toBe("/messages");
     });
 });
 
 describe("set_user_muted", () => {
     it("mutes and unmutes a user", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
-        const {actions} = setup();
-        await actions.set_user_muted(8, true);
+        const {state, actions} = setup();
+        const muting = actions.set_user_muted(8, true);
+        expect(state.muted_user_ids).toEqual({8: true});
+        await muting;
         await actions.set_user_muted(8, false);
+        expect(state.muted_user_ids).toEqual({});
         expect(requests_of(fetch_mock).map((request) => [request.method, request.path])).toEqual([
             ["POST", "/users/me/muted_users/8"],
             ["DELETE", "/users/me/muted_users/8"],
         ]);
     });
 
-    it("rejects with the server's error", async () => {
+    it("undoes the change and rejects with the server's error", async () => {
         stub_fetch_sequence([error_reply("BAD_REQUEST")]);
-        const {actions} = setup();
+        const {state, actions} = setup();
         await expect(actions.set_user_muted(8, true)).rejects.toThrow();
+        expect(state.muted_user_ids).toEqual({});
     });
 });
 
@@ -2858,7 +3038,7 @@ describe("scheduled messages", () => {
 });
 
 describe("the left sidebar views' menus", () => {
-    it("changes the views' settings on the server, and waits for its event", async () => {
+    it("changes the views' settings at once and on the server", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success(), success()]);
         const {state, actions} = setup();
         state.realm.zulip_feature_level = 454;
@@ -2872,7 +3052,12 @@ describe("the left sidebar views' menus", () => {
             web_stream_unreads_count_display_policy: "no_channels",
             web_channel_default_view: "channel_feed",
         });
-        expect(state.user_settings.starred_message_counts).toBe(true);
+        expect(state.user_settings).toMatchObject({
+            starred_message_counts: false,
+            web_home_view: "recent_topics",
+            web_stream_unreads_count_display_policy: "no_channels",
+            web_channel_default_view: "channel_feed",
+        });
         expect(requests_of(fetch_mock)).toEqual([
             {method: "PATCH", path: "/settings", params: {starred_message_counts: "false"}},
             {
@@ -2890,6 +3075,24 @@ describe("the left sidebar views' menus", () => {
                 },
             },
         ]);
+    });
+
+    it("puts the views' settings back when the server refuses them", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        const changing = actions.update_view_settings({starred_message_counts: false});
+        expect(state.user_settings.starred_message_counts).toBe(false);
+        await expect(changing).rejects.toThrow();
+        expect(state.user_settings.starred_message_counts).toBe(true);
+    });
+
+    it("marks only the scope's messages as read, before the server answers", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(make_unread_state());
+        const marking = actions.mark_all_as_read("topics_not_followed");
+        expect(state.unread_message_ids).toEqual({52: true, 53: true});
+        await expect(marking).rejects.toThrow();
+        expect(state.unread_message_ids).toEqual({50: true, 51: true, 52: true, 53: true});
     });
 
     it("marks each scope's unread messages as read", async () => {
@@ -2924,7 +3127,9 @@ describe("the left sidebar views' menus", () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const {state, actions} = setup();
         state.starred_message_ids = {4: true, 7: true};
-        await actions.unstar_all_messages();
+        const unstarring = actions.unstar_all_messages();
+        expect(state.starred_message_ids).toEqual({});
+        await unstarring;
         expect(requests_of(fetch_mock)).toEqual([
             {
                 method: "POST",
@@ -2932,6 +3137,22 @@ describe("the left sidebar views' menus", () => {
                 params: {messages: "[4,7]", op: "remove", flag: "starred"},
             },
         ]);
+    });
+});
+
+describe("unstar_all_messages", () => {
+    it("stars the messages again when the server refuses", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        state.starred_message_ids = {4: true, 7: true};
+        await expect(actions.unstar_all_messages()).rejects.toThrow();
+        expect(state.starred_message_ids).toEqual({4: true, 7: true});
+    });
+
+    it("sends nothing when no message is starred", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        await setup().actions.unstar_all_messages();
+        expect(fetch_mock).not.toHaveBeenCalled();
     });
 });
 

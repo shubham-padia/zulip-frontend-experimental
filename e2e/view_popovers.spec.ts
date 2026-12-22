@@ -89,5 +89,9 @@ test("the left sidebar views' menus change settings, mark read and delete drafts
     await delete_dialog.getByRole("button", {name: "Delete"}).click();
     await expect(delete_dialog).toBeHidden();
     await expect(drafts_row.locator(".unread-count")).toHaveText("");
-    await expect(drafts_row.getByRole("button", {name: "Drafts options"})).toHaveCount(0);
+    // Without drafts, the menu only moves the view.
+    await drafts_row.hover();
+    await drafts_row.getByRole("button", {name: "Drafts options"}).click();
+    await expect(page.getByRole("menuitem", {name: "Move to more views"})).toBeVisible();
+    await expect(page.getByRole("menuitem", {name: "Delete all drafts"})).toHaveCount(0);
 });

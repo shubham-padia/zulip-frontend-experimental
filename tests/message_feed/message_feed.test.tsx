@@ -9,7 +9,7 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import type {MarkReadOnScrollPolicy, NarrowMessages} from "../../src/state/types.ts";
 import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
 import {set_visibility} from "../fixtures/fake_intersection.ts";
-import {install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
+import {VIEWPORT_HEIGHT, install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
 import {make_feed_state, make_narrow_messages} from "../fixtures/feed_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -24,6 +24,7 @@ afterEach(() => {
 });
 
 const combined_feed: Narrow = {kind: "combined_feed"};
+const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 
 async function next_frame(): Promise<void> {
     await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -110,8 +111,69 @@ it("shows the server's search highlights", async () => {
     app.dispose();
 });
 
+// One long topic, which the feed cuts into blocks at ids 8 and 16.
+function long_topic_state(): ReturnType<typeof make_feed_state> {
+    return make_feed_state(
+        lunch,
+        Array.from({length: 20}, (_value, index) => make_channel_message({id: index + 1})),
+    );
+}
+
+// The list measures only items it finds laid out, which jsdom's never
+// are.
+function lay_out_items(): void {
+    vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockImplementation(() => document.body);
+}
+
+it("draws only the part of a long topic near the screen", async () => {
+    lay_out_items();
+    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {state: long_topic_state()});
+    await settle();
+    await next_frame();
+    const list = app.container.querySelector(".message-feed-list")!;
+    list.scrollTop = 2 * VIEWPORT_HEIGHT;
+    list.dispatchEvent(new Event("scroll"));
+    await settle();
+    const drawn = [...app.container.querySelectorAll<HTMLElement>(".message-row")].map((row) =>
+        Number(row.dataset["messageId"]),
+    );
+    expect(drawn).toContain(20);
+    expect(drawn).not.toContain(1);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("sticks the recipient header to the top through a long topic", async () => {
+    lay_out_items();
+    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {state: long_topic_state()});
+    await settle();
+    await next_frame();
+    const list = app.container.querySelector(".message-feed-list")!;
+    const stuck_block_ids = (): (string | undefined)[] =>
+        [...list.querySelectorAll(".recipient-block:has(> .recipient-block-stuck-header)")].map(
+            (block) => block.querySelector<HTMLElement>(".message-row")!.dataset["messageId"],
+        );
+    // Each block is as tall as the screen in this layout.
+    for (const [offset, block_ids] of [
+        [2 * VIEWPORT_HEIGHT, ["16"]],
+        [VIEWPORT_HEIGHT + 100, ["8"]],
+        // The next block's header takes over where this one's would
+        // start to scroll away.
+        [2 * VIEWPORT_HEIGHT - 10, ["16"]],
+        // The first block's own header is there.
+        [0, []],
+    ] as const) {
+        list.scrollTop = offset;
+        list.dispatchEvent(new Event("scroll"));
+        await settle();
+        expect(stuck_block_ids()).toEqual(block_ids);
+        expect(list.querySelector(".recipient-header-topic")!.textContent).toBe("lunch");
+    }
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
 it("shows who is typing after the last block, and in an empty narrow", async () => {
-    const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
     const app = render_with_app(() => <MessageFeed narrow={lunch} />, {
         state: make_feed_state(lunch, [make_channel_message({id: 1, content: "<p>one</p>"})]),
     });
@@ -144,7 +206,6 @@ it("shows who is typing after the last block, and in an empty narrow", async () 
 });
 
 it("ends an unsubscribed channel's feed with the not-subscribed banner", async () => {
-    const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
     const state = make_feed_state(lunch, [make_channel_message({id: 1, content: "<p>one</p>"})]);
     const app = render_with_app(() => <MessageFeed narrow={lunch} />, {state});
     await settle();

@@ -1,6 +1,6 @@
-// The short notice a keyboard shortcut shows when it has nothing to
-// do, as Zulip's feedback_widget: a title and a line of text, which
-// go away after a few seconds. One app shows one notice at a time.
+// The short notice shown when a keyboard shortcut has nothing to do,
+// or an action was done only in part, as Zulip's feedback_widget: a
+// title and a line of text, which go away after a few seconds. One app shows one notice at a time.
 
 import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";

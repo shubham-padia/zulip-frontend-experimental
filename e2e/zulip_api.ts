@@ -315,6 +315,27 @@ export async function mark_as_read(user: ZulipUser, message_ids: number[]): Prom
     await update_message_flags(user, message_ids, "add", "read");
 }
 
+// Marks all of the user's direct messages as read.
+export async function mark_direct_messages_as_read(user: ZulipUser): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/messages/flags/narrow",
+        params: {
+            anchor: "newest",
+            num_before: 5000,
+            num_after: 0,
+            narrow: [
+                {operator: "is", operand: "dm"},
+                {operator: "is", operand: "unread"},
+            ],
+            op: "add",
+            flag: "read",
+        },
+        schema: success_schema,
+    });
+}
+
 // Adds or removes a flag of messages for the user, as another of
 // their clients would.
 export async function update_message_flags(
@@ -799,6 +820,20 @@ export async function set_default_language(user: ZulipUser, language: string): P
         method: "PATCH",
         path: "/settings",
         params: {default_language: language},
+        schema: success_schema,
+    });
+}
+
+// Marks a one-time notice as seen, so that it does not show.
+export async function mark_onboarding_step_as_read(
+    user: ZulipUser,
+    onboarding_step: string,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/users/me/onboarding_steps",
+        params: {onboarding_step},
         schema: success_schema,
     });
 }

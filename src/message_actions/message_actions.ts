@@ -9,6 +9,7 @@ import type {Accessor} from "solid-js";
 import {createContext, createSignal, useContext} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
+import {is_edit_conflict} from "../api/messages.ts";
 import {forward_message, quote_message} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
@@ -20,6 +21,8 @@ import {can_mark_as_unread, is_content_editable} from "../state/message_permissi
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState, Message, Reaction} from "../state/types.ts";
+
+import {suggest_delete_uploads} from "./detached_uploads_dialog.tsx";
 
 // The thumbs up emoji of the + shortcut.
 const thumbs_up = {
@@ -75,7 +78,8 @@ export type MessageActions = {
     // fails, the editor opens again with the edited text and the
     // error, as in the web app. Otherwise it returns once the server
     // has the edit, or throws its error.
-    save_edit: (message_id: number, content: string) => Promise<void>;
+    // Saves an edit made from the Markdown prev_content.
+    save_edit: (message_id: number, content: string, prev_content?: string) => Promise<void>;
 
     // The open menu, by the control it opened from, if any.
     menu: Accessor<
@@ -136,6 +140,15 @@ export type MessageActions = {
     // notice, as the web app's set_message_reminder.
     schedule_reminder: (message_id: number, timestamp: number, note: string) => void;
 };
+
+// Why an edit could not be saved, for the user.
+export function edit_error_text(error: unknown): string {
+    return is_edit_conflict(error)
+        ? $t({
+              defaultMessage: "Error editing message: Message was edited by another client.",
+          })
+        : error_text(error, $t({defaultMessage: "Could not save the message."}));
+}
 
 export const MessageActionsContext = createContext<MessageActions | null>(null);
 
@@ -299,25 +312,23 @@ export function create_message_actions(options: {
         stop_edit() {
             set_editing(undefined);
         },
-        async save_edit(message_id, content) {
+        async save_edit(message_id, content, prev_content) {
             let echoed = false;
             const saved = actions.edit_message(message_id, content, {
+                prev_content,
                 on_echo() {
                     echoed = true;
                 },
             });
             if (!echoed) {
-                await saved;
+                suggest_delete_uploads(await saved);
                 return;
             }
             void (async () => {
                 try {
-                    await saved;
+                    suggest_delete_uploads(await saved);
                 } catch (error) {
-                    const text = error_text(
-                        error,
-                        $t({defaultMessage: "Could not save the message."}),
-                    );
+                    const text = edit_error_text(error);
                     // The user may be editing another message by now.
                     if (editing() === undefined) {
                         selection.set_selected_id(message_id);

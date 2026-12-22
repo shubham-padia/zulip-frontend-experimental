@@ -1,0 +1,36 @@
+/* A view of the "More views" menu: its link, with its count, then
+   the button that pins it. */
+
+.popover-menu.more-views-popover {
+    min-width: 220px;
+}
+
+.more-views-item {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.more-views-link {
+    flex: 1;
+    min-width: 0;
+
+    & .popover-menu-item-label {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 8px;
+    }
+}
+
+.more-views-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.popover-menu-item.more-views-pin-button {
+    flex: none;
+    width: auto;
+    padding: 7px;
+}

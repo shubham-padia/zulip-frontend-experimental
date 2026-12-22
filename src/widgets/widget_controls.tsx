@@ -51,7 +51,7 @@ export function EditableWidgetTitle(props: {
                                 type="button"
                                 class="widget-icon-button widget-edit-title"
                                 aria-label={props.edit_label}
-                                title={props.edit_label}
+                                data-tooltip={props.edit_label}
                                 onClick={start}
                             >
                                 {pencil_icon()}
@@ -87,7 +87,7 @@ export function EditableWidgetTitle(props: {
                     type="button"
                     class="widget-icon-button widget-title-cancel"
                     aria-label={$t({defaultMessage: "Cancel edit"})}
-                    title={$t({defaultMessage: "Cancel edit"})}
+                    data-tooltip={$t({defaultMessage: "Cancel edit"})}
                     onClick={() => {
                         set_editing(false);
                     }}
@@ -99,7 +99,7 @@ export function EditableWidgetTitle(props: {
                         type="button"
                         class="widget-icon-button widget-title-save"
                         aria-label={$t({defaultMessage: "Save"})}
-                        title={$t({defaultMessage: "Save"})}
+                        data-tooltip={$t({defaultMessage: "Save"})}
                         onClick={save}
                     >
                         {check_icon()}

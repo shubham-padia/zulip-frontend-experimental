@@ -143,7 +143,7 @@ export function ComposeCallButtons(props: {
                     type="button"
                     class="compose-toolbar-button compose-video-call-button"
                     aria-label={$t({defaultMessage: "Add video call"})}
-                    title={$t({defaultMessage: "Add video call"})}
+                    data-tooltip={$t({defaultMessage: "Add video call"})}
                     disabled={props.disabled}
                     onClick={() => {
                         add_call(false);
@@ -157,7 +157,7 @@ export function ComposeCallButtons(props: {
                     type="button"
                     class="compose-toolbar-button compose-voice-call-button"
                     aria-label={$t({defaultMessage: "Add voice call"})}
-                    title={$t({defaultMessage: "Add voice call"})}
+                    data-tooltip={$t({defaultMessage: "Add voice call"})}
                     disabled={props.disabled}
                     onClick={() => {
                         add_call(true);

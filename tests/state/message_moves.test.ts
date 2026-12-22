@@ -26,6 +26,7 @@ describe("moves_of", () => {
                 orig_subject: "lunch",
                 subject: "dinner",
                 propagate_mode: "change_later",
+                user_id: 8,
             }),
             update_message({stream_id: 9, orig_subject: "lunch", new_stream_id: 10}),
             update_message({rendered_content: "<p>Edited</p>", stream_id: 9}),
@@ -37,6 +38,7 @@ describe("moves_of", () => {
                 from: {stream_id: 9, topic: "lunch"},
                 to: {stream_id: 9, topic: "dinner"},
                 propagate_mode: "change_later",
+                user_id: 8,
             },
             {
                 message_ids: [30, 31],

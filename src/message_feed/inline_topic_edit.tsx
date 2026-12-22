@@ -229,7 +229,7 @@ export function InlineTopicEdit(props: {
                 type="submit"
                 class="recipient-header-control topic-edit-save"
                 aria-label={$t({defaultMessage: "Save"})}
-                title={
+                data-tooltip={
                     blocker() === "new_topic_not_allowed"
                         ? $t({
                               defaultMessage:
@@ -247,7 +247,7 @@ export function InlineTopicEdit(props: {
                 type="button"
                 class="recipient-header-control topic-edit-cancel"
                 aria-label={$t({defaultMessage: "Cancel"})}
-                title={$t({defaultMessage: "Cancel"})}
+                data-tooltip={$t({defaultMessage: "Cancel"})}
                 onClick={() => {
                     props.on_done();
                 }}

@@ -15,7 +15,7 @@ import {
 import type {Account} from "../api/client.ts";
 import {ApiError} from "../api/client.ts";
 import {create_invite_link, send_invites} from "../api/invites.ts";
-import type {GetMessagesResponse} from "../api/messages.ts";
+import type {DetachedUpload, GetMessagesResponse} from "../api/messages.ts";
 import {
     add_read_flag,
     delete_message,
@@ -34,6 +34,7 @@ import {
     update_reaction,
 } from "../api/messages.ts";
 import * as navigation_views_api from "../api/navigation_views.ts";
+import {mark_onboarding_step_as_read} from "../api/onboarding_steps.ts";
 import {create_reminder, delete_reminder} from "../api/reminders.ts";
 import * as saved_snippets_api from "../api/saved_snippets.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
@@ -42,6 +43,7 @@ import {
     delete_scheduled_message,
     update_scheduled_message,
 } from "../api/scheduled_messages.ts";
+import type {ServerEvent} from "../api/server_events.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
@@ -54,10 +56,15 @@ import {
 import {update_user_topic} from "../api/user_topics.ts";
 import {update_muted_user, update_status} from "../api/users.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
+import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
+import {$t, intl} from "../i18n.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
+import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
+import {sha256_hash} from "../util.ts";
 
+import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
 import {apply_events} from "./events.ts";
@@ -70,10 +77,16 @@ import {
     forget_search_matches,
     in_loaded_range,
     insert_sorted,
+    refresh_narrows,
     remove_from_narrows,
     set_channel_topics,
 } from "./messages.ts";
-import {message_matches_narrow, narrow_from_key, narrow_terms} from "./narrow_filter.ts";
+import {
+    message_matches_narrow,
+    narrow_from_key,
+    narrow_terms,
+    place_matches_narrow,
+} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
 import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
@@ -94,13 +107,18 @@ import {
     mention_kinds_of_message,
     remove_unread,
     set_unread_mention,
+    unread_place,
     unread_place_of,
 } from "./unread.ts";
 import {
     channel_default_view_code,
     stream_unreads_count_display_policy_code,
 } from "./user_settings.ts";
-import {convert_visibility_policy, visibility_policy_number} from "./user_topics.ts";
+import {
+    convert_visibility_policy,
+    get_visibility_policy,
+    visibility_policy_number,
+} from "./user_topics.ts";
 
 // Messages per GET /messages request, as in the web app's
 // message_fetch.ts.
@@ -171,22 +189,25 @@ function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"
 
 // The unread messages of each scope of "Mark messages as read", as
 // the web app's unread_ops.ts.
-const mark_all_as_read_terms: Record<MarkAllAsReadScope, ReturnType<typeof narrow_terms>> = {
+const mark_all_as_read_terms: Record<MarkAllAsReadScope, NarrowCanonicalTerm[]> = {
     muted_topics: [
-        {operator: "is", operand: "unread"},
-        {operator: "is", operand: "muted"},
+        {operator: "is", operand: "unread", negated: false},
+        {operator: "is", operand: "muted", negated: false},
     ],
     topics_not_followed: [
-        {operator: "is", operand: "unread"},
+        {operator: "is", operand: "unread", negated: false},
         {operator: "is", operand: "followed", negated: true},
         {operator: "is", operand: "dm", negated: true},
     ],
-    all_messages: [{operator: "is", operand: "unread"}],
+    all_messages: [{operator: "is", operand: "unread", negated: false}],
 };
 
 function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id">): boolean {
     return a.reaction_type === b.reaction_type && a.emoji_code === b.emoji_code;
 }
+
+// An unread message's place, and whether it mentions the user.
+type UnreadEntry = {place: UnreadPlace | undefined; is_mentioned: boolean};
 
 export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
@@ -196,8 +217,29 @@ export function create_actions(context: ActionContext): DataActions {
     // Messages marked as read here but not yet on the server, with
     // their place and whether they mention the user, to restore them
     // as unread if the request fails.
-    const read_queue = new Map<number, {place: UnreadPlace | undefined; is_mentioned: boolean}>();
+    const read_queue = new Map<number, UnreadEntry>();
     let read_sending: Promise<void> | undefined;
+    function unread_entry(message_id: number): UnreadEntry {
+        const conversation = state.unread_direct_messages[message_id];
+        return {
+            place:
+                state.unread_channel_messages[message_id] ??
+                (conversation === undefined ? undefined : {conversation}),
+            is_mentioned: state.unread_mention_ids[message_id] !== undefined,
+        };
+    }
+    function restore_unread(messages: {id: number; entry: UnreadEntry}[]): void {
+        update((draft) => {
+            for (const {id, entry} of messages) {
+                add_unread(draft, id, entry.place);
+                set_unread_mention(draft, id, entry.is_mentioned);
+            }
+            refresh_narrows(
+                draft,
+                messages.map(({id}) => id),
+            );
+        });
+    }
     const pending_reactions = new Set<string>();
     // Messages being sent, or whose send failed, by local id.
     const pending_sends = new Map<
@@ -218,8 +260,10 @@ export function create_actions(context: ActionContext): DataActions {
     async function update_read_flag_for_narrow(
         terms: ReturnType<typeof narrow_terms>,
         op: "add" | "remove",
+        on_batch?: (last_processed_id: number) => void,
     ): Promise<void> {
         let anchor: "oldest" | number = "oldest";
+        const skipped_channel_ids = new Set<number>();
         for (;;) {
             const response = await update_message_flags_for_narrow({
                 account,
@@ -231,12 +275,121 @@ export function create_actions(context: ActionContext): DataActions {
                 flag: "read",
                 signal,
             });
+            const ignored_channel_ids = response.ignored_because_not_subscribed_channels ?? [];
+            for (const channel_id of ignored_channel_ids) {
+                skipped_channel_ids.add(channel_id);
+            }
             if (response.found_newest || response.last_processed_id === null) {
+                show_skipped_channels(skipped_channel_ids);
                 return;
             }
             anchor = response.last_processed_id;
+            on_batch?.(anchor);
         }
     }
+
+    // Marks the unread messages of a narrow the client can apply as
+    // read, at once and on the server, which may know of more. A
+    // failed request makes those it did not reach unread again.
+    async function read_narrow_at_once(
+        narrow: Narrow,
+        terms: ReturnType<typeof narrow_terms>,
+    ): Promise<void> {
+        const marked = Object.keys(state.unread_message_ids)
+            .map(Number)
+            .filter((id) => {
+                const place = unread_place(state, id);
+                return place !== undefined && place_matches_narrow(place, narrow, state);
+            })
+            .map((id) => ({id, entry: unread_entry(id)}));
+        update((draft) => {
+            for (const {id} of marked) {
+                remove_unread(draft, id);
+            }
+            refresh_narrows(
+                draft,
+                marked.map(({id}) => id),
+            );
+        });
+        let last_read_id = 0;
+        try {
+            await update_read_flag_for_narrow(terms, "add", (id) => {
+                last_read_id = id;
+            });
+        } catch (error) {
+            if (!signal.aborted) {
+                restore_unread(marked.filter(({id}) => id > last_read_id));
+            }
+            throw error;
+        }
+    }
+
+    // As the web app's unread_ops.handle_skipped_unsubscribed_streams:
+    // the server keeps the messages of channels the user is not
+    // subscribed to read.
+    function show_skipped_channels(channel_ids: ReadonlySet<number>): void {
+        if (channel_ids.size === 0) {
+            return;
+        }
+        const names: string[] = [];
+        for (const channel_id of channel_ids) {
+            const channel = get_channel_info(state, channel_id);
+            if (channel !== undefined) {
+                names.push(`#${channel.name}`);
+            }
+        }
+        hotkey_feedback(state).show({
+            title: $t({defaultMessage: "Skipped unsubscribed channels"}),
+            text: $t(
+                {
+                    defaultMessage:
+                        "Messages in unsubscribed channels (<z-streams></z-streams>) were not marked as unread.",
+                },
+                {"z-streams": () => intl.formatList(names)},
+            ),
+        });
+    }
+
+    // Shows a change before the server's events confirm it, and undoes
+    // it if the request fails. What the change leaves for the server
+    // to tell, such as the messages of a topic no longer muted, is
+    // fetched once the server has it too.
+    async function echo_events(
+        events: ServerEvent[],
+        undo_events: ServerEvent[],
+        request: () => Promise<void>,
+    ): Promise<void> {
+        const stale_narrow_keys = new Set<string>();
+        const apply = (changes: ServerEvent[]): void => {
+            update((draft) => {
+                for (const key of apply_events(draft, changes).stale_narrow_keys) {
+                    stale_narrow_keys.add(key);
+                }
+            });
+        };
+        apply(events);
+        try {
+            await request();
+        } catch (error) {
+            if (!signal.aborted) {
+                apply(undo_events);
+            }
+            throw error;
+        } finally {
+            for (const key of stale_narrow_keys) {
+                void refresh_narrow_in_background(key);
+            }
+        }
+    }
+
+    async function refresh_narrow_in_background(key: string): Promise<void> {
+        try {
+            await refresh_narrow(key);
+        } catch {
+            // The narrow keeps what it has.
+        }
+    }
+
     const object_urls: string[] = [];
     signal.addEventListener(
         "abort",
@@ -556,10 +709,30 @@ export function create_actions(context: ActionContext): DataActions {
                 }
             });
             throw error;
+        } finally {
+            first_narrow_fetch.resolve(undefined);
         }
     }
 
+    // Loads in flight, by narrow and anchor. The app starts to load
+    // the first narrow before it draws the feed, which then waits for
+    // that load rather than start another.
+    const narrow_loads = new Set<string>();
+
     async function load_narrow(narrow: Narrow, anchor_message_id?: number): Promise<void> {
+        const load_key = `${narrow_key(narrow)} ${anchor_message_id ?? ""}`;
+        if (narrow_loads.has(load_key)) {
+            return;
+        }
+        narrow_loads.add(load_key);
+        try {
+            await start_narrow_load(narrow, anchor_message_id);
+        } finally {
+            narrow_loads.delete(load_key);
+        }
+    }
+
+    async function start_narrow_load(narrow: Narrow, anchor_message_id?: number): Promise<void> {
         const key = narrow_key(narrow);
         load_topics_once(narrow);
         const current = state.narrows[key];
@@ -1096,13 +1269,7 @@ export function create_actions(context: ActionContext): DataActions {
             ];
             if (new_ids.length > 0) {
                 for (const id of new_ids) {
-                    const conversation = state.unread_direct_messages[id];
-                    read_queue.set(id, {
-                        place:
-                            state.unread_channel_messages[id] ??
-                            (conversation === undefined ? undefined : {conversation}),
-                        is_mentioned: state.unread_mention_ids[id] !== undefined,
-                    });
+                    read_queue.set(id, unread_entry(id));
                 }
                 update((draft) => {
                     for (const id of new_ids) {
@@ -1127,14 +1294,9 @@ export function create_actions(context: ActionContext): DataActions {
                 } catch (error) {
                     // Show as unread what the server still has as
                     // unread. A later call marks them again.
-                    const failed = [...read_queue];
+                    const failed = [...read_queue].map(([id, entry]) => ({id, entry}));
                     read_queue.clear();
-                    update((draft) => {
-                        for (const [id, {place, is_mentioned}] of failed) {
-                            add_unread(draft, id, place);
-                            set_unread_mention(draft, id, is_mentioned);
-                        }
-                    });
+                    restore_unread(failed);
                     throw error;
                 } finally {
                     read_sending = undefined;
@@ -1146,13 +1308,10 @@ export function create_actions(context: ActionContext): DataActions {
         // The is:unread term lets the server use its index of unread
         // messages.
         async mark_narrow_as_read(narrow) {
-            await update_read_flag_for_narrow(
-                [
-                    {operator: "is", operand: "unread"},
-                    ...narrow_terms(narrow, state.current_user_id),
-                ],
-                "add",
-            );
+            await read_narrow_at_once(narrow, [
+                {operator: "is", operand: "unread"},
+                ...narrow_terms(narrow, state.current_user_id),
+            ]);
         },
 
         async mark_narrow_as_unread(narrow) {
@@ -1163,21 +1322,64 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async set_topic_visibility_policy(channel_id, topic, policy) {
-            await update_user_topic({
-                account,
+            const event_for = (visibility_policy: number): ServerEvent => ({
+                id: -1,
+                type: "user_topic",
                 stream_id: channel_id,
-                topic,
-                visibility_policy: visibility_policy_number(policy),
-                signal,
+                topic_name: topic,
+                last_updated: Math.floor(Date.now() / 1000),
+                visibility_policy,
             });
+            const visibility_policy = visibility_policy_number(policy);
+            const previous = visibility_policy_number(
+                get_visibility_policy(state, channel_id, topic),
+            );
+            await echo_events([event_for(visibility_policy)], [event_for(previous)], async () =>
+                update_user_topic({
+                    account,
+                    stream_id: channel_id,
+                    topic,
+                    visibility_policy,
+                    signal,
+                }),
+            );
         },
 
         async set_subscription_property(channel_id, change) {
-            await update_subscription_property(account, channel_id, change, signal);
+            const event_for = (value: unknown): ServerEvent => ({
+                id: -1,
+                type: "subscription",
+                op: "update",
+                stream_id: channel_id,
+                property: change.property,
+                value,
+            });
+            const previous = state.channels[channel_id]?.[change.property];
+            await echo_events([event_for(change.value)], [event_for(previous)], async () =>
+                update_subscription_property(account, channel_id, change, signal),
+            );
         },
 
         async set_user_muted(user_id, muted) {
-            await update_muted_user(account, user_id, muted, signal);
+            const apply = (is_muted: boolean): void => {
+                update((draft) => {
+                    if (is_muted) {
+                        draft.muted_user_ids[user_id] = true;
+                    } else {
+                        Reflect.deleteProperty(draft.muted_user_ids, user_id);
+                    }
+                });
+            };
+            const was_muted = state.muted_user_ids[user_id] === true;
+            apply(muted);
+            try {
+                await update_muted_user(account, user_id, muted, signal);
+            } catch (error) {
+                if (!signal.aborted) {
+                    apply(was_muted);
+                }
+                throw error;
+            }
         },
 
         async create_saved_snippet(snippet) {
@@ -1492,8 +1694,17 @@ export function create_actions(context: ActionContext): DataActions {
                 });
                 options?.on_echo?.();
             }
+            let detached_uploads: DetachedUpload[];
             try {
-                await update_message({account, message_id, content, signal});
+                const prev_content = options?.prev_content;
+                detached_uploads = await update_message({
+                    account,
+                    message_id,
+                    content,
+                    prev_content_sha256:
+                        prev_content === undefined ? undefined : await sha256_hash(prev_content),
+                    signal,
+                });
             } catch (error) {
                 update((draft) => {
                     end_pending_edit(draft, message_id, {restore: true});
@@ -1503,6 +1714,7 @@ export function create_actions(context: ActionContext): DataActions {
             update((draft) => {
                 end_pending_edit(draft, message_id, {restore: false});
             });
+            return detached_uploads;
         },
 
         async move_messages(message_id, move) {
@@ -1570,6 +1782,15 @@ export function create_actions(context: ActionContext): DataActions {
             return topics.map((topic) => topic.name);
         },
 
+        // As the web app's post_onboarding_step_as_read. If this
+        // fails, the notice shows again after a reload.
+        async mark_one_time_notice_as_read(name) {
+            update((draft) => {
+                Reflect.deleteProperty(draft.one_time_notices, name);
+            });
+            await mark_onboarding_step_as_read({account, onboarding_step: name, signal});
+        },
+
         // As the web app's message_edit.toggle_resolve_topic: the
         // notice goes to the topic under its new name only.
         async toggle_topic_resolved(message_id, topic) {
@@ -1627,6 +1848,7 @@ export function create_actions(context: ActionContext): DataActions {
         async mark_as_unread_from(narrow, message_id) {
             let anchor = message_id;
             let include_anchor = true;
+            const skipped_channel_ids = new Set<number>();
             for (;;) {
                 const response = await update_message_flags_for_narrow({
                     account,
@@ -1638,7 +1860,12 @@ export function create_actions(context: ActionContext): DataActions {
                     flag: "read",
                     signal,
                 });
+                const ignored_channel_ids = response.ignored_because_not_subscribed_channels ?? [];
+                for (const channel_id of ignored_channel_ids) {
+                    skipped_channel_ids.add(channel_id);
+                }
                 if (response.found_newest || response.last_processed_id === null) {
+                    show_skipped_channels(skipped_channel_ids);
                     return;
                 }
                 anchor = response.last_processed_id;
@@ -1743,8 +1970,8 @@ export function create_actions(context: ActionContext): DataActions {
             }
         },
 
-        // As the web app's left sidebar menus, the settings change
-        // when the server's event arrives.
+        // As the web app's left sidebar menus. Like enter_sends, the
+        // settings change at once.
         async update_view_settings(settings) {
             const {
                 web_home_view,
@@ -1752,49 +1979,75 @@ export function create_actions(context: ActionContext): DataActions {
                 web_channel_default_view,
                 ...others
             } = settings;
-            await update_settings(
-                account,
-                {
-                    ...others,
-                    ...(web_stream_unreads_count_display_policy !== undefined && {
-                        web_stream_unreads_count_display_policy:
-                            stream_unreads_count_display_policy_code(
-                                web_stream_unreads_count_display_policy,
-                            ),
-                    }),
-                    ...(web_channel_default_view !== undefined && {
-                        web_channel_default_view:
-                            channel_default_view_code(web_channel_default_view),
-                    }),
-                    ...(web_home_view !== undefined && {
-                        web_home_view: web_home_view_code(
-                            web_home_view,
-                            state.realm.zulip_feature_level,
-                        ),
-                    }),
-                },
-                signal,
+            const previous = Object.fromEntries(
+                Object.entries(state.user_settings).filter(([name]) =>
+                    Object.hasOwn(settings, name),
+                ),
             );
+            update((draft) => {
+                Object.assign(draft.user_settings, settings);
+            });
+            try {
+                await update_settings(
+                    account,
+                    {
+                        ...others,
+                        ...(web_stream_unreads_count_display_policy !== undefined && {
+                            web_stream_unreads_count_display_policy:
+                                stream_unreads_count_display_policy_code(
+                                    web_stream_unreads_count_display_policy,
+                                ),
+                        }),
+                        ...(web_channel_default_view !== undefined && {
+                            web_channel_default_view:
+                                channel_default_view_code(web_channel_default_view),
+                        }),
+                        ...(web_home_view !== undefined && {
+                            web_home_view: web_home_view_code(
+                                web_home_view,
+                                state.realm.zulip_feature_level,
+                            ),
+                        }),
+                    },
+                    signal,
+                );
+            } catch (error) {
+                update((draft) => {
+                    Object.assign(draft.user_settings, previous);
+                });
+                throw error;
+            }
         },
 
         async mark_all_as_read(scope) {
-            await update_read_flag_for_narrow(mark_all_as_read_terms[scope], "add");
+            const narrow: Narrow = {kind: "filter", terms: mark_all_as_read_terms[scope]};
+            await read_narrow_at_once(narrow, narrow_terms(narrow, state.current_user_id));
         },
 
-        // As the web app's message_flags.unstar_all_messages; the
-        // server's events unstar them.
+        // As the web app's message_flags.unstar_all_messages, but at
+        // once, as toggle_starred.
         async unstar_all_messages() {
             const message_ids = Object.keys(state.starred_message_ids).map(Number);
             if (message_ids.length === 0) {
                 return;
             }
-            await update_message_flags({
-                account,
-                message_ids,
-                op: "remove",
+            const event_for = (op: "add" | "remove"): ServerEvent => ({
+                id: -1,
+                type: "update_message_flags",
+                op,
                 flag: "starred",
-                signal,
+                messages: message_ids,
+                all: false,
             });
+            await echo_events([event_for("remove")], [event_for("add")], async () =>
+                update_message_flags({
+                    account,
+                    message_ids,
+                    op: "remove",
+                    flag: "starred",
+                    signal,
+                }),
+            );
         },
 
         async update_user_status(status) {

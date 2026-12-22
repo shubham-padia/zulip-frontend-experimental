@@ -163,7 +163,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                                 {defaultMessage: "Move {name}"},
                                                 {name: field.name},
                                             )}
-                                            title={$t({
+                                            data-tooltip={$t({
                                                 defaultMessage:
                                                     "Drag, or use the up and down arrow keys, to reorder",
                                             })}

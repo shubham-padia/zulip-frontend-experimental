@@ -37,8 +37,8 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {Message} from "../state/types.ts";
-import {open_user_profile} from "../user_profile/user_profile.tsx";
 import {is_current_user_admin, reactivation_text} from "../user_profile/user_profile_data.ts";
+import {open_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
@@ -141,7 +141,7 @@ function UserCardEmail(props: {email: string}): JSX.Element {
                     text_element = element;
                 }}
                 class="user-card-email-text"
-                title={overflows() ? props.email : undefined}
+                data-tooltip={overflows() ? props.email : undefined}
             >
                 {props.email}
             </span>
@@ -224,6 +224,8 @@ export function UserCard(props: {
         try {
             await actions.load_user_presence(props.user_id);
         } finally {
+            // The answer may be of activity after the card opened.
+            set_now(new Date());
             set_presence_loading(false);
         }
     }
@@ -421,7 +423,7 @@ export function UserCard(props: {
                                         type="button"
                                         class="user-card-clear-status"
                                         aria-label={$t({defaultMessage: "Clear status"})}
-                                        title={$t({defaultMessage: "Clear your status"})}
+                                        data-tooltip={$t({defaultMessage: "Clear your status"})}
                                         onClick={() => {
                                             void clear_status();
                                         }}

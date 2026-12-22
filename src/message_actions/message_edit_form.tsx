@@ -21,6 +21,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {is_edit_conflict} from "../api/messages.ts";
 import {should_enter_send} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import type {FormatType} from "../compose/compose_format.ts";
@@ -49,7 +50,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 
 import type {EditMode, MessageActions} from "./message_actions.ts";
-import {error_text} from "./message_actions.ts";
+import {edit_error_text, error_text} from "./message_actions.ts";
 import {edit_limit_tooltip, edit_seconds_left, edit_timer_text} from "./message_edit_timer.ts";
 import {use_message_edit_typing} from "./message_edit_typing.ts";
 import {create_edit_uploads} from "./message_edit_uploads.ts";
@@ -271,6 +272,16 @@ export function MessageEditForm(props: {
         uploads.uploads().length === 0 &&
         message_length_status(content(), state.realm.max_message_length).level !== "over";
 
+    // Once the user knows that someone else changed the message,
+    // saving again replaces that change.
+    async function load_changed_original(): Promise<void> {
+        try {
+            set_original(await actions.get_raw_content(props.message_id));
+        } catch {
+            // Saving again then says the same.
+        }
+    }
+
     async function save(): Promise<void> {
         const text = content();
         if (!can_save()) {
@@ -283,10 +294,13 @@ export function MessageEditForm(props: {
         set_saving(true);
         set_error(undefined);
         try {
-            await props.message_actions.save_edit(props.message_id, text);
+            await props.message_actions.save_edit(props.message_id, text, original());
             cancel();
         } catch (error_) {
-            set_error(error_text(error_, $t({defaultMessage: "Could not save the message."})));
+            set_error(edit_error_text(error_));
+            if (is_edit_conflict(error_)) {
+                await load_changed_original();
+            }
         } finally {
             set_saving(false);
         }
@@ -544,7 +558,7 @@ export function MessageEditForm(props: {
                         type="button"
                         class="message-edit-copy"
                         aria-label={$t({defaultMessage: "Copy and close"})}
-                        title={$t({defaultMessage: "Copy and close"})}
+                        data-tooltip={$t({defaultMessage: "Copy and close"})}
                         disabled={original() === undefined}
                         onClick={() => {
                             void copy_and_close();
@@ -605,7 +619,7 @@ export function MessageEditForm(props: {
                             type="button"
                             class="compose-toolbar-button message-edit-preview-button"
                             aria-label={$t({defaultMessage: "Preview mode"})}
-                            title={$t({defaultMessage: "Preview mode"})}
+                            data-tooltip={$t({defaultMessage: "Preview mode"})}
                             aria-pressed={preview() === undefined ? "false" : "true"}
                             onClick={toggle_preview}
                         >
@@ -616,7 +630,7 @@ export function MessageEditForm(props: {
                                 type="button"
                                 class="compose-toolbar-button message-edit-upload-button"
                                 aria-label={$t({defaultMessage: "Upload files"})}
-                                title={$t({defaultMessage: "Upload files"})}
+                                data-tooltip={$t({defaultMessage: "Upload files"})}
                                 disabled={preview() !== undefined}
                                 onClick={() => {
                                     file_input?.click();
@@ -682,7 +696,7 @@ export function MessageEditForm(props: {
                                 "message-edit-timer",
                                 {"message-edit-timer-expired": time_is_up()},
                             ]}
-                            title={edit_limit_tooltip(limit_seconds() ?? 0)}
+                            data-tooltip={edit_limit_tooltip(limit_seconds() ?? 0)}
                         >
                             {edit_timer_text(seconds_left() ?? 0)}
                         </span>

@@ -4,7 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {AppLayout} from "../../src/layout/app_layout.tsx";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {SIDEBARS_STORAGE_KEY} from "../../src/storage/sidebar_storage.ts";
-import {make_scheduled_message} from "../fixtures/app_state.ts";
+import {make_app_state, make_scheduled_message} from "../fixtures/app_state.ts";
 import {set_window_width, stub_media_queries} from "../fixtures/media_query.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -34,6 +34,9 @@ vi.mock("../../src/message_feed/message_feed.tsx", () => ({
     MessageFeed: (props: {narrow: unknown}) => (
         <div class="stub-message-feed">{JSON.stringify(props.narrow)}</div>
     ),
+}));
+vi.mock("../../src/layout/overlay_layer.tsx", () => ({
+    OverlayLayer: () => <div class="stub-overlay-layer" />,
 }));
 vi.mock("../../src/inbox/inbox_ui.tsx", () => ({
     InboxView: () => <div class="stub-inbox" />,
@@ -123,6 +126,50 @@ describe("AppLayout", () => {
         expect(compose.closest(".message-sheet")).toBeNull();
         expect(compose.closest(".compose-area")?.previousElementSibling?.className).toBe(
             "message-sheet",
+        );
+    });
+
+    it("starts to load the first narrow, at its first unread message", async () => {
+        window.location.hash = "#feed";
+        await next_task();
+        const state = make_app_state();
+        add_unread(state, 30, {stream_id: 9, topic: "lunch"});
+        rendered = render_with_app(() => <AppLayout />, {state});
+        expect(rendered.actions.calls).toContainEqual(["load_narrow", {kind: "combined_feed"}, 30]);
+    });
+
+    it("loads the overlays once the first messages have loaded", async () => {
+        const {container, update} = await render_at("#feed");
+        const overlays = (): Element | null => container.querySelector(".stub-overlay-layer");
+        const narrow_messages = {
+            message_ids: [],
+            found_oldest: true,
+            found_newest: true,
+            loading: true,
+            failed: false,
+        };
+        update((draft) => {
+            draft.narrows["combined_feed"] = narrow_messages;
+        });
+        await next_task();
+        expect(overlays()).toBeNull();
+        update((draft) => {
+            draft.narrows["combined_feed"]!.loading = false;
+        });
+        await vi.waitFor(() => {
+            flush();
+            expect(overlays()).not.toBeNull();
+        });
+    });
+
+    it("loads the overlays at once for a settings link", async () => {
+        const {container} = await render_at("#settings/profile");
+        await vi.waitFor(
+            () => {
+                flush();
+                expect(container.querySelector(".stub-overlay-layer")).not.toBeNull();
+            },
+            {timeout: 500},
         );
     });
 

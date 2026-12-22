@@ -14,7 +14,7 @@ import {$t} from "../../i18n.ts";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
-import {open_user_profile} from "../../user_profile/user_profile.tsx";
+import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {get_bot_api_key} from "../api/users.ts";
 import {SettingsIconButton} from "../controls/settings_action_icons.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";

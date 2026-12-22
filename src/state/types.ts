@@ -5,7 +5,7 @@
 
 import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
 import type {Invitation} from "../api/invites.ts";
-import type {MessageHistoryEntry} from "../api/messages.ts";
+import type {DetachedUpload, MessageHistoryEntry} from "../api/messages.ts";
 import type {NavigationView} from "../api/navigation_views.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
@@ -914,25 +914,22 @@ export type AppActions = {
     dismiss_failed_message: (message_id: number) => void;
     mark_as_read: (message_ids: number[]) => Promise<void>;
     // Marks every unread message of a channel, topic or direct
-    // message conversation as read on the server, including those
-    // the client does not know of. The server's events then update
-    // the state.
+    // message conversation as read: those the client knows of at
+    // once, and the others when the server's events tell of them.
     mark_narrow_as_read: (narrow: Narrow) => Promise<void>;
     // Marks every message of a channel, topic or direct message
     // conversation as unread on the server. The server's events
     // then update the state.
     mark_narrow_as_unread: (narrow: Narrow) => Promise<void>;
-    // Sets the current user's visibility policy for a topic on the
-    // server; undefined removes it. The server's event then updates
-    // the state.
+    // Sets the current user's visibility policy for a topic, at once
+    // and on the server; undefined removes it.
     set_topic_visibility_policy: (
         channel_id: number,
         topic: string,
         policy: VisibilityPolicy | undefined,
     ) => Promise<void>;
     // Change the current user's personal settings for a channel, and
-    // mute or unmute a user, on the server. The server's events then
-    // update the state.
+    // mute or unmute a user, at once and on the server.
     set_subscription_property: (channel_id: number, change: SubscriptionProperty) => Promise<void>;
     set_user_muted: (user_id: number, muted: boolean) => Promise<void>;
     // Creates, edits or deletes one of the current user's saved
@@ -1018,14 +1015,13 @@ export type AppActions = {
     set_presence_enabled: (presence_enabled: boolean) => Promise<void>;
     // Changes the user_list_style setting at once, and on the server.
     set_user_list_style: (user_list_style: UserListStyle) => Promise<void>;
-    // Changes settings of the left sidebar's views on the server, as
-    // the web app's left sidebar menus do. They change in the state
-    // when the server's user_settings event arrives.
+    // Changes settings of the left sidebar's views, as the web app's
+    // left sidebar menus do, at once and on the server.
     update_view_settings: (settings: ViewSettingsChange) => Promise<void>;
     // Marks every unread message of these as read, as the web app's
     // "Mark messages as read" dialog.
     mark_all_as_read: (scope: MarkAllAsReadScope) => Promise<void>;
-    // Unstars every starred message.
+    // Unstars every starred message, at once and on the server.
     unstar_all_messages: () => Promise<void>;
     // Sets or clears the current user's status. The server's
     // user_status event shows it.
@@ -1053,12 +1049,14 @@ export type AppActions = {
     // its old content again if the edit fails. The server's
     // update_message event shows the edit as the server rendered it.
     // on_echo runs, before this returns, if the message shows the
-    // edit at once.
+    // edit at once. With prev_content, the Markdown that the edit was
+    // made from, the edit fails if someone changed the message since.
+    // Returns the uploaded files that no message links to any more.
     edit_message: (
         message_id: number,
         content: string,
-        options?: {on_echo?: () => void},
-    ) => Promise<void>;
+        options?: {prev_content?: string | undefined; on_echo?: () => void},
+    ) => Promise<DetachedUpload[]>;
     // Moves a message, and the messages of its topic that
     // propagate_mode names, to another topic or channel.
     move_messages: (message_id: number, move: MessageMove) => Promise<void>;
@@ -1084,6 +1082,8 @@ export type AppActions = {
     // Resolves the topic of the message, or unresolves it, by moving
     // all of the topic's messages to the toggled name. The server
     // sends its notice to the topic, and update_message events.
+    // Never shows the one-time notice again, in any client.
+    mark_one_time_notice_as_read: (name: string) => Promise<void>;
     toggle_topic_resolved: (message_id: number, topic: string) => Promise<void>;
     // Deletes every message of a topic.
     delete_topic: (channel_id: number, topic: string) => Promise<void>;

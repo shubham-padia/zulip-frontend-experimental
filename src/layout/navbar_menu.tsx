@@ -71,6 +71,8 @@ function sideways_step(event: KeyboardEvent): 1 | -1 | undefined {
 export function NavbarMenu(props: {
     label: string;
     button_class: string;
+    // The keys of the hotkey that opens the menu, for its tooltip.
+    tooltip_hotkey?: string;
     menu_class: string;
     button: JSX.Element;
     // Shown above the items, such as the user's name.
@@ -165,6 +167,8 @@ export function NavbarMenu(props: {
                 class={["navbar-menu-button", props.button_class]}
                 popovertarget={menu_id}
                 aria-label={props.label}
+                data-tooltip={props.label}
+                data-tooltip-hotkey={props.tooltip_hotkey}
                 aria-haspopup="menu"
                 aria-expanded={open() ? "true" : "false"}
                 onKeyDown={(event) => {

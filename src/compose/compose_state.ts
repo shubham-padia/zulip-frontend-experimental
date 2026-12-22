@@ -8,6 +8,8 @@ import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
 
 import type {Narrow} from "../narrow_url.ts";
+import {unresolve_name} from "../resolved_topic.ts";
+import type {MessagesMoved} from "../state/message_moves.ts";
 import type {AppState} from "../state/types.ts";
 
 import type {Draft} from "./compose_drafts.ts";
@@ -83,6 +85,9 @@ export type ComposeRequest =
     | {kind: "insert_inline"; text: string}
     | {kind: "replace"; text: string; replacement: string};
 
+// The topic an open compose box was addressed to before it moved.
+export type MovedFrom = {channel_id: number; topic: string};
+
 export type ComposeController = {
     // Reactive.
     snapshot: Accessor<ComposeSnapshot>;
@@ -121,6 +126,17 @@ export type ComposeController = {
     // Saves the message as a draft while it is sent, and empties the
     // box. Returns the draft's id, undefined if the box is closed.
     start_sending: () => string | undefined;
+    // Keeps the message as a draft and empties the box, which then
+    // restores no draft until the narrow changes, as Zulip's
+    // prevent_draft_restoring, so that the user can send several
+    // messages to a conversation that has a draft.
+    start_new_message: () => void;
+    // Drafts, and the open box, follow a topic whose messages move,
+    // as Zulip's drafts.rename_stream_recipient and message_events.
+    follow_move: (move: MessagesMoved) => void;
+    // Reactive: where the box was addressed to, after someone else
+    // moved that topic, until the box gets another recipient.
+    moved_from: Accessor<MovedFrom | undefined>;
     // The message from start_sending was sent.
     sent: (draft_id: string) => void;
     // The message from start_sending failed, so its draft is
@@ -140,7 +156,12 @@ export type ComposeController = {
 };
 
 // Zulip saves only messages longer than this, unless forced.
-export const minimum_message_length_to_save_draft = 2;
+const minimum_message_length_to_save_draft = 2;
+
+// Whether closing the box would keep its message as a draft.
+export function has_savable_content(content: string): boolean {
+    return content.length > minimum_message_length_to_save_draft;
+}
 
 function draft_recipient(recipient: ComposeRecipient): ComposeRecipient {
     return recipient.kind === "channel"
@@ -160,6 +181,9 @@ function create_compose_controller(state: AppState): ComposeController {
     let is_content_unedited_restored_draft = false;
     let force_close_on_narrow = false;
     let keep_open_on_narrow = false;
+    // Whether opening the box may restore a draft, as Zulip's
+    // can_restore_drafts.
+    let can_restore_drafts = true;
     let request_handler: ((request: ComposeRequest) => void) | undefined;
     // Whether the draft has changes saved as the user typed, which
     // Zulip saves without notice, as its autosave does.
@@ -168,6 +192,7 @@ function create_compose_controller(state: AppState): ComposeController {
     let pending_request: ComposeRequest | undefined;
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({open, recipient, content});
+    const [moved_from, set_moved_from] = createSignal<MovedFrom | undefined>(undefined);
     function publish(): void {
         set_snapshot({open, recipient: draft_recipient(recipient), content});
     }
@@ -186,7 +211,7 @@ function create_compose_controller(state: AppState): ComposeController {
         }
         // A saved draft stays saved when it gets short, unless empty.
         const force_save = options.force_save ?? (draft_id !== undefined && content.length > 0);
-        if (!open || !(force_save || content.length > minimum_message_length_to_save_draft)) {
+        if (!open || !(force_save || has_savable_content(content))) {
             if (draft_id !== undefined) {
                 drafts.delete([draft_id]);
                 draft_id = undefined;
@@ -245,6 +270,42 @@ function create_compose_controller(state: AppState): ComposeController {
         is_content_unedited_restored_draft = false;
         recipient_edited_manually = false;
         has_unannounced_changes = false;
+        set_moved_from(undefined);
+    }
+
+    function follow_move(move: MessagesMoved): void {
+        const {from, to} = move;
+        // Moving a single message leaves its topic where it was.
+        if (move.propagate_mode === "change_one") {
+            return;
+        }
+        const old_place: ComposeRecipient = {
+            kind: "channel",
+            channel_id: from.stream_id,
+            topic: from.topic,
+        };
+        for (const [id, draft] of Object.entries(drafts.get_all())) {
+            if (draft.kind === "channel" && same_recipient(draft, old_place)) {
+                drafts.edit(id, {...draft, channel_id: to.stream_id, topic: to.topic});
+            }
+        }
+        if (
+            !open ||
+            !same_recipient_exactly(recipient, old_place) ||
+            state.archived_channels[to.stream_id] !== undefined
+        ) {
+            return;
+        }
+        recipient = {kind: "channel", channel_id: to.stream_id, topic: to.topic};
+        // Resolving a topic, or the user's own move, needs no notice,
+        // nor does a box with nothing in it.
+        const is_news =
+            content !== "" &&
+            move.user_id !== state.current_user_id &&
+            (from.stream_id !== to.stream_id ||
+                unresolve_name(from.topic) !== unresolve_name(to.topic));
+        set_moved_from(is_news ? {channel_id: from.stream_id, topic: from.topic} : undefined);
+        publish();
     }
 
     // As Zulip's compose_ui get_focus_area.
@@ -336,7 +397,12 @@ function create_compose_controller(state: AppState): ComposeController {
 
         let new_content = opts.content;
         let restoring_draft = false;
-        if (new_content === undefined && opts.keep_composebox_empty !== true && content === "") {
+        if (
+            new_content === undefined &&
+            can_restore_drafts &&
+            opts.keep_composebox_empty !== true &&
+            content === ""
+        ) {
             const last_draft = last_restorable_draft();
             if (last_draft !== undefined) {
                 restoring_draft = true;
@@ -368,6 +434,7 @@ function create_compose_controller(state: AppState): ComposeController {
     }
 
     function on_narrow(narrow: Narrow | undefined): ComposeFocus | undefined {
+        can_restore_drafts = true;
         if (force_close_on_narrow) {
             force_close_on_narrow = false;
             cancel();
@@ -453,6 +520,7 @@ function create_compose_controller(state: AppState): ComposeController {
         set_recipient(new_recipient) {
             recipient = draft_recipient(new_recipient);
             recipient_edited_manually = true;
+            set_moved_from(undefined);
             has_unannounced_changes = update_draft() !== undefined;
             publish();
         },
@@ -465,8 +533,17 @@ function create_compose_controller(state: AppState): ComposeController {
             is_content_unedited_restored_draft = false;
             recipient_edited_manually = false;
             has_unannounced_changes = false;
+            set_moved_from(undefined);
             publish();
             return sending_draft_id;
+        },
+        follow_move,
+        moved_from,
+        start_new_message() {
+            update_draft();
+            clear_box();
+            can_restore_drafts = false;
+            publish();
         },
         sent(sent_draft_id) {
             drafts.delete([sent_draft_id]);

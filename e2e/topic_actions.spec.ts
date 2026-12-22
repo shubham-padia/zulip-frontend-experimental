@@ -1,5 +1,10 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {get_channel_id, get_topic_message_ids, send_channel_message} from "./zulip_api.ts";
+import {
+    get_channel_id,
+    get_topic_message_ids,
+    mark_onboarding_step_as_read,
+    send_channel_message,
+} from "./zulip_api.ts";
 
 // Desdemona is an owner, who may resolve, move and delete topics.
 // The tests change only topics of their own.
@@ -10,6 +15,8 @@ test("resolves a topic from its header, and unresolves it from its menu", async 
     me,
     othello,
 }) => {
+    // Resolving a topic for the first time explains it instead.
+    await mark_onboarding_step_as_read(me, "intro_resolve_topic");
     const topic = unique_topic("resolve");
     const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Done?");
     await open_topic(page, me, topic);

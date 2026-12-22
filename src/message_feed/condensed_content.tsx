@@ -70,11 +70,12 @@ export function CondensedContent(props: {message: Message; children: JSX.Element
                                 length() === "condensed" ? "message-expander" : "message-condenser",
                             ]}
                             aria-expanded={length() === "expanded" ? "true" : "false"}
-                            title={
+                            data-tooltip={
                                 length() === "condensed"
-                                    ? $t({defaultMessage: "Show more (-)"})
-                                    : $t({defaultMessage: "Show less (-)"})
+                                    ? $t({defaultMessage: "Show more"})
+                                    : $t({defaultMessage: "Show less"})
                             }
+                            data-tooltip-hotkey="-"
                             onClick={() => {
                                 select();
                                 if (length() === "condensed") {
@@ -96,7 +97,8 @@ export function CondensedContent(props: {message: Message; children: JSX.Element
             <button
                 type="button"
                 class="message-collapsed-bar message-expander"
-                title={$t({defaultMessage: "Show more (-)"})}
+                data-tooltip={$t({defaultMessage: "Show more"})}
+                data-tooltip-hotkey="-"
                 onClick={() => {
                     select();
                     condense.expand(props.message);

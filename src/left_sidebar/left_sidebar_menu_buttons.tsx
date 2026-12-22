@@ -89,7 +89,7 @@ export function AddChannelsButton(): JSX.Element {
                     class="left-sidebar-menu-button left-sidebar-add-channels-button"
                     href={channels_tab_hash("all")}
                     aria-label={$t({defaultMessage: "Browse channels"})}
-                    title={$t({defaultMessage: "Browse channels"})}
+                    data-tooltip={$t({defaultMessage: "Browse channels"})}
                 >
                     {icon}
                 </a>

@@ -6,8 +6,7 @@
 import "./info_overlay.css";
 
 import type {JSX} from "@solidjs/web";
-import type {Accessor} from "solid-js";
-import {Match, Switch, createEffect, createSignal} from "solid-js";
+import {Match, Switch, createEffect} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
@@ -16,41 +15,12 @@ import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsTabSwitcher} from "../settings/controls/settings_tab_switcher.tsx";
-import type {AppState} from "../state/types.ts";
 
 import type {InfoTab} from "./help_hash.ts";
 import {parse_info_hash} from "./help_hash.ts";
+import type {InfoOverlay} from "./info_overlay_state.ts";
 import {MessageFormattingHelp} from "./message_formatting.tsx";
 import {SearchFiltersHelp} from "./search_filters.tsx";
-
-export type InfoOverlay = {
-    // The tab shown, or undefined while the overlay is closed.
-    tab: Accessor<InfoTab | undefined>;
-    open: (tab: InfoTab) => void;
-    close: () => void;
-};
-
-const overlays_by_state = new WeakMap<AppState, InfoOverlay>();
-
-// Which tab of the overlay is open, shared by the session's
-// components, such as the help menu and the ? key.
-export function info_overlay(state: AppState): InfoOverlay {
-    let overlay = overlays_by_state.get(state);
-    if (overlay === undefined) {
-        const [tab, set_tab] = createSignal<InfoTab | undefined>(undefined);
-        overlay = {
-            tab,
-            open(tab) {
-                set_tab(tab);
-            },
-            close() {
-                set_tab(undefined);
-            },
-        };
-        overlays_by_state.set(state, overlay);
-    }
-    return overlay;
-}
 
 // As Zulip's info_overlay.print_current_pane: prints the tab's
 // content alone, under its title, rather than the page behind the
@@ -201,7 +171,7 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                         type="button"
                         class="info-overlay-close"
                         aria-label={$t({defaultMessage: "Close"})}
-                        title={$t({defaultMessage: "Close"})}
+                        data-tooltip={$t({defaultMessage: "Close"})}
                         onClick={() => {
                             props.overlay.close();
                         }}

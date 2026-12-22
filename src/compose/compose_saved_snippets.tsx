@@ -294,7 +294,8 @@ export function ComposeSavedSnippetsButton(props: {
                 type="button"
                 class="compose-toolbar-button compose-saved-snippets-button"
                 aria-label={$t({defaultMessage: "Add saved snippet"})}
-                title={$t({defaultMessage: "Add saved snippet"})}
+                data-tooltip={$t({defaultMessage: "Add saved snippet"})}
+                data-tooltip-hotkey="Ctrl '"
                 aria-haspopup="dialog"
                 aria-expanded={anchor() === undefined ? "false" : "true"}
                 aria-keyshortcuts={props.is_mac ? "Meta+'" : "Control+'"}
@@ -482,7 +483,7 @@ function SavedSnippetsList(props: {
                                 type="button"
                                 class="saved-snippet-icon-button"
                                 aria-label={$t({defaultMessage: "Edit snippet"})}
-                                title={$t({defaultMessage: "Edit snippet"})}
+                                data-tooltip={$t({defaultMessage: "Edit snippet"})}
                                 onClick={() => {
                                     props.on_edit(snippet);
                                 }}
@@ -493,7 +494,7 @@ function SavedSnippetsList(props: {
                                 type="button"
                                 class="saved-snippet-icon-button saved-snippet-delete"
                                 aria-label={$t({defaultMessage: "Delete snippet"})}
-                                title={$t({defaultMessage: "Delete snippet"})}
+                                data-tooltip={$t({defaultMessage: "Delete snippet"})}
                                 onClick={() => {
                                     props.on_delete(snippet);
                                 }}

@@ -34,7 +34,7 @@ export function NewTopicButton(props: {
             type="button"
             class="channel-new-topic-button"
             aria-label={label()}
-            title={label()}
+            data-tooltip={label()}
             onClick={() => {
                 if (props.narrow === undefined) {
                     window.location.hash = props.channel_hash;

@@ -26,13 +26,39 @@
        so it counts toward the item's measured size. */
     padding-top: 10px;
 
-    &.recipient-block-first {
+    &.recipient-block-first,
+    &.recipient-block-continued {
         padding-top: 0;
+    }
+
+    &.recipient-block-continued {
+        position: relative;
+    }
+}
+
+/* Lies over the block, and starts a header's height above it, where
+   the previous block's header begins to scroll away. */
+.recipient-block-stuck-header {
+    position: absolute;
+    inset: calc(-1 * var(--recipient-header-min-height)) 0 0;
+    z-index: 1;
+    pointer-events: none;
+
+    > .recipient-header {
+        pointer-events: auto;
     }
 }
 
 .recipient-block-messages {
     padding: 4px 8px 6px;
+
+    .recipient-block-continued > & {
+        padding-top: 0;
+    }
+
+    .recipient-block-continues > & {
+        padding-bottom: 0;
+    }
 }
 
 .message-feed-status {

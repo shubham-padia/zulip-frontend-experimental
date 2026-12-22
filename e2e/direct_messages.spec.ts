@@ -1,5 +1,5 @@
 import {expect, test} from "./fixtures.ts";
-import {dev_login, send_direct_message} from "./zulip_api.ts";
+import {dev_login, mark_direct_messages_as_read, send_direct_message} from "./zulip_api.ts";
 
 test.use({user_email: "othello@zulip.com", viewport: {width: 1440, height: 900}});
 
@@ -95,7 +95,9 @@ test("zooms into all direct message conversations", async ({page, me}) => {
         "shiva@zulip.com",
         "desdemona@zulip.com",
     ];
-    // More conversations than the sidebar shows without zooming in.
+    // More conversations than the sidebar shows without zooming in. It
+    // shows more of them while they have unread messages.
+    await mark_direct_messages_as_read(me);
     const users = await Promise.all(emails.map(async (email) => dev_login(email)));
     for (const user of users) {
         await send_direct_message(me, [user.user_id], `Zoom ${Date.now().toString(36)}`);

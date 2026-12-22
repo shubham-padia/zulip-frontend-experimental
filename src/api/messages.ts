@@ -292,32 +292,51 @@ export async function get_read_receipts(
 // Edits a message's content, or moves it, with the messages around
 // it that propagate_mode names, to another topic or channel. A
 // message's content and channel cannot change in one request.
+const detached_upload_schema = z.object({id: z.number(), name: z.string(), path_id: z.string()});
+// An uploaded file that an edit removed from the last message that
+// linked to it.
+export type DetachedUpload = z.infer<typeof detached_upload_schema>;
+
 export async function update_message(options: {
     account: Account;
     message_id: number;
     content?: string | undefined;
+    // The SHA-256 hash of the Markdown that the new content was made
+    // from. If the message has other content by now, the server
+    // refuses the edit with the code EXPECTATION_MISMATCH, from
+    // feature level 379.
+    prev_content_sha256?: string | undefined;
     topic?: string | undefined;
     stream_id?: number | undefined;
     propagate_mode?: "change_one" | "change_later" | "change_all" | undefined;
     send_notification_to_old_thread?: boolean | undefined;
     send_notification_to_new_thread?: boolean | undefined;
     signal?: AbortSignal | undefined;
-}): Promise<void> {
-    await api_request({
+}): Promise<DetachedUpload[]> {
+    const {detached_uploads = []} = await api_request({
         account: options.account,
         method: "PATCH",
         path: `/messages/${options.message_id}`,
         params: {
             content: options.content,
+            prev_content_sha256: options.prev_content_sha256,
             topic: options.topic,
             stream_id: options.stream_id,
             propagate_mode: options.propagate_mode,
             send_notification_to_old_thread: options.send_notification_to_old_thread,
             send_notification_to_new_thread: options.send_notification_to_new_thread,
         },
-        schema: z.object({}),
+        // From feature level 285.
+        schema: z.object({detached_uploads: z.optional(z.array(detached_upload_schema))}),
         ...(options.signal !== undefined && {signal: options.signal}),
     });
+    return detached_uploads;
+}
+
+// Whether an edit failed since the message changed after the user
+// started editing it.
+export function is_edit_conflict(error: unknown): boolean {
+    return error instanceof ApiError && error.code === "EXPECTATION_MISMATCH";
 }
 
 const move_time_limit_schema = z.object({
@@ -378,6 +397,9 @@ const update_flags_for_narrow_response_schema = z.object({
     last_processed_id: z.nullable(z.number()),
     found_oldest: z.boolean(),
     found_newest: z.boolean(),
+    // Channels whose messages cannot be unread, as the user is not
+    // subscribed.
+    ignored_because_not_subscribed_channels: z.optional(z.array(z.number())),
 });
 export type UpdateFlagsForNarrowResponse = z.infer<typeof update_flags_for_narrow_response_schema>;
 

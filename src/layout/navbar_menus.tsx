@@ -12,7 +12,7 @@ import {Show, createSignal} from "solid-js";
 import {groups_tab_hash} from "../groups/groups_route.ts";
 import {AboutZulipDialog} from "../help/about_zulip.tsx";
 import {about_zulip_hash} from "../help/help_hash.ts";
-import {info_overlay} from "../help/info_overlay.tsx";
+import {info_overlay} from "../help/info_overlay_state.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -154,6 +154,7 @@ export function GearMenu(): JSX.Element {
             }}
             label={$t({defaultMessage: "Main menu"})}
             button_class="navbar-icon-button gear-menu-button"
+            tooltip_hotkey="G"
             menu_class="gear-menu"
             button={<GearIcon class="app-icon" />}
             header={

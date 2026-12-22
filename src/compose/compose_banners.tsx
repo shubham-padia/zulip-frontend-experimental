@@ -16,7 +16,11 @@ import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import type {TopicRef} from "../popovers/topic_actions.ts";
+import {toggle_topic_resolved} from "../popovers/topic_actions.ts";
+import {unresolve_name} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
+import {can_resolve_topics} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SentMessage} from "../state/types.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
@@ -35,6 +39,8 @@ import {
 } from "./compose_notifications.ts";
 import {paste_context} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
+import type {MovedFrom} from "./compose_state.ts";
+import {compose_controller} from "./compose_state.ts";
 import type {ComposeError, ComposeErrorBanner} from "./compose_validate.ts";
 import type {ComposeWarning} from "./compose_warnings.ts";
 import {channels_needing_subscribers, compose_warnings, warning_key} from "./compose_warnings.ts";
@@ -49,6 +55,7 @@ type ComposeBanner =
     | {key: string; source: "error"; banner: ComposeErrorBanner}
     | {key: string; source: "warning"; warning: ComposeWarning}
     | {key: string; source: "notice"; notice: SentNotice}
+    | {key: string; source: "topic_moved"; from: MovedFrom}
     | {key: string; source: "long_paste"; long_paste: LongPaste};
 
 type SentToast = {id: number; message: Message};
@@ -81,7 +88,7 @@ function banner_type(banner: ComposeBanner): BannerType {
                 : "warning";
         case "notice":
             return banner.notice.kind === "unmute" ? "warning" : "success";
-        // "long_paste"
+        // "topic_moved", "long_paste"
         default:
             return "info";
     }
@@ -95,9 +102,9 @@ function banner_kind(banner: ComposeBanner): string {
             return banner.warning.kind;
         case "notice":
             return banner.notice.kind;
-        // "long_paste"
+        // "topic_moved", "long_paste"
         default:
-            return "long_paste";
+            return banner.source;
     }
 }
 
@@ -149,6 +156,7 @@ export function create_compose_banners(options: {
     get_textarea: () => HTMLTextAreaElement | undefined;
 }): ComposeBanners {
     const {state, actions} = use_app();
+    const compose = compose_controller(state);
     const [dismissed, set_dismissed] = createSignal<ReadonlySet<string>>(new Set());
     const [notice, set_notice] = createSignal<SentNotice | undefined>(undefined);
     const long_paste = create_long_paste_banner({
@@ -268,6 +276,15 @@ export function create_compose_banners(options: {
         if (sent_notice !== undefined && !dismissed().has(`notice:${sent_notice.kind}`)) {
             list.push({key: `notice:${sent_notice.kind}`, source: "notice", notice: sent_notice});
         }
+        const moved_from = compose.moved_from();
+        if (moved_from !== undefined) {
+            // Each move shows its banner, also after the user closed
+            // that of an earlier one.
+            const key = `topic_moved:${moved_from.channel_id}:${moved_from.topic}`;
+            if (!dismissed().has(key)) {
+                list.push({key, source: "topic_moved", from: moved_from});
+            }
+        }
         const paste = long_paste.current();
         if (paste !== undefined) {
             list.push({key: "long_paste", source: "long_paste", long_paste: paste});
@@ -326,6 +343,8 @@ export function create_compose_banners(options: {
                 return render_warning(banner.warning);
             case "notice":
                 return render_notice(banner.notice);
+            case "topic_moved":
+                return render_topic_moved(banner.from);
             // "long_paste"
             default:
                 return long_paste.text(banner.long_paste);
@@ -524,6 +543,26 @@ export function create_compose_banners(options: {
               );
     }
 
+    function render_topic_moved(from: MovedFrom): JSX.Element {
+        const href = narrow_to_hash(
+            {kind: "topic", channel_id: from.channel_id, topic: from.topic},
+            make_narrow_url_context(state),
+        );
+        return $t_jsx(
+            {
+                defaultMessage:
+                    "The topic you were composing to (<z-link></z-link>) was moved, and the destination for your message has been updated to its new location.",
+            },
+            {
+                "z-link": () => (
+                    <a class="compose-banner-link" href={href}>
+                        {`#${channel_name(from.channel_id)} > ${topic_display_name(from.topic)}`}
+                    </a>
+                ),
+            },
+        );
+    }
+
     function render_actions(banner: ComposeBanner): JSX.Element {
         switch (banner.source) {
             case "error":
@@ -559,6 +598,9 @@ export function create_compose_banners(options: {
                     <BannerButton
                         on_click={() => {
                             dismiss(banner.key);
+                            void run(async () =>
+                                actions.mark_one_time_notice_as_read(visibility_policy_notice),
+                            );
                             options.get_textarea()?.focus();
                         }}
                     >
@@ -566,10 +608,33 @@ export function create_compose_banners(options: {
                     </BannerButton>
                 );
             }
+            case "topic_moved":
+                return undefined;
             // "long_paste"
             default:
                 return long_paste.actions(banner.long_paste);
         }
+    }
+
+    function can_resolve_in(channel_id: number): boolean {
+        const channel = state.channels[channel_id];
+        return channel !== undefined && can_resolve_topics(state, channel);
+    }
+
+    // The box follows the topic to its new name, from the server's
+    // event. A topic with no messages only has its name to change.
+    async function unresolve_topic(topic: TopicRef): Promise<void> {
+        const {channel_id} = topic;
+        const message_id = await actions.get_topic_message_id(channel_id, topic.topic);
+        if (message_id === undefined) {
+            compose.set_recipient({
+                kind: "channel",
+                channel_id,
+                topic: unresolve_name(topic.topic),
+            });
+            return;
+        }
+        await toggle_topic_resolved(state, actions, topic, message_id);
     }
 
     function render_warning_actions(warning: ComposeWarning): JSX.Element {
@@ -601,6 +666,18 @@ export function create_compose_banners(options: {
                             }}
                         >
                             {$t({defaultMessage: "Subscribe them"})}
+                        </BannerButton>
+                    </Show>
+                );
+            case "topic_resolved":
+                return (
+                    <Show when={can_resolve_in(warning.channel_id)}>
+                        <BannerButton
+                            on_click={() => {
+                                void run(async () => unresolve_topic(warning));
+                            }}
+                        >
+                            {$t({defaultMessage: "Unresolve topic"})}
                         </BannerButton>
                     </Show>
                 );

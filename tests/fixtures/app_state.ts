@@ -446,7 +446,11 @@ export function make_fake_actions(): AppActions & {
             await Promise.resolve();
             return [];
         },
-        edit_message: record("edit_message"),
+        async edit_message(...args) {
+            calls.push(["edit_message", ...args]);
+            await Promise.resolve();
+            return [];
+        },
         move_messages: record("move_messages"),
         async get_message_history(message_id: number) {
             calls.push(["get_message_history", message_id]);
@@ -469,6 +473,7 @@ export function make_fake_actions(): AppActions & {
             await Promise.resolve();
             return ["lunch", "dinner"];
         },
+        mark_one_time_notice_as_read: record("mark_one_time_notice_as_read"),
         toggle_topic_resolved: record("toggle_topic_resolved"),
         delete_topic: record("delete_topic"),
         unstar_all_messages_in_topic: record("unstar_all_messages_in_topic"),

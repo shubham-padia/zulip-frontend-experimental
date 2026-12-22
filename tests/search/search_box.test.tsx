@@ -88,7 +88,7 @@ describe("SearchBox", () => {
             return text;
         };
         const open_button = container.querySelector<HTMLElement>(".search-box-open-button")!;
-        expect(tooltip_after(open_button, 100)).toBe("Search/");
+        expect(tooltip_after(open_button, 380)).toBe("Search/");
         vi.useRealTimers();
         press(window, "/");
         await settle();

@@ -456,7 +456,7 @@ export function LinkifierSettings(): JSX.Element {
                                             defaultMessage:
                                                 "Auto-convert pasted URLs matching the template to",
                                         })}
-                                        title={
+                                        data-tooltip={
                                             is_admin()
                                                 ? $t({
                                                       defaultMessage:

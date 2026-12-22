@@ -33,6 +33,8 @@
     --main-column-gap: 10px;
     --main-column-max-width: 922px;
     --avatar-size: 34px;
+    /* As tall as a header with a row of 26px icon buttons. */
+    --recipient-header-min-height: calc(26px + 2 * 7px + 2px);
 
     /* Corner radii. */
     --border-radius-sheet: 14px;
@@ -257,6 +259,7 @@
     --color-text-tooltip: hsl(0deg 0% 100%);
     --color-text-tooltip-hotkey: hsl(0deg 0% 100% / 75%);
     --color-border-tooltip-hotkey: hsl(0deg 0% 100% / 35%);
+    --color-background-tooltip-hotkey: hsl(0deg 0% 100% / 10%);
     /* Sets the dark theme's tooltip off a dark feed. */
     --color-border-tooltip: light-dark(transparent, hsl(0deg 0% 100% / 10%));
 
