@@ -763,7 +763,18 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             <p class="group-membership-status">
                 <Switch>
                     <Match when={props.group.members.includes(state.current_user_id)}>
-                        {$t({defaultMessage: "You are a member of this group."})}
+                        {props.group.is_system_group
+                            ? $t({defaultMessage: "You have this role."})
+                            : $t({defaultMessage: "You are a member of this group."})}
+                    </Match>
+                    <Match when={is_member() && props.group.is_system_group}>
+                        {$t(
+                            {
+                                defaultMessage:
+                                    "You have this role because you have a higher role ({subgroup_names}).",
+                            },
+                            {subgroup_names: associated_subgroup_names(state, props.group)},
+                        )}
                     </Match>
                     <Match when={is_member()}>
                         {$t(
@@ -775,7 +786,9 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                         )}
                     </Match>
                     <Match when={true}>
-                        {$t({defaultMessage: "You are not a member of this group."})}
+                        {props.group.is_system_group
+                            ? $t({defaultMessage: "You do not have this role."})
+                            : $t({defaultMessage: "You are not a member of this group."})}
                     </Match>
                 </Switch>
             </p>
