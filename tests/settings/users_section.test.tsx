@@ -191,6 +191,34 @@ describe("UsersSection", () => {
         expect(rendered.container.querySelector("dialog")).toBeNull();
     });
 
+    it("deactivates a user", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/json/invites": () => success_response({invites: []}),
+            "/json/users/8": () => success_response({}),
+        });
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
+            element.textContent.includes("King Hamlet"),
+        )!;
+        row.querySelector<HTMLButtonElement>("[aria-label=Deactivate]")!.click();
+        flush();
+        const dialog = rendered.container.querySelector("dialog")!;
+        expect(dialog.textContent).toContain(
+            "When you deactivate King Hamlet <hamlet@zulip.com>, they will be immediately logged out.",
+        );
+        // The name in an open dialog follows the server.
+        rendered.update((draft) => {
+            draft.users[8]!.full_name = "Prince Hamlet";
+        });
+        expect(dialog.textContent).toContain("When you deactivate Prince Hamlet");
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(fetch_mock).toHaveBeenCalledWith(
+            `/json/users/8?actions=${encodeURIComponent("{}")}`,
+            expect.objectContaining({method: "DELETE"}),
+        );
+    });
+
     it("leaves deleted users out of the deactivated ones", () => {
         window.location.hash = "#organization/users/deactivated";
         const state = people_state();
