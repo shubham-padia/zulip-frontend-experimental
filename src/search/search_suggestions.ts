@@ -4,6 +4,7 @@
 // "channel:9 topic:lunch": the completion of what the user typed,
 // added to the pills already in the search bar.
 
+import {narrow_place} from "../narrow_place.ts";
 import type {
     NarrowCanonicalTerm,
     NarrowOperator,
@@ -730,10 +731,7 @@ function account_filterers(state: SearchSuggestionState, filterers: Filterer[]):
 function build_filterers(options: SearchSuggestionOptions, last: SearchTermSuggestion): Filterer[] {
     const {state, context} = options;
     const people = make_people_getter(state, options.get_recency, last);
-    const current_channel_id =
-        options.narrow?.kind === "channel" || options.narrow?.kind === "topic"
-            ? options.narrow.channel_id
-            : undefined;
+    const current_channel_id = narrow_place(options.narrow).channel_id;
     return [
         // Before the people for a new pill: with a DM pill already
         // there, the user likely wants a group conversation.
@@ -823,9 +821,7 @@ function topic_multi_word_matches(
     const scoped_channel_id =
         channel_term?.operator === "channel"
             ? channel_term.operand
-            : options.narrow?.kind === "channel" || options.narrow?.kind === "topic"
-              ? options.narrow.channel_id
-              : undefined;
+            : narrow_place(options.narrow).channel_id;
     const {scoped, others} = gather_topic_entries(
         state,
         options.get_recency,

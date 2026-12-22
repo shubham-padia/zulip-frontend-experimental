@@ -252,6 +252,36 @@ describe("get_search_suggestions", () => {
         ).toEqual(["topic:cas", "channel:9 topic:castle+gate", "channel:9 topic:castle"]);
     });
 
+    it("completes the current channel's topics first, also from a search in it", () => {
+        const two_channels = make_app_state({
+            topics: {
+                9: [{topic: "castle", max_message_id: 1}],
+                10: [{topic: "castle gate", max_message_id: 2}],
+            },
+        });
+        const first_topic = (narrow: Narrow | undefined): string | undefined =>
+            get_search_suggestions({
+                pill_terms: [],
+                text: "topic:cas",
+                narrow,
+                state: two_channels,
+                context,
+                get_recency: () => build_recency(two_channels),
+                load_channel_topics,
+            })[1];
+        expect(first_topic(undefined)).toBe("channel:9 topic:castle");
+        expect(first_topic({kind: "channel", channel_id: 10})).toBe("channel:10 topic:castle+gate");
+        expect(
+            first_topic({
+                kind: "filter",
+                terms: [
+                    {operator: "channel", operand: 10, negated: false},
+                    {operator: "search", operand: "soup", negated: false},
+                ],
+            }),
+        ).toBe("channel:10 topic:castle+gate");
+    });
+
     it("adds to the pills, without one channel pill too many", () => {
         expect(suggest("lu", {pill_terms: [channel_9]})).toEqual([
             "channel:9 lu",
