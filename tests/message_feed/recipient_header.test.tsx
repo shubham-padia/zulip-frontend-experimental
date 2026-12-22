@@ -7,6 +7,7 @@ import {
     create_message_actions,
 } from "../../src/message_actions/message_actions.ts";
 import type {MessageActions} from "../../src/message_actions/message_actions.ts";
+import {DateDivider} from "../../src/message_feed/date_divider.tsx";
 import {take_opening_place} from "../../src/message_feed/opening_place.ts";
 import {RecipientHeader} from "../../src/message_feed/recipient_header.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -90,13 +91,11 @@ it("links the channel to its list of topics when the setting says so", () => {
     expect(channel.getAttribute("href")).toBe("#narrow/channel/9-Denmark");
 });
 
-it("opens the Scroll to popover from the date", () => {
-    for (const message of [
-        make_channel_message({id: 1, timestamp: today}),
-        make_direct_message({id: 2, timestamp: today}),
-    ]) {
-        const header = render_header(message, {kind: "starred"});
-        const date = header.querySelector<HTMLButtonElement>("button.recipient-header-date")!;
+it("opens the Scroll to popover from a date", () => {
+    function check_date(date: HTMLButtonElement): void {
+        expect(date.textContent).toBe("Today");
+        expect(date.dataset["tooltip"]).toBe("Scroll to date");
+        expect(date.dataset["tooltipNote"]).toBe("Monday, November 30, 2026");
         expect(date.getAttribute("aria-haspopup")).toBe("menu");
         date.click();
         flush();
@@ -109,6 +108,19 @@ it("opens the Scroll to popover from the date", () => {
         expect(date.getAttribute("aria-expanded")).toBe("true");
         close_popover();
     }
+
+    for (const message of [
+        make_channel_message({id: 1, timestamp: today}),
+        make_direct_message({id: 2, timestamp: today}),
+    ]) {
+        const header = render_header(message, {kind: "starred"});
+        check_date(header.querySelector<HTMLButtonElement>("button.recipient-header-date")!);
+    }
+
+    const {container} = render_with_app(() => (
+        <DateDivider timestamp={today} year_changed={false} now={now} narrow={{kind: "starred"}} />
+    ));
+    check_date(container.querySelector("button")!);
 });
 
 it("names the channel in the other views that mix channels", () => {

@@ -23,8 +23,10 @@
     }
 }
 
-.date-divider-text {
-    padding: 0 12px;
+.date-divider-button {
+    margin: 0 6px;
+    padding: 0 6px;
+    font: inherit;
     font-size: calc(var(--base-font-size-px) - 3.5px);
     font-weight: 600;
     /* 17px at the default font size. */
@@ -32,4 +34,21 @@
     letter-spacing: 0.02em;
     white-space: nowrap;
     color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(
+            --color-background-recipient-header-control-hover
+        );
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
 }
