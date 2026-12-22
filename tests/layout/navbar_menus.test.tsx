@@ -1,6 +1,10 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
+import {
+    close_convert_dialog,
+    is_convert_dialog_open,
+} from "../../src/demo_organizations/demo_organization.ts";
 import {info_overlay} from "../../src/help/info_overlay_state.ts";
 import {close_invite_dialog, is_invite_dialog_open} from "../../src/invite/invite_state.ts";
 import {GearMenu, HelpMenu} from "../../src/layout/navbar_menus.tsx";
@@ -269,6 +273,27 @@ describe("GearMenu", () => {
         expect(is_invite_dialog_open()).toBe(true);
         expect(is_popover_open(menu)).toBe(false);
         close_invite_dialog();
+    });
+
+    it("lets the owner of a demo organization make it permanent", () => {
+        const state = make_app_state();
+        state.users[state.current_user_id]!.role = 200;
+        state.realm.demo_organization_scheduled_deletion_date = 1;
+        rendered = render_with_app(() => <GearMenu />, {state});
+        const menu = open_menu(rendered, "gear-menu");
+        const labels = (): string[] =>
+            [...menu.querySelectorAll(".navbar-menu-item")]
+                .slice(0, 2)
+                .map((item) => item.textContent);
+        expect(labels()).toEqual(["Demo organization", "Group settings"]);
+        rendered.update((draft) => {
+            draft.users[draft.current_user_id]!.role = 100;
+        });
+        expect(labels()).toEqual(["Demo organization", "Convert into permanent organization"]);
+        menu.querySelector<HTMLButtonElement>("button.navbar-menu-item")!.click();
+        flush();
+        expect(is_convert_dialog_open()).toBe(true);
+        close_convert_dialog();
     });
 
     it("leaves out what the user may not do", () => {

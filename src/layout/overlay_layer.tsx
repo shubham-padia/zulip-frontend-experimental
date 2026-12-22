@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
+import {ConvertDemoOrganizationDialog} from "../demo_organizations/convert_demo_organization_dialog.tsx";
 import {GroupsOverlay} from "../groups/groups_overlay.tsx";
 import {InfoOverlayDialog} from "../help/info_overlay.tsx";
 import {info_overlay} from "../help/info_overlay_state.ts";
@@ -26,6 +27,7 @@ export function OverlayLayer(props: {settings: SettingsRouteState}): JSX.Element
             <UserProfileOverlay />
             <GroupsOverlay />
             <InviteDialog />
+            <ConvertDemoOrganizationDialog />
             <PopoverLayer />
             <InfoOverlayDialog overlay={info_overlay(state)} />
             <Show when={props.settings.route()}>

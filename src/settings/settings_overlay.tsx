@@ -10,6 +10,7 @@ import "./settings_overlay.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, onSettled} from "solid-js";
 
+import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_warning.tsx";
 import {trap_tab} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -194,6 +195,9 @@ export function SettingsOverlay(props: {
                         class="settings-content"
                         tabindex="-1"
                     >
+                        <Show when={props.route.tab === "organization"}>
+                            <DemoOrganizationWarning />
+                        </Show>
                         <Show when={section_view()} keyed fallback={<SectionPlaceholder />}>
                             {(view) => view()}
                         </Show>
