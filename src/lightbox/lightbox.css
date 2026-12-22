@@ -163,6 +163,11 @@
     box-shadow: 0 18px 50px hsl(0deg 0% 0% / 35%);
     user-select: none;
     transition: transform 0.15s ease-out;
+
+    /* It keeps up with the fingers or the mouse. */
+    .lightbox-moving & {
+        transition: none;
+    }
 }
 
 .lightbox-video {
