@@ -1,4 +1,4 @@
-import {CHANNEL, expect, test} from "./fixtures.ts";
+import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
 import {
     archive_channel,
     create_channel,
@@ -92,5 +92,22 @@ test("the filter's arrow keys and Enter go to a channel", async ({page, me}) => 
     await filter.press("ArrowDown");
     await filter.press("Enter");
     await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}`));
+    await expect(filter).toHaveValue("");
+});
+
+test("the filter searches the topics of every channel", async ({page, me}) => {
+    const topic = unique_topic("sidebar search");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Hello.");
+    await page.goto("/#feed");
+    await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
+    const filter = page.getByRole("textbox", {name: "Filter left sidebar"});
+    await filter.fill(topic);
+    const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+    await sidebar.getByRole("button", {name: `Search all topics for ‘${topic}’`}).click();
+    await expect(filter).toHaveValue(`topic: ${topic}`);
+    await expect(filter).toBeFocused();
+    await expect(sidebar.locator(".topic-name")).toHaveText([topic]);
+    await filter.press("Enter");
+    await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
     await expect(filter).toHaveValue("");
 });
