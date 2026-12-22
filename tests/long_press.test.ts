@@ -31,7 +31,7 @@ afterEach(() => {
 function pointer(
     type: string,
     target: Element,
-    options: {x?: number; y?: number; pointerType?: string} = {},
+    options: {x?: number; y?: number; pointerType?: string; time?: number} = {},
 ): PointerEvent {
     const event = new PointerEvent(type, {
         bubbles: true,
@@ -41,6 +41,9 @@ function pointer(
         clientX: options.x ?? 10,
         clientY: options.y ?? 10,
     });
+    if (options.time !== undefined) {
+        Object.defineProperty(event, "timeStamp", {value: options.time});
+    }
     target.dispatchEvent(event);
     return event;
 }
@@ -64,6 +67,23 @@ describe("watch_long_press", () => {
         vi.advanceTimersByTime(LONG_PRESS_MS - 1);
         expect(pressed).toEqual([]);
         vi.advanceTimersByTime(1);
+        expect(pressed).toEqual([row]);
+    });
+
+    it("fires as the finger lifts when the page was too busy for the timer", () => {
+        pointer("pointerdown", row, {time: 100});
+        pointer("pointerup", row, {time: 100 + LONG_PRESS_MS});
+        expect(pressed).toEqual([row]);
+        expect(click(row).defaultPrevented).toBe(true);
+        vi.advanceTimersByTime(LONG_PRESS_MS);
+        expect(pressed).toEqual([row]);
+
+        // Not for a tap, or a touch that became a scroll.
+        pointer("pointerdown", row, {time: 2000});
+        pointer("pointerup", row, {time: 2000 + LONG_PRESS_MS - 1});
+        pointer("pointerdown", row, {time: 4000});
+        pointer("pointercancel", row, {time: 4000 + LONG_PRESS_MS});
+        vi.advanceTimersByTime(LONG_PRESS_MS);
         expect(pressed).toEqual([row]);
     });
 
