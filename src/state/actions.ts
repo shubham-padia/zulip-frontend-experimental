@@ -2029,11 +2029,16 @@ export function create_actions(context: ActionContext): DataActions {
 
         // As the web app's post_onboarding_step_as_read. If this
         // fails, the notice shows again after a reload.
-        async mark_one_time_notice_as_read(name) {
+        async mark_one_time_notice_as_read(name, reminder_delay_seconds) {
             update((draft) => {
                 Reflect.deleteProperty(draft.one_time_notices, name);
             });
-            await mark_onboarding_step_as_read({account, onboarding_step: name, signal});
+            await mark_onboarding_step_as_read({
+                account,
+                onboarding_step: name,
+                reminder_delay_seconds,
+                signal,
+            });
         },
 
         // As the web app's message_edit.toggle_resolve_topic: the

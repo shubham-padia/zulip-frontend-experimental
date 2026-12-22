@@ -71,6 +71,14 @@ function OptionsMenu<T>(props: {
                 menu = element;
                 element.addEventListener("beforetoggle", (event) => {
                     if ("newState" in event) {
+                        // The browser gives the button its focus back
+                        // only while the focused item is still there.
+                        if (
+                            event.newState === "closed" &&
+                            element.contains(document.activeElement)
+                        ) {
+                            props.button()?.focus({preventScroll: true});
+                        }
                         set_open(event.newState === "open");
                         // The toggle handler focuses an item.
                         flush();

@@ -624,6 +624,46 @@ describe("notices after sending", () => {
         window.location.hash = "";
     });
 
+    it("says once how to go back after moving to the conversation", async () => {
+        const state = make_state();
+        state.one_time_notices = {jump_to_conversation_banner: true};
+        const app = mount(
+            {kind: "channel", channel_id: 9},
+            {
+                state,
+                actions: {
+                    async send_message(_to, _content, options) {
+                        await Promise.resolve();
+                        options?.on_sent?.({
+                            message_id: 42,
+                            automatic_new_visibility_policy: undefined,
+                        });
+                    },
+                },
+            },
+        );
+        type(app.container.querySelector<HTMLInputElement>(".topic-input")!, "lunch");
+        type(textarea(app), "Hi");
+        send(app);
+        await settle();
+        expect(banners(app)).toEqual([]);
+        app.set_narrow(lunch);
+        expect(banners(app)).toEqual([
+            "Viewing the conversation where you sent your message. To go back, use the back button in your browser or desktop app.",
+        ]);
+        // It belongs to that conversation.
+        app.set_narrow({kind: "topic", channel_id: 9, topic: "dinner"});
+        expect(banners(app)).toEqual([]);
+        app.set_narrow(lunch);
+        click_button(app, "jumped-to-conversation", "Got it");
+        expect(banners(app)).toEqual([]);
+        expect(app.actions.calls).toContainEqual([
+            "mark_one_time_notice_as_read",
+            "jump_to_conversation_banner",
+        ]);
+        window.location.hash = "";
+    });
+
     it("shows no toast for a message in the view", async () => {
         const app: RenderedApp = mount(lunch, {
             actions: {

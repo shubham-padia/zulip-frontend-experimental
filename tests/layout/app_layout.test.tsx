@@ -364,6 +364,18 @@ describe("AppLayout", () => {
         expect(is_open()).toBe(false);
     });
 
+    it("skips to the main column from the page's first control", async () => {
+        const {container} = await render_at("");
+        const skip = container.querySelector<HTMLButtonElement>("a, button, input")!;
+        expect(skip.textContent).toBe("Skip to main content");
+        skip.click();
+        const main = container.querySelector("main")!;
+        expect(document.activeElement).toBe(main);
+        // A click in the main column does not focus it.
+        main.blur();
+        expect(main.hasAttribute("tabindex")).toBe(false);
+    });
+
     it("moves focus into the opened sidebar and back to the button", async () => {
         const {container} = await render_at("");
         const toggle = container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!;

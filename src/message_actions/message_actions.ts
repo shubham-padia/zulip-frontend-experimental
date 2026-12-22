@@ -10,7 +10,7 @@ import {createContext, createSignal, useContext} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
-import {forward_message, quote_message} from "../compose/compose_reply.ts";
+import {forward_message, quote_message, reply_options} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
@@ -118,6 +118,9 @@ export type MessageActions = {
     react_thumbs_up: (message_id: number) => void;
     // Toggles the user's vote on the message's first reaction.
     upvote_first_reaction: (message_id: number) => void;
+    // Opens the compose box to reply to the message, as a click on it
+    // does in the web app.
+    reply: (message_id: number) => void;
     // Quotes or forwards the message, or the part of it given as
     // Markdown, such as the user's selection.
     quote: (message_id: number, quote_markdown?: string) => void;
@@ -408,17 +411,20 @@ export function create_message_actions(options: {
 
         read_receipts,
         toggle_read_receipts(message_id) {
-            set_menu(undefined);
-            set_reaction_picker(undefined);
             if (read_receipts() === message_id) {
                 set_read_receipts(undefined);
+                restore_focus();
                 return;
             }
+            remember_focus(message_id);
+            set_menu(undefined);
+            set_reaction_picker(undefined);
             selection.set_selected_id(message_id);
             set_read_receipts(message_id);
         },
         close_read_receipts() {
             set_read_receipts(undefined);
+            restore_focus();
         },
 
         reporting,
@@ -470,6 +476,15 @@ export function create_message_actions(options: {
                     emoji_name: first.emoji_name,
                     emoji_code: first.emoji_code,
                     reaction_type: first.reaction_type,
+                });
+            }
+        },
+        reply(message_id) {
+            const message = message_of(message_id);
+            if (message !== undefined) {
+                compose_controller(state).request({
+                    kind: "start",
+                    options: reply_options(message, "conversation", state.current_user_id),
                 });
             }
         },

@@ -472,7 +472,7 @@ describe("renaming a topic in place", () => {
     const lunch = (): Message =>
         make_channel_message({id: 1, stream_id: 9, topic: "lunch", timestamp: today});
 
-    it("puts the topic in a field in its place, and Escape cancels", () => {
+    it("puts the topic in a field in its place, and Escape cancels", async () => {
         const {header, message_actions, actions} = render_in_feed(lunch());
         const input = start_edit(header);
         expect(input.value).toBe("lunch");
@@ -486,6 +486,11 @@ describe("renaming a topic in place", () => {
         press(input, "Escape");
         expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
         expect(header.querySelector("a.recipient-header-topic")!.textContent).toBe("lunch");
+        await vi.waitFor(() => {
+            expect(document.activeElement).toBe(
+                header.querySelector(".recipient-header-edit-topic"),
+            );
+        });
         expect(moves_of(actions)).toEqual([]);
     });
 

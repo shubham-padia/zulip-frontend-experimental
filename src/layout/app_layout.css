@@ -107,6 +107,8 @@
 
 .unsupported-view-message {
     margin: 0 0 0.5em;
+    font-size: inherit;
+    font-weight: inherit;
     color: var(--color-text-muted);
 }
 

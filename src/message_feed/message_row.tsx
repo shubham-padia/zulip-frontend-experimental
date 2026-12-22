@@ -189,6 +189,7 @@ export function MessageRow(props: {
                         message_actions?.touch_controls_id() === props.message.id,
                 },
             ]}
+            role="listitem"
             data-message-id={props.message.id}
             // A focus inside a message selects it, for the keyboard
             // shortcuts; the feed selects a clicked message.

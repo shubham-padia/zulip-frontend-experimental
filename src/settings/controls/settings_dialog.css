@@ -58,6 +58,7 @@
 
 .settings-dialog-footer {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     justify-content: flex-end;
     padding: 20px 24px;
@@ -81,6 +82,7 @@
     --color-background-settings-button-brand: var(--color-accent);
     --color-background-settings-button-brand-hover: var(--color-accent-hover);
     --color-text-settings-button-brand: var(--color-on-accent);
+    --color-border-settings-field-focus: var(--color-accent);
 
     border: 1px solid var(--color-border-popover-menu);
     border-radius: 16px;

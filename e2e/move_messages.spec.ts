@@ -76,7 +76,9 @@ test("splits a topic from a message, and follows the moved messages", async ({
         feed.locator(`.message-row[data-message-id="${id}"]`);
     await row(ids[1]!).locator(".message-body").click();
     await expect(row(ids[1]!)).toHaveClass(/message-row-selected/);
-    await page.locator("body").press("m");
+    // The click also opened the compose box.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("m");
 
     const dialog = page.locator(".message-move-dialog");
     await expect(dialog.locator(".message-move-title")).toHaveText(

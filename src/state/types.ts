@@ -621,6 +621,9 @@ export type AppState = {
     // their number, kept with them.
     unread_mention_ids: Record<number, true>;
     unread_mention_count: number;
+    // Whether register left out older unread messages, as it does
+    // past 50,000.
+    old_unreads_missing: boolean;
     // The messages the user starred, from register and live events,
     // for the Starred messages view's count, and their number, kept
     // with them.
@@ -649,6 +652,8 @@ export type AppState = {
     // such as "visibility_policy_banner", and the one-time actions the
     // app has not done yet.
     one_time_notices: Record<string, true>;
+    // The welcome video for new users, or null without one.
+    navigation_tour_video_url: string | null;
     // The current user's visibility policy for topics that have one,
     // by channel id, then by topic in lower case.
     user_topics: Record<number, Record<string, VisibilityPolicy>>;
@@ -1089,8 +1094,10 @@ export type AppActions = {
     // The names of a channel's topics, newest first, fetched from the
     // server, for a channel whose topics the state does not keep.
     fetch_channel_topic_names: (channel_id: number) => Promise<string[]>;
-    // Never shows the one-time notice again, in any client.
-    mark_one_time_notice_as_read: (name: string) => Promise<void>;
+    // Never shows the one-time notice again, in any client. With a
+    // delay, for the welcome video only, Welcome Bot sends a reminder
+    // to watch it.
+    mark_one_time_notice_as_read: (name: string, reminder_delay_seconds?: number) => Promise<void>;
     // Resolves the topic of the message, or unresolves it, by moving
     // all of the topic's messages to the toggled name, at once and
     // on the server, which sends its notice to the topic.

@@ -16,10 +16,10 @@ export function SettingsListHeader(props: {
 }): JSX.Element {
     return (
         <div class="settings-list-header">
-            <h3 class="settings-list-title">
+            <h2 class="settings-list-title">
                 {props.title}
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
-            </h3>
+            </h2>
             <Show when={props.children}>
                 <div class="settings-list-header-controls">{props.children}</div>
             </Show>

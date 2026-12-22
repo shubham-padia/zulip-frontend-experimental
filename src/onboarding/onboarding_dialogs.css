@@ -1,0 +1,45 @@
+/* The dialogs that introduce the app to a new user. */
+
+/* Wide enough to follow the video without its full screen. */
+.settings-dialog:has(.tour-video) {
+    width: min(720px, calc(100vw - 32px));
+}
+
+.tour-video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--border-radius-message);
+    background-color: var(--color-line);
+}
+
+.tour-video-tip {
+    flex: 1 1 200px;
+    align-self: center;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 14px;
+}
+
+.onboarding-dialog-list {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.onboarding-dialog-list li + li {
+    margin-top: 4px;
+}
+
+.onboarding-dialog-icon {
+    width: 16px;
+    height: 16px;
+    vertical-align: -3px;
+}
+
+.onboarding-dialog-key {
+    padding: 1px 5px;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 0.9em;
+}
