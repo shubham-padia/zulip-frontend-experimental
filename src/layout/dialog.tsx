@@ -1,8 +1,7 @@
 // The app's dialogs, as zulip/zulip's dialog_widget.ts (Apache-2.0)
 // in Frosted's look. Dialog has a title and a close button, for
 // showing something. FormDialog has a submit button and Cancel, for
-// a form or for confirming an action. SettingsDialog is the settings
-// overlay's own look of the same.
+// a form or for confirming an action.
 
 import "../controls/field.css";
 import "./dialog.css";
@@ -18,19 +17,24 @@ import {CloseIcon} from "../icons.tsx";
 import type {ModalProps} from "./modal.tsx";
 import {Modal} from "./modal.tsx";
 
-export type DialogProps = Omit<ModalProps, "label" | "labelled_by"> & {title: JSX.Element};
+export type DialogProps = Omit<ModalProps, "label" | "labelled_by"> & {
+    title: JSX.Element;
+    // Beside the title, such as a link to the help center.
+    title_extra?: JSX.Element;
+};
 
 // Its children are the content, in a DialogBody if it needs no
 // layout of its own.
 export function Dialog(props: DialogProps): JSX.Element {
     const title_id = createUniqueId();
-    const modal_props = omit(props, "title", "class", "children");
+    const modal_props = omit(props, "title", "title_extra", "class", "children");
     return (
         <Modal {...modal_props} class={["dialog", props.class]} labelled_by={title_id}>
             <div class="dialog-header">
                 <h2 id={title_id} class="dialog-title">
                     {props.title}
                 </h2>
+                {props.title_extra}
                 <button
                     type="button"
                     class="dialog-close"
@@ -61,23 +65,25 @@ export function DialogError(props: {children: JSX.Element}): JSX.Element {
 }
 
 export type FormDialogProps = DialogProps & {
-    submit_label: string;
+    // Without it, the dialog only shows something, and its button is
+    // Close.
+    submit_label?: string | undefined;
     // "danger" for what destroys something.
-    submit_variant?: "primary" | "danger";
-    submit_disabled?: boolean;
+    submit_variant?: "primary" | "danger" | undefined;
+    submit_disabled?: boolean | undefined;
     // The dialog closes when it returns, or shows the error it throws
     // or rejects with. Without it, the button only closes, as "Got
     // it" does.
-    on_submit?: () => unknown;
+    on_submit?: (() => unknown) | undefined;
     // Leaves closing to on_submit, or to the user.
-    keep_open?: boolean;
+    keep_open?: boolean | undefined;
     // What to say if the server gives no reason.
     failure_text?: string;
     // An error found before sending anything.
     error?: string | undefined;
-    cancel_label?: string;
+    cancel_label?: string | undefined;
     // For a dialog that has nothing to cancel, such as a notice.
-    hide_cancel?: boolean;
+    hide_cancel?: boolean | undefined;
     // Before the buttons, such as a link to the help center.
     footer_extra?: JSX.Element;
 };
@@ -144,7 +150,11 @@ export function FormDialog(props: FormDialogProps): JSX.Element {
                 }}
                 onSubmit={(event) => {
                     event.preventDefault();
-                    if (props.submit_disabled !== true && !submitting()) {
+                    if (
+                        props.submit_label !== undefined &&
+                        props.submit_disabled !== true &&
+                        !submitting()
+                    ) {
                         void submit();
                     }
                 }}
@@ -162,20 +172,27 @@ export function FormDialog(props: FormDialogProps): JSX.Element {
                                 props.on_close();
                             }}
                         >
-                            {props.cancel_label ?? $t({defaultMessage: "Cancel"})}
+                            {props.cancel_label ??
+                                (props.submit_label === undefined
+                                    ? $t({defaultMessage: "Close"})
+                                    : $t({defaultMessage: "Cancel"}))}
                         </Button>
                     </Show>
-                    <Button
-                        variant={props.submit_variant ?? "primary"}
-                        size="small"
-                        type="submit"
-                        class="dialog-submit"
-                        disabled={props.submit_disabled}
-                        // Disabling it would lose its focus.
-                        aria-disabled={submitting() ? "true" : undefined}
-                    >
-                        {props.submit_label}
-                    </Button>
+                    <Show when={props.submit_label}>
+                        {(label) => (
+                            <Button
+                                variant={props.submit_variant ?? "primary"}
+                                size="small"
+                                type="submit"
+                                class="dialog-submit"
+                                disabled={props.submit_disabled}
+                                // Disabling it would lose its focus.
+                                aria-disabled={submitting() ? "true" : undefined}
+                            >
+                                {label()}
+                            </Button>
+                        )}
+                    </Show>
                 </div>
             </form>
         </Dialog>

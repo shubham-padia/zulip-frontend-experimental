@@ -267,7 +267,7 @@ describe("ChannelsOverlay", () => {
         });
         const {container, actions, update} = await render_overlay("#channels/subscribed", {state});
         const paragraphs = (): string[] =>
-            [...container.querySelectorAll(":scope .settings-dialog-content p")].map(
+            [...container.querySelectorAll(":scope .dialog-body p")].map(
                 (paragraph) => paragraph.textContent,
             );
         button(container, 9).click();
@@ -834,7 +834,7 @@ describe("ChannelsOverlay", () => {
             container.querySelector<HTMLButtonElement>(".create-channel-rename")!.click();
             flush();
             const dialog = container.querySelector(".settings-dialog")!;
-            expect(dialog.querySelector(".settings-dialog-title")?.textContent).toBe(
+            expect(dialog.querySelector(".dialog-title")?.textContent).toBe(
                 "Edit #Old plans (archived)",
             );
             type(dialog.querySelector<HTMLInputElement>("#change_stream_name")!, "Older plans");

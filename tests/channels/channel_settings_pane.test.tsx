@@ -635,10 +635,10 @@ describe("ChannelSettingsPane", () => {
             .click();
         await settle();
         const dialog = container.querySelector(".settings-dialog")!;
-        expect(dialog.querySelector(".settings-dialog-title")?.textContent).toBe(
+        expect(dialog.querySelector(".dialog-title")?.textContent).toBe(
             "Unsubscribe King Hamlet from #Scotland?",
         );
-        expect(dialog.querySelector(".settings-dialog-content")?.textContent).toBe(
+        expect(dialog.querySelector(".dialog-body")?.textContent).toBe(
             "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.",
         );
         expect(requests_of(fetch_mock)).toEqual([]);

@@ -328,7 +328,7 @@ describe("PersonalBotsSection", () => {
         const input = dialog().querySelector<HTMLInputElement>(".settings-api-key-input")!;
         expect(input.value).toBe("secret");
         // Only Close, without Cancel.
-        expect(dialog().querySelectorAll(":scope .settings-dialog-footer button")).toHaveLength(1);
+        expect(dialog().querySelectorAll(":scope .dialog-footer button")).toHaveLength(1);
 
         click(dialog().querySelector<HTMLButtonElement>("button[aria-label='Copy API key']")!);
         await settle();
