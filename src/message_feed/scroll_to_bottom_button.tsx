@@ -5,7 +5,7 @@ import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ArrowRightIcon, ChevronDownIcon} from "../icons.tsx";
-import {create_tooltip} from "../tooltips/tooltip.tsx";
+import {TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 
 export type ScrollToBottomButtonMode =
     "scroll_to_bottom" | "next_unread_topic" | "next_unread_direct_message";
@@ -51,15 +51,15 @@ export function ScrollToBottomButtonView(props: {
                         <Switch>
                             <Match when={props.mode === "scroll_to_bottom"}>
                                 {$t({defaultMessage: "Scroll to bottom"})}
-                                <kbd class="tooltip-hotkey">End</kbd>
+                                <TooltipHotkeys keys={["End"]} />
                             </Match>
                             <Match when={props.mode === "next_unread_topic"}>
                                 {$t({defaultMessage: "Go to next unread topic"})}
-                                <kbd class="tooltip-hotkey">N</kbd>
+                                <TooltipHotkeys keys={["N"]} />
                             </Match>
                             <Match when={props.mode === "next_unread_direct_message"}>
                                 {$t({defaultMessage: "Go to next unread direct message"})}
-                                <kbd class="tooltip-hotkey">P</kbd>
+                                <TooltipHotkeys keys={["P"]} />
                             </Match>
                         </Switch>
                     )}

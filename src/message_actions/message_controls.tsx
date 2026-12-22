@@ -9,9 +9,8 @@
 import "./message_actions.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
+import {Show, createEffect, createMemo, createSignal} from "solid-js";
 
-import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {$t} from "../i18n.ts";
 import {EditIcon, MoreVerticalIcon, MoveIcon, SmilePlusIcon, StarIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -21,7 +20,7 @@ import {
     is_in_archived_channel,
 } from "../state/message_permissions.ts";
 import type {Message} from "../state/types.ts";
-import {create_tooltip} from "../tooltips/tooltip.tsx";
+import {TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 
 import type {MessageActions} from "./message_actions.ts";
 
@@ -44,19 +43,13 @@ export function first_control(
     return can_move_message(state, message) ? "move" : undefined;
 }
 
-// A control's tooltip: what it does, then its keys, as the web app's
-// tooltip_hotkey_hints, where Ctrl shows as ⌘ on a Mac.
-export function control_tooltip_keys(keys: readonly string[], is_mac: boolean): string[] {
-    return keys.map((key) => (is_mac && key === "Ctrl" ? "⌘" : key));
-}
-
+// A control's tooltip: what it does, then its keys.
 function ControlTooltip(props: {
     tooltip: ReturnType<typeof create_tooltip>;
     label: string;
     keys: readonly string[];
     hidden?: boolean;
 }): JSX.Element {
-    const keys = control_tooltip_keys(props.keys, has_mac_keyboard());
     return (
         // As the web app, no tooltip while the control's menu or
         // picker is open.
@@ -65,7 +58,7 @@ function ControlTooltip(props: {
                 {() => (
                     <>
                         {props.label}
-                        <For each={keys}>{(key) => <kbd class="tooltip-hotkey">{key}</kbd>}</For>
+                        <TooltipHotkeys keys={props.keys} />
                     </>
                 )}
             </props.tooltip.Tooltip>
