@@ -15,6 +15,10 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+::selection {
+    background-color: var(--color-background-selection);
+}
+
 /* One focus ring for every control, shown only for keyboard
    focus. */
 /* Below the layer of the shared controls, so that a field can show

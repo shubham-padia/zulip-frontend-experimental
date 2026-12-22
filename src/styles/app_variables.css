@@ -193,6 +193,10 @@
         hsl(222deg 40% 94% / 9%)
     );
     /* Fields on the sheet. */
+    --color-background-selection: light-dark(
+        hsl(223deg 100% 59% / 25%),
+        hsl(223deg 100% 72% / 35%)
+    );
     --color-background-input: light-dark(hsl(0deg 0% 100%), hsl(230deg 28% 9%));
     /* A button that stands on a sheet or a glass panel. In the dark
        theme it is lighter than them, while a field is darker. */
