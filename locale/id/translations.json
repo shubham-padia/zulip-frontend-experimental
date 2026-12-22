@@ -166,6 +166,7 @@
     "Organization profile": "Profil organisasi",
     "Organization settings": "Pengaturan organisasi",
     "Owner": "Pemilik",
+    "Owner: {name}": "Pemilik: {name}",
     "Password": "Kata sandi",
     "Password reset sent!": "Reset kata sandi dikirim!",
     "Password strength": "Kekuatan kata sandi",
