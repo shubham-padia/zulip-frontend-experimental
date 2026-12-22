@@ -671,14 +671,29 @@
     display: flex;
 }
 
-/* The settings controls that the bot fields share fill the field, at
-   the height of the profile's inputs. */
-.user-profile-manage .settings-dropdown {
-    width: 100%;
+/* The settings controls that the custom profile fields and the bot
+   fields share fill the field, at the height of the profile's
+   inputs. */
+.user-profile-manage .settings-field {
+    margin: 0;
 }
 
-.user-profile-manage .settings-input-with-suffix .settings-text-input,
-.user-profile-manage .settings-input-suffix {
+.user-profile-manage .settings-dropdown,
+.user-profile-manage .settings-select-wrapper,
+.user-profile-manage .settings-user-pill-input {
+    width: 100%;
+    max-width: none;
+}
+
+.user-profile-manage
+    :is(.settings-text-input, .settings-textarea, .settings-select) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+}
+
+.user-profile-manage
+    :is(.settings-text-input, .settings-select, .settings-input-suffix) {
     box-sizing: border-box;
     height: 34px;
     font-size: calc(var(--base-font-size-px) - 1.5px);
