@@ -112,6 +112,9 @@ export function use_message_hotkeys(
             if (message === undefined || message.is_local_echo) {
                 return false;
             }
+            if (document.activeElement === document.body) {
+                message_actions.set_opened_from("page");
+            }
             switch (command) {
                 case "edit":
                     message_actions.start_edit(message_id);

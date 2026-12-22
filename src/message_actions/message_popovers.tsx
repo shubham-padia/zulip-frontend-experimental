@@ -598,8 +598,8 @@ function MessageMenu(props: {
     }
     const close = (focus_anchor: boolean): void => {
         props.message_actions.close_menu();
-        if (focus_anchor && props.anchor.isConnected) {
-            props.anchor.focus();
+        if (focus_anchor) {
+            props.message_actions.return_focus(props.anchor);
         }
     };
     follow_anchor({
@@ -686,14 +686,13 @@ function MessageMenu(props: {
     // gives the focus back, unless it moved the focus itself, such as
     // to a dialog.
     function return_focus(event: MouseEvent): void {
-        const anchor = props.anchor;
+        const {anchor, message_actions} = props;
         flush();
         if (
             event.detail === 0 &&
-            anchor.isConnected &&
             (document.activeElement === null || document.activeElement === document.body)
         ) {
-            anchor.focus();
+            message_actions.return_focus(anchor);
         }
     }
 
@@ -763,8 +762,8 @@ function ReactionPicker(props: {
     let popover: HTMLDivElement | undefined;
     const close = (focus_anchor: boolean): void => {
         props.message_actions.close_reaction_picker();
-        if (focus_anchor && props.anchor.isConnected) {
-            props.anchor.focus();
+        if (focus_anchor) {
+            props.message_actions.return_focus(props.anchor);
         }
     };
     let pressing = false;

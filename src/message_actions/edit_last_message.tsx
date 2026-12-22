@@ -130,6 +130,7 @@ export function EditLastMessageHotkey(props: {
         props.select_and_scroll(message_id);
         // As the web app, which closes the compose box to edit.
         compose.cancel();
+        props.message_actions.set_opened_from("page");
         props.message_actions.start_edit(message_id);
         // The form takes the focus when it opens; one already open
         // takes it here.
