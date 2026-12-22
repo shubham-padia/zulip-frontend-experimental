@@ -4,7 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, onSettled} from "solid-js";
 
-import {info_overlay} from "../help/info_overlay.tsx";
+import {info_overlay} from "../help/info_overlay_state.ts";
 import {$t} from "../i18n.ts";
 import {
     BoldIcon,

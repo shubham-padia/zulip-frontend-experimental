@@ -1,7 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
-import {info_overlay} from "../../src/help/info_overlay.tsx";
+import {info_overlay} from "../../src/help/info_overlay_state.ts";
 import {close_invite_dialog, is_invite_dialog_open} from "../../src/invite/invite_state.ts";
 import {GearMenu, HelpMenu} from "../../src/layout/navbar_menus.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";

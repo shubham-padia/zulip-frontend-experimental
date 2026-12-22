@@ -6,7 +6,7 @@ import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
 import {ComposeBox, reply_button_label, should_enter_send} from "../../src/compose/compose_box.tsx";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {global_time_syntax} from "../../src/compose/compose_time_picker.tsx";
-import {info_overlay} from "../../src/help/info_overlay.tsx";
+import {info_overlay} from "../../src/help/info_overlay_state.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";

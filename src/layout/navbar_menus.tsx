@@ -11,7 +11,7 @@ import {Show, createSignal} from "solid-js";
 
 import {groups_tab_hash} from "../groups/groups_route.ts";
 import {AboutZulipDialog} from "../help/about_zulip.tsx";
-import {info_overlay} from "../help/info_overlay.tsx";
+import {info_overlay} from "../help/info_overlay_state.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
