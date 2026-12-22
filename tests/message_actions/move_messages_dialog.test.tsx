@@ -10,6 +10,7 @@ import {
     make_app_state,
     make_channel_info,
     make_channel_message,
+    make_user,
     make_user_group,
 } from "../fixtures/app_state.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";
@@ -449,6 +450,89 @@ describe("time limits", () => {
         await settle();
         expect(text_of(app, ".message-move-error")).toBe("Nope");
         expect(app.closed()).toBe(false);
+        app.dispose();
+    });
+});
+
+describe("participants not subscribed to the new channel", () => {
+    // Hamlet (8) sent message 1, Iago (11) 2, a bot (13) and a former
+    // user (14) 3 and 4, all to Denmark > lunch. Only Iago is
+    // subscribed to Rome.
+    function state_with_participants(): AppState {
+        const state = make_state();
+        state.users[13] = make_user({user_id: 13, full_name: "Bot", is_bot: true});
+        state.users[14] = make_user({user_id: 14, full_name: "Gone", is_active: false});
+        state.messages = Object.fromEntries(
+            [8, 11, 13, 14].map((sender_id, index) => [
+                index + 1,
+                make_channel_message({id: index + 1, sender_id, timestamp: Date.now() / 1000}),
+            ]),
+        );
+        state.channel_subscribers = {20: {status: "loaded", subscribed: {11: true}}};
+        state.realm.realm_can_add_subscribers_group = {direct_members: [11], direct_subgroups: []};
+        return state;
+    }
+
+    const warning = (app: Rendered): HTMLElement | null =>
+        app.dialog().querySelector<HTMLElement>(".message-move-unsubscribed");
+
+    it("names them, and subscribes them", async () => {
+        const app = await render_form({state: state_with_participants(), message_id: undefined});
+        expect(warning(app)).toBeNull();
+        pick_channel(app, "Rome");
+        expect(app.actions.calls).toContainEqual(["load_channel_subscribers", 20]);
+        expect(warning(app)!.querySelector("span")!.textContent).toBe(
+            "Some topic participants (King Hamlet) are not subscribed to #Rome.",
+        );
+        warning(app)!.querySelector("button")!.click();
+        await settle();
+        expect(app.actions.calls).toContainEqual(["subscribe_users_to_channel", 20, [8]]);
+        app.update((draft) => {
+            draft.channel_subscribers[20]!.subscribed[8] = true;
+        });
+        expect(warning(app)).toBeNull();
+        app.dispose();
+    });
+
+    it("counts only the senders of the messages that move", async () => {
+        const app = await render_form({state: state_with_participants(), message_id: 1});
+        pick_channel(app, "Rome");
+        choose_mode(app, "change_one");
+        expect(warning(app)!.querySelector("span")!.textContent).toBe(
+            "Message sender (King Hamlet) is not subscribed to #Rome.",
+        );
+        app.dispose();
+
+        const later = await render_form({state: state_with_participants(), message_id: 2});
+        pick_channel(later, "Rome");
+        choose_mode(later, "change_later");
+        expect(warning(later)).toBeNull();
+        later.dispose();
+    });
+
+    it("counts many instead of naming them, and tells of a failure", async () => {
+        const state = state_with_participants();
+        for (const id of [21, 22, 23, 24, 25]) {
+            state.users[id] = make_user({user_id: id, full_name: `User ${id}`});
+            state.messages[id] = make_channel_message({id, sender_id: id});
+        }
+        const app = await render_form({
+            state,
+            message_id: undefined,
+            actions: {
+                async subscribe_users_to_channel() {
+                    await Promise.resolve();
+                    throw new Error("offline");
+                },
+            },
+        });
+        pick_channel(app, "Rome");
+        expect(warning(app)!.textContent).toBe(
+            "6 topic participants are not subscribed to #Rome.Subscribe all of them",
+        );
+        warning(app)!.querySelector("button")!.click();
+        await settle();
+        expect(app.dialog().textContent).toContain("Failed to subscribe participants");
         app.dispose();
     });
 });

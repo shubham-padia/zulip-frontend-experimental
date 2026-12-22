@@ -132,6 +132,50 @@ export function loaded_topic_message_ids(
         .toSorted((a, b) => a - b);
 }
 
+// The messages the client has of those a move takes, as the web app's
+// get_messages_to_be_moved.
+function loaded_moved_message_ids(
+    state: Pick<AppState, "messages">,
+    topic: TopicRef,
+    mode: PropagateMode,
+    message_id: number | undefined,
+): number[] {
+    if (mode === "change_one" && message_id !== undefined) {
+        return [message_id];
+    }
+    const ids = loaded_topic_message_ids(state, topic);
+    return mode === "change_later" && message_id !== undefined
+        ? ids.filter((id) => id >= message_id)
+        : ids;
+}
+
+// The people who sent the messages that move, and who are not
+// subscribed to the channel the messages go to, as the web app's
+// warn_unsubscribed_participants. None until the channel's
+// subscribers are loaded.
+export function unsubscribed_participants(
+    state: Pick<AppState, "messages" | "users" | "channel_subscribers">,
+    move: {
+        from: TopicRef;
+        to_channel_id: number;
+        mode: PropagateMode;
+        message_id: number | undefined;
+    },
+): number[] {
+    const subscribers = state.channel_subscribers[move.to_channel_id];
+    if (move.to_channel_id === move.from.stream_id || subscribers?.status !== "loaded") {
+        return [];
+    }
+    const sender_ids = new Set<number>();
+    for (const id of loaded_moved_message_ids(state, move.from, move.mode, move.message_id)) {
+        const sender = state.users[state.messages[id]?.sender_id ?? -1];
+        if (sender?.is_active === true && !sender.is_bot) {
+            sender_ids.add(sender.user_id);
+        }
+    }
+    return [...sender_ids].filter((user_id) => subscribers.subscribed[user_id] !== true);
+}
+
 // As update_move_messages_count_text: how many messages move, and
 // whether that is all of them, which only a view of the topic or its
 // channel that reaches the end can tell. Otherwise, the count is of
@@ -146,11 +190,7 @@ export function moved_message_count(
     if (mode === "change_one") {
         return {count: 1, exact: true};
     }
-    const ids = loaded_topic_message_ids(state, topic);
-    const count =
-        mode === "change_later" && message_id !== undefined
-            ? ids.filter((id) => id >= message_id).length
-            : ids.length;
+    const count = loaded_moved_message_ids(state, topic, mode, message_id).length;
     const shows_whole_topic =
         narrow !== undefined &&
         ((narrow.kind === "channel" && narrow.channel_id === topic.stream_id) ||

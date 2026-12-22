@@ -7,17 +7,27 @@
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createEffect, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
+import {
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onSettled,
+    untrack,
+} from "solid-js";
 
 import type {MoveTimeLimit} from "../api/messages.ts";
 import {move_time_limit_of} from "../api/messages.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../compose/compose_validate.ts";
+import {can_subscribe_others} from "../compose/compose_warnings.ts";
 import {TopicInput} from "../compose/topic_input.tsx";
 import {trap_tab} from "../focus_trap.ts";
-import {$t} from "../i18n.ts";
+import {$t, intl} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
+import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {
@@ -41,6 +51,7 @@ import {
     moved_message_count,
     placement_in_view,
     remember_propagate_mode,
+    unsubscribed_participants,
 } from "./message_move.ts";
 
 // As the web app's message_edit, the notices default to what the
@@ -70,6 +81,79 @@ export type MoveFormProps = {
     // Tells the user where a single message went.
     on_message_moved?: (text: string) => void;
 };
+
+// Naming more people than this would take too much room.
+const MAX_NAMED_PARTICIPANTS = 5;
+
+// As the web app's unsubscribed_participants_warning_banner.hbs.
+function UnsubscribedParticipantsWarning(props: {
+    user_ids: number[];
+    channel: ReturnType<typeof get_channel_info>;
+    // Whether only one message moves, rather than a conversation.
+    single_message: boolean;
+    on_subscribe: () => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const few = (): boolean => props.user_ids.length <= MAX_NAMED_PARTICIPANTS;
+    const text = (): JSX.Element => {
+        const tags = {
+            "z-stream": () => <strong>{`#${props.channel?.name ?? ""}`}</strong>,
+            "z-user-names": () => (
+                <>
+                    {"("}
+                    <strong>
+                        {intl.formatList(
+                            props.user_ids.map((user_id) => state.users[user_id]?.full_name ?? ""),
+                        )}
+                    </strong>
+                    {")"}
+                </>
+            ),
+        };
+        if (props.single_message) {
+            return $t_jsx(
+                {
+                    defaultMessage:
+                        "Message sender <z-user-names></z-user-names> is not subscribed to <z-stream></z-stream>.",
+                },
+                tags,
+            );
+        }
+        return few()
+            ? $t_jsx(
+                  {
+                      defaultMessage:
+                          "Some topic participants <z-user-names></z-user-names> are not subscribed to <z-stream></z-stream>.",
+                  },
+                  tags,
+              )
+            : $t_jsx(
+                  {
+                      defaultMessage:
+                          "{unsubscribed_participants_count} topic participants are not subscribed to <z-stream></z-stream>.",
+                  },
+                  {...tags, unsubscribed_participants_count: String(props.user_ids.length)},
+              );
+    };
+    return (
+        <div class="message-move-warning message-move-unsubscribed" role="status">
+            <span>{text()}</span>
+            <Show when={props.channel !== undefined && can_subscribe_others(state, props.channel)}>
+                <button
+                    type="button"
+                    class="message-move-subscribe"
+                    onClick={() => {
+                        props.on_subscribe();
+                    }}
+                >
+                    {few()
+                        ? $t({defaultMessage: "Subscribe them"})
+                        : $t({defaultMessage: "Subscribe all of them"})}
+                </button>
+            </Show>
+        </div>
+    );
+}
 
 export function MoveForm(props: MoveFormProps): JSX.Element {
     const {state, actions} = use_app();
@@ -277,6 +361,41 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
         })();
     });
 
+    // Who loses track of the conversation when it goes to another
+    // channel.
+    createEffect(channel_id, (id) => {
+        if (id === from.stream_id) {
+            return;
+        }
+        void (async () => {
+            try {
+                await actions.load_channel_subscribers(id);
+            } catch {
+                // The dialog then does without the warning.
+            }
+        })();
+    });
+    const unsubscribed_ids = createMemo((): number[] => {
+        const mode = propagate_mode();
+        return mode === undefined
+            ? []
+            : unsubscribed_participants(state, {
+                  from,
+                  to_channel_id: channel_id(),
+                  mode,
+                  message_id: message?.id,
+              });
+    });
+
+    async function subscribe_participants(): Promise<void> {
+        set_error(undefined);
+        try {
+            await actions.subscribe_users_to_channel(channel_id(), unsubscribed_ids());
+        } catch (error_) {
+            set_error(error_text(error_, $t({defaultMessage: "Failed to subscribe participants"})));
+        }
+    }
+
     onSettled(() => {
         // As the web app, the topic has the focus, at its end.
         if (topic_input !== undefined && !topic_input.disabled) {
@@ -430,6 +549,16 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                                                 "You are moving messages to a topic that already exists. Messages from these topics will be combined.",
                                         })}
                                     </p>
+                                </Show>
+                                <Show when={unsubscribed_ids().length > 0}>
+                                    <UnsubscribedParticipantsWarning
+                                        user_ids={unsubscribed_ids()}
+                                        channel={channel()}
+                                        single_message={propagate_mode() === "change_one"}
+                                        on_subscribe={() => {
+                                            void subscribe_participants();
+                                        }}
+                                    />
                                 </Show>
                                 <Show when={!only_topic_edit}>
                                     <span id={channel_label_id} class="message-move-label">
