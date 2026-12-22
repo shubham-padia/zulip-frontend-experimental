@@ -122,7 +122,9 @@ export function SettingsGroupPillInput(props: {
                                 />
                             )}
                         </Show>
-                        <span class="settings-user-pill-name">{pill_label(pill)}</span>
+                        <span dir="auto" class="settings-user-pill-name">
+                            {pill_label(pill)}
+                        </span>
                         <button
                             type="button"
                             class="settings-user-pill-remove"

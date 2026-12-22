@@ -212,7 +212,9 @@ export function DmRecipientInput(props: {
                                 }
                                 alt=""
                             />
-                            <span class="dm-pill-name">{user_name(user_id)}</span>
+                            <span dir="auto" class="dm-pill-name">
+                                {user_name(user_id)}
+                            </span>
                             <button
                                 type="button"
                                 class="dm-pill-remove"

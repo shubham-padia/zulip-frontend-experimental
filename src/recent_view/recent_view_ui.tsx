@@ -513,6 +513,7 @@ export function RecentView(): JSX.Element {
                         href={narrow_to_hash(narrow(), url_context)}
                     >
                         <span
+                            dir="auto"
                             class={[
                                 "recent-conversation-name",
                                 {
@@ -584,7 +585,7 @@ export function RecentView(): JSX.Element {
                         data-nav-default=""
                         href={narrow_to_hash(narrow(), url_context)}
                     >
-                        <span class="recent-conversation-name" data-tooltip={names()}>
+                        <span dir="auto" class="recent-conversation-name" data-tooltip={names()}>
                             {names()}
                         </span>
                     </a>

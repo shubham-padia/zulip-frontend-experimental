@@ -234,7 +234,11 @@ function AddEmojiDialog(props: {
                         </Show>
                     </div>
                     <Show when={file()}>
-                        {(chosen) => <span class="emoji-upload-file-name">{chosen().name}</span>}
+                        {(chosen) => (
+                            <span dir="auto" class="emoji-upload-file-name">
+                                {chosen().name}
+                            </span>
+                        )}
                     </Show>
                     <Show when={file_error()}>
                         {(message) => (
@@ -275,7 +279,9 @@ function EmojiAuthor(props: {author_id: number | null}): JSX.Element {
             {(user) => (
                 <span class="org-list-user">
                     <img class="org-list-user-avatar" src={user_avatar_url(user())} alt="" />
-                    <span class="org-list-user-name">{user().full_name}</span>
+                    <span dir="auto" class="org-list-user-name">
+                        {user().full_name}
+                    </span>
                 </span>
             )}
         </Show>

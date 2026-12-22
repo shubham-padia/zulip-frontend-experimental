@@ -187,7 +187,9 @@ function ChannelRow(props: {
                     <ChannelIcon class="channels-overlay-icon" channel={props.channel} />
                 </span>
                 <span class="channels-overlay-row-text">
-                    <span class="channels-overlay-row-name">{props.channel.name}</span>
+                    <span dir="auto" class="channels-overlay-row-name">
+                        {props.channel.name}
+                    </span>
                     <Show when={props.channel.rendered_description !== ""}>
                         <ChannelDescription
                             class="channels-overlay-row-description"

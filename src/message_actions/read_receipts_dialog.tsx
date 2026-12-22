@@ -222,7 +222,7 @@ function ReadReceiptsContent(props: {
                                                         src={user().avatar_url}
                                                         alt=""
                                                     />
-                                                    <span class="read-receipts-name">
+                                                    <span dir="auto" class="read-receipts-name">
                                                         {user().full_name}
                                                     </span>
                                                 </button>

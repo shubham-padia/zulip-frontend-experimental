@@ -141,7 +141,9 @@ function SidebarSection(props: {
                         }}
                     >
                         <ChevronDownIcon class="left-sidebar-section-chevron" />
-                        <span class="left-sidebar-title">{props.title}</span>
+                        <span dir="auto" class="left-sidebar-title">
+                            {props.title}
+                        </span>
                         <Show when={props.collapsed && (props.unread_count ?? 0) > 0}>
                             <span class="left-sidebar-section-count">{props.unread_count}</span>
                         </Show>
@@ -649,7 +651,9 @@ export function LeftSidebar(props: {
                     }}
                 >
                     <ChannelIcon class="channel-icon" channel={channel()} />
-                    <span class="row-name">{channel().name}</span>
+                    <span dir="auto" class="row-name">
+                        {channel().name}
+                    </span>
                     <UnreadCount count={display().count} masked={display().masked} />
                 </a>
                 <Show when={row_props.zoomed !== true}>
@@ -824,7 +828,7 @@ export function LeftSidebar(props: {
                     {...tooltip.anchor_props}
                 >
                     <DmIcon item={item()} />
-                    <span class="row-name">
+                    <span dir="auto" class="row-name">
                         {item().name}
                         <Show when={item().is_current_user}>
                             {" "}

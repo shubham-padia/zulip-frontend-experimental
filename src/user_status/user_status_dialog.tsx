@@ -230,7 +230,7 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
                                         )}
                                     </Show>
                                 </span>
-                                <span class="user-status-option-text">
+                                <span dir="auto" class="user-status-option-text">
                                     {suggestion.status_text}
                                 </span>
                             </button>

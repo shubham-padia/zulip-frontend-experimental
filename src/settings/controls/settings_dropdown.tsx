@@ -158,7 +158,7 @@ function OptionLabel<T extends number | string>(props: {
             <Show when={props.in_list && props.option.is_setting_disabled === true}>
                 <DisabledOptionIcon class="settings-dropdown-icon" />
             </Show>
-            <span class="settings-dropdown-name">
+            <span dir="auto" class="settings-dropdown-name">
                 {props.in_list && props.option.is_setting_disabled === true
                     ? $t({defaultMessage: "Disable"})
                     : props.option.name}

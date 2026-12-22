@@ -116,6 +116,7 @@ export function InboxTopicRowView(props: {
         >
             <a class="inbox-row-link" data-nav-col="" href={narrow_to_hash(narrow(), url_context)}>
                 <span
+                    dir="auto"
                     class={[
                         "inbox-row-name",
                         {"inbox-row-name-empty-topic": props.row.topic === ""},
@@ -399,7 +400,9 @@ export function InboxView(): JSX.Element {
                     )}
                 >
                     <DirectMessageAvatar user_ids={row_props.row.user_ids} />
-                    <span class="inbox-row-name">{names()}</span>
+                    <span dir="auto" class="inbox-row-name">
+                        {names()}
+                    </span>
                 </a>
                 <UnreadMentionMarker show={row_props.row.has_unread_mention} />
                 <MarkAsReadCount
@@ -564,7 +567,9 @@ export function InboxView(): JSX.Element {
                         }}
                     >
                         <ChevronDownIcon class="inbox-chevron" />
-                        <span class="inbox-folder-name">{folder_title(folder_props.folder)}</span>
+                        <span dir="auto" class="inbox-folder-name">
+                            {folder_title(folder_props.folder)}
+                        </span>
                     </button>
                     <UnreadMentionMarker show={folder_props.folder.has_unread_mention} />
                     <span class="view-unread-count view-unread-count-static">

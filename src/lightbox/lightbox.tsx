@@ -182,7 +182,11 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                     <>
                         <header class="lightbox-header">
                             <div class="lightbox-description">
-                                <span class="lightbox-title" data-tooltip={media().title}>
+                                <span
+                                    dir="auto"
+                                    class="lightbox-title"
+                                    data-tooltip={media().title}
+                                >
                                     {media().title}
                                 </span>
                                 <Show when={sender()}>

@@ -367,7 +367,7 @@ function SavedSnippetsList(props: {
                             >
                                 <span class="saved-snippet-text">
                                     <span class="saved-snippet-item-title">{snippet.title}</span>
-                                    <span class="saved-snippet-item-content">
+                                    <span dir="auto" class="saved-snippet-item-content">
                                         {snippet.content}
                                     </span>
                                 </span>

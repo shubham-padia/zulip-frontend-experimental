@@ -154,7 +154,9 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                         }
                     >
                         <h1 class="narrow-title-name narrow-title-conversation">
-                            <span class="narrow-title-channel-name">{channel().name}</span>
+                            <span dir="auto" class="narrow-title-channel-name">
+                                {channel().name}
+                            </span>
                             <span class="narrow-title-separator">
                                 <ChevronRightIcon class="app-icon" />
                             </span>
@@ -299,7 +301,7 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
                             <span class="narrow-title-icon">
                                 <DirectMessageIcon class="app-icon" />
                             </span>
-                            <h1 class="narrow-title-name">
+                            <h1 dir="auto" class="narrow-title-name">
                                 {direct_message_title(narrow().user_ids, state)}
                             </h1>
                         </>

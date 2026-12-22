@@ -100,7 +100,9 @@ export function SettingsUserPillInput(props: {
                             }
                             alt=""
                         />
-                        <span class="settings-input-pill-name">{user_name(user_id)}</span>
+                        <span dir="auto" class="settings-input-pill-name">
+                            {user_name(user_id)}
+                        </span>
                         <Show when={props.disabled !== true}>
                             <button
                                 type="button"

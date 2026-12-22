@@ -307,7 +307,9 @@ export function PopoverMenuItem(props: {
     const content = (): JSX.Element => (
         <>
             {props.icon}
-            <span class="popover-menu-item-label">{props.label}</span>
+            <span dir="auto" class="popover-menu-item-label">
+                {props.label}
+            </span>
             <Show when={props.hotkey}>{(hotkey) => <MenuHotkey keys={hotkey()} />}</Show>
         </>
     );

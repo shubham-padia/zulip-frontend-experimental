@@ -189,7 +189,9 @@ function ChannelHeader(
                             />
                         )}
                     </Show>
-                    <span class="recipient-header-channel-label">{channel_name()}</span>
+                    <span dir="auto" class="recipient-header-channel-label">
+                        {channel_name()}
+                    </span>
                     {/* As Zulip's template, with Zulip's translated word
                         in parentheses. */}
                     <Show when={channel()?.is_archived}>

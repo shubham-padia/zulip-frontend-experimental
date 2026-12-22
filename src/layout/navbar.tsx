@@ -84,7 +84,9 @@ export function Navbar(props: {
                             }
                             realm_name={state.realm.realm_name}
                         />
-                        <span class="navbar-brand-name">{state.realm.realm_name}</span>
+                        <span dir="auto" class="navbar-brand-name">
+                            {state.realm.realm_name}
+                        </span>
                     </a>
                 </div>
                 <div class="app-navbar-middle">

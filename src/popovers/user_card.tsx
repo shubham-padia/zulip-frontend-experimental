@@ -571,7 +571,7 @@ export function UserCard(props: {
                                             src={owner().avatar_url ?? `/avatar/${owner().user_id}`}
                                             alt=""
                                         />
-                                        <span class="user-card-user-chip-name">
+                                        <span dir="auto" class="user-card-user-chip-name">
                                             {owner().full_name}
                                         </span>
                                     </button>
@@ -581,7 +581,9 @@ export function UserCard(props: {
                         <For each={profile_summary_fields(state, shown_user())}>
                             {(field) => (
                                 <div class="user-card-meta-row user-card-profile-field">
-                                    <span class="user-card-profile-field-name">{field.name}</span>
+                                    <span dir="auto" class="user-card-profile-field-name">
+                                        {field.name}
+                                    </span>
                                     <Show
                                         when={field.url}
                                         fallback={
