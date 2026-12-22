@@ -18,6 +18,7 @@ import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
@@ -162,6 +163,10 @@ export function CreateChannelForm(): JSX.Element {
         // is announced in anyway.
         return channel === "unknown" || announce_chosen();
     };
+    // As in the web app, administrators may make it one of the channels
+    // that new users start in, unless it is private.
+    const [default_chosen, set_default_chosen] = createSignal(false);
+    const is_default = (): boolean => privacy() !== "private" && default_chosen();
     const [group_settings, set_group_settings] = create_form_value(() =>
         default_channel_group_settings(state),
     );
@@ -281,6 +286,7 @@ export function CreateChannelForm(): JSX.Element {
                 history_public_to_subscribers: chosen !== "private" || history_public(),
                 principals: subscriber_ids(),
                 announce: announce(),
+                is_default_stream: is_default(),
                 group_settings: group_settings(),
             });
         } catch (error) {
@@ -407,6 +413,19 @@ export function CreateChannelForm(): JSX.Element {
                             help_url="/help/channel-permissions#private-channels"
                             checked={history_public()}
                             on_change={set_history_public}
+                        />
+                    </Show>
+                    <Show when={is_organization_admin(state)}>
+                        <SettingsCheckbox
+                            label={$t({defaultMessage: "Default channel for new users"})}
+                            help_url="/help/set-default-channels-for-new-users"
+                            checked={is_default()}
+                            disabled={privacy() === "private"}
+                            disabled_reason={$t({
+                                defaultMessage:
+                                    "Private channels cannot be default channels for new users.",
+                            })}
+                            on_change={set_default_chosen}
                         />
                     </Show>
                     <CreateChannelPermissions
