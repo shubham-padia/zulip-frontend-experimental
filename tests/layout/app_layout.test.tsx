@@ -468,6 +468,19 @@ describe("AppLayout", () => {
         expect(container.querySelector(".right-sidebar-toggle-button")).toBeNull();
     });
 
+    it("offers a spectator to log in, without a user list or personal menu", async () => {
+        const {container, update, actions} = await render_at("");
+        expect(container.querySelector(".navbar-log-in-button")).toBeNull();
+        expect(container.querySelector(".personal-menu-button")).not.toBeNull();
+        update((draft) => {
+            draft.is_spectator = true;
+        });
+        expect(container.querySelector(".app-right-column")).toBeNull();
+        expect(container.querySelector(".personal-menu-button")).toBeNull();
+        container.querySelector<HTMLButtonElement>(".navbar-log-in-button")!.click();
+        expect(actions.calls).toContainEqual(["log_in"]);
+    });
+
     it("follows the user's fluid layout width setting", async () => {
         const {container, update} = await render_at("");
         const layout = container.querySelector(".app-layout")!;

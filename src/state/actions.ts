@@ -62,6 +62,8 @@ import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.t
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
+import {apply_settings_events} from "../settings/settings_data.ts";
+import {save_spectator_setting} from "../storage/spectator_settings_storage.ts";
 import {sha256_hash} from "../util.ts";
 
 import {get_channel_info} from "./channel_info.ts";
@@ -2270,6 +2272,14 @@ export function create_actions(context: ActionContext): DataActions {
 
         log_out() {
             context.on_log_out();
+        },
+        set_spectator_setting(name, value) {
+            save_spectator_setting(name, value);
+            update((draft) => {
+                apply_settings_events(draft.settings_data, [
+                    {type: "user_settings", op: "update", property: name, value},
+                ]);
+            });
         },
         log_in() {
             context.on_log_in();

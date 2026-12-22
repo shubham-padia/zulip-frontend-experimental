@@ -1126,6 +1126,9 @@ export type AppActions = {
     // session stops.
     get_upload_url: (path: string) => Promise<string>;
     log_out: () => void;
+    // Changes how the app looks for a spectator, and keeps it in this
+    // browser. name is the user setting's.
+    set_spectator_setting: (name: string, value: string | number | boolean) => void;
     // Shows a spectator the login page.
     log_in: () => void;
 };

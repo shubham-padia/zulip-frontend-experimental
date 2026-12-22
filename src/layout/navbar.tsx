@@ -5,7 +5,7 @@ import {Show} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
-import {PanelLeftIcon, UsersIcon} from "../icons.tsx";
+import {LogInIcon, PanelLeftIcon, UsersIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {SearchBox} from "../search/search_box.tsx";
 import {read_setting} from "../settings/settings_data.ts";
@@ -40,7 +40,7 @@ export function Navbar(props: {
           }
         | undefined;
 }): JSX.Element {
-    const {state} = use_app();
+    const {state, actions} = use_app();
     return (
         <header class="app-navbar">
             <div class="app-navbar-inner">
@@ -94,9 +94,24 @@ export function Navbar(props: {
                 </div>
                 <SearchBox narrow={props.narrow} />
                 <div class="app-navbar-right">
+                    <Show when={state.is_spectator}>
+                        <button
+                            type="button"
+                            class="navbar-log-in-button"
+                            aria-label={$t({defaultMessage: "Log in"})}
+                            onClick={actions.log_in}
+                        >
+                            <LogInIcon class="app-icon navbar-log-in-icon" />
+                            <span class="navbar-log-in-label">
+                                {$t({defaultMessage: "Log in"})}
+                            </span>
+                        </button>
+                    </Show>
                     <HelpMenu />
-                    <GearMenu />
-                    <PersonalMenu loads_appearance_controls={props.loads_appearance_controls} />
+                    <GearMenu loads_appearance_controls={props.loads_appearance_controls} />
+                    <Show when={!state.is_spectator}>
+                        <PersonalMenu loads_appearance_controls={props.loads_appearance_controls} />
+                    </Show>
                     <Show when={props.right_sidebar}>
                         {(right_sidebar) => (
                             <button
