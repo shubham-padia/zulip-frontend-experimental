@@ -156,6 +156,7 @@
     "Because the original owner of this bot <z-bot-owner></z-bot-owner> is deactivated, you will become the owner for this bot.": "لأن المالك الأصلي لهذا البوت <z-bot-owner></z-bot-owner>مُعطل, ستصبح أنت المالك لهذا البوت",
     "Because the original owner of this bot {owner_name} is deactivated, you will become the owner for this bot.": "لأن المالك الأصلي لهذا البوت {owner_name}مُعطل, ستصبح أنت المالك لهذا البوت",
     "Because you are the only organization owner, you cannot deactivate your account.": "لأنك مالك المنظمة الوحيد, لا يمكنك تعطيل حسابك",
+    "Because you're using an unsupported or very old browser, Zulip may not load.": "لأنك تستخدم متصفحًا غير مدعوم أو قديمًا جدًا، قد لا يُحمَّل زوليب.",
     "Billing": "الفواتير",
     "Bold": "عريض",
     "Bot": "بوت",

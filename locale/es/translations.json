@@ -262,6 +262,7 @@
     "Because the original owner of this bot {owner_name} is deactivated, you will become the owner for this bot.": "Debido a que el creador original de este bot {owner_name} fue desactivado, te volverás uno de sus dueños.",
     "Because you are the only organization owner, you cannot deactivate your account.": "Debido a que eres el único propietario de la organización, no puedes desactivar tu cuenta.",
     "Because you aren't subscribed to <z-stream-name></z-stream-name>, you won't see new messages, reactions, and other updates.": "Como no estás suscrito a <z-stream-name></z-stream-name>, no verás los nuevos mensajes, reacciones y otras actualizaciones.",
+    "Because you're using an unsupported or very old browser, Zulip may not load.": "Como estás utilizando un navegador que no es compatible o que es muy antiguo, es posible que Zulip no se cargue.",
     "Because you're using an unsupported or very old browser, Zulip may not work as expected.": "Dado que estás utilizando un navegador que no es compatible o que es muy antiguo, es posible que Zulip no funcione como se espera.",
     "Billing": "Facturación",
     "Black tea": "Té negro",
