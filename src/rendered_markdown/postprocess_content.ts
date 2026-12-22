@@ -519,11 +519,14 @@ function process_emoji(content: DocumentFragment, emojiset: string): void {
         img.className = emoji.className;
         img.src = url;
         img.alt = emoji.textContent;
-        const title = emoji.getAttribute("title");
-        if (title !== null) {
-            img.title = title;
-        }
         emoji.replaceWith(img);
+    }
+    // As in Zulip, the tooltip enlarges the emoji and gives the name to
+    // type for it, in place of the browser's own tooltip.
+    for (const img of content.querySelectorAll<HTMLImageElement>("img.emoji[alt]")) {
+        img.removeAttribute("title");
+        img.dataset["tooltip"] = img.alt;
+        img.dataset["tooltipEmoji"] = "";
     }
 }
 
