@@ -331,6 +331,10 @@ export function ComposeBox(props: {
     let preview_button: HTMLButtonElement | undefined;
     const preview = create_message_preview({
         content,
+        channel_id() {
+            const current = recipient();
+            return current.kind === "channel" ? current.channel_id : undefined;
+        },
         get_textarea: () => textarea,
         get_button: () => preview_button,
         submit() {

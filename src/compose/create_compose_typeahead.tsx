@@ -18,6 +18,7 @@ import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, ClockIcon, CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
+import {default_code_block_language} from "../state/channel_info.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
@@ -414,7 +415,8 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
         } else if (item.type === "syntax") {
             if (
                 item.language !== "" &&
-                item.language === state.realm.realm_default_code_block_language
+                item.language ===
+                    default_code_block_language(state, options.get_context().channel_id)
             ) {
                 return $t({defaultMessage: "(default)"});
             }

@@ -188,6 +188,10 @@ export function MessageEditForm(props: {
 
     const preview = create_message_preview({
         content,
+        channel_id() {
+            const current = message();
+            return current?.type === "stream" ? current.stream_id : undefined;
+        },
         get_textarea: () => textarea,
         get_button: () => preview_button,
         submit() {

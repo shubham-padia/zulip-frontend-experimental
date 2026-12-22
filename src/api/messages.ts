@@ -132,13 +132,16 @@ export async function send_message(options: {
 export async function render_message(
     account: Account,
     content: string,
+    // From feature level 530: the language of code blocks that name
+    // none, in place of the organization's default.
+    options: {default_code_block_language?: string} = {},
     signal?: AbortSignal,
 ): Promise<string> {
     const response = await api_request({
         account,
         method: "POST",
         path: "/messages/render",
-        params: {content},
+        params: {content, ...options},
         schema: z.object({rendered: z.string()}),
         ...(signal !== undefined && {signal}),
     });

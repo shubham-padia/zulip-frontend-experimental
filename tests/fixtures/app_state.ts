@@ -58,6 +58,7 @@ export function make_channel_info(fields: Partial<ChannelInfo> & {stream_id: num
         folder_id: null,
         is_recently_active: true,
         topics_policy: "inherit",
+        default_code_block_language: "",
         subscriber_count: 3,
         can_subscribe_group: nobody_group,
         can_add_subscribers_group: nobody_group,

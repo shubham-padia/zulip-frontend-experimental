@@ -175,7 +175,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
 
 // The draft's content as a message would show it, rendered once the
 // card scrolls into view.
-function DraftContent(props: {content: string}): JSX.Element {
+function DraftContent(props: {content: string; channel_id: number | undefined}): JSX.Element {
     const {actions} = use_app();
     const [rendered, set_rendered] = createSignal<{content: string; html: string} | undefined>(
         undefined,
@@ -199,15 +199,20 @@ function DraftContent(props: {content: string}): JSX.Element {
         };
     });
     createEffect(
-        () => (visible() ? props.content : undefined),
-        (content) => {
-            if (content === undefined) {
+        () => (visible() ? {content: props.content, channel_id: props.channel_id} : undefined),
+        (draft) => {
+            if (draft === undefined) {
                 return undefined;
             }
+            const {content, channel_id} = draft;
             const status = {current: true};
             void (async () => {
                 try {
-                    const html = await render_draft_preview(actions.render_message, content);
+                    const html = await render_draft_preview(
+                        actions.render_message,
+                        content,
+                        channel_id,
+                    );
                     if (status.current) {
                         set_rendered({content, html});
                     }
@@ -281,7 +286,14 @@ function DraftCard(props: {
                 }}
             >
                 <DraftHeader draft={props.entry.draft} />
-                <DraftContent content={props.entry.draft.content} />
+                <DraftContent
+                    content={props.entry.draft.content}
+                    channel_id={
+                        props.entry.draft.kind === "channel"
+                            ? props.entry.draft.channel_id
+                            : undefined
+                    }
+                />
             </div>
             <div class="draft-card-actions">
                 <Button

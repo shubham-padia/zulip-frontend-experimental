@@ -101,6 +101,9 @@ export type ChannelInfo = {
     // Whether the channel allows messages in the empty topic
     // ("general chat"); "inherit" follows realm_topics_policy.
     topics_policy: ChannelTopicsPolicy;
+    // The language of code blocks that name none, or "" to follow
+    // realm_default_code_block_language.
+    default_code_block_language: string;
     // The number of subscribers, kept current by peer events, or
     // undefined from servers before feature level 394.
     subscriber_count: number | undefined;
@@ -1018,8 +1021,12 @@ export type AppActions = {
     ) => Promise<void>;
     create_invite_link: (invitation: Invitation) => Promise<string>;
     // The HTML the server renders for a message's Markdown, for a
-    // preview.
-    render_message: (content: string) => Promise<string>;
+    // preview. A message to a channel follows the channel's default
+    // language for code blocks.
+    render_message: (
+        content: string,
+        options?: {channel_id?: number | undefined},
+    ) => Promise<string>;
     // Uploads a file for a message, reporting progress from 0 to 1.
     upload_file: (
         file: File,

@@ -54,6 +54,7 @@ export function convert_channel(channel: ServerChannel): ChannelInfo {
         folder_id: channel.folder_id ?? null,
         is_recently_active: channel.is_recently_active,
         topics_policy: channel.topics_policy ?? "inherit",
+        default_code_block_language: channel.default_code_block_language ?? "",
         subscriber_count: channel.subscriber_count,
         can_subscribe_group: channel.can_subscribe_group,
         can_add_subscribers_group: channel.can_add_subscribers_group,
