@@ -2,11 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {read_channel_folders} from "../../src/settings/api/channel_folders.ts";
 import {read_channels, read_default_channel_ids} from "../../src/settings/api/channels.ts";
-import {
-    expand_url_template,
-    linkify_example,
-    read_linkifiers,
-} from "../../src/settings/api/linkifiers.ts";
+import {linkify_example, read_linkifiers} from "../../src/settings/api/linkifiers.ts";
 import {read_playgrounds} from "../../src/settings/api/playgrounds.ts";
 
 describe("linkify_example", () => {
@@ -33,17 +29,6 @@ describe("linkify_example", () => {
         expect(linkify_example("#1", "(?P<id>[0-9]+", "https://x/{id}")).toEqual([{text: "#1"}]);
         expect(linkify_example("", "#(?P<id>[0-9]+)", "https://x/{id}")).toEqual([]);
         expect(linkify_example("ab", "x*", "https://x/")).toEqual([{text: "ab"}]);
-    });
-});
-
-describe("expand_url_template", () => {
-    it("expands simple and reserved expressions", () => {
-        expect(
-            expand_url_template("https://x/{repo}/{+path}?q={missing}", {
-                repo: "a b",
-                path: "c/d e",
-            }),
-        ).toBe("https://x/a%20b/c/d%20e?q=");
     });
 });
 

@@ -5,9 +5,8 @@
 
 import {linkifier_regex} from "../markdown/linkifier_regex.ts";
 import type {Linkifier} from "../state/types.ts";
-
-import type {TemplateValue, UrlTemplate} from "./url_template.ts";
-import {compile_url_template} from "./url_template.ts";
+import type {TemplateValue, UrlTemplate} from "../url_template.ts";
+import {compile_url_template} from "../url_template.ts";
 
 type ReverseLinkifier = {
     // The pattern with the boundaries the server adds around it.
