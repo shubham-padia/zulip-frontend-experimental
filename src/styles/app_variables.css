@@ -154,6 +154,14 @@
         hsl(0deg 0% 100% / 72%),
         hsl(230deg 30% 13% / 82%)
     );
+    /* The sidebar's glass over the wash, but opaque, for headings that
+       rows scroll under. */
+    --color-background-stuck-sidebar-heading: light-dark(
+        hsl(226deg 100% 96%),
+        hsl(231deg 42% 14%)
+    );
+    --box-shadow-stuck-sidebar-heading: 0 4px 6px -5px
+        light-dark(hsl(231deg 47% 29% / 35%), hsl(0deg 0% 0% / 70%));
     --box-shadow-sidebar-overlay: 10px 0 30px
         light-dark(hsl(231deg 47% 29% / 15%), hsl(0deg 0% 0% / 45%));
     --box-shadow-right-sidebar-overlay: -10px 0 30px
