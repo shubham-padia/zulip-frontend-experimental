@@ -15,11 +15,11 @@ import {
     next_information_density_value,
 } from "../user_settings_fields.ts";
 
+import type {InfoDensityAction} from "./info_density_tooltip.ts";
+import {info_density_tooltip} from "./info_density_tooltip.ts";
 import type {PreferenceIconName} from "./preference_icons.tsx";
 import {PreferenceIcon} from "./preference_icons.tsx";
 import type {SettingsBinding} from "./settings_binding.tsx";
-
-type InfoDensityAction = "default" | "decrease" | "increase";
 
 function action_label(setting: InformationDensitySetting, action: InfoDensityAction): string {
     if (setting === "web_font_size_px") {
@@ -56,14 +56,28 @@ export function InfoDensityButton(props: {
     // nothing left to do, the button keeps the focus then.
     is_menu_item?: boolean;
 }): JSX.Element {
-    const target = (): number => {
-        const value = density_value(props.binding, props.setting);
-        return props.action === "default"
+    const value = (): number => density_value(props.binding, props.setting);
+    const target = (): number =>
+        props.action === "default"
             ? information_density_values[props.setting].default
-            : next_information_density_value(props.setting, value, props.action);
+            : next_information_density_value(props.setting, value(), props.action);
+    // Another client may have set a value beyond the limits.
+    const is_at_limit = (): boolean => {
+        const limits = information_density_values[props.setting];
+        switch (props.action) {
+            case "increase":
+                return value() >= limits.maximum;
+            case "decrease":
+                return value() <= limits.minimum;
+            default:
+                return value() === limits.default;
+        }
     };
-    const disabled = (): boolean =>
-        props.binding.read_only() || target() === density_value(props.binding, props.setting);
+    const disabled = (): boolean => props.binding.read_only() || is_at_limit();
+    const tooltip = (): ReturnType<typeof info_density_tooltip> | undefined =>
+        props.binding.read_only()
+            ? undefined
+            : info_density_tooltip(props.setting, props.action, value());
     const icon_name = (): PreferenceIconName => {
         switch (props.action) {
             case "decrease":
@@ -82,10 +96,11 @@ export function InfoDensityButton(props: {
             {...(props.is_menu_item === true && {
                 role: "menuitem",
                 tabindex: -1,
-                "data-tooltip": action_label(props.setting, props.action),
             })}
             aria-disabled={props.is_menu_item === true && disabled() ? "true" : undefined}
             aria-label={action_label(props.setting, props.action)}
+            data-tooltip={tooltip()?.text}
+            data-tooltip-note={tooltip()?.note}
             onClick={() => {
                 if (!disabled()) {
                     void props.binding.set(props.setting, target());
