@@ -75,6 +75,14 @@ body {
     }
 }
 
+/* A link whose text can be selected by dragging over it, which
+   browsers allow only with an explicit user-select, on a link that has
+   draggable="false" too. mouse_drag.ts keeps the drag from following
+   the link. */
+.text-selectable-link {
+    user-select: text;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
