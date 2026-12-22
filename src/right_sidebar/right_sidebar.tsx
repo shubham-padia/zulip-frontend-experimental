@@ -36,6 +36,7 @@ import type {TooltipController} from "../tooltips/tooltip.tsx";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
+import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
 import type {BuddyListData} from "./buddy_data.ts";
 import {can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";
@@ -141,6 +142,27 @@ function BuddyRow(props: {
         status_text_element === undefined ||
         !status_text_element.isConnected ||
         status_text_element.scrollWidth > status_text_element.clientWidth;
+    // As the web app, a click on the avatar opens the user's card, and
+    // one on the current user's own status emoji the status dialog.
+    // With the keyboard, the card's button does both.
+    function open_part(target: Element): boolean {
+        const avatar = target.closest<HTMLElement>(".buddy-avatar-container");
+        if (avatar !== null) {
+            tooltip.hide();
+            toggle_popover({
+                kind: "user_card",
+                user_id: props.user_id,
+                anchor: avatar,
+                placement: "left-start",
+            });
+            return true;
+        }
+        if (is_current_user() && target.closest(".buddy-status-emoji-anchor") !== null) {
+            user_status_overlay(state).set_open(true);
+            return true;
+        }
+        return false;
+    }
     return (
         <li class="buddy-list-item">
             <a
@@ -156,7 +178,11 @@ function BuddyRow(props: {
                 aria-describedby={tooltip.described_by()}
                 data-user-id={props.user_id}
                 {...tooltip.anchor_props}
-                onClick={() => {
+                onClick={(event) => {
+                    if (open_part(event.target)) {
+                        event.preventDefault();
+                        return;
+                    }
                     props.on_open();
                 }}
             >
