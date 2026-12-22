@@ -23,6 +23,7 @@ import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_chann
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
+import {narrow_channel_id} from "../hotkeys/channel_cycle.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -868,10 +869,30 @@ export function LeftSidebar(props: {
             row.scrollIntoView({block: "nearest"});
         }
     }
+    // As the web app's scroll_stream_into_view, a channel the user goes
+    // to shows with the topics below it.
+    function reveal_channel(): void {
+        scroll_element
+            ?.querySelector(".left-sidebar-row[aria-current='page']")
+            ?.closest(".channel-item")
+            ?.scrollIntoView({block: "nearest"});
+    }
     createEffect(
-        () => [props.narrow, props.hash],
         () => {
+            const channel_id = narrow_channel_id(props.narrow);
+            return {
+                view: [props.narrow, props.hash],
+                channel_id,
+                has_topics: channel_id !== undefined && (state.topics[channel_id] ?? []).length > 0,
+            };
+        },
+        ({channel_id, has_topics}, previous) => {
+            const reveals_channel =
+                channel_id !== previous?.channel_id || has_topics !== previous?.has_topics;
             requestAnimationFrame(() => {
+                if (reveals_channel) {
+                    reveal_channel();
+                }
                 place_glide(true);
             });
         },
