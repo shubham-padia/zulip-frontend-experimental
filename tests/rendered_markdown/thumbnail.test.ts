@@ -44,19 +44,21 @@ describe("image_preview_settings", () => {
         expect(
             image_preview_settings({
                 server_thumbnail_formats,
+                realm_media_preview_size: 125,
                 user_settings: {web_animate_image_previews: "always"},
             }),
         ).toEqual({
             formats: {preferred: "840x560.webp", animated: "840x560-anim.webp"},
             animate: "always",
             is_mobile: false,
+            size_em: 12.5,
         });
     });
 
     it("falls back to Zulip's defaults", () => {
         expect(
             image_preview_settings({user_settings: {web_animate_image_previews: "sometimes"}}),
-        ).toEqual({formats: undefined, animate: "on_hover", is_mobile: false});
+        ).toEqual({formats: undefined, animate: "on_hover", is_mobile: false, size_em: 10});
     });
 
     it("knows mobile browsers", () => {

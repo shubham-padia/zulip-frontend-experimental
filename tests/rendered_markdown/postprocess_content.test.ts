@@ -30,6 +30,7 @@ const context: PostprocessContext = {
         formats: {preferred: "840x560.webp", animated: "840x560-anim.webp"},
         animate: "on_hover",
         is_mobile: false,
+        size_em: 10,
     },
 };
 
@@ -135,7 +136,7 @@ describe("postprocess_content", () => {
         expect(img.getAttribute("loading")).toBe("lazy");
         expect(img.getAttribute("width")).toBe("1000");
         expect(img.getAttribute("height")).toBe("500");
-        expect(img.style.width).toBe("20em");
+        expect(img.style.width).toBe("min(20em, 1000px)");
         expect(upload_paths).toEqual(["/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp"]);
     });
 
@@ -153,7 +154,7 @@ describe("postprocess_content", () => {
         expect(link.target).toBe("_blank");
         expect(link.getAttribute("aria-label")).toBe("cat.png");
         expect(link.classList.contains("media-anchor-element")).toBe(true);
-        expect(link.querySelector("img")!.style.width).toBe("16em");
+        expect(link.querySelector("img")!.style.width).toBe("min(16em, 1280px)");
         expect(upload_paths).toEqual(["/user_uploads/thumbnail/2/ab/cat.png/840x560.webp"]);
 
         const opening = process(`<p>${inline_image("cat.png")} here</p>`).root;
@@ -234,6 +235,7 @@ describe("postprocess_content", () => {
                     formats: {preferred: "300x200.jpg", animated: "300x200-anim.gif"},
                     animate,
                     is_mobile,
+                    size_em: 10,
                 },
             });
             return {
@@ -272,7 +274,14 @@ describe("postprocess_content", () => {
     it("keeps the server's thumbnails without its thumbnail formats", () => {
         const {upload_paths} = process(
             '<div class="message_inline_image"><a href="/user_uploads/2/ab/cat.gif"><img data-animated="true" src="/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"></a></div>',
-            {image_previews: {formats: undefined, animate: "on_hover", is_mobile: false}},
+            {
+                image_previews: {
+                    formats: undefined,
+                    animate: "on_hover",
+                    is_mobile: false,
+                    size_em: 10,
+                },
+            },
         );
         expect(upload_paths).toEqual(["/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"]);
     });

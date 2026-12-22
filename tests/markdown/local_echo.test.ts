@@ -290,7 +290,12 @@ describe("a local echo's content", () => {
             empty_topic_display_name: "general chat",
             emojiset: "google",
             twenty_four_hour_time: true,
-            image_previews: {formats: undefined, animate: "on_hover", is_mobile: false},
+            image_previews: {
+                formats: undefined,
+                animate: "on_hover",
+                is_mobile: false,
+                size_em: 10,
+            },
         });
         const root = document.createElement("div");
         root.append(fragment);
