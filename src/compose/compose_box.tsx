@@ -52,6 +52,7 @@ import {create_compose_banners} from "./compose_banners.tsx";
 import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
 import {use_compose_click_away} from "./compose_click_away.ts";
+import {run_compose_command} from "./compose_commands.ts";
 import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
 import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
@@ -185,7 +186,7 @@ export function ComposeBox(props: {
     // the colon that starts emoji syntax.
     on_emoji_button?: (context: EmojiButtonContext) => void;
 }): JSX.Element {
-    const {state, actions} = use_app();
+    const {state, actions, account} = use_app();
     track_shift_key();
     const compose = compose_controller(state);
     const recipient_hint_id = createUniqueId();
@@ -1026,7 +1027,33 @@ export function ComposeBox(props: {
         return {kind: "channel", channel_id: current.channel_id, topic: topic_to_send(topic())};
     }
 
+    // Empties the box without keeping what was in it as a draft.
+    function clear_sent(): void {
+        const draft_id = compose.start_sending();
+        if (draft_id !== undefined) {
+            compose.sent(draft_id);
+        }
+        sizing.set_size("original");
+        preview.hide();
+        update_typing(undefined);
+    }
+
+    // Whether the content was a command, such as /dark, rather than a
+    // message. Commands have no recipient, so nothing else is checked.
+    function run_command(): boolean {
+        if (!run_compose_command(state, account, content())) {
+            return false;
+        }
+        clear_sent();
+        set_error(undefined);
+        textarea?.focus();
+        return true;
+    }
+
     async function send(wildcard_acknowledged = false): Promise<void> {
+        if (run_command()) {
+            return;
+        }
         const typed = content();
         const to = validated_recipient(wildcard_acknowledged);
         if (to === undefined) {
@@ -1092,6 +1119,9 @@ export function ComposeBox(props: {
     // Scheduling, as Zulip's compose.schedule_message_to_custom_date:
     // the box empties once the server has the message.
     async function schedule(choice: ScheduleChoice): Promise<void> {
+        if (run_command()) {
+            return;
+        }
         const to = validated_recipient();
         if (to === undefined) {
             return;
@@ -1116,13 +1146,7 @@ export function ComposeBox(props: {
                 );
                 set_editing(undefined);
             }
-            const draft_id = compose.start_sending();
-            if (draft_id !== undefined) {
-                compose.sent(draft_id);
-            }
-            sizing.set_size("original");
-            preview.hide();
-            update_typing(undefined);
+            clear_sent();
             set_schedule_banner({
                 kind: "scheduled",
                 scheduled_message_id,
