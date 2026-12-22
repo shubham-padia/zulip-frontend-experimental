@@ -99,7 +99,7 @@ describe("LinkifierSettings", () => {
             ":scope tr .settings-checkbox-input",
         );
         expect([...checkboxes].map((box) => box.checked)).toEqual([true, false]);
-        expect(container.querySelectorAll(".settings-list-move-handle")).toHaveLength(2);
+        expect(container.querySelectorAll(".row-move-handle")).toHaveLength(2);
         const headers = [...container.querySelectorAll("th")];
         expect(headers.map((header) => header.textContent)).toEqual([
             "Example",
@@ -114,7 +114,7 @@ describe("LinkifierSettings", () => {
         type_into(filter, "rt.example");
         expect(container.querySelectorAll("tr[data-linkifier-id]")).toHaveLength(1);
         // Rows move only while the whole list shows.
-        expect(container.querySelector(".settings-list-move-handle")).toBeNull();
+        expect(container.querySelector(".row-move-handle")).toBeNull();
         type_into(filter, "nothing");
         expect(container.textContent).toContain("No linkifiers match your current filter.");
     });
@@ -131,7 +131,7 @@ describe("LinkifierSettings", () => {
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state(400)});
         expect(rendered.container.textContent).not.toContain("Add linkifier");
         expect(rendered.container.querySelector(".settings-icon-button")).toBeNull();
-        expect(rendered.container.querySelector(".settings-list-move-handle")).toBeNull();
+        expect(rendered.container.querySelector(".row-move-handle")).toBeNull();
         rendered.dispose();
 
         rendered = render_with_app(() => <LinkifierSettings />, {
@@ -141,7 +141,7 @@ describe("LinkifierSettings", () => {
             (header) => header.textContent,
         );
         expect(headers).toEqual(["Pattern", "URL template", "Actions"]);
-        expect(rendered.container.querySelectorAll(".settings-list-move-handle")).toHaveLength(2);
+        expect(rendered.container.querySelectorAll(".row-move-handle")).toHaveLength(2);
     });
 
     it("adds a linkifier, sending only what the server supports", async () => {
@@ -279,7 +279,7 @@ describe("LinkifierSettings", () => {
         });
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
         const {container} = rendered;
-        const handles = container.querySelectorAll<HTMLButtonElement>(".settings-list-move-handle");
+        const handles = container.querySelectorAll<HTMLButtonElement>(".row-move-handle");
         handles[0]!.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
         handles[0]!.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowUp", bubbles: true}));
         handles[0]!.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));

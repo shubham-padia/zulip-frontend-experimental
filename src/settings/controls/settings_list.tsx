@@ -1,128 +1,14 @@
-// The parts of a settings list, such as the linkifiers or custom
-// emoji, in the look of the "Tidy" settings redesign: the intro text
-// and rows that can be dragged into a new order, as the web app's
-// SortableJS lists.
+// The intro text of a settings list, such as the linkifiers or custom
+// emoji, in the look of the "Tidy" settings redesign.
 
 import "./settings_list.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, createSignal} from "solid-js";
-
-import {$t} from "../../i18n.ts";
-import {GripIcon} from "../../icons.tsx";
+import {For} from "solid-js";
 
 // A paragraph of a section's intro. Adjacent ones draw one box.
 export function SettingsListIntro(props: {children: JSX.Element; class?: string}): JSX.Element {
     return <p class={["settings-list-intro", props.class]}>{props.children}</p>;
-}
-
-// The ids in their new order after moving one before or after
-// another, or by a step with the keyboard.
-export function move_id(ids: readonly number[], moved: number, target_index: number): number[] {
-    const rest = ids.filter((id) => id !== moved);
-    const index = Math.max(0, Math.min(target_index, rest.length));
-    return [...rest.slice(0, index), moved, ...rest.slice(index)];
-}
-
-// Drag-and-drop reordering of a list's rows. A row is dragged by its
-// handle; the handle also moves its row with the up and down arrow
-// keys. While a row is dragged, order() is the order shown; on drop,
-// on_reorder gets the new order, which the server's event then
-// confirms.
-export function create_row_reorder(options: {
-    ids: () => readonly number[];
-    on_reorder: (ids: number[]) => void;
-}): {
-    order: () => readonly number[];
-    dragged: () => number | undefined;
-    row_props: (id: number) => JSX.HTMLAttributes<HTMLTableRowElement>;
-    Handle: (props: {id: number; label: string}) => JSX.Element;
-} {
-    const [preview, set_preview] = createSignal<number[] | undefined>(undefined);
-    const [dragged, set_dragged] = createSignal<number | undefined>(undefined);
-    const order = (): readonly number[] => preview() ?? options.ids();
-
-    const finish = (): void => {
-        const moved = preview();
-        set_preview(undefined);
-        set_dragged(undefined);
-        if (moved !== undefined && moved.join(",") !== options.ids().join(",")) {
-            options.on_reorder(moved);
-        }
-    };
-
-    return {
-        order,
-        dragged,
-        row_props(id) {
-            return {
-                onDragOver(event) {
-                    const moving = dragged();
-                    if (moving === undefined) {
-                        return;
-                    }
-                    event.preventDefault();
-                    if (moving === id) {
-                        return;
-                    }
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    const after = event.clientY > rect.top + rect.height / 2;
-                    const current = order().filter((item) => item !== moving);
-                    const index = current.indexOf(id) + (after ? 1 : 0);
-                    set_preview(move_id(order(), moving, index));
-                },
-                onDrop(event) {
-                    event.preventDefault();
-                    finish();
-                },
-            };
-        },
-        Handle(props) {
-            return (
-                <button
-                    type="button"
-                    class="settings-list-move-handle"
-                    draggable="true"
-                    aria-label={props.label}
-                    data-tooltip={$t({defaultMessage: "Drag to reorder"})}
-                    onDragStart={(event) => {
-                        set_dragged(props.id);
-                        set_preview([...options.ids()]);
-                        const row = event.currentTarget.closest("tr");
-                        if (event.dataTransfer !== null) {
-                            event.dataTransfer.effectAllowed = "move";
-                            event.dataTransfer.setData("text/plain", String(props.id));
-                            if (row !== null) {
-                                event.dataTransfer.setDragImage(row, 16, 16);
-                            }
-                        }
-                    }}
-                    onDragEnd={() => {
-                        // A drop outside the list keeps the old order.
-                        if (dragged() !== undefined) {
-                            set_preview(undefined);
-                            set_dragged(undefined);
-                        }
-                    }}
-                    onKeyDown={(event) => {
-                        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
-                            return;
-                        }
-                        event.preventDefault();
-                        const ids = options.ids();
-                        const index = ids.indexOf(props.id);
-                        const target = event.key === "ArrowUp" ? index - 1 : index + 1;
-                        if (target < 0 || target >= ids.length) {
-                            return;
-                        }
-                        options.on_reorder(move_id(ids, props.id, target));
-                    }}
-                >
-                    <GripIcon class="settings-list-move-icon" />
-                </button>
-            );
-        },
-    };
 }
 
 // Translated text with one kind of tag, such as "see the

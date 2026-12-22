@@ -1,0 +1,46 @@
+import {afterEach, describe, expect, it, vi} from "vitest";
+
+import {create_row_reorder, move_id} from "../../src/controls/row_reorder.tsx";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
+import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+let rendered: RenderedApp | undefined;
+
+afterEach(() => {
+    rendered?.dispose();
+    rendered = undefined;
+});
+
+describe("move_id", () => {
+    it("moves an id to an index among the others", () => {
+        expect(move_id([1, 2, 3], 1, 2)).toEqual([2, 3, 1]);
+        expect(move_id([1, 2, 3], 3, 0)).toEqual([3, 1, 2]);
+        expect(move_id([1, 2, 3], 2, -1)).toEqual([2, 1, 3]);
+        expect(move_id([1, 2, 3], 2, 9)).toEqual([1, 3, 2]);
+    });
+});
+
+describe("create_row_reorder", () => {
+    it("moves a row with the arrow keys, but not past either end", () => {
+        const on_reorder = vi.fn();
+        rendered = render_with_app(() => {
+            const reorder = create_row_reorder({ids: () => [1, 2], on_reorder});
+            return (
+                <table>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <reorder.Handle id={1} label="Move" />
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            );
+        });
+        const handle = rendered.container.querySelector<HTMLButtonElement>(".row-move-handle")!;
+        handle.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowUp", bubbles: true}));
+        expect(on_reorder).not.toHaveBeenCalled();
+        handle.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+        expect(on_reorder).toHaveBeenCalledWith([2, 1]);
+    });
+});

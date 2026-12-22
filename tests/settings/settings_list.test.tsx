@@ -6,8 +6,6 @@ import {SettingsIconButton} from "../../src/settings/controls/settings_icon_butt
 import {
     SettingsListIntro,
     TaggedText,
-    create_row_reorder,
-    move_id,
     tag_marker,
 } from "../../src/settings/controls/settings_list.tsx";
 import {SettingsListHeader} from "../../src/settings/controls/settings_list_header.tsx";
@@ -19,15 +17,6 @@ let rendered: RenderedApp | undefined;
 afterEach(() => {
     rendered?.dispose();
     rendered = undefined;
-});
-
-describe("move_id", () => {
-    it("moves an id to an index among the others", () => {
-        expect(move_id([1, 2, 3], 1, 2)).toEqual([2, 3, 1]);
-        expect(move_id([1, 2, 3], 3, 0)).toEqual([3, 1, 2]);
-        expect(move_id([1, 2, 3], 2, -1)).toEqual([2, 1, 3]);
-        expect(move_id([1, 2, 3], 2, 9)).toEqual([1, 3, 2]);
-    });
 });
 
 describe("settings list parts", () => {
@@ -66,32 +55,5 @@ describe("settings list parts", () => {
         button.click();
         expect(on_click).toHaveBeenCalledOnce();
         expect(container.querySelectorAll(".settings-list-header-controls")).toHaveLength(1);
-    });
-});
-
-describe("create_row_reorder", () => {
-    it("moves a row with the arrow keys, but not past either end", () => {
-        const on_reorder = vi.fn();
-        rendered = render_with_app(() => {
-            const reorder = create_row_reorder({ids: () => [1, 2], on_reorder});
-            return (
-                <table>
-                    <tbody>
-                        <tr>
-                            <td>
-                                <reorder.Handle id={1} label="Move" />
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            );
-        });
-        const handle = rendered.container.querySelector<HTMLButtonElement>(
-            ".settings-list-move-handle",
-        )!;
-        handle.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowUp", bubbles: true}));
-        expect(on_reorder).not.toHaveBeenCalled();
-        handle.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
-        expect(on_reorder).toHaveBeenCalledWith([2, 1]);
     });
 });
