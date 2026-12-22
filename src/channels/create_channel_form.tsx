@@ -11,6 +11,7 @@ import {error_text} from "../api/error_text.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {set_created_channel_id} from "../onboarding/first_channel.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
@@ -210,11 +211,18 @@ export function CreateChannelForm(): JSX.Element {
                     : find_by_name(Object.values(state.channels), created)?.stream_id;
             return channel_id === undefined
                 ? undefined
-                : narrow_to_hash({kind: "channel", channel_id}, make_narrow_url_context(state));
+                : {
+                      channel_id,
+                      hash: narrow_to_hash(
+                          {kind: "channel", channel_id},
+                          make_narrow_url_context(state),
+                      ),
+                  };
         },
-        (hash) => {
-            if (hash !== undefined) {
-                window.location.hash = hash;
+        (created) => {
+            if (created !== undefined) {
+                window.location.hash = created.hash;
+                set_created_channel_id(created.channel_id);
             }
         },
     );

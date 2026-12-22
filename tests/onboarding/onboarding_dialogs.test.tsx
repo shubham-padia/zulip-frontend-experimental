@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {set_created_channel_id} from "../../src/onboarding/first_channel.ts";
 import {OnboardingDialogs} from "../../src/onboarding/onboarding_dialogs.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import type {ViewKind} from "../../src/views/view_title.tsx";
@@ -149,5 +150,30 @@ describe("the introduction of a view", () => {
         app.dispose();
         render("inbox", {});
         expect(title()).toBeUndefined();
+    });
+});
+
+describe("the first channel created", () => {
+    it("says how to go back to its settings, once", async () => {
+        render(undefined, {one_time_notices: {first_stream_created_banner: true}});
+        expect(title()).toBeUndefined();
+        set_created_channel_id(9);
+        flush();
+        expect(title()).toBe("Channel created!");
+        expect(document.querySelector("dialog li")!.textContent).toBe(
+            "Click on  Denmark at the top of your Zulip window.",
+        );
+        calls_after_click("Continue");
+        await vi.waitFor(() => {
+            expect(app.actions.calls).toEqual([
+                ["mark_one_time_notice_as_read", "first_stream_created_banner", undefined],
+            ]);
+        });
+        app.update((draft) => {
+            draft.one_time_notices = {};
+        });
+        expect(title()).toBeUndefined();
+        set_created_channel_id(undefined);
+        flush();
     });
 });
