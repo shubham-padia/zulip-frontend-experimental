@@ -77,4 +77,26 @@ test.describe("signed in", () => {
         ).toBeVisible();
         await expect_own_look(stats_page);
     });
+
+    test("the settings menu leads to the integrations", async ({page, context}) => {
+        await page.goto("/");
+        await page.getByRole("banner").getByRole("button", {name: "Main menu"}).click();
+        const link = page.getByRole("menuitem", {name: "Integrations"});
+        const url = new URL((await link.getAttribute("href"))!);
+        expect(url.pathname).toBe("/integrations/");
+
+        const catalog = await context.newPage();
+        await catalog.goto(url.pathname);
+        await expect(catalog.getByRole("heading", {name: /native integrations/})).toBeVisible();
+        await expect_own_look(catalog);
+
+        // Zulip's own scripts still work: the search and the page of
+        // one integration.
+        await catalog.getByPlaceholder("All integrations").fill("github");
+        await expect(catalog.getByRole("link", {name: /Airbrake/})).toBeHidden();
+        await catalog.locator('a[href="/integrations/github"]').click();
+        await expect(
+            catalog.getByRole("heading", {name: "Zulip GitHub integration"}),
+        ).toBeVisible();
+    });
 });
