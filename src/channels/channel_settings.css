@@ -137,12 +137,6 @@
     font-size: 14px;
 }
 
-.channel-settings-field-error {
-    margin: 4px 0 0;
-    color: var(--color-text-settings-failed);
-    font-size: 14px;
-}
-
 .channel-settings-dialog-input {
     box-sizing: border-box;
     width: 100%;
