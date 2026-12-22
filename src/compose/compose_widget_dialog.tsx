@@ -2,14 +2,16 @@
 // the compose box, as zulip/zulip's add_poll_modal.hbs and
 // add_todo_list_modal.hbs (Apache-2.0), in the Frosted dialog look:
 // a question or title, and a list of options or tasks that grows a
-// new empty row as the user types in the last one.
+// new empty row as the user types in the last one. The rows can be put
+// in another order, as in widget_modal.ts, except for the last one.
 
 import "./compose_controls.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal, createStore, createUniqueId, untrack} from "solid-js";
+import {For, Show, createMemo, createSignal, createStore, createUniqueId, untrack} from "solid-js";
 
 import {UserError} from "../api/error_text.ts";
+import {create_row_reorder} from "../controls/row_reorder.tsx";
 import {$t} from "../i18n.ts";
 import {TrashIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
@@ -59,6 +61,23 @@ export function ComposeWidgetDialog(props: {
     }
 
     const lacks_question = (): boolean => is_poll() && heading().trim() === "";
+    const last_id = (): number | undefined => rows.at(-1)?.id;
+    const reorder = create_row_reorder({
+        ids: () => rows.slice(0, -1).map((row) => row.id),
+        on_reorder(ids) {
+            // The last row is not in the order, and stays last.
+            const position = (row: Row): number =>
+                ids.includes(row.id) ? ids.indexOf(row.id) : ids.length;
+            set_rows((draft) => {
+                draft.sort((a, b) => position(a) - position(b));
+            });
+        },
+    });
+    // As they show while one of them is dragged.
+    const ordered_rows = createMemo(() => {
+        const order = reorder.order();
+        return [...order.flatMap((id) => rows.filter((row) => row.id === id)), ...rows.slice(-1)];
+    });
 
     function submit(): void {
         if (is_poll()) {
@@ -141,9 +160,28 @@ export function ComposeWidgetDialog(props: {
                       })}
             </p>
             <ul class="compose-widget-rows" aria-labelledby={list_label_id}>
-                <For each={rows}>
+                <For each={ordered_rows()}>
                     {(row) => (
-                        <li class="compose-widget-row">
+                        <li
+                            class={[
+                                "compose-widget-row",
+                                {"compose-widget-row-dragged": reorder.dragged() === row.id},
+                            ]}
+                            {...reorder.row_props(row.id)}
+                        >
+                            <Show
+                                when={row.id !== last_id()}
+                                fallback={<span class="compose-widget-row-no-handle" />}
+                            >
+                                <reorder.Handle
+                                    id={row.id}
+                                    label={
+                                        is_poll()
+                                            ? $t({defaultMessage: "Move option"})
+                                            : $t({defaultMessage: "Move task"})
+                                    }
+                                />
+                            </Show>
                             <input
                                 type="text"
                                 class="field-input compose-widget-row-input"
