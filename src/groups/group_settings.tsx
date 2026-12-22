@@ -8,14 +8,21 @@ import {For, Match, Show, Switch, createEffect, createMemo, createSignal, untrac
 
 import {ApiError} from "../api/client.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
+import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
-import {CloseIcon, EditIcon, UserGroupIcon} from "../icons.tsx";
+import {ChannelIcon, CloseIcon, EditIcon, UserGroupIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
-import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
+import type {UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 
+import type {AssignedPermission} from "./assigned_permissions.ts";
+import {
+    get_assigned_channel_permissions,
+    get_assigned_group_permissions,
+    get_assigned_realm_permissions,
+} from "./assigned_permissions.ts";
 import type {MemberSelection} from "./browse_groups.ts";
 import {
     can_be_subgroup,
@@ -87,80 +94,6 @@ function RequestError(props: {error: string | undefined}): JSX.Element {
             )}
         </Show>
     );
-}
-
-// The realm settings this client knows, by their name in the API,
-// with the web app's labels.
-function realm_permission_labels(state: AppState): {label: string; value: GroupSettingValue}[] {
-    const realm = state.realm;
-    return [
-        {
-            label: $t({defaultMessage: "Who can create user groups"}),
-            value: realm.realm_can_create_groups,
-        },
-        {
-            label: $t({defaultMessage: "Who can administer all user groups"}),
-            value: realm.realm_can_manage_all_groups,
-        },
-        {
-            label: $t({defaultMessage: "Who can send email invitations to new users"}),
-            value: realm.realm_can_invite_users_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can create reusable invitation links"}),
-            value: realm.realm_create_multiuse_invite_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can create public channels"}),
-            value: realm.realm_can_create_public_channel_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can create private channels"}),
-            value: realm.realm_can_create_private_channel_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can create web-public channels"}),
-            value: realm.realm_can_create_web_public_channel_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can authorize a direct message conversation"}),
-            value: realm.realm_direct_message_permission_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can start a direct message conversation"}),
-            value: realm.realm_direct_message_initiator_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can edit topics in any channel"}),
-            value: realm.realm_can_move_messages_between_topics_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can move messages out of any channel"}),
-            value: realm.realm_can_move_messages_between_channels_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can delete any message"}),
-            value: realm.realm_can_delete_any_message_group,
-        },
-        {
-            label: $t({defaultMessage: "Who can delete their own messages everywhere"}),
-            value: realm.realm_can_delete_own_message_group,
-        },
-        {
-            label: $t({
-                defaultMessage: "Who can notify a large number of users with a wildcard mention",
-            }),
-            value: realm.realm_can_mention_many_users_group,
-        },
-    ];
-}
-
-// Whether a setting names the group itself, rather than through a
-// group that contains it.
-function names_group(value: GroupSettingValue, group_id: number): boolean {
-    return typeof value === "number"
-        ? value === group_id
-        : value.direct_subgroups.includes(group_id);
 }
 
 function group_values(group: UserGroup): GroupPermissionValues {
@@ -808,28 +741,55 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
     );
 }
 
-// The permissions given to the group, as the web app's Permissions
-// tab: the organization's settings, and other groups' settings, that
-// name it.
+function AssignedPermissionList(props: {permissions: AssignedPermission[]}): JSX.Element {
+    return (
+        <ul class="group-assigned-permission-list">
+            <For each={props.permissions}>
+                {(permission) => (
+                    <li class="group-assigned-permission">
+                        {permission.label}
+                        <Show when={permission.inherited_from}>
+                            {(supergroup) => (
+                                <span class="group-assigned-permission-source">
+                                    {$t(
+                                        {
+                                            defaultMessage:
+                                                "This group has this permission because it's a subgroup of {supergroup_name}.",
+                                        },
+                                        {
+                                            supergroup_name: get_display_group_name(
+                                                supergroup().name,
+                                            ),
+                                        },
+                                    )}
+                                </span>
+                            )}
+                        </Show>
+                    </li>
+                )}
+            </For>
+        </ul>
+    );
+}
+
+// The permissions the group has, as the web app's Permissions tab:
+// the settings of the organization, of channels and of other groups
+// that name it or a group that contains it.
 function PermissionsTab(props: {group: UserGroup}): JSX.Element {
     const {state} = use_app();
-    const realm_permissions = createMemo(() =>
-        realm_permission_labels(state).filter(({value}) => names_group(value, props.group.id)),
+    const realm_permissions = createMemo(() => get_assigned_realm_permissions(state, props.group));
+    const channel_permissions = createMemo(() =>
+        get_assigned_channel_permissions(state, props.group),
     );
     const group_permissions = createMemo(() =>
-        get_tab_groups(state, "all")
-            .map((group) => ({
-                group,
-                settings: group_permission_settings.filter((setting) =>
-                    names_group(group[setting], props.group.id),
-                ),
-            }))
-            .filter(({settings}) => settings.length > 0),
+        get_assigned_group_permissions(state, props.group, group_setting_label),
     );
+    const has_permissions = (): boolean =>
+        realm_permissions().length + channel_permissions().length + group_permissions().length > 0;
     return (
         <div class="group-settings-section">
             <Show
-                when={realm_permissions().length + group_permissions().length > 0}
+                when={has_permissions()}
                 fallback={
                     <p class="group-settings-empty">
                         {props.group.is_system_group
@@ -843,35 +803,56 @@ function PermissionsTab(props: {group: UserGroup}): JSX.Element {
                         <h4 class="group-settings-subtitle">
                             {$t({defaultMessage: "Organization permissions"})}
                         </h4>
-                        <ul class="group-assigned-permission-list">
-                            <For each={realm_permissions()}>
-                                {(permission) => (
-                                    <li class="group-assigned-permission">{permission.label}</li>
-                                )}
-                            </For>
-                        </ul>
+                        <AssignedPermissionList permissions={realm_permissions()} />
                     </section>
                 </Show>
-                <For each={group_permissions()}>
-                    {(entry) => (
-                        <section class="group-assigned-permissions">
-                            <h4 class="group-settings-subtitle">
-                                <a href={group_edit_hash(entry.group)}>
-                                    {get_display_group_name(entry.group.name)}
-                                </a>
-                            </h4>
-                            <ul class="group-assigned-permission-list">
-                                <For each={entry.settings}>
-                                    {(setting) => (
-                                        <li class="group-assigned-permission">
-                                            {group_setting_label(setting)}
-                                        </li>
-                                    )}
-                                </For>
-                            </ul>
-                        </section>
-                    )}
-                </For>
+                <Show when={channel_permissions().length > 0}>
+                    <section class="group-assigned-permissions">
+                        <h4 class="group-settings-subtitle">
+                            {$t({defaultMessage: "Channel permissions"})}
+                        </h4>
+                        <For each={channel_permissions()}>
+                            {(entry) => (
+                                <>
+                                    <h5 class="group-assigned-permission-owner">
+                                        <a
+                                            href={channel_settings_hash(
+                                                entry.channel,
+                                                "permissions",
+                                            )}
+                                        >
+                                            <ChannelIcon
+                                                class="group-assigned-permission-owner-icon"
+                                                channel={entry.channel}
+                                            />
+                                            {entry.channel.name}
+                                        </a>
+                                    </h5>
+                                    <AssignedPermissionList permissions={entry.permissions} />
+                                </>
+                            )}
+                        </For>
+                    </section>
+                </Show>
+                <Show when={group_permissions().length > 0}>
+                    <section class="group-assigned-permissions">
+                        <h4 class="group-settings-subtitle">
+                            {$t({defaultMessage: "User group permissions"})}
+                        </h4>
+                        <For each={group_permissions()}>
+                            {(entry) => (
+                                <>
+                                    <h5 class="group-assigned-permission-owner">
+                                        <a href={group_edit_hash(entry.group)}>
+                                            {get_display_group_name(entry.group.name)}
+                                        </a>
+                                    </h5>
+                                    <AssignedPermissionList permissions={entry.permissions} />
+                                </>
+                            )}
+                        </For>
+                    </section>
+                </Show>
             </Show>
         </div>
     );

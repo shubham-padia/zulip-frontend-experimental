@@ -4,7 +4,13 @@ import {afterEach, describe, expect, it} from "vitest";
 import {ApiError} from "../../src/api/client.ts";
 import {GroupsOverlay} from "../../src/groups/groups_overlay.tsx";
 import type {AppActions, AppState, UserGroup} from "../../src/state/types.ts";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -341,21 +347,70 @@ describe("GroupsOverlay", () => {
 
     it("lists the permissions given to a group", async () => {
         const state = groups_state();
-        state.realm.realm_can_create_groups = {direct_members: [], direct_subgroups: [25]};
+        state.settings_data["realm_can_create_groups"] = {
+            direct_members: [],
+            direct_subgroups: [25],
+        };
+        state.settings_data["realm_can_create_bots_group"] = 14;
+        state.settings_data["realm_can_set_topics_policy_group"] = 25;
         state.user_groups[24]!.can_add_members_group = 25;
+        state.channels = {
+            9: make_channel({stream_id: 9, name: "Denmark", can_send_message_group: 25}),
+        };
+        state.unsubscribed_channels = {
+            11: make_channel_info({
+                stream_id: 11,
+                name: "core",
+                can_send_message_group: 14,
+                can_administer_channel_group: {direct_members: [8], direct_subgroups: [25]},
+            }),
+        };
         const {container} = await render_overlay("#groups/25/leadership/permissions", {state});
-        expect(
+        const sections = (): string[] =>
             [...container.querySelectorAll(".group-assigned-permissions")].map(
                 (section) => section.textContent,
-            ),
-        ).toEqual([
-            "Organization permissionsWho can create user groups",
-            "hamletcharactersWho can add members to this group",
+            );
+        expect(sections()).toEqual([
+            "Organization permissionsWho can create user groupsWho can configure the per-channel general chat topic configuration (also requires being a channel administrator)",
+            "Channel permissionscoreWho can administer this channelDenmarkWho can post to this channel",
+            "User group permissionshamletcharactersWho can add members to this group",
         ]);
+        expect(
+            container
+                .querySelector(":scope .group-assigned-permission-owner a")
+                ?.getAttribute("href"),
+        ).toBe("#channels/11/core/permissions");
+
+        // Administrators are in the group of members.
+        await go_to("#groups/11/role.3Aadministrators/permissions");
+        expect(sections()[0]).toContain(
+            "Who can create any botThis group has this permission because it's a subgroup of Everyone except guests.",
+        );
+
         await go_to("#groups/26/retired/permissions");
         expect(container.querySelector(".group-settings-empty")?.textContent).toBe(
             "This group has no assigned permissions.",
         );
+    });
+
+    it("leaves out the channel settings an older server does not have", async () => {
+        const state = groups_state();
+        state.realm.zulip_feature_level = 400;
+        state.channels = {
+            9: make_channel({
+                stream_id: 9,
+                name: "Denmark",
+                can_send_message_group: 25,
+                can_create_topic_group: 25,
+                can_resolve_topics_group: 25,
+            }),
+        };
+        const {container} = await render_overlay("#groups/25/leadership/permissions", {state});
+        expect(
+            [...container.querySelectorAll(".group-assigned-permission")].map(
+                (permission) => permission.textContent,
+            ),
+        ).toEqual(["Who can post to this channel"]);
     });
 
     it("creates a group and opens it", async () => {
