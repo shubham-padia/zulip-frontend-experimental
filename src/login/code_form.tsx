@@ -43,7 +43,7 @@ export function CodeForm(props: {
     return (
         <LoginCard
             realm={props.realm}
-            title={$t({defaultMessage: "Two-factor authentication"})}
+            title={$t({defaultMessage: "Two factor authentication"})}
             subtitle={props.realm.url}
         >
             <form class="login-form" onSubmit={submission.on_submit}>

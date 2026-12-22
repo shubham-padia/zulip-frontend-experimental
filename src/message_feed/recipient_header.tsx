@@ -316,8 +316,8 @@ function TopicControls(props: {
             } catch {
                 message_actions?.show_notice(
                     was_resolved
-                        ? $t({defaultMessage: "Could not mark the topic as unresolved."})
-                        : $t({defaultMessage: "Could not mark the topic as resolved."}),
+                        ? $t({defaultMessage: "Could not unresolve topic"})
+                        : $t({defaultMessage: "Could not resolve topic"}),
                 );
             }
         })();
@@ -328,7 +328,7 @@ function TopicControls(props: {
         void (async () => {
             try {
                 await navigator.clipboard.writeText(url);
-                message_actions?.show_notice($t({defaultMessage: "Copied link to topic."}));
+                message_actions?.show_notice($t({defaultMessage: "Copied!"}));
             } catch {
                 message_actions?.show_notice($t({defaultMessage: "Could not copy the link."}));
             }

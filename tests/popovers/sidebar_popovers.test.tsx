@@ -223,7 +223,7 @@ describe("ChannelPopover", () => {
         flush();
         expect(app.actions.calls).toEqual([]);
         expect(element.querySelector(".popover-menu-confirm-question")!.textContent).toBe(
-            "Unsubscribe from #Denmark? Once you leave this channel, you might not be able to rejoin.",
+            "Unsubscribe from #Denmark? Once you leave this channel, you will not be able to rejoin.",
         );
         expect(element.querySelector(".popover-menu-confirm-detail")).toBeNull();
         app.update((draft) => {

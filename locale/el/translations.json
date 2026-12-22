@@ -23,6 +23,7 @@
     "<p>You are searching for messages that are sent by more than one person, which is not possible.</p>": "<p>Αναζητήσατε μηνύματα που έχουν σταλεί από περισσότερα από ένα άτομα, πράγμα αδύνατον.</p>",
     "<p>You are searching for messages that belong to more than one channel, which is not possible.</p>": "<p>Αναζητείτε μηνύματα που ανήκουν σε περισσότερα από ένα κανάλια, πράγμα αδύνατον.</p>",
     "<p>You are searching for messages that belong to more than one topic, which is not possible.</p>": "<p>Αναζητείτε μηνύματα που ανήκουν σε περισσότερα από ένα θέματα, πράγμα αδύνατον.</p>",
+    "<strong>{file_name}</strong> will be removed from the messages where it was shared. This action cannot be undone.": "Το <strong>{file_name}</strong>θα αφαιρεθεί από τα μηνύματα όπου έχει κοινοποιηθεί. Αυτή η ενέργεια δεν είναι δυνατό να αναστραφεί.",
     "<z-user></z-user> will have the same properties as it did prior to deactivation, including role, owner and channel subscriptions.": "<z-user></z-user> θα έχει τις ίδιες ιδιότητες που είχε πριν την απενεργοποίηση, συμπεριλαμβανομένων των ρόλων, ιδιοκτησιών και συνδρομών σε κανάλια.",
     "@{name} (guest)": "@{name} (επισκέπτης)",
     "A channel with this name already exists.": "Ένα κανάλι με αυτό το όνομα υπάρχει ήδη.",

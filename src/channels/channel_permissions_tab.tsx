@@ -531,12 +531,12 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                             {rich_t(
                                 {
                                     defaultMessage:
-                                        "To enable this configuration, all messages in this channel must be in the <i>{empty_topic_name}</i> topic. Consider <z-link>renaming</z-link> other topics to <i>{empty_topic_name}</i>.",
+                                        "To enable this configuration, all messages in this channel must be in the <i>{empty_topic_name}</i> topic. Consider <z-link-rename>renaming</z-link-rename> other topics to <i>{empty_topic_name}</i>.",
                                 },
                                 {
                                     empty_topic_name: empty_topic_name(),
                                     i: (chunks) => <i>{chunks}</i>,
-                                    "z-link": (chunks) => (
+                                    "z-link-rename": (chunks) => (
                                         <a
                                             href={`${state.realm.realm_url}/help/rename-a-topic`}
                                             target="_blank"

@@ -335,7 +335,7 @@ test("changes the channel with the channel picker", async ({page, me}) => {
     const topic = unique_topic("picker");
     await open_new_topic(page, me, topic);
     await page.getByRole("button", {name: `Channel: ${CHANNEL}`}).click();
-    const popover = page.getByRole("dialog", {name: "Choose a channel"});
+    const popover = page.getByRole("dialog", {name: "Select a channel"});
     await popover.getByRole("combobox", {name: "Filter channels"}).fill(other);
     await popover.getByRole("option", {name: other, exact: true}).click();
     await expect(page.getByRole("button", {name: `Channel: ${other}`})).toBeVisible();

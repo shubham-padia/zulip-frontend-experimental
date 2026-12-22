@@ -335,7 +335,7 @@ function SavedSnippetsList(props: {
                 type="text"
                 class="saved-snippets-filter"
                 placeholder={$t({defaultMessage: "Filter"})}
-                aria-label={$t({defaultMessage: "Filter saved snippets"})}
+                aria-label={$t({defaultMessage: "Filter"})}
                 autocomplete="off"
                 value={props.filter}
                 onInput={(event) => {

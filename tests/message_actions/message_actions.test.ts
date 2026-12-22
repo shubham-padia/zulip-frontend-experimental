@@ -222,7 +222,7 @@ describe("message operations", () => {
         expect(write_text).toHaveBeenCalledWith(
             "http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/near/1",
         );
-        expect(message_actions.notice()?.text).toBe("Copied link to message.");
+        expect(message_actions.notice()?.text).toBe("Message link copied!");
         write_text.mockRejectedValueOnce(new Error("denied"));
         message_actions.copy_link(1);
         await settle();

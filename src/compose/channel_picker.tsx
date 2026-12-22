@@ -275,7 +275,7 @@ export function ChannelPicker(props: {
                 // The filter, or else the list, has the focus.
                 onKeyDown={on_list_key}
                 role="dialog"
-                aria-label={$t({defaultMessage: "Choose a channel"})}
+                aria-label={$t({defaultMessage: "Select a channel"})}
             >
                 <Show when={show_search()}>
                     <input

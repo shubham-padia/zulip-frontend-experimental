@@ -194,7 +194,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                 : $t(
                       {
                           defaultMessage:
-                              "{count, plural, one {Subscribed: # user.} other {Subscribed: # users.}}",
+                              "Subscribed: {count, plural, one {# user.} other {# users.}}",
                       },
                       {count: subscribed.length},
                   ),
@@ -209,7 +209,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                           : $t(
                                 {
                                     defaultMessage:
-                                        "{count, plural, one {Already subscribed: # user.} other {Already subscribed: # users.}}",
+                                        "Already subscribed: {count, plural, one {# user.} other {# users.}}",
                                 },
                                 {count: already_subscribed.length},
                             ),

@@ -424,7 +424,7 @@ it("copies a link to the topic", async () => {
     expect(write_text).toHaveBeenCalledWith(
         expect.stringMatching(/\/#narrow\/channel\/9-Denmark\/topic\/lunch$/),
     );
-    expect(message_actions.notice()?.text).toBe("Copied link to topic.");
+    expect(message_actions.notice()?.text).toBe("Copied!");
 });
 
 it("changes the topic's visibility policy from the header", () => {

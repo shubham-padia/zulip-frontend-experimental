@@ -108,7 +108,7 @@ test("copies another user's message source and closes it", async ({page, me, oth
     const field = row.getByRole("textbox", {name: "Original message"});
     await expect(field).toHaveValue("*Mine*");
     await expect(field).toHaveAttribute("readonly", "");
-    await expect(row.getByRole("toolbar", {name: "Formatting"})).toHaveCount(0);
+    await expect(row.getByRole("toolbar", {name: "Message formatting"})).toHaveCount(0);
     await row.getByRole("button", {name: "Copy and close"}).click();
     await expect(row.locator(".message-edit-form")).toHaveCount(0);
     expect(await page.evaluate(async () => navigator.clipboard.readText())).toBe("*Mine*");

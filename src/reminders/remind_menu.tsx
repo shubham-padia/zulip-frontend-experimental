@@ -179,7 +179,7 @@ export function RemindMenu(props: {
                             class="remind-menu-schedule"
                             disabled={custom_choice() === undefined}
                         >
-                            {$t({defaultMessage: "Schedule"})}
+                            {$t({defaultMessage: "Schedule reminder"})}
                         </Button>
                     </div>
                 </form>

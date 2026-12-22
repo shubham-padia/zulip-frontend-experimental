@@ -114,9 +114,7 @@ describe("keyboard shortcuts", () => {
         expect(write_text).toHaveBeenCalledWith(
             "http://localhost:9991/#narrow/channel/9-Denmark/topic/lunch/near/2",
         );
-        expect(document.querySelector(".message-notice")!.textContent).toBe(
-            "Copied link to message.",
-        );
+        expect(document.querySelector(".message-notice")!.textContent).toBe("Message link copied!");
         press(">");
         await settle();
         expect(app.actions.calls).toContainEqual(["get_raw_contents", [2]]);

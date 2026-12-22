@@ -10,18 +10,39 @@ import type {JSX} from "@solidjs/web";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 
 import type {NotMarkingReason} from "./read_policy.ts";
 
-function banner_text(reason: NotMarkingReason): string {
+const change_setting_link = (chunks: JSX.Element[]): JSX.Element => (
+    <a href="#settings/preferences">{chunks}</a>
+);
+
+function banner_text(reason: NotMarkingReason): JSX.Element {
     if (reason === "setting_never") {
-        return $t({defaultMessage: "Messages will not be automatically marked as read."});
+        return $t_jsx(
+            {
+                defaultMessage:
+                    "Messages will not be automatically marked as read. <z-link>Change setting</z-link>",
+            },
+            {"z-link": change_setting_link},
+        );
     }
     if (reason === "not_conversation_view") {
-        return $t({
-            defaultMessage:
-                "Messages will not be automatically marked as read because this is not a conversation view.",
-        });
+        return $t_jsx(
+            {
+                defaultMessage:
+                    "Messages will not be automatically marked as read because this is not a <z-conversation-view>conversation</z-conversation-view> view. <z-link>Change setting</z-link>",
+            },
+            {
+                "z-conversation-view": (chunks) => (
+                    <a href="/help/reading-conversations" target="_blank" rel="noopener noreferrer">
+                        {chunks}
+                    </a>
+                ),
+                "z-link": change_setting_link,
+            },
+        );
     }
     return $t({
         defaultMessage: "To preserve your reading state, this view does not mark messages as read.",

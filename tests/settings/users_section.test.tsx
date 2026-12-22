@@ -154,7 +154,9 @@ describe("UsersSection", () => {
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
         expect(names(rendered.container)).toEqual(["Old Timer"]);
         expect(rendered.container.textContent).not.toContain("Last active");
-        rendered.container.querySelector<HTMLButtonElement>("[aria-label=Reactivate]")!.click();
+        rendered.container
+            .querySelector<HTMLButtonElement>("[aria-label='Reactivate user']")!
+            .click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain("Reactivate Old Timer");

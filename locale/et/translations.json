@@ -35,6 +35,7 @@
     "90 days": "90 päeva",
     "<kbd>Enter</kbd> sends when composing a message": "<kbd>Sisestusklahvi</kbd> vajutamine koostamise ajal saadab sõnumi",
     "<p>You are searching for messages that are sent by more than one person, which is not possible.</p>": "<p>Sa otsid sõnumeid, mis on saadetud enam, kui ühe inimese poolt ja see olemuslikult pole võimalik.</p>",
+    "<strong>{file_name}</strong> will be removed from the messages where it was shared. This action cannot be undone.": "<strong>{file_name}</strong> eemaldatakse sõnumitest, kust ta on jagatud. Seda tegevust ei saa tagasi pöörata.",
     "@{name} (guest)": "@{name} (külaline)",
     "A channel with this name already exists.": "Selle nimega kanal on juba olemas.",
     "A deactivated bot cannot send messages, access data, or take any other action.": "Kasutuselt eemaldatud robot ei saa sõnumeid saata, andmetele juurde pääseda ega muid toiminguid teha.",

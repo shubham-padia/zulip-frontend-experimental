@@ -573,7 +573,7 @@ describe("ChannelsOverlay", () => {
                     },
                 ],
             ]);
-            expect(button.textContent).toBe("Creating…");
+            expect(button.textContent).toBe("Creating channel…");
             expect(button.disabled).toBe(true);
 
             update((draft) => {

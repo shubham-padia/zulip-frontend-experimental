@@ -496,7 +496,9 @@ describe("GroupsOverlay", () => {
         const {container} = await render_overlay("#groups/24/hamletcharacters/members");
         const input = container.querySelector<HTMLInputElement>(":scope .group-add-members input")!;
         expect(input.disabled).toBe(true);
-        expect(input.placeholder).toBe("Add users or groups");
+        expect(input.placeholder).toBe(
+            "Add users or groups. Use #channelname to add all subscribers.",
+        );
         expect(
             container.querySelector<HTMLButtonElement>(".group-add-members-submit")!.disabled,
         ).toBe(true);
