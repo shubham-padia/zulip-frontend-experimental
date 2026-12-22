@@ -655,6 +655,59 @@ describe("ChannelsOverlay", () => {
             ]);
         });
 
+        it("protects a private channel's history only while everyone starts topics", async () => {
+            const state = creator_state();
+            state.user_groups[2] = make_user_group({
+                id: 2,
+                name: "role:everyone",
+                is_system_group: true,
+            });
+            state.settings_data = {
+                server_supported_permission_settings: {
+                    stream: {
+                        can_create_topic_group: {
+                            require_system_group: false,
+                            allow_internet_group: false,
+                            allow_nobody_group: true,
+                            allow_everyone_group: true,
+                            allowed_system_groups: [],
+                            default_group_name: "role:everyone",
+                        },
+                    },
+                },
+            };
+            const {container} = await render_overlay("#channels/new", {state});
+            container.querySelector<HTMLElement>(".create-channel-advanced-toggle")!.click();
+            const [public_radio, private_radio] = [
+                ...container.querySelectorAll<HTMLInputElement>("input[type='radio']"),
+            ];
+            private_radio!.click();
+            flush();
+            const history = (): HTMLInputElement =>
+                container.querySelector<HTMLInputElement>("input[type='checkbox']")!;
+            const topics = container.querySelector<HTMLInputElement>(
+                "#id_new_can_create_topic_group",
+            )!;
+            expect(history().disabled).toBe(false);
+            history().click();
+            flush();
+            expect(topics.disabled).toBe(true);
+            // A public channel's history is never protected.
+            public_radio!.click();
+            flush();
+            expect(topics.disabled).toBe(false);
+            private_radio!.click();
+            flush();
+            expect(history().checked).toBe(true);
+
+            topics
+                .closest(".group-setting-picker")!
+                .querySelector<HTMLElement>(".group-setting-pill-remove")!
+                .click();
+            flush();
+            expect(history().disabled).toBe(true);
+        });
+
         it("puts the channel in a folder, at first the one of the URL", async () => {
             stub_popover_api();
             const state = creator_state();

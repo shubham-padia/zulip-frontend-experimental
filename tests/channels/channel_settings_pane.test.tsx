@@ -868,6 +868,27 @@ describe("ChannelSettingsPane", () => {
         expect(container.querySelectorAll(".settings-user-pill")).toHaveLength(1);
     });
 
+    it("keeps unsaved changes to the history and to who starts topics apart", async () => {
+        const state = admin_state();
+        state.realm.zulip_feature_level = 441;
+        state.channels[9] = {...state.channels[9]!, invite_only: true};
+        const {container} = await render_pane("#channels/9/Denmark/permissions", state);
+        const history = checkbox_with_label(pane(container), "Subscribers can view messages");
+        const topics = container.querySelector<HTMLInputElement>("#id_can_create_topic_group")!;
+        expect([history.disabled, topics.disabled]).toEqual([false, false]);
+        history.click();
+        flush();
+        expect(topics.disabled).toBe(true);
+        history.click();
+        flush();
+        topics
+            .closest(".group-setting-picker")!
+            .querySelector<HTMLElement>(".group-setting-pill-remove")!
+            .click();
+        flush();
+        expect(history.disabled).toBe(true);
+    });
+
     it("asks before making a private channel public", async () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const state = admin_state();
