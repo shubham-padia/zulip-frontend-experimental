@@ -2,7 +2,7 @@
 // web/src/topic_list.ts (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Show} from "solid-js";
+import {Show} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
@@ -15,6 +15,7 @@ import {
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
+import {LazyRows} from "../views/lazy_rows.tsx";
 
 import {TopicName, UnreadCount, UnreadMentionMarker} from "./sidebar_row_parts.tsx";
 import type {TopicList as TopicListData, TopicListItem} from "./topic_list_data.ts";
@@ -79,6 +80,9 @@ export function TopicList(topic_list_props: {
         channel_id: topic_list_props.channel.stream_id,
         topic,
     });
+    // All the topics may be too many to draw, so their rows say how
+    // many there are.
+    const is_zoomed = (): boolean => topic_list_props.on_show_all === undefined;
     return (
         <ul
             class="topic-list"
@@ -86,8 +90,13 @@ export function TopicList(topic_list_props: {
                 "--color-sidebar-channel": vivid_channel_color(topic_list_props.channel.color),
             }}
         >
-            <For each={topic_list_props.list.items} keyed={(item) => item.topic}>
-                {(item) => (
+            <LazyRows
+                each={topic_list_props.list.items}
+                row_key={(item) => item.topic}
+                always_draw={(item) => item.is_active}
+                as="li"
+            >
+                {(item, index) => (
                     <li
                         class={[
                             "left-sidebar-item",
@@ -98,6 +107,8 @@ export function TopicList(topic_list_props: {
                                 "is-muted": is_faded(item(), topic_list_props.channel),
                             },
                         ]}
+                        aria-setsize={is_zoomed() ? topic_list_props.list.items.length : undefined}
+                        aria-posinset={is_zoomed() ? index() + 1 : undefined}
                     >
                         <a
                             class="left-sidebar-row topic-row"
@@ -124,7 +135,7 @@ export function TopicList(topic_list_props: {
                         <topic_list_props.topic_menu.Button target={topic_target(item().topic)} />
                     </li>
                 )}
-            </For>
+            </LazyRows>
             <Show when={topic_list_props.list.has_more && topic_list_props.on_show_all}>
                 {(on_show_all) => (
                     <li class="left-sidebar-item topic-item">

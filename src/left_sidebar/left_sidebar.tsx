@@ -996,6 +996,7 @@ export function LeftSidebar(props: {
                     scroll_element = element;
                 }}
                 class="left-sidebar-scroll"
+                data-lazy-scroller=""
                 hidden={dms_zoomed()}
             >
                 <div
