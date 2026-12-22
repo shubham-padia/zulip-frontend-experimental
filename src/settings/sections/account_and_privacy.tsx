@@ -11,6 +11,7 @@ import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {ApiError} from "../../api/client.ts";
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CopyIcon, EditIcon} from "../../icons.tsx";
 import {text_file_url} from "../../links.ts";
@@ -62,7 +63,7 @@ function ChangeEmailDialog(props: {
 }): JSX.Element {
     const {state, account} = use_app();
     const id = createUniqueId();
-    const [email, set_email] = createSignal(delivery_email(state));
+    const [email, set_email] = create_form_value(() => delivery_email(state));
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Change email"})}
@@ -307,9 +308,9 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
         read_setting(state.settings_data, "realm_password_auth_enabled", z.boolean()) ?? false;
     // Without password authentication, the user has no password to
     // confirm, and the web app shows the key at once.
-    const [api_key, set_api_key] = createSignal<string | undefined>(
-        password_auth() ? undefined : account.api_key,
-    );
+    const [requested_key, set_requested_key] = createSignal<string>();
+    const api_key = (): string | undefined =>
+        requested_key() ?? (password_auth() ? undefined : account.api_key);
     const [password, set_password] = createSignal("");
     const [copied, set_copied] = createSignal(false);
     const zuliprc_url = (key: string): string =>
@@ -348,7 +349,7 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
                 if (api_key() === undefined) {
                     const key = await fetch_api_key(delivery_email(state), password());
                     set_password("");
-                    set_api_key(key);
+                    set_requested_key(key);
                     return;
                 }
                 const new_key = await regenerate_api_key(account);

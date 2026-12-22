@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -63,7 +64,7 @@ function StartExportDialog(props: {
     const options = createMemo(() =>
         export_type_options(state.settings_data, is_organization_owner(state)),
     );
-    const [type, set_type] = createSignal<ExportType>(options()[1] ?? "public");
+    const [type, set_type] = create_form_value<ExportType>(() => options()[1] ?? "public");
     const allows_own_export = (): boolean =>
         read_user_setting(state.settings_data, "allow_private_data_export", z.boolean()) ?? false;
     const consented_count = (): number =>

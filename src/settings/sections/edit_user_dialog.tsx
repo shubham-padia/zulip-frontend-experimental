@@ -7,6 +7,7 @@ import "./edit_user_dialog.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {ROLE_MEMBER, ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
@@ -75,8 +76,8 @@ export function EditUserDialog(props: {
         profile_data: details()?.profile_data ?? {},
     });
 
-    const [full_name, set_full_name] = createSignal(before().full_name);
-    const [role, set_role] = createSignal(before().role);
+    const [full_name, set_full_name] = create_form_value(() => before().full_name);
+    const [role, set_role] = create_form_value(() => before().role);
     const [profile_data, set_profile_data] = createSignal<Record<string, string>>({});
     const field_value = (id: number): string =>
         profile_data()[String(id)] ?? before().profile_data[String(id)] ?? "";

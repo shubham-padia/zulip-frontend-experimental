@@ -22,6 +22,7 @@ import {
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
+import {create_form_value} from "../forms/form_value.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {EditIcon, MessageSquareTextIcon, PlusIcon, TrashIcon} from "../icons.tsx";
@@ -158,8 +159,8 @@ function SnippetForm(props: {
     on_save: (snippet: {title: string; content: string}) => Promise<void>;
     on_close: () => void;
 }): JSX.Element {
-    const [title, set_title] = createSignal(props.initial.title);
-    const [content, set_content] = createSignal(props.initial.content);
+    const [title, set_title] = create_form_value(() => props.initial.title);
+    const [content, set_content] = create_form_value(() => props.initial.content);
     const title_id = createUniqueId();
     const content_id = createUniqueId();
     const trimmed = (): {title: string; content: string} => ({

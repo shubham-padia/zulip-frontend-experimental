@@ -15,6 +15,7 @@ import {
 } from "solid-js";
 
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
+import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {SettingsField} from "../settings/settings_controls.tsx";
@@ -80,20 +81,20 @@ export function CreateGroupForm(): JSX.Element {
     const [description, set_description] = createSignal("");
     const default_value = (setting: GroupPermissionSetting): GroupSettingValue =>
         default_setting_value(state, group_setting_configs[setting].default_group_name);
-    const [permissions, set_permissions] = createSignal<GroupPermissionValues>({
+    const [permissions, set_permissions] = create_form_value<GroupPermissionValues>(() => ({
         can_manage_group: default_value("can_manage_group"),
         can_mention_group: default_value("can_mention_group"),
         can_add_members_group: default_value("can_add_members_group"),
         can_remove_members_group: default_value("can_remove_members_group"),
         can_join_group: default_value("can_join_group"),
         can_leave_group: default_value("can_leave_group"),
-    });
+    }));
     // The user is a member of the new group by default, as in the web
     // app.
-    const [members, set_members] = createSignal<MemberSelection>({
+    const [members, set_members] = create_form_value<MemberSelection>(() => ({
         user_ids: [state.current_user_id],
         group_ids: [],
-    });
+    }));
     const [show_empty_error, set_show_empty_error] = createSignal(false);
     const [members_error, set_members_error] = createSignal<string>();
     const [request_error, set_request_error] = createSignal<string>();
@@ -142,11 +143,12 @@ export function CreateGroupForm(): JSX.Element {
     createEffect(
         () => {
             const created = creating_name();
-            return created === undefined ? undefined : get_group_by_name(state, created);
+            const group = created === undefined ? undefined : get_group_by_name(state, created);
+            return group === undefined ? undefined : group_edit_hash(group);
         },
-        (group) => {
-            if (group !== undefined) {
-                window.location.hash = group_edit_hash(group);
+        (hash) => {
+            if (hash !== undefined) {
+                window.location.hash = hash;
             }
         },
     );

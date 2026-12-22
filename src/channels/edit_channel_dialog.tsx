@@ -9,6 +9,7 @@ import {Show, createSignal} from "solid-js";
 
 import {update_channel} from "../api/channels.ts";
 import {ApiError} from "../api/client.ts";
+import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {SettingsField} from "../settings/settings_controls.tsx";
@@ -20,8 +21,8 @@ export function EditChannelDialog(props: {
     on_close: () => void;
 }): JSX.Element {
     const {state, account} = use_app();
-    const [name, set_name] = createSignal(props.channel.name);
-    const [description, set_description] = createSignal(props.channel.description);
+    const [name, set_name] = create_form_value(() => props.channel.name);
+    const [description, set_description] = create_form_value(() => props.channel.description);
     const [name_error, set_name_error] = createSignal<string>();
     const changes = (): Record<string, string> => ({
         ...(name().trim() !== props.channel.name && {new_name: name().trim()}),
