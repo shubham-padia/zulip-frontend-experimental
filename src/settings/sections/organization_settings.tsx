@@ -16,13 +16,11 @@ import {narrow_near_hash} from "../../narrow_url.ts";
 import {find_welcome_bot} from "../../people.ts";
 import {use_app} from "../../state/app_context.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
-import pygments_data from "../../typeahead/pygments_data.json";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {language_options} from "../language_list.ts";
 import {
     announcement_channel_options,
-    code_block_language_options,
     digest_weekday_options,
     media_preview_size_options,
     message_retention_days,
@@ -44,6 +42,7 @@ import {
     error_message,
 } from "../settings_controls.tsx";
 
+import {CodeLanguageField} from "./code_language_field.tsx";
 import type {RealmField} from "./realm_section_shared.tsx";
 import {
     AdminOnlyBanner,
@@ -536,8 +535,6 @@ function ComposeSettings(): JSX.Element {
     );
 }
 
-const realm_playgrounds_schema = z.array(z.object({pygments_language: z.string()}));
-
 function MessageFeedSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const pending = new_pending_changes();
@@ -563,13 +560,6 @@ function MessageFeedSettings(): JSX.Element {
         z.boolean(),
         false,
     );
-    const playgrounds = use_realm_setting("realm_playgrounds", realm_playgrounds_schema, []);
-    const language_choices = createMemo(() =>
-        code_block_language_options(
-            playgrounds().map((playground) => playground.pygments_language),
-            Object.keys(pygments_data.langs),
-        ),
-    );
     return (
         <RealmSubsection
             title={$t({defaultMessage: "Message feed settings"})}
@@ -577,18 +567,12 @@ function MessageFeedSettings(): JSX.Element {
             pending={pending}
             build_request={() => request_from_changes(pending)}
         >
-            <SettingsField
-                label={$t({defaultMessage: "Default language for code blocks"})}
-                for_id="id_realm_default_code_block_language"
-            >
-                <SettingsDropdown
-                    id="id_realm_default_code_block_language"
-                    value={code_language.value()}
-                    options={language_choices()}
-                    disabled={!can_edit()}
-                    on_change={code_language.set}
-                />
-            </SettingsField>
+            <CodeLanguageField
+                id="id_realm_default_code_block_language"
+                value={code_language.value()}
+                disabled={!can_edit()}
+                on_change={code_language.set}
+            />
             <SettingsCheckbox
                 label={
                     <>
