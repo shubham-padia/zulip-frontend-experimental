@@ -9,7 +9,8 @@ import {Show, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
-import {$t, intl} from "../i18n.ts";
+import {$t} from "../i18n.ts";
+import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {
     SaveDiscardButtons,
@@ -36,16 +37,6 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
     const {state, account} = use_app();
     const pending = create_pending_changes();
 
-    const creator = (): string | undefined =>
-        props.channel.creator_id === null
-            ? undefined
-            : state.users[props.channel.creator_id]?.full_name;
-    const date_created = (): string =>
-        intl.formatDate(new Date(props.channel.date_created * 1000), {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-        });
     const may_edit = (): boolean => can_administer_channel(state, props.channel);
     // As stream_ui_updates.update_channel_email_section: only users
     // who may post in the channel may get its address.
@@ -95,22 +86,10 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                     </Show>
                 </div>
                 <p class="channel-settings-creation">
-                    <Show
-                        when={creator()}
-                        fallback={$t(
-                            {defaultMessage: "Created on {date}."},
-                            {date: date_created()},
-                        )}
-                    >
-                        {(name) => (
-                            <>
-                                {$t(
-                                    {defaultMessage: "Created by {name} on {date}."},
-                                    {name: name(), date: date_created()},
-                                )}
-                            </>
-                        )}
-                    </Show>{" "}
+                    <CreationDetails
+                        creator_id={props.channel.creator_id}
+                        date_created={props.channel.date_created}
+                    />{" "}
                     {$t(
                         {defaultMessage: "Channel ID: {channel_id}."},
                         {channel_id: props.channel.stream_id},

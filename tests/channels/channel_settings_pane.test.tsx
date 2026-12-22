@@ -242,6 +242,12 @@ describe("ChannelSettingsPane", () => {
         expect(pane(container).querySelector(".channel-settings-creation")?.textContent).toBe(
             "Created by King Hamlet on Nov 14, 2023. Channel ID: 9.",
         );
+        rendered!.update((draft) => {
+            draft.channels[9]!.creator_id = 11;
+        });
+        expect(pane(container).querySelector(".channel-settings-creation")?.textContent).toBe(
+            "Created by Iago(you) on Nov 14, 2023. Channel ID: 9.",
+        );
         const button = dropdown_button(pane(container), "channel_folder_id");
         open_dropdown(button);
         expect(dropdown_option_names(button)).toEqual(["None", "Countries"]);
