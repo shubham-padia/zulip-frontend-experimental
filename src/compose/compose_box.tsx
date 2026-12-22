@@ -371,6 +371,12 @@ export function ComposeBox(props: {
             return false;
         }
         apply_selection(textarea, result, {focus: false});
+        // A quote can be taller than the box. Someone writing at the
+        // end goes on seeing it, once the box has grown.
+        if (result.start === result.text.length && document.activeElement === textarea) {
+            flush();
+            textarea.scrollTop = textarea.scrollHeight;
+        }
         return true;
     }
 

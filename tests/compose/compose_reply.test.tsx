@@ -190,6 +190,24 @@ describe("quote_messages", () => {
         app.dispose();
     });
 
+    it("keeps the end of a quote taller than the box in view", async () => {
+        const app = mount({kind: "channel", channel_id: 10});
+        const raw_contents = Promise.withResolvers<Map<number, string>>();
+        const quoting = quote_messages({
+            messages: [channel_message],
+            state: app.state,
+            compose: compose_controller(app.state),
+            get_raw_contents: async () => raw_contents.promise,
+        });
+        flush();
+        const field = textarea(app.container);
+        Object.defineProperty(field, "scrollHeight", {value: 900});
+        raw_contents.resolve(new Map([[30, "Hello"]]));
+        await quoting;
+        expect(field.scrollTop).toBe(900);
+        app.dispose();
+    });
+
     it("quotes into a box with text at the cursor, keeping its recipient", async () => {
         const app = mount({kind: "topic", channel_id: 10, topic: "plays"});
         const compose = compose_controller(app.state);
