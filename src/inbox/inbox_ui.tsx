@@ -27,7 +27,7 @@ import {narrow_permalink_hash, narrow_to_hash} from "../narrow_url.ts";
 import {InboxChannelMenuButton} from "../popovers/inbox_channel_menu_button.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {User} from "../state/types.ts";
+import type {Channel, User} from "../state/types.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import type {FoldKind} from "../tooltips/fold_tooltip.tsx";
 import {create_fold_tooltip, fold_label} from "../tooltips/fold_tooltip.tsx";
@@ -98,10 +98,7 @@ function Fold(props: {id: string; collapsed: boolean; children: JSX.Element}): J
 // channel.
 export function InboxTopicRowView(props: {
     row: InboxTopicRow;
-    channel_muted: boolean;
-    // As in the web app, an archived channel's topics have no
-    // visibility button.
-    channel_archived?: boolean;
+    channel: Channel | undefined;
 }): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
@@ -141,13 +138,15 @@ export function InboxTopicRowView(props: {
                     void report_failure(state, actions.mark_narrow_as_read(narrow()));
                 }}
             />
+            {/* As in the web app, an archived channel's topics have no
+                visibility button. */}
             <Show
-                when={!props.channel_archived}
+                when={props.channel?.is_archived !== true}
                 fallback={<span class="inbox-row-visibility-spacer" />}
             >
                 <VisibilityPolicyButton
                     policy={props.row.visibility_policy}
-                    channel_muted={props.channel_muted}
+                    channel={props.channel}
                     on_change={(policy) => {
                         void report_failure(
                             state,
@@ -556,13 +555,7 @@ export function InboxView(): JSX.Element {
                 />
                 <Fold id={`${section_id()}-rows`} collapsed={is_collapsed(section_id())}>
                     <LazyRows each={group_props.item.topics} row_key={(row) => row.key}>
-                        {(row) => (
-                            <InboxTopicRowView
-                                row={row()}
-                                channel_muted={channel().is_muted}
-                                channel_archived={channel().is_archived}
-                            />
-                        )}
+                        {(row) => <InboxTopicRowView row={row()} channel={channel()} />}
                     </LazyRows>
                 </Fold>
             </section>
