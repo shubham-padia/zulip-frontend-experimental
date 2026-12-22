@@ -19,9 +19,9 @@ import {
     update_user_settings,
     upload_avatar,
 } from "../api/account.ts";
+import {ImageUploadWidget} from "../controls/image_upload_widget.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
-import {SettingsImageUploadWidget} from "../controls/settings_image_upload_widget.tsx";
 import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
 import {
     SaveStatusIndicator,
@@ -296,7 +296,7 @@ export function ProfileSection(): JSX.Element {
                 </SettingsSubsection>
             </div>
             <aside class="profile-side-panel">
-                <SettingsImageUploadWidget
+                <ImageUploadWidget
                     class="profile-avatar"
                     image_url={avatar_url()}
                     editable={can_change_avatar(state)}
