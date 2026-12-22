@@ -131,3 +131,12 @@
     margin-top: 14px;
     color: var(--color-markdown-link);
 }
+
+/* On a phone the names of the tabs wrap, rather than being cut off. */
+@media (width < 450px) {
+    .info-overlay .settings-tab-switcher-tab {
+        padding: 4px 2px;
+        line-height: 16px;
+        white-space: normal;
+    }
+}
