@@ -12,6 +12,9 @@
     margin: 0;
     padding: 6px;
     overflow-y: auto;
+    /* A table cell that a popover is drawn in may set these. */
+    text-align: start;
+    white-space: normal;
     font-size: calc(var(--base-font-size-px) - 1.5px);
     line-height: 1.35;
     color: var(--color-text-default);
