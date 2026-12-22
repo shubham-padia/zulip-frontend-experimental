@@ -96,6 +96,7 @@
     "Allowed domains": "Επιτρεπόμενα domains",
     "Allowed domains: {domains}": "Επιτρεπόμενα domains: {domains}",
     "Always": "Πάντα",
+    "An API key can be used to programmatically access a Zulip account. Anyone with access to your API key has the ability to read your messages, send messages on your behalf, and otherwise impersonate you on Zulip, so you should guard your API key as carefully as you guard your password.": "Ένα κλειδί API μπορεί να χρησιμοποιηθεί για πρόσβαση μέσω προγραμμάτων σε έναν λογαριασμό Zulip. Οποιοσδήποτε έχει πρόσβαση στο κλειδί API μπορεί να διαβάσει τα μηνύματα σας, να στείλει μηνύματα εξ ονόματος σας, η με άλλο τρόπο να σας υποδυθεί στο Zulip, γι'αυτό πρέπει να προστατεύετε το κλειδί API σας όσο προσεκτικά προστατεύετε τον κωδικό σας.",
     "An hour ago": "Μια ώρα πριν",
     "An unknown error occurred.": "Προέκυψε σφάλμα.",
     "Any time": "Οποτεδήποτε",
@@ -170,5 +171,7 @@
     "Unknown user": "Άγνωστος χρήστης",
     "Username": "Όνομα χρήστη",
     "Users": "Χρήστες",
-    "Welcome to Zulip!": "Καλώς ήρθατε στο Zulip!"
+    "We recommend creating bots and using the bots' accounts and API keys to access the Zulip API, unless the task requires access to your account.": "Προτείνουμε τη δημιουργία bots και τη χρήση λογαριασμών bots και των σχετιζόμενων κλειδιών API για πρόσβαση στο API του Zulip, εκτός κι αν η εργασία που επιδιώκετε απαιτεί πρόσβαση στον προσωπικό σας λογαριασμό.",
+    "Welcome to Zulip!": "Καλώς ήρθατε στο Zulip!",
+    "{file} exceeds the maximum file size for attachments ({variable} MB).": "Το {file} υπερβαίνει το μέγιστο μέγεθος αρχείων ({variable} MB) για επισυναπτόμενα."
 }

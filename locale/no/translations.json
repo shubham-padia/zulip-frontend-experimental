@@ -65,5 +65,6 @@
     "Organization URL": "Organization URL",
     "Save": "Save",
     "Settings": "Settings",
-    "Undo": "Undo"
+    "Undo": "Undo",
+    "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} overgår maksimum lovlig filstørrelse for vedlegg ({variable} MB)."
 }

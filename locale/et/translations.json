@@ -197,5 +197,6 @@
     "Welcome to Zulip!": "Tere tulemast, see on Zulip!",
     "Which messages do you want to mark as read? This action cannot be undone.": "Mis sõnumeid tahaksid loetuks märkida? Seda tegevust ei saa tagasi pöörata.",
     "Who can access your email address": "Kellel on ligipääs sinu e-posti aadressile",
-    "Your password": "Sinu salasõna"
+    "Your password": "Sinu salasõna",
+    "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file}faili suurus ületab manustele lubatud suuruse ({variable} MB)."
 }
