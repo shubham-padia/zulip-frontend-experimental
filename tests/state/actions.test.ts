@@ -2793,6 +2793,39 @@ describe("message edits, moves and deletes", () => {
         expect(shown).not.toHaveBeenCalled();
     });
 
+    it("goes on marking messages after the server's short failures", async () => {
+        vi.useFakeTimers();
+        const done = success({
+            processed_count: 1,
+            updated_count: 1,
+            first_processed_id: 30,
+            last_processed_id: 30,
+            found_oldest: true,
+            found_newest: true,
+        });
+        const failure = error_reply("INTERNAL_SERVER_ERROR", 500);
+        const {actions} = setup();
+        const recovering = stub_fetch_sequence([
+            failure,
+            error_reply("RATE_LIMIT_HIT", 429),
+            failure,
+            done,
+        ]);
+        const marking = actions.mark_as_unread_from({kind: "combined_feed"}, 30);
+        await vi.runAllTimersAsync();
+        await marking;
+        expect(recovering).toHaveBeenCalledTimes(4);
+
+        const failing = stub_fetch_sequence(Array.from({length: 6}, () => failure));
+        const rejection = expect(
+            actions.mark_as_unread_from({kind: "combined_feed"}, 30),
+        ).rejects.toThrow();
+        await vi.runAllTimersAsync();
+        await rejection;
+        expect(failing).toHaveBeenCalledTimes(6);
+        vi.useRealTimers();
+    });
+
     it("names the channels whose messages stay read", async () => {
         const batch = (channel_ids: number[], found_newest: boolean): [number, unknown] =>
             success({
