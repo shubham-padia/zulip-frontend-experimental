@@ -482,6 +482,7 @@ it("shows the status emoji of direct message partners, live", () => {
     expect(emoji).toHaveLength(1);
     expect(emoji[0]?.closest(".dm-row")?.getAttribute("href")).toBe("#narrow/dm/8-King-Hamlet");
     expect(text_with_emoji(emoji[0]!)).toBe("🙂");
+    expect(emoji[0]?.closest("[data-tooltip-emoji]")?.getAttribute("data-tooltip")).toBe(":smile:");
     set_state((draft) => {
         set_user_status(draft, 8, {emoji_name: ""});
     });

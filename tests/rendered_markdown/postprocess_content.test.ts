@@ -471,26 +471,31 @@ describe("postprocess_content", () => {
         const emoji = (emojiset: string): string[][] =>
             [...process(html, {emojiset}).root.querySelectorAll(".emoji")].map((element) =>
                 element instanceof HTMLImageElement
-                    ? [element.className, element.getAttribute("src")!, element.alt, element.title]
+                    ? [element.className, element.getAttribute("src")!, element.alt]
                     : [element.className, element.textContent],
             );
         expect(emoji("google")).toEqual([
-            [
-                "emoji emoji-1f604",
-                "/static/generated/emoji/images-google-64/1f604.png",
-                ":smile:",
-                "smile",
-            ],
-            [
-                "emoji emoji-zulip",
-                "/static/generated/emoji/images-google-64/zulip.png",
-                ":zulip:",
-                "",
-            ],
+            ["emoji emoji-1f604", "/static/generated/emoji/images-google-64/1f604.png", ":smile:"],
+            ["emoji emoji-zulip", "/static/generated/emoji/images-google-64/zulip.png", ":zulip:"],
             ["emoji", ":x:"],
             ["emoji emoji-../x", ":bad:"],
         ]);
         expect(emoji("twitter")[0]![1]).toBe("/static/generated/emoji/images-twitter-64/1f604.png");
+    });
+
+    it("enlarges emoji in their tooltip, in place of the browser's own", () => {
+        const {root} = process(
+            '<p><span class="emoji emoji-1f604" title="smile">:smile:</span><img alt=":green_tick:" class="emoji" src="/user_avatars/2/emoji/images/1.png" title="green tick"></p>',
+        );
+        const images = [...root.querySelectorAll<HTMLImageElement>("img.emoji")];
+        expect(images.map((image) => image.dataset["tooltip"])).toEqual([
+            ":smile:",
+            ":green_tick:",
+        ]);
+        for (const image of images) {
+            expect(image.dataset["tooltipEmoji"]).toBe("");
+            expect(image.title).toBe("");
+        }
     });
 
     it("leaves room for the longest number of a numbered list", () => {
