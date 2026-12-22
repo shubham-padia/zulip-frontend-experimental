@@ -2,9 +2,9 @@ import {createSignal, flush} from "solid-js";
 import {beforeEach, expect, it, vi} from "vitest";
 
 import type {MemberSelection} from "../../src/groups/browse_groups.ts";
-import {MemberPillInput} from "../../src/groups/member_pill_input.tsx";
+import {GroupMemberInput} from "../../src/groups/group_member_input.tsx";
+import {MemberPillInput} from "../../src/pills/member_pill_input.tsx";
 import {GroupSettingPicker} from "../../src/settings/controls/group_setting_picker.tsx";
-import {SettingsGroupPillInput} from "../../src/settings/controls/settings_group_pill_input.tsx";
 import type {GroupPill} from "../../src/settings/group_pills.ts";
 import {subscriber_suggestions} from "../../src/settings/group_pills.ts";
 import type {GroupSettingValue} from "../../src/state/types.ts";
@@ -31,7 +31,7 @@ it("adds pasted members of a group, and marks text that names no one on Enter", 
         group_ids: [],
     });
     const app = render_with_app(() => (
-        <MemberPillInput
+        <GroupMemberInput
             selection={selection()}
             on_change={set_selection}
             groups={[staff]}
@@ -55,8 +55,9 @@ it("adds pasted subscribers, and removes one with the focus back in the input", 
     const state = make_app_state({user_groups: {30: staff}});
     const app = render_with_app(
         () => (
-            <SettingsGroupPillInput
+            <MemberPillInput
                 label="Add subscribers"
+                placeholder="Add subscribers"
                 pills={pills()}
                 suggest={(query) =>
                     subscriber_suggestions(query, state, {

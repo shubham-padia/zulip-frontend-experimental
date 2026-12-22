@@ -16,8 +16,8 @@ import {
     selection_from_setting_value,
     setting_value_from_selection,
 } from "./browse_groups.ts";
+import {GroupMemberInput} from "./group_member_input.tsx";
 import {group_permission_settings, group_setting_configs} from "./group_permissions.ts";
-import {MemberPillInput} from "./member_pill_input.tsx";
 
 export function group_setting_label(setting: GroupPermissionSetting): string {
     switch (setting) {
@@ -87,7 +87,7 @@ export function GroupPermissionFields(props: {
                             <label class="create-channel-label" for={id()}>
                                 {group_setting_label(setting)}
                             </label>
-                            <MemberPillInput
+                            <GroupMemberInput
                                 id={id()}
                                 for_permission
                                 selection={selection_from_setting_value(

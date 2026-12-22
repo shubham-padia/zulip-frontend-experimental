@@ -298,8 +298,8 @@ describe("GroupsOverlay", () => {
         });
         expect(save_button(container)).toBeUndefined();
         const mention_field = container.querySelectorAll(".group-permission-field")[1]!;
-        expect(mention_field.querySelector(".pill-name")?.textContent).toBe(
-            "Everyone including guests (3)",
+        expect(mention_field.querySelector(".pill")?.textContent).toBe(
+            "Everyone including guests(3)",
         );
         mention_field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
@@ -368,9 +368,7 @@ describe("GroupsOverlay", () => {
         state.user_groups[24]!.can_join_group = {direct_members: [], direct_subgroups: []};
         const {container} = await render_overlay("#groups/24/hamletcharacters/general", {state});
         const fields = [...container.querySelectorAll<HTMLElement>(".group-permission-field")];
-        expect(fields[1]!.querySelector(".pill-name")?.textContent).toBe(
-            "Everyone including guests (3)",
-        );
+        expect(fields[1]!.querySelector(".pill")?.textContent).toBe("Everyone including guests(3)");
         expect(fields[1]!.querySelector(".pill-remove")).toBeNull();
         const nobody = fields[4]!.querySelector<HTMLInputElement>(".member-pill-input")!;
         expect(nobody.disabled).toBe(true);
@@ -633,10 +631,10 @@ describe("GroupsOverlay", () => {
             [...container.querySelectorAll(":scope .group-add-members .pill-name")].map(
                 (name) => name.textContent,
             );
-        expect(pills()).toEqual(["leadership (2)"]);
+        expect(pills()).toEqual(["leadership"]);
         container.querySelector<HTMLButtonElement>(".pill-expand")!.click();
         flush();
-        expect(pills()).toEqual(["Iago", "Othello, the Moor of Venice", "interns (0)"]);
+        expect(pills()).toEqual(["Iago", "Othello, the Moor of Venice", "interns"]);
         // An empty group has nothing to put in its place.
         expect(container.querySelector(".pill-expand")).toBeNull();
     });
@@ -735,7 +733,7 @@ describe("GroupsOverlay", () => {
         // The pills stay, to take back what they add.
         const pills = (): string[] =>
             [...container.querySelectorAll(".pill-name")].map((name) => name.textContent);
-        expect(pills()).toEqual(["Iago", "leadership (1)", "Denmark"]);
+        expect(pills()).toEqual(["Iago", "leadership", "Denmark"]);
 
         container
             .querySelector<HTMLButtonElement>(

@@ -1,48 +1,8 @@
-/* The group setting picker, as the "Tidy" redesign's pill inputs
+/* The group setting picker's pills, as the "Tidy" redesign's
    (zulip/zulip branch settings-tidy, web/styles/settings.css and
-   input_pill.css): the field look of a text input, with soft chips. */
+   input_pill.css). */
 
-.group-setting-picker {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 6px;
-    align-items: center;
-    box-sizing: border-box;
-    width: var(--settings-field-width);
-    max-width: 100%;
-    min-height: 34px;
-    padding: 3px;
-    border: 1px solid var(--color-border-settings-input);
-    border-radius: var(--settings-field-radius);
-    background-color: var(--color-background-settings-input);
-    color: var(--color-text-settings);
-    font-size: 15px;
-    line-height: 20px;
-    cursor: text;
-    transition:
-        border-color 0.1s linear,
-        box-shadow 0.1s linear;
-}
-
-.group-setting-picker:focus-within {
-    border-color: var(--color-border-settings-field-focus);
-    box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);
-}
-
-.group-setting-picker:hover:not(
-        .group-setting-picker-disabled,
-        .group-setting-picker-invalid,
-        :focus-within
-    ) {
-    border-color: var(--color-border-settings-input-hover);
-}
-
-.group-setting-picker-invalid,
-.group-setting-picker-invalid:focus-within {
-    border-color: var(--color-border-settings-field-invalid);
-}
-
-.group-setting-pill {
+.group-setting-picker .pill {
     gap: 4px;
     height: 25px;
     padding-inline-start: 6px;
@@ -53,54 +13,23 @@
     font-weight: inherit;
 }
 
-.group-setting-pill:hover {
+.group-setting-picker .pill:hover {
     background-color: var(--color-background-settings-pill-hover);
 }
 
-.group-setting-pill:has(.pill-image) {
+.group-setting-picker .pill:has(.pill-image) {
     padding-inline-start: 0;
 }
 
-.group-setting-pill .pill-image {
+.group-setting-picker .pill .pill-image {
     width: 25px;
     height: 25px;
     border-radius: var(--settings-pill-radius);
 }
 
-.group-setting-pill-count {
-    color: var(--color-text-settings-muted);
-}
-
-.group-setting-picker-input-wrapper {
-    position: relative;
-    flex: 1 1 60px;
-    min-width: 60px;
-}
-
-.group-setting-picker-input {
-    box-sizing: border-box;
-    width: 100%;
-    height: 25px;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    outline: 0;
-}
-
-.group-setting-picker-input::placeholder {
-    color: var(--color-text-settings-muted);
-    opacity: 1;
-}
-
-.group-setting-picker-typeahead {
-    min-width: 300px;
-}
-
 /* A picker that may not be edited reads as a value: its pills are
    plain muted text, apart by commas. */
-.group-setting-picker-disabled {
+.group-setting-picker.member-pill-field-disabled {
     padding-inline-start: 8px;
     border-color: var(--color-border-settings-input-disabled);
     background-color: var(--color-background-settings-field-disabled);
@@ -108,29 +37,29 @@
     box-shadow: none;
     cursor: not-allowed;
 
-    .group-setting-pill,
-    .group-setting-pill:hover {
+    .pill,
+    .pill:hover {
         gap: 3px;
         padding: 0;
         background: none;
         box-shadow: none;
     }
 
-    .group-setting-pill .pill-image {
+    .pill .pill-image {
         border-radius: 4px;
         opacity: 0.7;
     }
 
-    .group-setting-pill:has(+ .group-setting-pill)::after {
+    .pill-count {
+        color: inherit;
+    }
+
+    .pill .pill-icon {
+        display: none;
+    }
+
+    .pill:has(+ .pill)::after {
         margin-inline-start: -3px;
         content: ",";
-    }
-
-    .group-setting-picker-input {
-        cursor: not-allowed;
-    }
-
-    .group-setting-picker-input-wrapper:not(:first-child) {
-        display: none;
     }
 }

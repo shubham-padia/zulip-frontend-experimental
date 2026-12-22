@@ -196,7 +196,7 @@
     align-items: flex-start;
     gap: 8px;
 
-    & .settings-user-pill-input {
+    & .settings-pill-field {
         flex: 1;
         min-width: 0;
     }

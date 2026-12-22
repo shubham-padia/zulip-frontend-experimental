@@ -25,7 +25,6 @@ import {
     org_join_restriction,
     org_join_restriction_params,
     org_type_options,
-    pill_group_name,
     pills_from_value,
     system_group_option_name,
     system_group_options,
@@ -223,11 +222,6 @@ describe("group setting pills", () => {
             users: {...state.users, 9: {...state.users[9]!, is_active: false}},
         };
         expect(group_member_count(administrators, deactivated)).toBe(1);
-    });
-
-    it("names groups as pills do", () => {
-        expect(pill_group_name(state.user_groups[14]!)).toBe("Everyone except guests");
-        expect(pill_group_name(state.user_groups[24]!)).toBe("hamletcharacters");
     });
 });
 
