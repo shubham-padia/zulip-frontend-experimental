@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
+import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CopyIcon, LinkIcon} from "../icons.tsx";
 import {
@@ -93,6 +94,7 @@ function FieldValue(props: {field: ProfileFieldValue}): JSX.Element {
         <Switch
             fallback={
                 <span class="user-profile-field-value user-profile-field-text">
+                    <ExternalAccountIcon subtype={field().site} />
                     {field().text}
                     <Show when={field().type === profile_field_types.external_account}>
                         <CopyButton
@@ -115,6 +117,7 @@ function FieldValue(props: {field: ProfileFieldValue}): JSX.Element {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
+                            <ExternalAccountIcon subtype={field().site} />
                             {field().text}
                         </a>
                         <Show when={field().type === profile_field_types.url}>

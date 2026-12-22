@@ -542,6 +542,27 @@ describe("UserCard", () => {
         expect(card()!.querySelector(".user-card-profile-field")).toBeNull();
     });
 
+    it("copies a long text field, without opening the profile", async () => {
+        const write_text = vi.fn(async () => {
+            await Promise.resolve();
+        });
+        vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+        const state = make_app_state({
+            custom_profile_fields: [field({id: 2, type: 2, name: "Biography"})],
+        });
+        state.users[8]!.profile_data = {
+            2: {value: "A *prince*", rendered_value: "<p>A <em>prince</em></p>"},
+        };
+        const {card} = open_card(8, {state});
+        card()!
+            .querySelector<HTMLElement>(":scope .user-card-long-text-field .user-card-copy-button")!
+            .click();
+        await vi.waitFor(() => {
+            expect(write_text).toHaveBeenCalledWith("A *prince*");
+        });
+        expect(card()).not.toBeNull();
+    });
+
     it("shows a status with a custom emoji and no text", () => {
         const state = make_app_state({
             realm_emoji: {
@@ -565,36 +586,30 @@ describe("UserCard", () => {
         expect(text_of(card()!, ".user-card-status")).toBe("No status text");
     });
 
-    it("formats short text fields", () => {
-        const state = make_app_state({custom_profile_fields: [field({id: 1})]});
+    it("formats short text fields, and shows the icons of the sites it knows", () => {
+        const account = (id: number, subtype: string): CustomProfileField =>
+            field({
+                id,
+                type: 7,
+                field_data: JSON.stringify({
+                    subtype,
+                    url_pattern: "https://example.com/%(username)s",
+                }),
+            });
+        const state = make_app_state({
+            custom_profile_fields: [field({id: 1}), account(2, "github"), account(3, "custom")],
+        });
         state.users[8]!.profile_data = {
             1: {value: "A *prince*", rendered_value: "<p>A <em>prince</em></p>"},
+            2: {value: "hamlet", rendered_value: null},
+            3: {value: "hamlet", rendered_value: null},
         };
         const {card} = open_card(8, {state});
-        expect(card()!.querySelector(":scope .user-card-profile-field em")!.textContent).toBe(
-            "prince",
-        );
-    });
-
-    it("copies a long text field, without opening the profile", async () => {
-        const write_text = vi.fn(async () => {
-            await Promise.resolve();
-        });
-        vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
-        const state = make_app_state({
-            custom_profile_fields: [field({id: 2, type: 2, name: "Biography"})],
-        });
-        state.users[8]!.profile_data = {
-            2: {value: "A *prince*", rendered_value: "<p>A <em>prince</em></p>"},
-        };
-        const {card} = open_card(8, {state});
-        card()!
-            .querySelector<HTMLElement>(":scope .user-card-long-text-field .user-card-copy-button")!
-            .click();
-        await vi.waitFor(() => {
-            expect(write_text).toHaveBeenCalledWith("A *prince*");
-        });
-        expect(card()).not.toBeNull();
+        const fields = [...card()!.querySelectorAll(".user-card-profile-field")];
+        expect(fields[0]!.querySelector("em")!.textContent).toBe("prince");
+        expect(
+            fields.map((element) => element.querySelector(".external-account-icon") !== null),
+        ).toEqual([false, true, false]);
     });
 
     it("copies the user's mention syntax", async () => {

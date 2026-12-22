@@ -63,6 +63,16 @@ Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributor
 License: Apache-2.0
 Comment: Copied from zulip/zulip's static/images/favicon.svg.
 
+Files: src/external_accounts/icons/*.svg
+Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors
+License: Apache-2.0
+Comment: Copied from zulip/zulip's web/icons. The logos are trademarks
+ of the sites they stand for.
+
+Files: src/external_accounts/icons/tiktok.svg
+Copyright: 2024 Fonticons, Inc. (Font Awesome Free 6.5.1 - https://fontawesome.com)
+License: CC-BY-4.0
+
 Files: locale/*
 Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors
 License: Apache-2.0
