@@ -1510,7 +1510,6 @@
     "Unresolve topic": "将话题记为未解决",
     "Unstar all messages": "取消所有信息星标",
     "Unstar all messages in topic": "取消话题中全部消息的星标",
-    "Unstar messages in topic": "取消话题中消息的星标",
     "Unstar this message": "取消星标消息标记",
     "Unsubscribe": "退订",
     "Unsubscribe from #{channel_name}?": "取消订阅#{channel_name}？",

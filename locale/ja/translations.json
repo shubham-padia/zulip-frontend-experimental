@@ -1426,7 +1426,6 @@
     "Unresolve topic": "トピックを未解決にする",
     "Unstar all messages": "すべてのメッセージのスターを外す",
     "Unstar all messages in topic": "トピック内のすべてのスターを外す",
-    "Unstar messages in topic": "トピック内のメッセージのスターを外す",
     "Unstar this message": "メッセージからスターを外す",
     "Unsubscribe": "登録解除",
     "Unsubscribe from #{channel_name}?": "#{channel_name} のチャンネル登録を解除しますか？",

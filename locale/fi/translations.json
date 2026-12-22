@@ -1626,7 +1626,6 @@
     "Unstar all messages": "Poista tähti kaikista viesteistä",
     "Unstar all messages in topic": "Poista tähti kaikista aiheen viesteistä",
     "Unstar message": "Epätähditä viesti",
-    "Unstar messages in topic": "Poista tähti aiheen viesteistä",
     "Unstar this message": "Poista tähti viestistä",
     "Unsubscribe": "Poista tilaus",
     "Unsubscribe from #{channel_name}?": "Poistetaanko tilaus kohteelta #{channel_name}?",

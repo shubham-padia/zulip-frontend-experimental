@@ -1630,7 +1630,6 @@
     "Unstar all messages": "Retirer tous les messages favoris",
     "Unstar all messages in topic": "Retirer des favoris tous les messages de cette conversation",
     "Unstar message": "Enlever le message des favoris",
-    "Unstar messages in topic": "Retirer des favoris les messages de cette conversation",
     "Unstar this message": "Ne plus marquer ce message comme favori",
     "Unsubscribe": "Se désabonner",
     "Unsubscribe from #{channel_name}?": "Se désabonner de #{channel_name} ?",

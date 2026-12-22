@@ -543,7 +543,6 @@
     "Unread": "읽지 않음",
     "Unstar all messages": "모든 메세지에 star 표시를 제거",
     "Unstar all messages in topic": "주제에 있는 모든 메세지들에 스타 표시 제거",
-    "Unstar messages in topic": "주제에 있는 메세지에 스타 표시 제거",
     "Unsubscribe": "구독 취소",
     "Up to {time_limit} after posting": "게시 후 {time_limit}까지",
     "Update successful: Subdomains allowed for {domain}": "업데이트 성공: {domain}에 허용된 하위 도메인들",

@@ -1630,7 +1630,6 @@
     "Unstar all messages": "Снять отметку со всех сообщений",
     "Unstar all messages in topic": "Снять отметку со всех сообщений в теме",
     "Unstar message": "Удалить сообщение из избранного",
-    "Unstar messages in topic": "Снять отметку с сообщений в теме",
     "Unstar this message": "Снять отметку с сообщения",
     "Unsubscribe": "Отменить подписку",
     "Unsubscribe from #{channel_name}?": "Отменить подписку на #{channel_name}?",

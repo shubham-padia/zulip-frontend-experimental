@@ -1630,7 +1630,6 @@
     "Unstar all messages": "Rimuovi \"speciale\" da tutti i messaggi",
     "Unstar all messages in topic": "Rimuovi \"speciale\" da tutti i messaggi dell'argomento",
     "Unstar message": "Rimuovi \"speciale\" dal messaggio",
-    "Unstar messages in topic": "Rimuovi \"speciale\" da tutti i messaggi dell'argomento",
     "Unstar this message": "Rimuovi messaggio dai speciali",
     "Unsubscribe": "Annulla iscrizione",
     "Unsubscribe from #{channel_name}?": "Annulla l'iscrizione a #{channel_name}?",

@@ -1630,7 +1630,6 @@
     "Unstar all messages": "Alle markierten Nachrichten aufheben",
     "Unstar all messages in topic": "Entferne alle Markierungen im Thema",
     "Unstar message": "Markierung entfernen",
-    "Unstar messages in topic": "Entferne Markierungen von Nachrichten im Thema",
     "Unstar this message": "Markierung aufheben",
     "Unsubscribe": "Deabonnieren",
     "Unsubscribe from #{channel_name}?": "#{channel_name} deabonnieren?",

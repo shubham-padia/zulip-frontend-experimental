@@ -1638,7 +1638,6 @@
     "Unstar all messages": "取消所有訊息標星",
     "Unstar all messages in topic": "取消話題中所有訊息星星標示",
     "Unstar message": "取消訊息的星號標記",
-    "Unstar messages in topic": "取消話題中訊息的星號",
     "Unstar this message": "取消此訊息的星號",
     "Unsubscribe": "取消訂閱",
     "Unsubscribe from #{channel_name}?": "取消訂閱 #{channel_name}？",

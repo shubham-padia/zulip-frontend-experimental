@@ -1639,7 +1639,6 @@
     "Unstar all messages": "بدون ستاره کردن همه پیام ها",
     "Unstar all messages in topic": "بی‌ستاره کردن تمام پیام‌ها در موضوع",
     "Unstar message": "حذف ستاره پیام",
-    "Unstar messages in topic": "حذف ستاره‌های پیام‌ها در موضوع",
     "Unstar this message": "حذف ستاره این پیام",
     "Unsubscribe": "لغو عضویت",
     "Unsubscribe from #{channel_name}?": "لغو اشتراک از #{channel_name}؟",

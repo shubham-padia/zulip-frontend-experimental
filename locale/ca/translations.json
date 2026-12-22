@@ -1630,7 +1630,6 @@
     "Unstar all messages": "Deixa de destacar tots els missatges",
     "Unstar all messages in topic": "Deixa de destacar tots els missatges del tema",
     "Unstar message": "Deixa de destacar el missatge",
-    "Unstar messages in topic": "Deixa de destacar els missatges del tema",
     "Unstar this message": "Deixa de destacar aquest missatge",
     "Unsubscribe": "Cancel·la la subscripció",
     "Unsubscribe from #{channel_name}?": "Voleu cancel·lar la subscripció a #{channel_name}?",

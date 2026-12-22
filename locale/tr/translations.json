@@ -978,7 +978,6 @@
     "Unresolve topic": "Konu çözümünü geri al",
     "Unstar all messages": "Tüm iletilerin işaretini kaldır",
     "Unstar all messages in topic": "Konudaki tüm iletilerin işaretini kaldır",
-    "Unstar messages in topic": "Konudaki iletilerin işaretlerini kaldır",
     "Unstar this message": "Bu mesajı kaldırın",
     "Unsubscribe": "Abonelikten çık",
     "Unsubscribe from #{channel_name}?": "#{channel_name} aboneliğinden mi çıktınız?",

@@ -1254,7 +1254,6 @@
     "Unresolve topic": "Desmarcar tópico como solucionado",
     "Unstar all messages": "Remover o destaque de todas as mensagens",
     "Unstar all messages in topic": "Remover o destaque de todas as mensagens no tópico",
-    "Unstar messages in topic": "Remover o destaque das mensagens no tópico",
     "Unstar this message": "Remover o destaque dessa mensagem",
     "Unsubscribe": "Cancelar inscrição",
     "Unsubscribe from #{channel_name}?": "Desinscrever de#{channel_name}?",
