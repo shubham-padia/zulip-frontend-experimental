@@ -14,6 +14,7 @@ import type {QuoteOptions} from "../compose/compose_reply.ts";
 import {forward_messages, quote_messages, reply_options} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
+import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
 import {message_url} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -306,6 +307,9 @@ export function create_message_actions(options: {
     }
 
     function toggle_reaction(message_id: number, reaction: Omit<Reaction, "user_id">): void {
+        if (asked_to_log_in(state)) {
+            return;
+        }
         run(
             async () => actions.toggle_reaction(message_id, reaction),
             $t({defaultMessage: "Could not update the reaction."}),
@@ -419,6 +423,9 @@ export function create_message_actions(options: {
         reaction_picker,
         toggle_reaction_picker(message_id, anchor) {
             set_menu(undefined);
+            if (asked_to_log_in(state)) {
+                return;
+            }
             if (reaction_picker()?.message_id === message_id) {
                 set_reaction_picker(undefined);
                 return;
@@ -444,6 +451,9 @@ export function create_message_actions(options: {
 
         read_receipts,
         toggle_read_receipts(message_id) {
+            if (asked_to_log_in(state)) {
+                return;
+            }
             if (read_receipts() === message_id) {
                 set_read_receipts(undefined);
                 restore_focus();
@@ -462,6 +472,9 @@ export function create_message_actions(options: {
 
         reporting,
         start_report(message_id) {
+            if (asked_to_log_in(state)) {
+                return;
+            }
             remember_focus(message_id);
             set_menu(undefined);
             set_reporting(message_id);
@@ -479,6 +492,9 @@ export function create_message_actions(options: {
         },
 
         toggle_starred(message_id) {
+            if (asked_to_log_in(state)) {
+                return;
+            }
             if (message_of(message_id) === undefined) {
                 return;
             }
@@ -488,6 +504,9 @@ export function create_message_actions(options: {
             );
         },
         toggle_hide_link_previews(message_id) {
+            if (asked_to_log_in(state)) {
+                return;
+            }
             if (message_of(message_id) === undefined) {
                 return;
             }
@@ -522,6 +541,9 @@ export function create_message_actions(options: {
             }
         },
         quote(target) {
+            if (asked_to_log_in(state)) {
+                return;
+            }
             const quote_options = options_to_quote(target);
             if (quote_options !== undefined) {
                 set_menu(undefined);
@@ -529,6 +551,9 @@ export function create_message_actions(options: {
             }
         },
         forward(target) {
+            if (asked_to_log_in(state)) {
+                return;
+            }
             const quote_options = options_to_quote(target);
             if (quote_options !== undefined) {
                 set_menu(undefined);
@@ -552,6 +577,9 @@ export function create_message_actions(options: {
             })();
         },
         mark_as_unread(message_id) {
+            if (asked_to_log_in(state)) {
+                return;
+            }
             const message = message_of(message_id);
             if (message === undefined || !can_mark_as_unread(state, message)) {
                 return;

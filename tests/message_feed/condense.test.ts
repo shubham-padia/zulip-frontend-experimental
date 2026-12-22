@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import {
     create_message_condense,
     height_cutoff,
@@ -27,11 +28,15 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-function setup(unread_ids: number[] = []): {
+function setup(
+    unread_ids: number[] = [],
+    is_spectator = false,
+): {
     condense: MessageCondense;
     actions: ReturnType<typeof make_fake_actions>;
 } {
     const state = make_app_state({
+        is_spectator,
         unread_message_ids: Object.fromEntries(unread_ids.map((id) => [id, true])),
     });
     const actions = make_fake_actions();
@@ -100,6 +105,17 @@ describe("create_message_condense", () => {
         await resize(element, TALL);
         expect(condense.length(message)).toBe("condensed");
         await resize(element, SHORT);
+        expect(condense.length(message)).toBe("full");
+    });
+
+    it("asks a spectator to log in to collapse a message", () => {
+        const {condense, actions} = setup([], true);
+        const message = make_channel_message({id: 1});
+        condense.toggle_collapse(message);
+        flush();
+        expect(login_prompt()).toEqual({});
+        close_login_prompt();
+        expect(actions.calls).toEqual([]);
         expect(condense.length(message)).toBe("full");
     });
 

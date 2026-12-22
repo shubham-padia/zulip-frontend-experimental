@@ -903,8 +903,9 @@ export function ComposeBox(props: {
             ...(key === "@" && {keep_composebox_empty: true}),
         });
         if (!opened) {
-            // As Zulip, only the r and @ keys say why.
-            if (key === "R" || key === "@") {
+            // As Zulip, only the r and @ keys say why. The dialog
+            // that asks spectators to log in says it for them.
+            if (!state.is_spectator && (key === "R" || key === "@")) {
                 show_reply_not_allowed();
             }
             return;

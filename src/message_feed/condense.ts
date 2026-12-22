@@ -15,6 +15,7 @@
 
 import {createSignal, createStore} from "solid-js";
 
+import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {AppContextValue} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
@@ -170,6 +171,9 @@ export function create_message_condense(
     }
 
     function set_collapsed(message: Message, collapsed: boolean): void {
+        if (asked_to_log_in(state)) {
+            return;
+        }
         void (async () => {
             try {
                 await actions.set_collapsed(message.id, collapsed);

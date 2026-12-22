@@ -7,6 +7,7 @@
 import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
 
+import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {unresolve_name} from "../resolved_topic.ts";
 import type {MessagesMoved} from "../state/message_moves.ts";
@@ -380,6 +381,9 @@ function create_compose_controller(state: AppState): ComposeController {
         options: ComposeStartOptions,
         narrow: Narrow | undefined,
     ): ComposeFocus | undefined {
+        if (asked_to_log_in(state)) {
+            return undefined;
+        }
         const opts = {
             channel_id: undefined,
             topic: "",

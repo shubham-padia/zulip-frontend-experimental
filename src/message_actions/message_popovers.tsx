@@ -362,7 +362,7 @@ export function menu_items(
             icon: HistoryIcon,
             run() {
                 message_actions.close_menu();
-                open_edit_history(id);
+                open_edit_history(state, id);
             },
         });
     }

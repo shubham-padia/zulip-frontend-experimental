@@ -11,6 +11,7 @@
 import {paste_context} from "../compose/compose_paste.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {show_lightbox_near_message} from "../lightbox/lightbox_hotkey.ts";
+import {asked_to_log_in} from "../login/login_prompt.ts";
 import {edit_history_access} from "../message_edit_history/edit_history.ts";
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {message_condense} from "../message_feed/condense.ts";
@@ -155,6 +156,9 @@ export function use_message_hotkeys(
                     ) {
                         return false;
                     }
+                    if (asked_to_log_in(state)) {
+                        return true;
+                    }
                     void ignore_failure(
                         actions.set_topic_visibility_policy(
                             message.stream_id,
@@ -179,7 +183,7 @@ export function use_message_hotkeys(
                     if (edit_history_access(state, message) === undefined) {
                         return false;
                     }
-                    open_edit_history(message_id);
+                    open_edit_history(state, message_id);
                     break;
                 case "toggle_collapse":
                     if (message.is_me_message) {

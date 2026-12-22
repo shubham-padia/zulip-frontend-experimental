@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import {message_hotkey} from "../../src/message_actions/message_hotkeys.ts";
 import {
     close_edit_history,
@@ -159,6 +160,7 @@ describe("keyboard shortcuts", () => {
             "lunch",
             "unmuted",
         ]);
+        app.dispose();
     });
 
     it("open the edit history of an edited message", async () => {
@@ -174,6 +176,43 @@ describe("keyboard shortcuts", () => {
         expect(edit_history_message_id()).toBe(2);
         close_edit_history();
         flush();
+        app.dispose();
+    });
+});
+
+describe("a spectator's shortcuts", () => {
+    async function render_spectator_feed(): Promise<Awaited<ReturnType<typeof render_feed>>> {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.is_spectator = true;
+            // Nobody's id.
+            draft.current_user_id = -1;
+            draft.messages[1]!.last_edit_timestamp = 1_764_500_100;
+            draft.messages[2]!.last_edit_timestamp = 1_764_500_100;
+        });
+        return app;
+    }
+
+    it.each([
+        ["+", {}],
+        [":", {}],
+        [">", {}],
+        ["<", {}],
+        ["s", {ctrlKey: true}],
+        ["U", {shiftKey: true}],
+        ["M", {shiftKey: true}],
+        ["V", {shiftKey: true}],
+        ["H", {shiftKey: true}],
+        ["-", {}],
+    ])("ask to log in with %s", async (key, init) => {
+        const app = await render_spectator_feed();
+        const calls_before = app.actions.calls.length;
+        press(key, init);
+        await settle();
+        expect(login_prompt()).toEqual({});
+        close_login_prompt();
+        expect(edit_history_message_id()).toBeUndefined();
+        expect(app.actions.calls).toHaveLength(calls_before);
         app.dispose();
     });
 });
