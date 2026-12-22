@@ -50,22 +50,6 @@
     padding: 8px 20px 0;
 }
 
-.invite-tabs {
-    align-self: flex-start;
-}
-
-.invite-tab {
-    border: 0;
-    background: none;
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    cursor: pointer;
-
-    &:disabled {
-        cursor: not-allowed;
-    }
-}
-
 .invite-welcome-text {
     height: auto;
     min-height: 72px;

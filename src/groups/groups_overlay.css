@@ -263,7 +263,7 @@
     margin-inline-start: 6px;
     padding: 1px 7px;
     border-radius: 99px;
-    background: var(--color-background-channels-overlay-tabs);
+    background: var(--color-background-segmented-control);
     color: var(--color-text-muted);
     font-size: calc(var(--base-font-size-px) - 3px);
     font-weight: 500;

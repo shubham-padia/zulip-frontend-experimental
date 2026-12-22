@@ -1,35 +1,49 @@
-// Tabs that switch between the parts of a dialog: Frosted's segmented
-// control, with the keyboard behavior of zulip/zulip's
-// components.toggle (Apache-2.0).
+// Tabs in Frosted's segmented control: SegmentedTabs switches between
+// the parts of a dialog or page, with the keyboard behavior of
+// zulip/zulip's components.toggle (Apache-2.0), and SegmentedLinks is
+// for parts that each have a URL.
 
 import "./segmented_tabs.css";
 
 import type {JSX} from "@solidjs/web";
-import {For} from "solid-js";
+import {For, Show} from "solid-js";
 
 import {reading_order_key} from "./page_direction.ts";
+
+type SegmentedTab<K extends string> = {
+    key: K;
+    label: string;
+    // Shows the tab, but does not let the user choose it.
+    disabled?: boolean;
+    // Why it is disabled, as its tooltip.
+    disabled_reason?: string;
+};
 
 export function SegmentedTabs<K extends string>(props: {
     label: string;
     value: K;
-    tabs: readonly {key: K; label: string}[];
-    // The id of the tabpanel element that the tabs switch.
-    panel_id: string;
+    tabs: readonly SegmentedTab<K>[];
+    // The id of the tabpanel element that the tabs switch, if they
+    // switch only one.
+    panel_id?: string;
+    class?: string;
+    // The selected tab when the tabs first show, such as to focus it.
+    selected_ref?: (element: HTMLButtonElement) => void;
     on_change: (key: K) => void;
 }): JSX.Element {
-    const buttons: HTMLButtonElement[] = [];
+    const buttons = new Map<K, HTMLButtonElement>();
     const move = (step: number): void => {
-        const index = props.tabs.findIndex((tab) => tab.key === props.value);
-        const next_index = (index + step + props.tabs.length) % props.tabs.length;
-        const next = props.tabs[next_index];
+        const tabs = props.tabs.filter((tab) => tab.disabled !== true);
+        const index = tabs.findIndex((tab) => tab.key === props.value);
+        const next = tabs[(index + step + tabs.length) % tabs.length];
         if (next !== undefined) {
             props.on_change(next.key);
-            buttons[next_index]?.focus();
+            buttons.get(next.key)?.focus();
         }
     };
     return (
         <div
-            class="segmented-tabs"
+            class={["segmented-tabs", props.class]}
             role="tablist"
             aria-label={props.label}
             onKeyDown={(event) => {
@@ -40,27 +54,74 @@ export function SegmentedTabs<K extends string>(props: {
                 }
             }}
         >
-            <For each={props.tabs}>
-                {(tab, index) => (
+            <For each={props.tabs} keyed={(tab) => tab.key}>
+                {(tab) => (
                     <button
                         ref={(element) => {
-                            buttons[index()] = element;
+                            buttons.set(tab().key, element);
+                            if (tab().key === props.value) {
+                                props.selected_ref?.(element);
+                            }
                         }}
                         type="button"
                         role="tab"
                         class="segmented-tab"
-                        data-tab={tab.key}
-                        aria-selected={tab.key === props.value ? "true" : "false"}
+                        data-tab={tab().key}
+                        aria-selected={tab().key === props.value ? "true" : "false"}
                         aria-controls={props.panel_id}
-                        tabindex={tab.key === props.value ? 0 : -1}
+                        // Not the disabled attribute, with which some
+                        // browsers show no tooltip.
+                        aria-disabled={tab().disabled === true ? "true" : undefined}
+                        data-tooltip={tab().disabled === true ? tab().disabled_reason : undefined}
+                        tabindex={tab().key === props.value ? 0 : -1}
                         onClick={() => {
-                            props.on_change(tab.key);
+                            if (tab().disabled !== true) {
+                                props.on_change(tab().key);
+                            }
                         }}
                     >
-                        {tab.label}
+                        {tab().label}
                     </button>
                 )}
             </For>
         </div>
+    );
+}
+
+export function SegmentedLinks<K extends string>(props: {
+    label: string;
+    value: K;
+    tabs: readonly (SegmentedTab<K> & {href: string})[];
+    class?: string;
+    on_click?: (key: K) => void;
+}): JSX.Element {
+    return (
+        <nav class={["segmented-tabs", props.class]} aria-label={props.label}>
+            <For each={props.tabs} keyed={(tab) => tab.key}>
+                {(tab) => (
+                    <Show
+                        when={tab().disabled !== true}
+                        fallback={
+                            <span
+                                class="segmented-tab"
+                                aria-disabled="true"
+                                data-tooltip={tab().disabled_reason}
+                            >
+                                {tab().label}
+                            </span>
+                        }
+                    >
+                        <a
+                            class="segmented-tab"
+                            href={tab().href}
+                            aria-current={tab().key === props.value ? "page" : undefined}
+                            onClick={() => props.on_click?.(tab().key)}
+                        >
+                            {tab().label}
+                        </a>
+                    </Show>
+                )}
+            </For>
+        </nav>
     );
 }

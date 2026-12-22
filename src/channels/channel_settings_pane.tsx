@@ -18,6 +18,7 @@ import {error_text} from "../api/error_text.ts";
 import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ArchiveIcon, ChannelIcon, EditIcon, EyeIcon, UnarchiveIcon} from "../icons.tsx";
+import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {SettingsButton} from "../settings/settings_controls.tsx";
@@ -214,40 +215,18 @@ export function ChannelSettingsPane(props: {
                     </p>
                 )}
             </Show>
-            <nav
-                class="settings-tabs channel-settings-tabs"
-                aria-label={$t({defaultMessage: "Channel settings"})}
-            >
-                <For each={tabs()}>
-                    {(item) => (
-                        <Show
-                            when={!disabled_tabs().has(item.tab)}
-                            fallback={
-                                <span
-                                    class="settings-tab channel-settings-tab-disabled"
-                                    aria-disabled="true"
-                                >
-                                    {item.label}
-                                </span>
-                            }
-                        >
-                            <a
-                                class={[
-                                    "settings-tab",
-                                    {"settings-tab-selected": item.tab === tab()},
-                                ]}
-                                href={channel_settings_hash(props.channel, item.tab)}
-                                aria-current={item.tab === tab() ? "page" : undefined}
-                                onClick={() => {
-                                    remember_channel_settings_tab(item.tab);
-                                }}
-                            >
-                                {item.label}
-                            </a>
-                        </Show>
-                    )}
-                </For>
-            </nav>
+            <SegmentedLinks
+                class="channel-settings-tabs"
+                label={$t({defaultMessage: "Channel settings"})}
+                value={tab()}
+                tabs={tabs().map((item) => ({
+                    key: item.tab,
+                    label: item.label,
+                    href: channel_settings_hash(props.channel, item.tab),
+                    disabled: disabled_tabs().has(item.tab),
+                }))}
+                on_click={remember_channel_settings_tab}
+            />
             <div class="channel-settings-content">
                 <Switch>
                     <Match when={tab() === "general"}>

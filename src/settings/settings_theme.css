@@ -48,7 +48,6 @@
         transparent
     );
     --color-text-settings-dropdown-selected: var(--color-accent-text);
-    --color-text-settings-tab-switcher-selected: var(--color-accent-text);
     --color-text-settings-icon-button: var(--color-accent-text);
 }
 
@@ -125,7 +124,7 @@
         hsl(264deg 95% 34%),
         hsl(244deg 96% 82%)
     );
-    --color-text-settings-tab-switcher-selected: light-dark(
+    --color-text-segmented-control-selected: light-dark(
         hsl(264deg 95% 34%),
         hsl(254deg 100% 82%)
     );

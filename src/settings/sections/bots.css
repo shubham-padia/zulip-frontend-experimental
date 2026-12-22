@@ -18,14 +18,9 @@
     margin-bottom: 36px;
 }
 
-.settings-bots-top-row :is(.settings-button-group, .settings-tab-switcher) {
+.settings-bots-top-row .settings-section-tabs {
     flex-shrink: 0;
-    width: 234px;
     margin: 0;
-}
-
-.settings-bots-top-row .settings-tab-switcher-tab {
-    min-width: 0;
 }
 
 .settings-botserver-config {

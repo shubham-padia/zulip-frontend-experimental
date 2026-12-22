@@ -151,7 +151,11 @@ describe("the settings overlay", () => {
         expect(labels()).toContain("Users");
         expect(labels()).not.toContain("Profile");
         expect(labels()).not.toContain("Data exports");
-        const tabs = [...container.querySelectorAll<HTMLAnchorElement>(".settings-tab")];
+        const tabs = [
+            ...container.querySelectorAll<HTMLAnchorElement>(
+                ":scope .settings-tabs .segmented-tab",
+            ),
+        ];
         expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
             ["Personal", "#settings/profile"],
             ["Organization", "#organization/organization-profile"],

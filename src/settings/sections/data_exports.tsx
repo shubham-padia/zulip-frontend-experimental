@@ -14,6 +14,7 @@ import * as z from "zod/mini";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
+import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
@@ -28,7 +29,6 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {
     HelpLink,
@@ -286,7 +286,8 @@ export function DataExportsSection(): JSX.Element {
                 </Show>
             </SettingsSubsection>
             <SettingsSubsection>
-                <SettingsTabSwitcher<ExportsTab>
+                <SegmentedTabs
+                    class="settings-section-tabs"
                     label={$t({defaultMessage: "Data exports"})}
                     value={tab()}
                     tabs={[

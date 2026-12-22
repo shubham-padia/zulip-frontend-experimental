@@ -14,6 +14,7 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {DownloadIcon, LinkIcon, UserCogIcon, UserPlusIcon, UserXIcon} from "../../icons.tsx";
+import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
@@ -22,7 +23,6 @@ import {role_name} from "../../user_roles.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {IntegrationUrlDialog} from "../integration_url_dialog.tsx";
 import {
@@ -153,7 +153,8 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                 </SettingsBanner>
             </Show>
             <div class="settings-bots-top-row">
-                <SettingsTabSwitcher<BotsTab>
+                <SegmentedTabs
+                    class="settings-section-tabs"
                     label={$t({defaultMessage: "Bots"})}
                     value={tab()}
                     tabs={[

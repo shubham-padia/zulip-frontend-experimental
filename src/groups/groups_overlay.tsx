@@ -27,6 +27,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
+import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -189,19 +190,11 @@ function GroupsTabs(props: {tab: GroupsTab}): JSX.Element {
         {tab: "roles", label: $t({defaultMessage: "Roles"})},
     ];
     return (
-        <nav class="channels-overlay-tabs" aria-label={$t({defaultMessage: "Group lists"})}>
-            <For each={tabs()}>
-                {(item) => (
-                    <a
-                        class="channels-overlay-tab"
-                        href={groups_tab_hash(item.tab)}
-                        aria-current={item.tab === props.tab ? "page" : undefined}
-                    >
-                        {item.label}
-                    </a>
-                )}
-            </For>
-        </nav>
+        <SegmentedLinks
+            label={$t({defaultMessage: "Group lists"})}
+            value={props.tab}
+            tabs={tabs().map(({tab, label}) => ({key: tab, label, href: groups_tab_hash(tab)}))}
+        />
     );
 }
 

@@ -483,7 +483,7 @@
     padding: 2px;
     box-sizing: border-box;
     border-radius: 8px;
-    background-color: var(--color-background-settings-tabs);
+    background-color: var(--color-background-segmented-control);
 }
 
 .settings-button-group-option {

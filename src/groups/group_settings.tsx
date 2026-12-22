@@ -16,6 +16,7 @@ import {channel_settings_hash} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, EditIcon} from "../icons.tsx";
+import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {MemberTable} from "../member_table/member_table.tsx";
 import {update_realm} from "../settings/api/realm.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
@@ -1226,22 +1227,16 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
     return (
         <div class="group-settings" data-group-id={props.group.id}>
             <GroupTitle group={props.group} />
-            <nav
-                class="channels-overlay-tabs group-settings-tabs"
-                aria-label={$t({defaultMessage: "Group settings"})}
-            >
-                <For each={tabs()}>
-                    {(item) => (
-                        <a
-                            class="channels-overlay-tab"
-                            href={group_edit_hash(props.group, item.tab)}
-                            aria-current={item.tab === props.tab ? "page" : undefined}
-                        >
-                            {item.label}
-                        </a>
-                    )}
-                </For>
-            </nav>
+            <SegmentedLinks
+                class="group-settings-tabs"
+                label={$t({defaultMessage: "Group settings"})}
+                value={props.tab}
+                tabs={tabs().map(({tab, label}) => ({
+                    key: tab,
+                    label,
+                    href: group_edit_hash(props.group, tab),
+                }))}
+            />
             <div class="group-settings-body">
                 <Switch>
                     <Match when={props.tab === "members"}>

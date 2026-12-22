@@ -15,16 +15,6 @@
         hsl(223deg 100% 59% / 10%),
         hsl(223deg 100% 72% / 14%)
     );
-    --color-background-channels-overlay-tabs: light-dark(
-        hsl(222deg 47% 11% / 6%),
-        hsl(222deg 40% 94% / 7%)
-    );
-    --color-background-channels-overlay-tab-current: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(222deg 40% 94% / 14%)
-    );
-    --box-shadow-channels-overlay-tab-current: 0 1px 3px
-        light-dark(hsl(222deg 47% 11% / 12%), hsl(0deg 0% 0% / 35%));
     --color-background-channels-overlay-button: light-dark(
         hsl(0deg 0% 100%),
         hsl(230deg 28% 16%)
@@ -140,46 +130,12 @@
     padding: 4px 20px 12px;
 }
 
-.channels-overlay-tabs {
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    border-radius: 10px;
-    background: var(--color-background-channels-overlay-tabs);
-}
-
-.channels-overlay-tab {
-    display: grid;
-    place-items: center;
-    height: 28px;
-    padding: 0 12px;
-    border-radius: 8px;
-    color: var(--color-text-muted);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-    }
-
-    &[aria-current="page"] {
-        background: var(--color-background-channels-overlay-tab-current);
-        box-shadow: var(--box-shadow-channels-overlay-tab-current);
-        color: var(--color-text-default);
-    }
-}
-
 .channels-overlay-sort {
     display: flex;
     gap: 2px;
     padding: 3px;
     border-radius: 10px;
-    background: var(--color-background-channels-overlay-tabs);
+    background: var(--color-background-segmented-control);
 }
 
 .channels-overlay-sort-button {
@@ -202,8 +158,8 @@
     }
 
     &[aria-pressed="true"] {
-        background: var(--color-background-channels-overlay-tab-current);
-        box-shadow: var(--box-shadow-channels-overlay-tab-current);
+        background: var(--color-background-segmented-control-selected);
+        box-shadow: var(--box-shadow-segmented-control-selected);
         color: var(--color-text-default);
     }
 }
@@ -211,13 +167,6 @@
 .channels-overlay-sort-icon {
     width: 16px;
     height: 16px;
-}
-
-.channels-overlay-tab-disabled,
-.channels-overlay-tab-disabled:hover {
-    color: var(--color-text-muted);
-    cursor: not-allowed;
-    opacity: 0.45;
 }
 
 .channels-overlay-filter {

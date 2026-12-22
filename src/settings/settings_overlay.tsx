@@ -16,6 +16,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {create_media_query} from "../layout/media_query.ts";
+import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 
@@ -90,16 +91,6 @@ export function SettingsOverlay(props: {
         },
     });
 
-    const tab_link = (tab: SettingsTab, label: string): JSX.Element => (
-        <a
-            class={["settings-tab", {"settings-tab-selected": props.route.tab === tab}]}
-            href={settings_hash(first_section(tab))}
-            aria-current={props.route.tab === tab ? "page" : undefined}
-        >
-            {label}
-        </a>
-    );
-
     const nav_row = (section: SettingsSection): JSX.Element => (
         <li>
             <a
@@ -148,13 +139,23 @@ export function SettingsOverlay(props: {
                 }}
             >
                 <div class="settings-nav-column">
-                    <nav
+                    <SegmentedLinks<SettingsTab>
                         class="settings-tabs"
-                        aria-label={$t({defaultMessage: "Settings categories"})}
-                    >
-                        {tab_link("settings", $t({defaultMessage: "Personal"}))}
-                        {tab_link("organization", $t({defaultMessage: "Organization"}))}
-                    </nav>
+                        label={$t({defaultMessage: "Settings categories"})}
+                        value={props.route.tab}
+                        tabs={[
+                            {
+                                key: "settings",
+                                label: $t({defaultMessage: "Personal"}),
+                                href: settings_hash(first_section("settings")),
+                            },
+                            {
+                                key: "organization",
+                                label: $t({defaultMessage: "Organization"}),
+                                href: settings_hash(first_section("organization")),
+                            },
+                        ]}
+                    />
                     <ul class="settings-nav" aria-label={tab_title(props.route.tab)}>
                         <For each={visible_sections()}>{(section) => nav_row(section)}</For>
                     </ul>

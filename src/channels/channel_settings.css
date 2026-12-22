@@ -81,32 +81,13 @@
 
 .channel-settings-tabs {
     align-self: flex-start;
-    width: min(458px, calc(100% - 48px));
     margin: 0 24px;
 }
 
-/* On a phone the tabs take the width of their names, and a second row
-   where those are long. */
 @media (width < 450px) {
     .channel-settings-tabs {
-        flex-wrap: wrap;
-        width: calc(100% - 24px);
-        height: auto;
         margin: 0 12px;
     }
-
-    .channel-settings-tabs .settings-tab {
-        flex: 1 1 auto;
-        padding: 4px;
-        font-size: 13px;
-    }
-}
-
-.channel-settings-tab-disabled,
-.channel-settings-tab-disabled:hover {
-    color: var(--color-text-settings-muted);
-    cursor: not-allowed;
-    opacity: 0.5;
 }
 
 .channel-settings-content {

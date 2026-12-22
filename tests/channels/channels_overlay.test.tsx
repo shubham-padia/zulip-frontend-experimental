@@ -160,7 +160,7 @@ describe("ChannelsOverlay", () => {
     it("shows each tab's channels, with links to their settings", async () => {
         const {container} = await render_overlay("#channels/all");
         expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
-        const current = container.querySelector(".channels-overlay-tab[aria-current='page']");
+        const current = container.querySelector(".segmented-tab[aria-current='page']");
         expect(current?.textContent).toBe("All");
         expect(row(container, 11).querySelector("a")?.getAttribute("href")).toBe(
             "#channels/11/Scotland/personal",
@@ -181,9 +181,9 @@ describe("ChannelsOverlay", () => {
 
         await go_to("#channels/available");
         expect(rows(container)).toEqual(["Scotland"]);
-        expect(
-            container.querySelector(".channels-overlay-tab[aria-current='page']")?.textContent,
-        ).toBe("Available");
+        expect(container.querySelector(".segmented-tab[aria-current='page']")?.textContent).toBe(
+            "Available",
+        );
     });
 
     it("filters by name and description", async () => {
@@ -355,9 +355,9 @@ describe("ChannelsOverlay", () => {
 
     it("shows a channel from a link to its settings", async () => {
         const {container} = await render_overlay("#channels/11/Scotland/general");
-        expect(
-            container.querySelector(".channels-overlay-tab[aria-current='page']")?.textContent,
-        ).toBe("All");
+        expect(container.querySelector(".segmented-tab[aria-current='page']")?.textContent).toBe(
+            "All",
+        );
         expect(row(container, 11).classList.contains("is-highlighted")).toBe(true);
         expect(document.activeElement).toBe(row(container, 11).querySelector("a"));
     });
@@ -365,7 +365,7 @@ describe("ChannelsOverlay", () => {
     it("keeps the list when someone else unsubscribes the user", async () => {
         const {container, update} = await render_overlay("#channels/9/Denmark/general");
         const current_tab = (): string | undefined =>
-            container.querySelector(".channels-overlay-tab[aria-current='page']")?.textContent;
+            container.querySelector(".segmented-tab[aria-current='page']")?.textContent;
         expect(current_tab()).toBe("Subscribed");
         update((draft) => {
             draft.unsubscribed_channels[9] = make_channel_info({stream_id: 9, name: "Denmark"});
@@ -411,7 +411,7 @@ describe("ChannelsOverlay", () => {
         const state = overlay_state();
         state.users[11] = make_user({user_id: 11, is_guest: true});
         const {container} = await render_overlay("#channels/subscribed", {state});
-        const disabled = [...container.querySelectorAll(".channels-overlay-tab[aria-disabled]")];
+        const disabled = [...container.querySelectorAll(".segmented-tab[aria-disabled]")];
         expect(disabled.map((tab) => tab.textContent)).toEqual(["Available", "All"]);
         expect(disabled.some((tab) => tab.hasAttribute("href"))).toBe(false);
         // Other lists and channels lead to the user's own.

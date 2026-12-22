@@ -22,6 +22,7 @@ import {
 } from "../../icons.tsx";
 import {can_invite_users} from "../../invite/invite_form.ts";
 import {open_invite_dialog} from "../../invite/invite_state.ts";
+import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import {
@@ -38,7 +39,6 @@ import {get_invites, resend_invite, revoke_invite} from "../api/users.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {UserEmail} from "../controls/user_email.tsx";
 import {
@@ -603,7 +603,8 @@ export function UsersSection(): JSX.Element {
 
     return (
         <div class="users-section">
-            <SettingsTabSwitcher<UsersTab>
+            <SegmentedTabs
+                class="settings-section-tabs"
                 label={$t({defaultMessage: "Users"})}
                 value={tab()}
                 tabs={tabs()}

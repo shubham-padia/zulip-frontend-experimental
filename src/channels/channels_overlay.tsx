@@ -25,6 +25,7 @@ import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
+import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
@@ -250,41 +251,36 @@ function ChannelsTabs(props: {tab: ChannelsTab}): JSX.Element {
     const {state} = use_app();
     // As in the web app, guests see only their own channels.
     const is_guest = (): boolean => is_current_user_guest(state);
-    const tabs = (): {tab: ChannelsTab; label: string}[] => [
-        {tab: "subscribed", label: $t({defaultMessage: "Subscribed"})},
-        {tab: "available", label: $t({defaultMessage: "Available"})},
-        {tab: "all", label: $t({defaultMessage: "All"})},
-    ];
+    const own_only = (): {disabled: boolean; disabled_reason: string} => ({
+        disabled: is_guest(),
+        disabled_reason: $t({
+            defaultMessage: "You can only view channels that you are subscribed to.",
+        }),
+    });
     return (
-        <nav class="channels-overlay-tabs" aria-label={$t({defaultMessage: "Channel lists"})}>
-            <For each={tabs()}>
-                {(item) => (
-                    <Show
-                        when={item.tab === "subscribed" || !is_guest()}
-                        fallback={
-                            <span
-                                class="channels-overlay-tab channels-overlay-tab-disabled"
-                                aria-disabled="true"
-                                data-tooltip={$t({
-                                    defaultMessage:
-                                        "You can only view channels that you are subscribed to.",
-                                })}
-                            >
-                                {item.label}
-                            </span>
-                        }
-                    >
-                        <a
-                            class="channels-overlay-tab"
-                            href={channels_tab_hash(item.tab)}
-                            aria-current={item.tab === props.tab ? "page" : undefined}
-                        >
-                            {item.label}
-                        </a>
-                    </Show>
-                )}
-            </For>
-        </nav>
+        <SegmentedLinks<ChannelsTab>
+            label={$t({defaultMessage: "Channel lists"})}
+            value={props.tab}
+            tabs={[
+                {
+                    key: "subscribed",
+                    label: $t({defaultMessage: "Subscribed"}),
+                    href: channels_tab_hash("subscribed"),
+                },
+                {
+                    key: "available",
+                    label: $t({defaultMessage: "Available"}),
+                    href: channels_tab_hash("available"),
+                    ...own_only(),
+                },
+                {
+                    key: "all",
+                    label: $t({defaultMessage: "All"}),
+                    href: channels_tab_hash("all"),
+                    ...own_only(),
+                },
+            ]}
+        />
     );
 }
 

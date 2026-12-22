@@ -29,6 +29,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
+import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {email_not_configured} from "../settings/sections/account_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -315,66 +316,37 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
             </Show>
             <div class="invite-fields">
                 <fieldset class="invite-fieldset" disabled={needs_email()}>
-                    <div
-                        class="channels-overlay-tabs invite-tabs"
-                        role="tablist"
-                        aria-label={$t({defaultMessage: "How to invite"})}
-                    >
-                        <For
-                            each={[
-                                {
-                                    key: "email" as const,
-                                    label: $t({defaultMessage: "Email invitation"}),
-                                    enabled: can_email(),
-                                    disabled_reason: $t({
-                                        defaultMessage:
-                                            "You do not have permissions to send invite emails in this organization.",
-                                    }),
-                                },
-                                {
-                                    key: "link" as const,
-                                    label: $t({defaultMessage: "Invitation link"}),
-                                    enabled: can_link(),
-                                    disabled_reason: $t({
-                                        defaultMessage:
-                                            "You do not have permissions to create invite links in this organization.",
-                                    }),
-                                },
-                            ]}
-                        >
-                            {(item) => (
-                                <button
-                                    type="button"
-                                    role="tab"
-                                    class={[
-                                        "channels-overlay-tab",
-                                        "invite-tab",
-                                        {"channels-overlay-tab-disabled": !item.enabled},
-                                    ]}
-                                    aria-selected={tab() === item.key ? "true" : "false"}
-                                    aria-current={tab() === item.key ? "page" : undefined}
-                                    // Not the disabled attribute, with which some
-                                    // browsers show no tooltip.
-                                    aria-disabled={item.enabled ? undefined : "true"}
-                                    data-tooltip={item.enabled ? undefined : item.disabled_reason}
-                                    ref={(element) => {
-                                        if (item.key === tab()) {
-                                            first_field = element;
-                                        }
-                                    }}
-                                    onClick={() => {
-                                        if (!item.enabled) {
-                                            return;
-                                        }
-                                        set_tab(item.key);
-                                        set_result(undefined);
-                                    }}
-                                >
-                                    {item.label}
-                                </button>
-                            )}
-                        </For>
-                    </div>
+                    <SegmentedTabs
+                        label={$t({defaultMessage: "How to invite"})}
+                        value={tab()}
+                        tabs={[
+                            {
+                                key: "email",
+                                label: $t({defaultMessage: "Email invitation"}),
+                                disabled: !can_email(),
+                                disabled_reason: $t({
+                                    defaultMessage:
+                                        "You do not have permissions to send invite emails in this organization.",
+                                }),
+                            },
+                            {
+                                key: "link",
+                                label: $t({defaultMessage: "Invitation link"}),
+                                disabled: !can_link(),
+                                disabled_reason: $t({
+                                    defaultMessage:
+                                        "You do not have permissions to create invite links in this organization.",
+                                }),
+                            },
+                        ]}
+                        selected_ref={(element) => {
+                            first_field = element;
+                        }}
+                        on_change={(key) => {
+                            set_tab(key);
+                            set_result(undefined);
+                        }}
+                    />
                     <InviteSetupTips />
                     <Show when={result()}>
                         {(current) => (
