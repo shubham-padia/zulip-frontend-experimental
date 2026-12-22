@@ -244,7 +244,7 @@ describe("RecentView", () => {
     });
 
     it("loads the history when it is not loaded", () => {
-        const {actions, container} = render_recent(
+        const {actions, container, update} = render_recent(
             make_state({
                 messages: {},
                 recent_view_history: {
@@ -257,6 +257,13 @@ describe("RecentView", () => {
         expect(actions.calls).toEqual([["load_recent_view_history"]]);
         expect(container.textContent).toContain("Loading…");
         expect(container.textContent).not.toContain("No conversations.");
+
+        // Nor does a view that failed to load say that it is empty.
+        update((draft) => {
+            draft.recent_view_history.status = "failed";
+        });
+        expect(container.textContent).toContain("Could not load conversations.");
+        expect(container.textContent).not.toContain("No conversations");
     });
 
     it("loads more history, and says when loading fails", () => {
