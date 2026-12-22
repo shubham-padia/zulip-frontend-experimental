@@ -22,6 +22,7 @@ export default defineConfig(
         // using specific eslint-disable comments in the files themselves.
         ignores: [
             "**/.pnpm-store",
+            "build",
             "coverage",
             "dist",
             "playwright-report",

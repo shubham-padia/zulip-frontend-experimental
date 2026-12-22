@@ -120,8 +120,9 @@ $ pnpm test:e2e
 ```
 
 They use the installed Google Chrome, so no browser download is
-needed. They start their own Vite server on port 9950, so a
-`pnpm dev` server can keep running. Each test file logs in as its
+needed. They bundle the app, which takes a few seconds, and serve it
+on port 9950, so a `pnpm dev` server can keep running, and edits
+during a run change nothing. Each test file logs in as its
 own development user and posts in new topics in the `Verona`
 channel, so the tests can run again on the same data. Set
 `ZULIP_SERVER_URL` to run them against another development server. To debug a failure,
