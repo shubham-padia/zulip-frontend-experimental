@@ -55,7 +55,7 @@ function ProfileHeader(props: {
     user: User;
     now: Date;
     can_manage: boolean;
-    on_manage: () => void;
+    on_edit: () => void;
 }): JSX.Element {
     const {state} = use_app();
     const user = (): User => props.user;
@@ -67,6 +67,9 @@ function ProfileHeader(props: {
             ? emoji_code_to_text(emoji.emoji_code)
             : undefined;
     };
+    // The current user can always edit their own profile: without a
+    // tab to manage it, in their settings.
+    const can_edit = (): boolean => props.can_manage || user().user_id === state.current_user_id;
     const profile_url = (): string =>
         `${state.realm.realm_url}/${user_profile_hash(user().user_id)}`;
     return (
@@ -95,14 +98,14 @@ function ProfileHeader(props: {
                             label={$t({defaultMessage: "Copy link to profile"})}
                             is_link
                         />
-                        <Show when={props.can_manage}>
+                        <Show when={can_edit()}>
                             <button
                                 type="button"
                                 class="user-profile-copy"
                                 aria-label={manage_tab_label(state, user())}
                                 data-tooltip={manage_tab_label(state, user())}
                                 onClick={() => {
-                                    props.on_manage();
+                                    props.on_edit();
                                 }}
                             >
                                 <EditIcon class="user-profile-copy-icon" />
@@ -196,8 +199,13 @@ function ProfileBody(props: {
                 user={user()}
                 now={now()}
                 can_manage={can_manage()}
-                on_manage={() => {
-                    set_selected("manage");
+                on_edit={() => {
+                    if (can_manage()) {
+                        set_selected("manage");
+                        return;
+                    }
+                    props.on_close();
+                    window.location.hash = "#settings/profile";
                 }}
             />
             <SegmentedTabs
