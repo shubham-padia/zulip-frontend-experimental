@@ -38,7 +38,7 @@
 .compose-widget-row > .row-move-handle,
 .compose-widget-row-no-handle {
     flex: none;
-    width: 16px;
+    width: calc(var(--scaled-px) * 16);
     margin: 0;
 }
 
@@ -52,8 +52,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -76,6 +76,6 @@
 }
 
 .compose-widget-row-delete-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }

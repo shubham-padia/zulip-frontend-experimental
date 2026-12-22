@@ -9,7 +9,7 @@
     gap: 5px;
     box-sizing: border-box;
     min-width: 0;
-    min-height: 34px;
+    min-height: calc(var(--scaled-px) * 34);
     padding: 3px 6px;
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-field);
@@ -57,9 +57,9 @@
 }
 
 .member-pill-input {
-    flex: 1 1 120px;
-    min-width: 120px;
-    height: 26px;
+    flex: 1 1 calc(var(--scaled-px) * 120);
+    min-width: calc(var(--scaled-px) * 120);
+    height: calc(var(--scaled-px) * 26);
     margin: 0;
     padding: 0 4px;
     border: 0;
@@ -103,12 +103,12 @@
     }
 
     .member-pill-input {
-        flex-basis: 60px;
-        min-width: 60px;
+        flex-basis: calc(var(--scaled-px) * 60);
+        min-width: calc(var(--scaled-px) * 60);
         color: inherit;
     }
 
     .typeahead-menu {
-        min-width: 300px;
+        min-width: calc(var(--scaled-px) * 300);
     }
 }

@@ -7,8 +7,8 @@
     inset-inline-start: 0;
     z-index: 30;
     box-sizing: border-box;
-    min-width: min(240px, 100%);
-    max-width: min(320px, calc(100vw - 16px));
+    min-width: min(var(--scaled-px) * 240, 100%);
+    max-width: min(var(--scaled-px) * 320, calc(100vw - 16px));
     padding: 6px;
     font-size: calc(var(--base-font-size-px) - 1.5px);
     line-height: 1.35;
@@ -57,7 +57,7 @@
 
 .typeahead-list {
     overflow-y: auto;
-    max-height: min(320px, 45vh);
+    max-height: min(var(--scaled-px) * 320, 45vh);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -146,8 +146,8 @@
 /* Icons and emoji take the avatar's width, so that names line up. */
 .typeahead-item-icon {
     flex: none;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
     margin: calc((var(--base-font-size-px) + 11px - 16px) / 2);
     color: var(--typeahead-icon-color, var(--color-text-muted));
 }
@@ -155,7 +155,7 @@
 .typeahead-item-emoji {
     flex: none;
     width: calc(var(--base-font-size-px) + 11px);
-    font-size: 20px;
+    font-size: calc(var(--scaled-px) * 20);
     line-height: calc(var(--base-font-size-px) + 11px);
     text-align: center;
 }
@@ -185,7 +185,7 @@
 
 .typeahead-item-status-emoji {
     margin-inline-start: 5px;
-    font-size: 15px;
+    font-size: calc(var(--scaled-px) * 15);
     vertical-align: -1px;
 }
 
@@ -197,8 +197,8 @@
 }
 
 .typeahead-item-bot-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .typeahead-item-channel-icon {

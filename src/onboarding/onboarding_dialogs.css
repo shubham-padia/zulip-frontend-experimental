@@ -14,7 +14,7 @@
 }
 
 .tour-video-tip {
-    flex: 1 1 200px;
+    flex: 1 1 calc(var(--scaled-px) * 200);
     align-self: center;
     margin: 0;
     color: var(--color-text-muted);
@@ -40,8 +40,8 @@
 }
 
 .onboarding-dialog-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
     vertical-align: -3px;
 }
 

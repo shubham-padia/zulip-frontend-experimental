@@ -12,7 +12,7 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        min-height: 34px;
+        min-height: calc(var(--scaled-px) * 34);
         margin: 0;
         padding: 0 13px;
         font: inherit;
@@ -49,7 +49,7 @@
     }
 
     .action-button-small {
-        min-height: 28px;
+        min-height: calc(var(--scaled-px) * 28);
         padding: 0 10px;
         font-size: calc(var(--base-font-size-px) - 2.5px);
     }

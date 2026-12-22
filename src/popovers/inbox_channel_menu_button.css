@@ -5,8 +5,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -19,8 +19,8 @@
         opacity 150ms;
 
     .app-icon {
-        width: 15px;
-        height: 15px;
+        width: calc(var(--scaled-px) * 15);
+        height: calc(var(--scaled-px) * 15);
     }
 
     &:hover,

@@ -10,7 +10,7 @@
     gap: 5px;
     box-sizing: border-box;
     min-width: 0;
-    min-height: 32px;
+    min-height: calc(var(--scaled-px) * 32);
     padding: 2px 6px;
     font-size: calc(var(--base-font-size-px) - 1.5px);
     background: var(--color-background-input);
@@ -34,9 +34,9 @@
 }
 
 .dm-recipient-input {
-    flex: 1 1 90px;
-    min-width: 90px;
-    height: 26px;
+    flex: 1 1 calc(var(--scaled-px) * 90);
+    min-width: calc(var(--scaled-px) * 90);
+    height: calc(var(--scaled-px) * 26);
     margin: 0;
     padding: 0 4px;
     font: inherit;
@@ -55,8 +55,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
     margin-inline-start: auto;
     padding: 0;
     color: var(--color-text-muted);
@@ -72,6 +72,6 @@
 }
 
 .dm-recipient-add-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }

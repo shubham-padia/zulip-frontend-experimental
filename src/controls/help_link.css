@@ -11,7 +11,7 @@
     }
 
     .help-link-icon {
-        width: 14px;
-        height: 14px;
+        width: calc(var(--scaled-px) * 14);
+        height: calc(var(--scaled-px) * 14);
     }
 }

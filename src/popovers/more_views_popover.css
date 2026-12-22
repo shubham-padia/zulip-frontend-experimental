@@ -2,7 +2,7 @@
    the button that pins it. */
 
 .popover-menu.more-views-popover {
-    min-width: 220px;
+    min-width: calc(var(--scaled-px) * 220);
 }
 
 .more-views-item {

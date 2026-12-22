@@ -3,9 +3,9 @@
 
 .info-overlay {
     box-sizing: border-box;
-    width: min(680px, calc(100vw - 32px));
+    width: min(var(--scaled-px) * 680, calc(100vw - 32px));
     max-width: none;
-    max-height: min(680px, calc(100dvh - 100px));
+    max-height: min(var(--scaled-px) * 680, calc(100dvh - 100px));
     padding: 0;
     color: var(--color-text-default);
     background-color: var(--color-background-popover-menu);
@@ -58,8 +58,8 @@
 .info-overlay-close {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: calc(var(--scaled-px) * 32);
+    height: calc(var(--scaled-px) * 32);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -80,8 +80,8 @@
 }
 
 .info-overlay-close-icon {
-    width: 18px;
-    height: 18px;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
 }
 
 .info-overlay-body {

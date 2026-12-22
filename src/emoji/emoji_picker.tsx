@@ -70,10 +70,12 @@ function display_name(emoji: EmojiSuggestion): string {
 
 // The sections that a picker fills when it opens.
 const INITIAL_SECTIONS = 2;
-// A button's height and the grid's gap and padding, for the height
-// of a section that is not filled yet.
-const EMOJI_ROW_HEIGHT = 38 + 2;
-const GRID_PADDING = 2 * 2;
+// The height of a section that is not filled yet: its buttons, which
+// follow the font size, the gaps between them and the grid's padding.
+function grid_height(emoji_count: number): string {
+    const rows = Math.ceil(emoji_count / EMOJI_PICKER_COLUMNS);
+    return `calc(var(--scaled-px) * ${rows * 38} + ${rows * 2 + 2 * 2}px)`;
+}
 
 // One printable character, as the web app's is_printable_ascii lets
 // through to the filter.
@@ -391,7 +393,7 @@ export function EmojiPicker(props: {
                                     is_filled(section_index())
                                         ? undefined
                                         : {
-                                              "min-height": `${Math.ceil(section.emojis.length / EMOJI_PICKER_COLUMNS) * EMOJI_ROW_HEIGHT + GRID_PADDING}px`,
+                                              "min-height": grid_height(section.emojis.length),
                                           }
                                 }
                             >

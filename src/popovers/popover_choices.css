@@ -21,8 +21,8 @@
 
 .popover-choice-check {
     flex: none;
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
     color: var(--color-accent-text);
     visibility: hidden;
 

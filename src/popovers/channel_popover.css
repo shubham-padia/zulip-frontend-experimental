@@ -2,7 +2,7 @@
 
 .channel-color-swatches {
     display: grid;
-    grid-template-columns: repeat(6, 30px);
+    grid-template-columns: repeat(6, calc(var(--scaled-px) * 30));
     gap: 6px;
     justify-content: center;
     padding: 4px 6px 6px;
@@ -27,8 +27,8 @@
 }
 
 .channel-color-swatch.popover-menu-item {
-    width: 30px;
-    height: 30px;
+    width: calc(var(--scaled-px) * 30);
+    height: calc(var(--scaled-px) * 30);
     padding: 0;
     background-color: var(--color-swatch);
     border-radius: 9px;

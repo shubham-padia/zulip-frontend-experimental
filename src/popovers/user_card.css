@@ -29,8 +29,8 @@
 
 .user-card-avatar-container {
     flex: none;
-    width: 56px;
-    height: 56px;
+    width: calc(var(--scaled-px) * 56);
+    height: calc(var(--scaled-px) * 56);
 }
 
 .user-card-avatar {
@@ -70,8 +70,8 @@
 
 .user-card-bot-icon {
     flex: none;
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
     color: var(--color-text-muted);
 }
 
@@ -107,8 +107,8 @@
 
 .user-card-meta-icon {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
 }
 
@@ -121,8 +121,8 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
     margin-block: -4px;
     margin-inline: auto -4px;
     padding: 0;
@@ -143,8 +143,8 @@
 }
 
 .user-card-clear-status-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .user-card-deactivated,
@@ -157,8 +157,8 @@
 .user-card-presence-dot {
     flex: none;
     box-sizing: border-box;
-    width: 10px;
-    height: 10px;
+    width: calc(var(--scaled-px) * 10);
+    height: calc(var(--scaled-px) * 10);
     margin: 0 2px;
     border: 1.5px solid var(--color-text-muted);
     border-radius: 50%;
@@ -192,8 +192,8 @@
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
     margin-block: -3px;
     margin-inline: auto -4px;
     padding: 0;
@@ -213,8 +213,8 @@
 }
 
 .user-card-copy-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 /* A long text field's item, with its copy button at the row's end. */
@@ -322,8 +322,8 @@
 
 .user-card-user-chip-avatar {
     flex: none;
-    width: 20px;
-    height: 20px;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
     object-fit: cover;
     border-radius: 6px;
 }

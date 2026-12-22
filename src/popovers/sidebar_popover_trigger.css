@@ -13,7 +13,7 @@
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    width: 24px;
+    width: calc(var(--scaled-px) * 24);
     /* The row's height: its 4px padding above and below a line. */
     height: calc(8px + 1em * var(--base-line-height-unitless));
     padding: 0;
@@ -78,6 +78,6 @@
 }
 
 .sidebar-popover-trigger-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
