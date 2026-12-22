@@ -258,7 +258,8 @@
     flex: 0 1 auto;
 }
 
-.recent-narrow-channel-link {
+.recent-narrow-channel-link,
+.recent-narrow-dm-icon {
     display: none;
 }
 
@@ -395,6 +396,11 @@
         display: flex;
         flex: none;
         max-width: 40%;
+    }
+
+    .recent-narrow-dm-icon {
+        display: block;
+        color: var(--color-text-muted);
     }
 }
 

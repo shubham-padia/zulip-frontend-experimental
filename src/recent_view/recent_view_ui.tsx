@@ -576,6 +576,8 @@ export function RecentView(): JSX.Element {
                     </span>
                 </div>
                 <div class="recent-cell recent-cell-conversation" role="cell">
+                    {/* On narrow screens, which hide the column above. */}
+                    <DirectMessageIcon class="recent-channel-icon recent-narrow-dm-icon" />
                     <a
                         class="recent-conversation-link"
                         data-nav-col="conversation"
