@@ -231,9 +231,14 @@
 
 .compose-sent-toast-action {
     flex: none;
+    padding: 0;
+    font: inherit;
     font-weight: 600;
     color: var(--color-compose-sent-toast-action);
     text-decoration: none;
+    cursor: pointer;
+    background: none;
+    border: none;
     border-radius: 6px;
 
     &:hover {

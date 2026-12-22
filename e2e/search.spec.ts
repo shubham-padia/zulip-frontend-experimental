@@ -1,5 +1,5 @@
 import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
-import {get_channel_id, send_channel_message} from "./zulip_api.ts";
+import {get_channel_id, send_channel_message, set_navigate_to_sent_message} from "./zulip_api.ts";
 
 test.use({user_email: "hamlet@zulip.com"});
 
@@ -41,6 +41,28 @@ test("a search picked from the suggestions shows highlighted results", async ({
     // Escape goes back to the channel.
     await search.press("Escape");
     await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
+});
+
+test("says when a message sent from a search is outside it", async ({page, me}) => {
+    const word = `yak${Date.now().toString(36)}`;
+    const topic = unique_topic("search sent");
+    await send_channel_message(me, {channel: CHANNEL, topic}, `The ${word} is here.`);
+    await set_navigate_to_sent_message(me, false);
+    try {
+        await page.goto(`/#narrow/search/${word}`);
+        await expect(page.locator(".message-feed .message-row")).toHaveCount(1);
+        await page.keyboard.press("r");
+        await page.getByRole("textbox", {name: "Message"}).fill("Another animal");
+        await page.getByRole("button", {name: "Send", exact: true}).click();
+        const toast = page.locator(".compose-sent-toast");
+        await expect(toast).toContainText(topic);
+        await expect(page.locator(".message-feed .message-row")).toHaveCount(1);
+        await toast.getByRole("link", {name: "Go to conversation"}).click();
+        await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
+        await expect(page.locator(".message-feed").getByText("Another animal")).toBeVisible();
+    } finally {
+        await set_navigate_to_sent_message(me, true);
+    }
 });
 
 test("a search with no results says so", async ({page}) => {

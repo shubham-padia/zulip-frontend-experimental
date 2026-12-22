@@ -3,7 +3,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ComposeBox} from "../../src/compose/compose_box.tsx";
 import {compose_controller} from "../../src/compose/compose_state.ts";
+import {feed_end} from "../../src/message_feed/feed_end.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {
     make_app_state,
@@ -579,6 +581,108 @@ describe("notices after sending", () => {
         flush();
         await vi.advanceTimersByTimeAsync(5000);
         flush();
+        expect(toast()).toBeNull();
+    });
+
+    // Sends a message that the feed has by the time the server replies.
+    function sends_message_42(app: () => RenderedApp): Partial<AppActions> {
+        return {
+            async send_message(to, _content, options) {
+                await Promise.resolve();
+                app().update((draft) => {
+                    draft.messages[42] = make_channel_message({
+                        id: 42,
+                        sender_id: 11,
+                        stream_id: 9,
+                        topic: to.kind === "channel" ? to.topic : "",
+                    });
+                });
+                options?.on_sent?.({
+                    message_id: 42,
+                    automatic_new_visibility_policy: undefined,
+                });
+            },
+        };
+    }
+
+    it("offers to scroll down to a sent message below the screen", async () => {
+        vi.useFakeTimers();
+        const app: RenderedApp = mount(lunch, {actions: sends_message_42(() => app)});
+        const [above_end, set_above_end] = createSignal(true);
+        const scroll_to_end = vi.fn();
+        const unregister = feed_end(app.state).register({is_above_end: above_end, scroll_to_end});
+        flush();
+        const toast = (): HTMLElement | null => document.querySelector(".compose-sent-toast");
+        const send_text = async (): Promise<void> => {
+            type(textarea(app), "Hi");
+            send(app);
+            await vi.advanceTimersByTimeAsync(0);
+            flush();
+        };
+        await send_text();
+        expect(toast()?.textContent).toBe("Sent! Scroll down to view your message.Scroll down");
+        toast()!.querySelector("button")!.click();
+        flush();
+        expect(scroll_to_end).toHaveBeenCalledOnce();
+        expect(toast()).toBeNull();
+
+        // Scrolling there by hand does as well.
+        await send_text();
+        expect(toast()).not.toBeNull();
+        set_above_end(false);
+        flush();
+        expect(toast()).toBeNull();
+
+        // A message in view needs no notice.
+        await send_text();
+        expect(toast()).toBeNull();
+        unregister();
+    });
+
+    it("asks the server whether a message sent from a search is in it", async () => {
+        vi.useFakeTimers();
+        const search: Narrow = {
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "topic", operand: "lunch", negated: false},
+                {operator: "search", operand: "soup", negated: false},
+            ],
+        };
+        const check_narrow_matches = vi.fn<AppActions["check_narrow_matches"]>();
+        const state = make_state();
+        state.user_settings.web_navigate_to_sent_message = false;
+        const app: ReturnType<typeof mount> = mount(search, {
+            state,
+            actions: {...sends_message_42(() => app), check_narrow_matches},
+        });
+        const toast = (): HTMLElement | null => document.querySelector(".compose-sent-toast");
+        const send_text = async (): Promise<void> => {
+            type(textarea(app), "Hi");
+            send(app);
+            await vi.advanceTimersByTimeAsync(0);
+            flush();
+        };
+        check_narrow_matches.mockResolvedValue(new Set([42]));
+        await send_text();
+        expect(check_narrow_matches).toHaveBeenCalledWith(narrow_key(search), [42]);
+        expect(toast()).toBeNull();
+
+        check_narrow_matches.mockRejectedValueOnce(new Error("offline"));
+        await send_text();
+        expect(toast()).toBeNull();
+
+        check_narrow_matches.mockResolvedValue(new Set());
+        await send_text();
+        expect(toast()?.textContent).toBe("Message sent to #Denmark › lunchGo to conversation");
+
+        // The answer comes after the user has moved on.
+        check_narrow_matches.mockImplementationOnce(async () => {
+            await Promise.resolve();
+            app.set_narrow(lunch);
+            return new Set<number>();
+        });
+        await send_text();
         expect(toast()).toBeNull();
     });
 

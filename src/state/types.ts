@@ -867,6 +867,14 @@ export type AppActions = {
     // ones it has, unless it has them already, for the Home and End
     // keys.
     load_narrow_edge: (narrow: Narrow, edge: "oldest" | "newest") => Promise<void>;
+    // Asks the server which of these new or changed messages belong
+    // to a loaded narrow the client cannot check itself, such as a
+    // search, and adds or removes them. Gives the ids of those that
+    // do, or undefined if the narrow is not loaded.
+    check_narrow_matches: (
+        key: string,
+        message_ids: number[],
+    ) => Promise<ReadonlySet<number> | undefined>;
     // Asks the server for the id of a narrow's oldest message, or of
     // its first message at or after an ISO 8601 time (from feature
     // level 445), else its newest. Undefined for an empty narrow.
