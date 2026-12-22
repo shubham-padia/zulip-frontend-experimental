@@ -46,6 +46,15 @@ describe("topic_popover_data", () => {
         });
     });
 
+    it("offers spectators only the topic's link", () => {
+        const state = make_state(11);
+        state.is_spectator = true;
+        expect(topic_popover_data(state, 9, "dinner", undefined)).toMatchObject({
+            visibility_options: [],
+            groups: [["copy_link"]],
+        });
+    });
+
     it("follows the topic's unread messages, resolved state and policy", () => {
         const state = make_state(11);
         state.unread_topic_counts = {9: {lunch: 2}};
