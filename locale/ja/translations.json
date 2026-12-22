@@ -1111,6 +1111,7 @@
     "Send the default Welcome Bot message configured for this organization": "この組織に設定されているデフォルトのWelcome Botメッセージを送信する",
     "Send weekly digest emails to inactive users": "活動していないユーザーに毎週ダイジェストのメールを送信する",
     "Sending…": "送信中...",
+    "Sent! Scroll down to view your message.": "送信しました！下にスクロールしてメッセージを確認してください。",
     "Set font size to default": "デフォルトのフォントサイズに戻す",
     "Set line spacing to default": "デフォルトの行間に戻す",
     "Set status": "ステータスを設定",
