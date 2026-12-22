@@ -4,7 +4,7 @@
    since Inter is wider than its Source Sans. */
 
 :root {
-    --settings-field-width: 371px;
+    --settings-field-width: calc(var(--base-font-size-px) * 24.7333);
     --color-icon-settings-select-chevron: light-dark(
         hsl(240deg 4% 45%),
         hsl(240deg 5% 65%)
@@ -113,14 +113,14 @@
 
 .settings-subsection-title {
     margin: 0;
-    font-size: 17px;
+    font-size: calc(var(--base-font-size-px) + 2px);
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.4118;
 }
 
 .settings-save-status {
-    font-size: 14px;
-    line-height: 20px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    line-height: 1.4286;
 }
 
 .settings-save-status-saving {
@@ -172,8 +172,8 @@
    as inline content, also when a long label wraps. */
 .settings-field-label-row {
     margin-bottom: 6px;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    line-height: 1.4286;
 }
 
 .settings-field-label-row > :not(:first-child) {
@@ -182,16 +182,16 @@
 }
 
 .settings-field-label {
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.4286;
 }
 
 .settings-field-description {
     margin: -2px 0 6px;
     color: var(--color-text-settings-muted);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    line-height: 1.3846;
 }
 
 .settings-select,
@@ -206,7 +206,7 @@
     background-color: var(--color-background-settings-field);
     color: var(--color-text-settings);
     font: inherit;
-    font-size: 15px;
+    font-size: var(--base-font-size-px);
     box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
 }
 
@@ -226,7 +226,7 @@
 }
 
 .settings-filter-input {
-    width: 180px;
+    width: calc(var(--base-font-size-px) * 12);
 }
 
 .settings-select {
@@ -241,7 +241,7 @@
 .settings-field-error {
     margin: 4px 0 0;
     color: var(--color-text-settings-failed);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
 }
 
 /* Holds the chevron over the select, which cannot draw it in the
@@ -270,7 +270,7 @@
 
 .settings-textarea {
     display: block;
-    width: min(500px, 100%);
+    width: min(var(--base-font-size-px) * 33.3333, 100%);
     padding: 4px 6px;
     line-height: 1.4;
     resize: vertical;
@@ -329,7 +329,8 @@
     flex-shrink: 0;
     width: 16px;
     height: 16px;
-    margin: 3px 0 0;
+    /* Centered on the first line of its label. */
+    margin: calc((var(--base-font-size-px) * 1.4667 - 16px) / 2) 0 0;
     border: 1px solid var(--color-border-settings-checkbox);
     background-color: var(--color-background-settings-page);
     appearance: none;
@@ -417,8 +418,8 @@
 }
 
 .settings-checkbox-label {
-    font-size: 15px;
-    line-height: 22px;
+    font-size: var(--base-font-size-px);
+    line-height: 1.4667;
     cursor: pointer;
 }
 
@@ -432,14 +433,14 @@
     flex-basis: 100%;
     margin: 0;
     color: var(--color-text-settings-muted);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    line-height: 1.3846;
 }
 
 .settings-button-group {
     display: grid;
     gap: 2px;
-    width: 325px;
+    width: calc(var(--base-font-size-px) * 21.6667);
     max-width: 100%;
     padding: 2px;
     box-sizing: border-box;
@@ -456,7 +457,7 @@
     padding: 0 7px;
     border-radius: 6px;
     color: var(--color-text-settings-muted);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
     cursor: pointer;
 }
 
@@ -486,7 +487,7 @@
 }
 
 .settings-radio-list {
-    width: 400px;
+    width: calc(var(--base-font-size-px) * 26.6667);
     max-width: 100%;
     overflow: hidden;
     border: 1px solid var(--color-border-settings-input);
@@ -500,7 +501,7 @@
     align-items: center;
     min-height: 40px;
     padding: 0 12px;
-    font-size: 15px;
+    font-size: var(--base-font-size-px);
     cursor: pointer;
 }
 
@@ -529,15 +530,15 @@
 }
 
 .settings-banner {
-    max-width: 760px;
+    max-width: calc(var(--base-font-size-px) * 50.6667);
     margin-bottom: 16px;
     padding: 10px 14px;
     border: 1px solid var(--color-border-settings-banner-info);
     border-radius: 6px;
     background-color: var(--color-background-settings-banner-info);
     color: var(--color-text-settings-banner-info);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    line-height: 1.4286;
 }
 
 .settings-banner-with-buttons {
@@ -585,6 +586,6 @@
     margin: 0;
     padding: 24px 0;
     color: var(--color-text-settings-muted);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
     text-align: center;
 }

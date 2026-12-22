@@ -15,7 +15,7 @@
    clear gap before the controls. */
 :is(.settings-list-intro, .settings-list-intro-part) {
     box-sizing: border-box;
-    max-width: 760px;
+    max-width: calc(var(--base-font-size-px) * 50.6667);
     margin: 0;
     padding: 8px 16px 0;
     border: solid var(--color-border-settings-table);
@@ -23,8 +23,8 @@
     border-radius: 0;
     background-color: var(--color-background-settings-list-intro);
     color: var(--color-text-settings-muted);
-    font-size: 15px;
-    line-height: 22px;
+    font-size: var(--base-font-size-px);
+    line-height: 1.4667;
     text-wrap: pretty;
 }
 

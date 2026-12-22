@@ -10,9 +10,9 @@
 .org-list-dialog-label {
     display: block;
     margin: 16px 0 6px;
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
     font-weight: 600;
-    line-height: 20px;
+    line-height: 1.4286;
 }
 
 .org-list-dialog-label:first-child {
@@ -52,8 +52,8 @@
     direction: ltr;
     unicode-bidi: isolate;
     font-family: var(--font-family-mono);
-    font-size: 13px;
-    line-height: 21px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    line-height: 1.6154;
 }
 
 /* Patterns and URL templates in tables are code, which the redesign
@@ -99,8 +99,8 @@
     gap: 4px 8px;
     align-items: baseline;
     padding: 8px 12px;
-    font-size: 15px;
-    line-height: 22px;
+    font-size: var(--base-font-size-px);
+    line-height: 1.4667;
 }
 
 .org-list-example-row + .org-list-example-row {
@@ -138,7 +138,7 @@
 }
 
 .org-list-example-card.settings-list-intro-part {
-    max-width: 760px;
+    max-width: calc(var(--base-font-size-px) * 50.6667);
     margin: 0;
     border-width: 0 1px;
     border-radius: 0;
@@ -148,7 +148,7 @@
 .org-list-monospace-input.settings-text-input {
     direction: ltr;
     font-family: var(--font-family-mono);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
 }
 
 /* A channel's name with its privacy icon. */

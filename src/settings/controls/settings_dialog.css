@@ -2,9 +2,9 @@
    layout/dialog.css. */
 
 .settings-dialog {
-    --dialog-width: 480px;
-    /* Fields fill the dialog. */
-    --settings-field-width: 438px; /* 480px less the padding and borders */
+    --dialog-width: calc(var(--base-font-size-px) * 32);
+    /* Fields fill the dialog, less its padding and borders. */
+    --settings-field-width: calc(var(--dialog-width) - 42px);
 
     & .dialog-header > .settings-help-link {
         align-self: center;
@@ -19,7 +19,7 @@
 .settings-dialog-label {
     display: block;
     margin: 4px 0 6px;
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.4286;
 }

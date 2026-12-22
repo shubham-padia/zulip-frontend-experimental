@@ -1,11 +1,11 @@
 /* Columns shared by the user, bot and invitation tables. */
 
 .people-name-column {
-    max-width: min(190px, 40vw);
+    max-width: min(var(--base-font-size-px) * 12.6667, 40vw);
 }
 
 .settings-email-column {
-    max-width: 180px;
+    max-width: calc(var(--base-font-size-px) * 12);
     color: var(--color-text-settings-muted);
 }
 
@@ -37,7 +37,7 @@
 }
 
 .invites-list .people-name-column {
-    max-width: 130px;
+    max-width: calc(var(--base-font-size-px) * 8.6667);
 }
 
 .settings-table-cell-wrap.invites-date-cell {

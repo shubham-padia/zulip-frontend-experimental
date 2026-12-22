@@ -13,9 +13,9 @@
     gap: 6px;
     align-items: center;
     margin: 0;
-    font-size: 17px;
+    font-size: calc(var(--base-font-size-px) + 2px);
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.4118;
 }
 
 /* The controls stay beside the title on a narrow screen, the filter
@@ -32,17 +32,17 @@
 }
 
 .settings-list-header-controls:has(.action-button) {
-    flex-basis: 244px;
+    flex-basis: calc(var(--base-font-size-px) * 16.2667);
 }
 
 .settings-list-header-controls .settings-select {
-    width: 176px;
+    width: calc(var(--base-font-size-px) * 11.7333);
 }
 
 .settings-list-header-controls .settings-filter-input {
     flex: 0 1 auto;
-    width: 183px;
-    min-width: 120px;
+    width: calc(var(--base-font-size-px) * 12.2);
+    min-width: calc(var(--base-font-size-px) * 8);
 }
 
 /* A dropdown and a filter take a row of their own on a narrow
