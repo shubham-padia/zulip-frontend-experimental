@@ -168,10 +168,7 @@ export function MessageRow(props: {
     const popover_open = (): boolean =>
         message_actions?.menu()?.message_id === props.message.id ||
         message_actions?.reaction_picker()?.message_id === props.message.id;
-    const editing = createMemo(() => {
-        const current = message_actions?.editing();
-        return current?.message_id === props.message.id ? current.mode : undefined;
-    });
+    const editing = createMemo(() => message_actions?.edit_mode(props.message.id));
 
     return (
         <div

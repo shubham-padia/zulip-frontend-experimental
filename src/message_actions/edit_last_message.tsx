@@ -132,15 +132,6 @@ export function EditLastMessageHotkey(props: {
         compose.cancel();
         props.message_actions.set_opened_from("page");
         props.message_actions.start_edit(message_id);
-        // The form takes the focus when it opens; one already open
-        // takes it here.
-        queueMicrotask(() => {
-            document
-                .querySelector<HTMLTextAreaElement>(
-                    `.message-row[data-message-id="${CSS.escape(String(message_id))}"] .message-edit-textarea`,
-                )
-                ?.focus();
-        });
     }
 
     function edit_last(): boolean {

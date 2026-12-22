@@ -682,7 +682,7 @@ function NarrowFeed(props: {
             if (
                 !with_mouse ||
                 message === undefined ||
-                message_actions.editing()?.message_id === message_id
+                message_actions.edit_mode(message_id) !== undefined
             ) {
                 return false;
             }

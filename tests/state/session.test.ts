@@ -437,7 +437,7 @@ describe("start_session", () => {
         });
         const session = await start_session(account, {on_end: vi.fn()});
         vi.mocked(is_app_outdated).mockResolvedValue(true);
-        message_edits(session.context.state).start({message_id: 30, mode: "edit"});
+        message_edits(session.context.state).start(30, "edit");
         session.context.connection.reload();
         await vi.waitFor(() => {
             expect(server.params("POST /register")).toHaveLength(2);

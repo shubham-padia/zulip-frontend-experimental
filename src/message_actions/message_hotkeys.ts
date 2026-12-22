@@ -80,8 +80,7 @@ function is_busy(message_actions: MessageActions): boolean {
         message_actions.reaction_picker() !== undefined ||
         message_actions.moving() !== undefined ||
         message_actions.read_receipts() !== undefined ||
-        message_actions.reporting() !== undefined ||
-        message_actions.editing() !== undefined
+        message_actions.reporting() !== undefined
     );
 }
 
