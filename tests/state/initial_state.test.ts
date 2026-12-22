@@ -648,6 +648,7 @@ describe("build_initial_state", () => {
             is_web_public: false,
             is_muted: false,
             pin_to_top: false,
+            is_newly_subscribed: false,
             folder_id: null,
             is_recently_active: true,
             topics_policy: "inherit",

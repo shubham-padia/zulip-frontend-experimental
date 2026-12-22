@@ -1083,6 +1083,7 @@ describe("subscription and stream events", () => {
             stream_id: 11,
             name: "Scotland",
             color: "#e79ab5",
+            is_newly_subscribed: true,
         });
         expect(state.topics[11]).toEqual([]);
         apply(state, {

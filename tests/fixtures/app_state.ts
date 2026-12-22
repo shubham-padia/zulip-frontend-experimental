@@ -88,6 +88,7 @@ export function make_channel(fields: Partial<Channel> & {stream_id: number}): Ch
         color: "#76ce90",
         is_muted: false,
         pin_to_top: false,
+        is_newly_subscribed: false,
         desktop_notifications: null,
         audible_notifications: null,
         push_notifications: null,

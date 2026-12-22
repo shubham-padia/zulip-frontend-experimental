@@ -437,6 +437,7 @@ function apply_subscription(
         case "add":
             for (const subscription of event.subscriptions) {
                 const channel = convert_subscription(subscription);
+                channel.is_newly_subscribed = true;
                 // The list of subscribers, where sent, is newer than
                 // the count.
                 if (subscription.subscribers !== undefined) {

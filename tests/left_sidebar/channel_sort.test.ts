@@ -109,6 +109,21 @@ it("ignores folders unless the user shows them", () => {
     ]);
 });
 
+it("shows a quiet channel with the active ones once the user subscribes to it", () => {
+    const channels = [
+        make_channel({stream_id: 1, name: "quiet", is_recently_active: false}),
+        make_channel({
+            stream_id: 2,
+            name: "quiet but new",
+            is_recently_active: false,
+            is_newly_subscribed: true,
+        }),
+    ];
+    expect(summarize(sort_channel_sections(make_state(channels, {demote: "always"})))).toEqual([
+        ["normal: Channels", "quiet but new", "inactive quiet"],
+    ]);
+});
+
 it("demotes inactive channels as the user's setting says", () => {
     const channels = [
         make_channel({stream_id: 1, name: "active"}),

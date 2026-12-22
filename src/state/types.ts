@@ -165,6 +165,9 @@ export type Channel = ChannelInfo &
         color: string;
         is_muted: boolean;
         pin_to_top: boolean;
+        // Whether the user subscribed since the client loaded, so
+        // that a quiet channel does not hide as soon as they do.
+        is_newly_subscribed: boolean;
     };
 
 // A folder of channels, which the organization's administrators

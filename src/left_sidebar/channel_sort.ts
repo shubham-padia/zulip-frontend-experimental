@@ -43,9 +43,15 @@ function by_name(a: Channel, b: Channel): number {
 }
 
 // As stream_list_sort.has_recent_activity: whether a channel is shown
-// with the active ones. Pinned channels always are.
+// with the active ones. Pinned channels always are, and so are those
+// the user just subscribed to.
 function is_shown_as_active(channel: Channel, demote_inactive: boolean): boolean {
-    return !demote_inactive || channel.pin_to_top || channel.is_recently_active;
+    return (
+        !demote_inactive ||
+        channel.pin_to_top ||
+        channel.is_recently_active ||
+        channel.is_newly_subscribed
+    );
 }
 
 function should_demote_inactive(state: SortState): boolean {
