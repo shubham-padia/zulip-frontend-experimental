@@ -80,7 +80,7 @@ function WeeklyTraffic(props: {traffic: number | null}): JSX.Element {
             >
                 <TrafficIcon class="channels-overlay-count-icon" />
                 <span aria-hidden="true">{intl.formatNumber(props.traffic ?? 0)}</span>
-                <span class="channels-overlay-visually-hidden">
+                <span class="visually-hidden">
                     {$t(
                         {
                             defaultMessage:
@@ -207,7 +207,7 @@ function ChannelRow(props: {
                         >
                             <UsersIcon class="channels-overlay-count-icon" />
                             <span aria-hidden="true">{intl.formatNumber(subscriber_count())}</span>
-                            <span class="channels-overlay-visually-hidden">
+                            <span class="visually-hidden">
                                 {$t(
                                     {
                                         defaultMessage:

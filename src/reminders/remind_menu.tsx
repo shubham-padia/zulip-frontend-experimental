@@ -56,7 +56,7 @@ export function RemindMenu(props: {
         >
             <div class="remind-menu-header">{$t({defaultMessage: "Schedule reminder"})}</div>
             <Show when={reminder_notes_supported(state)}>
-                <label class="remind-menu-sr-only" for={note_id}>
+                <label class="visually-hidden" for={note_id}>
                     {$t({defaultMessage: "Note"})}
                 </label>
                 <textarea

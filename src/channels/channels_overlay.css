@@ -435,15 +435,6 @@
     font-weight: 500;
 }
 
-.channels-overlay-visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
 .channels-overlay-create,
 .create-channel-submit {
     display: inline-flex;

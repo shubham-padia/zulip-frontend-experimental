@@ -359,7 +359,7 @@ function UserProfileDialog(props: {
                 >
                     {(shown_user) => (
                         <>
-                            <h2 id={title_id} class="user-profile-visually-hidden">
+                            <h2 id={title_id} class="visually-hidden">
                                 {shown_user().full_name}
                             </h2>
                             <ProfileBody
