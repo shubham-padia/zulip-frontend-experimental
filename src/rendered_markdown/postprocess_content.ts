@@ -16,6 +16,7 @@ import {highlight_alert_words} from "./alert_words.ts";
 import {add_copy_buttons} from "./code_blocks.ts";
 import {bot_icon, clock_icon, download_icon} from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
+import {make_galleries, wrap_inline_images} from "./image_layout.ts";
 import {animate_spoiler} from "./spoilers.ts";
 import type {ImagePreviewSettings} from "./thumbnail.ts";
 import {with_thumbnail_name} from "./thumbnail.ts";
@@ -95,6 +96,10 @@ export function upload_path(href: string): string | undefined {
     return undefined;
 }
 
+// What wraps an image: a preview of a linked image, or an image of
+// the message's own.
+export const IMAGE_WRAPPER_SELECTOR = ".message-media-preview-image, .message-media-inline-image";
+
 function remove_scripts(content: DocumentFragment): void {
     for (const script of content.querySelectorAll("script")) {
         script.remove();
@@ -140,7 +145,7 @@ function process_links(content: DocumentFragment): void {
             link.removeAttribute("target");
         }
 
-        if (link.parentElement?.classList.contains("message_inline_image")) {
+        if (link.parentElement?.matches(".message_inline_image, .message-media-inline-image")) {
             link.classList.add("media-anchor-element");
             // The link's name for screen readers: its title, as in the
             // web app, or else its file or address.
@@ -278,9 +283,7 @@ function process_media(
                 plays ? formats.animated : formats.preferred,
             );
             if (is_animated && !plays) {
-                img.closest(".message-media-preview-image")?.classList.add(
-                    "message-media-animated-still",
-                );
+                img.closest(IMAGE_WRAPPER_SELECTOR)?.classList.add("message-media-animated-still");
                 if (animate === "on_hover") {
                     media.animated_path = with_thumbnail_name(media.path, formats.animated);
                 }
@@ -543,6 +546,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
 
     remove_scripts(content);
     process_audio(content);
+    wrap_inline_images(content);
     process_links(content);
     const upload_media = process_media(content, context.image_previews);
     process_mentions(content, context);
@@ -552,6 +556,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_spoilers(content);
     add_copy_buttons(content);
     process_embeds(content);
+    make_galleries(content);
 
     return {fragment: content, upload_media};
 }

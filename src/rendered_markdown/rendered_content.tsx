@@ -22,7 +22,12 @@ import {
     update_playground_buttons,
 } from "./code_blocks.ts";
 import {move_mention_popover, open_mention_popover} from "./mention_popovers.ts";
-import {postprocess_content, toggle_spoiler, upload_path} from "./postprocess_content.ts";
+import {
+    IMAGE_WRAPPER_SELECTOR,
+    postprocess_content,
+    toggle_spoiler,
+    upload_path,
+} from "./postprocess_content.ts";
 import type {UploadMedia} from "./postprocess_content.ts";
 import {image_preview_settings} from "./thumbnail.ts";
 import "./code_blocks.css";
@@ -96,7 +101,7 @@ export function RenderedContent(props: {
         if (animated_path === undefined) {
             return;
         }
-        const preview = element.closest(".message-media-preview-image");
+        const preview = element.closest(IMAGE_WRAPPER_SELECTOR);
         element.addEventListener("mouseenter", () => {
             preview?.classList.add("animated-preview-hover");
             void load_media({...media, path: animated_path}, is_current);
