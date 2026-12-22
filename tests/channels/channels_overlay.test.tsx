@@ -362,6 +362,39 @@ describe("ChannelsOverlay", () => {
         expect(document.activeElement).toBe(row(container, 11).querySelector("a"));
     });
 
+    it("keeps the list when someone else unsubscribes the user", async () => {
+        const {container, update} = await render_overlay("#channels/9/Denmark/general");
+        const current_tab = (): string | undefined =>
+            container.querySelector(".channels-overlay-tab[aria-current='page']")?.textContent;
+        expect(current_tab()).toBe("Subscribed");
+        update((draft) => {
+            draft.unsubscribed_channels[9] = make_channel_info({stream_id: 9, name: "Denmark"});
+            Reflect.deleteProperty(draft.channels, 9);
+        });
+        expect(current_tab()).toBe("Subscribed");
+        expect(rows(container)).toEqual(["Denmark"]);
+        expect(button(container, 9).textContent).toBe("Subscribe");
+        // Another tab lists only its own channels.
+        await go_to("#channels/subscribed");
+        expect(rows(container)).toEqual(["Denmark"]);
+        await go_to("#channels/available");
+        await go_to("#channels/subscribed");
+        expect(rows(container)).toEqual([]);
+    });
+
+    it("drops a channel that the user could not subscribe to again", async () => {
+        const {container, update} = await render_overlay("#channels/subscribed");
+        update((draft) => {
+            draft.unsubscribed_channels[9] = make_channel_info({
+                stream_id: 9,
+                name: "Denmark",
+                invite_only: true,
+            });
+            Reflect.deleteProperty(draft.channels, 9);
+        });
+        expect(rows(container)).toEqual([]);
+    });
+
     it("explains empty tabs", async () => {
         const {container} = await render_overlay("#channels/subscribed", {
             state: overlay_state({channels: {}}),
