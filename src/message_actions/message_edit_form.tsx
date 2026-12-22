@@ -98,22 +98,46 @@ export function MessageEditForm(props: {
         }
     }
 
+    // As Zulip, a height that the user gave the field, by dragging its
+    // corner, stays. The browser sets it as the field's style.
+    let fitted_height: string | undefined;
+
+    function note_height(field: HTMLTextAreaElement): void {
+        const {height} = field.style;
+        if (fitted_height !== undefined && height !== fitted_height) {
+            edits.keep_height(props.message_id, height);
+        }
+    }
+
+    function fit(field: HTMLTextAreaElement): void {
+        note_height(field);
+        const height = edits.height(props.message_id);
+        if (height === undefined) {
+            fit_height(field);
+        } else {
+            field.style.setProperty("height", height);
+        }
+        fitted_height = field.style.height;
+    }
+
     // Shows the text to edit, with the cursor at its end.
     function show_text(take_focus: boolean): void {
         if (textarea === undefined) {
             return;
         }
-        fit_height(textarea);
+        fit(textarea);
         if (take_focus) {
             textarea.focus();
             textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+            // Its buttons too, as Zulip's start_edit_maintaining_scroll.
+            textarea.form?.scrollIntoView({block: "nearest"});
         }
     }
 
     onSettled(() => {
         // The field takes the focus at once, so that Escape cancels
         // while the message loads.
-        const take_focus = edits.take_focus();
+        const take_focus = edits.take_focus(props.message_id);
         if (typed?.original !== undefined) {
             show_text(take_focus);
             return undefined;
@@ -143,6 +167,24 @@ export function MessageEditForm(props: {
         })();
         return () => {
             current = false;
+        };
+    });
+
+    // As maybe_autosize_message_edit_box.
+    onSettled(() => {
+        const on_resize = (): void => {
+            edits.forget_heights();
+            fitted_height = undefined;
+            if (textarea !== undefined) {
+                fit(textarea);
+            }
+        };
+        window.addEventListener("resize", on_resize);
+        return () => {
+            window.removeEventListener("resize", on_resize);
+            if (textarea !== undefined) {
+                note_height(textarea);
+            }
         };
     });
 
@@ -262,7 +304,7 @@ export function MessageEditForm(props: {
 
     function cancel(): void {
         const message_actions = props.message_actions;
-        message_actions.stop_edit();
+        message_actions.stop_edit(props.message_id);
         // The message's controls come back with the form gone.
         flush();
         const button = document.querySelector<HTMLElement>(
@@ -489,7 +531,7 @@ export function MessageEditForm(props: {
                     placeholder={original() === undefined ? $t({defaultMessage: "Loading…"}) : ""}
                     onInput={(event) => {
                         set_content(event.currentTarget.value);
-                        fit_height(event.currentTarget);
+                        fit(event.currentTarget);
                         if (!read_only()) {
                             typeahead.on_input();
                         }

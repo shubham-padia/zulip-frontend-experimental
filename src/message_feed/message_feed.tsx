@@ -710,7 +710,7 @@ function NarrowFeed(props: {
             if (
                 !with_mouse ||
                 message === undefined ||
-                message_actions.editing()?.message_id === message_id
+                message_actions.edit_mode(message_id) !== undefined
             ) {
                 return false;
             }
@@ -987,9 +987,7 @@ function NarrowFeed(props: {
             );
             const top = message_offset(message_id);
             const is_in_view =
-                top !== undefined &&
-                top + (row?.offsetHeight ?? 0) > 0 &&
-                top < list.viewportSize;
+                top !== undefined && top + (row?.offsetHeight ?? 0) > 0 && top < list.viewportSize;
             if (!is_in_view) {
                 scroll_to_message(message_id, undefined);
             }

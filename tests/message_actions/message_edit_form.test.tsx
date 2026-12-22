@@ -544,6 +544,17 @@ describe("local echo of an edit", () => {
     });
 });
 
+it("keeps the height that the user gave the field", async () => {
+    const {app, field} = await open_editor();
+    // As the browser does while its corner is dragged.
+    field.style.setProperty("height", "200px");
+    type(field, "More");
+    expect(field.style.height).toBe("200px");
+    window.dispatchEvent(new Event("resize"));
+    expect(field.style.height).not.toBe("200px");
+    app.dispose();
+});
+
 describe("an unfinished edit", () => {
     function show_messages(app: RenderedApp, message_ids: number[]): void {
         app.update((draft) => {
@@ -569,22 +580,19 @@ describe("an unfinished edit", () => {
         app.dispose();
     });
 
-    it("keeps its text while another message is edited, and forgets it on cancel", async () => {
+    it("stays open while another message is edited, and is forgotten on cancel", async () => {
         const {app, field} = await open_editor((state) => {
             state.messages[1]!.sender_id = state.current_user_id;
         });
         type(field, "Half written");
         control(app, 1, "edit").click();
         await settle();
+        expect(document.activeElement).toBe(row(app, 1).querySelector(".message-edit-textarea"));
+        expect(field.isConnected).toBe(true);
+        expect(field.value).toBe("Half written");
+        press("Escape", {}, field);
         expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
-        control(app, 2, "edit").click();
-        await settle();
-        const field_again = row(app, 2).querySelector<HTMLTextAreaElement>(
-            ".message-edit-textarea",
-        )!;
-        expect(field_again.value).toBe("Half written");
-        expect(document.activeElement).toBe(field_again);
-        press("Escape", {}, field_again);
+        expect(row(app, 1).querySelector(".message-edit-form")).not.toBeNull();
         control(app, 2, "edit").click();
         await settle();
         expect(

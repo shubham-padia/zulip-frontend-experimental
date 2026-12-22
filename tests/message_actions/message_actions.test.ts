@@ -122,14 +122,18 @@ describe("start_edit", () => {
         const {message_actions, dispose} = setup({state});
         message_actions.start_edit(2);
         flush();
-        expect(message_actions.editing()).toEqual({message_id: 2, mode: "edit"});
+        expect(message_actions.edit_mode(2)).toBe("edit");
         message_actions.start_edit(1);
         flush();
-        expect(message_actions.editing()).toEqual({message_id: 1, mode: "source"});
-        message_actions.stop_edit();
+        expect(message_actions.edit_mode(1)).toBe("source");
+        // As in Zulip, several can be open.
+        expect(message_actions.edit_mode(2)).toBe("edit");
+        message_actions.stop_edit(1);
         message_actions.start_edit(99);
         flush();
-        expect(message_actions.editing()).toBeUndefined();
+        expect(message_actions.edit_mode(1)).toBeUndefined();
+        expect(message_actions.edit_mode(2)).toBe("edit");
+        expect(message_actions.edit_mode(99)).toBeUndefined();
         vi.useRealTimers();
         dispose();
     });

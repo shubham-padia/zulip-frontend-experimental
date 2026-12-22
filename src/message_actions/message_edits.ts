@@ -1,20 +1,14 @@
-// The message being edited, and what the user typed in unfinished
+// The messages being edited, and what the user typed in unfinished
 // edits. As zulip/zulip's web/src/message_edit.ts (Apache-2.0), an
 // edit outlives the row that shows it: the row goes away when the
 // user scrolls far from it, opens another view, or the client
 // registers again, and the edit is there when the row comes back.
 
-import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
 
 import type {AppState} from "../state/types.ts";
 
 export type EditMode = "edit" | "source";
-
-export type EditingMessage = {
-    message_id: number;
-    mode: EditMode;
-};
 
 export type TypedEdit = {
     content: string;
@@ -27,50 +21,65 @@ export type TypedEdit = {
 
 export type MessageEdits = {
     // Reactive.
-    editing: Accessor<EditingMessage | undefined>;
-    start: (editing: EditingMessage) => void;
+    mode: (message_id: number) => EditMode | undefined;
+    // An editor that is open already takes the focus.
+    start: (message_id: number, mode: EditMode) => void;
     // Closes the editor, and forgets what was typed in it.
-    stop: () => void;
+    stop: (message_id: number) => void;
     // What the user typed for this message, if they have not saved
     // or cancelled it.
     typed: (message_id: number) => TypedEdit | undefined;
     keep_typed: (message_id: number, typed: TypedEdit) => void;
+    // The height that the user gave a message's editor by dragging its
+    // corner, as a CSS length, which it keeps until the window's size changes.
+    height: (message_id: number) => string | undefined;
+    keep_height: (message_id: number, height: string) => void;
+    forget_heights: () => void;
     // Whether the user started an edit and has not finished it.
     has_unfinished: () => boolean;
-    // Whether an editor that now shows should take the focus: once
-    // for each start, and not when its row comes back.
-    take_focus: () => boolean;
+    // Whether a message's editor that now shows should take the focus:
+    // once for each start, and not when its row comes back.
+    take_focus: (message_id: number) => boolean;
 };
 
 function create_message_edits(): MessageEdits {
-    const [editing, set_editing] = createSignal<EditingMessage | undefined>(undefined);
+    const [editing, set_editing] = createSignal<ReadonlyMap<number, EditMode>>(new Map());
     // Plain data, so that it reads its own writes at once.
-    let current: EditingMessage | undefined;
-    let wants_focus = false;
+    const current = new Map<number, EditMode>();
+    let wants_focus: number | undefined;
     const typed_edits = new Map<number, TypedEdit>();
+    const heights = new Map<number, string>();
     return {
-        editing,
-        start(message) {
-            current = message;
-            wants_focus = true;
-            set_editing(message);
+        mode: (message_id) => editing().get(message_id),
+        start(message_id, mode) {
+            current.set(message_id, mode);
+            wants_focus = message_id;
+            set_editing(new Map(current));
         },
-        stop() {
-            if (current !== undefined) {
-                typed_edits.delete(current.message_id);
-            }
-            current = undefined;
-            set_editing(undefined);
+        stop(message_id) {
+            typed_edits.delete(message_id);
+            current.delete(message_id);
+            set_editing(new Map(current));
         },
         typed: (message_id) => typed_edits.get(message_id),
         keep_typed(message_id, typed) {
             typed_edits.set(message_id, typed);
         },
-        has_unfinished: () => current?.mode === "edit" || typed_edits.size > 0,
-        take_focus() {
-            const wanted = wants_focus;
-            wants_focus = false;
-            return wanted;
+        height: (message_id) => heights.get(message_id),
+        keep_height(message_id, height) {
+            heights.set(message_id, height);
+        },
+        forget_heights() {
+            heights.clear();
+        },
+        has_unfinished: () =>
+            typed_edits.size > 0 || current.values().some((mode) => mode === "edit"),
+        take_focus(message_id) {
+            if (wants_focus !== message_id) {
+                return false;
+            }
+            wants_focus = undefined;
+            return true;
         },
     };
 }

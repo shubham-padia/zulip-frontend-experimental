@@ -1,4 +1,4 @@
-import type {JSHandle} from "@playwright/test";
+import type {JSHandle, Locator} from "@playwright/test";
 
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {get_raw_content, send_channel_message} from "./zulip_api.ts";
@@ -167,4 +167,45 @@ test("shows an edit at once, and opens it again when it fails", async ({page, me
     await expect(row.locator(".message-edit-error")).toHaveText("Simulated failure.");
     await row.getByRole("button", {name: "Cancel", exact: true}).click();
     await expect(row.locator(".message-body em")).toHaveText("echo");
+});
+
+test("several messages are edited at once, each in a field of the user's size", async ({
+    page,
+    me,
+}) => {
+    const topic = unique_topic("edits");
+    const lines = Array.from({length: 25}, (_, index) => `Line ${index + 1}`).join("\n\n");
+    const first_id = await send_channel_message(me, {channel: CHANNEL, topic}, "First");
+    const second_id = await send_channel_message(me, {channel: CHANNEL, topic}, lines);
+    await open_topic(page, me, topic);
+    const row = (message_id: number): Locator =>
+        page.locator(`.message-row[data-message-id="${message_id}"]`);
+    const edit = async (message_id: number): Promise<Locator> => {
+        await row(message_id).hover();
+        await row(message_id).getByRole("button", {name: "Edit message"}).click();
+        const field = row(message_id).locator(".message-edit-textarea");
+        await expect(field).toBeFocused();
+        return field;
+    };
+    const first = await edit(first_id);
+    await first.fill("First, edited");
+    const second = await edit(second_id);
+    await expect(second).toHaveValue(/Line 25$/);
+    // The form's buttons are in view, above the compose box.
+    await expect(row(second_id).locator(".message-edit-save")).toBeInViewport({ratio: 1});
+    await expect(first).toHaveValue("First, edited");
+
+    await first.hover();
+    const box = (await first.boundingBox())!;
+    await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 4, box.y + box.height + 60, {steps: 4});
+    await page.mouse.up();
+    await first.press("End");
+    await first.pressSequentially(" again");
+    expect((await first.boundingBox())!.height).toBeGreaterThan(box.height + 40);
+
+    await row(first_id).locator(".message-edit-save").click();
+    await expect(row(first_id)).toContainText("First, edited again");
+    await expect(second).toBeVisible();
 });

@@ -25,7 +25,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState, Message, Reaction} from "../state/types.ts";
 
 import {suggest_delete_uploads} from "./detached_uploads_dialog.tsx";
-import type {EditingMessage} from "./message_edits.ts";
+import type {EditMode} from "./message_edits.ts";
 import {message_edits} from "./message_edits.ts";
 import type {QuoteTarget} from "./quote_selection.ts";
 
@@ -66,12 +66,12 @@ export type MessageActions = {
     // A tap on a message shows its controls, and hides them again.
     toggle_touch_controls: (message_id: number) => void;
 
-    // The message being edited, if this feed has it.
-    editing: Accessor<EditingMessage | undefined>;
+    // How the message's editor is open, if it is. Reactive.
+    edit_mode: (message_id: number) => EditMode | undefined;
     // Opens the message's editor, or its source where the user may
     // not edit it.
     start_edit: (message_id: number) => void;
-    stop_edit: () => void;
+    stop_edit: (message_id: number) => void;
     // Saves an edit. Where the message shows the edit at once, this
     // returns at once, so that the editor closes; if the edit then
     // fails, the editor opens again with the edited text and the
@@ -235,10 +235,6 @@ export function create_message_actions(options: {
     const edits = message_edits(state);
     const is_in_feed = (message_id: number): boolean =>
         state.narrows[narrow_key(narrow)]?.message_ids.includes(message_id) === true;
-    const editing = (): EditingMessage | undefined => {
-        const current = edits.editing();
-        return current !== undefined && is_in_feed(current.message_id) ? current : undefined;
-    };
     const [menu, set_menu] = createSignal<
         {message_id: number; view: MenuView; anchor: HTMLElement | undefined} | undefined
     >(undefined);
@@ -349,25 +345,29 @@ export function create_message_actions(options: {
             set_touch_controls_id(touch_controls_id() === message_id ? undefined : message_id);
         },
 
-        editing,
+        edit_mode: edits.mode,
         start_edit(message_id) {
             const message = message_of(message_id);
             if (message === undefined) {
                 return;
             }
             selection.set_selected_id(message_id);
-            edits.start({
-                message_id,
-                // An edit that could not be saved in time still shows
-                // what the user typed.
-                mode:
-                    is_content_editable(state, message) || edits.typed(message_id) !== undefined
-                        ? "edit"
-                        : "source",
-            });
+            if (edits.mode(message_id) !== undefined) {
+                document
+                    .querySelector<HTMLTextAreaElement>(
+                        `.message-row[data-message-id="${CSS.escape(String(message_id))}"] .message-edit-textarea`,
+                    )
+                    ?.focus();
+                return;
+            }
+            // An edit that could not be saved in time still shows what
+            // the user typed.
+            const editable =
+                is_content_editable(state, message) || edits.typed(message_id) !== undefined;
+            edits.start(message_id, editable ? "edit" : "source");
         },
-        stop_edit() {
-            edits.stop();
+        stop_edit(message_id) {
+            edits.stop(message_id);
         },
         async save_edit(message_id, content, prev_content) {
             let echoed = false;
@@ -391,14 +391,9 @@ export function create_message_actions(options: {
                         original: prev_content,
                         error: text,
                     });
-                    // The user may be editing another message, or be in
-                    // another view, by now. The text is there when they
-                    // edit this message again.
-                    if (edits.editing() !== undefined) {
-                        show_notice(text);
-                        return;
-                    }
-                    edits.start({message_id, mode: "edit"});
+                    edits.start(message_id, "edit");
+                    // The user may be in another view by now. The editor
+                    // is there when they come back to this message.
                     if (is_in_feed(message_id)) {
                         selection.set_selected_id(message_id);
                     } else {
