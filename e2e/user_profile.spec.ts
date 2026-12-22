@@ -60,7 +60,7 @@ test("an administrator renames a user from the profile", async ({page, me}) => {
         await page.goto(`/#user/${String(user.user_id)}`);
         const profile = page.locator("dialog.user-profile");
         await profile.getByRole("tab", {name: "Manage user"}).click();
-        const name = profile.getByRole("textbox", {name: "Name"});
+        const name = profile.getByRole("textbox", {name: "Name", exact: true});
         await name.fill(new_name);
         await profile.getByRole("button", {name: "Save changes"}).click();
         await expect(profile.getByRole("status")).toHaveText("Saved");
