@@ -155,7 +155,10 @@ describe("EnterSendsMenu's schedule items", () => {
         return new Date(year, month - 1, day, hour).getTime() / 1000;
     }
 
-    function mount_with_schedule(schedule_for?: number): {
+    function mount_with_schedule(
+        schedule_for?: number,
+        can_schedule = true,
+    ): {
         container: HTMLElement;
         button: HTMLButtonElement;
         choices: ScheduleChoice[];
@@ -175,6 +178,7 @@ describe("EnterSendsMenu's schedule items", () => {
                     schedule={{
                         twenty_four_hour_time: false,
                         schedule_for,
+                        can_schedule: () => can_schedule,
                         on_schedule(choice) {
                             choices.push(choice);
                         },
@@ -195,6 +199,17 @@ describe("EnterSendsMenu's schedule items", () => {
             ],
         };
     }
+
+    it("offers no times for a message that may not be scheduled", () => {
+        const {container, button, menu_items} = mount_with_schedule(undefined, false);
+        button.click();
+        flush();
+        menu_items()
+            .find((item) => item.textContent === "Schedule message")!
+            .click();
+        flush();
+        expect(container.querySelector('[role="menu"]')).toBeNull();
+    });
 
     function labels(items: HTMLElement[]): string[] {
         return items.map((item) => item.textContent);

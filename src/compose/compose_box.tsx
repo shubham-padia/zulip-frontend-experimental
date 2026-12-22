@@ -252,6 +252,11 @@ export function ComposeBox(props: {
     const [schedule_banner, set_schedule_banner] = createSignal<ScheduleBannerState | undefined>(
         undefined,
     );
+    // When to send a message whose wildcard mention the user has yet to
+    // confirm, rather than now.
+    const [schedule_to_confirm, set_schedule_to_confirm] = createSignal<ScheduleChoice | undefined>(
+        undefined,
+    );
     // The scheduled message that the box edits: saving it, or
     // scheduling it at another time, changes it rather than
     // scheduling a new one.
@@ -1052,6 +1057,7 @@ export function ComposeBox(props: {
     }
 
     async function send(wildcard_acknowledged = false): Promise<void> {
+        set_schedule_to_confirm(undefined);
         if (run_command()) {
             return;
         }
@@ -1119,14 +1125,17 @@ export function ComposeBox(props: {
 
     // Scheduling, as Zulip's compose.schedule_message_to_custom_date:
     // the box empties once the server has the message.
-    async function schedule(choice: ScheduleChoice): Promise<void> {
+    async function schedule(choice: ScheduleChoice, wildcard_acknowledged = false): Promise<void> {
         if (run_command()) {
             return;
         }
-        const to = validated_recipient();
+        const to = validated_recipient(wildcard_acknowledged);
         if (to === undefined) {
+            set_schedule_to_confirm(choice);
             return;
         }
+        set_schedule_to_confirm(undefined);
+        set_error(undefined);
         set_schedule_banner(undefined);
         const edited = editing();
         try {
@@ -1403,8 +1412,10 @@ export function ComposeBox(props: {
         clear_error() {
             set_error(undefined);
         },
+        is_scheduling: () => schedule_to_confirm() !== undefined,
         confirm_wildcard() {
-            void send(true);
+            const choice = schedule_to_confirm();
+            void (choice === undefined ? send(true) : schedule(choice, true));
         },
         go_to_conversation: target.go,
         upload_file(file) {
@@ -1925,6 +1936,9 @@ export function ComposeBox(props: {
                                         ? banner.timestamp
                                         : undefined;
                                 })(),
+                                // A mention of everyone in a large channel
+                                // is confirmed after choosing the time.
+                                can_schedule: () => validated_recipient(true) !== undefined,
                                 on_schedule(choice) {
                                     void schedule(choice);
                                 },
