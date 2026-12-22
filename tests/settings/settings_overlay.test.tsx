@@ -168,6 +168,85 @@ describe("the settings overlay", () => {
         expect(labels()).toContain("Data exports");
     });
 
+    it("tells which sections the user cannot change, with a lock", async () => {
+        const {container, update} = await render_at("#organization/users");
+        const set_role = (role: number): void => {
+            update((draft) => {
+                draft.users[draft.current_user_id]!.role = role;
+            });
+        };
+        const lock_of = (label: string): string | null | undefined =>
+            [...container.querySelectorAll(".settings-nav-row")]
+                .find((row) => row.textContent === label)
+                ?.querySelector(".settings-nav-lock")
+                ?.getAttribute("aria-label");
+        expect(lock_of("Organization profile")).toBe(
+            "Only organization administrators can edit these settings.",
+        );
+        expect(lock_of("Custom emoji")).toBe("You do not have permission to add custom emoji.");
+        expect(lock_of("Bots")).toBe("You do not have permission to create or manage bots.");
+        set_role(200);
+        expect(lock_of("Organization profile")).toBeUndefined();
+        expect(lock_of("Bots")).toBeUndefined();
+        expect(lock_of("Authentication methods")).toBe(
+            "Only organization owners can edit these settings.",
+        );
+        set_role(100);
+        expect(lock_of("Authentication methods")).toBeUndefined();
+        update((draft) => {
+            draft.settings_data["realm_can_create_bots_group"] = 15;
+            draft.settings_data["realm_can_add_custom_emoji_group"] = 15;
+        });
+        set_role(400);
+        expect(lock_of("Bots")).toBeUndefined();
+        expect(lock_of("Custom emoji")).toBeUndefined();
+    });
+
+    it("shows members the organization's less used sections on asking", async () => {
+        const {container, update} = await render_at("#organization/organization-profile");
+        const labels = (): string[] =>
+            [...container.querySelectorAll("a.settings-nav-row")].map((row) => row.textContent);
+        const more_button = (): HTMLButtonElement | null =>
+            container.querySelector<HTMLButtonElement>(".settings-nav-more-button");
+        expect(labels()).toEqual([
+            "Organization profile",
+            "Custom emoji",
+            "Linkifiers",
+            "Code playgrounds",
+            "Users",
+            "Bots",
+        ]);
+        expect(more_button()!.textContent).toBe("Show more");
+        more_button()!.click();
+        flush();
+        expect(labels()).toContain("Default channels");
+        expect(more_button()!.textContent).toBe("Show fewer");
+
+        // Hiding the section that shows goes to the first one.
+        await go_to("#organization/auth-methods");
+        more_button()!.click();
+        await next_task();
+        flush();
+        expect(window.location.hash).toBe("#organization/organization-profile");
+        expect(labels()).not.toContain("Default channels");
+
+        // A link to such a section lists them.
+        await go_to("#organization/auth-methods");
+        expect(labels()).toContain("Default channels");
+
+        update((draft) => {
+            Object.assign(draft.users[draft.current_user_id]!, {role: 600, is_guest: true});
+        });
+        expect(labels()).not.toContain("Default channels");
+        expect(labels()).not.toContain("Users");
+        update((draft) => {
+            Object.assign(draft.users[draft.current_user_id]!, {role: 200, is_guest: false});
+        });
+        expect(more_button()).toBeNull();
+        expect(labels()).toContain("Default channels");
+        expect(labels()).toContain("Custom profile fields");
+    });
+
     it("links a section with tabs at the tab last shown", async () => {
         const {container} = await render_at("#organization/users");
         const users_link = (): string | null | undefined =>

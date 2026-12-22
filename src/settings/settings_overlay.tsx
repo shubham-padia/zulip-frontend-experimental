@@ -8,18 +8,19 @@
 import "./settings_overlay.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, onSettled} from "solid-js";
+import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 
 import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_warning.tsx";
 import {trap_tab} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
+import {ChevronDownIcon, CloseIcon} from "../icons.tsx";
 import {create_media_query} from "../layout/media_query.ts";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 
+import {can_see_section, section_lock_reason} from "./section_locks.ts";
 import {settings_section_views} from "./section_views.tsx";
 import {SettingsIcon} from "./settings_icons.tsx";
 import type {SettingsRoute, SettingsSection, SettingsTab} from "./settings_sections.ts";
@@ -50,13 +51,31 @@ export function SettingsOverlay(props: {
     // navigation or a section, as the web app's mobile settings do.
     const is_wide = create_media_query("(width >= 768px)");
     const is_narrow = (): boolean => !is_wide();
-    const visible_sections = createMemo(() =>
+    const available_sections = createMemo(() =>
         settings_sections.filter(
-            (section) =>
-                section.tab === props.route.tab &&
-                (section.admin_only !== true || is_organization_admin(state)),
+            (section) => section.tab === props.route.tab && can_see_section(state, section),
         ),
     );
+    // As in the web app, users who are not administrators see the
+    // organization's main sections first, and the others on asking.
+    const has_minor_sections = (): boolean =>
+        !is_organization_admin(state) &&
+        available_sections().some((section) => section.is_minor === true);
+    const [chosen_to_show_minor, set_chosen_to_show_minor] = createSignal(false);
+    const shows_minor_sections = (): boolean =>
+        !has_minor_sections() || chosen_to_show_minor() || props.route.section.is_minor === true;
+    const visible_sections = createMemo(() =>
+        available_sections().filter(
+            (section) => section.is_minor !== true || shows_minor_sections(),
+        ),
+    );
+    function toggle_minor_sections(): void {
+        const show = !shows_minor_sections();
+        set_chosen_to_show_minor(show);
+        if (!show && props.route.section.is_minor === true) {
+            window.location.hash = props.section_hash(first_section("organization"));
+        }
+    }
     const section_view = createMemo(
         () => settings_section_views[`${props.route.tab}/${props.route.section.key}`],
     );
@@ -103,6 +122,18 @@ export function SettingsOverlay(props: {
             >
                 <SettingsIcon name={section.icon} class="settings-nav-icon" />
                 <span class="settings-nav-label">{section.label()}</span>
+                <Show when={section_lock_reason(state, section)}>
+                    {(reason) => (
+                        <span
+                            class="settings-nav-lock"
+                            role="img"
+                            aria-label={reason()}
+                            data-tooltip={reason()}
+                        >
+                            <SettingsIcon name="lock" class="settings-nav-lock-icon" />
+                        </span>
+                    )}
+                </Show>
             </a>
         </li>
     );
@@ -158,6 +189,23 @@ export function SettingsOverlay(props: {
                     />
                     <ul class="settings-nav" aria-label={tab_title(props.route.tab)}>
                         <For each={visible_sections()}>{(section) => nav_row(section)}</For>
+                        <Show when={has_minor_sections()}>
+                            <li>
+                                <button
+                                    type="button"
+                                    class="settings-nav-row settings-nav-more-button"
+                                    aria-expanded={shows_minor_sections() ? "true" : "false"}
+                                    onClick={toggle_minor_sections}
+                                >
+                                    <ChevronDownIcon class="settings-nav-icon" />
+                                    <span class="settings-nav-label">
+                                        {shows_minor_sections()
+                                            ? $t({defaultMessage: "Show fewer"})
+                                            : $t({defaultMessage: "Show more"})}
+                                    </span>
+                                </button>
+                            </li>
+                        </Show>
                     </ul>
                 </div>
                 <div class="settings-content-column">
