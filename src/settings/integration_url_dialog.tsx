@@ -15,9 +15,12 @@ import {CloseIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import {PillButton} from "../pills/pill_list.tsx";
 import {use_app} from "../state/app_context.ts";
+import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {Channel, IncomingWebhookIntegration} from "../state/types.ts";
 
+import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
+import {SettingsDropdown} from "./controls/settings_dropdown.tsx";
 import type {IntegrationTarget, SlackTopics} from "./integration_url.ts";
 import {
     branches_option_key,
@@ -35,7 +38,7 @@ function target_value(target: IntegrationTarget): string {
 }
 
 function parse_target(value: string): IntegrationTarget {
-    if (value === direct_message_value || value === "") {
+    if (value === direct_message_value) {
         return {kind: "direct_message"};
     }
     if (value === matching_channel_value) {
@@ -134,19 +137,48 @@ export function IntegrationUrlDialog(props: {
     const [copied, set_copied] = createSignal(false);
     let topic_input: HTMLInputElement | undefined;
 
-    const integrations = createMemo(() =>
-        state.incoming_webhook_integrations.toSorted((a, b) =>
-            a.display_name.localeCompare(b.display_name),
-        ),
+    const integration_options = createMemo((): SettingsDropdownOption<string>[] =>
+        state.incoming_webhook_integrations
+            .map((item) => ({value: item.name, name: item.display_name}))
+            .toSorted((a, b) => a.name.localeCompare(b.name)),
     );
     const integration = (): IncomingWebhookIntegration | undefined =>
         state.incoming_webhook_integrations.find((item) => item.name === integration_name());
     const is_slack = (): boolean => integration_name() === "slack";
     const has_option = (key: string): boolean =>
         integration()?.url_options.some((option) => option.key === key) === true;
+    // As in the web app, only channels the user may post in.
     const channels = createMemo((): Channel[] =>
-        Object.values(state.channels).toSorted((a, b) => a.name.localeCompare(b.name)),
+        Object.values(state.channels)
+            .filter((channel) => can_post_messages_in_channel(state, channel))
+            .toSorted((a, b) => a.name.localeCompare(b.name)),
     );
+    const target_options = (): SettingsDropdownOption<string>[] => [
+        {value: direct_message_value, name: $t({defaultMessage: "Direct message to me"})},
+        ...(has_option(channel_mapping_option_key)
+            ? [
+                  {
+                      value: matching_channel_value,
+                      name: $t({defaultMessage: "Matching Zulip channel"}),
+                  },
+              ]
+            : []),
+        ...channels().map((channel) => ({
+            value: String(channel.stream_id),
+            name: channel.name,
+            channel,
+        })),
+    ];
+    const slack_topics_options = (): SettingsDropdownOption<Exclude<SlackTopics, undefined>>[] => [
+        {
+            value: "map_topics_to_slack_channels",
+            name: $t({defaultMessage: "Topics named after Slack channels"}),
+        },
+        {
+            value: "send_all_to_a_topic",
+            name: $t({defaultMessage: "Send all notifications to a single topic"}),
+        },
+    ];
     const to_channel = (): boolean => target().kind === "channel";
     const shows_topic = (): boolean =>
         target().kind === "matching_channel" ||
@@ -270,61 +302,28 @@ export function IntegrationUrlDialog(props: {
                 <label class="integration-url-label" for={ids.integration}>
                     {$t({defaultMessage: "Integration"})}
                 </label>
-                <select
+                <SettingsDropdown
                     id={ids.integration}
-                    class="field-input"
-                    onChange={(event) => {
-                        choose_integration(event.currentTarget.value);
-                    }}
-                >
-                    <option value="" selected={integration_name() === ""} disabled>
-                        {$t({defaultMessage: "Select an integration"})}
-                    </option>
-                    <For each={integrations()}>
-                        {(item) => (
-                            <option value={item.name} selected={item.name === integration_name()}>
-                                {item.display_name}
-                            </option>
-                        )}
-                    </For>
-                </select>
+                    class="integration-url-dropdown"
+                    value={integration_name()}
+                    options={integration_options()}
+                    text_if_value_not_in_options={$t({
+                        defaultMessage: "Select an integration",
+                    })}
+                    on_change={choose_integration}
+                />
 
                 <label class="integration-url-label" for={ids.target}>
                     {$t({defaultMessage: "Where to send notifications"})}
                 </label>
-                <select
+                <SettingsDropdown
                     id={ids.target}
-                    class="field-input"
+                    class="integration-url-dropdown"
+                    value={target_value(target())}
+                    options={target_options()}
                     disabled={integration() === undefined}
-                    onChange={(event) => {
-                        choose_target(event.currentTarget.value);
-                    }}
-                >
-                    <option
-                        value={direct_message_value}
-                        selected={target().kind === "direct_message"}
-                    >
-                        {$t({defaultMessage: "Direct message to me"})}
-                    </option>
-                    <Show when={has_option(channel_mapping_option_key)}>
-                        <option
-                            value={matching_channel_value}
-                            selected={target().kind === "matching_channel"}
-                        >
-                            {$t({defaultMessage: "Matching Zulip channel"})}
-                        </option>
-                    </Show>
-                    <For each={channels()}>
-                        {(channel) => (
-                            <option
-                                value={channel.stream_id}
-                                selected={target_value(target()) === String(channel.stream_id)}
-                            >
-                                {`#${channel.name}`}
-                            </option>
-                        )}
-                    </For>
-                </select>
+                    on_change={choose_target}
+                />
 
                 <Show
                     when={is_slack()}
@@ -349,36 +348,22 @@ export function IntegrationUrlDialog(props: {
                     <label class="integration-url-label" for={ids.slack_topics}>
                         {$t({defaultMessage: "Topics to use"})}
                     </label>
-                    <select
+                    <SettingsDropdown<Exclude<SlackTopics, undefined>>
                         id={ids.slack_topics}
-                        class="field-input"
+                        class="integration-url-dropdown"
+                        value={slack_topics()}
+                        options={slack_topics_options()}
                         disabled={!to_channel()}
-                        onChange={(event) => {
-                            const value = event.currentTarget.value;
-                            set_slack_topics(
-                                value === "map_topics_to_slack_channels" ||
-                                    value === "send_all_to_a_topic"
-                                    ? value
-                                    : undefined,
-                            );
+                        text_if_value_not_in_options={$t({
+                            defaultMessage: "Select notification topics",
+                        })}
+                        on_change={(value) => {
+                            set_slack_topics(value);
+                            if (value === "send_all_to_a_topic") {
+                                queueMicrotask(() => topic_input?.focus());
+                            }
                         }}
-                    >
-                        <option value="" selected={slack_topics() === undefined} disabled>
-                            {$t({defaultMessage: "Select notification topics"})}
-                        </option>
-                        <option
-                            value="map_topics_to_slack_channels"
-                            selected={slack_topics() === "map_topics_to_slack_channels"}
-                        >
-                            {$t({defaultMessage: "Topics named after Slack channels"})}
-                        </option>
-                        <option
-                            value="send_all_to_a_topic"
-                            selected={slack_topics() === "send_all_to_a_topic"}
-                        >
-                            {$t({defaultMessage: "Send all notifications to a single topic"})}
-                        </option>
-                    </select>
+                    />
                 </Show>
 
                 <Show when={shows_topic()}>
