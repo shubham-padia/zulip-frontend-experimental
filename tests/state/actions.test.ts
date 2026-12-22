@@ -1852,16 +1852,25 @@ describe("channel subscriptions", () => {
     });
 
     it("subscribes other users to a channel", async () => {
-        const fetch_mock = stub_fetch_sequence([success()]);
-        const {actions} = setup();
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {actions} = setup(
+            make_app_state({
+                unsubscribed_channels: {11: make_channel_info({stream_id: 11, name: "Scotland"})},
+            }),
+        );
         await actions.subscribe_users_to_channel(9, [8, 12]);
-        // Only to channels the user is subscribed to.
+        // Also to channels they are not subscribed to themselves.
         await actions.subscribe_users_to_channel(11, [8]);
         expect(requests_of(fetch_mock)).toEqual([
             {
                 method: "POST",
                 path: "/users/me/subscriptions",
                 params: {subscriptions: '[{"name":"Denmark"}]', principals: "[8,12]"},
+            },
+            {
+                method: "POST",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '[{"name":"Scotland"}]', principals: "[8]"},
             },
         ]);
     });
