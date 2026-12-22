@@ -247,13 +247,7 @@ export async function start_session(
             // replaced, and the loaded narrows fetched again.
             const loaded_keys = Object.keys(state.narrows);
             const new_state = build_initial_state(new_response);
-            // A message being sent, or whose send failed, exists only
-            // here, so it stays.
-            for (const message of Object.values(state.messages)) {
-                if (message.is_local_echo) {
-                    new_state.messages[message.id] = message;
-                }
-            }
+            actions.carry_over(new_state);
             for (const key of loaded_keys) {
                 new_state.narrows[key] = {
                     message_ids: [],

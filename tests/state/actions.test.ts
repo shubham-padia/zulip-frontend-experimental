@@ -1,5 +1,5 @@
 import {flush} from "solid-js";
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {server_message_schema} from "../../src/api/server_message.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
@@ -18,6 +18,7 @@ import {
     make_channel_info,
     make_channel_message,
 } from "../fixtures/app_state.ts";
+import type {FetchMock} from "../fixtures/server_payloads.ts";
 import {
     requests_of,
     server_stream_message,
@@ -27,6 +28,14 @@ import {
 
 const account = {csrf_token: "test-csrf-token"};
 
+// Ends each test's session, which may be waiting to try again.
+const controllers: AbortController[] = [];
+afterEach(() => {
+    for (const controller of controllers.splice(0)) {
+        controller.abort();
+    }
+});
+
 function setup(state: AppState = make_app_state()): {
     state: AppState;
     actions: DataActions;
@@ -35,6 +44,7 @@ function setup(state: AppState = make_app_state()): {
 } {
     const on_log_out = vi.fn();
     const controller = new AbortController();
+    controllers.push(controller);
     const actions = create_actions({
         account,
         state,
@@ -345,6 +355,86 @@ describe("wait_for_first_narrow", () => {
         await vi.advanceTimersByTimeAsync(1);
         await waiting;
         expect(settled).toBe(true);
+    });
+});
+
+describe("load_narrow after a failure", () => {
+    const narrow: Narrow = {kind: "channel", channel_id: 9};
+    const calls_for = (fetch_mock: FetchMock): number =>
+        requests_of(fetch_mock).filter(({path}) => path === "/messages").length;
+
+    // Answers message requests in turn, and others with an error.
+    function stub_messages(replies: (() => Response)[]): FetchMock {
+        const fetch_mock = vi.fn<typeof fetch>(async (input) => {
+            await Promise.resolve();
+            const reply =
+                typeof input === "string" && input.startsWith("/json/messages")
+                    ? replies.shift()
+                    : undefined;
+            return reply?.() ?? Response.json({}, {status: 400});
+        });
+        vi.stubGlobal("fetch", fetch_mock);
+        return fetch_mock;
+    }
+    const bad_gateway = (): Response => new Response("", {status: 502});
+    const messages = (): Response =>
+        Response.json({
+            result: "success",
+            msg: "",
+            messages: [{...server_stream_message({id: 30, stream_id: 9}), flags: ["read"]}],
+            found_oldest: true,
+            found_newest: true,
+        });
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("tries again by itself until the server answers", async () => {
+        const fetch_mock = stub_messages([bad_gateway, bad_gateway, messages]);
+        const {state, actions} = setup();
+        await expect(actions.load_narrow(narrow)).rejects.toThrow();
+        expect(state.narrows["channel:9"]?.failed).toBe(true);
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(calls_for(fetch_mock)).toBe(3);
+        expect(state.narrows["channel:9"]).toMatchObject({message_ids: [30], failed: false});
+        await vi.advanceTimersByTimeAsync(100_000);
+        expect(calls_for(fetch_mock)).toBe(3);
+    });
+
+    it("tries again as soon as the network is back", async () => {
+        const fetch_mock = stub_messages([bad_gateway, messages]);
+        const {state, actions} = setup();
+        await expect(actions.load_narrow(narrow)).rejects.toThrow();
+        await vi.advanceTimersByTimeAsync(0);
+        window.dispatchEvent(new Event("online"));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(calls_for(fetch_mock)).toBe(2);
+        expect(state.narrows["channel:9"]?.failed).toBe(false);
+    });
+
+    it("does not try again for a view the user left, or after the session", async () => {
+        const fetch_mock = stub_messages([bad_gateway, messages, bad_gateway]);
+        const {actions, controller} = setup();
+        await expect(actions.load_narrow(narrow)).rejects.toThrow();
+        await actions.load_narrow({kind: "dm", user_ids: [8]});
+        await vi.advanceTimersByTimeAsync(100_000);
+        expect(calls_for(fetch_mock)).toBe(2);
+        await expect(actions.load_narrow(narrow)).rejects.toThrow();
+        controller.abort();
+        await vi.advanceTimersByTimeAsync(100_000);
+        expect(calls_for(fetch_mock)).toBe(3);
+    });
+
+    it("does not repeat a request that the server refused", async () => {
+        const fetch_mock = stub_messages([]);
+        const {actions} = setup();
+        await expect(actions.load_narrow(narrow)).rejects.toThrow();
+        await vi.advanceTimersByTimeAsync(100_000);
+        expect(calls_for(fetch_mock)).toBe(1);
     });
 });
 
@@ -1728,7 +1818,7 @@ describe("mark_as_read", () => {
     });
 
     it("restores the unread state after a failure, and sends again on the next call", async () => {
-        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST", 500), success()]);
+        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST"), success()]);
         const {state, actions} = setup(unread_state());
         const before = structuredClone(state);
         const first = actions.mark_as_read([30]);
@@ -1752,6 +1842,35 @@ describe("mark_as_read", () => {
             "[30]",
         ]);
         expect(state.unread_message_ids).toEqual({31: true, 32: true, 33: true});
+    });
+
+    it("keeps messages read, and sends again, while the server is unreachable", async () => {
+        vi.useFakeTimers();
+        const fetch_mock = stub_fetch_sequence([
+            error_reply("BAD_RESPONSE", 502),
+            error_reply("RATE_LIMIT_HIT", 429),
+            success(),
+        ]);
+        const {state, actions} = setup(unread_state());
+        const marking = actions.mark_as_read([30]);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+        expect(state.unread_message_ids[30]).toBeUndefined();
+
+        // A new register does not know yet that it was read.
+        const new_state = unread_state();
+        actions.carry_over(new_state);
+        expect(new_state.unread_message_ids).toEqual({31: true, 32: true, 33: true});
+
+        await vi.advanceTimersByTimeAsync(5000);
+        await marking;
+        expect(requests_of(fetch_mock).map((request) => request.params["messages"])).toEqual([
+            "[30]",
+            "[30]",
+            "[30]",
+        ]);
+        expect(state.unread_message_ids[30]).toBeUndefined();
+        vi.useRealTimers();
     });
 
     it("passes the session's signal to its requests", async () => {

@@ -19,3 +19,39 @@ export function retry_delay_seconds(
     }
     return backoff_seconds;
 }
+
+// Whether the request may work later: the network failed, the server
+// was restarting, or it limited the rate of requests. fetch() rejects
+// with a TypeError when the network fails.
+export function is_transient_error(error: unknown): boolean {
+    return (
+        error instanceof TypeError ||
+        (error instanceof ApiError && (error.http_status >= 500 || error.http_status === 429))
+    );
+}
+
+// Waits before a request is sent again, until the browser says that
+// the network is back, or until the signal aborts.
+export async function wait_to_retry(
+    error: unknown,
+    failures: number,
+    signal: AbortSignal,
+): Promise<void> {
+    if (signal.aborted) {
+        return;
+    }
+    await new Promise<void>((resolve) => {
+        const done = new AbortController();
+        const finish = (): void => {
+            clearTimeout(timeout);
+            done.abort();
+            resolve();
+        };
+        const timeout = setTimeout(
+            finish,
+            retry_delay_seconds(error, failures, Math.random) * 1000,
+        );
+        window.addEventListener("online", finish, {signal: done.signal});
+        signal.addEventListener("abort", finish, {signal: done.signal});
+    });
+}
