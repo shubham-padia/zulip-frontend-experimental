@@ -681,7 +681,7 @@
 }
 
 .channels-overlay-settings-empty-text {
-    margin: 0;
+    margin: 0 0 8px;
     color: var(--color-text-muted);
 
     & a {

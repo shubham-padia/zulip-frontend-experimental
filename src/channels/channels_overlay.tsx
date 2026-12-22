@@ -324,6 +324,13 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
                             {$t({defaultMessage: "Learn more"})}
                         </a>
                     </p>
+                    <Show when={!can_create_channels(state)}>
+                        <p class="channels-overlay-settings-empty-text">
+                            {$t({
+                                defaultMessage: "You do not have permission to create channels.",
+                            })}
+                        </p>
+                    </Show>
                 </div>
             }
         >
