@@ -17,6 +17,18 @@ export function dm_conversation_user_ids(key: string, current_user_id: number): 
     return key === "" ? [current_user_id] : key.split(",").map(Number);
 }
 
+// Whether a message of the conversation is loaded, or being sent.
+export function has_loaded_dm(
+    state: Pick<AppState, "messages" | "current_user_id">,
+    key: string,
+): boolean {
+    return Object.values(state.messages).some(
+        (message) =>
+            message.type === "private" &&
+            dm_conversation_key(message.recipient_ids, state.current_user_id) === key,
+    );
+}
+
 export function note_dm_conversation(
     draft: AppState,
     user_ids: readonly number[],
