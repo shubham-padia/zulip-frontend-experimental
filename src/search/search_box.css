@@ -265,7 +265,11 @@
     white-space: nowrap;
 }
 
+/* The menu is as wide as the search box, so a pill in it is cut only
+   where the row ends. */
 .search-suggestion-pill {
+    flex-shrink: 1;
+    max-width: 100%;
     padding-inline-end: 9px;
 }
 
