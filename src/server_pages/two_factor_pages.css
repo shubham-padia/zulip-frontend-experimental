@@ -1,0 +1,216 @@
+/* The pages for setting up two-factor authentication. They come from
+   the library that the Zulip server uses, which has no look of its
+   own: it asks for a template, and shows its request on each page.
+   That request is how these selectors know the pages. */
+
+/* The names below are the library's, and Bootstrap's. */
+/* stylelint-disable selector-class-pattern, selector-id-pattern, no-descending-specificity */
+
+body:has(> .alert-success > p.container) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 2.5em 16px;
+
+    & > .alert-success {
+        display: none;
+    }
+
+    & > .container {
+        box-sizing: border-box;
+        width: min(36em, 100%);
+        max-width: none;
+        margin: 0;
+        padding: 1.75em;
+        overflow-wrap: anywhere;
+        background-color: var(--color-background-sheet);
+        border: 1px solid var(--color-border-sheet);
+        border-radius: var(--border-radius-sheet);
+        box-shadow: var(--box-shadow-sheet);
+    }
+
+    .row {
+        display: block;
+        margin: 0;
+
+        & > div {
+            max-width: none;
+            margin: 0;
+            padding: 0;
+        }
+    }
+
+    & h1,
+    & h2,
+    & h3 {
+        margin: 1.5em 0 0.4em;
+        font-size: calc(var(--base-font-size-px) * 1.15);
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    & h1 {
+        margin: 0 0 0.6em;
+        font-size: calc(var(--base-font-size-px) * 1.6);
+        letter-spacing: -0.01em;
+    }
+
+    & p,
+    & ul {
+        margin: 0 0 0.85em;
+    }
+
+    & > .container > :last-child,
+    & form:last-child {
+        margin-bottom: 0;
+    }
+
+    /* The QR code, which phones read best on white. */
+    & img {
+        display: block;
+        padding: 8px;
+        background-color: hsl(0deg 0% 100%);
+        border-radius: var(--border-radius-button);
+    }
+
+    & a {
+        font-weight: 500;
+        color: var(--color-accent-text);
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    /* Backup tokens. */
+    .row ul:not(.errorlist) {
+        padding-inline-start: 1.5em;
+        font-family: var(--font-family-mono);
+    }
+
+    .errorlist {
+        padding: 0;
+        color: var(--color-danger);
+        list-style: none;
+    }
+
+    .alert {
+        padding: 0.6em 0.85em;
+        color: var(--color-text-default);
+        background-color: color-mix(
+            in srgb,
+            var(--color-danger) 10%,
+            transparent
+        );
+        border: 0;
+        border-radius: var(--border-radius-button);
+    }
+
+    /* The fields are the rows of a table. */
+    & table,
+    & tbody,
+    & tr,
+    & th,
+    & td {
+        display: block;
+        margin: 0;
+        padding: 0;
+        text-align: start;
+    }
+
+    & tr {
+        margin: 0 0 1em;
+    }
+
+    & th {
+        margin: 0 0 6px;
+        font-size: calc(var(--base-font-size-px) - 2px);
+        font-weight: 600;
+        color: var(--color-text-muted);
+    }
+
+    & td label {
+        display: flex;
+        gap: 0.5em;
+        align-items: center;
+        margin: 0 0 0.4em;
+    }
+
+    & input:is([type="radio"], [type="checkbox"]) {
+        margin: 0;
+        accent-color: var(--color-accent);
+    }
+
+    & td > input:is([type="text"], [type="number"], [type="tel"]) {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 38px;
+        padding: 0 10px;
+        font-family: inherit;
+        font-size: calc(var(--base-font-size-px) - 0.5px);
+        color: var(--color-text-default);
+        background-color: var(--color-background-input);
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--border-radius-button);
+
+        &:focus {
+            border-color: var(--color-border-input-focus);
+            box-shadow: var(--box-shadow-input-focus);
+            outline: 0;
+        }
+    }
+
+    .btn {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 38px;
+        padding: 0 1.1em;
+        font-family: inherit;
+        font-size: calc(var(--base-font-size-px) - 0.5px);
+        font-weight: 600;
+        color: var(--color-text-default);
+        text-decoration: none;
+        cursor: pointer;
+        background-color: var(--color-background-control);
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--border-radius-button);
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: var(--focus-ring-outline-offset);
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.55;
+        }
+    }
+
+    .btn:is(.btn-primary, .btn-success) {
+        color: var(--color-on-accent);
+        background-color: var(--color-accent);
+        border-color: transparent;
+        box-shadow: var(--box-shadow-send-button);
+
+        &:hover {
+            background-color: var(--color-accent-hover);
+        }
+    }
+
+    .btn:is(.btn-danger, .btn-warning) {
+        color: var(--color-danger);
+    }
+
+    .btn-link {
+        float: inline-end;
+        color: var(--color-text-muted);
+        background: none;
+        border-color: transparent;
+    }
+}
