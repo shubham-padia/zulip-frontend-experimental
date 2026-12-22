@@ -13,12 +13,13 @@ import {
     parse_channel_topic_list_hash,
     parse_narrow_location,
 } from "../narrow_url.ts";
+import {reminders_supported} from "../reminders/reminders_data.ts";
 import {parse_settings_hash} from "../settings/settings_sections.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 import {parse_user_profile_hash} from "../user_profile/user_profile_route.ts";
 
-import {hash_or_home_view} from "./home_view.ts";
+import {hash_or_home_view, home_view_hash} from "./home_view.ts";
 
 export type NarrowRoute =
     // The view, and the message to open it at, if the link names one.
@@ -34,7 +35,8 @@ export type NarrowRoute =
     | {kind: "scheduled"}
     // Zulip's reminders overlay, also shown as a view.
     | {kind: "reminders"}
-    // A hash this client has no view for.
+    // A link to a narrow that is not valid, or a hash that is not a
+    // view's.
     | {kind: "unsupported"; hash: string};
 
 export function parse_route(hash: string, context: NarrowUrlContext): NarrowRoute {
@@ -111,14 +113,24 @@ export function create_location_hash(): Accessor<string> {
     return hash;
 }
 
+// The route for a hash that is not an overlay's. As in the web app, a
+// hash that is not a view's opens the home view.
+function view_route(hash: string, state: AppState): NarrowRoute {
+    const context = make_narrow_url_context(state);
+    const route = parse_route(hash_or_home_view(hash, state), context);
+    const is_view =
+        route.kind === "reminders"
+            ? // An older server keeps no reminders to show.
+              reminders_supported(state)
+            : route.kind !== "unsupported" || hash.startsWith("#narrow");
+    return is_view ? route : parse_route(home_view_hash(state), context);
+}
+
 // The route for the hash at the time of the call, for code outside of
 // components.
 export function current_route(state: AppState): NarrowRoute {
     const {hash} = window.location;
-    return parse_route(
-        hash_or_home_view(is_overlay_hash(hash) ? "" : hash, state),
-        make_narrow_url_context(state),
-    );
+    return view_route(is_overlay_hash(hash) ? "" : hash, state);
 }
 
 // The route for the current hash. It keeps its identity while the
@@ -131,8 +143,7 @@ export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
     );
     // The context reads the store, so the route is updated when
     // channels or users change.
-    return createMemo(
-        () => parse_route(hash_or_home_view(hash(), state), make_narrow_url_context(state)),
-        {equals: (a, b) => JSON.stringify(a) === JSON.stringify(b)},
-    );
+    return createMemo(() => view_route(hash(), state), {
+        equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    });
 }
