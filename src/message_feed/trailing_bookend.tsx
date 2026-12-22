@@ -10,12 +10,12 @@ import type {JSX} from "@solidjs/web";
 import {Match, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
-import {$t} from "../i18n.ts";
-import {ChannelIcon} from "../icons.tsx";
+import {$t, $t_parts} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
+import {ChannelName, SubscriptionNote} from "./subscription_note.tsx";
 import type {TrailingBookend as Bookend} from "./trailing_bookend.ts";
 import {trailing_bookend} from "./trailing_bookend.ts";
 
@@ -27,30 +27,10 @@ function bookend_channel(
     return bookend !== undefined && bookend.kind === kind ? bookend.channel : undefined;
 }
 
-function ChannelName(props: {channel: ChannelInfo}): JSX.Element {
-    return (
-        <span class="trailing-bookend-channel">
-            <ChannelIcon class="trailing-bookend-channel-icon" channel={props.channel} />
-            {props.channel.name}
-        </span>
-    );
-}
-
-// Where a translated message puts the channel's name.
-const CHANNEL_NAME_MARKER = "\0";
-
-// A translated message with the channel's name, in Zulip's words,
-// so that Zulip's translations apply.
-function with_channel_name(text: string, channel: ChannelInfo): JSX.Element {
-    return text
-        .split(CHANNEL_NAME_MARKER)
-        .flatMap((part, index) => (index === 0 ? part : [<ChannelName channel={channel} />, part]));
-}
-
-const channel_name_tag = {"z-stream-name": (): string => CHANNEL_NAME_MARKER};
-
 export function TrailingBookend(props: {
     narrow: Extract<Narrow, {kind: "channel" | "topic"}>;
+    // The feed's messages.
+    message_ids: readonly number[];
     // Watches the bookend's size, until the returned function runs.
     observe_size: (element: Element) => () => void;
 }): JSX.Element {
@@ -60,9 +40,32 @@ export function TrailingBookend(props: {
         bookend_element === undefined ? undefined : props.observe_size(bookend_element),
     );
     const subscribed = createMemo(() => state.channels[props.narrow.channel_id] !== undefined);
-    const subscribed_at_start = untrack(subscribed);
+    const last_message_id = createMemo(() => props.message_ids.at(-1));
+    // The feed's last message when the user last subscribed or
+    // unsubscribed while viewing the channel. With a newer message,
+    // the note is above that one instead.
+    const change = createMemo<{subscribed: boolean; after: number | undefined}>((previous) => {
+        const now_subscribed = subscribed();
+        if (previous === undefined) {
+            return {subscribed: now_subscribed, after: undefined};
+        }
+        return previous.subscribed === now_subscribed
+            ? previous
+            : {subscribed: now_subscribed, after: untrack(last_message_id)};
+    });
+    const is_last_message_historical = (): boolean => {
+        const last_telling = props.message_ids.findLast(
+            (message_id) => state.messages[message_id]?.is_historical !== undefined,
+        );
+        return last_telling !== undefined && state.messages[last_telling]?.is_historical === true;
+    };
     const bookend = createMemo(() =>
-        trailing_bookend(state, props.narrow.channel_id, subscribed() !== subscribed_at_start),
+        trailing_bookend(
+            state,
+            props.narrow.channel_id,
+            is_last_message_historical() ||
+                (change().after !== undefined && change().after === last_message_id()),
+        ),
     );
     const [busy, set_busy] = createSignal<"load" | "subscribe" | undefined>(undefined);
     async function run(action: "load" | "subscribe"): Promise<void> {
@@ -98,34 +101,20 @@ export function TrailingBookend(props: {
                     </p>
                 </Match>
                 <Match when={bookend_channel(bookend(), "subscribed")}>
-                    {(channel) => (
-                        <p class="trailing-bookend-label">
-                            {with_channel_name(
-                                $t(
-                                    {
-                                        defaultMessage:
-                                            "You subscribed to <z-stream-name></z-stream-name>.",
-                                    },
-                                    channel_name_tag,
-                                ),
-                                channel(),
-                            )}
-                        </p>
-                    )}
+                    {(channel) => <SubscriptionNote change="subscribed" channel={channel()} />}
                 </Match>
                 <Match when={bookend_channel(bookend(), "not_subscribed")}>
                     {(channel) => (
                         <div class="trailing-bookend-banner not-subscribed-banner" role="note">
                             <p class="trailing-bookend-banner-label">
-                                {with_channel_name(
-                                    $t(
-                                        {
-                                            defaultMessage:
-                                                "Because you aren't subscribed to <z-stream-name></z-stream-name>, you won't see new messages, reactions, and other updates.",
-                                        },
-                                        channel_name_tag,
-                                    ),
-                                    channel(),
+                                {$t_parts<JSX.Element>(
+                                    {
+                                        defaultMessage:
+                                            "Because you aren't subscribed to <z-stream-name></z-stream-name>, you won't see new messages, reactions, and other updates.",
+                                    },
+                                    {
+                                        "z-stream-name": () => <ChannelName channel={channel()} />,
+                                    },
                                 )}
                             </p>
                             <div class="trailing-bookend-banner-buttons">

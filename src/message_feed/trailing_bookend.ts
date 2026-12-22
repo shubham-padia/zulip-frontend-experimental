@@ -9,7 +9,7 @@ import type {AppState, ChannelInfo} from "../state/types.ts";
 export type TrailingBookend =
     // A channel the user can no longer see, as after it was archived.
     | {kind: "archived"}
-    // The user subscribed while viewing the channel.
+    // The user subscribed since the last message.
     | {kind: "subscribed"; channel: ChannelInfo}
     // The user does not receive the channel's events, so the feed
     // does not update.
@@ -21,7 +21,7 @@ export function trailing_bookend(
         "channels" | "unsubscribed_channels" | "realm" | "current_user_id" | "users" | "user_groups"
     >,
     channel_id: number,
-    // Whether the user subscribed or unsubscribed while viewing it.
+    // Whether that changed since the feed's last message.
     subscription_changed: boolean,
 ): TrailingBookend | undefined {
     const channel = get_channel_info(state, channel_id);

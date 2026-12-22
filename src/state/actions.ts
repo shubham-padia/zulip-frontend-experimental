@@ -1500,6 +1500,8 @@ export function create_actions(context: ActionContext): DataActions {
                     is_local_echo,
                     last_edit_timestamp: undefined,
                     last_moved_timestamp: undefined,
+                    is_historical:
+                        to.kind === "channel" && state.channels[to.channel_id] === undefined,
                 };
                 return to.kind === "channel"
                     ? {...base, type: "stream", stream_id: to.channel_id, topic: to.topic}
