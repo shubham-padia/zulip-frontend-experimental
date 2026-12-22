@@ -18,6 +18,8 @@ export function ChannelInfoHeader(props: {
     channel: ChannelInfo;
     show_subscriber_count: boolean;
     ref?: (element: HTMLElement) => void;
+    // What goes between the name and the count.
+    children?: JSX.Element;
 }): JSX.Element {
     const {state} = use_app();
     return (
@@ -38,6 +40,7 @@ export function ChannelInfoHeader(props: {
                     {props.channel.name}
                 </span>
             </div>
+            {props.children}
             <Show
                 when={
                     props.show_subscriber_count &&

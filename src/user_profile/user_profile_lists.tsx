@@ -15,9 +15,8 @@ import {channel_settings_hash} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, SearchIcon} from "../icons.tsx";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {CardButton} from "../popovers/card_button.tsx";
 import {use_app} from "../state/app_context.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo, User} from "../state/types.ts";
 
 import {
@@ -234,7 +233,6 @@ export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.
             : [];
     });
     const to_subscribe = createMemo(() => channels_to_subscribe(state, user()));
-    const url_context = make_narrow_url_context(state);
 
     // As the web app, a removal that may leave the user, or everyone,
     // without a private channel is for the channel's settings, which
@@ -327,12 +325,12 @@ export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.
                             <For each={shown()}>
                                 {(channel) => (
                                     <li class="user-profile-row" data-stream-id={channel.stream_id}>
-                                        <a
+                                        <CardButton
                                             class="user-profile-row-link"
-                                            href={narrow_to_hash(
-                                                {kind: "channel", channel_id: channel.stream_id},
-                                                url_context,
-                                            )}
+                                            card={{
+                                                kind: "channel_card",
+                                                channel_id: channel.stream_id,
+                                            }}
                                         >
                                             <span
                                                 class="user-profile-row-icon"
@@ -350,7 +348,7 @@ export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.
                                             <span dir="auto" class="user-profile-row-name">
                                                 {channel.name}
                                             </span>
-                                        </a>
+                                        </CardButton>
                                         <Show when={can_unsubscribe_user(state, user(), channel)}>
                                             <RemoveButton
                                                 label={$t({defaultMessage: "Unsubscribe"})}
@@ -480,11 +478,14 @@ export function UserGroupsTab(props: {user: User}): JSX.Element {
                         <For each={shown()}>
                             {(row) => (
                                 <li class="user-profile-row" data-group-id={row.group.id}>
-                                    <span class="user-profile-row-link user-profile-row-static">
+                                    <CardButton
+                                        class="user-profile-row-link"
+                                        card={{kind: "user_group", group_id: row.group.id}}
+                                    >
                                         <span dir="auto" class="user-profile-row-name">
                                             {row.group.name}
                                         </span>
-                                    </span>
+                                    </CardButton>
                                     <Show when={row.can_remove}>
                                         <RemoveButton
                                             label={$t({defaultMessage: "Remove"})}

@@ -243,10 +243,19 @@ export function Popover(props: {
             }
             place();
         };
+        // The popover goes with the dialog it opened in.
+        const dialog = element.closest("dialog");
+        const on_dialog_close = (event: Event): void => {
+            if (event.target === dialog) {
+                props.on_close("outside");
+            }
+        };
+        dialog?.addEventListener("close", on_dialog_close);
         document.addEventListener("pointerdown", on_pointerdown, {capture: true});
         window.addEventListener("scroll", on_layout_change, {capture: true});
         window.addEventListener("resize", on_layout_change);
         return () => {
+            dialog?.removeEventListener("close", on_dialog_close);
             document.removeEventListener("pointerdown", on_pointerdown, true);
             window.removeEventListener("scroll", on_layout_change, true);
             window.removeEventListener("resize", on_layout_change);
