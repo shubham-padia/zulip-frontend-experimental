@@ -107,6 +107,9 @@ test("a message whose answer was lost is sent once", async ({page, me, othello})
     await send(page);
     const retry = page.getByRole("button", {name: "Retry"});
     await expect(feed_text(page)).toHaveText(["Hello?", "Only once"]);
+    // The message's own event makes up for the lost answer: the row
+    // gets the server's ID in place of the local one, a fraction.
+    await expect(page.locator(".message-row").last()).toHaveAttribute("data-message-id", /^\d+$/);
     await expect(retry).toBeHidden();
 
     mode = "refuse";
