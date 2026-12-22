@@ -17,6 +17,7 @@ import {
 import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
 import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
+import {stop_tab_at_ends} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
@@ -1491,6 +1492,12 @@ export function ComposeBox(props: {
             <Show when={open()}>
                 <form
                     class={["compose-box", {"compose-box-dragging-files": dragging_files()}]}
+                    onKeyDown={(event) => {
+                        if (event.key === "Tab") {
+                            // As in Zulip, Tab does not leave the open box.
+                            stop_tab_at_ends(event.currentTarget, event);
+                        }
+                    }}
                     onSubmit={(event) => {
                         event.preventDefault();
                         void send();

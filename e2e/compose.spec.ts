@@ -418,3 +418,19 @@ test("inserts an emoji from the emoji picker", async ({page, me}) => {
     await expect(textarea).toBeFocused();
     await expect(textarea).toHaveValue("Look :octopus: ");
 });
+
+test("Tab stays in the open compose box", async ({page, me}) => {
+    const topic = unique_topic("tab");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
+    await open_topic(page, me, topic);
+    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+    const compose_box = page.locator("form.compose-box");
+    const focus_in_box = async (): Promise<boolean> =>
+        await compose_box.evaluate((element) => element.contains(document.activeElement));
+    for (const key of ["Tab", "Shift+Tab"]) {
+        for (let presses = 0; presses < 40; presses += 1) {
+            await page.keyboard.press(key);
+        }
+        expect(await focus_in_box()).toBe(true);
+    }
+});
