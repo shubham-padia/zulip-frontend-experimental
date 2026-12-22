@@ -68,6 +68,22 @@ export function trap_tab(container: HTMLElement, event: KeyboardEvent): void {
     }
 }
 
+// Tab at the container's last control, and Shift+Tab at its first,
+// stay where they are; Tab moves as usual in between.
+export function stop_tab_at_ends(container: HTMLElement, event: KeyboardEvent): void {
+    if (event.defaultPrevented || in_nested_layer(container, event.target)) {
+        return;
+    }
+    const visible = focusable_elements(container).filter(
+        (element) =>
+            element.getClientRects().length > 0 &&
+            window.getComputedStyle(element).visibility !== "hidden",
+    );
+    if (document.activeElement === visible.at(event.shiftKey ? 0 : -1)) {
+        event.preventDefault();
+    }
+}
+
 // A modal <dialog> keeps the page behind it inert, but Tab can still
 // leave it, for the browser's own controls, and Zulip's modals keep
 // focus in. This keeps Tab in the open dialog that holds the focus,
