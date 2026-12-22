@@ -59,3 +59,32 @@ test("the channel menu goes to the channel's feed and settings", async ({page, m
         new RegExp(`#channels/${String(channel_id)}/${CHANNEL}/(general|personal)$`),
     );
 });
+
+test("a menu goes with its row as the sidebar scrolls", async ({page, me, othello}) => {
+    const topic = unique_topic("menu scroll");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Scroll.");
+    // Too low for the sidebar to fit.
+    await page.setViewportSize({width: 1440, height: 420});
+    await open_topic(page, me, topic);
+    const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+    const topic_row = sidebar.locator(".topic-row", {hasText: topic});
+    await topic_row.scrollIntoViewIfNeeded();
+    await topic_row.click({button: "right"});
+    const topic_menu = page.getByRole("menu", {name: topic});
+    await expect(topic_menu).toBeVisible();
+
+    const scroll = async (distance: number): Promise<void> => {
+        await topic_row.evaluate((row, distance) => {
+            let scroller = row.parentElement;
+            while (scroller !== null && scroller.scrollHeight <= scroller.clientHeight + 1) {
+                scroller = scroller.parentElement;
+            }
+            scroller!.scrollBy(0, distance);
+        }, distance);
+    };
+    await scroll(4);
+    await expect(topic_menu).toBeVisible();
+    await scroll(-2000);
+    await scroll(4000);
+    await expect(topic_menu).toHaveCount(0);
+});
