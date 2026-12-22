@@ -59,6 +59,13 @@
     font-size: 14px;
 }
 
+.account-two-factor {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 14px;
+}
+
 .account-add-email-text {
     margin: 0 0 10px;
 }

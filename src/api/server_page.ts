@@ -29,6 +29,10 @@ export const page_params_schema = z.object({
     is_cloud_realm_with_discounted_plan: z._default(z.boolean(), false),
     non_workplace_pricing_eligible: z._default(z.boolean(), false),
     promote_sponsoring_zulip: z._default(z.boolean(), false),
+    // Whether the server has two factor authentication, and whether
+    // the user has set it up.
+    two_fa_enabled: z._default(z.boolean(), false),
+    two_fa_enabled_user: z._default(z.boolean(), false),
     // Whether the server has yet to be set up to send email.
     warn_no_email: z._default(z.boolean(), false),
 });

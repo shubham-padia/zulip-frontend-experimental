@@ -16,6 +16,7 @@ import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CopyIcon, EditIcon} from "../../icons.tsx";
 import {text_file_url} from "../../links.ts";
+import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {use_app} from "../../state/app_context.ts";
 import {current_user_role, is_only_owner, is_organization_owner} from "../../state/permissions.ts";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
@@ -501,6 +502,7 @@ type OpenDialog = "email" | "add_email" | "password" | "api_key" | "deactivate";
 
 export function AccountAndPrivacySection(): JSX.Element {
     const {state, account} = use_app();
+    const server_page_url = use_server_page_url();
     const account_status = create_save_status();
     const privacy_status = create_save_status();
     const [dialog, set_dialog] = createSignal<OpenDialog | undefined>(undefined);
@@ -615,6 +617,24 @@ export function AccountAndPrivacySection(): JSX.Element {
                                 </p>
                             )}
                         </Show>
+                    </SettingsField>
+                </Show>
+                <Show when={state.page_params.two_fa_enabled}>
+                    <SettingsField label={$t({defaultMessage: "Two factor authentication"})}>
+                        <div class="account-two-factor">
+                            {state.page_params.two_fa_enabled_user
+                                ? $t({defaultMessage: "Enabled"})
+                                : $t({defaultMessage: "Disabled"})}
+                            <ButtonLink
+                                variant="secondary"
+                                size="small"
+                                href={server_page_url("/account/two_factor/")}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                {$t({defaultMessage: "Setup"})}
+                            </ButtonLink>
+                        </div>
                     </SettingsField>
                 </Show>
                 <Show when={can_change_password(state)}>
