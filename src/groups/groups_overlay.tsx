@@ -25,6 +25,7 @@ import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
+import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
@@ -251,43 +252,37 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
             <div class="channels-overlay-toolbar groups-overlay-toolbar">
                 <GroupsTabs tab={props.tab} />
                 <div class="groups-overlay-filters">
-                    <input
-                        type="search"
+                    <SettingsFilterInput
                         class="channels-overlay-filter"
-                        placeholder={$t({defaultMessage: "Filter"})}
-                        aria-label={$t({defaultMessage: "Filter groups"})}
-                        autocomplete="off"
-                        ref={(element) => {
+                        value={filter()}
+                        label={$t({defaultMessage: "Filter groups"})}
+                        input_ref={(element) => {
                             filter_input = element;
                         }}
-                        onInput={(event) => {
-                            set_filter(event.currentTarget.value);
-                        }}
+                        on_input={set_filter}
                     />
                     <Show when={props.tab !== "roles" && has_both_visibilities(tab_groups())}>
-                        <select
-                            class="channels-overlay-filter groups-overlay-visibility"
-                            aria-label={$t({defaultMessage: "Which groups to show"})}
+                        <SettingsSelect
+                            class="groups-overlay-visibility"
+                            label={$t({defaultMessage: "Which groups to show"})}
                             value={visibility()}
-                            onChange={(event) => {
-                                const value = event.currentTarget.value;
-                                if (
-                                    value === "active" ||
-                                    value === "deactivated" ||
-                                    value === "all"
-                                ) {
-                                    set_visibility(value);
-                                }
+                            options={[
+                                {value: "active", label: $t({defaultMessage: "Active groups"})},
+                                {
+                                    value: "deactivated",
+                                    label: $t({defaultMessage: "Deactivated groups"}),
+                                },
+                                {
+                                    value: "all",
+                                    label: $t({defaultMessage: "Active and deactivated"}),
+                                },
+                            ]}
+                            on_change={(value) => {
+                                set_visibility(
+                                    value === "deactivated" || value === "all" ? value : "active",
+                                );
                             }}
-                        >
-                            <option value="active">{$t({defaultMessage: "Active groups"})}</option>
-                            <option value="deactivated">
-                                {$t({defaultMessage: "Deactivated groups"})}
-                            </option>
-                            <option value="all">
-                                {$t({defaultMessage: "Active and deactivated"})}
-                            </option>
-                        </select>
+                        />
                     </Show>
                 </div>
             </div>

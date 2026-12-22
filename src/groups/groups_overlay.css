@@ -45,9 +45,14 @@
     gap: 8px;
 }
 
+.groups-overlay-filters > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
 .groups-overlay-visibility {
-    flex: 0 1 auto;
-    padding-right: 6px;
+    width: 100%;
+    text-overflow: ellipsis;
 }
 
 .groups-overlay-list {

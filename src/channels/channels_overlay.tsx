@@ -24,6 +24,7 @@ import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
+import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, is_subscribed_to, subscription_color} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -601,68 +602,71 @@ function ChannelList(props: {
             <div class="channels-overlay-toolbar">
                 <ChannelsTabs tab={tab()} />
                 <SortToggle sort={sort()} on_change={set_sort} />
-                <input
-                    type="search"
+                <SettingsFilterInput
                     class="channels-overlay-filter"
+                    value={filter()}
                     placeholder={$t({defaultMessage: "Filter channels"})}
-                    aria-label={$t({defaultMessage: "Filter channels"})}
-                    autocomplete="off"
-                    ref={(element) => {
+                    input_ref={(element) => {
                         filter_input = element;
                     }}
-                    onInput={(event) => {
-                        set_filter(event.currentTarget.value);
-                    }}
+                    on_input={set_filter}
                 />
-                <Show when={has_archived_channels()}>
-                    <select
-                        class="channels-overlay-archived-filter"
-                        aria-label={$t({defaultMessage: "Filter by archived status"})}
-                        onChange={(event) => {
-                            const value = event.currentTarget.value;
-                            set_archived(
-                                value === "archived" || value === "all" ? value : "non_archived",
-                            );
-                        }}
-                    >
-                        <option value="non_archived" selected={archived() === "non_archived"}>
-                            {$t({defaultMessage: "Non-archived channels"})}
-                        </option>
-                        <option value="archived" selected={archived() === "archived"}>
-                            {$t({defaultMessage: "Archived channels"})}
-                        </option>
-                        <option value="all" selected={archived() === "all"}>
-                            {$t({defaultMessage: "Archived and non-archived"})}
-                        </option>
-                    </select>
-                </Show>
-                <Show when={folders().length > 0}>
-                    <select
-                        class="channels-overlay-folder-filter"
-                        aria-label={$t({defaultMessage: "Filter by folder"})}
-                        onChange={(event) => {
-                            const value = event.currentTarget.value;
-                            set_folder(
-                                value === "any" || value === "uncategorized"
-                                    ? value
-                                    : Number(value),
-                            );
-                        }}
-                    >
-                        <option value="any" selected={folder() === "any"}>
-                            {$t({defaultMessage: "Any folder"})}
-                        </option>
-                        <option value="uncategorized" selected={folder() === "uncategorized"}>
-                            {$t({defaultMessage: "Uncategorized"})}
-                        </option>
-                        <For each={folders()}>
-                            {(each) => (
-                                <option value={String(each.id)} selected={folder() === each.id}>
-                                    {each.name}
-                                </option>
-                            )}
-                        </For>
-                    </select>
+                <Show when={has_archived_channels() || folders().length > 0}>
+                    <div class="channels-overlay-selects">
+                        <Show when={has_archived_channels()}>
+                            <SettingsSelect
+                                class="channels-overlay-archived-filter"
+                                label={$t({defaultMessage: "Filter by archived status"})}
+                                value={archived()}
+                                options={[
+                                    {
+                                        value: "non_archived",
+                                        label: $t({defaultMessage: "Non-archived channels"}),
+                                    },
+                                    {
+                                        value: "archived",
+                                        label: $t({defaultMessage: "Archived channels"}),
+                                    },
+                                    {
+                                        value: "all",
+                                        label: $t({defaultMessage: "Archived and non-archived"}),
+                                    },
+                                ]}
+                                on_change={(value) => {
+                                    set_archived(
+                                        value === "archived" || value === "all"
+                                            ? value
+                                            : "non_archived",
+                                    );
+                                }}
+                            />
+                        </Show>
+                        <Show when={folders().length > 0}>
+                            <SettingsSelect
+                                class="channels-overlay-folder-filter"
+                                label={$t({defaultMessage: "Filter by folder"})}
+                                value={String(folder())}
+                                options={[
+                                    {value: "any", label: $t({defaultMessage: "Any folder"})},
+                                    {
+                                        value: "uncategorized",
+                                        label: $t({defaultMessage: "Uncategorized"}),
+                                    },
+                                    ...folders().map((each) => ({
+                                        value: String(each.id),
+                                        label: each.name,
+                                    })),
+                                ]}
+                                on_change={(value) => {
+                                    set_folder(
+                                        value === "any" || value === "uncategorized"
+                                            ? value
+                                            : Number(value),
+                                    );
+                                }}
+                            />
+                        </Show>
+                    </div>
                 </Show>
             </div>
             <Show when={error()}>
