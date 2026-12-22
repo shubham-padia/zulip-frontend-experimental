@@ -1630,6 +1630,40 @@ it("filters views, conversations, channels and topics", () => {
     expect(shown_names()).toContain("Scotland");
 });
 
+it("finds several titles separated by commas", () => {
+    const {container} = render_sidebar(undefined);
+    filter(container, "starred, inbox");
+    const shown_names = (): string[] =>
+        [
+            ...container.querySelectorAll(
+                ".left-sidebar-row:not(.left-sidebar-topic-search-offer)",
+            ),
+        ].map((row) => row_text(row).name);
+    expect(shown_names()).toEqual(["Inbox", "Starred messages"]);
+
+    filter(container, "views");
+    expect(shown_names()).toEqual(expect.arrayContaining(["Inbox", "Drafts", "Reactions"]));
+
+    filter(container, "starred, direct");
+    expect(shown_names()).toEqual([
+        "Starred messages",
+        "King Hamlet",
+        "King Hamlet, Othello, the Moor of Venice",
+    ]);
+});
+
+it("finds the current topic, even without messages", () => {
+    const {container, set_narrow} = render_sidebar({
+        kind: "topic",
+        channel_id: 12,
+        topic: "new idea",
+    });
+    filter(container, "idea");
+    expect(container.querySelector(".topic-row")?.textContent).toBe("new idea");
+    set_narrow({kind: "channel", channel_id: 12});
+    expect(container.querySelector(".channel-row")).toBeNull();
+});
+
 it("searches the topics of every channel", () => {
     const {container} = render_sidebar({kind: "topic", channel_id: 9, topic: "lunch"});
     const shown_names = (): string[] =>
