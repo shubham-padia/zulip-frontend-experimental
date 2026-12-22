@@ -39,6 +39,7 @@
     "A channel with this name already exists.": "Selle nimega kanal on juba olemas.",
     "A deactivated bot cannot send messages, access data, or take any other action.": "Kasutuselt eemaldatud robot ei saa sõnumeid saata, andmetele juurde pääseda ega muid toiminguid teha.",
     "A deactivated emoji will remain visible in existing messages and emoji reactions, but cannot be used on new messages.": "Kasutuselt eemaldatud emoji jääb olemasolevates sõnumites ja emotikonide reaktsioonides nähtavaks, kuid teda ei saa kasutada uute sõnumite puhul.",
+    "A deactivated user group with this name already exists.": "Sellise nimega kasutuselt eemaldatud kasutajate grupp on juba olemas.",
     "A poll must be an entire message.": "Küsitlus peab moodustama terve sõnumi.",
     "A to-do list must be an entire message.": "Ülesannete loend peab olema terve sõnum.",
     "A user group with this name already exists.": "Sellise nimega kasutajagrupp on juba olemas.",
