@@ -288,8 +288,11 @@ export async function start_session(
                 effects = apply_events(draft, events);
                 apply_settings_events(draft.settings_data, raw_events);
             });
-            if (effects.feature_level_changed) {
+            if (effects.feature_level_changed || effects.reload_requested === "when_idle") {
                 set_reload_pending(true);
+            }
+            if (effects.reload_requested === "at_once") {
+                void reload();
             }
             // Each poll is applied as one batch, readable at once.
             flush();
