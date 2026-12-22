@@ -448,8 +448,9 @@ describe("postprocess_content", () => {
         const time = new Date("2017-06-05T22:30:00Z");
         const {root} = process(`<p><time datetime="${time.toISOString()}">x</time></p>`);
         const element = root.querySelector("time")!;
-        expect(element.title).toBe(
-            `Everyone sees this in their own time zone.\nYour time zone: ${time_zone_with_utc_offset(time)}`,
+        expect(element.dataset["tooltip"]).toBe("Everyone sees this in their own time zone.");
+        expect(element.dataset["tooltipNote"]).toBe(
+            `Your time zone: ${time_zone_with_utc_offset(time)}`,
         );
         expect(element.querySelector(".zulip-icon-clock")).not.toBeNull();
     });
