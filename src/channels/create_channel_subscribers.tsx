@@ -36,7 +36,9 @@ export function CreateChannelSubscribers(props: {
     // so the input holds only what is being typed. A channel's
     // subscribers are added once fetched.
     function add_users(pills: GroupPill[]): void {
-        const added = user_ids_of_pills(pills, state).filter((user_id) => !chosen().has(user_id));
+        const added = user_ids_of_pills(pills, state).active.filter(
+            (user_id) => !chosen().has(user_id),
+        );
         props.on_change([...props.subscriber_ids, ...added]);
     }
 

@@ -784,6 +784,8 @@ describe("ChannelSettingsPane", () => {
         });
         state.channels[10] = make_channel({stream_id: 10, name: "Verona"});
         state.channels[14] = make_channel({stream_id: 14, name: "Venice"});
+        state.users[15] = make_user({user_id: 15, full_name: "Yorick", is_active: false});
+        state.channel_subscribers[10]!.subscribed[15] = true;
         const {container, actions} = await render_pane("#channels/9/Denmark/subscribers", state);
         const input = pane(container).querySelector<HTMLInputElement>(
             ".settings-user-pill-input-text",
@@ -813,6 +815,16 @@ describe("ChannelSettingsPane", () => {
         await settle();
         expect(actions.calls).toContainEqual(["load_channel_subscribers", 10]);
         expect(requests_of(fetch_mock)[0]?.params).toMatchObject({principals: "[8,12]"});
+        // Users who are deactivated cannot be subscribed.
+        expect(
+            [...pane(container).querySelectorAll(":scope .settings-banner p")].map(
+                (line) => line.textContent,
+            ),
+        ).toEqual([
+            "Subscribed: Othello.",
+            "Already subscribed: King Hamlet.",
+            "Ignored deactivated users: Yorick.",
+        ]);
 
         // A channel whose subscribers could not be fetched is named.
         type("#veni");
