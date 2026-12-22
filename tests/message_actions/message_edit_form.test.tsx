@@ -141,6 +141,19 @@ describe("the edit form's compose tools", () => {
         app.dispose();
     });
 
+    it("saves an empty message, whose content the server marks as deleted", async () => {
+        const {app, field} = await open_editor();
+        type(field, "");
+        row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.click();
+        await settle();
+        expect(app.actions.calls.find(([name]) => name === "edit_message")?.slice(0, 3)).toEqual([
+            "edit_message",
+            2,
+            "",
+        ]);
+        app.dispose();
+    });
+
     it("inserts an emoji from the picker", async () => {
         const {app, field} = await open_editor();
         row(app, 2).querySelector<HTMLButtonElement>(".compose-emoji-button")!.click();
