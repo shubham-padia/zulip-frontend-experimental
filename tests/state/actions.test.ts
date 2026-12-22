@@ -9,6 +9,7 @@ import {apply_events} from "../../src/state/events.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, SentMessage} from "../../src/state/types.ts";
 import {add_unread, set_unread_mention} from "../../src/state/unread.ts";
+import {get_visibility_policy} from "../../src/state/user_topics.ts";
 import {
     make_app_state,
     make_channel,
@@ -1904,6 +1905,18 @@ describe("set_topic_visibility_policy", () => {
             "0",
         ]);
     });
+
+    it("shows the policy before the server answers, and undoes it on failure", async () => {
+        stub_fetch_sequence([success(), error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        const following = actions.set_topic_visibility_policy(9, "lunch", "followed");
+        expect(get_visibility_policy(state, 9, "lunch")).toBe("followed");
+        await following;
+        const muting = actions.set_topic_visibility_policy(9, "lunch", "muted");
+        expect(get_visibility_policy(state, 9, "lunch")).toBe("muted");
+        await expect(muting).rejects.toThrow();
+        expect(get_visibility_policy(state, 9, "lunch")).toBe("followed");
+    });
 });
 
 describe("send_submessage", () => {
@@ -2734,27 +2747,67 @@ describe("set_subscription_property", () => {
         expect(requests[1]?.params["subscription_data"]).toBe(
             JSON.stringify([{stream_id: 9, property: "color", value: "#e4523d"}]),
         );
-        // The server's subscription event changes the state.
-        expect(state.channels[9]?.pin_to_top).toBe(false);
+        expect(state.channels[9]).toMatchObject({pin_to_top: true, color: "#e4523d"});
+    });
+
+    it("shows the change before the server answers, and undoes it on failure", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        const color = state.channels[9]?.color;
+        const changing = actions.set_subscription_property(9, {
+            property: "color",
+            value: "#111111",
+        });
+        expect(state.channels[9]?.color).toBe("#111111");
+        await expect(changing).rejects.toThrow();
+        expect(state.channels[9]?.color).toBe(color);
+    });
+
+    it("fetches the combined feed again once the server has unmuted a channel", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), messages_reply([30, 31])]);
+        const {state, actions} = setup();
+        state.channels[9]!.is_muted = true;
+        state.narrows["combined_feed"] = {
+            message_ids: [31],
+            found_oldest: true,
+            found_newest: true,
+            loading: false,
+            failed: false,
+        };
+        const unmuting = actions.set_subscription_property(9, {
+            property: "is_muted",
+            value: false,
+        });
+        expect(state.channels[9]?.is_muted).toBe(false);
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+        await unmuting;
+        await vi.waitFor(() => {
+            expect(state.narrows["combined_feed"]?.message_ids).toEqual([30, 31]);
+        });
+        expect(requests_of(fetch_mock)[1]?.path).toBe("/messages");
     });
 });
 
 describe("set_user_muted", () => {
     it("mutes and unmutes a user", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
-        const {actions} = setup();
-        await actions.set_user_muted(8, true);
+        const {state, actions} = setup();
+        const muting = actions.set_user_muted(8, true);
+        expect(state.muted_user_ids).toEqual({8: true});
+        await muting;
         await actions.set_user_muted(8, false);
+        expect(state.muted_user_ids).toEqual({});
         expect(requests_of(fetch_mock).map((request) => [request.method, request.path])).toEqual([
             ["POST", "/users/me/muted_users/8"],
             ["DELETE", "/users/me/muted_users/8"],
         ]);
     });
 
-    it("rejects with the server's error", async () => {
+    it("undoes the change and rejects with the server's error", async () => {
         stub_fetch_sequence([error_reply("BAD_REQUEST")]);
-        const {actions} = setup();
+        const {state, actions} = setup();
         await expect(actions.set_user_muted(8, true)).rejects.toThrow();
+        expect(state.muted_user_ids).toEqual({});
     });
 });
 

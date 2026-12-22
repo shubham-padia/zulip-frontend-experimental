@@ -43,6 +43,7 @@ import {
     delete_scheduled_message,
     update_scheduled_message,
 } from "../api/scheduled_messages.ts";
+import type {ServerEvent} from "../api/server_events.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
 import {get_upload, upload_file} from "../api/uploads.ts";
@@ -113,7 +114,11 @@ import {
     channel_default_view_code,
     stream_unreads_count_display_policy_code,
 } from "./user_settings.ts";
-import {convert_visibility_policy, visibility_policy_number} from "./user_topics.ts";
+import {
+    convert_visibility_policy,
+    get_visibility_policy,
+    visibility_policy_number,
+} from "./user_topics.ts";
 
 // Messages per GET /messages request, as in the web app's
 // message_fetch.ts.
@@ -343,6 +348,46 @@ export function create_actions(context: ActionContext): DataActions {
                 {"z-streams": () => intl.formatList(names)},
             ),
         });
+    }
+
+    // Shows a change before the server's events confirm it, and undoes
+    // it if the request fails. What the change leaves for the server
+    // to tell, such as the messages of a topic no longer muted, is
+    // fetched once the server has it too.
+    async function echo_events(
+        events: ServerEvent[],
+        undo_events: ServerEvent[],
+        request: () => Promise<void>,
+    ): Promise<void> {
+        const stale_narrow_keys = new Set<string>();
+        const apply = (changes: ServerEvent[]): void => {
+            update((draft) => {
+                for (const key of apply_events(draft, changes).stale_narrow_keys) {
+                    stale_narrow_keys.add(key);
+                }
+            });
+        };
+        apply(events);
+        try {
+            await request();
+        } catch (error) {
+            if (!signal.aborted) {
+                apply(undo_events);
+            }
+            throw error;
+        } finally {
+            for (const key of stale_narrow_keys) {
+                void refresh_narrow_in_background(key);
+            }
+        }
+    }
+
+    async function refresh_narrow_in_background(key: string): Promise<void> {
+        try {
+            await refresh_narrow(key);
+        } catch {
+            // The narrow keeps what it has.
+        }
     }
 
     const object_urls: string[] = [];
@@ -1277,21 +1322,64 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async set_topic_visibility_policy(channel_id, topic, policy) {
-            await update_user_topic({
-                account,
+            const event_for = (visibility_policy: number): ServerEvent => ({
+                id: -1,
+                type: "user_topic",
                 stream_id: channel_id,
-                topic,
-                visibility_policy: visibility_policy_number(policy),
-                signal,
+                topic_name: topic,
+                last_updated: Math.floor(Date.now() / 1000),
+                visibility_policy,
             });
+            const visibility_policy = visibility_policy_number(policy);
+            const previous = visibility_policy_number(
+                get_visibility_policy(state, channel_id, topic),
+            );
+            await echo_events([event_for(visibility_policy)], [event_for(previous)], async () =>
+                update_user_topic({
+                    account,
+                    stream_id: channel_id,
+                    topic,
+                    visibility_policy,
+                    signal,
+                }),
+            );
         },
 
         async set_subscription_property(channel_id, change) {
-            await update_subscription_property(account, channel_id, change, signal);
+            const event_for = (value: unknown): ServerEvent => ({
+                id: -1,
+                type: "subscription",
+                op: "update",
+                stream_id: channel_id,
+                property: change.property,
+                value,
+            });
+            const previous = state.channels[channel_id]?.[change.property];
+            await echo_events([event_for(change.value)], [event_for(previous)], async () =>
+                update_subscription_property(account, channel_id, change, signal),
+            );
         },
 
         async set_user_muted(user_id, muted) {
-            await update_muted_user(account, user_id, muted, signal);
+            const apply = (is_muted: boolean): void => {
+                update((draft) => {
+                    if (is_muted) {
+                        draft.muted_user_ids[user_id] = true;
+                    } else {
+                        Reflect.deleteProperty(draft.muted_user_ids, user_id);
+                    }
+                });
+            };
+            const was_muted = state.muted_user_ids[user_id] === true;
+            apply(muted);
+            try {
+                await update_muted_user(account, user_id, muted, signal);
+            } catch (error) {
+                if (!signal.aborted) {
+                    apply(was_muted);
+                }
+                throw error;
+            }
         },
 
         async create_saved_snippet(snippet) {

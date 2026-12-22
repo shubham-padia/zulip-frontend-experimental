@@ -921,17 +921,15 @@ export type AppActions = {
     // conversation as unread on the server. The server's events
     // then update the state.
     mark_narrow_as_unread: (narrow: Narrow) => Promise<void>;
-    // Sets the current user's visibility policy for a topic on the
-    // server; undefined removes it. The server's event then updates
-    // the state.
+    // Sets the current user's visibility policy for a topic, at once
+    // and on the server; undefined removes it.
     set_topic_visibility_policy: (
         channel_id: number,
         topic: string,
         policy: VisibilityPolicy | undefined,
     ) => Promise<void>;
     // Change the current user's personal settings for a channel, and
-    // mute or unmute a user, on the server. The server's events then
-    // update the state.
+    // mute or unmute a user, at once and on the server.
     set_subscription_property: (channel_id: number, change: SubscriptionProperty) => Promise<void>;
     set_user_muted: (user_id: number, muted: boolean) => Promise<void>;
     // Creates, edits or deletes one of the current user's saved
