@@ -1310,3 +1310,33 @@ it("strikes out the stop words of an empty search", async () => {
     expect(description.querySelector("del")!.textContent).toBe("the");
     app.dispose();
 });
+
+it("fades the conversations that the user is not composing to", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(combined_feed, [
+            make_channel_message({id: 1, topic: "lunch"}),
+            make_channel_message({id: 2, topic: "dinner"}),
+            make_direct_message({id: 3, sender_id: 8, recipient_ids: [8, 11]}),
+        ]),
+    });
+    await settle();
+    const faded = (): boolean[] =>
+        [...app.container.querySelectorAll(".recipient-block")].map((block) =>
+            block.classList.contains("recipient-block-faded"),
+        );
+    expect(faded()).toEqual([false, false, false]);
+    const compose = compose_controller(app.state);
+    compose.start(
+        {message_type: "channel", trigger: "message_reply", channel_id: 9, topic: "Lunch"},
+        combined_feed,
+    );
+    flush();
+    expect(faded()).toEqual([false, true, true]);
+    compose.set_recipient({kind: "dm", user_ids: [8]});
+    flush();
+    expect(faded()).toEqual([true, true, false]);
+    compose.cancel();
+    flush();
+    expect(faded()).toEqual([false, false, false]);
+    app.dispose();
+});

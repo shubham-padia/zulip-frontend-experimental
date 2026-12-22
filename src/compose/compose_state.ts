@@ -98,6 +98,10 @@ export type ComposeController = {
     // Whether the box is open now, before a flush shows it in
     // snapshot.
     is_open: () => boolean;
+    // Reactive: whether the user is in the topic field, where an empty
+    // topic may only be one they have not typed yet.
+    topic_focused: Accessor<boolean>;
+    set_topic_focused: (focused: boolean) => void;
     // Returns the field to focus, or undefined where the box stays
     // closed, as for a reply in an archived channel.
     start: (options: ComposeStartOptions, narrow: Narrow | undefined) => ComposeFocus | undefined;
@@ -219,6 +223,7 @@ function create_compose_controller(state: AppState): ComposeController {
         is_unedited_restored_draft: is_content_unedited_restored_draft,
     });
     const [moved_from, set_moved_from] = createSignal<MovedFrom | undefined>(undefined);
+    const [topic_focused, set_topic_focused] = createSignal(false);
     const [jumped_to, set_jumped_to] = createSignal<Narrow | undefined>(undefined);
     function publish(): void {
         set_snapshot({
@@ -590,6 +595,10 @@ function create_compose_controller(state: AppState): ComposeController {
         },
         follow_move,
         moved_from,
+        topic_focused,
+        set_topic_focused(focused) {
+            set_topic_focused(focused);
+        },
         jumped_to,
         set_jumped_to(conversation) {
             set_jumped_to(conversation);
