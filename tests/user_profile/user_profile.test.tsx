@@ -3,7 +3,8 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
-import {UserProfileOverlay, open_user_profile} from "../../src/user_profile/user_profile.tsx";
+import {UserProfileOverlay} from "../../src/user_profile/user_profile.tsx";
+import {open_user_profile} from "../../src/user_profile/user_profile_request.ts";
 import {
     make_app_state,
     make_channel_info,
