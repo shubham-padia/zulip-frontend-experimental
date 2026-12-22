@@ -10,10 +10,12 @@ import type {
 } from "../api/register.ts";
 import type {ServerReminder} from "../api/reminders.ts";
 import type {ServerScheduledMessage} from "../api/scheduled_messages.ts";
+import {default_page_params} from "../api/server_page.ts";
 import {build_settings_data} from "../settings/settings_data.ts";
 
 import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
+import {load_page_params} from "./session_renewal.ts";
 import type {
     AppState,
     Channel,
@@ -487,6 +489,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         },
         current_user_id: response.user_id,
         is_spectator: response.queue_id === null,
+        page_params: load_page_params(response.user_id) ?? default_page_params,
         users,
         custom_profile_fields: convert_custom_profile_fields(response.custom_profile_fields),
         channels,

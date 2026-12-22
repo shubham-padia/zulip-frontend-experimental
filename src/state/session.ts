@@ -228,6 +228,11 @@ export async function start_session(
             open_page(path) {
                 window.location.assign(path);
             },
+            on_page_params(page_params) {
+                update((draft) => {
+                    draft.page_params = page_params;
+                });
+            },
         });
     });
 

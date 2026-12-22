@@ -1,22 +1,29 @@
 // The server keeps a browser signed in for two weeks after the last
 // load of its own home page, and asks people there to accept new terms
 // of service. This client's page takes the place of that one, so the
-// client visits it now and then. A server that serves this client has
-// it at another address; see docs/production.md.
+// client visits it now and then, and keeps what the page tells about
+// the server.
 
 import * as z from "zod/mini";
 
-import {read_page} from "../api/browser_session.ts";
+import type {PageParams} from "../api/server_page.ts";
+import {fetch_server_page, page_params_schema} from "../api/server_page.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
-
-// As the web app's own reloads, asks for the page without the
-// organization's data, which would be slow to collect.
-const HOME_PAGE_URL = "/zulip-web-app?state_data=deferred";
 
 const RENEW_AFTER_MS = 24 * 60 * 60 * 1000;
 
+const saved_visit_schema = z.object({
+    visited_at: z.number(),
+    page_params: page_params_schema,
+});
+
 function storage_key(user_id: number): string {
-    return `zulip_new_frontend.session_renewed_at.${user_id}`;
+    return `zulip_new_frontend.server_page.${user_id}`;
+}
+
+// What the server's page said on the last visit, if there was one.
+export function load_page_params(user_id: number): PageParams | undefined {
+    return load_saved(storage_key(user_id), saved_visit_schema)?.page_params;
 }
 
 // Keeps the user signed in, unless that was done in the last day.
@@ -25,22 +32,22 @@ export async function renew_session(options: {
     user_id: number;
     signal: AbortSignal;
     open_page: (path: string) => void;
+    on_page_params: (page_params: PageParams) => void;
 }): Promise<void> {
     const key = storage_key(options.user_id);
-    const elapsed_ms = Date.now() - (load_saved(key, z.number()) ?? 0);
+    const elapsed_ms = Date.now() - (load_saved(key, saved_visit_schema)?.visited_at ?? 0);
     // Negative if the clock was wrong at the time.
     if (elapsed_ms >= 0 && elapsed_ms < RENEW_AFTER_MS) {
         return;
     }
-    const response = await fetch(HOME_PAGE_URL, {cache: "no-store", signal: options.signal});
-    // A redirect leads to the server's login page.
-    if (!response.ok || response.redirected) {
+    const page = await fetch_server_page(options.signal);
+    if (page === undefined) {
         return;
     }
-    const page = await read_page(response);
-    if (page.querySelector('form[action="/accounts/accept_terms/"]') !== null) {
+    if (page.asks_for_terms) {
         options.open_page("/accounts/accept_terms/");
         return;
     }
-    save(key, Date.now());
+    save(key, {visited_at: Date.now(), page_params: page.page_params});
+    options.on_page_params(page.page_params);
 }

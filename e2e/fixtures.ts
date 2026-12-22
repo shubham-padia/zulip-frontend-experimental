@@ -48,13 +48,13 @@ export const test = base.extend<{
         await stop_time_zone_offers(user);
         // Some of the development server's users have not accepted its
         // terms of service, which renewing the session would open.
-        const session_renewed_at = {
-            name: `zulip_new_frontend.session_renewed_at.${user.user_id}`,
-            value: String(Date.now()),
+        const last_visit = {
+            name: `zulip_new_frontend.server_page.${user.user_id}`,
+            value: JSON.stringify({visited_at: Date.now(), page_params: {}}),
         };
         await use({
             cookies: await dev_login_cookies(user_email),
-            origins: [{origin: baseURL!, localStorage: [session_renewed_at]}],
+            origins: [{origin: baseURL!, localStorage: [last_visit]}],
         });
     },
 });

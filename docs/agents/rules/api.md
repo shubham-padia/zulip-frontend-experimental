@@ -47,7 +47,9 @@ in zulip/zulip). We never change the server.
   Never fetch a new CSRF token and carry on.
 - The server's own home page, at `/zulip-web-app`, is what keeps a
   session alive and asks for new terms of service.
-  `src/state/session_renewal.ts` loads it once a day.
+  `src/state/session_renewal.ts` loads it once a day, and keeps the
+  few things that only that page tells about the server, as
+  `state.page_params`.
 
 ## Data and compatibility
 

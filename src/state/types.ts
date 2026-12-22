@@ -8,6 +8,7 @@ import type {Invitation} from "../api/invites.ts";
 import type {DetachedUpload, MessageHistoryEntry} from "../api/messages.ts";
 import type {NavigationView} from "../api/navigation_views.ts";
 import type {Submessage} from "../api/server_message.ts";
+import type {PageParams} from "../api/server_page.ts";
 import type {TypingRecipient} from "../api/typing.ts";
 import type {MembershipChange, NewUserGroup, UserGroupChange} from "../api/user_groups.ts";
 import type {UserChange} from "../api/user_profile.ts";
@@ -587,6 +588,9 @@ export type AppState = {
     // may see: the organization's web-public channels. The server
     // then gives current_user_id as 0, which is nobody's id.
     is_spectator: boolean;
+    // What only the server's own page tells about it. The defaults
+    // until the client's first visit to that page.
+    page_params: PageParams;
     users: Record<number, User>;
     // The organization's custom profile fields, in their order.
     custom_profile_fields: CustomProfileField[];
