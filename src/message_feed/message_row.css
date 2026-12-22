@@ -166,10 +166,29 @@
 }
 
 /* A /me message's status follows the sender's name, in normal
-   weight, as in Zulip. */
+   weight, as in Zulip: the two flow as one text, and the name is
+   never cut short. */
+.message-row-status .message-sender {
+    display: block;
+    overflow-wrap: anywhere;
+
+    > * + * {
+        margin-inline-start: 6px;
+    }
+
+    .message-sender-name {
+        overflow: visible;
+        white-space: normal;
+    }
+
+    .message-sender-bot {
+        display: inline-flex;
+        vertical-align: -2px;
+    }
+}
+
 .message-status-text {
-    flex: 0 1 auto;
-    min-width: 0;
+    display: inline;
 
     & > p {
         margin: 0;

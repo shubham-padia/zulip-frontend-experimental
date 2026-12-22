@@ -161,3 +161,26 @@ test("a long spoiler header wraps its time on a phone", async ({page, me}) => {
     const overflow = await header.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("a long status message flows after the sender's whole name", async ({page, me}) => {
+    const topic = unique_topic("status");
+    const message_id = await send_channel_message(
+        me,
+        {channel: CHANNEL, topic},
+        `/me ${"writes on ".repeat(60)}`,
+    );
+    await open_topic(page, me, topic);
+
+    const row = page.locator(`.message-row[data-message-id="${message_id}"]`);
+    const name = row.locator(".message-sender-name");
+    await expect(name).toHaveText(me.full_name);
+    expect(
+        await name.evaluate((element) => element.scrollWidth - element.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    // The second line starts under the name.
+    const status_left = await row
+        .locator(".message-status-text")
+        .evaluate((element) => Math.min(...[...element.getClientRects()].map((rect) => rect.left)));
+    const name_box = (await name.boundingBox())!;
+    expect(Math.abs(status_left - name_box.x)).toBeLessThan(2);
+});
