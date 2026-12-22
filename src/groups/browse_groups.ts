@@ -8,6 +8,9 @@ import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import type {GroupsTab} from "./groups_route.ts";
 
 type GroupsState = Pick<AppState, "user_groups" | "current_user_id">;
+type RolesState = GroupsState & {
+    realm: Pick<AppState["realm"], "realm_waiting_period_threshold">;
+};
 
 // Whether the list shows active groups, deactivated ones, or both,
 // as the web app's filter dropdown.
@@ -15,7 +18,7 @@ export type GroupVisibility = "active" | "deactivated" | "all";
 
 // The roles, from everyone to the owners, as the web app's
 // get_system_groups_list. Nobody and everyone on the internet are no
-// role.
+// role, nor are full members when everyone is one.
 const role_group_names = [
     "role:everyone",
     "role:members",
@@ -41,9 +44,13 @@ export function get_system_group(state: GroupsState, name: string): UserGroup | 
 }
 
 // The groups of a tab, before filtering.
-export function get_tab_groups(state: GroupsState, tab: GroupsTab): UserGroup[] {
+export function get_tab_groups(state: RolesState, tab: GroupsTab): UserGroup[] {
     if (tab === "roles") {
         return role_group_names
+            .filter(
+                (name) =>
+                    name !== "role:fullmembers" || state.realm.realm_waiting_period_threshold > 0,
+            )
             .map((name) => get_system_group(state, name))
             .filter((group) => group !== undefined);
     }

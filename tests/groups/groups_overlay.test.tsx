@@ -171,7 +171,7 @@ describe("GroupsOverlay", () => {
     });
 
     it("lists all groups, roles, and filters them", async () => {
-        const {container} = await render_overlay("#groups/all");
+        const {container, update} = await render_overlay("#groups/all");
         // Deactivated groups show only with the filter.
         expect(rows(container)).toEqual(["hamletcharacters", "leadership"]);
         const visibility = container.querySelector<HTMLSelectElement>(
@@ -193,11 +193,16 @@ describe("GroupsOverlay", () => {
         expect(rows(container)).toEqual([
             "Everyone including guests",
             "Everyone except guests",
-            "Full members",
             "Moderators",
             "Administrators",
             "Owners",
         ]);
+        // Every member is a full member until the organization has a
+        // waiting period.
+        update((draft) => {
+            draft.realm.realm_waiting_period_threshold = 3;
+        });
+        expect(rows(container)).toContain("Full members");
     });
 
     it("joins and leaves groups from the list, live from events", async () => {
