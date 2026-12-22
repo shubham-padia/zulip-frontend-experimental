@@ -306,6 +306,23 @@ it("ends an unsubscribed channel's feed with the not-subscribed banner", async (
     }
 });
 
+it("ends a search in an unsubscribed channel with the banner too", async () => {
+    const search: Narrow = {
+        kind: "filter",
+        terms: [
+            {operator: "channel", operand: 9, negated: false},
+            {operator: "sender", operand: 8, negated: false},
+        ],
+    };
+    const state = make_feed_state(search, [make_channel_message({id: 1})]);
+    state.unsubscribed_channels[9] = state.channels[9]!;
+    Reflect.deleteProperty(state.channels, 9);
+    const app = render_with_app(() => <MessageFeed narrow={search} />, {state});
+    await settle();
+    expect(app.container.querySelector(".not-subscribed-banner")).not.toBeNull();
+    app.dispose();
+});
+
 it("shows Zulip's message for an empty narrow", async () => {
     const app = render_with_app(() => <MessageFeed narrow={{kind: "dm", user_ids: [11]}} />, {
         state: make_feed_state({kind: "dm", user_ids: [11]}, []),
