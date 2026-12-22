@@ -130,6 +130,15 @@ export type MemberSelection = {
     channel_ids?: number[];
 };
 
+// Who a new group is to have.
+export type ChosenMembers = {
+    selection: MemberSelection;
+    // Users and groups that the selection stands for, but that are
+    // left out.
+    removed_user_ids: number[];
+    removed_group_ids: number[];
+};
+
 export function has_direct_members(group: UserGroup | undefined): boolean {
     return group !== undefined && group.members.length + group.direct_subgroup_ids.length > 0;
 }

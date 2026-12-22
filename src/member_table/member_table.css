@@ -28,3 +28,9 @@
         display: none;
     }
 }
+
+.member-table-row-removed
+    :is(.settings-user-pill, .member-table-group, .member-table-email) {
+    color: var(--color-text-settings-muted);
+    text-decoration: line-through;
+}

@@ -9,14 +9,14 @@ import "./member_table.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
-import {has_direct_members} from "../groups/browse_groups.ts";
 import {$t} from "../i18n.ts";
-import {CloseIcon, ExpandDiagonalIcon, UserGroupIcon} from "../icons.tsx";
+import {CloseIcon, UserGroupIcon} from "../icons.tsx";
 import {CardButton} from "../popovers/card_button.tsx";
 import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {SettingsUserPill} from "../settings/controls/settings_user_pill.tsx";
 import {UserEmail} from "../settings/controls/user_email.tsx";
 import {compare_text, create_table_sort} from "../settings/sections/table_sort.ts";
+import {SettingsButton} from "../settings/settings_controls.tsx";
 import {SettingsTable} from "../settings/settings_table.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User, UserGroup} from "../state/types.ts";
@@ -36,14 +36,16 @@ export function MemberTable(props: {
     filter: string;
     empty_message: string;
     no_match_message: string;
-    // Puts a group's members in its place, before it is added.
-    on_expand?: (group_id: number) => void;
     remove_label: string;
     // The remove button's name for screen readers.
     remove_member_label: (name: string) => string;
     can_remove: (member: Member) => boolean;
     is_removing?: (member: Member) => boolean;
     on_remove: (member: Member) => void;
+    // Whether the member was taken out of a list that is not saved
+    // yet, which keeps the row to put them back.
+    is_removed?: (member: Member) => boolean;
+    on_restore?: (member: Member) => void;
 }): JSX.Element {
     const {state} = use_app();
     const sort = create_table_sort<"default" | "name" | "email">("default");
@@ -99,6 +101,8 @@ export function MemberTable(props: {
         );
     });
 
+    const is_removed = (member: Member): boolean => props.is_removed?.(member) === true;
+
     return (
         <SettingsTable
             label={props.label}
@@ -117,7 +121,10 @@ export function MemberTable(props: {
             <For each={rows()} keyed={(member) => `${member.type}:${member.id}`}>
                 {(member) => (
                     <tr
-                        class="settings-table-row member-table-row"
+                        class={[
+                            "settings-table-row member-table-row",
+                            {"member-table-row-removed": is_removed(member())},
+                        ]}
                         data-user-id={member().type === "user" ? member().id : undefined}
                         data-group-id={member().type === "group" ? member().id : undefined}
                     >
@@ -142,32 +149,37 @@ export function MemberTable(props: {
                         </td>
                         <td class="settings-table-cell">
                             <div class="settings-table-actions">
-                                <Show when={can_expand(member())}>
-                                    <SettingsIconButton
-                                        class="member-table-expand"
-                                        icon={ExpandDiagonalIcon}
-                                        label={$t(
-                                            {defaultMessage: "Replace {name} with its members"},
-                                            {name: name_of(member())},
-                                        )}
-                                        tooltip={$t({defaultMessage: "Expand"})}
-                                        on_click={() => {
-                                            props.on_expand?.(member().id);
-                                        }}
-                                    />
-                                </Show>
-                                <Show when={props.can_remove(member())}>
-                                    <SettingsIconButton
-                                        class="member-table-remove"
-                                        icon={CloseIcon}
-                                        intent="danger"
-                                        label={props.remove_member_label(name_of(member()))}
-                                        tooltip={props.remove_label}
-                                        disabled={props.is_removing?.(member()) === true}
-                                        on_click={() => {
-                                            props.on_remove(member());
-                                        }}
-                                    />
+                                <Show
+                                    when={!is_removed(member())}
+                                    fallback={
+                                        <SettingsButton
+                                            variant="quiet"
+                                            size="compact"
+                                            label={$t(
+                                                {defaultMessage: "Add {name}"},
+                                                {name: name_of(member())},
+                                            )}
+                                            on_click={() => {
+                                                props.on_restore?.(member());
+                                            }}
+                                        >
+                                            {$t({defaultMessage: "Add"})}
+                                        </SettingsButton>
+                                    }
+                                >
+                                    <Show when={props.can_remove(member())}>
+                                        <SettingsIconButton
+                                            class="member-table-remove"
+                                            icon={CloseIcon}
+                                            intent="danger"
+                                            label={props.remove_member_label(name_of(member()))}
+                                            tooltip={props.remove_label}
+                                            disabled={props.is_removing?.(member()) === true}
+                                            on_click={() => {
+                                                props.on_remove(member());
+                                            }}
+                                        />
+                                    </Show>
                                 </Show>
                             </div>
                         </td>
@@ -176,12 +188,4 @@ export function MemberTable(props: {
             </For>
         </SettingsTable>
     );
-
-    function can_expand(member: Member): boolean {
-        return (
-            props.on_expand !== undefined &&
-            member.type === "group" &&
-            has_direct_members(member.group)
-        );
-    }
 }
