@@ -165,8 +165,13 @@ test("opens the menu with a right-click, with the setting for it", async ({page,
         const quote = page.getByRole("menuitem", {name: "Quote message"});
         await expect(quote).toBeVisible();
         const message_box = (await content.boundingBox())!;
-        const menu_box = (await page.locator(".message-menu").boundingBox())!;
-        expect(Math.abs(menu_box.x - (message_box.x + 30))).toBeLessThan(2);
+        // The menu grows into place as it opens.
+        await expect
+            .poll(async () => {
+                const menu_box = (await page.locator(".message-menu").boundingBox())!;
+                return Math.abs(menu_box.x - (message_box.x + 30));
+            })
+            .toBeLessThan(2);
         await page.keyboard.press("Escape");
         await expect(quote).toHaveCount(0);
     } finally {
