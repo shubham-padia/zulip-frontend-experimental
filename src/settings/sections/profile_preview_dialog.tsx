@@ -7,7 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch} from "solid-js";
 import * as z from "zod/mini";
 
-import {$t} from "../../i18n.ts";
+import {$t, intl} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {current_user_role} from "../../state/permissions.ts";
 import type {AppState} from "../../state/types.ts";
@@ -49,7 +49,7 @@ function preview_text(field: CustomProfileField, value: string, users: AppState[
                 parse_choices(field.field_data).find((choice) => choice.value === value)?.text ?? ""
             );
         case PROFILE_FIELD_USER:
-            return new Intl.ListFormat(undefined, {type: "conjunction"}).format(
+            return intl.formatList(
                 parse_user_ids(value)
                     .map((user_id) => users[user_id]?.full_name)
                     .filter((name) => name !== undefined),

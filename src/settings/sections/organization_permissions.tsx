@@ -13,7 +13,7 @@ import {Show, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import type {Params} from "../../api/client.ts";
-import {$t} from "../../i18n.ts";
+import {$t, intl} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
 import {is_setting_group_empty} from "../../state/user_groups.ts";
@@ -203,12 +203,7 @@ function JoinSettings(): JSX.Element {
         const names = domains().map((realm_domain) =>
             realm_domain.allow_subdomains ? `*.${realm_domain.domain}` : realm_domain.domain,
         );
-        const list =
-            names.length === 0
-                ? $t({defaultMessage: "None"})
-                : new Intl.ListFormat(undefined, {style: "long", type: "conjunction"}).format(
-                      names,
-                  );
+        const list = names.length === 0 ? $t({defaultMessage: "None"}) : intl.formatList(names);
         return $t({defaultMessage: "Allowed domains: {domains}"}, {domains: list});
     });
     // A demo organization's owner may have no email address yet, and
