@@ -497,27 +497,41 @@ export function suggestion_parts(
 }
 
 function SuggestionPartView(props: {part: SuggestionPart; first: boolean}): JSX.Element {
-    const {part} = props;
-    switch (part.kind) {
-        case "pill":
-            return (
+    const term = (): NarrowCanonicalTerm | undefined =>
+        props.part.kind === "pill" ? props.part.term : undefined;
+    const text = (): string => {
+        const {part} = props;
+        if (part.kind === "search") {
+            // Among pills, a text search says what it searches for,
+            // as in the web app.
+            return props.first
+                ? $t({defaultMessage: "Search for {query}"}, {query: part.query})
+                : $t({defaultMessage: "search for {query}"}, {query: part.query});
+        }
+        return part.kind === "text" ? part.text : "";
+    };
+    return (
+        <Show
+            when={term()}
+            fallback={
+                <span
+                    class={
+                        props.part.kind === "search"
+                            ? "search-suggestion-description"
+                            : "search-suggestion-text"
+                    }
+                >
+                    {text()}
+                </span>
+            }
+        >
+            {(pill_term) => (
                 <span class="search-pill search-suggestion-pill">
-                    <SearchPillContent term={part.term} />
+                    <SearchPillContent term={pill_term()} />
                 </span>
-            );
-        // Among pills, a text search says what it searches for, as in
-        // the web app.
-        case "search":
-            return (
-                <span class="search-suggestion-description">
-                    {props.first
-                        ? $t({defaultMessage: "Search for {query}"}, {query: part.query})
-                        : $t({defaultMessage: "search for {query}"}, {query: part.query})}
-                </span>
-            );
-        case "text":
-            return <span class="search-suggestion-text">{part.text}</span>;
-    }
+            )}
+        </Show>
+    );
 }
 
 export function SearchSuggestionItem(props: {

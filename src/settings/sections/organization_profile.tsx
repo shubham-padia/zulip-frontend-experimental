@@ -185,7 +185,9 @@ function LogoSettings(): JSX.Element {
 
     const logo = (night: boolean): JSX.Element => (
         <ImageUploadWidget
-            class={["realm-logo-upload", night ? "realm-logo-night" : "realm-logo-day"].join(" ")}
+            class={
+                night ? "realm-logo-upload realm-logo-night" : "realm-logo-upload realm-logo-day"
+            }
             image_url={night ? shown_night_logo_url() : logo_url()}
             upload_text={$t({defaultMessage: "Upload logo"})}
             delete_text={$t({defaultMessage: "Delete logo"})}

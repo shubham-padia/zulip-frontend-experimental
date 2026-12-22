@@ -8,7 +8,7 @@
 import "./organization_settings.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
@@ -338,13 +338,15 @@ function OnboardingSettings(): JSX.Element {
         const name = source === "J" ? "jdenticon" : "gravatar";
         return (
             <span class="realm-default-avatars">
-                {[1, 2, 3, 4].map((number) => (
-                    <img
-                        class="realm-default-avatar"
-                        src={`/static/images/${name}-${number}.png`}
-                        alt=""
-                    />
-                ))}
+                <For each={[1, 2, 3, 4]}>
+                    {(number) => (
+                        <img
+                            class="realm-default-avatar"
+                            src={`/static/images/${name}-${number}.png`}
+                            alt=""
+                        />
+                    )}
+                </For>
             </span>
         );
     };
