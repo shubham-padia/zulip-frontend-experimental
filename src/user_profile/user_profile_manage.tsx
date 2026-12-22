@@ -20,6 +20,7 @@ import type {BotChanges} from "../settings/api/bots.ts";
 import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE, update_bot} from "../settings/api/bots.ts";
 import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
+import {IntegrationUrlDialog} from "../settings/integration_url_dialog.tsx";
 import {
     ApiKeyDialog,
     AvatarPicker,
@@ -30,10 +31,12 @@ import {
     bot_short_name_feature_level,
     bot_zuliprc,
     download_zuliprc,
+    fetch_api_key,
 } from "../settings/sections/bot_dialogs.tsx";
 import {
     bot_short_name,
     bot_type_label,
+    can_generate_integration_url,
     embedded_bot_config,
     is_valid_bot_short_name,
     outgoing_webhook_service,
@@ -188,6 +191,8 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     );
     const [config_data, set_config_data] = create_form_value(() => server_bot().config_data);
     const [avatar, set_avatar] = createSignal<File | undefined>(undefined);
+    // The bot's API key, for the open dialog to generate a URL.
+    const [integration_api_key, set_integration_api_key] = createSignal<string>();
     const [show_api_key, set_show_api_key] = createSignal(false);
     const feature_level = (): number =>
         read_setting(state.settings_data, "zulip_feature_level", z.number()) ?? 0;
@@ -264,6 +269,15 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const payload_url_id = createUniqueId();
     const interface_id = createUniqueId();
 
+    async function open_integration_url_dialog(): Promise<void> {
+        set_error(undefined);
+        try {
+            set_integration_api_key(await fetch_api_key(state, account, user().user_id));
+        } catch (request_error) {
+            set_error(error_text(request_error));
+        }
+    }
+
     async function save(): Promise<void> {
         set_saving(true);
         set_error(undefined);
@@ -330,6 +344,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                         <SettingsField
                             label={$t({defaultMessage: "Bot email (a-z, 0-9, and dashes only)"})}
                             for_id={email_id}
+                            help_url="/help/bots-overview"
                         >
                             <ShortNameInput
                                 id={email_id}
@@ -337,6 +352,12 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                 disabled={feature_level() < bot_short_name_feature_level}
                                 on_input={set_short_name}
                             />
+                            <p class="settings-field-description user-profile-manage-hint">
+                                {$t({
+                                    defaultMessage:
+                                        "Integrations will need to be updated to use the new email address.",
+                                })}
+                            </p>
                         </SettingsField>
                     </Show>
                     <Show when={!user().is_bot && user().delivery_email}>
@@ -360,6 +381,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                 : $t({defaultMessage: "User role"})
                         }
                         for_id={role_id}
+                        help_url="/help/user-roles"
                     >
                         <SettingsSelect
                             id={role_id}
@@ -485,6 +507,18 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                 current_url={user().avatar_url ?? `/avatar/${user().user_id}`}
                             />
                         </SettingsField>
+                        <Show when={can_generate_integration_url(state, user())}>
+                            <div class="user-profile-manage-bot-buttons">
+                                <Button
+                                    variant="secondary"
+                                    onClick={() => {
+                                        void open_integration_url_dialog();
+                                    }}
+                                >
+                                    {$t({defaultMessage: "Generate URL for an integration"})}
+                                </Button>
+                            </div>
+                        </Show>
                         <Show when={user().is_active && is_bot_owner()}>
                             <SettingsField
                                 label={$t({defaultMessage: "Zuliprc configuration"})}
@@ -579,6 +613,16 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                         set_changing_active(false);
                     }}
                 />
+            </Show>
+            <Show when={integration_api_key()}>
+                {(api_key) => (
+                    <IntegrationUrlDialog
+                        api_key={api_key()}
+                        on_close={() => {
+                            set_integration_api_key(undefined);
+                        }}
+                    />
+                )}
             </Show>
             <Show when={show_api_key()}>
                 <ApiKeyDialog

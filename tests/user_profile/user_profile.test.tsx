@@ -819,6 +819,22 @@ describe("Manage bot tab", () => {
         expect(key_dialog.querySelector("h2")!.textContent).toBe("API key for Welcome Bot");
     });
 
+    it("generates the URL of an integration for an incoming webhook", async () => {
+        const state = bot_state(true);
+        state.users[31]!.bot_type = 2;
+        stub_fetch_routes({
+            "/json/bots/31/api_key": () => success_response({api_key: "hook-key"}),
+        });
+        await render_profile("#user/31", {state});
+        tab("manage");
+        [...dialog()!.querySelectorAll("button")]
+            .find((button) => button.textContent === "Generate URL for an integration")!
+            .click();
+        await next_task();
+        flush();
+        expect(confirmation()!.textContent).toContain("Generate URL for an integration");
+    });
+
     it("hides the zuliprc from administrators who do not own the bot", async () => {
         const state = bot_state(true);
         state.users[30] = {...state.users[30]!, bot_owner_id: 8};
