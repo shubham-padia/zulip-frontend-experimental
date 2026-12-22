@@ -31,6 +31,7 @@ afterEach(() => {
     dispose?.();
     dispose = undefined;
     localStorage.clear();
+    window.history.replaceState(null, "");
 });
 
 function unread(...message_ids: number[]): Record<number, true> {
@@ -74,7 +75,7 @@ function render_sidebar(
     container: HTMLElement;
     state: AppState;
     set_state: (update: (draft: AppState) => void) => void;
-    set_narrow: (narrow: Narrow | undefined, hash?: string) => void;
+    set_narrow: (narrow: Narrow | undefined, hash?: string, history_state?: unknown) => void;
 } {
     const [current_narrow, set_current_narrow] = createSignal(narrow);
     const [current_hash, set_current_hash] = createSignal(hash);
@@ -87,7 +88,10 @@ function render_sidebar(
         container: app.container,
         state: app.state,
         set_state: app.update,
-        set_narrow(new_narrow, new_hash = "") {
+        set_narrow(new_narrow, new_hash = "", history_state = null) {
+            // Another view has its own history entry, with nothing in
+            // its state unless the user goes back to it.
+            window.history.pushState(history_state, "");
             set_current_narrow(new_narrow);
             set_current_hash(new_hash);
             flush();
@@ -1081,6 +1085,32 @@ it("zooms in to all topics, until the channel changes", () => {
     expect(container.querySelector(".left-sidebar-topics-zoomed")).toBeNull();
     set_narrow({kind: "channel", channel_id: 9});
     expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+});
+
+it("zooms in again when going back to where it was zoomed in", () => {
+    const state = eight_topics();
+    const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9}, state);
+    const zoomed = (): Element | null => container.querySelector(".left-sidebar-topics-zoomed");
+    show_all_topics_row(container)?.click();
+    flush();
+    // Another topic of the channel is zoomed in too.
+    set_narrow({kind: "topic", channel_id: 9, topic: "topic 3"});
+    const zoomed_entry: unknown = window.history.state;
+
+    set_narrow({kind: "channel", channel_id: 10});
+    expect(zoomed()).toBeNull();
+    set_narrow({kind: "topic", channel_id: 9, topic: "topic 3"}, "", zoomed_entry);
+    expect(zoomed()).not.toBeNull();
+    expect(topic_names(container)).toHaveLength(8);
+
+    // Zooming out is kept too.
+    container.querySelector<HTMLElement>(".left-sidebar-topics-back")?.click();
+    flush();
+    expect(zoomed()).toBeNull();
+    const list_entry: unknown = window.history.state;
+    set_narrow({kind: "channel", channel_id: 10});
+    set_narrow({kind: "topic", channel_id: 9, topic: "topic 3"}, "", list_entry);
+    expect(zoomed()).toBeNull();
 });
 
 it("filters the zoomed-in topics, and goes back to the channels", () => {
