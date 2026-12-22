@@ -115,16 +115,17 @@ describe("information density", () => {
         );
     });
 
-    it("stays within the limits", () => {
+    it("goes no further at or past a limit", () => {
         expect(next_information_density_value("web_font_size_px", 20, "increase")).toBe(20);
+        expect(next_information_density_value("web_font_size_px", 25, "increase")).toBe(25);
         expect(next_information_density_value("web_line_height_percent", 158, "increase")).toBe(
             158,
         );
         expect(next_information_density_value("web_line_height_percent", 170, "increase")).toBe(
-            158,
+            170,
         );
         expect(next_information_density_value("web_line_height_percent", 100, "decrease")).toBe(
-            122,
+            100,
         );
     });
 

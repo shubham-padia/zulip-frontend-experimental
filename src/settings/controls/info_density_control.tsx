@@ -9,17 +9,13 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import type {InformationDensitySetting} from "../user_settings_fields.ts";
-import {
-    information_density_values,
-    line_height_display_value,
-    next_information_density_value,
-} from "../user_settings_fields.ts";
+import {information_density_values, line_height_display_value} from "../user_settings_fields.ts";
 
+import type {InfoDensityAction, InfoDensityTooltip} from "./info_density_tooltip.ts";
+import {info_density_target, info_density_tooltip} from "./info_density_tooltip.ts";
 import type {PreferenceIconName} from "./preference_icons.tsx";
 import {PreferenceIcon} from "./preference_icons.tsx";
 import type {SettingsBinding} from "./settings_binding.tsx";
-
-type InfoDensityAction = "default" | "decrease" | "increase";
 
 function action_label(setting: InformationDensitySetting, action: InfoDensityAction): string {
     if (setting === "web_font_size_px") {
@@ -52,18 +48,15 @@ export function InfoDensityButton(props: {
     setting: InformationDensitySetting;
     action: InfoDensityAction;
     class: string;
-    // In a menu, whose arrow keys must still work once the button has
-    // nothing left to do, the button keeps the focus then.
     is_menu_item?: boolean;
 }): JSX.Element {
-    const target = (): number => {
-        const value = density_value(props.binding, props.setting);
-        return props.action === "default"
-            ? information_density_values[props.setting].default
-            : next_information_density_value(props.setting, value, props.action);
-    };
-    const disabled = (): boolean =>
-        props.binding.read_only() || target() === density_value(props.binding, props.setting);
+    const value = (): number => density_value(props.binding, props.setting);
+    const target = (): number => info_density_target(props.setting, value(), props.action);
+    const has_nothing_to_do = (): boolean => target() === value();
+    const tooltip = (): InfoDensityTooltip | undefined =>
+        props.binding.read_only()
+            ? undefined
+            : info_density_tooltip(props.setting, value(), props.action);
     const icon_name = (): PreferenceIconName => {
         switch (props.action) {
             case "decrease":
@@ -78,16 +71,17 @@ export function InfoDensityButton(props: {
         <button
             type="button"
             class={props.class}
-            disabled={props.is_menu_item !== true && disabled()}
-            {...(props.is_menu_item === true && {
-                role: "menuitem",
-                tabindex: -1,
-                "data-tooltip": action_label(props.setting, props.action),
-            })}
-            aria-disabled={props.is_menu_item === true && disabled() ? "true" : undefined}
+            {...(props.is_menu_item === true && {role: "menuitem", tabindex: -1})}
+            disabled={props.binding.read_only()}
+            // One with nothing left to do still tells why in its
+            // tooltip, and keeps the focus, which a menu's arrow keys
+            // need.
+            aria-disabled={has_nothing_to_do() ? "true" : undefined}
+            data-tooltip={tooltip()?.text}
+            data-tooltip-note={tooltip()?.note}
             aria-label={action_label(props.setting, props.action)}
             onClick={() => {
-                if (!disabled()) {
+                if (!has_nothing_to_do()) {
                     void props.binding.set(props.setting, target());
                 }
             }}
