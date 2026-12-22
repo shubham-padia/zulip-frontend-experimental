@@ -838,29 +838,6 @@
     font-weight: 600;
 }
 
-.topic-filter-pill-remove {
-    display: grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--color-text-muted);
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-glass);
-    }
-}
-
-.topic-filter-pill-remove-icon {
-    width: 12px;
-    height: 12px;
-}
-
 .topic-filter-typeahead {
     inset-inline: 0;
 }

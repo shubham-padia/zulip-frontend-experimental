@@ -356,7 +356,7 @@ describe("SearchBox", () => {
         press(input, "ArrowDown");
         press(input, "ArrowDown");
         press(input, "Enter");
-        container.querySelector<HTMLElement>(".search-pill-remove")!.click();
+        container.querySelector<HTMLElement>(".pill-remove")!.click();
         flush();
         expect(pills(container)).toEqual(["topic:lunch"]);
     });
@@ -371,9 +371,7 @@ describe("SearchBox", () => {
         });
         expect(pills(container)).toEqual(["dm-including:King HamletOthello, the Moor of Venice"]);
         const remove_buttons = (): HTMLElement[] => [
-            ...container.querySelectorAll<HTMLElement>(
-                ":scope .search-pill-user .search-pill-remove",
-            ),
+            ...container.querySelectorAll<HTMLElement>(":scope .search-pill-user .pill-remove"),
         ];
         expect(remove_buttons()).toHaveLength(2);
         remove_buttons()[0]!.click();
@@ -384,7 +382,7 @@ describe("SearchBox", () => {
         expect(remove_buttons()).toHaveLength(0);
         // Removing someone does not search until the user asks to.
         expect(window.location.hash).toBe("");
-        container.querySelector<HTMLElement>(".search-pill-remove")!.click();
+        container.querySelector<HTMLElement>(".pill-remove")!.click();
         flush();
         expect(pills(container)).toEqual([]);
         expect(input.value).toBe("lunch");

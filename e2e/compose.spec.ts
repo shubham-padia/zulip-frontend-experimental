@@ -263,7 +263,7 @@ test("sends a new direct message to a typed recipient", async ({page, me, othell
     await expect(recipients).toBeFocused();
     await recipients.fill("othello");
     await page.getByRole("option", {name: new RegExp(othello.full_name)}).click();
-    await expect(page.locator(".dm-pill")).toHaveText([othello.full_name]);
+    await expect(page.locator(".pill")).toHaveText([othello.full_name]);
     const content = `Hello ${unique_topic("dm")}`;
     const textarea = page.getByRole("textbox", {name: "Message"});
     await textarea.fill(content);
@@ -392,7 +392,7 @@ test("switches to a direct message and sends to a recipient pill", async ({page,
     await recipients.pressSequentially("othello");
     await expect(page.getByRole("option", {name: new RegExp(othello.full_name)})).toBeVisible();
     await recipients.press("Enter");
-    await expect(page.locator(".dm-pill")).toHaveText([othello.full_name]);
+    await expect(page.locator(".pill")).toHaveText([othello.full_name]);
     await recipients.press("Enter");
     const textarea = page.getByRole("textbox", {name: "Message"});
     await expect(textarea).toBeFocused();

@@ -9,14 +9,13 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {CloseIcon} from "../../icons.tsx";
-import {PillItem, PillList, focus_last_pill} from "../../pills/pill_list.tsx";
+import {PillItem, PillList, UserPillImage, focus_last_pill} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {create_lazy_snapshot} from "../../typeahead/lazy_snapshot.ts";
 import type {UserItem} from "../../typeahead/people_ranking.ts";
 import {build_recency} from "../../typeahead/people_ranking.ts";
 import {get_person_suggestions} from "../../typeahead/person_suggestions.ts";
-import {PersonTypeaheadItem, user_avatar_url} from "../../typeahead/person_typeahead_item.tsx";
+import {PersonTypeaheadItem} from "../../typeahead/person_typeahead_item.tsx";
 import {
     TypeaheadList,
     create_typeahead_navigation,
@@ -102,45 +101,14 @@ export function SettingsUserPillInput(props: {
                 <For each={props.user_ids}>
                     {(user_id) => (
                         <PillItem
-                            text={user_name(user_id)}
+                            name={user_name(user_id)}
+                            image={<UserPillImage user_id={user_id} />}
+                            deactivated={state.users[user_id]?.is_active === false}
                             disabled={props.disabled}
-                            class={[
-                                "settings-input-pill",
-                                {
-                                    "settings-input-pill-deactivated":
-                                        state.users[user_id]?.is_active === false,
-                                },
-                            ]}
-                        >
-                            <img
-                                class="settings-input-pill-image"
-                                src={
-                                    state.users[user_id] === undefined
-                                        ? `/avatar/${user_id}`
-                                        : user_avatar_url(state.users[user_id])
-                                }
-                                alt=""
-                            />
-                            <span dir="auto" class="settings-input-pill-name">
-                                {user_name(user_id)}
-                            </span>
-                            <Show when={props.disabled !== true}>
-                                <button
-                                    type="button"
-                                    class="settings-input-pill-remove"
-                                    tabindex="-1"
-                                    aria-label={$t(
-                                        {defaultMessage: "Remove {name}"},
-                                        {name: user_name(user_id)},
-                                    )}
-                                    onClick={() => {
-                                        remove(user_id);
-                                    }}
-                                >
-                                    <CloseIcon class="settings-input-pill-remove-icon" />
-                                </button>
-                            </Show>
-                        </PillItem>
+                            on_remove={() => {
+                                remove(user_id);
+                            }}
+                        />
                     )}
                 </For>
             </PillList>

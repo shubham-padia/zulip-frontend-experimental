@@ -10,6 +10,7 @@ import {Show, createMemo, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ArrowLeftIcon, CloseIcon, SearchIcon} from "../icons.tsx";
+import {PillButton} from "../pills/pill_list.tsx";
 import {
     TypeaheadList,
     create_typeahead_navigation,
@@ -86,17 +87,14 @@ export function ZoomedTopicsHeader(props: {
                     {(filter) => (
                         <span class="topic-filter-pill">
                             {topic_state_filter_label(filter())}
-                            <button
-                                type="button"
-                                class="topic-filter-pill-remove"
-                                aria-label={$t({defaultMessage: "Remove filter"})}
-                                onClick={() => {
+                            <PillButton
+                                label={$t({defaultMessage: "Remove filter"})}
+                                icon={CloseIcon}
+                                on_click={() => {
                                     props.on_state_filter(undefined);
                                     input?.focus();
                                 }}
-                            >
-                                <CloseIcon class="topic-filter-pill-remove-icon" />
-                            </button>
+                            />
                         </span>
                     )}
                 </Show>

@@ -11,6 +11,7 @@ import {ChannelIcon, UserGroupIcon} from "../icons.tsx";
 import {visible_email} from "../people.ts";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
+import {UserPillImage} from "../pills/pill_list.tsx";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import type {ChannelItem} from "../settings/group_pills.ts";
 import {channel_suggestions} from "../settings/group_pills.ts";
@@ -20,7 +21,7 @@ import {use_app} from "../state/app_context.ts";
 import type {User, UserGroup} from "../state/types.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
-import {PersonTypeaheadItem, user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {clean_query_lowercase, query_matches_string_in_order} from "../typeahead/typeahead.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
@@ -163,25 +164,14 @@ export function MemberPillInput(props: {
             key: `user:${user_id}`,
             name: user_name(user_id),
             data: {"data-user-id": String(user_id)},
-            image: () => (
-                <img
-                    class="member-pill-image"
-                    src={
-                        state.users[user_id] === undefined
-                            ? `/avatar/${user_id}`
-                            : user_avatar_url(state.users[user_id])
-                    }
-                    alt=""
-                />
-            ),
+            image: () => <UserPillImage user_id={user_id} />,
         })),
         ...props.selection.group_ids.map((group_id) => ({
             key: `group:${group_id}`,
             name: group_name(group_id),
             text: get_display_group_name(state.user_groups[group_id]?.name ?? ""),
-            class: "member-pill-group",
             data: {"data-group-id": String(group_id)},
-            image: () => <UserGroupIcon class="member-pill-icon" />,
+            image: () => <UserGroupIcon class="pill-icon" />,
             expandable:
                 props.allow_expand === true && has_direct_members(state.user_groups[group_id]),
         })),
@@ -194,7 +184,7 @@ export function MemberPillInput(props: {
                           key: `channel:${channel_id}`,
                           name: channel.name,
                           data: {"data-channel-id": String(channel_id)},
-                          image: () => <ChannelIcon class="member-pill-icon" channel={channel} />,
+                          image: () => <ChannelIcon class="pill-icon" channel={channel} />,
                       },
                   ];
         }),
@@ -230,7 +220,7 @@ export function MemberPillInput(props: {
             render_suggestion={(item) =>
                 item.type === "channel" ? (
                     <span class="member-pill-channel-item">
-                        <ChannelIcon class="member-pill-icon" channel={item.channel} />
+                        <ChannelIcon class="pill-icon" channel={item.channel} />
                         {item.channel.name}
                     </span>
                 ) : (

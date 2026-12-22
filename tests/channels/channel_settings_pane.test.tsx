@@ -804,9 +804,7 @@ describe("ChannelSettingsPane", () => {
         ).toEqual(["Venice", "Verona"]);
         type("#vero");
         enter();
-        expect(pane(container).querySelector(".settings-user-pill-name")?.textContent).toBe(
-            "Verona",
-        );
+        expect(pane(container).querySelector(".pill-name")?.textContent).toBe("Verona");
         button_with_text(pane(container), "Add").click();
         await settle();
         expect(actions.calls).toContainEqual(["load_channel_subscribers", 10]);
@@ -842,14 +840,14 @@ describe("ChannelSettingsPane", () => {
             return event.defaultPrevented;
         };
         expect(press_tab()).toBe(false);
-        expect(container.querySelector(".settings-user-pill")).toBeNull();
+        expect(container.querySelector(".pill")).toBeNull();
 
         // Once a name is typed, Tab picks the suggestion.
         input.value = "Othello";
         input.dispatchEvent(new InputEvent("input", {bubbles: true}));
         flush();
         expect(press_tab()).toBe(true);
-        expect(container.querySelectorAll(".settings-user-pill")).toHaveLength(1);
+        expect(container.querySelectorAll(".pill")).toHaveLength(1);
     });
 
     it("asks before making a private channel public", async () => {
@@ -897,7 +895,7 @@ describe("ChannelSettingsPane", () => {
         expect(field.querySelector(".group-setting-pill")?.textContent).toBe(
             "Everyone including guests(3)",
         );
-        field.querySelector<HTMLButtonElement>(".group-setting-pill-remove")!.click();
+        field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
         button_with_text(field.closest(".settings-subsection")!, "Save changes").click();
         await settle();

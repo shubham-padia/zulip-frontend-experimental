@@ -111,7 +111,7 @@
     flex: none;
     color: var(--invite-channel-color, var(--color-text-muted));
 
-    & .member-pill-icon {
+    & .pill-icon {
         color: inherit;
     }
 }

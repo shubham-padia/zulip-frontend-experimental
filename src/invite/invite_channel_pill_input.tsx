@@ -47,7 +47,7 @@ export function InviteChannelPillInput(props: {
                               class="invite-channel-pill-icon"
                               style={{"--invite-channel-color": color(channel_id)}}
                           >
-                              <ChannelIcon channel={found} class="member-pill-icon" />
+                              <ChannelIcon channel={found} class="pill-icon" />
                           </span>
                       ),
                   };

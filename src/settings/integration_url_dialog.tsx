@@ -13,6 +13,7 @@ import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
+import {PillButton} from "../pills/pill_list.tsx";
 import {use_app} from "../state/app_context.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {Channel, IncomingWebhookIntegration} from "../state/types.ts";
@@ -68,16 +69,13 @@ function BranchPills(props: {
                 {(branch) => (
                     <span class="integration-url-pill">
                         <span class="integration-url-pill-name">{branch}</span>
-                        <button
-                            type="button"
-                            class="integration-url-pill-remove"
-                            aria-label={$t({defaultMessage: "Remove {branch}"}, {branch})}
-                            onClick={() => {
+                        <PillButton
+                            label={$t({defaultMessage: "Remove {name}"}, {name: branch})}
+                            icon={CloseIcon}
+                            on_click={() => {
                                 props.on_change(props.branches.filter((name) => name !== branch));
                             }}
-                        >
-                            <CloseIcon class="integration-url-pill-remove-icon" />
-                        </button>
+                        />
                     </span>
                 )}
             </For>

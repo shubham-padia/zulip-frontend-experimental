@@ -101,7 +101,7 @@ describe("PillInput", () => {
         input.focus();
         key(input, "Backspace");
         expect(chosen()).toEqual(["banana", "cherry"]);
-        const [banana, cherry] = container.querySelectorAll<HTMLElement>(".member-pill");
+        const [banana, cherry] = container.querySelectorAll<HTMLElement>(".pill");
         expect(document.activeElement).toBe(cherry);
         key(cherry!, "ArrowLeft");
         expect(document.activeElement).toBe(banana);

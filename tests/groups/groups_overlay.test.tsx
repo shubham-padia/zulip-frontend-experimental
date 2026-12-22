@@ -219,9 +219,7 @@ describe("GroupsOverlay", () => {
         expect(container.querySelector(".group-settings-details")?.textContent).toMatch(
             /^Created by King Hamlet on .*\. Group ID: 24\.$/,
         );
-        const who_can_manage = container.querySelector(
-            ":scope .group-permission-field .member-pill-name",
-        );
+        const who_can_manage = container.querySelector(":scope .group-permission-field .pill-name");
         expect(who_can_manage?.textContent).toBe("King Hamlet");
 
         await go_to("#groups/24/hamletcharacters/members");
@@ -278,17 +276,17 @@ describe("GroupsOverlay", () => {
         });
         expect(container.querySelector(".group-settings-save")).toBeNull();
         const mention_field = container.querySelectorAll(".group-permission-field")[1]!;
-        expect(mention_field.querySelector(".member-pill-name")?.textContent).toBe(
+        expect(mention_field.querySelector(".pill-name")?.textContent).toBe(
             "Everyone including guests (3)",
         );
-        mention_field.querySelector<HTMLButtonElement>(".member-pill-remove")!.click();
+        mention_field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
         choose_suggestion(
             mention_field.querySelector<HTMLInputElement>(".member-pill-input")!,
             "Moderators",
         );
         const leave_field = container.querySelectorAll(".group-permission-field")[5]!;
-        leave_field.querySelector<HTMLButtonElement>(".member-pill-remove")!.click();
+        leave_field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
         container.querySelector<HTMLButtonElement>(".group-settings-save")!.click();
         await next_task();
@@ -311,10 +309,10 @@ describe("GroupsOverlay", () => {
         state.user_groups[24]!.can_join_group = {direct_members: [], direct_subgroups: []};
         const {container} = await render_overlay("#groups/24/hamletcharacters/general", {state});
         const fields = [...container.querySelectorAll<HTMLElement>(".group-permission-field")];
-        expect(fields[1]!.querySelector(".member-pill-name")?.textContent).toBe(
+        expect(fields[1]!.querySelector(".pill-name")?.textContent).toBe(
             "Everyone including guests (3)",
         );
-        expect(fields[1]!.querySelector(".member-pill-remove")).toBeNull();
+        expect(fields[1]!.querySelector(".pill-remove")).toBeNull();
         const nobody = fields[4]!.querySelector<HTMLInputElement>(".member-pill-input")!;
         expect(nobody.disabled).toBe(true);
         expect(nobody.placeholder).toBe("Nobody");
@@ -573,15 +571,15 @@ describe("GroupsOverlay", () => {
             "leadership",
         );
         const pills = (): string[] =>
-            [...container.querySelectorAll(":scope .group-add-members .member-pill-name")].map(
+            [...container.querySelectorAll(":scope .group-add-members .pill-name")].map(
                 (name) => name.textContent,
             );
         expect(pills()).toEqual(["leadership (2)"]);
-        container.querySelector<HTMLButtonElement>(".member-pill-expand")!.click();
+        container.querySelector<HTMLButtonElement>(".pill-expand")!.click();
         flush();
         expect(pills()).toEqual(["Iago", "Othello, the Moor of Venice", "interns (0)"]);
         // An empty group has nothing to put in its place.
-        expect(container.querySelector(".member-pill-expand")).toBeNull();
+        expect(container.querySelector(".pill-expand")).toBeNull();
     });
 
     it("can put a group's members in its place in a new group", async () => {
@@ -673,7 +671,7 @@ describe("GroupsOverlay", () => {
         await next_task();
         flush();
         expect(names()).toEqual(["leadership", "Iago(you)", "King Hamlet"]);
-        expect(container.querySelector(".member-pill-name")).toBeNull();
+        expect(container.querySelector(".pill-name")).toBeNull();
 
         container.querySelector<HTMLButtonElement>('[aria-label="Remove leadership"]')!.click();
         flush();

@@ -4,6 +4,8 @@
 // avatar; a suggestion of one term also says what it searches for, as
 // web/templates/search_list_item.hbs shows it.
 
+import "../pills/pill_list.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
@@ -174,7 +176,7 @@ function PillRemoveButton(props: {on_remove: () => void}): JSX.Element {
     return (
         <button
             type="button"
-            class="search-pill-remove"
+            class="pill-button pill-remove"
             tabindex="-1"
             aria-label={$t({defaultMessage: "Remove"})}
             // Keep the focus in the search field.
@@ -185,7 +187,7 @@ function PillRemoveButton(props: {on_remove: () => void}): JSX.Element {
                 props.on_remove();
             }}
         >
-            <CloseIcon class="search-pill-remove-icon" />
+            <CloseIcon class="pill-button-icon" />
         </button>
     );
 }

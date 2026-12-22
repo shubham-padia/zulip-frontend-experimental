@@ -134,7 +134,7 @@ describe("OrganizationPermissions", () => {
         const {container} = render(DESDEMONA);
         const groups = subsection(container, "Group permissions");
         const field = picker(groups, "Who can create user groups");
-        field.querySelector<HTMLButtonElement>(".group-setting-pill-remove")!.click();
+        field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
         expect(pill_texts(field)).toEqual([]);
         expect(field.querySelector("input")!.placeholder).toBe(
@@ -255,7 +255,7 @@ describe("OrganizationPermissions", () => {
             ),
         ).toBe(true);
         const field = picker(subsection(container, "Other permissions"), "Who can create any bot");
-        expect(field.querySelector(".group-setting-pill-remove")).toBeNull();
+        expect(field.querySelector(".pill-remove")).toBeNull();
     });
 
     it("saves the join restriction and waiting period", async () => {
@@ -484,7 +484,7 @@ describe("OrganizationPermissions", () => {
         const {container} = render(IAGO);
         const other = subsection(container, "Other permissions");
         const field = picker(other, "Who can create any bot");
-        field.querySelector<HTMLButtonElement>(".group-setting-pill-remove")!.click();
+        field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
         button(other, "Save changes").click();
         await settle();

@@ -9,8 +9,13 @@
 import "./pill_list.css";
 
 import type {JSX} from "@solidjs/web";
+import {Show} from "solid-js";
 
+import {$t} from "../i18n.ts";
+import {CloseIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
+import {use_app} from "../state/app_context.ts";
+import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 
 function pill_elements(list: HTMLElement): HTMLElement[] {
     return [...list.querySelectorAll<HTMLElement>(":scope > [data-pill-text]")];
@@ -97,25 +102,80 @@ export function PillList(props: {
     );
 }
 
-// A pill in a PillList. Its remove button is left out of the Tab
-// order, since the pill itself takes the keys.
+// A small button in a pill.
+export function PillButton(props: {
+    label: string;
+    icon: (props: {class: string}) => JSX.Element;
+    class?: string;
+    // Leaves the button out of the Tab order, where a key does the
+    // same.
+    has_key?: boolean;
+    on_click: () => void;
+}): JSX.Element {
+    return (
+        <button
+            type="button"
+            class={["pill-button", props.class ?? ""]}
+            tabindex={props.has_key === true ? "-1" : undefined}
+            aria-label={props.label}
+            onClick={() => {
+                props.on_click();
+            }}
+        >
+            <props.icon class="pill-button-icon" />
+        </button>
+    );
+}
+
+// The avatar in a user's pill, also of a user the client lacks.
+export function UserPillImage(props: {user_id: number}): JSX.Element {
+    const {state} = use_app();
+    const src = (): string => {
+        const user = state.users[props.user_id];
+        return user === undefined ? `/avatar/${props.user_id}` : user_avatar_url(user);
+    };
+    return <img class="pill-image" src={src()} alt="" />;
+}
+
+// A pill in a PillList: its image or icon, its name and the button
+// that removes it.
 export function PillItem(props: {
-    // What copying the pill copies.
-    text: string;
-    class?: JSX.HTMLAttributes<HTMLSpanElement>["class"];
+    name: string;
+    // What copying the pill copies, if not its name.
+    text?: string | undefined;
+    // A UserPillImage, or an icon with the class pill-icon.
+    image?: JSX.Element;
+    class?: string | undefined;
     data?: Record<string, string> | undefined;
+    // Strikes the name through, as of a deactivated user.
+    deactivated?: boolean;
     disabled?: boolean | undefined;
-    children: JSX.Element;
+    on_remove: () => void;
+    // What goes between the name and the button.
+    children?: JSX.Element;
 }): JSX.Element {
     return (
         <span
             {...props.data}
-            data-pill-text={props.text}
-            class={props.class}
+            data-pill-text={props.text ?? props.name}
+            class={["pill", props.class ?? "", {"pill-deactivated": props.deactivated === true}]}
             role="listitem"
             tabindex={props.disabled === true ? undefined : 0}
         >
+            {props.image}
+            <span dir="auto" class="pill-name">
+                {props.name}
+            </span>
             {props.children}
+            <Show when={props.disabled !== true}>
+                <PillButton
+                    label={$t({defaultMessage: "Remove {name}"}, {name: props.name})}
+                    icon={CloseIcon}
+                    class="pill-remove"
+                    has_key
+                    on_click={props.on_remove}
+                />
+            </Show>
         </span>
     );
 }

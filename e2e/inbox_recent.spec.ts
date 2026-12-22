@@ -207,5 +207,5 @@ test("Recent conversations replies to the focused row's sender with Shift+R", as
         .locator(".recent-conversation-link")
         .focus();
     await page.keyboard.press("Shift+R");
-    await expect(page.locator(".dm-pill-name")).toHaveText(["Othello, the Moor of Venice"]);
+    await expect(page.locator(".pill-name")).toHaveText(["Othello, the Moor of Venice"]);
 });
