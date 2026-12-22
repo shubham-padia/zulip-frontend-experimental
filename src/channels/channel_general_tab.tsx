@@ -24,6 +24,7 @@ import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_administer_channel} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
+import {ChannelAdminOnlyTip} from "./channel_admin_only_tip.tsx";
 import {ChannelDescription} from "./channel_description.tsx";
 import {ChannelEmailDialog} from "./channel_email_dialog.tsx";
 import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
@@ -62,6 +63,7 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
 
     return (
         <>
+            <ChannelAdminOnlyTip channel={props.channel} />
             <SettingsSubsection>
                 <div class="channel-settings-description-row">
                     <Show

@@ -34,6 +34,7 @@ import {is_subscribed_channel} from "../state/initial_state.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {ChannelInfo, ChannelTopicsPolicy, GroupSettingValue} from "../state/types.ts";
 
+import {ChannelAdminOnlyTip} from "./channel_admin_only_tip.tsx";
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {
     can_change_permissions_requiring_content_access,
@@ -340,6 +341,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
 
     return (
         <>
+            <ChannelAdminOnlyTip channel={props.channel} />
             <SettingsSubsection
                 title={$t({defaultMessage: "Subscription management"})}
                 status={<SaveDiscardButtons pending={subscription} on_save={save_subscription} />}
