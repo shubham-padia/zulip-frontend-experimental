@@ -1879,6 +1879,7 @@ describe("channel subscriptions", () => {
             principals: [11],
             announce: false,
             is_default_stream: true,
+            folder_id: 3,
             group_settings: {
                 can_send_message_group: 2,
                 can_administer_channel_group: {direct_members: [11], direct_subgroups: []},
@@ -1896,6 +1897,7 @@ describe("channel subscriptions", () => {
                     principals: "[11]",
                     announce: "false",
                     is_default_stream: "true",
+                    folder_id: "3",
                     can_send_message_group: "2",
                     can_administer_channel_group: '{"direct_members":[11],"direct_subgroups":[]}',
                 },
