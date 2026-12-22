@@ -5,6 +5,7 @@
 // and conversation, so that reading the counts does not read every
 // unread message.
 
+import type {MessagePlace} from "./narrow_filter.ts";
 import type {AppState, Message} from "./types.ts";
 import {is_topic_visible_in_home} from "./user_topics.ts";
 
@@ -32,6 +33,27 @@ export function unread_place_of(message: Message, current_user_id: number): Unre
     return message.type === "stream"
         ? {stream_id: message.stream_id, topic: message.topic}
         : {conversation: direct_message_key(message.recipient_ids, current_user_id)};
+}
+
+// Where an unread message is, from the unread state, which knows
+// messages that are not loaded. Undefined for a direct message whose
+// conversation the client does not know.
+export function unread_place(
+    state: Pick<AppState, "current_user_id" | "unread_channel_messages" | "unread_direct_messages">,
+    message_id: number,
+): MessagePlace | undefined {
+    const channel = state.unread_channel_messages[message_id];
+    if (channel !== undefined) {
+        return {type: "stream", stream_id: channel.stream_id, topic: channel.topic};
+    }
+    const conversation = state.unread_direct_messages[message_id];
+    if (conversation === undefined) {
+        return undefined;
+    }
+    return {
+        type: "private",
+        recipient_ids: [...conversation.split(",").map(Number), state.current_user_id],
+    };
 }
 
 // The unread count of each topic, keyed by channel id, then by topic

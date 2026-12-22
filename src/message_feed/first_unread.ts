@@ -3,13 +3,13 @@
 
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_anchor_date} from "../state/date_anchor.ts";
-import type {MessagePlace} from "../state/narrow_filter.ts";
 import {
     can_apply_locally,
     message_matches_narrow,
     place_matches_narrow,
 } from "../state/narrow_filter.ts";
 import type {AppState} from "../state/types.ts";
+import {unread_place} from "../state/unread.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 
 import {narrow_can_mark_messages_read} from "./read_policy.ts";
@@ -44,23 +44,6 @@ function opens_at_first_unread(narrow: Narrow): boolean {
             );
     }
     return true;
-}
-
-// Where an unread message is, from the unread state, which knows
-// messages that are not loaded.
-function unread_place(state: UnreadState, message_id: number): MessagePlace | undefined {
-    const channel = state.unread_channel_messages[message_id];
-    if (channel !== undefined) {
-        return {type: "stream", stream_id: channel.stream_id, topic: channel.topic};
-    }
-    const conversation = state.unread_direct_messages[message_id];
-    if (conversation === undefined) {
-        return undefined;
-    }
-    return {
-        type: "private",
-        recipient_ids: [...conversation.split(",").map(Number), state.current_user_id],
-    };
 }
 
 function may_be_first_unread(state: UnreadState, narrow: Narrow, message_id: number): boolean {
