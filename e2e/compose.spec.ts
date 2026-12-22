@@ -95,8 +95,10 @@ test("continues lists on Enter, in view and with undo", async ({page, me}) => {
         );
         expect(from_bottom).toBeLessThan(12);
 
+        await textarea.press("Control+]");
+        await expect(textarea).toHaveValue(/\n- three\n {2}- $/);
         await textarea.press("Control+z");
-        await expect(textarea).toHaveValue(/\n- three$/);
+        await expect(textarea).toHaveValue(/\n- three\n- $/);
         await textarea.fill("");
     } finally {
         await set_enter_sends(me, original);

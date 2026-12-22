@@ -383,14 +383,20 @@ describe("sending", () => {
         expect(calls).toEqual([["send_message", {kind: "dm", user_ids: [8]}, "Hi"]]);
     });
 
-    it("continues a list on Enter", () => {
+    it("continues a list on Enter, and moves its items with Ctrl+] and Ctrl+[", () => {
         const {container} = mount({kind: "dm", user_ids: [8]});
         const field = textarea(container);
         type(field, "- one");
         press_enter(field);
         expect(field.value).toBe("- one\n- ");
+        expect(press_key(field, "]", {ctrlKey: true}).defaultPrevented).toBe(true);
+        expect(field.value).toBe("- one\n  - ");
+        press_key(field, "[", {ctrlKey: true});
+        expect(field.value).toBe("- one\n- ");
         press_enter(field);
         expect(field.value).toBe("- one\n");
+        // Outside of a list the keys are the browser's.
+        expect(press_key(field, "]", {ctrlKey: true}).defaultPrevented).toBe(false);
     });
 
     it("sends on Enter when the enter_sends setting is on", () => {
