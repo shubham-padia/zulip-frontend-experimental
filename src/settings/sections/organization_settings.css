@@ -86,6 +86,11 @@
     width: 500px;
 }
 
+/* Asks administrators to describe the organization. */
+.realm-description-missing {
+    border-color: var(--color-compose-limit-approaching);
+}
+
 .realm-profile-picture {
     margin-bottom: 20px;
 }

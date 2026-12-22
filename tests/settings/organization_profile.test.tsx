@@ -127,6 +127,18 @@ describe("OrganizationProfile", () => {
         expect(profile.querySelector("[role=status]")!.textContent).toBe("");
     });
 
+    it("marks an empty description for administrators", () => {
+        const app = render(IAGO, {realm_description: ""});
+        const description =
+            app.container.querySelector<HTMLTextAreaElement>("#id_realm_description")!;
+        expect(description.classList.contains("realm-description-missing")).toBe(true);
+        type_into(description, "New description");
+        expect(description.classList.contains("realm-description-missing")).toBe(false);
+        app.dispose();
+        const {container} = render(HAMLET, {realm_description: ""});
+        expect(container.querySelector(".realm-description-missing")).toBeNull();
+    });
+
     it("shows other clients' changes", () => {
         const app = render(IAGO);
         app.update((draft) => {
