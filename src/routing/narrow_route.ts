@@ -63,24 +63,6 @@ export function parse_route(hash: string, context: NarrowUrlContext): NarrowRout
     return location === undefined ? {kind: "unsupported", hash} : {kind: "narrow", ...location};
 }
 
-// location.hash, updated on each hashchange. Must be called in a
-// reactive owner, which removes the listener when disposed.
-export function create_location_hash(): Accessor<string> {
-    const [hash, set_hash] = createSignal(window.location.hash);
-    onSettled(() => {
-        const update = (): void => {
-            set_hash(window.location.hash);
-        };
-        // The hash may have changed before the listener was added.
-        update();
-        window.addEventListener("hashchange", update);
-        return () => {
-            window.removeEventListener("hashchange", update);
-        };
-    });
-    return hash;
-}
-
 // An overlay, such as #channels/all, #settings/profile or #user/8,
 // opens over the view before it, which stays.
 function is_overlay_hash(hash: string): boolean {
@@ -92,6 +74,41 @@ function is_overlay_hash(hash: string): boolean {
         hash === invite_hash ||
         is_help_hash(hash)
     );
+}
+
+// The hash of the last view shown, without the overlays. An overlay's
+// code may load only once its hash is there, when the component can no
+// longer tell which view it opened over.
+let last_view_hash = "";
+
+export function view_hash_behind_overlay(): string {
+    return last_view_hash;
+}
+
+function read_location_hash(): string {
+    const {hash} = window.location;
+    if (!is_overlay_hash(hash)) {
+        last_view_hash = hash;
+    }
+    return hash;
+}
+
+// location.hash, updated on each hashchange. Must be called in a
+// reactive owner, which removes the listener when disposed.
+export function create_location_hash(): Accessor<string> {
+    const [hash, set_hash] = createSignal(read_location_hash());
+    onSettled(() => {
+        const update = (): void => {
+            set_hash(read_location_hash());
+        };
+        // The hash may have changed before the listener was added.
+        update();
+        window.addEventListener("hashchange", update);
+        return () => {
+            window.removeEventListener("hashchange", update);
+        };
+    });
+    return hash;
 }
 
 // The route for the hash at the time of the call, for code outside of
