@@ -92,8 +92,9 @@ export async function send_message(options: {
     account: Account;
     to: {type: "stream"; stream_id: number; topic: string} | {type: "private"; user_ids: number[]};
     content: string;
-    queue_id: string;
-    local_id: string;
+    // Ties the server's event for the message to its local echo, if it
+    // has one.
+    echo?: {queue_id: string; local_id: string};
     signal?: AbortSignal;
 }): Promise<{id: number; automatic_new_visibility_policy?: number | undefined}> {
     return api_request({
@@ -105,8 +106,7 @@ export async function send_message(options: {
                 ? {type: "stream", to: options.to.stream_id, topic: options.to.topic}
                 : {type: "direct", to: options.to.user_ids}),
             content: options.content,
-            queue_id: options.queue_id,
-            local_id: options.local_id,
+            ...options.echo,
             read_by_sender: true,
         },
         // automatic_new_visibility_policy is from feature level 218.
