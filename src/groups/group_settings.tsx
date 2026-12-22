@@ -13,8 +13,9 @@ import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, EditIcon, UserGroupIcon} from "../icons.tsx";
 import {rich_t} from "../settings/controls/rich_message.tsx";
+import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {use_app} from "../state/app_context.ts";
-import type {UserGroup} from "../state/types.ts";
+import type {AppState, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
@@ -95,6 +96,15 @@ function RequestError(props: {error: string | undefined}): JSX.Element {
                 </p>
             )}
         </Show>
+    );
+}
+
+// The subgroups through which the user is in the group.
+function associated_subgroup_names(state: AppState, group: UserGroup): string {
+    return intl.formatList(
+        get_associated_subgroups(state, group).map((subgroup) =>
+            get_display_group_name(subgroup.name),
+        ),
     );
 }
 
@@ -187,10 +197,40 @@ function GroupInUseBanner(props: {group: UserGroup; in_use: GroupInUse}): JSX.El
     );
 }
 
+// Asks before joining a group directly that the user is already in
+// through a subgroup, as the web app's
+// confirm_join_group_direct_member.hbs.
+function JoinGroupDialog(props: {
+    group: UserGroup;
+    on_submit: () => Promise<void>;
+    on_close: () => void;
+}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <SettingsDialog
+            title={$t({defaultMessage: "Join group?"})}
+            submit_label={$t({defaultMessage: "Confirm"})}
+            on_submit={props.on_submit}
+            on_close={props.on_close}
+        >
+            <p>
+                {$t(
+                    {
+                        defaultMessage:
+                            "You are already a member of this group because you are a member of a subgroup ({subgroup_names}). Are you sure you want to join it directly as well?",
+                    },
+                    {subgroup_names: associated_subgroup_names(state, props.group)},
+                )}
+            </p>
+        </SettingsDialog>
+    );
+}
+
 function GroupTitle(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
     const request = create_request();
     const [confirming_deactivation, set_confirming_deactivation] = createSignal(false);
+    const [confirming_join, set_confirming_join] = createSignal(false);
     const [in_use, set_in_use] = createSignal<GroupInUse>();
     const can_manage = (): boolean => can_manage_user_group(state, props.group);
     const is_direct_member = (): boolean => props.group.members.includes(state.current_user_id);
@@ -203,20 +243,27 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
         () => props.group.id,
         () => {
             set_confirming_deactivation(false);
+            set_confirming_join(false);
             set_in_use(undefined);
             request.set_error(undefined);
         },
     );
 
-    async function join_or_leave(): Promise<void> {
+    async function update_membership(): Promise<void> {
         const me = [state.current_user_id];
-        await request.run(async () => {
-            await actions.update_user_group_membership(
-                props.group.id,
-                "members",
-                is_direct_member() ? {add: [], delete: me} : {add: me, delete: []},
-            );
-        });
+        await actions.update_user_group_membership(
+            props.group.id,
+            "members",
+            is_direct_member() ? {add: [], delete: me} : {add: me, delete: []},
+        );
+    }
+
+    function join_or_leave(): void {
+        if (!is_direct_member() && is_user_in_group(props.group.id, state.current_user_id, state)) {
+            set_confirming_join(true);
+            return;
+        }
+        void request.run(update_membership);
     }
 
     async function deactivate(): Promise<void> {
@@ -262,7 +309,7 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                             disabled={!can_join_or_leave() || request.pending()}
                             aria-busy={request.pending() ? "true" : undefined}
                             onClick={() => {
-                                void join_or_leave();
+                                join_or_leave();
                             }}
                         >
                             {is_direct_member()
@@ -337,6 +384,15 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                         {$t({defaultMessage: "Deactivate"})}
                     </button>
                 </div>
+            </Show>
+            <Show when={confirming_join()}>
+                <JoinGroupDialog
+                    group={props.group}
+                    on_submit={update_membership}
+                    on_close={() => {
+                        set_confirming_join(false);
+                    }}
+                />
             </Show>
             <Show when={props.group.deactivated ? undefined : in_use()}>
                 {(objection) => <GroupInUseBanner group={props.group} in_use={objection()} />}
@@ -596,11 +652,13 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
     const [to_add, set_to_add] = createSignal<MemberSelection>({user_ids: [], group_ids: []});
     const add_request = create_request();
     const remove_request = create_request();
+    const [confirming_leave, set_confirming_leave] = createSignal(false);
     createEffect(
         () => props.group.id,
         () => {
             set_to_add({user_ids: [], group_ids: []});
             set_filter("");
+            set_confirming_leave(false);
         },
     );
     const can_add = (): boolean =>
@@ -612,12 +670,6 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
         !props.group.deactivated &&
         can_remove_members_from_user_group(state, props.group);
     const is_member = (): boolean => is_user_in_group(props.group.id, state.current_user_id, state);
-    const associated = (): string =>
-        intl.formatList(
-            get_associated_subgroups(state, props.group).map((group) =>
-                get_display_group_name(group.name),
-            ),
-        );
     const subgroup_candidates = createMemo(() =>
         [...get_tab_groups(state, "roles"), ...get_tab_groups(state, "all")].filter((group) =>
             can_be_subgroup(state, group, props.group),
@@ -665,6 +717,24 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
         }
     }
 
+    async function remove(kind: "members" | "subgroups", id: number): Promise<void> {
+        await actions.update_user_group_membership(props.group.id, kind, {add: [], delete: [id]});
+    }
+
+    function on_remove(kind: "members" | "subgroups", id: number): void {
+        // As the web app, leaving a group the user could not rejoin
+        // asks first.
+        if (
+            kind === "members" &&
+            id === state.current_user_id &&
+            !can_join_user_group(state, props.group)
+        ) {
+            set_confirming_leave(true);
+            return;
+        }
+        void remove_request.run(async () => remove(kind, id));
+    }
+
     function RemoveButton(button_props: {
         name: string;
         kind: "members" | "subgroups";
@@ -679,13 +749,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                     data-tooltip={$t({defaultMessage: "Remove"})}
                     disabled={remove_request.pending()}
                     onClick={() => {
-                        void remove_request.run(async () => {
-                            await actions.update_user_group_membership(
-                                props.group.id,
-                                button_props.kind,
-                                {add: [], delete: [button_props.id]},
-                            );
-                        });
+                        on_remove(button_props.kind, button_props.id);
                     }}
                 >
                     <CloseIcon class="group-member-remove-icon" />
@@ -707,7 +771,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                 defaultMessage:
                                     "You are a member of this group because you are a member of a subgroup ({subgroup_names}).",
                             },
-                            {subgroup_names: associated()},
+                            {subgroup_names: associated_subgroup_names(state, props.group)},
                         )}
                     </Match>
                     <Match when={true}>
@@ -833,6 +897,27 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                         )}
                     </For>
                 </ul>
+            </Show>
+            <Show when={confirming_leave()}>
+                <SettingsDialog
+                    title={$t(
+                        {defaultMessage: "Leave {group_name}"},
+                        {group_name: get_display_group_name(props.group.name)},
+                    )}
+                    submit_label={$t({defaultMessage: "Confirm"})}
+                    submit_variant="danger"
+                    on_submit={async () => remove("members", state.current_user_id)}
+                    on_close={() => {
+                        set_confirming_leave(false);
+                    }}
+                >
+                    <p>
+                        {$t({
+                            defaultMessage:
+                                "Once you leave this group, you will not be able to rejoin.",
+                        })}
+                    </p>
+                </SettingsDialog>
             </Show>
         </div>
     );
