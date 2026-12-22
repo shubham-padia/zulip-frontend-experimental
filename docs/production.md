@@ -8,10 +8,9 @@ serves one more directory.
 
 These steps are for a server set up with Zulip's
 [standard installer](https://zulip.readthedocs.io/en/stable/production/install.html).
-They were tried with Zulip's `main` branch in production mode, over
-HTTPS and with Zulip's own nginx, uWSGI and Tornado configuration,
-but set up by hand rather than by the installer. The Docker image,
-and servers behind a proxy or with several hosts, have not been
+They were tried with Zulip 13.5 on Ubuntu 24.04, including an upgrade
+with `upgrade-zulip` and going back to Zulip's web app. The Docker
+image, and servers behind a proxy or with several hosts, have not been
 tried.
 
 ## Install
