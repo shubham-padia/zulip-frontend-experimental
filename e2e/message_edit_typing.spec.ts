@@ -13,6 +13,9 @@ test("shows dots in place of the edited notice while another user edits", async 
     const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Draft.");
     await open_topic(page, me, topic);
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    // While others fetch a message, the server can go on answering
+    // with its text from before an edit, so the page has it first.
+    await expect(row.locator(".message-body")).toHaveText("Draft.");
     await edit_message(othello, message_id, "Draft 2.");
     await expect(row.locator(".message-body")).toHaveText("Draft 2.");
     const notice = row.locator(".message-sender .message-edited-notice");
