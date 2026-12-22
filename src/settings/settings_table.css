@@ -95,6 +95,20 @@
     overflow-wrap: anywhere;
 }
 
+/* On a narrow screen, tighter cells keep the actions at the end of a
+   row in view. */
+@media (width < 576px) {
+    .settings-table-header-cell,
+    .settings-table-cell {
+        padding-right: 7px;
+        padding-left: 7px;
+    }
+
+    .settings-table-cell-wrap {
+        min-width: calc(6em + 14px);
+    }
+}
+
 /* A cell that stays on one line and ends in an ellipsis instead of
    widening its column. Give the column a width, such as a share of
    the table: `max-width: 0` keeps the cell's content from counting
