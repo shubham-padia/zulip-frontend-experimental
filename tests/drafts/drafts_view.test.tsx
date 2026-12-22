@@ -80,7 +80,7 @@ it("shows an empty state without drafts", () => {
 
 it("says so when drafts are not synced", () => {
     const {app} = mount([channel_draft(9, "lunch", "Soup?")]);
-    const hint = app.container.querySelector(".drafts-hint")!;
+    const hint = app.container.querySelector(".card-list-hint")!;
     expect(hint.textContent).toBe("To restore a draft, click on it or press Enter.");
     app.update((draft) => {
         draft.user_settings.enable_drafts_synchronization = false;
@@ -103,7 +103,7 @@ it("lists the current conversation's drafts first, with their recipients", () =>
         {kind: "topic", channel_id: 9, topic: "lunch"},
     );
     expect(headings(app.container)).toEqual(["Drafts from #Denmark > lunch", "Other drafts"]);
-    expect(app.container.querySelector(".drafts-hint")?.textContent).toBe(
+    expect(app.container.querySelector(".card-list-hint")?.textContent).toBe(
         "To restore a draft, click on it or press Enter.",
     );
     const texts = card_texts(app.container);

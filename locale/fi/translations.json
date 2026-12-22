@@ -1689,6 +1689,7 @@
     "To invite users, please <z-link-billing>increase the number of licenses</z-link-billing> or <z-link-help-page>deactivate inactive users</z-link-help-page>.": "Kutsu käyttäjiä <z-link-billing>lisäämällä lisenssien määrää</z-link-billing> tai <z-link-help-page>poistamalla ei-aktiiviset käyttäjät</z-link-help-page>.",
     "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.": "Joitta olisi selvempää mihin viesti päätyy, viestit jotka eivät ole samassa keskustelussa kuin kirjoitettu viesti, on himmennetty.",
     "To preserve your reading state, this view does not mark messages as read.": "Lukutilan säilyttämiseksi tämä näkymä ei merkitse viestejä luetuiksi.",
+    "To restore a draft, click on it or press <z-shortcut></z-shortcut>.": "Vedoksen voi palauttaa klikkaamalla sitä tai painamalla <z-shortcut></z-shortcut>.",
     "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>": "Hiljennetyn aiheen voi nähdä klikkaamalla <b>näytä kaikki aiheet</b> vasemmassa sivupalkissa ja valitsemalla luettelosta. <z-link>lisätietoja</z-link>",
     "To-do list title": "Todo-listan otsikko",
     "Today": "Tänään",

@@ -1637,6 +1637,7 @@
     "To invite users, please <z-link-billing>increase the number of licenses</z-link-billing> or <z-link-help-page>deactivate inactive users</z-link-help-page>.": "För att bjuda in användare behöver du <z-link-billing>öka antalet licenser</z-link-billing> eller <z-link-help-page>inaktivera inaktiva användare</z-link-help-page>.",
     "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.": "Meddelanden i andra konversationer än den som du skriver till tonas ned, så att det blir lättare att se vart meddelandet skickas.",
     "To preserve your reading state, this view does not mark messages as read.": "För att bevara ditt lästillstånd markerar denna uppfattning inte meddelanden som läst.",
+    "To restore a draft, click on it or press <z-shortcut></z-shortcut>.": "För att återställa ett utkast, klicka på det eller tryck på <z-shortcut></z-shortcut>.",
     "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>": "Visa ett tystat ämne genom att klicka på <b>visa alla ämnen</b> i det vänstra sidofältet och välja ett ämne i listan. <z-link>Läs mer</z-link>",
     "To-do list title": "Att göra-listans rubrik",
     "Today": "Idag",

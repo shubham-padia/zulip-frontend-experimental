@@ -1442,6 +1442,7 @@
     "To invite users, please <z-link-billing>increase the number of licenses</z-link-billing> or <z-link-help-page>deactivate inactive users</z-link-help-page>.": "Če želite povabiti uporabnike, prosimo, <z-link-billing>povečajte število licenc</z-link-billing> ali <z-link-help-page>deaktivirajte neaktivne uporabnike</z-link-help-page>.",
     "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.": "Da bi lažje ugotovili, kam bo vaše sporočilo poslano, so sporočila v pogovorih, v katere ne pišete, zbledela.",
     "To preserve your reading state, this view does not mark messages as read.": "Da bi ohranili stanje branja, ta pogled ne označuje sporočil kot prebranih.",
+    "To restore a draft, click on it or press <z-shortcut></z-shortcut>.": "Če želite obnoviti osnutek, kliknite nanj ali pritisnite <z-shortcut></z-shortcut>.",
     "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>": "Za ogled utišane teme kliknite <b>prikaži vse teme</b> v levi stranski vrstici in izberite eno s seznama. <z-link>Več o tem</z-link>",
     "To-do list title": "Naslov seznama opravil",
     "Today": "Danes",

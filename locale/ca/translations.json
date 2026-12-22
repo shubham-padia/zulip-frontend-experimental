@@ -1693,6 +1693,7 @@
     "To invite users, please <z-link-billing>increase the number of licenses</z-link-billing> or <z-link-help-page>deactivate inactive users</z-link-help-page>.": "Per convidar usuaris, <z-link-billing>augmenteu el nombre de llicències</z-link-billing> o <z-link-help-page>desactiveu els usuaris inactius</z-link-help-page>.",
     "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.": "Per facilitar saber on s'enviarà el missatge, els missatges de les converses on no esteu redactant apareixen atenuats.",
     "To preserve your reading state, this view does not mark messages as read.": "Per conservar el vostre estat de lectura, aquesta vista no marca els missatges com a llegits.",
+    "To restore a draft, click on it or press <z-shortcut></z-shortcut>.": "Per recuperar un esborrany, feu-hi clic o premeu <z-shortcut></z-shortcut>.",
     "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>": "Per veure un tema silenciat, feu clic a <b>mostra tots els temes</b> a la barra lateral esquerra i seleccioneu-ne un de la llista. <z-link>Més informació</z-link>",
     "To-do list title": "Títol de la llista de tasques",
     "Today": "Avui",

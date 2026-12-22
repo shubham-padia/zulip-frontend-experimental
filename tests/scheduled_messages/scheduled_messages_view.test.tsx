@@ -190,13 +190,13 @@ describe("ScheduledMessagesView", () => {
 
     it("says how to edit a message", () => {
         const {container, update} = render_view();
-        expect(texts(container, ".scheduled-messages-hint")).toEqual([
+        expect(texts(container, ".card-list-hint")).toEqual([
             "To edit or reschedule a message, click on it or press Enter.",
         ]);
         update((draft) => {
             draft.scheduled_messages = {};
         });
-        expect(container.querySelector(".scheduled-messages-hint")).toBeNull();
+        expect(container.querySelector(".card-list-hint")).toBeNull();
     });
 
     it("edits a message in its conversation, from a click or Enter", () => {
