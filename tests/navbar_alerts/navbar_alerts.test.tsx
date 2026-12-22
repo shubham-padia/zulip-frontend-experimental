@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {default_page_params} from "../../src/api/server_page.ts";
 import {
     close_convert_dialog,
     is_convert_dialog_open,
@@ -13,7 +14,7 @@ import {
     UPGRADE_NAG_STORAGE_KEY,
     load_upgrade_nag_dismissal_time,
 } from "../../src/storage/upgrade_nag_storage.ts";
-import {make_app_state} from "../fixtures/app_state.ts";
+import {make_app_state, make_user} from "../fixtures/app_state.ts";
 import {
     json_response,
     request_params,
@@ -72,6 +73,17 @@ describe("navbar_alert", () => {
         expect(navbar_alert(state, NOW, {upgrade_nag_dismissed_at: NOW - 7 * DAY_MS - 1})).toEqual({
             kind: "server_needs_upgrade",
         });
+    });
+
+    it("tells administrators that the server cannot send email", () => {
+        const state = state_with({});
+        state.page_params = {...default_page_params, warn_no_email: true};
+        expect(navbar_alert(state, NOW)).toBeUndefined();
+        state.users[state.current_user_id] = make_user({
+            user_id: state.current_user_id,
+            role: 200,
+        });
+        expect(navbar_alert(state, NOW)).toEqual({kind: "outgoing_mail_unconfigured"});
     });
 });
 

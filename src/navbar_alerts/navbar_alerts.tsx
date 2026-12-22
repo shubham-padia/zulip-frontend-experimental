@@ -35,6 +35,7 @@ const UPGRADE_NAG_HELP_URL =
     "https://zulip.readthedocs.io/en/latest/overview/release-lifecycle.html#upgrade-nag";
 
 const SUPPORTED_BROWSERS_HELP_URL = "https://zulip.com/help/supported-browsers";
+const OUTGOING_MAIL_HELP_URL = "https://zulip.readthedocs.io/en/latest/production/email.html";
 const APPS_URL = "https://zulip.com/apps/";
 
 function LearnMoreLink(props: {href: string}): JSX.Element {
@@ -307,6 +308,19 @@ export function NavbarAlerts(): JSX.Element {
                                         external
                                     />
                                 </Match>
+                                <Match when={current().kind === "outgoing_mail_unconfigured"}>
+                                    <LinkAlert
+                                        label={$t({
+                                            defaultMessage:
+                                                "Zulip needs to send email to confirm users' addresses and send notifications.",
+                                        })}
+                                        link_text={$t({
+                                            defaultMessage: "Configuration instructions",
+                                        })}
+                                        href={OUTGOING_MAIL_HELP_URL}
+                                        external
+                                    />
+                                </Match>
                                 <Match when={many_unreads_offer(current())}>
                                     {(offer) => (
                                         <ManyUnreadsAlert
@@ -407,6 +421,7 @@ function alert_intent(alert: NavbarAlert): "danger" | "warning" | "info" {
             return "danger";
         case "desktop_app_insecure":
         case "browser_unsupported":
+        case "outgoing_mail_unconfigured":
         case "profile_missing_required_fields":
             return "warning";
         default:
