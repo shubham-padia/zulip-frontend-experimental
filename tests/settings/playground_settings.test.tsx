@@ -77,7 +77,9 @@ describe("PlaygroundSettings", () => {
         expect(languages(container)).toEqual(["Rust"]);
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "go");
         expect(container.textContent).toContain("No playgrounds match your current filter.");
-        expect(container.querySelector(":scope datalist option")).not.toBeNull();
+        expect(
+            container.querySelector(":scope datalist option[value='JavaScript']")?.textContent,
+        ).toMatch(/^JavaScript \(.*\bjs\b.*\)$/);
     });
 
     it("updates live, and is read-only for members", () => {
