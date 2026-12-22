@@ -44,6 +44,7 @@ describe("start", () => {
             open: true,
             recipient: {kind: "channel", channel_id: 9, topic: "lunch"},
             content: "",
+            is_unedited_restored_draft: false,
         });
         expect(compose.start({message_type: "dm", trigger: "reply_button"}, hamlet)).toBe(
             "content",
@@ -635,6 +636,7 @@ describe("the next session", () => {
             open: true,
             recipient: {kind: "channel", channel_id: 9, topic: "lunch"},
             content: "hi",
+            is_unedited_restored_draft: false,
         });
         // Showing the view leaves the box as it is.
         next.compose.on_narrow(denmark);

@@ -145,3 +145,9 @@
         color: var(--color-text-muted);
     }
 }
+
+.member-pill-channel-item {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}

@@ -18,6 +18,7 @@ export function BoundCheckbox(props: {
     label: JSX.Element;
     help_url?: string;
     disabled?: boolean;
+    disabled_reason?: string;
     // false for a setting without "Reset users to default".
     reset?: false;
 }): JSX.Element {
@@ -26,6 +27,7 @@ export function BoundCheckbox(props: {
             label={props.label}
             checked={props.binding.value(props.name, z.boolean(), false)}
             disabled={props.binding.read_only() || props.disabled === true}
+            disabled_reason={props.disabled === true ? props.disabled_reason : undefined}
             {...(props.help_url !== undefined && {help_url: props.help_url})}
             label_extra={
                 props.reset === false ? undefined : props.binding.reset_button([props.name])

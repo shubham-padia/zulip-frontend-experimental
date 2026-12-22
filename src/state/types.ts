@@ -46,6 +46,9 @@ export type User = {
     // An account created by an import, which its owner has not
     // claimed yet. Always false before feature level 433.
     is_imported_stub: boolean;
+    // A deactivated user whose data was removed for good. Always
+    // false before feature level 490.
+    is_deleted: boolean;
 };
 
 // A user's value of a custom profile field.

@@ -735,6 +735,15 @@ describe("UserCard", () => {
         expect(labels(card()!).at(-1)).toBe("Mute this bot");
     });
 
+    it("shows only the name of deleted users", () => {
+        const state = make_app_state();
+        state.users[12] = {...state.users[12]!, is_active: false, is_deleted: true};
+        const {card} = open_card(12, {state});
+        expect(text_of(card()!, ".user-card-name")).toBe(state.users[12].full_name);
+        expect(text_of(card()!, ".user-card-role")).toBe("This user has been deleted.");
+        expect(labels(card()!)).toEqual([]);
+    });
+
     it("lets administrators manage and reactivate users, but not themselves or system bots", () => {
         const state = make_app_state();
         state.users[11] = {...state.users[11]!, role: 200};

@@ -32,6 +32,7 @@ import {
     can_display_in_profile_summary,
     field_type_name,
     read_profile_fields,
+    summary_full_reason,
 } from "./profile_field_data.ts";
 import {AddProfileFieldDialog, EditProfileFieldDialog, move_item} from "./profile_field_form.tsx";
 
@@ -60,6 +61,9 @@ export function ProfileFieldsSection(): JSX.Element {
     const summary_count = createMemo(
         () => fields().filter((field) => field.display_in_profile_summary).length,
     );
+    const summary_is_full_for = (field: ProfileField): boolean =>
+        !field.display_in_profile_summary &&
+        summary_count() >= MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS;
     const run = async (action: () => Promise<void>): Promise<void> => {
         try {
             await action();
@@ -201,28 +205,36 @@ export function ProfileFieldsSection(): JSX.Element {
                             <Show when={is_admin()}>
                                 <td class="settings-table-cell profile-fields-check-column">
                                     <Show when={can_display_in_profile_summary(field.type)}>
-                                        <input
-                                            type="checkbox"
-                                            class="settings-checkbox-input profile-fields-checkbox"
-                                            aria-label={$t(
-                                                {defaultMessage: "Display {name} on user card"},
-                                                {name: field.name},
-                                            )}
-                                            checked={field.display_in_profile_summary}
-                                            disabled={
-                                                !field.display_in_profile_summary &&
-                                                summary_count() >=
-                                                    MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS
+                                        <span
+                                            data-tooltip={
+                                                summary_is_full_for(field)
+                                                    ? summary_full_reason()
+                                                    : undefined
                                             }
-                                            onChange={(event) => {
-                                                const checked = event.currentTarget.checked;
-                                                void run(async () => {
-                                                    await update_profile_field(account, field.id, {
-                                                        display_in_profile_summary: checked,
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                class="settings-checkbox-input profile-fields-checkbox"
+                                                aria-label={$t(
+                                                    {defaultMessage: "Display {name} on user card"},
+                                                    {name: field.name},
+                                                )}
+                                                checked={field.display_in_profile_summary}
+                                                disabled={summary_is_full_for(field)}
+                                                onChange={(event) => {
+                                                    const checked = event.currentTarget.checked;
+                                                    void run(async () => {
+                                                        await update_profile_field(
+                                                            account,
+                                                            field.id,
+                                                            {
+                                                                display_in_profile_summary: checked,
+                                                            },
+                                                        );
                                                     });
-                                                });
-                                            }}
-                                        />
+                                                }}
+                                            />
+                                        </span>
                                     </Show>
                                 </td>
                                 <td class="settings-table-cell profile-fields-check-column">

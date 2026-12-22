@@ -20,14 +20,7 @@ import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
-import {
-    AttachmentIcon,
-    ChevronRightIcon,
-    CloseIcon,
-    PlusIcon,
-    PreviewIcon,
-    SendIcon,
-} from "../icons.tsx";
+import {AttachmentIcon, CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
 import {render_local_echo} from "../markdown/local_echo.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
@@ -52,6 +45,7 @@ import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
 import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
+import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
 import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
 import {ComposeInsertTools} from "./compose_insert_tools.tsx";
@@ -66,7 +60,8 @@ import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller, has_savable_content} from "./compose_state.ts";
-import {use_compose_target_hotkey} from "./compose_target.ts";
+import {use_compose_target} from "./compose_target.ts";
+import {ComposeTargetButton} from "./compose_target_button.tsx";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
 import {create_typing_status, typing_recipient} from "./compose_typing.ts";
@@ -769,7 +764,20 @@ export function ComposeBox(props: {
             return true;
         },
     });
-    use_compose_target_hotkey({
+    // The box's own menus and typeahead took their arrow keys before
+    // this. The feed, which comes after the box, then handles the key.
+    use_hotkeys({
+        keys: compose_leaving_keys,
+        priority: hotkey_priority.compose,
+        while_typing: true,
+        run(key) {
+            if (key_leaves_compose(key, compose.snapshot(), document.activeElement)) {
+                close();
+            }
+            return false;
+        },
+    });
+    const target = use_compose_target({
         state,
         narrow: () => props.narrow,
         focus_message: () => textarea?.focus(),
@@ -1461,6 +1469,12 @@ export function ComposeBox(props: {
                 },
             ]}
             aria-label={$t({defaultMessage: "Compose"})}
+            onFocusIn={(event) => {
+                compose.set_topic_focused(event.target === topic_input);
+            }}
+            onFocusOut={() => {
+                compose.set_topic_focused(false);
+            }}
         >
             <Show when={!open()}>
                 <div class="compose-bar">
@@ -1590,9 +1604,14 @@ export function ComposeBox(props: {
                                 channel_button = element;
                             }}
                         />
+                        <ComposeTargetButton
+                            target={target}
+                            narrow={props.narrow}
+                            recipient={recipient()}
+                            has_banners={banners.are_shown()}
+                        />
                         <Switch>
                             <Match when={recipient().kind === "channel"}>
-                                <ChevronRightIcon class="compose-recipient-chevron" />
                                 <TopicInput
                                     channel_id={channel()?.stream_id}
                                     value={topic()}

@@ -116,7 +116,9 @@ function ProfileHeader(props: {
                             <span class="user-profile-deactivated">
                                 {user().is_bot
                                     ? $t({defaultMessage: "This bot has been deactivated."})
-                                    : $t({defaultMessage: "This user has been deactivated."})}
+                                    : user().is_deleted
+                                      ? $t({defaultMessage: "This user has been deleted."})
+                                      : $t({defaultMessage: "This user has been deactivated."})}
                             </span>
                         </Match>
                         <Match when={!user().is_bot}>

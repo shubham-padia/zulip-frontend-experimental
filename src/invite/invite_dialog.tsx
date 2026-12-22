@@ -325,11 +325,19 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                     key: "email" as const,
                                     label: $t({defaultMessage: "Email invitation"}),
                                     enabled: can_email(),
+                                    disabled_reason: $t({
+                                        defaultMessage:
+                                            "You do not have permissions to send invite emails in this organization.",
+                                    }),
                                 },
                                 {
                                     key: "link" as const,
                                     label: $t({defaultMessage: "Invitation link"}),
                                     enabled: can_link(),
+                                    disabled_reason: $t({
+                                        defaultMessage:
+                                            "You do not have permissions to create invite links in this organization.",
+                                    }),
                                 },
                             ]}
                         >
@@ -344,13 +352,19 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                     ]}
                                     aria-selected={tab() === item.key ? "true" : "false"}
                                     aria-current={tab() === item.key ? "page" : undefined}
-                                    disabled={!item.enabled}
+                                    // Not the disabled attribute, with which some
+                                    // browsers show no tooltip.
+                                    aria-disabled={item.enabled ? undefined : "true"}
+                                    data-tooltip={item.enabled ? undefined : item.disabled_reason}
                                     ref={(element) => {
                                         if (item.key === tab()) {
                                             first_field = element;
                                         }
                                     }}
                                     onClick={() => {
+                                        if (!item.enabled) {
+                                            return;
+                                        }
                                         set_tab(item.key);
                                         set_result(undefined);
                                     }}

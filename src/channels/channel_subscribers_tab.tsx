@@ -10,12 +10,12 @@ import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "sol
 
 import {subscribe_users, unsubscribe_users} from "../api/channels.ts";
 import {$t, intl} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
-import {visible_email} from "../people.ts";
+import {MemberTable} from "../member_table/member_table.tsx";
 import {SettingsGroupPillInput} from "../settings/controls/settings_group_pill_input.tsx";
 import type {GroupPill} from "../settings/group_pills.ts";
 import {
     channel_ids_of_pills,
+    load_subscribers_of_channels,
     subscriber_suggestions,
     user_ids_of_pills,
 } from "../settings/group_pills.ts";
@@ -27,11 +27,8 @@ import {
     SettingsSubsection,
     error_message,
 } from "../settings/settings_controls.tsx";
-import {SettingsTable} from "../settings/settings_table.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo, ChannelSubscribers, User} from "../state/types.ts";
-import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
-import {strcmp} from "../typeahead/typeahead.ts";
 
 import {
     can_subscribe_others,
@@ -76,28 +73,6 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                 ),
             ),
     );
-    // The current user first, then by name, as the web app sorts.
-    const rows = createMemo((): User[] => {
-        const query = filter().trim().toLowerCase();
-        return [...subscriber_ids()]
-            .flatMap((user_id) => {
-                const user = state.users[user_id];
-                return user === undefined ? [] : [user];
-            })
-            .filter(
-                (user) =>
-                    query === "" ||
-                    user.full_name.toLowerCase().includes(query) ||
-                    visible_email(user).toLowerCase().includes(query),
-            )
-            .toSorted((a, b) => {
-                if (a.user_id === state.current_user_id || b.user_id === state.current_user_id) {
-                    return a.user_id === state.current_user_id ? -1 : 1;
-                }
-                return strcmp(a.full_name, b.full_name);
-            });
-    });
-
     const may_add = (): boolean =>
         !props.channel.is_archived && can_subscribe_others(state, props.channel);
     const may_remove = (user_id: number): boolean =>
@@ -106,23 +81,19 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
     // As stream_pill.get_user_ids: the subscribers of channel pills
     // are fetched first, and a failure names the channel.
     async function load_pill_channels(): Promise<string | undefined> {
-        const channel_ids = channel_ids_of_pills(pills());
-        await Promise.all(
-            channel_ids.map(async (channel_id) => {
-                await actions.load_channel_subscribers(channel_id);
-            }),
+        const channel_name = await load_subscribers_of_channels(
+            channel_ids_of_pills(pills()),
+            state,
+            actions,
         );
-        const failed_id = channel_ids.find(
-            (channel_id) => state.channel_subscribers[channel_id]?.status !== "loaded",
-        );
-        return failed_id === undefined
+        return channel_name === undefined
             ? undefined
             : $t(
                   {
                       defaultMessage:
                           "Failed to fetch subscribers of #{channel_name}. Remove the channel and try again.",
                   },
-                  {channel_name: state.channels[failed_id]?.name ?? ""},
+                  {channel_name},
               );
     }
 
@@ -259,15 +230,23 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                             }
                             on_change={set_pills}
                         />
-                        <SettingsButton
-                            variant="quiet"
-                            disabled={adding() || pills().length === 0}
-                            on_click={() => {
-                                void add();
-                            }}
+                        <span
+                            data-tooltip={
+                                !adding() && pills().length === 0
+                                    ? $t({defaultMessage: "Enter who should be added."})
+                                    : undefined
+                            }
                         >
-                            {$t({defaultMessage: "Add"})}
-                        </SettingsButton>
+                            <SettingsButton
+                                variant="quiet"
+                                disabled={adding() || pills().length === 0}
+                                on_click={() => {
+                                    void add();
+                                }}
+                            >
+                                {$t({defaultMessage: "Add"})}
+                            </SettingsButton>
+                        </span>
                     </div>
                     <p class="channel-settings-hint">
                         {$t({
@@ -307,7 +286,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                     <SettingsFilterInput
                         value={filter()}
                         on_input={set_filter}
-                        placeholder={$t({defaultMessage: "Filter"})}
+                        label={$t({defaultMessage: "Filter subscribers"})}
                     />
                 }
             >
@@ -324,74 +303,26 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                         <p class="channel-settings-hint">{$t({defaultMessage: "Loading…"})}</p>
                     </Match>
                     <Match when={true}>
-                        <SettingsTable
+                        <MemberTable
                             label={$t({defaultMessage: "Subscribers"})}
-                            columns={[
-                                {label: $t({defaultMessage: "Name"})},
-                                {
-                                    label: $t({defaultMessage: "Email"}),
-                                    class: "channel-settings-subscriber-email",
-                                },
-                                {label: "", class: "channel-settings-subscriber-actions-header"},
-                            ]}
-                            has_rows={rows().length > 0}
-                            empty_message={
-                                filter().trim() === ""
-                                    ? $t({defaultMessage: "This channel has no subscribers."})
-                                    : $t({defaultMessage: "No matching subscribers."})
+                            user_ids={[...subscriber_ids()]}
+                            filter={filter()}
+                            empty_message={$t({defaultMessage: "This channel has no subscribers."})}
+                            no_match_message={$t({
+                                defaultMessage: "No channel subscribers match your current filter.",
+                            })}
+                            remove_label={$t({defaultMessage: "Unsubscribe"})}
+                            remove_member_label={(name) =>
+                                $t({defaultMessage: "Unsubscribe {name}"}, {name})
                             }
-                        >
-                            <For each={rows()}>
-                                {(user) => (
-                                    <tr class="settings-table-row">
-                                        <td class="settings-table-cell settings-table-cell-wrap">
-                                            <span class="channel-settings-subscriber">
-                                                <img
-                                                    class="channel-settings-subscriber-avatar"
-                                                    src={user_avatar_url(user)}
-                                                    alt=""
-                                                />
-                                                <span>{user.full_name}</span>
-                                                <Show when={user.user_id === state.current_user_id}>
-                                                    <span class="settings-table-cell-muted">
-                                                        {$t({defaultMessage: "(you)"})}
-                                                    </span>
-                                                </Show>
-                                            </span>
-                                        </td>
-                                        <td class="settings-table-cell settings-table-cell-muted channel-settings-subscriber-email">
-                                            {visible_email(user)}
-                                        </td>
-                                        <td class="settings-table-cell">
-                                            <div class="settings-table-actions">
-                                                <Show when={may_remove(user.user_id)}>
-                                                    <button
-                                                        type="button"
-                                                        class="settings-icon-button settings-icon-button-danger"
-                                                        disabled={removing().has(user.user_id)}
-                                                        aria-label={$t(
-                                                            {
-                                                                defaultMessage:
-                                                                    "Unsubscribe {name}",
-                                                            },
-                                                            {name: user.full_name},
-                                                        )}
-                                                        data-tooltip={$t({
-                                                            defaultMessage: "Unsubscribe",
-                                                        })}
-                                                        onClick={() => {
-                                                            on_remove(user);
-                                                        }}
-                                                    >
-                                                        <CloseIcon class="settings-icon-button-icon" />
-                                                    </button>
-                                                </Show>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                )}
-                            </For>
-                        </SettingsTable>
+                            can_remove={(member) => may_remove(member.id)}
+                            is_removing={(member) => removing().has(member.id)}
+                            on_remove={(member) => {
+                                if (member.type === "user" && member.user !== undefined) {
+                                    on_remove(member.user);
+                                }
+                            }}
+                        />
                     </Match>
                 </Switch>
             </SettingsSubsection>

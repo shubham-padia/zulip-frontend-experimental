@@ -20,13 +20,10 @@ import pygments_data from "../../typeahead/pygments_data.json";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {language_options} from "../language_list.ts";
-import type {JitsiServerInput} from "../realm_settings_data.ts";
 import {
     announcement_channel_options,
     code_block_language_options,
     digest_weekday_options,
-    jitsi_server_input,
-    jitsi_server_param,
     media_preview_size_options,
     message_retention_days,
     message_retention_input,
@@ -43,7 +40,6 @@ import {
     SettingsField,
     SettingsRadioList,
     SettingsSelect,
-    SettingsTextInput,
     SettingsTextarea,
     error_message,
 } from "../settings_controls.tsx";
@@ -53,6 +49,7 @@ import {
     AdminOnlyBanner,
     GroupSettingField,
     Italicized,
+    NumberSelect,
     RealmSubsection,
     TimeLimitField,
     UpgradeBanner,
@@ -85,34 +82,6 @@ export function OrganizationSettings(): JSX.Element {
             <MessageFeedSettings />
             <MessageRetention />
         </div>
-    );
-}
-
-// A select of a numeric setting.
-function NumberSelect(props: {
-    id: string;
-    label: string;
-    help_url?: string;
-    field: RealmField<number>;
-    options: readonly {value: string; label: string}[];
-    disabled: boolean;
-}): JSX.Element {
-    return (
-        <SettingsField
-            label={props.label}
-            for_id={props.id}
-            {...(props.help_url !== undefined && {help_url: props.help_url})}
-        >
-            <SettingsSelect
-                id={props.id}
-                value={String(props.field.value())}
-                options={props.options}
-                disabled={props.disabled}
-                on_change={(value) => {
-                    props.field.set(Number.parseInt(value, 10));
-                }}
-            />
-        </SettingsField>
     );
 }
 
@@ -503,40 +472,11 @@ function NotificationsSecurity(): JSX.Element {
     );
 }
 
-const jitsi_input_schema = z.object({
-    choice: z.enum(["server_default", "custom"]),
-    custom: z.string(),
-});
-
 function ComposeSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
     const pending = new_pending_changes();
     const can_edit = (): boolean => permissions.is_admin();
-    const video_provider = create_realm_field(pending, "video_chat_provider", z.number(), 0);
-    const providers = use_realm_setting(
-        "realm_available_video_chat_providers",
-        named_options_schema,
-        {},
-    );
-    const jitsi_id = (): number | undefined => providers()["jitsi_meet"]?.id;
-    const jitsi_server_url = use_realm_setting(
-        "realm_jitsi_server_url",
-        z.nullable(z.string()),
-        null,
-    );
-    const server_jitsi_url = use_realm_setting(
-        "server_jitsi_server_url",
-        z.nullable(z.string()),
-        null,
-    );
-    const jitsi = create_input_field(
-        pending,
-        "jitsi_server_url",
-        jitsi_server_url,
-        jitsi_server_input,
-        jitsi_input_schema,
-    );
     const gif_policy = create_realm_field(pending, "gif_rating_policy", z.number(), 0);
     const gif_options = use_realm_setting("gif_rating_policy_options", named_options_schema, {});
     const api_key = (name: string): (() => string) => use_realm_setting(name, z.string(), "");
@@ -553,9 +493,6 @@ function ComposeSettings(): JSX.Element {
         z.string(),
         "general chat",
     );
-    const shows_jitsi = (): boolean => video_provider.value() === jitsi_id();
-    const jitsi_invalid = (): boolean =>
-        shows_jitsi() && jitsi_server_param(jitsi.input()) === undefined;
     const topics_policy_label = (): string =>
         $t(
             {defaultMessage: "Default <i>{empty_topic_name}</i> topic configuration for channels"},
@@ -567,42 +504,8 @@ function ComposeSettings(): JSX.Element {
             title={$t({defaultMessage: "Compose settings"})}
             can_edit={can_edit()}
             pending={pending}
-            invalid={() =>
-                jitsi_invalid()
-                    ? $t({defaultMessage: "Cannot save invalid Jitsi server URL."})
-                    : false
-            }
-            build_request={() =>
-                request_from_changes(pending, {
-                    jitsi_server_url() {
-                        const param = jitsi_server_param(jitsi.input());
-                        const unchanged =
-                            JSON.stringify(jitsi.input()) === JSON.stringify(jitsi.server_input());
-                        return param === undefined || unchanged ? {} : {jitsi_server_url: param};
-                    },
-                })
-            }
+            build_request={() => request_from_changes(pending)}
         >
-            <NumberSelect
-                id="id_realm_video_chat_provider"
-                label={$t({defaultMessage: "Call provider"})}
-                help_url={help_url("configure-call-provider")}
-                field={video_provider}
-                options={named_id_options(providers())}
-                disabled={!can_edit()}
-            />
-            <Show when={shows_jitsi()}>
-                <JitsiServerField
-                    input={jitsi.input()}
-                    on_change={jitsi.set}
-                    server_url={server_jitsi_url()}
-                    help_url={help_url(
-                        "configure-call-provider#use-a-self-hosted-instance-of-jitsi-meet",
-                    )}
-                    invalid={jitsi_invalid()}
-                    disabled={!can_edit()}
-                />
-            </Show>
             <NumberSelect
                 id="id_realm_gif_rating_policy"
                 label={$t({defaultMessage: "GIF picker"})}
@@ -630,70 +533,6 @@ function ComposeSettings(): JSX.Element {
                 />
             </div>
         </RealmSubsection>
-    );
-}
-
-// "Jitsi server URL": the server's default, or a custom URL typed
-// below the select.
-function JitsiServerField(props: {
-    input: JitsiServerInput;
-    on_change: (input: JitsiServerInput) => void;
-    server_url: string | null;
-    help_url: string;
-    invalid: boolean;
-    disabled: boolean;
-}): JSX.Element {
-    return (
-        <div class="realm-dependent-field">
-            <SettingsField
-                label={$t({defaultMessage: "Jitsi server URL"})}
-                for_id="id_realm_jitsi_server_url"
-                help_url={props.help_url}
-            >
-                <SettingsSelect
-                    id="id_realm_jitsi_server_url"
-                    value={props.input.choice}
-                    options={[
-                        {
-                            value: "server_default",
-                            label:
-                                props.server_url === null
-                                    ? $t({defaultMessage: "Disabled"})
-                                    : $t(
-                                          {defaultMessage: "{server_jitsi_server_url} (default)"},
-                                          {server_jitsi_server_url: props.server_url},
-                                      ),
-                        },
-                        {value: "custom", label: $t({defaultMessage: "Custom URL"})},
-                    ]}
-                    disabled={props.disabled}
-                    on_change={(choice) => {
-                        props.on_change({
-                            ...props.input,
-                            choice: choice === "custom" ? "custom" : "server_default",
-                        });
-                    }}
-                />
-            </SettingsField>
-            <Show when={props.input.choice === "custom"}>
-                <SettingsField
-                    label={$t({defaultMessage: "URL"})}
-                    for_id="id_realm_jitsi_server_url_custom_input"
-                >
-                    <SettingsTextInput
-                        id="id_realm_jitsi_server_url_custom_input"
-                        class={props.invalid ? "realm-input-invalid" : ""}
-                        type="url"
-                        value={props.input.custom}
-                        maxlength={200}
-                        disabled={props.disabled}
-                        on_input={(custom) => {
-                            props.on_change({...props.input, custom});
-                        }}
-                    />
-                </SettingsField>
-            </Show>
-        </div>
     );
 }
 

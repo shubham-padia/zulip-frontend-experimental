@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ComposeBox} from "../../src/compose/compose_box.tsx";
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import {compose_target_narrow} from "../../src/compose/compose_target.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {narrow_to_hash} from "../../src/narrow_url.ts";
@@ -9,6 +10,7 @@ import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
+import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 const all_direct_messages: Narrow = {
@@ -177,5 +179,81 @@ describe("Ctrl+.", () => {
         mount({kind: "topic", channel_id: 9, topic: "lunch"}, state);
         expect(press(document.body, ".", {ctrlKey: true})).toBe(false);
         expect(window.location.hash).toBe("");
+    });
+});
+
+describe("Go to conversation button", () => {
+    let cleanup: (() => void) | undefined;
+
+    beforeEach(() => {
+        Element.prototype.scrollIntoView = vi.fn();
+        stub_popover_api();
+    });
+
+    afterEach(() => {
+        cleanup?.();
+        cleanup = undefined;
+        document.body.replaceChildren();
+        localStorage.clear();
+        window.location.hash = "";
+    });
+
+    function mount(narrow: Narrow, state: AppState): RenderedApp {
+        const app = render_with_app(() => <ComposeBox narrow={narrow} />, {state});
+        cleanup = app.dispose;
+        return app;
+    }
+
+    function open_to_lunch(app: RenderedApp): void {
+        compose_controller(app.state).request({
+            kind: "start",
+            options: {
+                message_type: "channel",
+                trigger: "message_reply",
+                channel_id: 9,
+                topic: "lunch",
+            },
+        });
+        flush();
+    }
+
+    const button = (app: RenderedApp): HTMLButtonElement | null =>
+        app.container.querySelector(".compose-target-button");
+
+    it("goes to the box's conversation from another view", () => {
+        const state = make_app_state();
+        const app = mount({kind: "combined_feed"}, state);
+        open_to_lunch(app);
+        button(app)!.click();
+        expect(window.location.hash).toBe(
+            narrow_to_hash(
+                {kind: "topic", channel_id: 9, topic: "lunch"},
+                make_narrow_url_context(state),
+            ),
+        );
+    });
+
+    it("is a plain arrow in the conversation itself", () => {
+        const app = mount({kind: "topic", channel_id: 9, topic: "Lunch"}, make_app_state());
+        open_to_lunch(app);
+        expect(button(app)).toBeNull();
+        expect(app.container.querySelector(".compose-recipient-chevron")).not.toBeNull();
+    });
+
+    it("introduces itself once, for a topic with messages", () => {
+        const state = make_app_state({
+            topics: {9: [{topic: "lunch", max_message_id: 1}]},
+            one_time_notices: {intro_go_to_conversation_tooltip: true},
+        });
+        const app = mount({kind: "combined_feed"}, state);
+        open_to_lunch(app);
+        flush();
+        expect(document.querySelector(".tooltip")?.textContent).toContain(
+            "Click here to go to the conversation you're composing to.",
+        );
+        expect(app.actions.calls).toContainEqual([
+            "mark_one_time_notice_as_read",
+            "intro_go_to_conversation_tooltip",
+        ]);
     });
 });

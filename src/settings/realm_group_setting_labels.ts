@@ -34,6 +34,7 @@ export const realm_group_setting_labels = {
         $t({defaultMessage: "Who can allow users to delete messages in channels they administer"}),
     can_access_all_users_group: () =>
         $t({defaultMessage: "Who can view all other users in the organization"}),
+    can_create_calls_group: () => $t({defaultMessage: "Who can create voice and video call links"}),
     can_summarize_topics_group: () => $t({defaultMessage: "Who can use AI summaries"}),
     can_create_write_only_bots_group: () =>
         $t({defaultMessage: "Who can create bots that send messages into Zulip"}),
@@ -86,6 +87,10 @@ export const realm_group_setting_sections: {title: () => string; settings: strin
     {
         title: () => $t({defaultMessage: "Guests"}),
         settings: ["can_access_all_users_group"],
+    },
+    {
+        title: () => $t({defaultMessage: "Call settings"}),
+        settings: ["can_create_calls_group"],
     },
     {
         title: () => $t({defaultMessage: "Other permissions"}),

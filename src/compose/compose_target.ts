@@ -2,7 +2,11 @@
 // message_view.to_compose_target and its Ctrl+. keyboard shortcut
 // (Apache-2.0).
 
+import type {Accessor} from "solid-js";
+import {createMemo} from "solid-js";
+
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {is_conversation_view} from "../message_feed/read_policy.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -52,15 +56,43 @@ export function compose_target_narrow(
     };
 }
 
-// Ctrl+. (Cmd+. on a Mac) goes to the conversation of the open box,
-// even while typing, and leaves the box open with the message
-// focused.
-export function use_compose_target_hotkey(options: {
+export type ComposeTarget = {
+    // Whether the box sends to a conversation that the app does not
+    // show, as update_narrow_to_recipient_visibility. Reactive.
+    is_elsewhere: Accessor<boolean>;
+    // Goes to the conversation of the open box, and leaves the box
+    // open with the message focused.
+    go: () => void;
+};
+
+// Going to the conversation of the open box, also with Ctrl+. (Cmd+.
+// on a Mac), even while typing.
+export function use_compose_target(options: {
     state: AppState;
     narrow: () => Narrow | undefined;
     focus_message: () => void;
-}): void {
-    const compose = compose_controller(options.state);
+}): ComposeTarget {
+    const {state} = options;
+    const compose = compose_controller(state);
+
+    function is_shown(target: Narrow): boolean {
+        const current = options.narrow();
+        return current !== undefined && narrow_key(current) === narrow_key(target);
+    }
+
+    function go(): void {
+        const target = compose_target_narrow(compose.snapshot().recipient, state);
+        if (target === undefined) {
+            return;
+        }
+        if (is_shown(target)) {
+            options.focus_message();
+            return;
+        }
+        compose.keep_open_on_next_narrow();
+        window.location.hash = narrow_to_hash(target, make_narrow_url_context(state));
+    }
+
     use_hotkeys({
         keys: ["Ctrl+.", "Cmd+."],
         priority: hotkey_priority.compose,
@@ -69,18 +101,17 @@ export function use_compose_target_hotkey(options: {
             if (!compose.is_open()) {
                 return false;
             }
-            const target = compose_target_narrow(compose.snapshot().recipient, options.state);
-            if (target === undefined) {
-                return true;
-            }
-            const current = options.narrow();
-            if (current !== undefined && narrow_key(current) === narrow_key(target)) {
-                options.focus_message();
-                return true;
-            }
-            compose.keep_open_on_next_narrow();
-            window.location.hash = narrow_to_hash(target, make_narrow_url_context(options.state));
+            go();
             return true;
         },
     });
+
+    return {
+        is_elsewhere: createMemo(() => {
+            const {open, recipient} = compose.snapshot();
+            const target = open ? compose_target_narrow(recipient, state) : undefined;
+            return target !== undefined && is_conversation_view(target) && !is_shown(target);
+        }),
+        go,
+    };
 }

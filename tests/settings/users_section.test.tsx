@@ -191,6 +191,14 @@ describe("UsersSection", () => {
         expect(rendered.container.querySelector("dialog")).toBeNull();
     });
 
+    it("leaves deleted users out of the deactivated ones", () => {
+        window.location.hash = "#organization/users/deactivated";
+        const state = people_state();
+        state.users[10]!.is_deleted = true;
+        rendered = render_with_app(() => <UsersSection />, {state});
+        expect(names(rendered.container)).toEqual([]);
+    });
+
     it("shows the imported tab when stub users exist", () => {
         const state = people_state();
         state.settings_data["realm_users"] = [{user_id: 9, is_imported_stub: true}];

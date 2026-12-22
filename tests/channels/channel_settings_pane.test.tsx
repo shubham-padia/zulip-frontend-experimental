@@ -442,7 +442,7 @@ describe("ChannelSettingsPane", () => {
         const {container, actions} = await render_pane("#channels/9/Denmark/subscribers", state);
         expect(actions.calls).toContainEqual(["load_channel_subscribers", 9]);
         const names = (): string[] =>
-            [...pane(container).querySelectorAll(".channel-settings-subscriber")].map(
+            [...pane(container).querySelectorAll(".member-table-name")].map(
                 (row) => row.textContent,
             );
         // The current user first.
@@ -663,7 +663,11 @@ describe("ChannelSettingsPane", () => {
         privacy.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
         // Private channels cannot be default channels.
-        expect(checkbox_with_label(pane(container), "Default channel").disabled).toBe(true);
+        const default_channel = checkbox_with_label(pane(container), "Default channel");
+        expect(default_channel.disabled).toBe(true);
+        expect(default_channel.closest<HTMLElement>("[data-tooltip]")!.dataset["tooltip"]).toBe(
+            "Private channels cannot be default channels for new users.",
+        );
         const subscription_save = [...pane(container).querySelectorAll(".settings-subsection")]
             .map((section) => section.querySelector(":scope .settings-save-discard button"))
             .find((element) => element !== null);
@@ -697,6 +701,35 @@ describe("ChannelSettingsPane", () => {
                 params: {can_send_message_group: JSON.stringify({new: 9, old: 15})},
             },
         ]);
+    });
+
+    it("explains why a channel with other topics cannot be general chat only", async () => {
+        const state = admin_state({
+            topics: {
+                9: [
+                    {topic: "", max_message_id: 2},
+                    {topic: "castles", max_message_id: 1},
+                ],
+            },
+        });
+        state.settings_data["zulip_feature_level"] = 404;
+        const {container, actions} = await render_pane("#channels/9/Denmark/permissions", state);
+        const policy = pane(container).querySelector<HTMLSelectElement>("#id_topics_policy")!;
+        const section = policy.closest<HTMLElement>(".settings-subsection")!;
+        function choose(value: string): void {
+            policy.value = value;
+            policy.dispatchEvent(new Event("change", {bubbles: true}));
+            flush();
+        }
+        choose("empty_topic_only");
+        expect(actions.calls).toContainEqual(["load_channel_topics", 9]);
+        expect(section.querySelector(".settings-banner")!.textContent).toBe(
+            "To enable this configuration, all messages in this channel must be in the general chat topic. Consider renaming other topics to general chat.",
+        );
+        expect(button_with_text(section, "Save changes").disabled).toBe(true);
+        choose("disable_empty_topic");
+        expect(section.querySelector(".settings-banner")).toBeNull();
+        expect(button_with_text(section, "Save changes").disabled).toBe(false);
     });
 
     it("goes through channels and tabs with the keyboard", async () => {
