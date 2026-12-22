@@ -277,9 +277,9 @@ export function ComposeTimeButton(props: {
                 type="button"
                 class="compose-toolbar-button compose-time-button"
                 aria-label={$t({defaultMessage: "Add global time"})}
-                data-tooltip={$t({
-                    defaultMessage:
-                        "Add global time: everyone sees global times in their own time zone.",
+                data-tooltip={$t({defaultMessage: "Add global time"})}
+                data-tooltip-note={$t({
+                    defaultMessage: "Everyone sees global times in their own time zone.",
                 })}
                 aria-haspopup="dialog"
                 aria-expanded={anchor() === undefined ? "false" : "true"}

@@ -736,6 +736,29 @@ describe("opening and closing", () => {
         expect(document.activeElement).toBe(textarea(container));
     });
 
+    it.each<{narrow: Narrow | undefined; can_create_topics: boolean; tooltip: string}>([
+        {
+            narrow: {kind: "channel", channel_id: 9},
+            can_create_topics: true,
+            tooltip: "New topic",
+        },
+        {
+            narrow: {kind: "channel", channel_id: 9},
+            can_create_topics: false,
+            tooltip: "New message",
+        },
+        {narrow: undefined, can_create_topics: true, tooltip: "New channel message"},
+    ])("says what c starts: $tooltip", ({narrow, can_create_topics, tooltip}) => {
+        const state = dm_state();
+        state.channels[9]!.can_create_topic_group = {
+            direct_members: can_create_topics ? [state.current_user_id] : [],
+            direct_subgroups: [],
+        };
+        const {container} = mount(narrow, {open: false, state});
+        const button = container.querySelector<HTMLElement>(".compose-new-conversation-button")!;
+        expect(button.dataset).toMatchObject({tooltip, tooltipHotkey: "C"});
+    });
+
     it("starts a new topic in the narrow's channel", () => {
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {open: false});
         click(container, ".compose-new-conversation-button");
@@ -1109,7 +1132,8 @@ describe("keyboard shortcuts", () => {
         });
         const button = container.querySelector<HTMLButtonElement>(".compose-reply-button")!;
         expect(button.disabled).toBe(false);
-        expect(button.dataset["tooltip"]).toBeUndefined();
+        expect(button.dataset["tooltip"]).toBe("Reply to selected message");
+        expect(button.dataset["tooltipHotkey"]).toBe("R");
         click(container, ".compose-reply-button");
         expect(is_open(container)).toBe(true);
     });
@@ -1503,7 +1527,8 @@ describe("poll and to-do list buttons", () => {
         type(textarea(container), "Some text");
         const button = container.querySelector<HTMLButtonElement>(".compose-add-poll-button")!;
         expect(button.getAttribute("aria-disabled")).toBe("true");
-        expect(button.dataset["tooltip"]).toBe("A poll must be an entire message.");
+        expect(button.dataset["tooltip"]).toBe("Add poll");
+        expect(button.dataset["tooltipNote"]).toBe("A poll must be an entire message.");
         button.click();
         flush();
         expect(dialog()).toBeNull();
