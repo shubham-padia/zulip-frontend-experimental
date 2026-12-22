@@ -147,7 +147,8 @@ export async function load_subscribers_of_channels(
     state: Pick<AppState, "channels" | "channel_subscribers">,
     actions: Pick<AppActions, "load_channel_subscribers">,
 ): Promise<string | undefined> {
-    await Promise.all(
+    // A failure shows in the store.
+    await Promise.allSettled(
         channel_ids.map(async (channel_id) => {
             await actions.load_channel_subscribers(channel_id);
         }),
