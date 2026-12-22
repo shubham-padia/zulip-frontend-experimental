@@ -2439,6 +2439,12 @@ export function create_actions(context: ActionContext): DataActions {
         async mark_all_as_read(scope) {
             const narrow: Narrow = {kind: "filter", terms: mark_all_as_read_terms[scope]};
             await read_narrow_at_once(narrow, narrow_terms(narrow, state.current_user_id));
+            if (scope === "all_messages") {
+                // Including those too old for the client to know of.
+                update((draft) => {
+                    draft.old_unreads_missing = false;
+                });
+            }
         },
 
         // As the web app's message_flags.unstar_all_messages, but at
