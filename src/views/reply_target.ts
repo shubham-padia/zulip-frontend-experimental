@@ -132,7 +132,12 @@ export function track_reply_target(state: AppState, view: HTMLElement): () => vo
     }
 
     const observer = new MutationObserver(() => {
-        if (last_row === undefined || last_row.isConnected) {
+        if (last_row === undefined) {
+            return;
+        }
+        if (last_row.isConnected) {
+            // Rows above it may have been drawn, or gone.
+            last_index = navigable_rows(view).indexOf(last_row);
             return;
         }
         const rows = navigable_rows(view);
