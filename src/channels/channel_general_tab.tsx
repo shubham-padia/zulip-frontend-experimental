@@ -4,28 +4,26 @@
 // its folder, and its email address.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal} from "solid-js";
+import {Show, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
 import {$t, intl} from "../i18n.ts";
-import {CreateFolderDialog} from "../settings/sections/channel_folders.tsx";
 import {
-    HelpLink,
     SaveDiscardButtons,
     SettingsButton,
     SettingsField,
-    SettingsSelect,
     SettingsSubsection,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
-import {can_administer_channel, is_organization_admin} from "../state/permissions.ts";
+import {can_administer_channel} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {ChannelDescription} from "./channel_description.tsx";
 import {ChannelEmailDialog} from "./channel_email_dialog.tsx";
+import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
 
 export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => void}): JSX.Element {
     const {state, account} = use_app();
@@ -48,21 +46,11 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
         state.realm.zulip_feature_level >= 226 &&
         can_post_messages_in_channel(state, props.channel);
     const [email_open, set_email_open] = createSignal(false);
-    const has_folders_feature = (): boolean => state.realm.zulip_feature_level >= 389;
-    const [creating_folder, set_creating_folder] = createSignal(false);
-
-    // Folders by their order, with the channel's own folder even if it
-    // is archived.
-    const folder_options = createMemo(() => [
-        {value: "", label: $t({defaultMessage: "None"})},
-        ...Object.values(state.channel_folders)
-            .filter((folder) => !folder.is_archived || folder.id === props.channel.folder_id)
-            .toSorted((a, b) => a.order - b.order)
-            .map((folder) => ({value: String(folder.id), label: folder.name})),
-    ]);
-    const server_folder = (): string =>
-        props.channel.folder_id === null ? "" : String(props.channel.folder_id);
-    const folder = (): string => pending.value("folder_id", server_folder, z.string());
+    const has_folders_feature = (): boolean =>
+        state.realm.zulip_feature_level >= channel_folders_feature_level;
+    const server_folder = (): number | null => props.channel.folder_id;
+    const folder = (): number | null =>
+        pending.value("folder_id", server_folder, z.nullable(z.number()));
 
     return (
         <>
@@ -119,72 +107,23 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                         <SaveDiscardButtons
                             pending={pending}
                             on_save={async (changes) => {
-                                const folder_id = changes["folder_id"];
                                 await update_channel(account, props.channel.stream_id, {
-                                    folder_id:
-                                        typeof folder_id === "string" && folder_id !== ""
-                                            ? Number(folder_id)
-                                            : null,
+                                    folder_id: changes["folder_id"],
                                 });
                             }}
                         />
                     }
                 >
                     <Show when={has_folders_feature()}>
-                        <Show
-                            when={is_organization_admin(state) || folder_options().length > 1}
-                            fallback={
-                                <p class="channel-settings-no-folders">
-                                    {$t({
-                                        defaultMessage:
-                                            "There are no channel folders configured in this organization.",
-                                    })}{" "}
-                                    <HelpLink url="/help/channel-folders" />
-                                </p>
-                            }
-                        >
-                            <SettingsField
-                                label={$t({defaultMessage: "Channel folder"})}
-                                for_id="channel_folder_id"
-                                help_url="/help/channel-folders"
-                            >
-                                <div class="channel-settings-folder-row">
-                                    <SettingsSelect
-                                        id="channel_folder_id"
-                                        value={folder()}
-                                        options={folder_options()}
-                                        disabled={!may_edit()}
-                                        on_change={(value) => {
-                                            pending.set("folder_id", value, server_folder());
-                                        }}
-                                    />
-                                    <Show when={is_organization_admin(state)}>
-                                        <SettingsButton
-                                            variant="neutral"
-                                            on_click={() => {
-                                                set_creating_folder(true);
-                                            }}
-                                        >
-                                            {$t({defaultMessage: "Create new folder"})}
-                                        </SettingsButton>
-                                    </Show>
-                                </div>
-                            </SettingsField>
-                            <Show when={creating_folder()}>
-                                <CreateFolderDialog
-                                    on_close={() => {
-                                        set_creating_folder(false);
-                                    }}
-                                    on_created={(folder_id) => {
-                                        pending.set(
-                                            "folder_id",
-                                            String(folder_id),
-                                            server_folder(),
-                                        );
-                                    }}
-                                />
-                            </Show>
-                        </Show>
+                        <ChannelFolderField
+                            id="channel_folder_id"
+                            folder_id={folder()}
+                            saved_folder_id={server_folder()}
+                            disabled={!may_edit()}
+                            on_change={(folder_id) => {
+                                pending.set("folder_id", folder_id, server_folder());
+                            }}
+                        />
                     </Show>
                     <Show when={may_email()}>
                         <SettingsField

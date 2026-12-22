@@ -347,7 +347,11 @@ export function ManageFolderDialog(props: {
     );
 }
 
-function DeleteFolderDialog(props: {folder_id: number; on_close: () => void}): JSX.Element {
+export function DeleteFolderDialog(props: {
+    folder_id: number;
+    on_deleted?: () => void;
+    on_close: () => void;
+}): JSX.Element {
     const {state, account} = use_app();
     const archive_folder = async (): Promise<void> => {
         const {folder_id} = props;
@@ -380,7 +384,10 @@ function DeleteFolderDialog(props: {folder_id: number; on_close: () => void}): J
             title={$t({defaultMessage: "Delete channel folder?"})}
             submit_label={$t({defaultMessage: "Confirm"})}
             submit_variant="danger"
-            on_submit={archive_folder}
+            on_submit={async () => {
+                await archive_folder();
+                props.on_deleted?.();
+            }}
             on_close={props.on_close}
         >
             <p class="org-list-dialog-text">
