@@ -26,6 +26,13 @@
 
     /* Layout. */
     --header-height: 52px;
+
+    /* As in Zulip, a low window, such as a phone's on its side, leaves
+       more of its height to the messages. */
+    @media (height < 600px) {
+        --header-height: 40px;
+    }
+
     --left-sidebar-width: 268px;
     --right-sidebar-width: 250px;
     /* The gutter around the message sheet and the compose box. */
