@@ -28,6 +28,11 @@ import {
     get_bot_api_key,
     regenerate_bot_api_key,
 } from "../api/bots.ts";
+import {
+    DEFAULT_MAX_IMAGE_SIZE_MIB,
+    SUPPORTED_IMAGE_TYPES,
+    image_file_error,
+} from "../controls/image_file.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
@@ -88,8 +93,9 @@ export function ShortNameInput(props: {
     );
 }
 
-// The avatar picker of the bot forms: a file input behind an upload
-// button, with a preview of the chosen image.
+// The avatar picker of the bot forms, as build_widget() in the web
+// app's upload_widget.ts: a file input behind an upload button, which
+// gives way to the chosen image, its name and a button to clear it.
 export function AvatarPicker(props: {
     file: File | undefined;
     on_change: (file: File | undefined) => void;
@@ -97,6 +103,7 @@ export function AvatarPicker(props: {
     current_url?: string;
 }): JSX.Element {
     let input: HTMLInputElement | undefined;
+    const [error, set_error] = createSignal<string | undefined>(undefined);
     const preview = createMemo(() => {
         const file = props.file;
         if (file === undefined) {
@@ -120,33 +127,58 @@ export function AvatarPicker(props: {
                 }}
                 type="file"
                 class="settings-avatar-picker-input"
-                accept="image/*"
+                accept={SUPPORTED_IMAGE_TYPES.join(",")}
                 aria-label={props.upload_label}
                 onChange={(event) => {
-                    props.on_change(event.currentTarget.files?.[0]);
+                    const file = event.currentTarget.files?.[0];
+                    // So that the same file can be chosen again.
+                    event.currentTarget.value = "";
+                    if (file === undefined) {
+                        return;
+                    }
+                    const file_error = image_file_error(file, DEFAULT_MAX_IMAGE_SIZE_MIB);
+                    set_error(file_error);
+                    if (file_error === undefined) {
+                        props.on_change(file);
+                    }
                 }}
             />
-            <SettingsButton
-                variant="neutral"
-                icon={<UploadIcon class="settings-button-icon" />}
-                on_click={() => {
-                    input?.click();
-                }}
+            <Show
+                when={props.file}
+                fallback={
+                    <SettingsButton
+                        variant="neutral"
+                        icon={<UploadIcon class="settings-button-icon" />}
+                        on_click={() => {
+                            input?.click();
+                        }}
+                    >
+                        {props.upload_label}
+                    </SettingsButton>
+                }
             >
-                {props.upload_label}
-            </SettingsButton>
-            <Show when={props.file !== undefined}>
-                <SettingsButton
-                    variant="danger"
-                    on_click={() => {
-                        if (input !== undefined) {
-                            input.value = "";
-                        }
-                        props.on_change(undefined);
-                    }}
-                >
-                    {$t({defaultMessage: "Clear avatar"})}
-                </SettingsButton>
+                {(file) => (
+                    <>
+                        <span dir="auto" class="settings-avatar-picker-file-name">
+                            {file().name}
+                        </span>
+                        <SettingsButton
+                            variant="danger"
+                            on_click={() => {
+                                props.on_change(undefined);
+                            }}
+                        >
+                            {$t({defaultMessage: "Clear avatar"})}
+                        </SettingsButton>
+                    </>
+                )}
+            </Show>
+            <Show when={error()}>
+                {(message) => (
+                    <p class="settings-avatar-picker-error" role="alert">
+                        {message()}
+                    </p>
+                )}
             </Show>
         </div>
     );
