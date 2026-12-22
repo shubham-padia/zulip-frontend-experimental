@@ -50,6 +50,12 @@ test("sets, shows and clears the user's status", async ({page, me}) => {
     await expect(input).toHaveValue("In a meeting");
     await dialog.getByRole("button", {name: "Select emoji"}).click();
     const picker = dialog.getByRole("dialog", {name: "Emoji picker"});
+    await expect(picker.getByRole("textbox", {name: "Filter emoji"})).toBeFocused();
+    // Escape closes only the picker.
+    await page.keyboard.press("Escape");
+    await expect(picker).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", {name: "Select emoji"}).click();
     await picker.getByRole("textbox", {name: "Filter emoji"}).fill("octopus");
     await picker.getByRole("button", {name: "octopus"}).click();
     await expect(picker).toBeHidden();
