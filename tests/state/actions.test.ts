@@ -280,7 +280,7 @@ describe("load_narrow", () => {
     });
 
     it("records a failure for every caller, and tries again on the next call", async () => {
-        stub_fetch_sequence([error_reply("BAD_REQUEST"), messages_reply([30])]);
+        stub_fetch_sequence([error_reply("BAD_REQUEST", 403), messages_reply([30])]);
         const {state, actions} = setup();
         const narrow: Narrow = {kind: "dm", user_ids: [8]};
         const first = actions.load_narrow(narrow);
@@ -434,7 +434,9 @@ describe("load_narrow after a failure", () => {
     });
 
     it("does not repeat a request that the server refused", async () => {
-        const fetch_mock = stub_messages([]);
+        const fetch_mock = stub_messages([
+            () => Response.json({code: "BAD_REQUEST"}, {status: 403}),
+        ]);
         const {actions} = setup();
         await expect(actions.load_narrow(narrow)).rejects.toThrow();
         await vi.advanceTimersByTimeAsync(100_000);
@@ -1297,16 +1299,15 @@ describe("refresh_shown_narrow", () => {
         expect(ended.fetch_mock).toHaveBeenCalledTimes(1);
     });
 
-    it("shows a narrow that the server refuses as failed", async () => {
-        const {state, actions} = await show_and_replace([30], [error_reply("BAD_REQUEST")]);
+    it("shows a narrow that the server fails to answer as failed", async () => {
+        const {state, actions} = await show_and_replace([30], [error_reply("BAD_REQUEST", 500)]);
         await expect(actions.refresh_shown_narrow(30)).rejects.toThrow();
         expect(state.narrows["dm:8"]).toMatchObject({message_ids: [], failed: true});
         expect(state.messages[30]).toBeUndefined();
     });
 
-    it("shows a narrow that does not exist as empty", async () => {
-        const invalid = error_reply("BAD_NARROW");
-        stub_fetch_sequence([invalid, invalid]);
+    it("shows a narrow that the server refuses as empty", async () => {
+        stub_fetch_sequence([error_reply("BAD_NARROW"), error_reply("BAD_REQUEST")]);
         const {state, actions} = setup();
         const empty = {
             message_ids: [],
