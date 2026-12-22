@@ -6,6 +6,8 @@ import {vi} from "vitest";
 
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
+import {close_popover} from "../../src/popovers/popover_state.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 
 import {make_app_state, make_channel_message, make_user_group} from "./app_state.ts";
@@ -24,6 +26,7 @@ export function setup_feed_environment(): void {
 }
 
 export function clean_up_feed_environment(): void {
+    close_popover();
     vi.unstubAllGlobals();
     document.body.replaceChildren();
     localStorage.clear();
@@ -63,10 +66,18 @@ export async function render_feed(actions: Partial<AppActions> = {}): Promise<Re
     // The feed loads its dialogs apart from its own code. Once loaded,
     // they are there as soon as the feed asks for them.
     await import("../../src/message_feed/feed_dialogs.tsx");
-    const app = render_with_app(() => <MessageFeed narrow={narrow} />, {
-        state: make_state(),
-        actions,
-    });
+    const app = render_with_app(
+        () => (
+            <>
+                <MessageFeed narrow={narrow} />
+                <PopoverLayer />
+            </>
+        ),
+        {
+            state: make_state(),
+            actions,
+        },
+    );
     await settle();
     return app;
 }
