@@ -488,6 +488,18 @@ describe("ChannelSettingsPane", () => {
         ]);
     });
 
+    it.each(["general", "permissions"])("tells who may edit the %s settings", async (tab) => {
+        const state = admin_state();
+        const {container} = await render_pane(`#channels/9/Denmark/${tab}`, state);
+        const tip = "Only channel administrators can edit these settings.";
+        expect(pane(container).textContent).not.toContain(tip);
+        rendered!.update((draft) => {
+            draft.users[11]!.role = 400;
+            draft.user_groups[11]!.members = [];
+        });
+        expect(pane(container).textContent).toContain(tip);
+    });
+
     it("offers the email address only to users who may post", async () => {
         const state = admin_state();
         state.channels[9]!.can_send_message_group = 11;
