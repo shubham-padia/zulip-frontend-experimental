@@ -91,6 +91,8 @@ export type SidebarView = {
     count: number;
     // A quiet count is a number of items, not of unread messages.
     quiet: boolean;
+    // What the view's tooltip says under its name.
+    notes: string[];
     is_pinned: boolean;
 };
 
@@ -103,7 +105,7 @@ export function get_sidebar_views(
     state: AppState,
     options: {counts: UnreadCounts; draft_count: number; url_context: NarrowTermContext},
 ): SidebarView[] {
-    const views: Omit<SidebarView, "is_pinned">[] = [
+    const views: Omit<SidebarView, "is_pinned" | "notes">[] = [
         {
             id: "inbox",
             href: "#inbox",
@@ -188,8 +190,98 @@ export function get_sidebar_views(
                 view.id === home && show_home_count
                     ? combined_feed_unread_count(options.counts)
                     : view.count,
+            notes: view_notes(state, view.id, options),
             is_pinned: is_view_pinned(state, view.id),
         }));
+}
+
+// As the web app's left_sidebar_tooltips.ts: how many messages the
+// view holds, also where the user hid the number in the sidebar.
+function view_notes(
+    state: AppState,
+    view: BuiltInView,
+    options: {counts: UnreadCounts; draft_count: number},
+): string[] {
+    if (state.is_spectator) {
+        return [];
+    }
+    if (view === home_view(state)) {
+        return [
+            $t(
+                {
+                    defaultMessage:
+                        "You have {display_count, plural, =0 {no unread messages} one {# unread message} other {# unread messages}}.",
+                },
+                {display_count: combined_feed_unread_count(options.counts)},
+            ),
+            $t({defaultMessage: "This is your home view."}),
+        ];
+    }
+    switch (view) {
+        case "mentions":
+            return [
+                $t(
+                    {
+                        defaultMessage:
+                            "You have {display_count, plural, =0 {no unread mentions} one {# unread mention} other {# unread mentions}}.",
+                    },
+                    {display_count: state.unread_mention_count},
+                ),
+            ];
+        case "starred":
+            return [
+                $t(
+                    {
+                        defaultMessage:
+                            "You have {display_count, plural, =0 {no starred messages} one {# starred message} other {# starred messages}}.",
+                    },
+                    {display_count: state.starred_message_count},
+                ),
+            ];
+        case "drafts":
+            return [
+                $t(
+                    {
+                        defaultMessage:
+                            "You have {display_count, plural, =0 {no drafts} one {# draft} other {# drafts}}.",
+                    },
+                    {display_count: options.draft_count},
+                ),
+            ];
+        case "scheduled":
+            return [
+                $t(
+                    {
+                        defaultMessage:
+                            "You have {display_count, plural, =0 {no scheduled messages} one {# scheduled message} other {# scheduled messages}}.",
+                    },
+                    {display_count: Object.keys(state.scheduled_messages).length},
+                ),
+            ];
+        default:
+            return [];
+    }
+}
+
+// The keyboard shortcut that opens a view, as a tooltip lists its
+// keys.
+export function view_hotkey(view: BuiltInView): string[] {
+    switch (view) {
+        case "inbox":
+            return ["Shift", "I"];
+        case "recent":
+            return ["T"];
+        case "combined_feed":
+            return ["A"];
+        case "mentions":
+            return ["Ctrl", "@"];
+        case "starred":
+            return ["*"];
+        case "drafts":
+            return ["D"];
+        default:
+            return [];
+    }
 }
 
 // The views that the collapsed views section shows as icons beside

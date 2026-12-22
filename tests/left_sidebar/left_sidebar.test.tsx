@@ -1177,6 +1177,27 @@ it("lets the topic menu be replaced", () => {
     expect(opened).toEqual(["lunch"]);
 });
 
+it("tells what a view holds in its tooltip", () => {
+    const state = make_state();
+    state.user_settings.web_home_view = "inbox";
+    state.starred_message_count = 2;
+    // The sidebar's number may be hidden; the tooltip still has it.
+    state.user_settings.starred_message_counts = false;
+    const {container} = render_sidebar(undefined, state);
+    const tooltip_of = (name: string): string | undefined => {
+        view_row(container, name).focus();
+        flush();
+        const text = document.querySelector("[role='tooltip']")?.textContent;
+        view_row(container, name).blur();
+        flush();
+        return text;
+    };
+    expect(tooltip_of("Starred messages")).toBe("Starred messages*You have 2 starred messages.");
+    expect(tooltip_of("Drafts")).toBe("DraftsDYou have no drafts.");
+    expect(tooltip_of("Inbox")).toMatch(/unread messages?\.This is your home view\.$/);
+    expect(tooltip_of("Reactions")).toBe("Reactions to your messages");
+});
+
 it("collapses and expands sections", () => {
     const {container} = render_sidebar({kind: "channel", channel_id: 9});
     const views = section_toggle(container, "Views");
