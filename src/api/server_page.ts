@@ -8,11 +8,13 @@ import {parse_json} from "../util.ts";
 
 import {is_redirect, read_page} from "./browser_session.ts";
 
+// A server that serves this client has its own page at this address;
+// see docs/production.md.
+export const SERVER_PAGE_PATH = "/zulip-web-app";
+
 // As the web app's own reloads, asks for the page without the
-// organization's data, which would be slow to collect. A server that
-// serves this client has its own page at this address; see
-// docs/production.md.
-const SERVER_PAGE_URL = "/zulip-web-app?state_data=deferred";
+// organization's data, which would be slow to collect.
+const SERVER_PAGE_URL = `${SERVER_PAGE_PATH}?state_data=deferred`;
 
 // The part of home_params_schema in the web app's base_page_params.ts
 // that this client uses. A server of another version may leave some
