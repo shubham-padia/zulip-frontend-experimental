@@ -8,13 +8,13 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CopyIcon, LinkIcon} from "../icons.tsx";
+import {CardButton} from "../popovers/card_button.tsx";
 import {
     profile_field_types,
     profile_field_values,
     user_local_time,
 } from "../popovers/user_card_data.ts";
 import type {ProfileFieldValue} from "../popovers/user_card_data.ts";
-import {UserCardTrigger} from "../popovers/user_card_trigger.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
 
@@ -71,7 +71,7 @@ function UserChips(props: {user_ids: number[]}): JSX.Element {
         <span class="user-profile-user-chips">
             <For each={props.user_ids}>
                 {(user_id) => (
-                    <UserCardTrigger class="user-profile-user-chip" user_id={user_id}>
+                    <CardButton card={{kind: "user_card", user_id}} class="user-profile-user-chip">
                         <img
                             class="user-profile-user-chip-avatar"
                             src={state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`}
@@ -81,7 +81,7 @@ function UserChips(props: {user_ids: number[]}): JSX.Element {
                             {state.users[user_id]?.full_name ??
                                 $t({defaultMessage: "Unknown user"})}
                         </span>
-                    </UserCardTrigger>
+                    </CardButton>
                 )}
             </For>
         </span>

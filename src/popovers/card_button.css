@@ -1,5 +1,6 @@
-/* Looks like the text around it. */
-.card-button {
+/* Looks like the text around it, unless its other classes say
+   otherwise. */
+:where(.card-button) {
     padding: 0;
     font: inherit;
     color: inherit;
