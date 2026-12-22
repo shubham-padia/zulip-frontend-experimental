@@ -552,6 +552,19 @@
     font-weight: 500;
 }
 
+.left-sidebar-new-topic-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+.left-sidebar-loading-topics {
+    margin: 0;
+    padding: 4px 8px 4px 33px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+}
+
 /* A thin guide line ties a channel's topics together. */
 .topic-list {
     animation: left-sidebar-enter 300ms var(--easing-frosted);

@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
+import type {ComposeRequest} from "../../src/compose/compose_state.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -1103,6 +1104,57 @@ it("zooms in to all topics, until the channel changes", () => {
     expect(container.querySelector(".left-sidebar-topics-zoomed")).toBeNull();
     set_narrow({kind: "channel", channel_id: 9});
     expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+});
+
+it("starts a new topic with what the user looked for in all topics", () => {
+    const {container, state, set_state} = render_sidebar(
+        {kind: "channel", channel_id: 9},
+        eight_topics(),
+    );
+    const new_topic_row = (): HTMLButtonElement | null =>
+        container.querySelector(".left-sidebar-new-topic-row");
+    show_all_topics_row(container)?.click();
+    flush();
+    // The rest of the topics are on their way.
+    expect(container.querySelector(".left-sidebar-loading-topics")?.textContent).toBe("Loading…");
+    expect(new_topic_row()).toBeNull();
+    set_state((draft) => {
+        draft.fetched_topics[9] = true;
+        draft.realm.max_topic_length = 6;
+    });
+    expect(container.querySelector(".left-sidebar-loading-topics")).toBeNull();
+
+    // A filter starts at the top of the list, and without it the list
+    // is where it was.
+    const scroller = container.querySelector<HTMLElement>(".left-sidebar-scroll")!;
+    scroller.scrollTop = 120;
+    const input = container.querySelector<HTMLInputElement>(".left-sidebar-topic-filter-input")!;
+    const type = (text: string): void => {
+        input.value = text;
+        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+    };
+    type("picnic plans");
+    expect(scroller.scrollTop).toBe(0);
+    type("");
+    expect(scroller.scrollTop).toBe(120);
+    type("picnic plans");
+
+    const requests: ComposeRequest[] = [];
+    compose_controller(state).handle_requests((request) => {
+        requests.push(request);
+    });
+    new_topic_row()?.click();
+    expect(requests).toMatchObject([
+        {kind: "start", options: {channel_id: 9, topic: "picnic", trigger: "new_topic_button"}},
+    ]);
+
+    // Not where the user may not post.
+    set_state((draft) => {
+        draft.channels[9]!.can_send_message_group = {direct_members: [], direct_subgroups: []};
+    });
+    expect(new_topic_row()).toBeNull();
+    expect(container.querySelector(".channel-new-topic-button")).toBeNull();
 });
 
 it("zooms in again when going back to where it was zoomed in", () => {
