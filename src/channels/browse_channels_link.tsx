@@ -10,6 +10,7 @@ import {Show, createMemo} from "solid-js";
 import {$t} from "../i18n.ts";
 import {PlusIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
+import {is_current_user_guest} from "../state/permissions.ts";
 
 import {browse_channels} from "./browse_channels.ts";
 import {can_create_channels} from "./channel_permissions.ts";
@@ -50,10 +51,13 @@ export function BrowseChannelsButton(props: {folder_id?: number | undefined}): J
     );
 }
 
+// As in the web app, guests have no such link.
 export function BrowseChannelsLink(): JSX.Element {
     const {state} = use_app();
-    const available_count = createMemo(
-        () => browse_channels(state, {tab: "available", filter: ""}).length,
+    const available_count = createMemo(() =>
+        is_current_user_guest(state)
+            ? 0
+            : browse_channels(state, {tab: "available", filter: ""}).length,
     );
     return (
         <Show

@@ -414,6 +414,16 @@ describe("ChannelsOverlay", () => {
         const disabled = [...container.querySelectorAll(".channels-overlay-tab[aria-disabled]")];
         expect(disabled.map((tab) => tab.textContent)).toEqual(["Available", "All"]);
         expect(disabled.some((tab) => tab.hasAttribute("href"))).toBe(false);
+        // Other lists and channels lead to the user's own.
+        for (const hash of ["#channels/all", "#channels/available", "#channels/11/Scotland"]) {
+            await go_to(hash);
+            await go_to(window.location.hash);
+            expect(window.location.hash).toBe("#channels/subscribed");
+            expect(rows(container)).toEqual(["Denmark"]);
+            expect(row(container, 9).classList.contains("is-highlighted")).toBe(false);
+        }
+        await go_to("#channels/9/Denmark/general");
+        expect(window.location.hash).toBe("#channels/9/Denmark/general");
     });
 
     describe("creating a channel", () => {

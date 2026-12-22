@@ -1489,6 +1489,16 @@ it("leads to the Channels overlay", () => {
         "Browse 2 more channels",
     );
 
+    // Guests may not browse channels, not even web-public ones.
+    set_state((draft) => {
+        draft.unsubscribed_channels[21]!.is_web_public = true;
+        draft.users[draft.current_user_id]!.is_guest = true;
+    });
+    expect(container.querySelector(".browse-channels-link")).toBeNull();
+    set_state((draft) => {
+        draft.users[draft.current_user_id]!.is_guest = false;
+    });
+
     // Without other channels, it is beside the last folder.
     set_state((draft) => {
         for (const channel_id of [9, 10, 12]) {
