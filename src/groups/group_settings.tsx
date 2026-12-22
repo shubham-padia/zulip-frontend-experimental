@@ -566,20 +566,20 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                     }}
                 />
             </Show>
+            <p class="group-settings-details">
+                <Show when={!props.group.is_system_group && props.group.date_created}>
+                    {(date_created) => (
+                        <>
+                            <CreationDetails
+                                creator_id={props.group.creator_id}
+                                date_created={date_created()}
+                            />{" "}
+                        </>
+                    )}
+                </Show>
+                {$t({defaultMessage: "Group ID: {group_id}."}, {group_id: props.group.id})}
+            </p>
             <Show when={!props.group.is_system_group}>
-                <p class="group-settings-details">
-                    <Show when={props.group.date_created}>
-                        {(date_created) => (
-                            <>
-                                <CreationDetails
-                                    creator_id={props.group.creator_id}
-                                    date_created={date_created()}
-                                />{" "}
-                            </>
-                        )}
-                    </Show>
-                    {$t({defaultMessage: "Group ID: {group_id}."}, {group_id: props.group.id})}
-                </p>
                 <section class="group-settings-permissions">
                     <h4 class="group-settings-subtitle">
                         {$t({defaultMessage: "Group permissions"})}
