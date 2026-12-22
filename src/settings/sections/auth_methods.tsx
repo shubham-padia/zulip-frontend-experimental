@@ -10,6 +10,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_owner} from "../../state/permissions.ts";
 import {update_realm} from "../api/organization.ts";
 import {
     SaveDiscardButtons,
@@ -19,7 +20,6 @@ import {
     create_pending_changes,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
-import {is_organization_owner} from "../settings_permissions.ts";
 
 const auth_methods_schema = z.record(
     z.string(),

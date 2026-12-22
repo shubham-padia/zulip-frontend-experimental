@@ -24,6 +24,11 @@ import {can_invite_users} from "../../invite/invite_form.ts";
 import {open_invite_dialog} from "../../invite/invite_state.ts";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
+import {
+    is_only_owner,
+    is_organization_admin,
+    is_organization_owner,
+} from "../../state/permissions.ts";
 import type {User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
@@ -42,7 +47,6 @@ import {
     error_message,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
-import {is_organization_admin, is_organization_owner} from "../settings_permissions.ts";
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
@@ -52,7 +56,6 @@ import {
     compare_emails,
     compare_strings,
     format_last_active,
-    is_only_owner,
     last_active_timestamp,
     next_sort,
     read_user_details,

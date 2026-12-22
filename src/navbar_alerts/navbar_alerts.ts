@@ -9,7 +9,7 @@ import * as z from "zod/mini";
 
 import {demo_days_remaining} from "../demo_organizations/demo_organization.ts";
 import {read_setting} from "../settings/settings_data.ts";
-import {is_organization_admin} from "../settings/settings_permissions.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
 
 import {offered_time_zone} from "./time_zone_offer.ts";

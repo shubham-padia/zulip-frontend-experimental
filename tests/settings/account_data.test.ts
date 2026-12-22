@@ -10,7 +10,6 @@ import {
     email_address_visibility_options,
     email_not_configured,
     format_date_joined,
-    is_only_owner,
     parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
@@ -18,6 +17,7 @@ import {
     time_zone_options,
     utc_offset_string,
 } from "../../src/settings/sections/account_data.ts";
+import {is_only_owner} from "../../src/state/permissions.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 
@@ -111,16 +111,17 @@ describe("who may change what", () => {
 
     it("keeps the only owner from changing their role", () => {
         const owner = state_with(100);
-        expect(is_only_owner(owner)).toBe(true);
+        expect(is_only_owner(owner, owner.current_user_id)).toBe(true);
         expect(can_change_own_role(owner)).toBe(false);
         // Bots and deactivated owners do not count.
         owner.users[20] = make_user({user_id: 20, role: 100, is_bot: true});
         owner.users[21] = make_user({user_id: 21, role: 100, is_active: false});
-        expect(is_only_owner(owner)).toBe(true);
+        expect(is_only_owner(owner, owner.current_user_id)).toBe(true);
         owner.users[22] = make_user({user_id: 22, role: 100});
-        expect(is_only_owner(owner)).toBe(false);
+        expect(is_only_owner(owner, owner.current_user_id)).toBe(false);
         expect(can_change_own_role(owner)).toBe(true);
-        expect(is_only_owner(state_with(200))).toBe(false);
+        const admin = state_with(200);
+        expect(is_only_owner(admin, admin.current_user_id)).toBe(false);
         expect(can_change_own_role(state_with(200))).toBe(true);
         expect(can_change_own_role(state_with(400))).toBe(false);
     });

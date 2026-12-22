@@ -6,9 +6,14 @@
 import {has_content_access} from "../channels/channel_permissions.ts";
 import {$t, intl} from "../i18n.ts";
 import {get_channel_info} from "../state/channel_info.ts";
-import type {AppState, ChannelInfo, GroupSettingValue, User, UserGroup} from "../state/types.ts";
+import {
+    can_administer_channel,
+    has_group_permission,
+    is_organization_admin,
+} from "../state/permissions.ts";
+import type {AppState, ChannelInfo, User, UserGroup} from "../state/types.ts";
 import {is_user_in_group, is_user_in_setting_group} from "../state/user_groups.ts";
-import {ROLE_ADMINISTRATOR, ROLE_OWNER, role_name} from "../user_roles.ts";
+import {role_name} from "../user_roles.ts";
 
 type ProfileState = Pick<
     AppState,
@@ -23,24 +28,6 @@ type ProfileState = Pick<
 
 function current_user(state: Pick<AppState, "users" | "current_user_id">): User | undefined {
     return state.users[state.current_user_id];
-}
-
-export function is_current_user_admin(state: Pick<AppState, "users" | "current_user_id">): boolean {
-    const role = current_user(state)?.role;
-    return role !== undefined && role <= ROLE_ADMINISTRATOR;
-}
-
-export function is_current_user_owner(state: Pick<AppState, "users" | "current_user_id">): boolean {
-    return current_user(state)?.role === ROLE_OWNER;
-}
-
-// As settings_data.user_has_permission_for_group_setting, for the
-// settings that never let guests in.
-function has_permission(state: ProfileState, setting: GroupSettingValue): boolean {
-    return (
-        current_user(state)?.is_guest !== true &&
-        is_user_in_setting_group(setting, state.current_user_id, state)
-    );
 }
 
 // As people.can_admin_user: the user themselves, or the owner of
@@ -118,7 +105,7 @@ export function reactivation_text(state: Pick<AppState, "users">, user: User): s
 // and bot owners their bots. System bots are not managed.
 export function can_manage_profile(state: ProfileState, user: User): boolean {
     return (
-        (is_current_user_admin(state) || (user.is_bot && can_admin_user(state, user))) &&
+        (is_organization_admin(state) || (user.is_bot && can_admin_user(state, user))) &&
         !user.is_system_bot
     );
 }
@@ -166,13 +153,6 @@ export function user_channels(state: ProfileState, user_id: number): UserChannel
     return {status: "loaded", channels: channels.toSorted(compare_by_name)};
 }
 
-// As stream_data.can_administer_channel.
-function can_administer_channel(state: ProfileState, channel: ChannelInfo): boolean {
-    return (
-        is_current_user_admin(state) || has_permission(state, channel.can_administer_channel_group)
-    );
-}
-
 // As stream_data.has_metadata_access: whether the user may see the
 // channel's subscribers.
 export function can_view_subscribers(state: ProfileState, channel: ChannelInfo): boolean {
@@ -185,8 +165,8 @@ export function can_view_subscribers(state: ProfileState, channel: ChannelInfo):
     return (
         state.channels[channel.stream_id] !== undefined ||
         can_administer_channel(state, channel) ||
-        has_permission(state, channel.can_add_subscribers_group) ||
-        has_permission(state, channel.can_subscribe_group)
+        has_group_permission(state, channel.can_add_subscribers_group) ||
+        has_group_permission(state, channel.can_subscribe_group)
     );
 }
 
@@ -203,7 +183,7 @@ export function can_unsubscribe_user(
     return (
         can_view_subscribers(state, channel) &&
         (can_administer_channel(state, channel) ||
-            has_permission(state, channel.can_remove_subscribers_group))
+            has_group_permission(state, channel.can_remove_subscribers_group))
     );
 }
 
@@ -216,9 +196,9 @@ function can_subscribe_user(state: ProfileState, user: User, channel: ChannelInf
         return false;
     }
     return (
-        has_permission(state, state.realm.realm_can_add_subscribers_group) ||
+        has_group_permission(state, state.realm.realm_can_add_subscribers_group) ||
         can_administer_channel(state, channel) ||
-        has_permission(state, channel.can_add_subscribers_group)
+        has_group_permission(state, channel.can_add_subscribers_group)
     );
 }
 
@@ -230,7 +210,7 @@ export function channels_to_subscribe(state: ProfileState, user: User): ChannelI
     const subscribed = user_channels(state, user.user_id);
     if (
         subscribed.status !== "loaded" ||
-        !(can_admin_user(state, user) || is_current_user_admin(state)) ||
+        !(can_admin_user(state, user) || is_organization_admin(state)) ||
         user.is_system_bot ||
         !user.is_active
     ) {
@@ -250,14 +230,16 @@ export function channels_to_subscribe(state: ProfileState, user: User): ChannelI
 // As settings_data.can_manage_user_group.
 function can_manage_group(state: ProfileState, group: UserGroup): boolean {
     return (
-        has_permission(state, state.realm.realm_can_manage_all_groups) ||
-        has_permission(state, group.can_manage_group)
+        has_group_permission(state, state.realm.realm_can_manage_all_groups) ||
+        has_group_permission(state, group.can_manage_group)
     );
 }
 
 // As settings_data.can_add_members_to_user_group.
 function can_add_members(state: ProfileState, group: UserGroup): boolean {
-    return has_permission(state, group.can_add_members_group) || can_manage_group(state, group);
+    return (
+        has_group_permission(state, group.can_add_members_group) || can_manage_group(state, group)
+    );
 }
 
 // As settings_data.can_leave_user_group; anyone, guests included,
@@ -265,7 +247,7 @@ function can_add_members(state: ProfileState, group: UserGroup): boolean {
 function can_leave_group(state: ProfileState, group: UserGroup): boolean {
     return (
         is_user_in_setting_group(group.can_leave_group, state.current_user_id, state) ||
-        has_permission(state, group.can_remove_members_group) ||
+        has_group_permission(state, group.can_remove_members_group) ||
         can_manage_group(state, group)
     );
 }
@@ -330,17 +312,4 @@ export function groups_to_join(state: ProfileState, user: User): UserGroup[] {
                 can_add_members(state, group),
         )
         .toSorted(compare_by_name);
-}
-
-// Whether the user is the organization's only active owner, who may
-// not lose the role or be deactivated.
-export function is_only_owner(state: ProfileState, user: User): boolean {
-    if (user.role !== ROLE_OWNER || user.is_bot) {
-        return false;
-    }
-    return Object.values(state.users).every(
-        (other) =>
-            !(other.user_id !== user.user_id && other.role === ROLE_OWNER && other.is_active) ||
-            other.is_bot,
-    );
 }

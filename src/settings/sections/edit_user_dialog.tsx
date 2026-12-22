@@ -10,6 +10,7 @@ import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {is_only_owner, is_organization_owner} from "../../state/permissions.ts";
 import {ROLE_MEMBER, ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import type {ProfileDataChange} from "../api/users.ts";
 import {update_user} from "../api/users.ts";
@@ -20,9 +21,8 @@ import {
     SettingsSelect,
     SettingsTextInput,
 } from "../settings_controls.tsx";
-import {is_organization_owner} from "../settings_permissions.ts";
 
-import {is_only_owner, read_user_details} from "./people_data.ts";
+import {read_user_details} from "./people_data.ts";
 import {USER, parse_user_ids, read_profile_fields} from "./profile_field_data.ts";
 import {ProfileFieldInput} from "./profile_field_input.tsx";
 

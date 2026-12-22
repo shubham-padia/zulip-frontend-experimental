@@ -8,7 +8,6 @@ import {
     channel_privacy_options,
     global_notification_value,
     is_default_channel,
-    is_realm_admin,
     privacy_request_data,
     push_notifications_disabled,
     realm_message_retention_days,
@@ -16,6 +15,7 @@ import {
     retention_choice,
     retention_request_value,
 } from "../../src/channels/channel_settings_data.ts";
+import {is_organization_admin} from "../../src/state/permissions.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {
     make_app_state,
@@ -179,11 +179,11 @@ describe("channel_permission_config", () => {
     });
 });
 
-describe("is_realm_admin", () => {
+describe("is_organization_admin", () => {
     it("is true for owners and administrators", () => {
-        expect(is_realm_admin(state_with({}, 100))).toBe(true);
-        expect(is_realm_admin(state_with({}, 200))).toBe(true);
-        expect(is_realm_admin(state_with({}, 300))).toBe(false);
+        expect(is_organization_admin(state_with({}, 100))).toBe(true);
+        expect(is_organization_admin(state_with({}, 200))).toBe(true);
+        expect(is_organization_admin(state_with({}, 300))).toBe(false);
     });
 });
 

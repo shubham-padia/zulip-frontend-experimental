@@ -6,7 +6,6 @@ import * as z from "zod/mini";
 
 import {format_recipient_date} from "../../message_feed/time_format.ts";
 import type {AppState, User} from "../../state/types.ts";
-import {ROLE_OWNER} from "../../user_roles.ts";
 import type {SettingsData} from "../settings_data.ts";
 
 // What the settings read of a user that AppState.users does not
@@ -109,24 +108,6 @@ export function compare_emails(a: User, b: User): number {
         return -1;
     }
     return compare_strings(a.delivery_email.toLowerCase(), b.delivery_email.toLowerCase());
-}
-
-// Whether the current user is an owner, and the only active human
-// owner, who may not leave the organization without an owner.
-export function is_only_owner(state: AppState, user_id: number): boolean {
-    const user = state.users[user_id];
-    if (user?.role !== ROLE_OWNER) {
-        return false;
-    }
-    return Object.values(state.users).every(
-        (other) =>
-            !(
-                other.user_id !== user_id &&
-                other.is_active &&
-                !other.is_bot &&
-                other.role === ROLE_OWNER
-            ),
-    );
 }
 
 export type SortDirection = "ascending" | "descending";

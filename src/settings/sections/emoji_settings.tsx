@@ -15,9 +15,11 @@ import {load_server_emoji_data} from "../../emoji/use_emoji_data.ts";
 import {$t} from "../../i18n.ts";
 import {CircleAlertIcon, ImageIcon, TrashIcon, UploadIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin} from "../../state/permissions.ts";
 import type {AppState, RealmEmoji} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {user_avatar_url} from "../../typeahead/person_typeahead_item.tsx";
+import {ROLE_GUEST} from "../../user_roles.ts";
 import {
     custom_emoji_display_name,
     custom_emoji_image_types,
@@ -41,16 +43,13 @@ import {
     SettingsTextInput,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
-import {is_organization_admin} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
-
-const guest_role = 600;
 
 // As the web app's settings_data.user_can_add_custom_emoji: guests
 // never may, whatever the setting says.
 export function can_add_custom_emoji(state: AppState): boolean {
     const user = state.users[state.current_user_id];
-    if (user === undefined || user.role === guest_role) {
+    if (user === undefined || user.role === ROLE_GUEST) {
         return false;
     }
     const setting = read_setting(

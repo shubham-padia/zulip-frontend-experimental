@@ -6,11 +6,14 @@
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {
+    is_only_owner,
+    is_organization_admin,
+    is_organization_owner,
+} from "../../state/permissions.ts";
 import type {AppState} from "../../state/types.ts";
-import {ROLE_OWNER} from "../../user_roles.ts";
 import type {SettingsData} from "../settings_data.ts";
 import {read_setting} from "../settings_data.ts";
-import {is_organization_admin, is_organization_owner} from "../settings_permissions.ts";
 
 import timezone_data from "./timezones.json";
 
@@ -152,21 +155,8 @@ export function can_change_password(state: AppState): boolean {
     );
 }
 
-export function is_only_owner(state: AppState): boolean {
-    if (!is_organization_owner(state)) {
-        return false;
-    }
-    return Object.values(state.users).every(
-        (user) =>
-            user.role !== ROLE_OWNER ||
-            !user.is_active ||
-            user.is_bot ||
-            user.user_id === state.current_user_id,
-    );
-}
-
 export function can_change_own_role(state: AppState): boolean {
-    return is_organization_admin(state) && !is_only_owner(state);
+    return is_organization_admin(state) && !is_only_owner(state, state.current_user_id);
 }
 
 export function email_address_visibility_options(): {value: number; label: string}[] {

@@ -15,6 +15,7 @@ import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
 import {
     delete_export,
@@ -40,7 +41,6 @@ import {
     error_message,
 } from "../settings_controls.tsx";
 import {read_user_setting} from "../settings_data.ts";
-import {is_organization_admin, is_organization_owner} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {

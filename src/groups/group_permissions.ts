@@ -3,8 +3,8 @@
 // (Apache-2.0) decide. See https://zulip.com/help/manage-user-groups.
 
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
-import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
+import {has_group_permission} from "../state/permissions.ts";
+import type {AppState, UserGroup} from "../state/types.ts";
 
 export type GroupPermissionState = Pick<
     AppState,
@@ -40,23 +40,6 @@ export const group_permission_settings: GroupPermissionSetting[] = [
     "can_leave_group",
 ];
 
-function is_guest(state: GroupPermissionState): boolean {
-    return state.users[state.current_user_id]?.is_guest === true;
-}
-
-// As the web app's user_has_permission_for_group_setting. Settings
-// that do not allow role:everyone never include guests.
-export function has_group_permission(
-    state: GroupPermissionState,
-    setting_value: GroupSettingValue,
-    allow_everyone_group: boolean,
-): boolean {
-    if (!allow_everyone_group && is_guest(state)) {
-        return false;
-    }
-    return is_user_in_setting_group(setting_value, state.current_user_id, state);
-}
-
 function has_setting_permission(
     state: GroupPermissionState,
     group: UserGroup,
@@ -70,12 +53,12 @@ function has_setting_permission(
 }
 
 export function can_create_user_groups(state: GroupPermissionState): boolean {
-    return has_group_permission(state, state.realm.realm_can_create_groups, false);
+    return has_group_permission(state, state.realm.realm_can_create_groups);
 }
 
 export function can_manage_user_group(state: GroupPermissionState, group: UserGroup): boolean {
     return (
-        has_group_permission(state, state.realm.realm_can_manage_all_groups, false) ||
+        has_group_permission(state, state.realm.realm_can_manage_all_groups) ||
         has_setting_permission(state, group, "can_manage_group")
     );
 }

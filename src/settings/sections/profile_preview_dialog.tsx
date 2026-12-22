@@ -9,8 +9,9 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {current_user_role} from "../../state/permissions.ts";
 import type {AppState} from "../../state/types.ts";
-import {ROLE_MEMBER, role_name} from "../../user_roles.ts";
+import {role_name} from "../../user_roles.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
 
@@ -95,7 +96,7 @@ export function ProfilePreviewDialog(props: {on_close: () => void}): JSX.Element
                     <img class="profile-preview-avatar" src={avatar_url()} alt="" />
                     <div>
                         <p class="profile-preview-name">{me()?.full_name}</p>
-                        <p class="profile-preview-role">{role_name(me()?.role ?? ROLE_MEMBER)}</p>
+                        <p class="profile-preview-role">{role_name(current_user_role(state))}</p>
                     </div>
                 </div>
                 <dl class="profile-preview-fields">

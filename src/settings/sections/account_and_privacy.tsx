@@ -16,6 +16,7 @@ import {$t} from "../../i18n.ts";
 import {CopyIcon, EditIcon} from "../../icons.tsx";
 import {text_file_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
+import {current_user_role, is_only_owner, is_organization_owner} from "../../state/permissions.ts";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {
     deactivate_own_user,
@@ -38,7 +39,6 @@ import {
     create_save_status,
 } from "../settings_controls.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
-import {is_organization_owner} from "../settings_permissions.ts";
 
 import {
     can_change_email,
@@ -47,7 +47,6 @@ import {
     delivery_email,
     email_address_visibility_options,
     email_not_configured,
-    is_only_owner,
 } from "./account_data.ts";
 import {zuliprc_content} from "./bots_data.ts";
 
@@ -461,7 +460,7 @@ function DeactivateDialog(props: {on_close: () => void}): JSX.Element {
                 } catch (error) {
                     if (error instanceof ApiError && error.code === "CANNOT_DEACTIVATE_LAST_USER") {
                         throw input_error(
-                            is_only_owner(state)
+                            is_only_owner(state, state.current_user_id)
                                 ? $t({
                                       defaultMessage:
                                           "Error: Cannot deactivate the only organization owner.",
@@ -520,7 +519,7 @@ export function AccountAndPrivacySection(): JSX.Element {
         read_setting(data(), "realm_owner_full_content_access", z.boolean()) ?? false;
     const has_data_export_setting = (): boolean =>
         read_user_setting(data(), "allow_private_data_export", z.boolean()) !== undefined;
-    const role = (): number => state.users[state.current_user_id]?.role ?? 400;
+    const role = (): number => current_user_role(state);
     const close = (): void => {
         set_dialog(undefined);
     };
@@ -628,7 +627,7 @@ export function AccountAndPrivacySection(): JSX.Element {
                     <span
                         class="account-role-container"
                         data-tooltip={
-                            is_only_owner(state)
+                            is_only_owner(state, state.current_user_id)
                                 ? $t({
                                       defaultMessage:
                                           "Because you are the only organization owner, you cannot change your role.",
@@ -663,7 +662,7 @@ export function AccountAndPrivacySection(): JSX.Element {
                 <div
                     class="account-deactivate"
                     data-tooltip={
-                        is_only_owner(state)
+                        is_only_owner(state, state.current_user_id)
                             ? $t({
                                   defaultMessage:
                                       "Because you are the only organization owner, you cannot deactivate your account.",
@@ -673,7 +672,7 @@ export function AccountAndPrivacySection(): JSX.Element {
                 >
                     <SettingsButton
                         variant="danger"
-                        disabled={is_only_owner(state)}
+                        disabled={is_only_owner(state, state.current_user_id)}
                         on_click={() => {
                             set_dialog("deactivate");
                         }}

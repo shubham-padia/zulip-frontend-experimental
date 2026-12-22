@@ -12,6 +12,7 @@ import {For, Show, createMemo, createSignal} from "solid-js";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin} from "../../state/permissions.ts";
 import {
     add_default_channel,
     read_channels,
@@ -28,7 +29,6 @@ import {
     SettingsSelect,
     error_message,
 } from "../settings_controls.tsx";
-import {is_organization_admin} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ChannelPrivacyIcon} from "./org_list_parts.tsx";

@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 
 import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
+import {ROLE_GUEST} from "../user_roles.ts";
 
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
 import {note_dm_conversation} from "./dm_conversations.ts";
@@ -747,9 +748,6 @@ function apply_channel_folder(draft: AppState, event: EventOf<"channel_folder">)
     }
 }
 
-// The role value of guests in the API.
-const guest_role = 600;
-
 function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     switch (event.op) {
         case "add":
@@ -780,7 +778,7 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     }
     if (person.role !== undefined) {
         user.role = person.role;
-        user.is_guest = person.role === guest_role;
+        user.is_guest = person.role === ROLE_GUEST;
     }
     if (person.delivery_email !== undefined) {
         user.delivery_email = person.delivery_email;

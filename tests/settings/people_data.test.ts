@@ -3,13 +3,13 @@ import {describe, expect, it} from "vitest";
 import {
     compare_emails,
     format_last_active,
-    is_only_owner,
     last_active_timestamp,
     next_sort,
     read_user_details,
     sorted_by,
     user_matches_text,
 } from "../../src/settings/sections/people_data.ts";
+import {is_only_owner} from "../../src/state/permissions.ts";
 import {ROLE_MEMBER, ROLE_OWNER} from "../../src/user_roles.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 

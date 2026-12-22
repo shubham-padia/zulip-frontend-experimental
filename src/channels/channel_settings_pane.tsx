@@ -23,11 +23,11 @@ import {SettingsButton} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {can_administer_channel} from "../state/permissions.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
 
 import {ChannelGeneralTab} from "./channel_general_tab.tsx";
 import {
-    can_administer_channel,
     can_archive_channel,
     can_change_permissions_requiring_metadata_access,
     can_preview_channel,

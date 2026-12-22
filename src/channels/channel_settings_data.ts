@@ -7,8 +7,8 @@ import * as z from "zod/mini";
 import type {PermissionSettingConfig} from "../settings/realm_settings_data.ts";
 import {permission_setting_config_schema} from "../settings/realm_settings_data.ts";
 import {read_setting, read_user_setting} from "../settings/settings_data.ts";
+import {is_organization_owner} from "../state/permissions.ts";
 import type {AppState, Channel, ChannelInfo, ChannelNotificationSettings} from "../state/types.ts";
-import {ROLE_ADMINISTRATOR, ROLE_OWNER} from "../user_roles.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
@@ -203,7 +203,7 @@ export function can_set_message_retention(
 ): boolean {
     return (
         read_setting(state.settings_data, "zulip_plan_is_not_limited", z.boolean()) === true &&
-        state.users[state.current_user_id]?.role === ROLE_OWNER
+        is_organization_owner(state)
     );
 }
 
@@ -211,11 +211,4 @@ export function can_set_message_retention(
 // forever.
 export function realm_message_retention_days(state: Pick<AppState, "settings_data">): number {
     return read_setting(state.settings_data, "realm_message_retention_days", z.number()) ?? -1;
-}
-
-// Whether the user is an organization administrator, who alone may
-// make channels default for new users.
-export function is_realm_admin(state: Pick<AppState, "users" | "current_user_id">): boolean {
-    const role = state.users[state.current_user_id]?.role;
-    return role === ROLE_OWNER || role === ROLE_ADMINISTRATOR;
 }

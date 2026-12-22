@@ -13,6 +13,7 @@ import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin} from "../../state/permissions.ts";
 import pygments_data from "../../typeahead/pygments_data.json";
 import {get_language_names} from "../../typeahead/typeahead_helper.ts";
 import type {Playground} from "../api/playgrounds.ts";
@@ -28,7 +29,6 @@ import {
     SettingsTextInput,
     error_message,
 } from "../settings_controls.tsx";
-import {is_organization_admin} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";

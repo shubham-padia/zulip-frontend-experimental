@@ -9,11 +9,9 @@ import {$t, intl} from "../i18n.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
-import {role_name} from "../user_roles.ts";
+import {ROLE_MEMBER, role_name} from "../user_roles.ts";
 
 const MINUTE_SECONDS = 60;
-// The API's role value for members.
-const role_member = 400;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function start_of_day(date: Date): number {
@@ -98,7 +96,7 @@ export function user_card_role_text(user: Pick<User, "is_bot" | "is_system_bot" 
     if (user.is_system_bot) {
         return $t({defaultMessage: "System bot"});
     }
-    if (user.role === role_member) {
+    if (user.role === ROLE_MEMBER) {
         return $t({defaultMessage: "Bot"});
     }
     return $t({defaultMessage: "Bot ({role})"}, {role: role_name(user.role).toLocaleLowerCase()});

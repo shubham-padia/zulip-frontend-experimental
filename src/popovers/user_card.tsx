@@ -35,9 +35,10 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {Message} from "../state/types.ts";
-import {is_current_user_admin, reactivation_text} from "../user_profile/user_profile_data.ts";
+import {reactivation_text} from "../user_profile/user_profile_data.ts";
 import {open_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
@@ -264,7 +265,7 @@ export function UserCard(props: {
     // As the web app: administrators manage everyone but themselves
     // and the server's own bots.
     const can_manage = (): boolean =>
-        is_current_user_admin(state) && !is_me() && user()?.is_system_bot === false;
+        is_organization_admin(state) && !is_me() && user()?.is_system_bot === false;
     const status = createMemo(() => presence_status(state, props.user_id));
     const status_text = (): string | undefined => state.user_status_texts[props.user_id];
     const status_emoji = (): string | undefined => {
