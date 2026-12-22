@@ -276,7 +276,7 @@ export function SettingsSubsection(props: {
             <Show when={props.title !== undefined || props.status !== undefined}>
                 <div class="settings-subsection-header">
                     <Show when={props.title}>
-                        {(title) => <h3 class="settings-subsection-title">{title()}</h3>}
+                        {(title) => <h2 class="settings-subsection-title">{title()}</h2>}
                     </Show>
                     <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
                     {props.status}
