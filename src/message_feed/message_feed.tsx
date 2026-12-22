@@ -13,6 +13,7 @@ import {
 import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
+import {deferred_component} from "../deferred_component.tsx";
 import {$t} from "../i18n.ts";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
 import {
@@ -24,9 +25,6 @@ import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_touch} from "../message_actions/message_touch.ts";
-import {MoveMessagesDialog} from "../message_actions/move_messages_dialog.tsx";
-import {ReadReceiptsDialog} from "../message_actions/read_receipts_dialog.tsx";
-import {ReportMessageDialog} from "../message_actions/report_message_dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
@@ -70,6 +68,10 @@ import {format_recipient_date} from "./time_format.ts";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import "./message_feed.css";
+
+const FeedDialogs = deferred_component(
+    async () => (await import("./feed_dialogs.tsx")).FeedDialogs,
+);
 
 // Older messages load once the top of the feed is this close, and
 // newer ones once its bottom is.
@@ -1019,9 +1021,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     <TypingNotifications narrow={props.narrow} />
                 </Show>
                 <MessagePopovers message_actions={message_actions} root={() => root} />
-                <MoveMessagesDialog message_actions={message_actions} />
-                <ReadReceiptsDialog message_actions={message_actions} />
-                <ReportMessageDialog message_actions={message_actions} />
+                <FeedDialogs message_actions={message_actions} />
                 <MessageNotice message_actions={message_actions} />
                 <EditLastMessageHotkey
                     state={state}

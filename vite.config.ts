@@ -25,6 +25,11 @@ const zulip_server_paths = [
 
 export default defineConfig({
     plugins: [solid()],
+    build: {
+        // One stylesheet, so that rules keep their order, which code
+        // loaded later would change.
+        cssCodeSplit: false,
+    },
     server: {
         port: 9900,
         strictPort: true,

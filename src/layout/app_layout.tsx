@@ -10,32 +10,29 @@ import {
     createSignal,
     createUniqueId,
     flush,
+    onSettled,
 } from "solid-js";
 import * as z from "zod/mini";
 
 import {LiveAnnouncer} from "../a11y/live_announcer.tsx";
 import {NewMessageAnnouncer} from "../a11y/new_message_announcer.tsx";
-import {ChannelsOverlay} from "../channels/channels_overlay.tsx";
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
+import {deferred_component} from "../deferred_component.tsx";
 import {DraftSavedNotice} from "../drafts/draft_saved_notice.tsx";
 import {DraftsView} from "../drafts/drafts_view.tsx";
-import {GroupsOverlay} from "../groups/groups_overlay.tsx";
 import {AppHotkeys} from "../hotkeys/app_hotkeys.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {InboxChannelView} from "../inbox/inbox_channel_view.tsx";
 import {InboxView} from "../inbox/inbox_ui.tsx";
-import {InviteDialog} from "../invite/invite_dialog.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
-import {MessageEditHistory} from "../message_edit_history/message_edit_history.tsx";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {NavbarAlerts} from "../navbar_alerts/navbar_alerts.tsx";
 import {browser_notification_api} from "../notifications/desktop_notifications.ts";
 import {NotificationsBanner} from "../notifications/notifications_banner.tsx";
 import {use_message_notifications} from "../notifications/use_message_notifications.ts";
-import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {PopupBanners} from "../popup_banners/popup_banners.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
 import {reminders_supported} from "../reminders/reminders_data.ts";
@@ -46,14 +43,13 @@ import {create_narrow_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
 import {ScheduledMessagesView} from "../scheduled_messages/scheduled_messages_view.tsx";
 import {read_user_setting} from "../settings/settings_data.ts";
-import {SettingsOverlay} from "../settings/settings_overlay.tsx";
 import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import {shared_unread_counts} from "../state/unread_counts.ts";
 import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
 import {TooltipLayer} from "../tooltips/tooltip_layer.tsx";
-import {UserProfileOverlay} from "../user_profile/user_profile.tsx";
 import type {ViewKind} from "../views/view_title.tsx";
 import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 
@@ -63,6 +59,13 @@ import {information_density_css} from "./information_density.ts";
 import {create_media_query} from "./media_query.ts";
 import {NarrowTitle, narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
+
+const OVERLAY_WAIT_MS = 1000;
+// An overlay or a popover opened before this arrives shows once it
+// does.
+const OverlayLayer = deferred_component(
+    async () => (await import("./overlay_layer.tsx")).OverlayLayer,
+);
 
 // Which sidebar is open as an overlay, on screens too narrow to show
 // it as a column. Opening one closes the other.
@@ -114,6 +117,24 @@ export function AppLayout(): JSX.Element {
         return kind === "inbox" || kind === "recent" || kind === "drafts" || kind === "scheduled"
             ? kind
             : undefined;
+    });
+    // The overlays load after the first messages, which they would
+    // otherwise slow down, but not much later when those are slow.
+    const [overlay_wait_over, set_overlay_wait_over] = createSignal(false);
+    onSettled(() => {
+        const timer = setTimeout(() => {
+            set_overlay_wait_over(true);
+        }, OVERLAY_WAIT_MS);
+        return () => {
+            clearTimeout(timer);
+        };
+    });
+    const overlays_wanted = createMemo((previous?: boolean): boolean => {
+        if (previous === true || overlay_wait_over() || settings.route() !== undefined) {
+            return true;
+        }
+        const current = narrow();
+        return current === undefined || state.narrows[narrow_key(current)]?.loading === false;
     });
     const notification_api = browser_notification_api();
     use_message_notifications({narrow, api: notification_api});
@@ -477,23 +498,11 @@ export function AppLayout(): JSX.Element {
                     </aside>
                 </Show>
             </div>
-            <ChannelsOverlay />
             <DraftSavedNotice />
-            <MessageEditHistory />
-            <UserProfileOverlay />
-            <GroupsOverlay />
-            <InviteDialog />
-            <PopoverLayer />
-            <LiveAnnouncer />
-            <Show when={settings.route()}>
-                {(settings_route) => (
-                    <SettingsOverlay
-                        route={settings_route()}
-                        section_hash={settings.section_hash}
-                        on_close={settings.close}
-                    />
-                )}
+            <Show when={overlays_wanted()}>
+                <OverlayLayer settings={settings} />
             </Show>
+            <LiveAnnouncer />
         </div>
     );
 }

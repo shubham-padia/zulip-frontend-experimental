@@ -11,7 +11,6 @@ import {Show, onSettled} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {drafts_hash} from "../drafts/drafts_data.ts";
-import {InfoOverlayDialog} from "../help/info_overlay.tsx";
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
@@ -308,7 +307,6 @@ export function AppHotkeys(props: {
 
     return (
         <>
-            <InfoOverlayDialog overlay={overlay} />
             <DeprecationNoticeDialog />
             <div class="hotkey-feedback-region" role="status" aria-live="polite">
                 <Show when={feedback.current()}>

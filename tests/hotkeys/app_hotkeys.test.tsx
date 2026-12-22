@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {compose_controller} from "../../src/compose/compose_state.ts";
+import {info_overlay} from "../../src/help/info_overlay_state.ts";
 import {
     AppHotkeys,
     message_narrow,
@@ -349,18 +350,10 @@ describe("AppHotkeys", () => {
     });
 
     it("opens the keyboard shortcuts with ?", () => {
-        render({kind: "combined_feed"});
-        const dialog = document.querySelector<HTMLDialogElement>(".info-overlay")!;
-        expect(dialog.open).toBe(false);
+        const {state} = render({kind: "combined_feed"});
+        const {tab} = info_overlay(state);
+        expect(tab()).toBeUndefined();
         press("?", {shiftKey: true});
-        expect(dialog.open).toBe(true);
-        expect(dialog.textContent).toContain("Next unread topic");
-        // ? in the overlay closes it.
-        press("?", {shiftKey: true}, dialog);
-        expect(dialog.open).toBe(false);
-        press("?", {shiftKey: true});
-        dialog.querySelector<HTMLButtonElement>(".info-overlay-close")!.click();
-        flush();
-        expect(dialog.open).toBe(false);
+        expect(tab()).toBe("keyboard-shortcuts");
     });
 });
