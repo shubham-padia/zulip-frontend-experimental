@@ -14,9 +14,9 @@ export type FencedCodeOptions = {
     // Stores safe HTML, returning a placeholder for it that the
     // Markdown parser passes through.
     stash: (html: string) => string;
-    // Called for a block that only the server can render, to stop
-    // rendering.
-    on_backend_only: () => never;
+    // The HTML of a math block. Throws where only the server can render
+    // it.
+    render_tex: (tex: string) => string;
 };
 
 const languages: Record<string, {priority: number; pretty_name: string} | undefined> =
@@ -39,9 +39,6 @@ export const fence_re = new RegExp(
         ")" +
         "$",
 );
-
-// The server renders TeX with KaTeX, which this client does not ship.
-const tex_languages = new Set(["math", "tex", "latex"]);
 
 export function wrap_code(code: string, lang?: string): string {
     let header = '<div class="codehilite"><pre><span></span><code>';
@@ -121,43 +118,63 @@ export function process_fenced_code(content: string, options: FencedCodeOptions)
         }
 
         let handler: Handler;
-        if (lang === "quote") {
-            handler = {
-                handle_line(line) {
-                    handle_line(line, () => {
-                        consume_line(lines, line);
-                    });
-                },
-                done() {
-                    finish(wrap_quote(lines.join("\n")));
-                },
-            };
-        } else if (tex_languages.has(lang)) {
-            options.on_backend_only();
-        } else if (lang === "spoiler") {
-            handler = {
-                handle_line(line) {
-                    handle_line(line, () => {
-                        lines.push(line);
-                    });
-                },
-                done() {
-                    finish(wrap_spoiler(header, lines.join("\n"), options.stash));
-                },
-            };
-        } else {
-            handler = {
-                handle_line(line) {
-                    handle_line(line, () => {
-                        lines.push(line.trimEnd());
-                    });
-                },
-                done() {
-                    // Insert safe HTML that is passed through the
-                    // parsing.
-                    finish(options.stash(wrap_code(lines.join("\n"), lang)));
-                },
-            };
+        switch (lang) {
+            case "quote": {
+                handler = {
+                    handle_line(line) {
+                        handle_line(line, () => {
+                            consume_line(lines, line);
+                        });
+                    },
+                    done() {
+                        finish(wrap_quote(lines.join("\n")));
+                    },
+                };
+
+                break;
+            }
+            case "math": {
+                handler = {
+                    handle_line(line) {
+                        handle_line(line, () => {
+                            lines.push(line);
+                        });
+                    },
+                    done() {
+                        finish(options.stash(options.render_tex(lines.join("\n"))));
+                    },
+                };
+
+                break;
+            }
+            case "spoiler": {
+                handler = {
+                    handle_line(line) {
+                        handle_line(line, () => {
+                            lines.push(line);
+                        });
+                    },
+                    done() {
+                        finish(wrap_spoiler(header, lines.join("\n"), options.stash));
+                    },
+                };
+
+                break;
+            }
+            default: {
+                handler = {
+                    handle_line(line) {
+                        handle_line(line, () => {
+                            lines.push(line.trimEnd());
+                        });
+                    },
+                    done() {
+                        // Insert safe HTML that is passed through the
+                        // parsing.
+                        finish(options.stash(wrap_code(lines.join("\n"), lang)));
+                    },
+                };
+            }
         }
         return handler;
     }

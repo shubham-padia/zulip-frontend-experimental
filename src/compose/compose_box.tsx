@@ -23,6 +23,7 @@ import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, intl} from "../i18n.ts";
 import {AttachmentIcon, CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
+import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -353,6 +354,7 @@ export function ComposeBox(props: {
     );
 
     let preview_button: HTMLButtonElement | undefined;
+    use_tex_renderer(content);
     const preview = create_message_preview({
         content,
         channel_id() {

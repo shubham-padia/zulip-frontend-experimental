@@ -161,6 +161,26 @@ test("renders Markdown in the local echo", async ({page, me}) => {
     await expect(sent.locator("strong")).toHaveText("bold");
 });
 
+test("renders a formula in the local echo", async ({page, me}) => {
+    await open_new_topic(page, me, unique_topic("formula echo"));
+    const release = await hold_sends(page);
+
+    // KaTeX loads for the first formula.
+    const textarea = page.getByRole("textbox", {name: "Message"});
+    const katex_loaded = page.waitForResponse(/katex.*\.m?js/);
+    await textarea.fill("Einstein: $$E = mc^2$$");
+    await (await katex_loaded).finished();
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+
+    const echo = page.locator(".message-feed .message-row-local-echo");
+    await expect(echo.locator(".katex-html")).toBeVisible();
+
+    release();
+    await expect(echo).toHaveCount(0);
+    const sent = page.locator(".message-feed .message-row", {hasText: "Einstein"});
+    await expect(sent.locator(".katex-html")).toBeVisible();
+});
+
 test("opens, closes with Esc and keeps the draft", async ({page, me}) => {
     const topic = unique_topic("draft");
     await open_new_topic(page, me, topic);
