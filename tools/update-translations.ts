@@ -74,9 +74,14 @@ const locales = readdirSync(locale_root, {withFileTypes: true})
     .map((entry) => entry.name)
     .toSorted();
 
+function has_only_closed_tags(message: string): boolean {
+    return !message.replaceAll(/<(\w+)>([^<>]*)<\/\1>/g, "$2").includes("<");
+}
+
 // The server's own catalog, which has the texts of its sign-in pages,
-// as messages like the client's. Skips those that can't be: with
-// markup, and with plurals.
+// as messages like the client's: tags lose their attributes, which
+// are the code's. Skips those that can't be: with a tag that is not
+// closed, such as <br>, and with plurals.
 function server_catalog(locale: string): Catalog {
     const file = path.join(locale_root, locale, "LC_MESSAGES", "django.po");
     if (!existsSync(file)) {
@@ -94,13 +99,16 @@ function server_catalog(locale: string): Catalog {
                 .split("\n")
                 .map((line) => z.string().parse(JSON.parse(line)))
                 .join("")
-                .replaceAll(/%\((\w+)\)s/g, "{$1}"),
+                .replaceAll(/%\((\w+)\)s/g, "{$1}")
+                .replaceAll(/<(\w+)\s[^<>]*>/g, "<$1>"),
         );
         if (
             message !== undefined &&
             translation !== undefined &&
             message !== "" &&
-            !/[<%]|\{(?!\w+\})/.test(message + translation)
+            has_only_closed_tags(message) &&
+            has_only_closed_tags(translation) &&
+            !/%|\{(?!\w+\})/.test(message + translation)
         ) {
             catalog[message] = translation;
         }
