@@ -66,8 +66,10 @@ export function get_user_tooltip_data(
         is_deactivated,
     };
     if (user?.is_bot === true) {
-        // The web app also names a bot's owner, which the client does
-        // not yet keep.
+        const owner = user.bot_owner_id === null ? undefined : state.users[user.bot_owner_id];
+        if (owner !== undefined) {
+            data.lines.push($t({defaultMessage: "Owner: {name}"}, {name: owner.full_name}));
+        }
         if (is_deactivated) {
             data.lines.push($t({defaultMessage: "This bot has been deactivated."}));
         }
