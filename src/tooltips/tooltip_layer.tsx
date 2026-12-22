@@ -6,7 +6,7 @@
 //     <button aria-label="Reply" data-tooltip="Reply" data-tooltip-hotkey="R">
 //
 // data-tooltip-hotkey lists the keys of the hint, separated by spaces,
-// as "Ctrl Enter". The text is read from the element while the tooltip
+// as "Ctrl Enter". data-tooltip-note is a second line, in italics. The text is read from the element while the tooltip
 // shows, so a control that changes its label updates its tooltip.
 //
 // On a touch screen, which has no hover, a long press shows it until
@@ -20,6 +20,7 @@ import {watch_long_press} from "../long_press.ts";
 import {
     TOOLTIP_DELAY_MS,
     TooltipHotkeys,
+    TooltipNote,
     create_tooltip,
     show_pressed_tooltip,
 } from "./tooltip.tsx";
@@ -54,6 +55,7 @@ export function tooltip_hotkeys(anchor: HTMLElement): string[] {
 export function TooltipLayer(): JSX.Element {
     const tooltip = create_tooltip({placement: "bottom"});
     const [label, set_label] = createSignal("");
+    const [note, set_note] = createSignal("");
     const [hotkeys, set_hotkeys] = createSignal<string[]>([]);
     // The element under the pointer, whose tooltip shows or waits.
     let hovered: HTMLElement | undefined;
@@ -64,6 +66,7 @@ export function TooltipLayer(): JSX.Element {
 
     function read(anchor: HTMLElement): void {
         set_label(anchor.dataset["tooltip"] ?? "");
+        set_note(anchor.dataset["tooltipNote"] ?? "");
         set_hotkeys(tooltip_hotkeys(anchor));
     }
 
@@ -91,7 +94,12 @@ export function TooltipLayer(): JSX.Element {
         });
         observer.observe(anchor, {
             attributes: true,
-            attributeFilter: ["data-tooltip", "data-tooltip-hotkey", "aria-expanded"],
+            attributeFilter: [
+                "data-tooltip",
+                "data-tooltip-note",
+                "data-tooltip-hotkey",
+                "aria-expanded",
+            ],
         });
         // The element may leave the page under a still pointer.
         observer.observe(document.body, {childList: true, subtree: true});
@@ -206,6 +214,9 @@ export function TooltipLayer(): JSX.Element {
                     {label()}
                     <Show when={hotkeys().length > 0}>
                         <TooltipHotkeys keys={hotkeys()} />
+                    </Show>
+                    <Show when={note() !== ""}>
+                        <TooltipNote>{note()}</TooltipNote>
                     </Show>
                 </>
             )}

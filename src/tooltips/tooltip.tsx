@@ -24,6 +24,8 @@ export const TOOLTIP_DELAY_MS = 380;
 // As the web app's tippyjs.ts long delay, for tooltips that would get
 // in the way if they came at once.
 export const LONG_HOVER_DELAY_MS = 750;
+// As its extra long delay, for tooltips of what has a visible label.
+export const EXTRA_LONG_HOVER_DELAY_MS = 1500;
 // Frosted's #tip fades in and out over its transform's 0.15s.
 export const TOOLTIP_FADE_MS = 150;
 
@@ -261,4 +263,10 @@ export function TooltipHotkeys(props: {keys: readonly string[]}): JSX.Element {
             </For>
         </span>
     );
+}
+
+// A line under the tooltip's text, as the web app's
+// tooltip-inner-content.
+export function TooltipNote(props: {children: JSX.Element}): JSX.Element {
+    return <span class="tooltip-note">{props.children}</span>;
 }

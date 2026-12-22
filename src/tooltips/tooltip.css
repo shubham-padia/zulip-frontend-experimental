@@ -38,6 +38,11 @@
     vertical-align: 1px;
 }
 
+.tooltip-note {
+    display: block;
+    font-style: italic;
+}
+
 /* Frosted's .kbd, turned for the dark pill. */
 .tooltip-hotkey {
     /* Frosted's 3px 5px, less 2px each way to keep the pill's height. */
