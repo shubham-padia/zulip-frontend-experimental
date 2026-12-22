@@ -143,6 +143,15 @@
     }
 }
 
+/* As in Zulip, only the menu and the star stay where the feed is
+   narrow, on a phone or beside the left sidebar on a tablet. The menu
+   has the rest. */
+@media (width < 576px) or ((width >= 768px) and (width < 849px)) {
+    .message-control:nth-last-child(3) {
+        display: none;
+    }
+}
+
 /* The add reaction button follows a message's reactions, in the
    pills' size, and shows with the pill of controls. The row keeps
    room for it, so that it never wraps to a line of its own, which

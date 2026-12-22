@@ -106,3 +106,10 @@
         transition: none;
     }
 }
+
+/* As in Zulip, a phone has room for the buttons only. */
+@media (width < 425px) {
+    .muted-message-notice {
+        display: none;
+    }
+}
