@@ -4,6 +4,7 @@
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
+import {load_collapsed_sections} from "../left_sidebar/collapsed_sections.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -38,7 +39,10 @@ export function go_to_next_unread_topic(
     narrow: Narrow | undefined,
     options: {only_followed_topics: boolean},
 ): void {
-    const next = next_unread_topic(state, narrow, kept_unread(state), options);
+    const next = next_unread_topic(state, narrow, kept_unread(state), {
+        ...options,
+        collapsed_sections: load_collapsed_sections(),
+    });
     if (next === undefined) {
         show_done_feedback(
             state,

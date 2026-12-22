@@ -3,9 +3,10 @@
 // zulip/zulip's web/src/topic_generator.ts and message_view.ts
 // (Apache-2.0).
 
+import type {ChannelSection} from "../left_sidebar/channel_sort.ts";
 import {sort_channel_sections} from "../left_sidebar/channel_sort.ts";
 import type {Narrow} from "../narrow_url.ts";
-import type {AppState} from "../state/types.ts";
+import type {AppState, Channel} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {topic_key} from "../topics.ts";
@@ -21,6 +22,12 @@ type TopicState = Pick<
     | "user_topics"
     | "unread_channel_messages"
 >;
+
+type NextTopicOptions = {
+    only_followed_topics: boolean;
+    // The ids of the sidebar's collapsed sections.
+    collapsed_sections?: ReadonlySet<string>;
+};
 
 // The unread message ids of each topic, oldest first.
 function unread_ids_by_topic(state: TopicState): Map<string, number[]> {
@@ -40,8 +47,11 @@ function unread_ids_by_topic(state: TopicState): Map<string, number[]> {
 // Zulip's next_topic: the first topic with unread messages after the
 // current one in the current channel, then before it, then in the
 // channels after the current one, then from the first channel on.
+// Channels of collapsed sections, which come last in channel_ids, are
+// not among those after the current one.
 export function next_topic(
     channel_ids: readonly number[],
+    is_in_collapsed_section: (channel_id: number) => boolean,
     get_topics: (channel_id: number) => string[],
     has_unread_messages: (channel_id: number, topic: string) => boolean,
     current_channel_id: number | undefined,
@@ -68,11 +78,12 @@ export function next_topic(
         }
     }
 
-    // The channels after the current one, then those up to it. The
-    // current channel's topics were all checked above.
+    // The current channel's topics were all checked above.
+    const following = channel_ids.slice(current_channel_index + 1);
     const ordered_channel_ids = [
-        ...channel_ids.slice(current_channel_index + 1),
+        ...following.filter((channel_id) => !is_in_collapsed_section(channel_id)),
         ...channel_ids.slice(0, Math.max(0, current_channel_index)),
+        ...following.filter((channel_id) => is_in_collapsed_section(channel_id)),
     ];
     for (const channel_id of ordered_channel_ids) {
         const topic = get_topics(channel_id).find((candidate) =>
@@ -100,13 +111,18 @@ function narrow_place(narrow: Narrow | undefined): {
     return {channel_id: undefined, topic: undefined};
 }
 
-// The channels the n key goes through, in the sidebar's order, and the
-// topics it goes to in each.
+// The channels the n key goes through, in the sidebar's order but
+// with those of collapsed sections last, and the topics it goes to in
+// each.
 function topics_to_visit(
     state: TopicState,
     narrow: Narrow | undefined,
-    options: {only_followed_topics: boolean},
-): {channel_ids: number[]; get_topics: (channel_id: number) => string[]} {
+    options: NextTopicOptions,
+): {
+    channel_ids: number[];
+    is_in_collapsed_section: (channel_id: number) => boolean;
+    get_topics: (channel_id: number) => string[];
+} {
     const {channel_id: current_channel_id} = narrow_place(narrow);
     const is_muted = (channel_id: number, topic: string): boolean =>
         get_visibility_policy(state, channel_id, topic) === "muted";
@@ -119,14 +135,27 @@ function topics_to_visit(
     const recent_topics = (channel_id: number): string[] =>
         (state.topics[channel_id] ?? []).map((summary) => summary.topic);
 
-    // In the sidebar's order of channels, leaving out muted channels,
-    // unless the user is in one or it has a topic they unmuted.
-    const channel_ids = sort_channel_sections(state)
-        .flatMap((section) => [
-            ...section.channels,
-            ...section.muted_channels,
-            ...section.inactive_channels,
-        ])
+    const is_collapsed = (section: ChannelSection): boolean =>
+        options.collapsed_sections?.has(section.id) === true;
+    const channels_of = (section: ChannelSection): Channel[] => [
+        ...section.channels,
+        ...section.muted_channels,
+        ...section.inactive_channels,
+    ];
+    const sections = sort_channel_sections(state);
+    const collapsed_channels = sections
+        .filter((section) => is_collapsed(section))
+        .flatMap((section) => channels_of(section));
+    const collapsed_channel_ids = new Set(collapsed_channels.map((channel) => channel.stream_id));
+
+    // Leaving out muted channels, unless the user is in one or it has
+    // a topic they unmuted.
+    const channel_ids = [
+        ...sections
+            .filter((section) => !is_collapsed(section))
+            .flatMap((section) => channels_of(section)),
+        ...collapsed_channels,
+    ]
         .filter((channel) => {
             if (!channel.is_muted) {
                 return true;
@@ -162,7 +191,11 @@ function topics_to_visit(
         return topics.filter((topic) => !is_muted(channel_id, topic));
     }
 
-    return {channel_ids, get_topics};
+    return {
+        channel_ids,
+        is_in_collapsed_section: (channel_id) => collapsed_channel_ids.has(channel_id),
+        get_topics,
+    };
 }
 
 // Zulip's get_next_topic, for the n key, and Shift+N, which goes only
@@ -173,11 +206,15 @@ export function next_unread_topic(
     state: TopicState,
     narrow: Narrow | undefined,
     kept_unread: Set<number>,
-    options: {only_followed_topics: boolean},
+    options: NextTopicOptions,
 ): NextTopic | undefined {
     const {channel_id: current_channel_id, topic: current_topic} = narrow_place(narrow);
     const unread_ids = unread_ids_by_topic(state);
-    const {channel_ids, get_topics} = topics_to_visit(state, narrow, options);
+    const {channel_ids, is_in_collapsed_section, get_topics} = topics_to_visit(
+        state,
+        narrow,
+        options,
+    );
 
     if (narrow?.kind === "topic") {
         const first_unread = unread_ids.get(topic_key(narrow.channel_id, narrow.topic))?.[0];
@@ -204,6 +241,7 @@ export function next_unread_topic(
 
     return next_topic(
         channel_ids,
+        is_in_collapsed_section,
         get_topics,
         has_unread_messages,
         current_channel_id,
