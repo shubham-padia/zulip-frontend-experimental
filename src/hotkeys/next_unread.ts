@@ -5,6 +5,7 @@
 
 import type {ChannelSection} from "../left_sidebar/channel_sort.ts";
 import {sort_channel_sections} from "../left_sidebar/channel_sort.ts";
+import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState, Channel} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
@@ -94,21 +95,6 @@ export function next_topic(
         }
     }
     return undefined;
-}
-
-// The current narrow's channel and topic, as Zulip's
-// narrow_state.stream_id and topic.
-function narrow_place(narrow: Narrow | undefined): {
-    channel_id: number | undefined;
-    topic: string | undefined;
-} {
-    if (narrow?.kind === "topic") {
-        return {channel_id: narrow.channel_id, topic: narrow.topic};
-    }
-    if (narrow?.kind === "channel") {
-        return {channel_id: narrow.channel_id, topic: undefined};
-    }
-    return {channel_id: undefined, topic: undefined};
 }
 
 // The channels the n key goes through, in the sidebar's order but
@@ -290,10 +276,11 @@ export function next_unread_direct_message(
     const keys = Object.entries(state.recent_dm_conversations)
         .toSorted(([, a], [, b]) => b - a)
         .map(([key]) => (key === "" ? String(state.current_user_id) : key));
+    const {user_ids} = narrow_place(narrow);
     const current_index =
-        narrow?.kind === "dm"
-            ? keys.indexOf(direct_message_key(narrow.user_ids, state.current_user_id))
-            : -1;
+        user_ids === undefined
+            ? -1
+            : keys.indexOf(direct_message_key(user_ids, state.current_user_id));
     const ordered = [
         ...keys.slice(current_index + 1),
         ...keys.slice(0, Math.max(0, current_index)),

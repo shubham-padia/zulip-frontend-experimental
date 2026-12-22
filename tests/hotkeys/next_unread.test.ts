@@ -58,6 +58,17 @@ describe("next_unread_topic", () => {
         // Topics compare without case.
         expect(next(state, {kind: "topic", channel_id: 9, topic: "BREAKFAST"})).toBe("9:dinner");
         expect(next(state, {kind: "topic", channel_id: 10, topic: "plays"})).toBe("12:news");
+        // From a search in a topic as from the topic.
+        expect(
+            next(state, {
+                kind: "filter",
+                terms: [
+                    {operator: "channel", operand: 9, negated: false},
+                    {operator: "topic", operand: "dinner", negated: false},
+                    {operator: "search", operand: "soup", negated: false},
+                ],
+            }),
+        ).toBe("9:breakfast");
     });
 
     it("goes to the channels of collapsed sections last", () => {
@@ -159,6 +170,16 @@ describe("next_unread_direct_message", () => {
         expect(next_unread_direct_message(state, {kind: "combined_feed"})).toEqual([8, 12]);
         expect(next_unread_direct_message(state, {kind: "dm", user_ids: [8, 12]})).toEqual([11]);
         expect(next_unread_direct_message(state, {kind: "dm", user_ids: [11]})).toEqual([12]);
+        // From a search in a conversation as from the conversation.
+        expect(
+            next_unread_direct_message(state, {
+                kind: "filter",
+                terms: [
+                    {operator: "dm", operand: [8, 12], negated: false},
+                    {operator: "search", operand: "soup", negated: false},
+                ],
+            }),
+        ).toEqual([11]);
         // It wraps around, leaving out the current conversation.
         expect(next_unread_direct_message(state, {kind: "dm", user_ids: [12]})).toEqual([8, 12]);
     });
