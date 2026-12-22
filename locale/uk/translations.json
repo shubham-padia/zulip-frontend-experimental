@@ -1773,6 +1773,7 @@
     "You can combine search filters as needed.": "Ви можете комбінувати фільтри пошуку за потреби.",
     "You can create bots that can only send messages.": "Ви можете створювати ботів, які можуть лише надсилати повідомлення.",
     "You can fully access this community and participate in conversations by creating a Zulip account in this organization.": "Ви можете отримати повний доступ до цієї спільноти та брати участь у розмовах, створивши обліковий запис Zulip у цій організації.",
+    "You can no longer save changes to this message.": "Ви більше не можете зберігати зміни до цього повідомлення.",
     "You can only view channels that you are subscribed to.": "Ви можете переглядати лише ті канали, на які ви підписані.",
     "You can only view or manage invitations that you sent.": "Ви можете переглядати або керувати лише тими запрошеннями, які ви надіслали.",
     "You can reactivate deactivated users from <z-link>organization settings</z-link>.": "Ви можете повторно активувати деактивованих користувачів зі сторінки <z-link>налаштувань організації</z-link>.",

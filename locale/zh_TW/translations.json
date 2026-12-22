@@ -1919,6 +1919,7 @@
     "You can combine search filters as needed.": "您可以根據需要組合搜尋篩選器。",
     "You can create bots that can only send messages.": "您可以建立只能發送訊息的機器人。",
     "You can fully access this community and participate in conversations by creating a Zulip account in this organization.": "您可以在此組織中建立 Zulip 帳戶，以完全存取此社群並參與對話。",
+    "You can no longer save changes to this message.": "您無法再儲存對此訊息的變更。",
     "You can only view channels that you are subscribed to.": "您只能查看您已訂閱的頻道。",
     "You can only view or manage invitations that you sent.": "您只能查看或管理您發送的邀請。",
     "You can reactivate deactivated users from <z-link>organization settings</z-link>.": "您可以從 <z-link>組織設定</z-link> 重新啟用已停用的使用者。",

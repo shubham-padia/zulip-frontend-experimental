@@ -1771,6 +1771,7 @@
     "You can combine search filters as needed.": "您可以根据需要进行组合条件搜索。",
     "You can create bots that can only send messages.": "您可以创建只能发送消息的机器人。",
     "You can fully access this community and participate in conversations by creating a Zulip account in this organization.": "您可以通过在该组织中创建一个 Zulip 账号来访问该社区并参与对话。",
+    "You can no longer save changes to this message.": "您无法再保存对此消息的更改。",
     "You can only view channels that you are subscribed to.": "您只能查看已订阅的频道。",
     "You can only view or manage invitations that you sent.": "您只能查看或管理自己发出的邀请。",
     "You can reactivate deactivated users from <z-link>organization settings</z-link>.": "您可以从以下位置重新激活已停用的用户<z-link>组织设置</z-link>.",

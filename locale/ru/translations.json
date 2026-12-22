@@ -1910,6 +1910,7 @@
     "You can combine search filters as needed.": "При необходимости вы можете комбинировать поисковые фильтры.",
     "You can create bots that can only send messages.": "Вы можете создавать ботов, которые могут только отправлять сообщения.",
     "You can fully access this community and participate in conversations by creating a Zulip account in this organization.": "Вы получите полный доступ к этому сообществу и участвовать в беседах, если вы создадите учетную запись Zulip в данной организации.",
+    "You can no longer save changes to this message.": "Вы больше не можете сохранять изменения в этом сообщении.",
     "You can only view channels that you are subscribed to.": "Вы можете просматривать только те каналы, на которые подписаны.",
     "You can only view or manage invitations that you sent.": "Вы можете видеть и управлять только теми приглашениями, которые вы сами выслали.",
     "You can reactivate deactivated users from <z-link>organization settings</z-link>.": "Вы можете восстановить отключенных пользователей в <z-link>настройках организации</z-link>.",

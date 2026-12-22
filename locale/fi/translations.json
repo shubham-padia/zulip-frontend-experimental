@@ -1906,6 +1906,7 @@
     "You can combine search filters as needed.": "Voit yhdistellä hakufilttereitä tarpeen mukaan.",
     "You can create bots that can only send messages.": "Voit luoda botteja jotka voivat vain lähettää viestejä.",
     "You can fully access this community and participate in conversations by creating a Zulip account in this organization.": "Voit täysin käyttää tätä yhteisöä ja ottaa osaa keskusteluihin luomalla Zulip-tilin tähän organisatioon.",
+    "You can no longer save changes to this message.": "Et voi enää tallentaa muutoksia tähän viestiin.",
     "You can only view channels that you are subscribed to.": "Voit vain katsella kanavia joita tilaat.",
     "You can only view or manage invitations that you sent.": "Voit ainoastaan nähdä ja hallita kutsuja jotka itse lähetit.",
     "You can reactivate deactivated users from <z-link>organization settings</z-link>.": "Voit palauttaa poistetut käyttäjät <z-link>organisaation asetuksista</z-link>.",

@@ -888,6 +888,7 @@
     "You can also make <z-link>tables</z-link> with this <z-link>Markdown-ish table syntax</z-link>.": "You can also make <z-link>tables</z-link> with this <z-link>Markdown-ish table syntax</z-link>.",
     "You can combine search filters as needed.": "Шаардлагатай бол хайлтын шүүлтүүрийг нэгтгэж болно.",
     "You can fully access this community and participate in conversations by creating a Zulip account in this organization.": "Та энэ бүлэгт Оффис чат бүртгэл үүсгэснээр энэ нийгэмлэгт бүрэн нэвтэрч, харилцан ярианд оролцох боломжтой.",
+    "You can no longer save changes to this message.": "Та энэ мессежийн өөрчлөлтийг цаашид хадгалах боломжгүй.",
     "You can only view or manage invitations that you sent.": "Та өөрийн илгээсэн урилгаа зөвхөн үзэг эсвэл удирдах боломжтой.",
     "You can reactivate deactivated users from <z-link>organization settings</z-link>.": "Та идэвхгүй болсон хэрэглэгчдийг <z-link>organization settings</z-link> -ээс дахин идэвхжүүлэх боломжтой.",
     "You cannot send messages to deactivated users.": "Та deactivated хэрэглэгч рүү зурвас илгээх боломжгүй.",

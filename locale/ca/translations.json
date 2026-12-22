@@ -1910,6 +1910,7 @@
     "You can combine search filters as needed.": "Podeu combinar els filtres de cerca segons calgui.",
     "You can create bots that can only send messages.": "Podeu crear bots que només poden enviar missatges.",
     "You can fully access this community and participate in conversations by creating a Zulip account in this organization.": "Podeu accedir completament a aquesta comunitat i participar en les converses creant un compte de Zulip en aquesta organització.",
+    "You can no longer save changes to this message.": "Ja no podeu desar els canvis d'aquest missatge.",
     "You can only view channels that you are subscribed to.": "Només podeu veure els canals als quals esteu subscrit.",
     "You can only view or manage invitations that you sent.": "Només podeu veure o gestionar les invitacions que heu enviat.",
     "You can reactivate deactivated users from <z-link>organization settings</z-link>.": "Podeu reactivar els usuaris desactivats a la <z-link>configuració de l'organització</z-link>.",

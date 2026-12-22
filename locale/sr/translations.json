@@ -1028,6 +1028,7 @@
     "You can also make <z-link>tables</z-link> with this <z-link>Markdown-ish table syntax</z-link>.": "Такође можете направити <z-link>табеле</z-link> са овом <z-link>Markdown синтаксом за табеле</z-link>.",
     "You can combine search filters as needed.": "Можете комбиновати филтере претраге према потреби.",
     "You can fully access this community and participate in conversations by creating a Zulip account in this organization.": "Можете потпуно приступити заједници и учествовати у разговорима креирањем Зулип налога у овој организацији.",
+    "You can no longer save changes to this message.": "Више не можете да сачувате измене над овом поруком.",
     "You can only view or manage invitations that you sent.": "Можете само прегледати или управљати позивницама које ви пошаљете.",
     "You can reactivate deactivated users from <z-link>organization settings</z-link>.": "Можете поново активирати деактивиране кориснике кроз <z-link>подешавања организације</z-link>.",
     "You cannot send messages to deactivated users.": "Не можете слати поруке деактивираним корисницима.",
