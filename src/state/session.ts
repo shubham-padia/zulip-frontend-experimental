@@ -195,6 +195,9 @@ export async function start_session(
         update,
         signal: controller.signal,
         queue_id: () => loop.queue_id(),
+        restart_events() {
+            loop.wake();
+        },
         max_message_id: () => max_message_id,
         on_log_out() {
             logging_out = true;

@@ -44,9 +44,11 @@ function setup(state: AppState = make_app_state()): {
     state: AppState;
     actions: DataActions;
     on_log_out: ReturnType<typeof vi.fn>;
+    restart_events: ReturnType<typeof vi.fn>;
     controller: AbortController;
 } {
     const on_log_out = vi.fn();
+    const restart_events = vi.fn();
     const controller = new AbortController();
     controllers.push(controller);
     const actions = create_actions({
@@ -57,11 +59,12 @@ function setup(state: AppState = make_app_state()): {
         },
         signal: controller.signal,
         queue_id: () => "q1",
+        restart_events,
         max_message_id: () => 40,
         on_log_out,
         on_log_in: vi.fn(),
     });
-    return {state, actions, on_log_out, controller};
+    return {state, actions, on_log_out, restart_events, controller};
 }
 
 // Unread messages of two topics of a channel, one of them followed,
@@ -1650,6 +1653,22 @@ describe("send_message", () => {
         expect(sent).toEqual([{message_id: 42, automatic_new_visibility_policy: undefined}]);
     });
 
+    it("asks for events again when that of a sent message does not come", async () => {
+        vi.useFakeTimers();
+        stub_fetch_sequence([success({id: 42}), success({id: 43})]);
+        const {actions, restart_events} = setup();
+        await actions.send_message({kind: "dm", user_ids: [8]}, "hi");
+        actions.note_delivered(40.01, 42);
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(restart_events).not.toHaveBeenCalled();
+        await actions.send_message({kind: "dm", user_ids: [8]}, "again");
+        await vi.advanceTimersByTimeAsync(4000);
+        expect(restart_events).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(restart_events).toHaveBeenCalledTimes(1);
+        vi.useRealTimers();
+    });
+
     it("has a sent message in the store when it tells of it", async () => {
         stub_fetch_sequence([success({id: 42})]);
         const [state, set_state] = createStore(make_app_state());
@@ -1659,6 +1678,7 @@ describe("send_message", () => {
             update: set_state,
             signal: new AbortController().signal,
             queue_id: () => "q1",
+            restart_events: vi.fn(),
             max_message_id: () => 40,
             on_log_out: vi.fn(),
             on_log_in: vi.fn(),

@@ -51,6 +51,7 @@ export function start_spectator_session(options: {
         signal,
         // Only sending a message uses it, which takes an account.
         queue_id: () => "",
+        restart_events: () => undefined,
         max_message_id: () => response.max_message_id,
         on_log_out: options.on_log_in,
         on_log_in: options.on_log_in,

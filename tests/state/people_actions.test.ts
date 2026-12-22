@@ -18,6 +18,7 @@ function setup(state: AppState = make_app_state()): {state: AppState; actions: D
         },
         signal: new AbortController().signal,
         queue_id: () => "q1",
+        restart_events: vi.fn(),
         max_message_id: () => 40,
         on_log_out: vi.fn(),
         on_log_in: vi.fn(),
