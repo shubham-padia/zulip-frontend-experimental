@@ -38,6 +38,7 @@ import {
 import * as navigation_views_api from "../api/navigation_views.ts";
 import {mark_onboarding_step_as_read} from "../api/onboarding_steps.ts";
 import {create_reminder, delete_reminder} from "../api/reminders.ts";
+import {upload_file} from "../api/resumable_upload.ts";
 import * as saved_snippets_api from "../api/saved_snippets.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
 import {
@@ -48,7 +49,7 @@ import {
 import type {ServerEvent} from "../api/server_events.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
-import {get_thumbnail_status, get_upload, upload_file} from "../api/uploads.ts";
+import {get_thumbnail_status, get_upload} from "../api/uploads.ts";
 import {
     create_user_group,
     deactivate_user_group,
