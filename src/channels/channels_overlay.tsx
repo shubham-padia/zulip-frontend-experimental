@@ -515,15 +515,25 @@ function ChannelList(props: {
         }
     }
 
+    let list_element: HTMLUListElement | undefined;
+    function focus_row(channel_id: number): void {
+        list_element
+            ?.querySelector<HTMLElement>(
+                `:scope > [data-stream-id="${CSS.escape(String(channel_id))}"] > .channels-overlay-row-link`,
+            )
+            ?.focus({preventScroll: true});
+    }
+
     // The overlay's keys, as the web app's hotkey.ts handles them in
     // the channel settings: Up and Down go through the rows, Left and
     // Right through the lists, Shift+S toggles the selected channel's
-    // subscription, Shift+V views it and N starts a new channel.
+    // subscription, Shift+V views it and N starts a new channel. From
+    // the filter, the first Up or Down goes back to the open channel's
+    // row, and Up from the first row goes to the filter.
     use_hotkeys({
         keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Shift+S", "Shift+V", "N"],
         priority: hotkey_priority.overlay,
         overlay: props.dialog,
-        // Up and Down also work from the filter, as in the web app.
         while_typing: true,
         run(key) {
             // Not from a dialog over the overlay, such as a
@@ -543,17 +553,20 @@ function ChannelList(props: {
             switch (key) {
                 case "ArrowUp":
                 case "ArrowDown": {
-                    if (list.length === 0) {
-                        return false;
+                    if (focused === filter_input && selected !== undefined) {
+                        focus_row(selected.stream_id);
+                        return true;
                     }
                     const index = selected === undefined ? -1 : list.indexOf(selected);
-                    const next_index =
-                        key === "ArrowUp"
-                            ? Math.max(0, index - 1)
-                            : Math.min(list.length - 1, index + 1);
-                    const next = list[index === -1 ? 0 : next_index];
+                    const next =
+                        selected === undefined
+                            ? list[0]
+                            : list[key === "ArrowUp" ? index - 1 : index + 1];
                     if (next !== undefined) {
                         window.location.hash = channel_settings_hash(next, remembered_tab());
+                        focus_row(next.stream_id);
+                    } else if (key === "ArrowUp") {
+                        filter_input?.focus();
                     }
                     return true;
                 }
@@ -625,6 +638,11 @@ function ChannelList(props: {
                         filter_input = element;
                     }}
                     on_input={props.on_filter}
+                    on_enter={() => {
+                        if (can_create_channels(state)) {
+                            window.location.hash = new_channel_hash;
+                        }
+                    }}
                 />
                 <Show when={has_archived_channels() || folders().length > 0}>
                     <div class="channels-overlay-selects">
@@ -710,7 +728,13 @@ function ChannelList(props: {
                     </div>
                 }
             >
-                <ul class="channels-overlay-list" aria-label={$t({defaultMessage: "Channels"})}>
+                <ul
+                    ref={(element) => {
+                        list_element = element;
+                    }}
+                    class="channels-overlay-list"
+                    aria-label={$t({defaultMessage: "Channels"})}
+                >
                     <For each={channels()}>
                         {(channel) => (
                             <ChannelRow

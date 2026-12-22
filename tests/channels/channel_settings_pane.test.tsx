@@ -1091,6 +1091,38 @@ describe("ChannelSettingsPane", () => {
         expect(button_with_text(section, "Save changes").disabled).toBe(false);
     });
 
+    it("goes between the filter and the channels with the keyboard", async () => {
+        const {container} = await render_pane("#channels/all");
+        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        filter.focus();
+        key("ArrowDown");
+        await settle();
+        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
+        expect(document.activeElement).not.toBe(filter);
+        key("ArrowUp");
+        await settle();
+        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
+        expect(document.activeElement).toBe(filter);
+        key("ArrowDown");
+        await settle();
+        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
+        expect(document.activeElement).not.toBe(filter);
+    });
+
+    it("starts a new channel with the filter's text on Enter", async () => {
+        const {container} = await render_pane("#channels/all");
+        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        filter.value = "brand new";
+        filter.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        filter.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+        await settle();
+        expect(window.location.hash).toBe("#channels/new");
+        expect(
+            container.querySelector<HTMLInputElement>(":scope .create-channel-form input")!.value,
+        ).toBe("brand new");
+    });
+
     it("goes through channels and tabs with the keyboard", async () => {
         const {container, actions} = await render_pane("#channels/all");
         key("ArrowDown");
