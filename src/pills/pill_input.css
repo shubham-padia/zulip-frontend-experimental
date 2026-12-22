@@ -142,6 +142,10 @@
     color: var(--color-text-default);
     font: inherit;
 
+    .member-pill-field-disabled & {
+        cursor: default;
+    }
+
     &::placeholder {
         color: var(--color-text-muted);
     }
