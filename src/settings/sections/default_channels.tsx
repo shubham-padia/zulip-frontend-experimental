@@ -21,15 +21,11 @@ import {
     remove_default_channel,
 } from "../api/channels.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {
-    SettingsButton,
-    SettingsFilterInput,
-    SettingsSelect,
-    error_message,
-} from "../settings_controls.tsx";
+import {SettingsButton, SettingsFilterInput, error_message} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ChannelPrivacyIcon} from "./org_list_parts.tsx";
@@ -83,30 +79,27 @@ function AddDefaultChannelsDialog(props: {on_close: () => void}): JSX.Element {
                 <For each={rows()} keyed={false}>
                     {(stream_id, index) => (
                         <div class="default-channel-choice">
-                            <SettingsSelect
+                            <SettingsDropdown
                                 class="default-channel-choice-select"
                                 label={$t({defaultMessage: "Select channel"})}
-                                value={stream_id() === undefined ? "" : String(stream_id())}
-                                options={[
-                                    {value: "", label: $t({defaultMessage: "Select channel"})},
-                                    ...options()
-                                        .filter(
-                                            (channel) =>
-                                                channel.stream_id === stream_id() ||
-                                                !chosen().includes(channel.stream_id),
-                                        )
-                                        .map((channel) => ({
-                                            value: String(channel.stream_id),
-                                            label: channel.name,
-                                        })),
-                                ]}
+                                text_if_value_not_in_options={$t({
+                                    defaultMessage: "Select channel",
+                                })}
+                                value={stream_id()}
+                                options={options()
+                                    .filter(
+                                        (channel) =>
+                                            channel.stream_id === stream_id() ||
+                                            !chosen().includes(channel.stream_id),
+                                    )
+                                    .map((channel) => ({
+                                        value: channel.stream_id,
+                                        name: channel.name,
+                                        channel,
+                                    }))}
                                 on_change={(value) => {
                                     const next = [...chosen()];
-                                    if (value === "") {
-                                        next.splice(index, 1);
-                                    } else {
-                                        next[index] = Number(value);
-                                    }
+                                    next[index] = value;
                                     set_chosen(next);
                                 }}
                             />
