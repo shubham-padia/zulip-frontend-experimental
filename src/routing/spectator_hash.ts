@@ -22,7 +22,15 @@ const public_operators = new Set<NarrowOperator>([
     "with",
 ]);
 
-const public_hashes = new Set(["", "#", "#recent", "#recent_topics", "#feed", "#all_messages"]);
+const public_hashes = new Set([
+    "",
+    "#",
+    "#recent",
+    "#recent_topics",
+    "#feed",
+    "#all_messages",
+    "#narrow",
+]);
 
 // "private" for a conversation that not everyone may read, and
 // "account" for what is somebody's own, such as their settings.

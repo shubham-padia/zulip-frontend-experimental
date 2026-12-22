@@ -92,7 +92,7 @@ describe("narrow_to_hash", () => {
 
 describe("parse_narrow_hash", () => {
     it("parses the combined feed and its old names", () => {
-        for (const hash of ["", "#", "#feed", "#all_messages"]) {
+        for (const hash of ["", "#", "#feed", "#all_messages", "#narrow", "#narrow/"]) {
             expect(parse_narrow_hash(hash, context)).toEqual({kind: "combined_feed"});
         }
     });
@@ -133,7 +133,6 @@ describe("parse_narrow_hash", () => {
             kind: "dm",
             user_ids: [8],
         });
-        expect(parse_narrow_hash("#narrow/", context)).toBeUndefined();
     });
 
     it("keeps the id of a channel the user cannot see", () => {
@@ -204,7 +203,6 @@ describe("parse_narrow_hash", () => {
             "#narrow/bogus/x",
             "#narrow/is/bogus",
             "#narrow/sender/",
-            "#narrow/",
         ]) {
             expect(parse_narrow_hash(hash, context)).toBeUndefined();
         }
