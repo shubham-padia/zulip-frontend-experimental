@@ -519,6 +519,11 @@ export function make_fake_actions(): AppActions & {
             await Promise.resolve();
             return `<p>${content}</p>`;
         },
+        async get_topic_summary(channel_id: number, topic: string) {
+            calls.push(["get_topic_summary", channel_id, topic]);
+            await Promise.resolve();
+            return "<p>They chose tacos.</p>";
+        },
         async has_thumbnail(path_id: string) {
             calls.push(["has_thumbnail", path_id]);
             await Promise.resolve();

@@ -151,6 +151,26 @@ describe("topic_popover_data", () => {
         );
     });
 
+    it("offers a summary where the server, the organization and the user allow it", () => {
+        const offers = (settings_data: Record<string, unknown>, is_spectator = false): boolean => {
+            const state = make_state(8);
+            state.settings_data = settings_data;
+            state.is_spectator = is_spectator;
+            const data = topic_popover_data(state, 9, "lunch", undefined);
+            return data?.groups[0]?.[0] === "summarize";
+        };
+        const allowed = {
+            server_can_summarize_topics: true,
+            realm_can_summarize_topics_group: 15,
+            user_settings: {hide_ai_features: false},
+        };
+        expect(offers(allowed)).toBe(true);
+        expect(offers({...allowed, server_can_summarize_topics: false})).toBe(false);
+        expect(offers({...allowed, realm_can_summarize_topics_group: 9})).toBe(false);
+        expect(offers({...allowed, user_settings: {hide_ai_features: true}})).toBe(false);
+        expect(offers(allowed, true)).toBe(false);
+    });
+
     it("says that a topic is empty only from its own view, once it found the oldest", () => {
         const state = make_state(11);
         const narrow: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
