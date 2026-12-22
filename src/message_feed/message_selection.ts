@@ -99,6 +99,23 @@ export function recenter_scroll_delta(row: RowBox, area: VisibleArea): number {
     return row.top - (area.top + how_far_down);
 }
 
+// How far a feed at its bottom scrolls to show what was added below,
+// as Zulip's _maybe_autoscroll: all of it, unless that would take the
+// selected message off the top of the screen, so that nothing passes
+// by unread while the user is not looking.
+export function autoscroll_distance(options: {
+    // How far the end is below the screen.
+    below: number;
+    selected_top: number | undefined;
+    area: VisibleArea;
+}): number {
+    const room =
+        options.selected_top === undefined
+            ? 0
+            : Math.max(0, Math.floor(options.selected_top - options.area.top));
+    return Math.min(Math.ceil(options.below), room);
+}
+
 // How far Page Up and Page Down scroll: a page, less a little, so
 // that the reader sees where they were, as Zulip's
 // amount_to_paginate.
