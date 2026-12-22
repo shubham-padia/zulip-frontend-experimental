@@ -87,7 +87,7 @@
     border-radius: var(--settings-field-radius);
     background-color: var(--color-background-settings-input);
     color: var(--color-text-settings);
-    font-size: 15px;
+    font-size: var(--base-font-size-px);
 
     &:focus-within {
         border-color: var(--color-border-settings-field-focus);

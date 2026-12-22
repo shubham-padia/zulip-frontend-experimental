@@ -66,7 +66,7 @@
 .drafts-hint {
     margin: 0 0 12px;
     color: var(--color-text-muted);
-    font-size: 13px;
+    font-size: calc(var(--base-font-size-px) - 2px);
 }
 
 .drafts-tools {
@@ -231,7 +231,7 @@
     max-width: calc(100vw - 32px);
     box-sizing: border-box;
     padding: 10px 14px;
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-toast);
     background-color: var(--color-background-toast);
     border: 1px solid var(--color-border-toast);

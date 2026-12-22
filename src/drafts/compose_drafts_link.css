@@ -17,7 +17,7 @@
 
 .compose-drafts-link {
     padding: 4px 6px;
-    font-size: 13px;
+    font-size: calc(var(--base-font-size-px) - 2px);
     font-weight: 600;
     color: var(--color-accent-text);
     white-space: nowrap;

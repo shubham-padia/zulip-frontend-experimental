@@ -336,7 +336,7 @@
 .recent-avatar-others {
     display: grid;
     place-items: center;
-    font-size: 10px;
+    font-size: max(10px, calc(var(--base-font-size-px) - 5px));
     font-weight: 650;
     color: var(--color-text-muted);
     background-color: var(--color-background-field);

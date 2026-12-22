@@ -1,6 +1,6 @@
 /* The poll and to-do list dialogs. */
 .compose-widget-dialog {
-    --dialog-width: 480px;
+    --dialog-width: calc(var(--base-font-size-px) * 32);
 }
 
 .compose-widget-heading-input {

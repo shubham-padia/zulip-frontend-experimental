@@ -255,7 +255,7 @@
 
 .message-edit-hint {
     margin-inline-start: auto;
-    font-size: 12px;
+    font-size: max(10px, calc(var(--base-font-size-px) - 3px));
     white-space: nowrap;
     color: var(--color-text-muted);
 
@@ -282,7 +282,7 @@
         hsl(42deg 95% 55% / 16%),
         hsl(42deg 95% 55% / 14%)
     );
-    --dialog-width: 520px;
+    --dialog-width: calc(var(--base-font-size-px) * 34.6667);
 }
 
 .message-move-field {
@@ -415,7 +415,7 @@
 
 .message-notice {
     padding: 10px 14px;
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-notice);
     background-color: var(--color-background-notice);
     backdrop-filter: blur(12px);

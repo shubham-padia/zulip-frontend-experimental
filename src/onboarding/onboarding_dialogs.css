@@ -2,7 +2,7 @@
 
 /* Wide enough to follow the video without its full screen. */
 .tour-video-dialog {
-    --dialog-width: 720px;
+    --dialog-width: calc(var(--base-font-size-px) * 48);
 }
 
 .tour-video {
@@ -18,7 +18,7 @@
     align-self: center;
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
 
     /* On a phone the buttons share the row below. */
     @media (width < 576px) {
