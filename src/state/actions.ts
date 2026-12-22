@@ -64,7 +64,6 @@ import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.t
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
-import {apply_settings_events} from "../settings/settings_data.ts";
 import {save_spectator_setting} from "../storage/spectator_settings_storage.ts";
 import {sha256_hash} from "../util.ts";
 
@@ -102,6 +101,7 @@ import {narrow_key} from "./narrow_key.ts";
 import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
 import {is_transient_error, wait_to_retry} from "./retry.ts";
+import {apply_spectator_setting} from "./spectator_settings.ts";
 import type {
     AppActions,
     AppState,
@@ -2488,9 +2488,7 @@ export function create_actions(context: ActionContext): DataActions {
         set_spectator_setting(name, value) {
             save_spectator_setting(name, value);
             update((draft) => {
-                apply_settings_events(draft.settings_data, [
-                    {type: "user_settings", op: "update", property: name, value},
-                ]);
+                apply_spectator_setting(draft, name, value);
             });
         },
         log_in() {

@@ -8,6 +8,7 @@ import {
 import {info_overlay} from "../../src/help/info_overlay_state.ts";
 import {close_invite_dialog, is_invite_dialog_open} from "../../src/invite/invite_state.ts";
 import {GearMenu, HelpMenu} from "../../src/layout/navbar_menus.tsx";
+import {SelectLanguageDialog} from "../../src/layout/select_language_dialog.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
@@ -334,6 +335,31 @@ describe("the menus for spectators", () => {
             state: make_app_state({is_spectator: true}),
         });
         expect(labels(open_menu(rendered, "help-menu"))).not.toContain("Message formatting");
+    });
+
+    it("pick the app's language", () => {
+        const app = render_with_app(
+            () => (
+                <>
+                    <GearMenu loads_appearance_controls={false} />
+                    <SelectLanguageDialog />
+                </>
+            ),
+            {state: make_app_state({is_spectator: true})},
+        );
+        rendered = app;
+        [...open_menu(app, "gear-menu").querySelectorAll<HTMLButtonElement>("button")]
+            .find((button) => button.textContent === "Select language")!
+            .click();
+        flush();
+        const languages = [
+            ...app.container.querySelectorAll<HTMLButtonElement>(".select-language-option"),
+        ];
+        expect(languages.find((option) => option.ariaCurrent === "true")?.lang).toBe("en");
+        languages.find((option) => option.lang === "de")!.click();
+        flush();
+        expect(app.actions.calls).toEqual([["set_spectator_setting", "default_language", "de"]]);
+        expect(app.container.querySelector(".select-language-dialog")).toBeNull();
     });
 
     it("have the appearance and logging in, and no settings", async () => {

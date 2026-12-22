@@ -10,12 +10,15 @@ import {watch_session} from "../api/client.ts";
 import type {RegisterResponse} from "../api/register.ts";
 import {close_login_prompt, open_login_prompt} from "../login/login_prompt.ts";
 import {guard_spectator_hash} from "../routing/spectator_hash.ts";
-import {apply_settings_events} from "../settings/settings_data.ts";
-import {load_spectator_settings} from "../storage/spectator_settings_storage.ts";
+import {
+    load_spectator_settings,
+    signed_out_language,
+} from "../storage/spectator_settings_storage.ts";
 
 import {create_actions} from "./actions.ts";
 import type {AppContextValue} from "./app_context.ts";
 import {build_initial_state} from "./initial_state.ts";
+import {apply_spectator_setting} from "./spectator_settings.ts";
 import type {AppState} from "./types.ts";
 
 export function start_spectator_session(options: {
@@ -30,15 +33,10 @@ export function start_spectator_session(options: {
     const [state, set_state] = createStore<AppState>(build_initial_state(response));
 
     set_state((draft) => {
-        apply_settings_events(
-            draft.settings_data,
-            Object.entries(load_spectator_settings()).map(([property, value]) => ({
-                type: "user_settings",
-                op: "update",
-                property,
-                value,
-            })),
-        );
+        const settings = {...load_spectator_settings(), default_language: signed_out_language()};
+        for (const [property, value] of Object.entries(settings)) {
+            apply_spectator_setting(draft, property, value);
+        }
     });
 
     const actions = create_actions({

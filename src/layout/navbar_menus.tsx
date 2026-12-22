@@ -25,6 +25,7 @@ import {
     FileTextIcon,
     GearIcon,
     GitPullRequestIcon,
+    GlobeIcon,
     HashtagIcon,
     HelpIcon,
     HouseIcon,
@@ -47,6 +48,7 @@ import {is_organization_owner} from "../state/permissions.ts";
 
 import {AppearanceControls} from "./deferred_appearance_controls.tsx";
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
+import {open_select_language} from "./select_language.ts";
 
 // As the web app's apps_page_url for a server without Zulip Cloud's
 // corporate pages.
@@ -196,9 +198,16 @@ export function GearMenu(props: {
             <Show
                 when={!state.is_spectator}
                 fallback={
-                    <Show when={props.loads_appearance_controls}>
-                        <AppearanceControls />
-                    </Show>
+                    <>
+                        <Show when={props.loads_appearance_controls}>
+                            <AppearanceControls />
+                        </Show>
+                        <NavbarMenuButton
+                            icon={<GlobeIcon class="navbar-menu-item-icon" />}
+                            label={$t({defaultMessage: "Select language"})}
+                            on_click={open_select_language}
+                        />
+                    </>
                 }
             >
                 <NavbarMenuLink
