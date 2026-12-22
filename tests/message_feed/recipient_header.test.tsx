@@ -296,6 +296,7 @@ function render_in_feed(
                 state,
                 actions: all_actions,
                 selection: {selected_id, set_selected_id},
+                revealed_messages: {is_revealed: () => false},
             });
             return (
                 <MessageActionsContext value={message_actions}>

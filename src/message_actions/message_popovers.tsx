@@ -57,7 +57,6 @@ import {
 } from "../state/message_permissions.ts";
 import type {AppState, Message} from "../state/types.ts";
 
-import {can_toggle_link_previews} from "./link_previews.ts";
 import type {MenuPoint, MenuView, MessageActions} from "./message_actions.ts";
 import {first_control} from "./message_controls.tsx";
 import {can_report_messages} from "./message_report.ts";
@@ -332,7 +331,7 @@ export function menu_items(
             },
         });
     }
-    if (has_account && can_toggle_link_previews(state, message)) {
+    if (has_account && message_actions.can_toggle_link_previews(message)) {
         view.push({
             key: "link_previews",
             label: message.hide_link_previews

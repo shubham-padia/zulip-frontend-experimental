@@ -39,6 +39,7 @@ function setup(options: {state?: AppState; actions?: Partial<AppActions>; narrow
             state,
             actions,
             selection: {selected_id, set_selected_id},
+            revealed_messages: {is_revealed: () => false},
         });
         return {message_actions, actions, dispose};
     });

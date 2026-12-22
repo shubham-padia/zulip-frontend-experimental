@@ -19,7 +19,6 @@ import {message_condense} from "../message_feed/condense.ts";
 import {can_move_message} from "../state/message_permissions.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 
-import {can_toggle_link_previews} from "./link_previews.ts";
 import type {MessageActions} from "./message_actions.ts";
 import type {QuoteTarget} from "./quote_selection.ts";
 import {selected_quote_target} from "./quote_selection.ts";
@@ -163,7 +162,7 @@ export function use_message_hotkeys(
                     void toggle_topic_mute(state, actions, message.stream_id, message.topic);
                     break;
                 case "toggle_link_previews":
-                    if (!can_toggle_link_previews(state, message)) {
+                    if (!message_actions.can_toggle_link_previews(message)) {
                         return false;
                     }
                     message_actions.toggle_hide_link_previews(message_id);

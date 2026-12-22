@@ -2,6 +2,7 @@
 // zulip/zulip's popover_menus_data.can_toggle_link_previews and
 // message_parser.message_has_link_preview (Apache-2.0).
 
+import {is_user_muted} from "../muted_users.ts";
 import type {AppState, Message} from "../state/types.ts";
 
 // From feature level 510, the hide_link_previews message flag.
@@ -20,12 +21,19 @@ export function has_link_preview(content: string): boolean {
     return template.content.querySelector(link_preview_selector) !== null;
 }
 
-export function can_toggle_link_previews(state: AppState, message: Message): boolean {
+export function can_toggle_link_previews(
+    state: AppState,
+    message: Message,
+    // Whether the feed shows the message despite its muted sender.
+    is_revealed: boolean,
+): boolean {
     return (
         state.realm.zulip_feature_level >= hide_link_previews_feature_level &&
         !message.is_local_echo &&
-        // A collapsed message shows no content.
+        // A collapsed message, and one hidden for its muted sender,
+        // show no content.
         !message.is_collapsed &&
+        (is_revealed || !is_user_muted(state, message.sender_id)) &&
         has_link_preview(message.content)
     );
 }
