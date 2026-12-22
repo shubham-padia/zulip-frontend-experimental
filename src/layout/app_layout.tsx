@@ -440,10 +440,12 @@ export function AppLayout(): JSX.Element {
                                         fallback={
                                             <div class="unsupported-view">
                                                 <h1 class="unsupported-view-message">
-                                                    {$t({
-                                                        defaultMessage:
-                                                            "This view is not available yet.",
-                                                    })}
+                                                    {view_hash().startsWith("#narrow/")
+                                                        ? $t({defaultMessage: "Invalid URL"})
+                                                        : $t({
+                                                              defaultMessage:
+                                                                  "This view is not available yet.",
+                                                          })}
                                                 </h1>
                                                 <a class="unsupported-view-link" href="#feed">
                                                     {$t({defaultMessage: "Go to combined feed"})}

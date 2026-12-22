@@ -242,20 +242,22 @@ export function sorted_other_user_ids(user_ids: number[], current_user_id: numbe
     return (others.length > 0 ? others : [current_user_id]).toSorted((a, b) => a - b);
 }
 
-function decode_user_ids(slug: string, context: NarrowUrlContext): number[] | undefined {
+// Stands in for a user or channel that a link fails to identify, as
+// the web app's UNKNOWN_USER_ID. The view then says that they do not
+// exist.
+const UNKNOWN_ID = -1;
+
+function decode_user_ids(slug: string, context: NarrowUrlContext): number[] {
     if (slug === "me") {
         return [context.current_user_id];
     }
     // The text from the first hyphen after a digit is only a hint,
     // as in "15-King-Hamlet".
     const id_list = slug.replace(/(\d)-.*/, "$1").split(",");
-    const user_ids = id_list.map(Number);
-    if (
-        id_list.some((id) => !/^\d+$/.test(id)) ||
-        user_ids.some((id) => !Number.isSafeInteger(id))
-    ) {
-        return undefined;
-    }
+    const user_ids = id_list.map((member) => {
+        const id = Number(member);
+        return /^\d+$/.test(member) && Number.isSafeInteger(id) ? id : UNKNOWN_ID;
+    });
     return sorted_other_user_ids(user_ids, context.current_user_id);
 }
 
@@ -273,12 +275,11 @@ function decode_term(
     switch (operator) {
         case "channel": {
             const channel_id = decode_channel(decode_hash_component(raw_operand), context);
-            return channel_id === undefined ? undefined : {operator, operand: channel_id, negated};
+            return {operator, operand: channel_id ?? UNKNOWN_ID, negated};
         }
         case "dm":
         case "dm-including": {
-            const user_ids = decode_user_ids(raw_operand, context);
-            return user_ids === undefined ? undefined : {operator, operand: user_ids, negated};
+            return {operator, operand: decode_user_ids(raw_operand, context), negated};
         }
         case "sender":
         case "mentions": {
@@ -287,7 +288,9 @@ function decode_term(
                 return {operator: "is", operand: "mentioned", negated};
             }
             const user_ids = decode_user_ids(raw_operand, context);
-            return user_ids?.length === 1 ? {operator, operand: user_ids[0]!, negated} : undefined;
+            // Neither takes a group.
+            const user_id = user_ids.length === 1 ? user_ids[0]! : UNKNOWN_ID;
+            return {operator, operand: user_id, negated};
         }
         case "topic":
         case "search":
