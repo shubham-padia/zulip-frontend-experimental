@@ -37,6 +37,17 @@ describe("is_app_outdated", () => {
         await expect(is_app_outdated(never)).resolves.toBe(true);
     });
 
+    it("notices a build in which only the stylesheet changed", async () => {
+        const stylesheet = (name: string): string =>
+            `<link rel="stylesheet" crossorigin href="/assets/${name}">`;
+        document.head.insertAdjacentHTML("beforeend", stylesheet("style-one.css"));
+        const script = page("/assets/index-one.js");
+        stub_page(new Response(script + stylesheet("style-one.css")));
+        await expect(is_app_outdated(never)).resolves.toBe(false);
+        stub_page(new Response(script + stylesheet("style-two.css")));
+        await expect(is_app_outdated(never)).resolves.toBe(true);
+    });
+
     it("keeps the running app when the server's page can't be loaded", async () => {
         stub_page(new TypeError("Failed to fetch"));
         await expect(is_app_outdated(never)).resolves.toBe(false);
