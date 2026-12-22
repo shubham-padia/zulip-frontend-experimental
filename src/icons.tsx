@@ -15,10 +15,21 @@ type IconProps = {class: string};
 // Each icon also gets the class Zulip's icon font gives the same
 // icon, such as zulip-icon-hashtag, so styles and tests can tell
 // them apart.
-function Icon(props: IconProps & {icon_class: string; children: JSX.Element}): JSX.Element {
+function Icon(
+    props: IconProps & {
+        icon_class: string;
+        // Points along the line, so a right-to-left page mirrors it.
+        directional?: boolean;
+        children: JSX.Element;
+    },
+): JSX.Element {
     return (
         <svg
-            class={[props.class, props.icon_class]}
+            class={[
+                props.class,
+                props.icon_class,
+                {"directional-icon": props.directional === true},
+            ]}
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -153,7 +164,7 @@ export function ChevronDownIcon(props: IconProps): JSX.Element {
 
 export function ArrowRightIcon(props: IconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-arrow-right">
+        <Icon class={props.class} icon_class="zulip-icon-arrow-right" directional>
             <path d="M5 12h14" />
             <path d="m12 5 7 7-7 7" />
         </Icon>
@@ -162,7 +173,7 @@ export function ArrowRightIcon(props: IconProps): JSX.Element {
 
 export function ArrowLeftIcon(props: IconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-arrow-left">
+        <Icon class={props.class} icon_class="zulip-icon-arrow-left" directional>
             <path d="m12 19-7-7 7-7" />
             <path d="M19 12H5" />
         </Icon>
@@ -171,7 +182,7 @@ export function ArrowLeftIcon(props: IconProps): JSX.Element {
 
 export function ChevronRightIcon(props: IconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-chevron-right">
+        <Icon class={props.class} icon_class="zulip-icon-chevron-right" directional>
             <path d="m9 18 6-6-6-6" />
         </Icon>
     );
@@ -179,7 +190,7 @@ export function ChevronRightIcon(props: IconProps): JSX.Element {
 
 export function PanelLeftIcon(props: IconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-panel-left">
+        <Icon class={props.class} icon_class="zulip-icon-panel-left" directional>
             <rect width="18" height="18" x="3" y="3" rx="2" />
             <path d="M9 3v18" />
         </Icon>
@@ -188,7 +199,7 @@ export function PanelLeftIcon(props: IconProps): JSX.Element {
 
 export function SendIcon(props: IconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-send">
+        <Icon class={props.class} icon_class="zulip-icon-send" directional>
             <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
             <path d="m21.854 2.147-10.94 10.939" />
         </Icon>
@@ -323,7 +334,7 @@ export function QuoteIcon(props: IconProps): JSX.Element {
 
 export function ForwardIcon(props: IconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-forward-message">
+        <Icon class={props.class} icon_class="zulip-icon-forward-message" directional>
             <path d="m15 17 5-5-5-5M4 18v-2a4 4 0 0 1 4-4h12" />
         </Icon>
     );
@@ -448,7 +459,7 @@ export function BotIcon(props: IconProps): JSX.Element {
 
 export function CornerDownRightIcon(props: IconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-corner-down-right">
+        <Icon class={props.class} icon_class="zulip-icon-corner-down-right" directional>
             <path d="m15 10 5 5-5 5" />
             <path d="M4 4v7a4 4 0 0 0 4 4h12" />
         </Icon>
@@ -695,7 +706,7 @@ export function MoreVerticalIcon(props: IconProps): JSX.Element {
 
 export function LogOutIcon(props: IconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-log-out">
+        <Icon class={props.class} icon_class="zulip-icon-log-out" directional>
             <path d="m16 17 5-5-5-5M21 12H9M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
         </Icon>
     );
