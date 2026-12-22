@@ -23,6 +23,7 @@
     "<p>You are searching for messages that are sent by more than one person, which is not possible.</p>": "<p>Αναζητήσατε μηνύματα που έχουν σταλεί από περισσότερα από ένα άτομα, πράγμα αδύνατον.</p>",
     "<p>You are searching for messages that belong to more than one channel, which is not possible.</p>": "<p>Αναζητείτε μηνύματα που ανήκουν σε περισσότερα από ένα κανάλια, πράγμα αδύνατον.</p>",
     "<p>You are searching for messages that belong to more than one topic, which is not possible.</p>": "<p>Αναζητείτε μηνύματα που ανήκουν σε περισσότερα από ένα θέματα, πράγμα αδύνατον.</p>",
+    "<strong>{file_name}</strong> will be removed from the messages where it was shared. This action cannot be undone.": "Το <strong>{file_name}</strong>θα αφαιρεθεί από τα μηνύματα όπου έχει κοινοποιηθεί. Αυτή η ενέργεια δεν είναι δυνατό να αναστραφεί.",
     "<z-user></z-user> will have the same properties as it did prior to deactivation, including role, owner and channel subscriptions.": "<z-user></z-user> θα έχει τις ίδιες ιδιότητες που είχε πριν την απενεργοποίηση, συμπεριλαμβανομένων των ρόλων, ιδιοκτησιών και συνδρομών σε κανάλια.",
     "@{name} (guest)": "@{name} (επισκέπτης)",
     "A channel with this name already exists.": "Ένα κανάλι με αυτό το όνομα υπάρχει ήδη.",
@@ -96,6 +97,7 @@
     "Allowed domains": "Επιτρεπόμενα domains",
     "Allowed domains: {domains}": "Επιτρεπόμενα domains: {domains}",
     "Always": "Πάντα",
+    "An API key can be used to programmatically access a Zulip account. Anyone with access to your API key has the ability to read your messages, send messages on your behalf, and otherwise impersonate you on Zulip, so you should guard your API key as carefully as you guard your password.": "Ένα κλειδί API μπορεί να χρησιμοποιηθεί για πρόσβαση μέσω προγραμμάτων σε έναν λογαριασμό Zulip. Οποιοσδήποτε έχει πρόσβαση στο κλειδί API μπορεί να διαβάσει τα μηνύματα σας, να στείλει μηνύματα εξ ονόματος σας, η με άλλο τρόπο να σας υποδυθεί στο Zulip, γι'αυτό πρέπει να προστατεύετε το κλειδί API σας όσο προσεκτικά προστατεύετε τον κωδικό σας.",
     "An hour ago": "Μια ώρα πριν",
     "An unknown error occurred.": "Προέκυψε σφάλμα.",
     "Any time": "Οποτεδήποτε",
@@ -170,5 +172,7 @@
     "Unknown user": "Άγνωστος χρήστης",
     "Username": "Όνομα χρήστη",
     "Users": "Χρήστες",
-    "Welcome to Zulip!": "Καλώς ήρθατε στο Zulip!"
+    "We recommend creating bots and using the bots' accounts and API keys to access the Zulip API, unless the task requires access to your account.": "Προτείνουμε τη δημιουργία bots και τη χρήση λογαριασμών bots και των σχετιζόμενων κλειδιών API για πρόσβαση στο API του Zulip, εκτός κι αν η εργασία που επιδιώκετε απαιτεί πρόσβαση στον προσωπικό σας λογαριασμό.",
+    "Welcome to Zulip!": "Καλώς ήρθατε στο Zulip!",
+    "{file} exceeds the maximum file size for attachments ({variable} MB).": "Το {file} υπερβαίνει το μέγιστο μέγεθος αρχείων ({variable} MB) για επισυναπτόμενα."
 }

@@ -1139,14 +1139,14 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     />
                     <Show when={loading_older()}>
                         <div class="message-feed-loading-older" role="status">
-                            {$t({defaultMessage: "Loading older messages…"})}
+                            {$t({defaultMessage: "Loading…"})}
                         </div>
                     </Show>
                 </Show>
                 <Show when={state_view() === "loading"}>
                     <div class="message-feed-status" role="status">
                         <span class="message-feed-spinner" aria-hidden="true" />
-                        {$t({defaultMessage: "Loading messages…"})}
+                        {$t({defaultMessage: "Loading…"})}
                     </div>
                 </Show>
                 <Show when={state_view() === "error"}>

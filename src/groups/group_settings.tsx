@@ -696,7 +696,7 @@ function added_members_text({
             $t(
                 {
                     defaultMessage:
-                        "Added: {user_count, plural, one {# user} other {# users}} and {group_count, plural, one {# group} other {# groups}}.",
+                        "Added: {user_count, plural, one {# user} other {# users}} and {group_count, plural, one {# group.} other {# groups.}}",
                 },
                 {user_count: users.length, group_count: groups.length},
             ),
@@ -704,14 +704,14 @@ function added_members_text({
     } else if (users.length > 0) {
         lines.push(
             $t(
-                {defaultMessage: "Added: {count, plural, one {# user} other {# users}}."},
+                {defaultMessage: "Added: {count, plural, one {# user.} other {# users.}}"},
                 {count: users.length},
             ),
         );
     } else if (groups.length > 0) {
         lines.push(
             $t(
-                {defaultMessage: "Added: {count, plural, one {# group} other {# groups}}."},
+                {defaultMessage: "Added: {count, plural, one {# group.} other {# groups.}}"},
                 {count: groups.length},
             ),
         );
@@ -721,7 +721,7 @@ function added_members_text({
             $t(
                 {
                     defaultMessage:
-                        "Already a member: {count, plural, one {# user} other {# users}}.",
+                        "Already a member: {count, plural, one {# user.} other {# users.}}",
                 },
                 {count: already_members.length},
             ),
@@ -732,7 +732,7 @@ function added_members_text({
             $t(
                 {
                     defaultMessage:
-                        "Ignored deactivated: {count, plural, one {# user} other {# users}}.",
+                        "Ignored deactivated: {count, plural, one {# user.} other {# users.}}",
                 },
                 {count: ignored_deactivated.length},
             ),
@@ -912,7 +912,10 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                             on_change={set_to_add}
                             groups={subgroup_candidates()}
                             allow_channels
-                            placeholder={$t({defaultMessage: "Add users or groups"})}
+                            placeholder={$t({
+                                defaultMessage:
+                                    "Add users or groups. Use #channelname to add all subscribers.",
+                            })}
                             label={$t({defaultMessage: "Members to add"})}
                         />
                         <span

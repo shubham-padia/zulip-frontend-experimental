@@ -75,7 +75,7 @@ test("schedules a reminder at a custom time", async ({page, me, othello}) => {
     await expect(time).toBeFocused();
     const next_year = new Date().getFullYear() + 1;
     await time.fill(`${next_year}-01-15T10:30`);
-    await page.getByRole("button", {name: "Schedule"}).click();
+    await page.getByRole("button", {name: "Schedule reminder"}).click();
     await expect
         .poll(async () =>
             (await get_reminders(me)).map((reminder) => reminder.scheduled_delivery_timestamp),

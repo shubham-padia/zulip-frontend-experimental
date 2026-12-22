@@ -170,7 +170,7 @@ export function CustomTimeForm(props: {
                 class="compose-send-menu-schedule-button"
                 disabled={choice() === undefined}
             >
-                {$t({defaultMessage: "Schedule"})}
+                {$t({defaultMessage: "Schedule message"})}
             </button>
         </form>
     );

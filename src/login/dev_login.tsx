@@ -130,7 +130,7 @@ export function DevLogin(props: {
         >
             <Switch>
                 <Match when={users_state().kind === "loading"}>
-                    <LoginStatus message={$t({defaultMessage: "Loading users…"})} />
+                    <LoginStatus message={$t({defaultMessage: "Loading…"})} />
                 </Match>
                 <Match when={users_error_kind()}>
                     {(error_kind) => (

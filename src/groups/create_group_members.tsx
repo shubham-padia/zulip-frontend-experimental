@@ -89,7 +89,10 @@ export function CreateGroupMembers(props: {
                     on_change={add}
                     groups={subgroup_candidates()}
                     allow_channels
-                    placeholder={$t({defaultMessage: "Add users or groups"})}
+                    placeholder={$t({
+                        defaultMessage:
+                            "Add users or groups. Use #channelname to add all subscribers.",
+                    })}
                     label={$t({defaultMessage: "Members"})}
                 />
                 <p class="create-channel-hint">

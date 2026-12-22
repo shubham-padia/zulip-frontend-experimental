@@ -1399,7 +1399,7 @@ export function ComposeBox(props: {
                     "compose-fullscreen": sizing.size() === "full",
                 },
             ]}
-            aria-label={$t({defaultMessage: "Compose"})}
+            aria-label={$t({defaultMessage: "Compose message"})}
             onFocusIn={(event) => {
                 compose.set_topic_focused(event.target === topic_input);
             }}

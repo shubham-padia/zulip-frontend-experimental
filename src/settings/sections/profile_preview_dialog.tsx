@@ -88,7 +88,7 @@ export function ProfilePreviewDialog(props: {on_close: () => void}): JSX.Element
 
     return (
         <SettingsDialog
-            title={$t({defaultMessage: "Profile preview"})}
+            title={$t({defaultMessage: "Preview profile"})}
             cancel_label={$t({defaultMessage: "Close"})}
             on_close={props.on_close}
         >

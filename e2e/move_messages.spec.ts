@@ -31,7 +31,7 @@ test("moves a topic to another channel from its menu", async ({page, me, othello
     const dialog = page.locator(".message-move-dialog");
     await expect(dialog.locator(".dialog-title")).toHaveText(`Move #${CHANNEL} › ${topic}`);
     await dialog.getByRole("button", {name: `Channel: ${CHANNEL}`}).click();
-    const picker = page.getByRole("dialog", {name: "Choose a channel"});
+    const picker = page.getByRole("dialog", {name: "Select a channel"});
     await picker.getByRole("combobox", {name: "Filter channels"}).fill(other);
     await picker.getByRole("option", {name: other, exact: true}).click();
     await expect(dialog.getByRole("button", {name: `Channel: ${other}`})).toBeVisible();

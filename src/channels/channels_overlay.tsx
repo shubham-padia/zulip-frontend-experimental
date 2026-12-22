@@ -209,7 +209,7 @@ function ChannelRow(props: {
                                 {$t(
                                     {
                                         defaultMessage:
-                                            "{count, plural, one {# subscriber} other {# subscribers}}",
+                                            "{count, plural, =0 {No subscribers} =1 {1 subscriber} other {# subscribers}}",
                                     },
                                     {count: subscriber_count()},
                                 )}

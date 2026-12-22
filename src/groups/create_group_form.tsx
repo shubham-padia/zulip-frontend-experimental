@@ -163,7 +163,9 @@ export function CreateGroupForm(): JSX.Element {
         const {user_ids, group_ids} = members();
         if (user_ids.length + group_ids.length === 0) {
             set_members_error(
-                $t({defaultMessage: "You cannot create a user group with no members."}),
+                $t({
+                    defaultMessage: "You cannot create a user group with no members or subgroups.",
+                }),
             );
             return;
         }
@@ -332,7 +334,7 @@ export function CreateGroupForm(): JSX.Element {
                         >
                             {creating_name() === undefined
                                 ? $t({defaultMessage: "Create"})
-                                : $t({defaultMessage: "Creating…"})}
+                                : $t({defaultMessage: "Creating group…"})}
                         </Show>
                     </Button>
                 </div>

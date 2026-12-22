@@ -662,21 +662,22 @@ export function EditProfileFieldDialog(props: {
                     >
                         <p>
                             {rich_t(
-                                {
-                                    defaultMessage:
-                                        "This will clear the <b>{field_name}</b> profile field for {count, plural, one {# user} other {# users}}.",
-                                },
+                                current().count === 1
+                                    ? {
+                                          defaultMessage:
+                                              "This will clear the <b>{field_name}</b> profile field for 1 user.",
+                                      }
+                                    : {
+                                          defaultMessage:
+                                              "This will clear the <b>{field_name}</b> profile field for {count} users.",
+                                      },
                                 {field_name: field()?.name ?? "", count: current().count, b: bold},
                             )}
                         </p>
                         <p class="settings-dialog-list-intro">
-                            {$t(
-                                {
-                                    defaultMessage:
-                                        "{N, plural, one {Deleted option:} other {Deleted options:}}",
-                                },
-                                {N: current().deleted.length},
-                            )}
+                            {current().deleted.length === 1
+                                ? $t({defaultMessage: "Deleted option:"})
+                                : $t({defaultMessage: "Deleted options:"})}
                         </p>
                         <ul class="settings-dialog-list">
                             <For each={current().deleted}>{(text) => <li>{text}</li>}</For>

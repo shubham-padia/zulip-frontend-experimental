@@ -534,7 +534,7 @@ export function DraftsView(props: {
                 fallback={
                     <EmptyState
                         icon={<FileTextIcon class="app-icon" />}
-                        title={$t({defaultMessage: "No drafts"})}
+                        title={$t({defaultMessage: "No drafts."})}
                         description={$t({
                             defaultMessage:
                                 "Drafts are saved when you close the compose box with unsent text.",

@@ -387,7 +387,7 @@ export function CreateChannelForm(props: {
                     </div>
                     <fieldset class="create-channel-privacy">
                         <legend class="create-channel-label">
-                            {$t({defaultMessage: "Who can access the channel?"})}
+                            {$t({defaultMessage: "Who can access this channel"})}
                         </legend>
                         <For each={privacies()}>
                             {(option) => (
@@ -515,7 +515,7 @@ export function CreateChannelForm(props: {
                             ? $t({defaultMessage: "Continue to add subscribers"})
                             : creating_name() === undefined
                               ? $t({defaultMessage: "Create"})
-                              : $t({defaultMessage: "Creating…"})}
+                              : $t({defaultMessage: "Creating channel…"})}
                     </Button>
                 </div>
             </form>

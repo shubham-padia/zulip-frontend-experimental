@@ -245,7 +245,7 @@ function UserList(props: {
                                                 <SettingsIconButton
                                                     icon={UserPlusIcon}
                                                     intent="success"
-                                                    label={$t({defaultMessage: "Reactivate"})}
+                                                    label={$t({defaultMessage: "Reactivate user"})}
                                                     on_click={() => {
                                                         props.on_dialog({
                                                             kind: "reactivate",

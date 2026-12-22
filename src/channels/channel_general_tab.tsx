@@ -68,7 +68,7 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                         fallback={
                             <p class="channel-settings-no-description">
                                 {$t({
-                                    defaultMessage: "This channel does not yet have a description.",
+                                    defaultMessage: "No description.",
                                 })}
                             </p>
                         }

@@ -307,7 +307,7 @@ export function ChannelPopover(props: {
                                     {$t(
                                         {
                                             defaultMessage:
-                                                "Unsubscribe from #{channel_name}? Once you leave this channel, you might not be able to rejoin.",
+                                                "Unsubscribe from #{channel_name}? Once you leave this channel, you will not be able to rejoin.",
                                         },
                                         {channel_name: shown_channel().name},
                                     )}
