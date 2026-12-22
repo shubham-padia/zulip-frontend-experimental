@@ -11,6 +11,8 @@ import {create_location_hash} from "../routing/narrow_route.ts";
 import {
     type SettingsRoute,
     type SettingsSection,
+    type SettingsTab,
+    first_section,
     parse_settings_hash,
     settings_hash,
 } from "./settings_sections.ts";
@@ -19,6 +21,9 @@ export type SettingsRouteState = {
     route: Accessor<SettingsRoute | undefined>;
     // The hash of a section, at its last shown tab.
     section_hash: (section: SettingsSection) => string;
+    // The hash of the section last shown of the personal or the
+    // organization settings.
+    tab_hash: (tab: SettingsTab) => string;
     close: () => void;
 };
 
@@ -29,14 +34,23 @@ export function create_settings_route(): SettingsRouteState {
     // the overlay. Empty, for the home view, if the app opened at
     // a settings hash.
     let hash_before_overlay = "";
+    // The section last shown of each tab, which a hash that names no
+    // section opens again.
+    const last_sections = new Map<SettingsTab, SettingsSection>();
     const route = createMemo(
         () => {
             const current = hash();
             const settings_route = parse_settings_hash(current);
             if (settings_route === undefined) {
                 hash_before_overlay = current;
+                return undefined;
             }
-            return settings_route;
+            const {tab, section, section_given} = settings_route;
+            if (section_given) {
+                last_sections.set(tab, section);
+                return settings_route;
+            }
+            return {...settings_route, section: last_sections.get(tab) ?? section};
         },
         {
             equals: (a, b) =>
@@ -53,9 +67,19 @@ export function create_settings_route(): SettingsRouteState {
         }
         return new Map(previous).set(current.section, current.section_tab);
     });
+    const section_hash = (section: SettingsSection): string =>
+        settings_hash(section, last_section_tabs().get(section));
     return {
         route,
-        section_hash: (section) => settings_hash(section, last_section_tabs().get(section)),
+        section_hash,
+        tab_hash(tab) {
+            const current = route();
+            return section_hash(
+                current?.tab === tab
+                    ? current.section
+                    : (last_sections.get(tab) ?? first_section(tab)),
+            );
+        },
         close() {
             window.location.hash = hash_before_overlay;
         },

@@ -25,7 +25,7 @@ import {settings_section_views} from "./section_views.tsx";
 import {KeptChangesContext, create_kept_changes} from "./settings_controls.tsx";
 import {SettingsIcon} from "./settings_icons.tsx";
 import type {SettingsRoute, SettingsSection, SettingsTab} from "./settings_sections.ts";
-import {first_section, settings_hash, settings_sections} from "./settings_sections.ts";
+import {first_section, settings_sections} from "./settings_sections.ts";
 
 function tab_title(tab: SettingsTab): string {
     return tab === "settings"
@@ -45,6 +45,8 @@ export function SettingsOverlay(props: {
     route: SettingsRoute;
     // The hash of a section in the navigation.
     section_hash: (section: SettingsSection) => string;
+    // The hash of the section last shown of a tab.
+    tab_hash: (tab: SettingsTab) => string;
     on_close: () => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -52,6 +54,11 @@ export function SettingsOverlay(props: {
     // navigation or a section, as the web app's mobile settings do.
     const is_wide = create_media_query("(width >= 768px)");
     const is_narrow = (): boolean => !is_wide();
+    const current_section = createMemo(() =>
+        can_see_section(state, props.route.section)
+            ? props.route.section
+            : first_section(props.route.tab),
+    );
     const available_sections = createMemo(() =>
         settings_sections.filter(
             (section) => section.tab === props.route.tab && can_see_section(state, section),
@@ -64,7 +71,7 @@ export function SettingsOverlay(props: {
         available_sections().some((section) => section.is_minor === true);
     const [chosen_to_show_minor, set_chosen_to_show_minor] = createSignal(false);
     const shows_minor_sections = (): boolean =>
-        !has_minor_sections() || chosen_to_show_minor() || props.route.section.is_minor === true;
+        !has_minor_sections() || chosen_to_show_minor() || current_section().is_minor === true;
     const visible_sections = createMemo(() =>
         available_sections().filter(
             (section) => section.is_minor !== true || shows_minor_sections(),
@@ -73,18 +80,34 @@ export function SettingsOverlay(props: {
     function toggle_minor_sections(): void {
         const show = !shows_minor_sections();
         set_chosen_to_show_minor(show);
-        if (!show && props.route.section.is_minor === true) {
+        if (!show && current_section().is_minor === true) {
             window.location.hash = props.section_hash(first_section("organization"));
         }
     }
     const section_view = createMemo(
-        () => settings_section_views[`${props.route.tab}/${props.route.section.key}`],
+        () => settings_section_views[`${props.route.tab}/${current_section().key}`],
     );
     // On narrow screens, the bare "#settings" hash shows the
     // navigation, and a section hash shows the section.
     const show_nav_only = (): boolean => is_narrow() && !props.route.section_given;
 
+    const tab_href = (tab: SettingsTab): string => (is_narrow() ? `#${tab}` : props.tab_hash(tab));
+
     const kept_changes = create_kept_changes();
+
+    // As in the web app, the address names the section shown, except
+    // on narrow screens, where a hash without one shows the navigation.
+    createEffect(
+        () =>
+            current_section() === props.route.section && (is_narrow() || props.route.section_given)
+                ? undefined
+                : props.section_hash(current_section()),
+        (hash) => {
+            if (hash !== undefined) {
+                window.location.replace(hash);
+            }
+        },
+    );
 
     // Focus moves into the overlay, onto its scrolling content, so
     // that the keyboard scrolls it and Tab reaches its controls. It
@@ -116,7 +139,7 @@ export function SettingsOverlay(props: {
     // A section shows from its top, also when the one before it was
     // scrolled down.
     createEffect(
-        section_view,
+        current_section,
         () => {
             content?.scrollTo?.({top: 0});
         },
@@ -128,10 +151,10 @@ export function SettingsOverlay(props: {
             <a
                 class={[
                     "settings-nav-row",
-                    {"settings-nav-row-current": section === props.route.section},
+                    {"settings-nav-row-current": section === current_section()},
                 ]}
                 href={props.section_hash(section)}
-                aria-current={section === props.route.section ? "page" : undefined}
+                aria-current={section === current_section() ? "page" : undefined}
             >
                 <SettingsIcon name={section.icon} class="settings-nav-icon" />
                 <span class="settings-nav-label">{section.label()}</span>
@@ -191,12 +214,12 @@ export function SettingsOverlay(props: {
                             {
                                 key: "settings",
                                 label: $t({defaultMessage: "Personal"}),
-                                href: settings_hash(first_section("settings")),
+                                href: tab_href("settings"),
                             },
                             {
                                 key: "organization",
                                 label: $t({defaultMessage: "Organization"}),
-                                href: settings_hash(first_section("organization")),
+                                href: tab_href("organization"),
                             },
                         ]}
                     />
@@ -236,7 +259,7 @@ export function SettingsOverlay(props: {
                             <span class="settings-header-prefix">{tab_title(props.route.tab)}</span>
                             <span class="settings-header-section">
                                 {" / "}
-                                {props.route.section.label()}
+                                {current_section().label()}
                             </span>
                         </h1>
                         <button
