@@ -19,6 +19,7 @@
     "5 minutes": "5 मिनट",
     "6 hours": "6 घंटे",
     "90 days": "90 दिन",
+    "<b>{name}</b> <i>(guest)</i> is not subscribed to this channel. They will not be notified if you mention them.": "<b>{name}</b> <i>(guest)</i> ने इस स्ट्रीम की सदस्यता नहीं ली हैं। अगर आप उन्हें उल्लेख करते हैं तो उन्हें सूचित नहीं किया जाएगा।",
     "<p>You are searching for messages that are sent by more than one person, which is not possible.</p>": "<p>आप ऐसे संदेशों की खोज कर रहे हैं जो एक से अधिक व्यक्ति द्वारा भेजे जाते हैं, जो संभव नहीं है।</p>",
     "A deactivated bot cannot send messages, access data, or take any other action.": "एक निष्क्रिय बौट संदेश नहीं भेज सकता, डेटा तक पहुंच नहीं पा सकता, या कोई अन्य कार्रवाई नहीं कर सकता।",
     "About Zulip": "जूलिप के बारे में",

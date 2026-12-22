@@ -106,6 +106,7 @@
     "Endpoint URL": "URL điểm cuối",
     "Error moving topic": "Lỗi khi di chuyển chủ đề",
     "Error: Cannot deactivate the only organization owner.": "Lỗi: Không thể hủy kích hoạt chủ sở hữu tổ chức duy nhất.",
+    "Error: Cannot deactivate the only user. You can deactivate the whole organization though in your organization profile settings.": "Lỗi: Không thể hủy kích hoạt người dùng duy nhất. Bạn có thể hủy kích hoạt toàn bộ tổ chức trong cài đặt hồ sơ tổ chức của mình.",
     "Estimated messages per week": "Tin nhắn ước tính mỗi tuần",
     "Everyone": "Tất cả mọi người",
     "Everyone sees this in their own time zone.": "Mọi người đều nhìn thấy điều này trong múi giờ của riêng họ.",
