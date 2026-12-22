@@ -63,12 +63,6 @@
     cursor: pointer;
 }
 
-.drafts-hint {
-    margin: 0 0 12px;
-    color: var(--color-text-muted);
-    font-size: calc(var(--base-font-size-px) - 2px);
-}
-
 .drafts-tools {
     display: flex;
     flex-wrap: wrap;

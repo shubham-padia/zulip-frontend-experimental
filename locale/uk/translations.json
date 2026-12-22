@@ -1557,6 +1557,7 @@
     "To invite users, please <z-link-billing>increase the number of licenses</z-link-billing> or <z-link-help-page>deactivate inactive users</z-link-help-page>.": "Щоб запросити користувачів, будь ласка, <z-link-billing>збільште кількість ліцензій</z-link-billing> або <z-link-help-page>деактивуйте неактивних користувачів</z-link-help-page>.",
     "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.": "Щоб було легше визначити, куди буде надіслано ваше повідомлення, повідомлення в розмовах, до яких ви не пишете, будуть блідими.",
     "To preserve your reading state, this view does not mark messages as read.": "Щоб зберегти стан читання, це подання не позначає повідомлення як прочитані.",
+    "To restore a draft, click on it or press <z-shortcut></z-shortcut>.": "Щоб відновити чернетку, клацніть на ній або натисніть <z-shortcut></z-shortcut>.",
     "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>": "Щоб переглянути заблоковану тему, натисніть <b>показати всі теми</b> на лівій бічній панелі та виберіть одну зі списку. <z-link>Дізнатися більше</z-link>",
     "To-do list title": "Назва списку справ",
     "Today": "Сьогодні",

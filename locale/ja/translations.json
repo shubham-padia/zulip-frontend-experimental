@@ -1466,6 +1466,7 @@
     "To invite users, please <z-link-billing>increase the number of licenses</z-link-billing> or <z-link-help-page>deactivate inactive users</z-link-help-page>.": "ユーザーを招待するには、<z-link-billing>ライセンス数を増やす</z-link-billing>か、<z-link-help-page>使用していないユーザーを無効にしてください</z-link-help-page>.",
     "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.": "メッセージの送信先をわかりやすくするために、作成中ではない会話のメッセージは薄く表示されます。",
     "To preserve your reading state, this view does not mark messages as read.": "どこまで読んだのかを保持するために、この画面ではメッセージを既読にしません。",
+    "To restore a draft, click on it or press <z-shortcut></z-shortcut>.": "下書きを復元するには、クリックするか <z-shortcut></z-shortcut> を押してください。",
     "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>": "ミュートされたトピックを表示するには、左サイドバーの <b>すべてのトピックを表示</b> をクリックし、一覧から選択してください。<z-link>詳細はこちら</z-link>",
     "To-do list title": "ToDoリストのタイトル",
     "Today": "今日",

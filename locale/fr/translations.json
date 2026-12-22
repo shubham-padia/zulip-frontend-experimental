@@ -1693,6 +1693,7 @@
     "To invite users, please <z-link-billing>increase the number of licenses</z-link-billing> or <z-link-help-page>deactivate inactive users</z-link-help-page>.": "Pour inviter des utilisateurs, veuillez <z-link-billing>augmenter le nombre de licences</z-link-billing> ou <z-link-help-page>désactiver les utilisateurs inactifs</z-link-help-page>.",
     "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.": "Pour faciliter l’identification de la destination de votre message, les messages des conversations auxquelles vous n’écrivez pas sont estompés.",
     "To preserve your reading state, this view does not mark messages as read.": "Pour préserver votre état de lecture, cette vue ne marque pas les messages comme lus.",
+    "To restore a draft, click on it or press <z-shortcut></z-shortcut>.": "Pour restaurer un brouillon, cliquez dessus ou appuyez sur <z-shortcut></z-shortcut>.",
     "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>": "Pour voir une conversation en sourdine, cliquez sur <b>Afficher toutes les conversations</b> dans la barre latérale de gauche, et sélectionnez la conversation désirée. <z-link>En apprendre plus</z-link>",
     "To-do list title": "Titre de la liste de tâches",
     "Today": "Aujourd'hui",

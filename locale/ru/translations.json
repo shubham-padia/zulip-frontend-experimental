@@ -1693,6 +1693,7 @@
     "To invite users, please <z-link-billing>increase the number of licenses</z-link-billing> or <z-link-help-page>deactivate inactive users</z-link-help-page>.": "Чтобы пригласить пользователей, <z-link-billing>увеличьте количество лицензий</z-link-billing> или <z-link-help-page>отключите неактивных пользователей</z-link-help-page>.",
     "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.": "Чтобы было проще определить, куда будет отправлено ваше сообщение, беседы, отличные от той, в которой вы пишете, затенены.",
     "To preserve your reading state, this view does not mark messages as read.": "Чтобы сохранить вашу последовательность чтения сообщений, в этом режиме просмотра сообщения не отмечаются как прочитанные.",
+    "To restore a draft, click on it or press <z-shortcut></z-shortcut>.": "Чтобы восстановить черновик, щёлкните по нему или нажмите <z-shortcut></z-shortcut>.",
     "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>": "Чтобы просмотреть заглушенную тему, нажмите <b>показать все темы</b> на левой боковой панели и выберите её в списке. <z-link>Узнать больше</z-link>",
     "To-do list title": "Заголовок списка дел",
     "Today": "Сегодня",

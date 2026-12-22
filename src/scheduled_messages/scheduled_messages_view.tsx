@@ -9,7 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, onSettled} from "solid-js";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
-import {$t, $t_parts, intl} from "../i18n.ts";
+import {$t, intl} from "../i18n.ts";
 import {
     CalendarIcon,
     ChannelIcon,
@@ -28,6 +28,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import {is_click_in_message, scroll_to_rest_of_card} from "../views/card_list.ts";
+import {CardListHint} from "../views/card_list_hint.tsx";
 import {use_card_view_hotkeys} from "../views/card_view_hotkeys.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {
@@ -309,23 +310,12 @@ export function ScheduledMessagesView(): JSX.Element {
         >
             <div class="view-page-content">
                 <Show when={scheduled_messages().length > 0}>
-                    <p class="scheduled-messages-hint">
-                        <For
-                            each={$t_parts<JSX.Element>(
-                                {
-                                    defaultMessage:
-                                        "To edit or reschedule a message, click on it or press <z-shortcut></z-shortcut>.",
-                                },
-                                {
-                                    "z-shortcut": () => (
-                                        <kbd class="scheduled-messages-shortcut">Enter</kbd>
-                                    ),
-                                },
-                            )}
-                        >
-                            {(part) => part}
-                        </For>
-                    </p>
+                    <CardListHint
+                        text={{
+                            defaultMessage:
+                                "To edit or reschedule a message, click on it or press <z-shortcut></z-shortcut>.",
+                        }}
+                    />
                 </Show>
                 <Show
                     when={scheduled_messages().length > 0}

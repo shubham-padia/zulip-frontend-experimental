@@ -44,6 +44,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import {topic_display_name} from "../topics.ts";
 import {is_click_in_message, move_card_focus} from "../views/card_list.ts";
+import {CardListHint} from "../views/card_list_hint.tsx";
 import {use_card_view_hotkeys} from "../views/card_view_hotkeys.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 
@@ -557,10 +558,12 @@ export function DraftsView(props: {
                     }}
                     class="drafts-list"
                 >
-                    <p class="drafts-hint">
-                        {$t({
-                            defaultMessage: "To restore a draft, click on it or press Enter.",
-                        })}
+                    <CardListHint
+                        text={{
+                            defaultMessage:
+                                "To restore a draft, click on it or press <z-shortcut></z-shortcut>.",
+                        }}
+                    >
                         <Show when={!state.user_settings.enable_drafts_synchronization}>
                             {" "}
                             {$t({
@@ -568,7 +571,7 @@ export function DraftsView(props: {
                                     "Drafts are not synced to other devices and browsers.",
                             })}
                         </Show>
-                    </p>
+                    </CardListHint>
                     <div class="drafts-tools">
                         <button
                             type="button"

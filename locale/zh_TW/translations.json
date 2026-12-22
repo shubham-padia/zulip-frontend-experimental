@@ -1701,6 +1701,7 @@
     "To invite users, please <z-link-billing>increase the number of licenses</z-link-billing> or <z-link-help-page>deactivate inactive users</z-link-help-page>.": "要邀請使用者，請 <z-link-billing>增加授權數量</z-link-billing> 或 <z-link-help-page>停用非活躍使用者</z-link-help-page>。",
     "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.": "為了更容易知道您的訊息將發送到何處，您未在撰寫的對話中的訊息會變淡。",
     "To preserve your reading state, this view does not mark messages as read.": "為了保持您的閱讀狀態，此檢視不會標記訊息為已讀。",
+    "To restore a draft, click on it or press <z-shortcut></z-shortcut>.": "要還原草稿，請點擊該草稿或按 <z-shortcut></z-shortcut>。",
     "To view a muted topic, click <b>show all topics</b> in the left sidebar, and select one from the list. <z-link>Learn more</z-link>": "要查看靜音的話題，請點擊左側邊欄的 <b>show all topics</b>，然後從清單中選取一個。<z-link>了解更多</z-link>",
     "To-do list title": "待辦事項標題",
     "Today": "今天",
