@@ -24,6 +24,7 @@ import {
     get_messages,
     get_messages_matching_narrow,
     get_raw_message_content,
+    get_raw_message_contents,
     get_read_receipts,
     render_message,
     send_message,
@@ -1889,6 +1890,33 @@ export function create_actions(context: ActionContext): DataActions {
 
         async get_raw_content(message_id) {
             return get_raw_message_content(account, message_id, signal);
+        },
+
+        async get_raw_contents(message_ids) {
+            // The endpoint for one message also sends those from before
+            // the user joined its channel.
+            const [first_id, ...others] = message_ids;
+            if (first_id !== undefined && others.length === 0) {
+                return new Map([
+                    [first_id, await get_raw_message_content(account, first_id, signal)],
+                ]);
+            }
+            const channel_ids = new Set(
+                message_ids.map((message_id) => {
+                    const message = state.messages[message_id];
+                    return message?.type === "stream" ? message.stream_id : undefined;
+                }),
+            );
+            const [channel_id] = channel_ids;
+            return get_raw_message_contents({
+                account,
+                message_ids,
+                narrow:
+                    channel_ids.size === 1 && channel_id !== undefined
+                        ? [{operator: "channel", operand: channel_id}]
+                        : [],
+                signal,
+            });
         },
 
         async get_read_receipts(message_id) {

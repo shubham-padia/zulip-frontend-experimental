@@ -443,6 +443,11 @@ export function make_fake_actions(): AppActions & {
             await Promise.resolve();
             return `Raw content of ${message_id}`;
         },
+        async get_raw_contents(message_ids: readonly number[]) {
+            calls.push(["get_raw_contents", message_ids]);
+            await Promise.resolve();
+            return new Map(message_ids.map((id) => [id, `Raw content of ${id}`]));
+        },
         async get_read_receipts(message_id: number) {
             calls.push(["get_read_receipts", message_id]);
             await Promise.resolve();

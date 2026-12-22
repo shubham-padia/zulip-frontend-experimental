@@ -18,6 +18,7 @@ import {
     make_channel_info,
     make_channel_message,
 } from "../fixtures/app_state.ts";
+import {request_url} from "../fixtures/fetch.ts";
 import type {FetchMock} from "../fixtures/server_payloads.ts";
 import {
     requests_of,
@@ -2399,6 +2400,17 @@ describe("message edits, moves and deletes", () => {
         stub_fetch_sequence([success({raw_content: "Hello *there*"})]);
         const {actions} = setup();
         expect(await actions.get_raw_content(30)).toBe("Hello *there*");
+    });
+
+    it("fetches the Markdown of several messages", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({raw_content: "Hello"}),
+            success({messages: [{id: 30, content: "Hello"}]}),
+        ]);
+        const {actions} = setup();
+        expect(await actions.get_raw_contents([30])).toEqual(new Map([[30, "Hello"]]));
+        expect(await actions.get_raw_contents([30, 99])).toEqual(new Map([[30, "Hello"]]));
+        expect(request_url(fetch_mock.mock.calls[1]![0])).toContain("message_ids=%5B30%2C99%5D");
     });
 
     it("fetches who has read a message", async () => {
