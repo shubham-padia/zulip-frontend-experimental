@@ -3,12 +3,13 @@
 // stream_pill.ts and pill_typeahead.ts (Apache-2.0).
 
 import type {CardTarget} from "../popovers/popover_state.ts";
-import type {AppActions, AppState, Channel, UserGroup} from "../state/types.ts";
+import type {AppActions, AppState, Channel} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
+import {compare_added_members, suggest_members} from "../typeahead/member_ranking.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
-import {query_matches_group_name, query_matches_person} from "../typeahead/person_suggestions.ts";
-import {strcmp} from "../typeahead/typeahead.ts";
+import {clean_query_lowercase} from "../typeahead/typeahead.ts";
+import {sort_streams} from "../typeahead/typeahead_helper.ts";
 
 export type GroupPill =
     | {type: "user_group"; group_id: number}
@@ -32,67 +33,6 @@ export type GroupPillSuggestion = UserItem | GroupItem | ChannelItem;
 
 type PillState = Pick<AppState, "users" | "user_groups" | "channels" | "channel_subscribers">;
 
-// The order of system groups in suggestions, widest first, as the
-// web app's system_user_groups_list.
-const system_group_order = [
-    "role:internet",
-    "role:everyone",
-    "role:members",
-    "role:fullmembers",
-    "role:moderators",
-    "role:administrators",
-    "role:owners",
-];
-
-function compare_groups(a: UserGroup, b: UserGroup): number {
-    if (a.is_system_group !== b.is_system_group) {
-        return a.is_system_group ? -1 : 1;
-    }
-    if (a.is_system_group) {
-        return system_group_order.indexOf(a.name) - system_group_order.indexOf(b.name);
-    }
-    return strcmp(a.name, b.name);
-}
-
-function suggestions(
-    query: string,
-    state: PillState,
-    pills: readonly GroupPill[],
-    options: {
-        is_offered_group: (group: UserGroup) => boolean;
-        exclude_user_ids: ReadonlySet<number>;
-    },
-): GroupPillSuggestion[] {
-    const query_text = query.trim();
-    const chosen_group_ids = new Set(
-        pills.flatMap((pill) => (pill.type === "user_group" ? pill.group_id : [])),
-    );
-    const chosen_user_ids = new Set(
-        pills.flatMap((pill) => (pill.type === "user" ? pill.user_id : [])),
-    );
-    const groups = Object.values(state.user_groups)
-        .filter(
-            (group) =>
-                !group.deactivated &&
-                !chosen_group_ids.has(group.id) &&
-                options.is_offered_group(group) &&
-                (query_text === "" || query_matches_group_name(query_text, group)),
-        )
-        .toSorted(compare_groups)
-        .map((group): GroupItem => ({type: "user_group", group}));
-    const users = Object.values(state.users)
-        .filter(
-            (user) =>
-                user.is_active &&
-                !chosen_user_ids.has(user.user_id) &&
-                !options.exclude_user_ids.has(user.user_id) &&
-                (query_text === "" || query_matches_person(query_text, {type: "user", user})),
-        )
-        .toSorted((a, b) => strcmp(a.full_name, b.full_name))
-        .map((user): UserItem => ({type: "user", user}));
-    return [...groups, ...users].slice(0, MAX_ITEMS);
-}
-
 // As pill_typeahead.set_up_combined with stream: a query that starts
 // with "#" offers the channels the user is subscribed to, by name.
 export function channel_suggestions(
@@ -100,14 +40,13 @@ export function channel_suggestions(
     state: Pick<AppState, "channels">,
     chosen_channel_ids: ReadonlySet<number>,
 ): ChannelItem[] {
-    const name_query = query.trim().slice(1).trim().toLowerCase();
-    return Object.values(state.channels)
-        .filter(
-            (channel) =>
-                !chosen_channel_ids.has(channel.stream_id) &&
-                channel.name.toLowerCase().includes(name_query),
-        )
-        .toSorted((a, b) => strcmp(a.name, b.name))
+    const name_query = clean_query_lowercase(query.trim().slice(1).trim());
+    const channels = Object.values(state.channels).filter(
+        (channel) =>
+            !chosen_channel_ids.has(channel.stream_id) &&
+            channel.name.toLowerCase().includes(name_query),
+    );
+    return sort_streams(channels, name_query, undefined)
         .slice(0, MAX_ITEMS)
         .map((channel): ChannelItem => ({type: "channel", channel}));
 }
@@ -127,10 +66,27 @@ export function subscriber_suggestions(
     if (options.include_channels === true && query.trimStart().startsWith("#")) {
         return channel_suggestions(query, state, new Set(channel_ids_of_pills(options.pills)));
     }
-    return suggestions(query, state, options.pills, {
-        is_offered_group: (group) =>
-            !(group.is_system_group && ["role:nobody", "role:internet"].includes(group.name)),
-        exclude_user_ids: options.subscriber_ids,
+    const chosen_group_ids = new Set(
+        options.pills.flatMap((pill) => (pill.type === "user_group" ? pill.group_id : [])),
+    );
+    const chosen_user_ids = new Set(
+        options.pills.flatMap((pill) => (pill.type === "user" ? pill.user_id : [])),
+    );
+    return suggest_members({
+        query,
+        groups: Object.values(state.user_groups).filter(
+            (group) =>
+                !group.deactivated &&
+                !chosen_group_ids.has(group.id) &&
+                !(group.is_system_group && ["role:nobody", "role:internet"].includes(group.name)),
+        ),
+        users: Object.values(state.users).filter(
+            (user) =>
+                user.is_active &&
+                !chosen_user_ids.has(user.user_id) &&
+                !options.subscriber_ids.has(user.user_id),
+        ),
+        compare: (a, b) => compare_added_members(a, b, true),
     });
 }
 

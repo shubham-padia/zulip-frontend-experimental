@@ -89,6 +89,7 @@ export function GroupPermissionFields(props: {
                             </label>
                             <MemberPillInput
                                 id={id()}
+                                for_permission
                                 selection={selection_from_setting_value(
                                     state,
                                     props.values[setting],

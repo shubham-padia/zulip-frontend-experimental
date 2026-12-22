@@ -2,9 +2,12 @@
 // as sort_users_and_groups_options and its comparisons in
 // zulip/zulip's web/src/typeahead_helper.ts (Apache-2.0).
 
+import type {User, UserGroup} from "../state/types.ts";
+
 import type {GroupItem, UserItem} from "./people_ranking.ts";
 import {MAX_ITEMS, group_matching_names} from "./people_ranking.ts";
-import {triage_raw} from "./typeahead.ts";
+import {query_matches_group_name, query_matches_person} from "./person_suggestions.ts";
+import {clean_query_lowercase, triage_raw} from "./typeahead.ts";
 
 export type MemberItem = UserItem | GroupItem;
 
@@ -61,4 +64,54 @@ export function rank_members(options: {
         ]),
         ...sort([...by_group.no_matches, ...by_email.no_matches]),
     ].slice(0, MAX_ITEMS);
+}
+
+// For whom to add to a group or a channel: groups first, then people,
+// and roles last, except that the members of the organization come
+// first for a channel.
+export function compare_added_members(a: MemberItem, b: MemberItem, for_channel: boolean): number {
+    const place = (item: MemberItem): number => {
+        if (item.type === "user") {
+            return 2;
+        }
+        if (for_channel && item.group.name === "role:members") {
+            return 0;
+        }
+        return item.group.is_system_group ? 3 : 1;
+    };
+    if (place(a) !== place(b)) {
+        return place(a) - place(b);
+    }
+    if (a.type === "user" && b.type === "user") {
+        return a.user.full_name.localeCompare(b.user.full_name);
+    }
+    if (a.type === "user_group" && b.type === "user_group") {
+        return a.group.name < b.group.name ? -1 : 1;
+    }
+    return 0;
+}
+
+// The people and groups to suggest for what is typed. As in Zulip's
+// pill_typeahead.set_up_combined, "@" asks for groups only.
+export function suggest_members(options: {
+    query: string;
+    groups: readonly UserGroup[];
+    users: readonly User[];
+    compare: CompareMembers;
+}): MemberItem[] {
+    const text = clean_query_lowercase(options.query.trim());
+    const groups_only = text.startsWith("@");
+    const query = groups_only ? text.slice(1) : text;
+    return rank_members({
+        query,
+        groups: options.groups
+            .filter((group) => query_matches_group_name(query, group))
+            .map((group) => ({type: "user_group", group})),
+        users: groups_only
+            ? []
+            : options.users
+                  .map((user): UserItem => ({type: "user", user}))
+                  .filter((item) => query_matches_person(query, item)),
+        compare: options.compare,
+    });
 }

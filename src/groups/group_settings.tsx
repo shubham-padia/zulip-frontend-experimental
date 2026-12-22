@@ -828,6 +828,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                     >
                         <MemberPillInput
                             selection={to_add()}
+                            excluded_user_ids={props.group.members}
                             on_change={set_to_add}
                             on_text_change={set_has_text}
                             groups={subgroup_candidates()}

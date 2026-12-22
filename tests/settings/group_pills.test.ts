@@ -51,12 +51,38 @@ describe("subscriber pills", () => {
             subscriber_ids: new Set([11]),
         });
         expect(items.map((item) => pill_of_suggestion(item))).toEqual([
-            {type: "user_group", group_id: 15},
             {type: "user_group", group_id: 14},
-            {type: "user_group", group_id: 11},
             {type: "user_group", group_id: 30},
             {type: "user", user_id: 8},
+            {type: "user_group", group_id: 11},
+            {type: "user_group", group_id: 15},
         ]);
+    });
+
+    it("suggests the best matches first, and only groups after @", () => {
+        const state = make_state();
+        const names = (query: string): string[] =>
+            subscriber_suggestions(query, state, {
+                pills: [],
+                subscriber_ids: new Set(),
+                include_channels: true,
+            }).map((item) =>
+                item.type === "user"
+                    ? item.user.full_name
+                    : item.type === "channel"
+                      ? item.channel.name
+                      : item.group.name,
+            );
+        state.users[13] = make_user({user_id: 13, full_name: "Hamlet"});
+        state.users[17] = make_user({user_id: 17, full_name: "Adam Hamlet"});
+        expect(names("hamlet")).toEqual([
+            "Hamlet",
+            "hamletcharacters",
+            "Adam Hamlet",
+            "King Hamlet",
+        ]);
+        expect(names("@hamlet")).toEqual(["hamletcharacters"]);
+        expect(names("#d")).toEqual(["Denmark"]);
     });
 
     it("expands groups into their active members", () => {
