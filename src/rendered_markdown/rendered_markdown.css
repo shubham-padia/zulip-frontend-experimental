@@ -465,6 +465,16 @@
     }
 
     & .upload-media-loading,
+    & .login-to-view-image {
+        gap: 6px;
+        margin-block: 4px;
+
+        .content-icon {
+            width: 1.1em;
+            height: 1.1em;
+        }
+    }
+
     & .upload-media-failed {
         background: var(--color-background-image-thumbnail);
     }

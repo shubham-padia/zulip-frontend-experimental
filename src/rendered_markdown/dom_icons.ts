@@ -112,3 +112,9 @@ export function bot_icon(): SVGSVGElement {
         path("M2 14h2M20 14h2M15 13v2M9 13v2"),
     ]);
 }
+
+export function log_in_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-log-in", [
+        path("m10 17 5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"),
+    ]);
+}

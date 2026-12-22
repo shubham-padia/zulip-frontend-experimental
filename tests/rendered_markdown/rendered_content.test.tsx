@@ -1,11 +1,12 @@
 import type {JSX} from "@solidjs/web";
 import {flush} from "solid-js";
-import {afterEach, expect, it, vi} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {RenderedContent} from "../../src/rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel_info, make_channel_message} from "../fixtures/app_state.ts";
+import {render_content} from "../fixtures/render_content.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 afterEach(() => {
@@ -351,4 +352,31 @@ it("animates images as the user's setting says, live", async () => {
         "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp",
     );
     app.dispose();
+});
+
+describe("an image the server refuses", () => {
+    const preview =
+        '<div class="message_inline_image"><a href="https://example.com/a.png"><img src="https://example.com/a.png"></a></div>';
+
+    it("offers someone who is not logged in to log in", () => {
+        const log_in = vi.fn();
+        const app = render_content(preview, {
+            state: {...make_app_state(), is_spectator: true},
+            actions: {log_in},
+        });
+        app.container.querySelector("img")!.dispatchEvent(new Event("error"));
+        const button = app.container.querySelector<HTMLButtonElement>(".login-to-view-image")!;
+        expect(button.textContent).toBe("Log in to view image");
+        expect(app.container.querySelector("img")).toBeNull();
+        button.click();
+        expect(log_in).toHaveBeenCalledOnce();
+        app.dispose();
+    });
+
+    it("stays for a user", () => {
+        const app = render_content(preview);
+        app.container.querySelector("img")!.dispatchEvent(new Event("error"));
+        expect(app.container.querySelector("img")).not.toBeNull();
+        app.dispose();
+    });
 });
