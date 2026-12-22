@@ -68,6 +68,18 @@
     width: 167px;
 }
 
+/* On a narrow screen the status, which one changes here, matters more
+   than its date. */
+@media (width < 576px) {
+    .settings-user-topic-date {
+        display: none;
+    }
+
+    .settings-table .settings-user-topic-select {
+        width: 145px;
+    }
+}
+
 .settings-attachment-messages {
     display: flex;
     flex-wrap: wrap;

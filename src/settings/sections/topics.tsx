@@ -143,6 +143,7 @@ export function TopicsSection(): JSX.Element {
                     {
                         label: $t({defaultMessage: "Date updated"}),
                         sort: sort.column("date_updated"),
+                        class: "settings-user-topic-date",
                     },
                 ]}
                 has_rows={shown_rows().length > 0}
@@ -186,7 +187,7 @@ export function TopicsSection(): JSX.Element {
                                     }}
                                 />
                             </td>
-                            <td class="settings-table-cell">
+                            <td class="settings-table-cell settings-user-topic-date">
                                 {format_settings_date(row.date_updated, now)}
                             </td>
                         </tr>

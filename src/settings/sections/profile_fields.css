@@ -19,6 +19,18 @@
     }
 }
 
+/* On a narrow screen the hint, which the edit dialog also shows,
+   gives its room to the checkboxes and actions. */
+@media (width < 576px) {
+    .profile-fields-hint-column {
+        display: none;
+    }
+
+    .profile-fields-label-column {
+        width: 34%;
+    }
+}
+
 /* As the redesign, a type such as "External account" wraps between
    its words when the label and hint need the room. */
 .settings-table-cell-wrap.profile-fields-type-column {

@@ -219,6 +219,14 @@
     width: 44px;
 }
 
+/* As the user table of the organization settings, a narrow screen
+   leaves out the emails, so that names and actions fit. */
+@media (width < 576px) {
+    .channel-settings-subscriber-email {
+        display: none;
+    }
+}
+
 .channel-email-dialog {
     display: flex;
     flex-direction: column;

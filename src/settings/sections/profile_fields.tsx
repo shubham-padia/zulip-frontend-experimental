@@ -100,7 +100,7 @@ export function ProfileFieldsSection(): JSX.Element {
 
     const columns = createMemo(() => [
         {label: $t({defaultMessage: "Label"}), class: "profile-fields-label-column"},
-        {label: $t({defaultMessage: "Hint"})},
+        {label: $t({defaultMessage: "Hint"}), class: "profile-fields-hint-column"},
         {label: $t({defaultMessage: "Type"})},
         ...(is_admin()
             ? [
@@ -191,7 +191,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                     <span>{field.name}</span>
                                 </span>
                             </td>
-                            <td class="settings-table-cell settings-table-cell-wrap">
+                            <td class="settings-table-cell settings-table-cell-wrap profile-fields-hint-column">
                                 {field.hint}
                             </td>
                             <td class="settings-table-cell settings-table-cell-wrap profile-fields-type-column">

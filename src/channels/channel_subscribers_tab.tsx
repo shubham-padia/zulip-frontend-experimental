@@ -333,7 +333,10 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                             label={$t({defaultMessage: "Subscribers"})}
                             columns={[
                                 {label: $t({defaultMessage: "Name"})},
-                                {label: $t({defaultMessage: "Email"})},
+                                {
+                                    label: $t({defaultMessage: "Email"}),
+                                    class: "channel-settings-subscriber-email",
+                                },
                                 {label: "", class: "channel-settings-subscriber-actions-header"},
                             ]}
                             has_rows={rows().length > 0}
@@ -346,7 +349,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                             <For each={rows()}>
                                 {(user) => (
                                     <tr class="settings-table-row">
-                                        <td class="settings-table-cell">
+                                        <td class="settings-table-cell settings-table-cell-wrap">
                                             <span class="channel-settings-subscriber">
                                                 <img
                                                     class="channel-settings-subscriber-avatar"
@@ -361,7 +364,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                                 </Show>
                                             </span>
                                         </td>
-                                        <td class="settings-table-cell settings-table-cell-muted">
+                                        <td class="settings-table-cell settings-table-cell-muted channel-settings-subscriber-email">
                                             {visible_email(user)}
                                         </td>
                                         <td class="settings-table-cell">
