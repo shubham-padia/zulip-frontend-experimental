@@ -14,12 +14,13 @@ import {is_organization_owner} from "../../state/permissions.ts";
 import {update_realm} from "../api/realm.ts";
 import {
     SaveDiscardButtons,
-    SettingsBanner,
     SettingsCheckbox,
     SettingsSubsection,
     create_pending_changes,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
+
+import {OwnerOnlyBanner} from "./realm_section_shared.tsx";
 
 const auth_methods_schema = z.record(
     z.string(),
@@ -57,9 +58,7 @@ export function AuthMethodsSection(): JSX.Element {
     return (
         <div class="auth-methods-section">
             <Show when={!is_owner()}>
-                <SettingsBanner variant="info">
-                    {$t({defaultMessage: "Only organization owners can edit these settings."})}
-                </SettingsBanner>
+                <OwnerOnlyBanner />
             </Show>
             <SettingsSubsection
                 title={$t({defaultMessage: "Authentication methods"})}
