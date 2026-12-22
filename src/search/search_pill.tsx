@@ -342,6 +342,10 @@ const operator_descriptions: Record<string, Phrases> = {
         () => $t({defaultMessage: "Messages around"}),
         () => $t({defaultMessage: "Exclude messages around"}),
     ],
+    id: [
+        () => $t({defaultMessage: "Message ID"}),
+        () => $t({defaultMessage: "Exclude message ID"}),
+    ],
     date: [
         () => $t({defaultMessage: "Messages sent around a specific date"}),
         () => $t({defaultMessage: "Exclude messages sent around a specific date"}),

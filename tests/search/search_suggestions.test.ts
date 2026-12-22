@@ -124,6 +124,11 @@ describe("get_search_suggestions", () => {
         expect(suggest("mentions:")).toEqual(["mentions:11", "mentions:8", "mentions:12"]);
     });
 
+    it("offers an operator that takes a message id by itself", () => {
+        expect(suggest("near:")).toEqual(["near:"]);
+        expect(suggest("is:starred -id:")).toEqual(["is:starred -id:"]);
+    });
+
     it("completes deactivated people, but not deleted ones", () => {
         const with_deactivated = make_app_state({
             current_user_id: 11,
