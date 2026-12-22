@@ -1643,6 +1643,7 @@ export function ComposeBox(props: {
                                         topic_input = element;
                                     }}
                                     new_topic_button
+                                    names_empty_topic
                                 />
                             </Match>
                             <Match when={recipient().kind === "dm"}>
