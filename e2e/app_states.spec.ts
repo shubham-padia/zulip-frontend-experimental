@@ -54,3 +54,43 @@ test("offers to subscribe in a channel the user is not subscribed to", async ({p
         await archive_channel(iago, channel_id);
     }
 });
+
+test("says so when the app's code does not load", async ({page}) => {
+    await page.route(/render_app/, async (route) => route.abort());
+    await page.goto("/#feed");
+    await expect(page.getByRole("alert")).toHaveText(
+        "Error loading Zulip. Try reloading the page.",
+    );
+    await expect(page.locator(".app-loading-icon")).toBeHidden();
+
+    await page.unroute(/render_app/);
+    await page.getByRole("link", {name: "reloading"}).click();
+    await expect(page.locator(".message-row").first()).toBeVisible();
+});
+
+test("offers to reload the page when loading takes long", async ({page}) => {
+    let slow = true;
+    await page.route("**/json/register", async (route) => {
+        // Never answers while the server is slow.
+        if (!slow) {
+            await route.continue();
+        }
+    });
+    await page.goto("/#feed");
+    await expect(page.getByRole("status")).toHaveText("Loading…");
+    const hint = page.locator(".app-loading-hint");
+    await expect(hint).toBeHidden();
+    await hint.evaluate((element) => {
+        for (const animation of element.getAnimations()) {
+            animation.finish();
+        }
+    });
+    await expect(hint).toHaveText("If this message does not go away, try reloading the page.");
+    await expect(hint).toBeVisible();
+
+    slow = false;
+    await hint.getByRole("link").click();
+    await expect(page.locator(".message-row").first()).toBeVisible();
+    // The page keeps its view.
+    expect(new URL(page.url()).hash).toBe("#feed");
+});
