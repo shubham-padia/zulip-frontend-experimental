@@ -24,6 +24,8 @@ export function can_toggle_link_previews(state: AppState, message: Message): boo
     return (
         state.realm.zulip_feature_level >= hide_link_previews_feature_level &&
         !message.is_local_echo &&
+        // A collapsed message shows no content.
+        !message.is_collapsed &&
         has_link_preview(message.content)
     );
 }
