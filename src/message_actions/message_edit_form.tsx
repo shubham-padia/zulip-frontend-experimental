@@ -37,6 +37,7 @@ import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx"
 import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {create_message_preview} from "../compose/message_preview.tsx";
+import {handle_tab_to_submit} from "../compose/tab_to_submit.ts";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {AttachmentIcon, CheckIcon, CloseIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
@@ -78,6 +79,7 @@ export function MessageEditForm(props: {
     const [error, set_error] = createSignal<string | undefined>(typed?.error);
     const [copied, set_copied] = createSignal(false);
     let textarea: HTMLTextAreaElement | undefined;
+    let save_button: HTMLButtonElement | undefined;
     let preview_button: HTMLButtonElement | undefined;
     let file_input: HTMLInputElement | undefined;
     const read_only = (): boolean => props.mode === "source";
@@ -332,7 +334,11 @@ export function MessageEditForm(props: {
             format(format_type);
             return;
         }
-        if (handle_list_indent_key(event, is_mac) || event.key !== "Enter") {
+        if (
+            handle_tab_to_submit(event, save_button) ||
+            handle_list_indent_key(event, is_mac) ||
+            event.key !== "Enter"
+        ) {
             return;
         }
         if (should_enter_send(event, state.user_settings.enter_sends)) {
@@ -599,6 +605,9 @@ export function MessageEditForm(props: {
                     }
                 >
                     <Button
+                        ref={(element) => {
+                            save_button = element;
+                        }}
                         type="submit"
                         variant="primary"
                         size="small"

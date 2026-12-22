@@ -179,6 +179,7 @@
 
 .compose-close-button {
     display: grid;
+    order: 1;
     flex: none;
     place-items: center;
     width: 26px;
@@ -321,6 +322,7 @@
 
 .compose-send-button {
     display: flex;
+    order: 3;
     flex: none;
     align-items: center;
     justify-content: center;
@@ -450,6 +452,11 @@
     height: 18px;
     margin: 0 4px;
     background-color: var(--color-line-strong);
+}
+
+/* Between the send options and Send. */
+.compose-toolbar > .compose-limit-indicator {
+    order: 2;
 }
 
 /* The message as it will look, in place of the textarea. */

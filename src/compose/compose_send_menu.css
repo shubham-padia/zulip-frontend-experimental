@@ -1,6 +1,7 @@
 .compose-send-menu {
     position: relative;
     display: flex;
+    order: 1;
     flex: none;
     min-width: 0;
     margin-inline-start: auto;

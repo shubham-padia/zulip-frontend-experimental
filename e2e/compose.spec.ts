@@ -3,6 +3,7 @@ import type {Page} from "@playwright/test";
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
     type ZulipUser,
+    get_channel_id,
     get_direct_message_ids,
     get_enter_sends,
     get_raw_content,
@@ -75,6 +76,38 @@ for (const enter_sends of [true, false]) {
         }
     });
 }
+
+test("Tab goes from the topic to the message, then to Send", async ({page, me}) => {
+    const topic = unique_topic("tab");
+    await page.goto(`/#narrow/channel/${await get_channel_id(me, CHANNEL)}`);
+    await expect(page.locator(".message-row-selected")).toBeVisible();
+    await page.keyboard.press("c");
+    await expect(page.locator(".topic-input")).toBeFocused();
+    await page.keyboard.type(topic);
+    await page.keyboard.press("Tab");
+    const textarea = page.locator(".compose-textarea");
+    await expect(textarea).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.locator(".topic-input")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Sent with Tab and Enter.");
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".compose-send-button")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".message-row", {hasText: "Sent with Tab"})).toBeVisible();
+
+    // The edit form too.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("End");
+    await page.keyboard.press("e");
+    await expect(page.locator(".message-edit-textarea")).toBeFocused();
+    await expect(page.locator(".message-edit-textarea")).toHaveValue(/Enter\.$/);
+    await page.keyboard.type(" Edited.");
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".message-edit-save")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".message-row", {hasText: "Enter. Edited."})).toBeVisible();
+});
 
 test("continues lists on Enter, in view and with undo", async ({page, me}) => {
     const original = await get_enter_sends(me);
