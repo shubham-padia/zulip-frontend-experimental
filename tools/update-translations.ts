@@ -8,20 +8,22 @@
 // is $t (see src/i18n.ts), so a message translates wherever its
 // defaultMessage is exactly one of Zulip's English strings. Where the
 // two differ only in form, such as the name of a tag, the translation
-// is adapted; see equivalent_message.ts. Only those entries are kept,
+// is adapted; see equivalent_message.ts. The texts of the sign-in
+// pages come from the server's locale/*/LC_MESSAGES/django.po. Only those entries are kept,
 // so that each language's file stays small.
 //
 // Usage: node tools/update-translations.ts [zulip-checkout]
 // The checkout defaults to ../zulip-server, next to this repository,
 // as for tools/dev-server.
 
-import {mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
+import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync} from "node:fs";
 import path from "node:path";
 
 import ts from "typescript";
 import {z} from "zod/mini";
 
-import {equivalence_key, translation_adapter} from "./equivalent_message.ts";
+import type {Catalog} from "./equivalent_message.ts";
+import {create_translator_finder, first_translation} from "./equivalent_message.ts";
 
 const repo_dir = path.resolve(import.meta.dirname, "..");
 const server_dir = path.resolve(process.argv[2] ?? path.join(repo_dir, "..", "zulip-server"));
@@ -72,50 +74,69 @@ const locales = readdirSync(locale_root, {withFileTypes: true})
     .map((entry) => entry.name)
     .toSorted();
 
-const catalogs = new Map(
-    locales.map((locale) => [
-        locale,
-        catalog_schema.parse(
-            JSON.parse(readFileSync(path.join(locale_root, locale, "translations.json"), "utf8")),
-        ),
-    ]),
-);
-const zulip_messages = new Set(catalogs.values().flatMap((catalog) => Object.keys(catalog)));
-const zulip_messages_by_key = Map.groupBy(zulip_messages, equivalence_key);
-
-type Source = {zulip_message: string; adapt: (translation: string) => string | undefined};
-
-// Where a client message's translations come from: its own entry
-// first, then those of equivalent messages.
-function translation_sources(message: string): Source[] {
-    const equivalents = (zulip_messages_by_key.get(equivalence_key(message)) ?? [])
-        .filter((zulip_message) => zulip_message !== message)
-        .map((zulip_message) => ({
-            zulip_message,
-            adapt: translation_adapter(message, zulip_message),
-        }))
-        .filter((source): source is Source => source.adapt !== undefined);
-    return zulip_messages.has(message)
-        ? [{zulip_message: message, adapt: (translation) => translation}, ...equivalents]
-        : equivalents;
+// The server's own catalog, which has the texts of its sign-in pages,
+// as messages like the client's. Skips those that can't be: with
+// markup, and with plurals.
+function server_catalog(locale: string): Catalog {
+    const file = path.join(locale_root, locale, "LC_MESSAGES", "django.po");
+    if (!existsSync(file)) {
+        return {};
+    }
+    const catalog: Catalog = {};
+    for (const entry of readFileSync(file, "utf8").split("\n\n")) {
+        const match = /^msgid ((?:".*"\n)+)msgstr ((?:".*"\n?)+)$/m.exec(entry);
+        if (match === null || /^#,.*\bfuzzy\b/m.test(entry)) {
+            continue;
+        }
+        const [message, translation] = [match[1] ?? "", match[2] ?? ""].map((lines) =>
+            lines
+                .trim()
+                .split("\n")
+                .map((line) => z.string().parse(JSON.parse(line)))
+                .join("")
+                .replaceAll(/%\((\w+)\)s/g, "{$1}"),
+        );
+        if (
+            message !== undefined &&
+            translation !== undefined &&
+            message !== "" &&
+            !/[<%]|\{(?!\w+\})/.test(message + translation)
+        ) {
+            catalog[message] = translation;
+        }
+    }
+    return catalog;
 }
 
-const sources = new Map(
-    [...messages].toSorted().map((message) => [message, translation_sources(message)]),
+function web_catalog(locale: string): Catalog {
+    const file = path.join(locale_root, locale, "translations.json");
+    const catalog = catalog_schema.parse(JSON.parse(readFileSync(file, "utf8")));
+    return Object.fromEntries(Object.entries(catalog).filter(([, translation]) => translation));
+}
+
+const zulip_messages = new Set<string>();
+const catalogs = new Map(
+    locales.map((locale) => {
+        const catalog = {...server_catalog(locale), ...web_catalog(locale)};
+        for (const message of Object.keys(catalog)) {
+            zulip_messages.add(message);
+        }
+        return [locale, catalog];
+    }),
+);
+const find_translators = create_translator_finder(zulip_messages);
+const translators = new Map(
+    [...messages].toSorted().map((message) => [message, find_translators(message)]),
 );
 
 rmSync(output_dir, {recursive: true, force: true});
 const rows: string[] = [];
 for (const [locale, catalog] of catalogs) {
-    const kept: Record<string, string> = {};
-    for (const [message, message_sources] of sources) {
-        for (const {zulip_message, adapt} of message_sources) {
-            // An empty string is a message no one has translated yet.
-            const translation = adapt(catalog[zulip_message] ?? "") ?? "";
-            if (translation !== "") {
-                kept[message] = translation;
-                break;
-            }
+    const kept: Catalog = {};
+    for (const [message, found] of translators) {
+        const translation = first_translation(found, catalog);
+        if (translation !== undefined) {
+            kept[message] = translation;
         }
     }
     const count = Object.keys(kept).length;
@@ -134,7 +155,7 @@ function percent(count: number): string {
     return `${((100 * count) / messages.size).toFixed(1)}%`;
 }
 
-const shared = sources
+const shared = translators
     .values()
     .filter((found) => found.length > 0)
     .toArray().length;
@@ -147,3 +168,10 @@ process.stdout.write(
         "",
     ].join("\n"),
 );
+if (process.argv.includes("--list")) {
+    for (const [message, found] of translators) {
+        if (found.length === 0) {
+            process.stdout.write(`${message}\n`);
+        }
+    }
+}

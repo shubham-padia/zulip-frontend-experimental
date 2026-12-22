@@ -7,6 +7,7 @@
     "Custom emoji": "কাস্টম ইমোজি",
     "Delete": "ডিলিট",
     "Edit": "এডিট",
+    "Edit #{channel_name}": "এডিট #{channel_name}",
     "Email": "ই-মেইল",
     "File": "ফাইল",
     "General": "সাধারন",
@@ -21,5 +22,7 @@
     "Settings": "সেটিংস",
     "Sign up": "সাইন-আপ",
     "Topic": "বিষয়",
-    "Undo": "অ্যান্ডু"
+    "Topic:": "বিষয়:",
+    "Undo": "অ্যান্ডু",
+    "or": "অথবা"
 }

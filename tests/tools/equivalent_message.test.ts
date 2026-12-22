@@ -1,6 +1,11 @@
 import {describe, expect, it} from "vitest";
 
-import {equivalence_key, translation_adapter} from "../../tools/equivalent_message.ts";
+import {
+    create_translator_finder,
+    equivalence_key,
+    first_translation,
+    translation_adapter,
+} from "../../tools/equivalent_message.ts";
 
 function adapt(client: string, zulip: string, translation: string): string | undefined {
     expect(equivalence_key(client)).toBe(equivalence_key(zulip));
@@ -44,5 +49,51 @@ describe("translation_adapter", () => {
                 "{N, plural, one {minute} other {minutes}}",
             ),
         ).toBeUndefined();
+    });
+});
+
+describe("create_translator_finder", () => {
+    function translate(message: string, catalog: Record<string, string>): string | undefined {
+        return first_translation(create_translator_finder(Object.keys(catalog))(message), catalog);
+    }
+
+    it("prefers the message itself, and skips one that is not translated", () => {
+        expect(translate("Views", {VIEWS: "ビュー", Views: "表示"})).toBe("表示");
+        expect(translate("Views", {VIEWS: "ビュー", Views: ""})).toBe("ビュー");
+    });
+
+    it("starts with a capital where the client does", () => {
+        expect(translate("More views", {"more views": "weitere Ansichten"})).toBe(
+            "Weitere Ansichten",
+        );
+    });
+
+    it("puts the client's placeholders where Zulip fills in a tag", () => {
+        const catalog = {
+            "Archive <z-link></z-link>?": "<z-link> </z-link> archivieren?",
+            "By <z-user></z-user> on <z-date></z-date>.": "Am <z-date></z-date>.",
+        };
+        expect(translate("Archive #{channel_name}?", catalog)).toBe("#{channel_name} archivieren?");
+        // Words in place of a tag make another message.
+        expect(translate("Archive this channel?", catalog)).toBeUndefined();
+        // The translation has lost the user.
+        expect(translate("By {name} on {date}.", catalog)).toBeUndefined();
+    });
+
+    it("adds values and shortcuts to a label", () => {
+        const catalog = {Role: "Rolle", "Added:": "Hinzugefügt:", guest: "Gast"};
+        expect(translate("Role:", catalog)).toBe("Rolle:");
+        expect(translate("Role ({count})", catalog)).toBe("Rolle ({count})");
+        expect(translate("Role (r)", catalog)).toBe("Rolle (r)");
+        expect(translate("Added: {names}.", catalog)).toBe("Hinzugefügt: {names}.");
+        expect(translate("(guest)", catalog)).toBe("(Gast)");
+        expect(translate("Role {name}", catalog)).toBeUndefined();
+    });
+
+    it("puts sentences together only when all are translated", () => {
+        const catalog = {"Leave?": "Verlassen?", "You can't rejoin.": "Endgültig."};
+        expect(translate("Leave? You can't rejoin.", catalog)).toBe("Verlassen? Endgültig.");
+        expect(translate("Leave? You can't rejoin.", {...catalog, "Leave?": ""})).toBeUndefined();
+        expect(translate("Leave? Are you sure?", catalog)).toBeUndefined();
     });
 });
