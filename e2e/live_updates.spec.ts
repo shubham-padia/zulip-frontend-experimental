@@ -49,8 +49,12 @@ test("a message from another user appears live and is marked as read once seen",
     expect(await get_message_flags(me, message_id)).not.toContain("read");
 
     await feed.locator(".message-feed-list").hover();
-    await page.mouse.wheel(0, 100_000);
-    await expect(row).toBeInViewport();
+    // The list repeats its own last scroll while it still measures
+    // rows, which can undo a scroll made that soon.
+    await expect(async () => {
+        await page.mouse.wheel(0, 100_000);
+        await expect(row).toBeInViewport({timeout: 1000});
+    }).toPass({timeout: 10_000});
     await expect(row).toContainText("A message from Othello.");
     await expect(row.locator(".message-sender-name")).toHaveText(othello.full_name);
     await expect(topic_row.locator(".unread-count")).toHaveText("");
