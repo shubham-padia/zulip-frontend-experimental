@@ -245,6 +245,8 @@ export function ComposeBox(props: {
         {scheduled_message_id: number; timestamp: number} | undefined
     >(undefined);
 
+    const [topic_focused, set_topic_focused] = createSignal(false);
+
     // The same placeholders as the Zulip web app.
     const placeholder = (): string => {
         const current = recipient();
@@ -276,7 +278,8 @@ export function ComposeBox(props: {
         }
         let topic_name = topic_to_send(topic());
         if (topic_name === "") {
-            if (!can_use_empty_topic(channel(), state.realm)) {
+            // While the user may be about to type a topic, too.
+            if (!can_use_empty_topic(channel(), state.realm) || topic_focused()) {
                 return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
             }
             topic_name = state.realm.realm_empty_topic_display_name;
@@ -1556,6 +1559,7 @@ export function ComposeBox(props: {
                                     on_enter={() => {
                                         textarea?.focus();
                                     }}
+                                    on_focus_change={set_topic_focused}
                                     participant_ids={participant_ids()}
                                     on_select_person={(user_id) => {
                                         set_recipient({kind: "dm", user_ids: [user_id]});
