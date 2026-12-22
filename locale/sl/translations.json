@@ -1835,7 +1835,6 @@
     "{days_old} days ago": "pred {days_old} dnevi",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} presega največjo dovoljeno velikost datoteke za priloge ({variable} MB).",
     "{full_name} is typing…": "{full_name} tipka…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "pred {hours} urami",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 član} two {2 člana} few {# člani} other {# članov}}",

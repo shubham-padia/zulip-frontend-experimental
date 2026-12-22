@@ -2135,7 +2135,6 @@
     "{days_old} days ago": "fa {days_old} dies",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} supera la mida màxima dels fitxers adjunts ({variable} MB).",
     "{full_name} is typing…": "{full_name} està escrivint…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "fa {hours} hores",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 membre} other {# membres}}",

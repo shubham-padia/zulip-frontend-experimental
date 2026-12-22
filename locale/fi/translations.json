@@ -2131,7 +2131,6 @@
     "{days_old} days ago": "{days_old} päivää sitten",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} on yli tiedostoliitteiden enimmäiskoon ({variable} Mt).",
     "{full_name} is typing…": "{full_name} kirjoittaa…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours} tuntia sitten",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 member} other {# members}}",

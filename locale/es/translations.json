@@ -2135,7 +2135,6 @@
     "{days_old} days ago": "Hace {days_old} días",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} excede el tamaño máximo para archivos adjuntos ({variable} MB).",
     "{full_name} is typing…": "{full_name} está escribiendo…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "Hace {hours} horas",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 miembro} other {# miembros}}",

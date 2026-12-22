@@ -2073,7 +2073,6 @@
     "{days_old} days ago": "{days_old} för några dagar sedan",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} överskrider den maximala filstorleken för bilagor ({variable} MB).",
     "{full_name} is typing…": "{full_name} skriver…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours} timmar sedan",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 medlem} other {# medlemmar}}",

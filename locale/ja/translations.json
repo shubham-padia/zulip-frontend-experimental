@@ -1848,7 +1848,6 @@
     "{days_old} days ago": "{days_old}日前",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file}は添付ファイルの上限サイズ（{variable} MB）を超えています。",
     "{full_name} is typing…": "{full_name}が入力中…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours}時間前",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 人のメンバー} other {# 人のメンバー}}",
     "{messages_not_allowed_to_move, plural, one {# message} other {# messages}} will remain in the current topic.": "{messages_not_allowed_to_move, plural, other {# 件のメッセージ}} will remain in the current topic.",

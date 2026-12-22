@@ -1292,7 +1292,6 @@
     "{date} at {time}": "{date} في {time}",
     "{days_old} days ago": "قبل {days_old} يوم",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "يتجاوز {file} الحجم الأقصى للمرفقات ({variable} ميغابايت).",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "قبل {hours} ساعة",
     "{label}:": "{label}:",
     "{messages_not_allowed_to_move, plural, one {# message} other {# messages}} will remain in the current topic.": "{messages_not_allowed_to_move, plural, zero {رسالة #} one {رسالة #} two {رسالتان #} few {رسائل #} many {رسالة #} other {رسالة #}} will remain in the current topic.",

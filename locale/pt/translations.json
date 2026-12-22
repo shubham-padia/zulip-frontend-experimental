@@ -1637,7 +1637,6 @@
     "{days_old} days ago": "{days_old} dias atrás",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} excede o tamanho máximo de arquivos para anexos ({variable} MB).",
     "{full_name} is typing…": "{full_name} está digitando…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours} horas atrás",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 member} other {# membro}}",
