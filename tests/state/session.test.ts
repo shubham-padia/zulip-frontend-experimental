@@ -7,12 +7,10 @@ import {UnsupportedServerError, min_zulip_feature_level} from "../../src/api/reg
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {close_login_prompt, login_prompt, open_login_prompt} from "../../src/login/login_prompt.ts";
 import {message_edits} from "../../src/message_actions/message_edits.ts";
-import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import {read_user_setting} from "../../src/settings/settings_data.ts";
 import {is_app_outdated, reload_page} from "../../src/state/app_update.ts";
 import {start_session} from "../../src/state/session.ts";
 import {take_open_draft_id} from "../../src/storage/open_draft_storage.ts";
-import {take_reading_place} from "../../src/storage/reading_place_storage.ts";
 import {
     load_spectator_settings,
     save_spectator_setting,
@@ -391,7 +389,6 @@ describe("start_session", () => {
 
         vi.mocked(is_app_outdated).mockResolvedValue(true);
         window.location.hash = "#feed";
-        feed_selection(state).set_selected_id(31);
         compose_controller(state).start(
             {message_type: "channel", trigger: "reply_button", channel_id: 9, topic: "lunch"},
             undefined,
@@ -401,7 +398,6 @@ describe("start_session", () => {
         await vi.waitFor(() => {
             expect(reload_page).toHaveBeenCalledOnce();
         });
-        expect(take_reading_place("#feed")).toBe(31);
         expect(take_open_draft_id(state.current_user_id)).toBeDefined();
         // The page goes, so nothing registers again.
         expect(server.params("POST /register")).toHaveLength(1);

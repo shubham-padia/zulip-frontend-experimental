@@ -7,10 +7,7 @@ import {
     close_edit_history,
     edit_history_message_id,
 } from "../../src/message_edit_history/edit_history_overlay.ts";
-import {
-    select_when_opened,
-    take_pending_selection,
-} from "../../src/message_feed/follow_moved_messages.ts";
+import {open_next_feed_at, take_opening_place} from "../../src/message_feed/opening_place.ts";
 import {notify_messages_moved} from "../../src/state/message_moves.ts";
 import {press_esc_in_dialog} from "../fixtures/dialog.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
@@ -794,7 +791,8 @@ describe("moving", () => {
         // A split keeps the old topic in the history.
         notify_messages_moved([{...move, message_ids: [2], propagate_mode: "change_later"}]);
         expect(assign).toHaveBeenCalledWith("#narrow/channel/10-Verona/topic/dinner");
-        expect(take_pending_selection({kind: "topic", channel_id: 10, topic: "dinner"})).toBe(2);
+        const dinner = {kind: "topic", channel_id: 10, topic: "dinner"} as const;
+        expect(take_opening_place(app.state, dinner, undefined)?.message_id).toBe(2);
         notify_messages_moved([{...move, message_ids: [1, 2], propagate_mode: "change_all"}]);
         expect(replace).toHaveBeenCalledWith("#narrow/channel/10-Verona/topic/dinner");
         app.dispose();
@@ -804,7 +802,7 @@ describe("moving", () => {
     });
 
     it("opens the new topic at the message the old view had selected", async () => {
-        select_when_opened(narrow, 1);
+        open_next_feed_at(narrow, {message_id: 1});
         const app = await render_feed();
         expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
         app.dispose();

@@ -28,6 +28,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.unstubAllGlobals();
     document.body.replaceChildren();
+    window.history.replaceState(null, "");
 });
 
 const combined_feed: Narrow = {kind: "combined_feed"};
