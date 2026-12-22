@@ -31,6 +31,7 @@ afterEach(() => {
     dispose?.();
     dispose = undefined;
     localStorage.clear();
+    window.history.replaceState(null, "");
 });
 
 function unread(...message_ids: number[]): Record<number, true> {
@@ -1081,6 +1082,40 @@ it("zooms in to all topics, until the channel changes", () => {
     expect(container.querySelector(".left-sidebar-topics-zoomed")).toBeNull();
     set_narrow({kind: "channel", channel_id: 9});
     expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+});
+
+it("zooms in again to a channel's topics when going back or reloading", () => {
+    const is_zoomed = (container: HTMLElement): boolean =>
+        container.querySelector(".left-sidebar-topics-zoomed") !== null;
+    const {container, set_narrow} = render_sidebar(
+        {kind: "channel", channel_id: 9},
+        eight_topics(),
+    );
+    const entries: unknown[] = [window.history.state];
+    show_all_topics_row(container)?.click();
+    flush();
+    entries.push(window.history.state);
+    // A new entry keeps the zoom for a topic of the channel.
+    window.history.replaceState(null, "");
+    set_narrow({kind: "topic", channel_id: 9, topic: "topic 3"});
+    expect(is_zoomed(container)).toBe(true);
+    expect(window.history.state).toEqual(entries[1]);
+    window.history.replaceState(null, "");
+    set_narrow({kind: "channel", channel_id: 10});
+    expect(is_zoomed(container)).toBe(false);
+    window.history.replaceState(entries[1], "");
+    set_narrow({kind: "channel", channel_id: 9});
+    expect(is_zoomed(container)).toBe(true);
+    // To before it was zoomed in.
+    window.history.replaceState(entries[0], "");
+    set_narrow({kind: "topic", channel_id: 9, topic: "topic 1"});
+    expect(is_zoomed(container)).toBe(false);
+    dispose?.();
+
+    window.history.replaceState(entries[1], "");
+    const reloaded = render_sidebar({kind: "channel", channel_id: 9}, eight_topics());
+    flush();
+    expect(is_zoomed(reloaded.container)).toBe(true);
 });
 
 it("filters the zoomed-in topics, and goes back to the channels", () => {
