@@ -207,9 +207,18 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
     const [placement, set_placement] = createSignal<MessagePlacement | undefined>(
         initial_placement,
     );
-    const [propagate_mode, set_propagate_mode] = createSignal<PropagateMode | undefined>(
-        message === undefined ? "change_all" : undefined,
-    );
+    // Until the user chooses, the choice follows the message's place.
+    const [chosen_mode, set_chosen_mode] = createSignal<PropagateMode>();
+    const propagate_mode = (): PropagateMode | undefined => {
+        if (message === undefined) {
+            return "change_all";
+        }
+        const current = placement();
+        return (
+            chosen_mode() ??
+            (current === undefined ? undefined : default_propagate_mode(from, current))
+        );
+    };
     const [notify_new, set_notify_new] = createSignal(notify_new_thread_default);
     const [notify_old, set_notify_old] = createSignal(notify_old_thread_default);
     const [saving, set_saving] = createSignal(false);
@@ -335,31 +344,30 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
             }
         })();
     }
-    createEffect(placement, (current) => {
-        if (current !== undefined && propagate_mode() === undefined) {
-            set_propagate_mode(default_propagate_mode(from, current));
-        }
-    });
-
     // The topics of the channel the messages move to, for the topic
     // suggestions, the merge warning and the new topic check.
-    createEffect(channel_id, (id) => {
-        if (state.channels[id] !== undefined) {
-            actions.load_channel_topics(id);
-            return;
+    async function fetch_topics(id: number): Promise<void> {
+        try {
+            const names = await actions.fetch_channel_topic_names(id);
+            set_fetched_topics((topics) => ({...topics, [id]: names}));
+        } catch {
+            // The server checks the move.
         }
-        if (fetched_topics()[id] !== undefined) {
-            return;
-        }
-        void (async () => {
-            try {
-                const names = await actions.fetch_channel_topic_names(id);
-                set_fetched_topics({...fetched_topics(), [id]: names});
-            } catch {
-                // The server checks the move.
+    }
+    createEffect(
+        () => ({
+            id: channel_id(),
+            is_subscribed: state.channels[channel_id()] !== undefined,
+            is_fetched: fetched_topics()[channel_id()] !== undefined,
+        }),
+        ({id, is_subscribed, is_fetched}) => {
+            if (is_subscribed) {
+                actions.load_channel_topics(id);
+            } else if (!is_fetched) {
+                void fetch_topics(id);
             }
-        })();
-    });
+        },
+    );
 
     // Who loses track of the conversation when it goes to another
     // channel.
@@ -657,7 +665,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                                                 value === "change_later" ||
                                                 value === "change_all"
                                             ) {
-                                                set_propagate_mode(value);
+                                                set_chosen_mode(value);
                                                 remember_propagate_mode(from, value);
                                             }
                                         }}

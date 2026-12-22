@@ -16,6 +16,19 @@ export type UnreadDirectMessage = {conversation: string};
 
 export type UnreadPlace = UnreadChannelMessage | UnreadDirectMessage;
 
+// An unread message's place, and whether it mentions the user.
+export type UnreadEntry = {place: UnreadPlace | undefined; is_mentioned: boolean};
+
+export function unread_entry(state: AppState, message_id: number): UnreadEntry {
+    const conversation = state.unread_direct_messages[message_id];
+    return {
+        place:
+            state.unread_channel_messages[message_id] ??
+            (conversation === undefined ? undefined : {conversation}),
+        is_mentioned: state.unread_mention_ids[message_id] !== undefined,
+    };
+}
+
 // Names a direct message conversation, as Zulip's
 // people.pm_lookup_key: the ids of the other participants, sorted and
 // joined with ",", or the current user's own id for their

@@ -4,6 +4,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {
     type NarrowRoute,
     create_narrow_route,
+    current_route,
     parse_route,
 } from "../../src/routing/narrow_route.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
@@ -130,6 +131,19 @@ describe("create_narrow_route", () => {
         await next_task();
         flush();
         expect(route()).toEqual({kind: "inbox"});
+        dispose();
+    });
+
+    it("opens the home view for an empty hash", () => {
+        const [state, set_state] = createStore(make_app_state());
+        const {route, dispose} = mount_route(state);
+        expect(route()).toEqual({kind: "inbox"});
+        expect(current_route(state)).toEqual({kind: "inbox"});
+        set_state((draft) => {
+            draft.user_settings.web_home_view = "all_messages";
+        });
+        flush();
+        expect(route()).toEqual({kind: "narrow", narrow: {kind: "combined_feed"}});
         dispose();
     });
 

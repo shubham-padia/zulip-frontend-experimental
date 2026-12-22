@@ -142,6 +142,7 @@ it("shows the user's pronouns before the email, as the web app", () => {
                         name: "Pronouns",
                         field_data: "",
                         display_in_profile_summary: false,
+                        required: false,
                     },
                 ],
             }),

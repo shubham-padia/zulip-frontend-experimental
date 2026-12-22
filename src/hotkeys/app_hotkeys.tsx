@@ -9,10 +9,8 @@ import "./app_hotkeys.css";
 import type {JSX} from "@solidjs/web";
 import {Show, onSettled} from "solid-js";
 
-import {compose_controller} from "../compose/compose_state.ts";
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {info_overlay} from "../help/info_overlay_state.ts";
-import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
@@ -28,7 +26,10 @@ import {adjacent_channel_id, narrow_channel_id} from "./channel_cycle.ts";
 import {DeprecationNoticeDialog, maybe_show_deprecation_notice} from "./deprecation_notice.tsx";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
 import {hotkey_feedback} from "./hotkey_feedback.ts";
-import {next_unread_direct_message, next_unread_topic} from "./next_unread.ts";
+import {
+    go_to_next_unread_direct_message,
+    go_to_next_unread_topic,
+} from "./next_unread_navigation.ts";
 
 // The direct message feed's term, as Shift+P narrows to it.
 const direct_messages_term: NarrowCanonicalTerm = {operator: "is", operand: "dm", negated: false};
@@ -78,15 +79,8 @@ export function AppHotkeys(props: {
     const {state} = use_app();
     const selection = feed_selection(state);
     const overlay = info_overlay(state);
-    // The first unread message of topics the user left with n while
-    // they still had unread messages, as Zulip's
-    // topics_kept_unread_by_user.
-    const kept_unread = new Set<number>();
 
     const feedback = hotkey_feedback(state);
-    function show_feedback(text: string): void {
-        feedback.show({title: $t({defaultMessage: "You're done!"}), text});
-    }
     onSettled(() => () => {
         feedback.hide();
     });
@@ -102,39 +96,14 @@ export function AppHotkeys(props: {
         run(key) {
             switch (key) {
                 case "N":
-                case "Shift+N": {
-                    const only_followed_topics = key === "Shift+N";
-                    const next = next_unread_topic(state, props.narrow, kept_unread, {
-                        only_followed_topics,
+                case "Shift+N":
+                    go_to_next_unread_topic(state, props.narrow, {
+                        only_followed_topics: key === "Shift+N",
                     });
-                    if (next === undefined) {
-                        show_feedback(
-                            only_followed_topics
-                                ? $t({
-                                      defaultMessage:
-                                          "You have no unread messages in followed topics.",
-                                  })
-                                : $t({defaultMessage: "You have no more unread topics."}),
-                        );
-                        return true;
-                    }
-                    go_to({kind: "topic", channel_id: next.channel_id, topic: next.topic}, state);
                     return true;
-                }
-                case "P": {
-                    const user_ids = next_unread_direct_message(state, props.narrow);
-                    if (user_ids === undefined) {
-                        show_feedback(
-                            $t({defaultMessage: "You have no more unread direct messages."}),
-                        );
-                        return true;
-                    }
-                    // As Zulip's force_close: going through unread
-                    // conversations does not open the compose box.
-                    compose_controller(state).close_on_next_narrow();
-                    go_to({kind: "dm", user_ids}, state);
+                case "P":
+                    go_to_next_unread_direct_message(state, props.narrow);
                     return true;
-                }
                 case "S": {
                     const message = selected_message();
                     const narrow =

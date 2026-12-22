@@ -3,7 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {UnsupportedServerError, min_zulip_feature_level, register} from "../../src/api/register.ts";
 import {register_payload, requests_of, stub_fetch_sequence} from "../fixtures/server_payloads.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 afterEach(() => {
     vi.unstubAllGlobals();

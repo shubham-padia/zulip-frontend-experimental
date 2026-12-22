@@ -19,7 +19,7 @@ const options = {should_show_status: true, is_unsubscribed_participant: false, n
 describe("get_user_tooltip_data", () => {
     it("names a group conversation's other participants", () => {
         expect(get_user_tooltip_data(state, [13, 11, 12], options)).toMatchObject({
-            name: "Othello and Polonius",
+            name: "Othello and Polonius (guest)",
             show_you: false,
             lines: [],
         });

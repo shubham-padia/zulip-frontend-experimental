@@ -1,0 +1,50 @@
+/* The prototype's segmented control (.seg): tabs on a tinted track,
+   with the selected one raised. */
+
+.segmented-tabs {
+    display: flex;
+    align-self: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding: 3px;
+    background-color: var(--color-background-segmented-control);
+    border-radius: 10px;
+}
+
+.segmented-tab {
+    min-height: 28px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    &[aria-selected="true"] {
+        color: var(--color-text-default);
+        background-color: var(--color-background-segmented-control-selected);
+        box-shadow: var(--box-shadow-segmented-control-selected);
+    }
+
+    /* Long names wrap to a second line where a phone has no room for
+       them in one. */
+    @media (width < 450px) {
+        padding: 2px 7px;
+    }
+}

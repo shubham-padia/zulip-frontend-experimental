@@ -372,7 +372,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                                     class="lightbox-image"
                                                     src={src()}
                                                     alt={media().title}
-                                                    draggable={false}
+                                                    draggable="false"
                                                     style={{
                                                         transform: `scale(${zoom()}) translate(${pan().x}px, ${pan().y}px)`,
                                                     }}

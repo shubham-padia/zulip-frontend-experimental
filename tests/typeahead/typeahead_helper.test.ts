@@ -14,7 +14,7 @@ import {
     sort_slash_commands,
     sort_streams,
 } from "../../src/typeahead/typeahead_helper.ts";
-import {make_channel} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/app_state.ts";
 
 const realm = {realm_empty_topic_display_name: "general chat"};
 
@@ -115,6 +115,9 @@ describe("channels", () => {
         expect(compare_by_activity(denmark, design, undefined)).toBeGreaterThan(0);
         expect(compare_by_activity(denmark, devel, undefined)).toBeLessThan(0);
         expect(compare_by_activity(denmark, verona, undefined)).toBeLessThan(0);
+        // Channels the user is not subscribed to come last.
+        const aarhus = make_channel_info({stream_id: 5, name: "Aarhus"});
+        expect(compare_by_activity(aarhus, devel, undefined)).toBeGreaterThan(0);
     });
 
     it("puts name matches before description matches", () => {

@@ -110,7 +110,7 @@ describe("OrganizationPermissions", () => {
     });
 
     it("saves a group setting with its old value", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(DESDEMONA);
         const groups = subsection(container, "Group permissions");
         const field = picker(groups, "Who can create user groups");
@@ -130,7 +130,7 @@ describe("OrganizationPermissions", () => {
     });
 
     it("adds groups and users from the suggestions", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(DESDEMONA);
         const section = subsection(container, "Other permissions");
         const field = picker(section, "Who can add custom emoji");
@@ -233,7 +233,7 @@ describe("OrganizationPermissions", () => {
     });
 
     it("saves the join restriction and waiting period", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(DESDEMONA);
         const join = subsection(container, "Joining the organization");
         change_select(
@@ -308,7 +308,7 @@ describe("OrganizationPermissions", () => {
     });
 
     it("saves message editing limits", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
         const editing = subsection(container, "Message editing");
         const select = editing.querySelectorAll<HTMLSelectElement>("select")[1]!;
@@ -339,7 +339,7 @@ describe("OrganizationPermissions", () => {
     });
 
     it("saves unlimited moving and deleting, and sends nothing for an unchanged limit", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
         const moving = subsection(container, "Moving messages");
         const [within, between] = [...moving.querySelectorAll<HTMLSelectElement>("select")];
@@ -372,7 +372,7 @@ describe("OrganizationPermissions", () => {
     });
 
     it("saves identity settings, and follows the server's own limits", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO, {server_name_changes_disabled: true});
         const identity = subsection(container, "User identity");
         const names = checkbox(identity, "Prevent users from changing their name");
@@ -391,7 +391,7 @@ describe("OrganizationPermissions", () => {
     });
 
     it("saves guest settings", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
         const guests = subsection(container, "Guests");
         const access = guests.querySelector<HTMLSelectElement>(
@@ -414,7 +414,7 @@ describe("OrganizationPermissions", () => {
     });
 
     it("saves web-public channel settings", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
         const channels = subsection(container, "Channel permissions");
         change_select(
@@ -452,7 +452,7 @@ describe("OrganizationPermissions", () => {
 
     it("shows the server's error", async () => {
         stub_fetch_routes({
-            "/api/v1/realm": () =>
+            "/json/realm": () =>
                 json_response(400, {result: "error", msg: "Invalid group", code: "BAD_REQUEST"}),
         });
         const {container} = render(IAGO);

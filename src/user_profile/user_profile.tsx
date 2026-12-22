@@ -10,7 +10,6 @@ import "./user_profile.css";
 
 import type {JSX} from "@solidjs/web";
 import {
-    For,
     Match,
     Show,
     Switch,
@@ -19,12 +18,14 @@ import {
     createSignal,
     createUniqueId,
     onSettled,
+    untrack,
 } from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, EditIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
+import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
@@ -142,60 +143,6 @@ function ProfileHeader(props: {
     );
 }
 
-function ProfileTabs(props: {
-    tabs: {tab: ProfileTab; label: string}[];
-    current: ProfileTab;
-    panel_id: string;
-    on_select: (tab: ProfileTab) => void;
-}): JSX.Element {
-    const buttons: HTMLButtonElement[] = [];
-    // As the web app's components.toggle, the arrow keys move between
-    // tabs.
-    const move = (step: number): void => {
-        const index = props.tabs.findIndex((item) => item.tab === props.current);
-        const next = props.tabs[(index + step + props.tabs.length) % props.tabs.length];
-        if (next !== undefined) {
-            props.on_select(next.tab);
-            buttons[props.tabs.indexOf(next)]?.focus();
-        }
-    };
-    return (
-        <div
-            class="user-profile-tabs"
-            role="tablist"
-            aria-label={$t({defaultMessage: "Profile sections"})}
-            onKeyDown={(event) => {
-                if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-                    event.preventDefault();
-                    move(event.key === "ArrowRight" ? 1 : -1);
-                }
-            }}
-        >
-            <For each={props.tabs}>
-                {(item, index) => (
-                    <button
-                        ref={(element) => {
-                            buttons[index()] = element;
-                        }}
-                        type="button"
-                        role="tab"
-                        class="user-profile-tab"
-                        data-tab={item.tab}
-                        aria-selected={item.tab === props.current ? "true" : "false"}
-                        aria-controls={props.panel_id}
-                        tabindex={item.tab === props.current ? 0 : -1}
-                        onClick={() => {
-                            props.on_select(item.tab);
-                        }}
-                    >
-                        {item.label}
-                    </button>
-                )}
-            </For>
-        </div>
-    );
-}
-
 function ProfileBody(props: {
     user: User;
     initial_tab: ProfileTab;
@@ -213,17 +160,20 @@ function ProfileBody(props: {
         };
     });
     const can_manage = createMemo(() => can_manage_profile(state, user()));
-    const tabs = createMemo((): {tab: ProfileTab; label: string}[] => [
-        {tab: "profile", label: $t({defaultMessage: "Profile"})},
-        {tab: "channels", label: $t({defaultMessage: "Channels"})},
-        {tab: "groups", label: $t({defaultMessage: "User groups"})},
-        ...(can_manage() ? [{tab: "manage" as const, label: manage_tab_label(state, user())}] : []),
+    const tabs = createMemo((): {key: ProfileTab; label: string}[] => [
+        {key: "profile", label: $t({defaultMessage: "Profile"})},
+        {key: "channels", label: $t({defaultMessage: "Channels"})},
+        {key: "groups", label: $t({defaultMessage: "User groups"})},
+        ...(can_manage() ? [{key: "manage" as const, label: manage_tab_label(state, user())}] : []),
     ]);
-    const [selected, set_selected] = createSignal<ProfileTab>(props.initial_tab);
+    const [selected, set_selected] = createSignal<ProfileTab>(
+        // Untracked: the tab the profile opens on.
+        untrack(() => props.initial_tab),
+    );
     // The manage tab goes away if the current user loses the
     // permission, such as when an administrator is demoted.
     const tab = (): ProfileTab =>
-        tabs().some((item) => item.tab === selected()) ? selected() : "profile";
+        tabs().some((item) => item.key === selected()) ? selected() : "profile";
     createEffect(
         () => {
             const request = requested_tab();
@@ -247,11 +197,12 @@ function ProfileBody(props: {
                     set_selected("manage");
                 }}
             />
-            <ProfileTabs
+            <SegmentedTabs
+                label={$t({defaultMessage: "Profile sections"})}
+                value={tab()}
                 tabs={tabs()}
-                current={tab()}
                 panel_id={panel_id}
-                on_select={set_selected}
+                on_change={set_selected}
             />
             <div id={panel_id} class="user-profile-panel" role="tabpanel" data-tab={tab()}>
                 <Switch>
@@ -297,7 +248,7 @@ function UserProfileDialog(props: {
     onSettled(() => {
         const element = dialog!;
         const close_dialog = open_modal_dialog(element);
-        element.querySelector<HTMLElement>(".user-profile-tab[aria-selected='true']")?.focus();
+        element.querySelector<HTMLElement>(".segmented-tab[aria-selected='true']")?.focus();
         return close_dialog;
     });
     return (
@@ -420,7 +371,7 @@ export function UserProfileOverlay(): JSX.Element {
                             set_modal_request(undefined);
                             return;
                         }
-                        window.location.hash = view_hash() === "" ? "#feed" : view_hash();
+                        window.location.hash = view_hash();
                     }}
                 />
             )}

@@ -206,7 +206,7 @@ export function PillInput<T>(props: {
                     class="member-pill-input"
                     type="text"
                     autocomplete="off"
-                    spellcheck={false}
+                    spellcheck="false"
                     placeholder={props.pills.length === 0 ? props.placeholder : ""}
                     aria-label={props.input_label ?? props.placeholder}
                     aria-invalid={invalid() ? "true" : undefined}

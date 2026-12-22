@@ -22,8 +22,6 @@ export type EventLoopOptions = {
     // Registers a new queue after the server dropped ours, and
     // replaces the state with the new register response.
     on_queue_lost: (signal: AbortSignal) => Promise<EventQueue>;
-    // The account's credentials stopped working.
-    on_unauthorized: () => void;
     // Called when the connection's status changes, and again with
     // each new retry delay while it fails.
     on_status?: (status: ConnectionStatus) => void;
@@ -189,10 +187,6 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
                 }
                 if (interruption !== undefined) {
                     continue;
-                }
-                if (error instanceof ApiError && error.http_status === 401) {
-                    options.on_unauthorized();
-                    return;
                 }
                 if (error instanceof ApiError && error.code === "BAD_EVENT_QUEUE_ID") {
                     // The server garbage-collected our queue, usually

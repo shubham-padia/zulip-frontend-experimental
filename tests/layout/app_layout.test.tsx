@@ -107,8 +107,8 @@ function narrow_shown(container: HTMLElement, selector: string): unknown {
 }
 
 describe("AppLayout", () => {
-    it("shows the combined feed for an empty hash", async () => {
-        const {container} = await render_at("");
+    it("shows the combined feed", async () => {
+        const {container} = await render_at("#feed");
         expect(text(container, ".narrow-title-name")).toBe("Combined feed");
         expect(text(container, ".narrow-title-description")).toBe(
             "All your messages except those in muted channels and topics.",

@@ -161,12 +161,14 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                         >
                             <ReactionEmoji group={group()} />
                             <span class="message-reaction-count">
-                                {vote_list().map((vote, index, votes) => (
-                                    <span class="message-reaction-vote">
-                                        {vote}
-                                        {index < votes.length - 1 ? ", " : ""}
-                                    </span>
-                                ))}
+                                <For each={vote_list()}>
+                                    {(vote, index) => (
+                                        <span class="message-reaction-vote">
+                                            {vote}
+                                            {index() < vote_list().length - 1 ? ", " : ""}
+                                        </span>
+                                    )}
+                                </For>
                             </span>
                             <tooltip.Tooltip>{() => title()}</tooltip.Tooltip>
                         </button>

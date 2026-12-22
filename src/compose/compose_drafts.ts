@@ -7,7 +7,7 @@
 // expire either.
 
 import type {Accessor} from "solid-js";
-import {createSignal} from "solid-js";
+import {createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import type {AppState} from "../state/types.ts";
@@ -340,7 +340,8 @@ export function compose_drafts(state: AppState): ComposeDrafts {
     let drafts = drafts_by_state.get(state);
     if (drafts === undefined) {
         drafts = create_compose_drafts(
-            drafts_storage_key(state.current_user_id),
+            // A session has one user, who never changes.
+            drafts_storage_key(untrack(() => state.current_user_id)),
             (user_id) => state.users[user_id] !== undefined,
         );
         drafts_by_state.set(state, drafts);

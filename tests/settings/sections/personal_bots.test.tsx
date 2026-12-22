@@ -235,7 +235,7 @@ describe("PersonalBotsSection", () => {
     });
 
     it("adds a bot", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/bots": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/bots": () => success_response({})});
         const {container} = render_section();
         expect(container.querySelector(".settings-banner")).toBeNull();
         click(button(container, "Add a new bot"));
@@ -283,15 +283,15 @@ describe("PersonalBotsSection", () => {
         expect(profile().querySelector(".user-profile-name")?.textContent ?? "").toContain(
             "Alpha hook",
         );
-        expect(
-            profile().querySelector(".user-profile-tab[aria-selected='true']")!.textContent,
-        ).toBe("Manage bot");
+        expect(profile().querySelector(".segmented-tab[aria-selected='true']")!.textContent).toBe(
+            "Manage bot",
+        );
     });
 
     it("deactivates and reactivates a bot", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/bots/31": () => success_response({}),
-            "/api/v1/users/33/reactivate": () => success_response({}),
+            "/json/bots/31": () => success_response({}),
+            "/json/users/33/reactivate": () => success_response({}),
         });
         const {container} = render_section();
         click(container.querySelector<HTMLButtonElement>("button[aria-label='Deactivate bot']")!);
@@ -318,8 +318,8 @@ describe("PersonalBotsSection", () => {
         });
         vi.stubGlobal("navigator", {clipboard: {writeText: write_text}});
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/bots/31/api_key": () => success_response({api_key: "secret"}),
-            "/api/v1/bots/31/api_key/regenerate": () => success_response({api_key: "new"}),
+            "/json/bots/31/api_key": () => success_response({api_key: "secret"}),
+            "/json/bots/31/api_key/regenerate": () => success_response({api_key: "new"}),
         });
         const {container} = render_section();
         manage(container, "Alpha hook");
@@ -351,7 +351,7 @@ describe("PersonalBotsSection", () => {
 
     it("says when the API key cannot be fetched or regenerated", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/31/api_key": () =>
+            "/json/bots/31/api_key": () =>
                 json_response(400, {result: "error", msg: "No key", code: "BAD_REQUEST"}),
         });
         const {container} = render_section();
@@ -363,7 +363,7 @@ describe("PersonalBotsSection", () => {
 
     it("downloads the Botserver config of the user's outgoing webhooks", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/31/api_key": () => success_response({api_key: "hook-key"}),
+            "/json/bots/31/api_key": () => success_response({api_key: "hook-key"}),
         });
         const links = capture_link_clicks();
         const {container, update} = render_section();
@@ -409,7 +409,7 @@ describe("PersonalBotsSection", () => {
         });
         vi.stubGlobal("navigator", {clipboard: {writeText: write_text}});
         stub_fetch_routes({
-            "/api/v1/bots/31/api_key": () => success_response({api_key: "secret"}),
+            "/json/bots/31/api_key": () => success_response({api_key: "secret"}),
         });
         const {container} = render_section();
         manage(container, "Alpha hook");
@@ -422,7 +422,7 @@ describe("PersonalBotsSection", () => {
 
     it("shows an error if the zuliprc cannot be made", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/30/api_key": () =>
+            "/json/bots/30/api_key": () =>
                 json_response(400, {result: "error", msg: "No key", code: "BAD_REQUEST"}),
         });
         const {container} = render_section();
@@ -432,7 +432,7 @@ describe("PersonalBotsSection", () => {
     });
     it("generates an integration URL with an incoming webhook's API key", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/33/api_key": () => success_response({api_key: "hook-key"}),
+            "/json/bots/33/api_key": () => success_response({api_key: "hook-key"}),
         });
         const {container} = render_section();
         const generate = "button[aria-label='Generate URL for integration']";

@@ -7,12 +7,13 @@
 import "./personal_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal, createUniqueId, onCleanup} from "solid-js";
+import {Show, createMemo, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
 import {reactivate_user} from "../../api/user_profile.ts";
 import {AddEmailBanner} from "../../demo_organizations/add_email_banner.tsx";
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CheckIcon, CopyIcon, RetryIcon, UploadIcon} from "../../icons.tsx";
 import {download_file, text_file_url} from "../../links.ts";
@@ -162,7 +163,7 @@ export function AddBotDialog(props: {
     };
     // As the web app, an incoming webhook is chosen at first, when
     // the user may create one.
-    const [bot_type, set_bot_type] = createSignal(
+    const [bot_type, set_bot_type] = create_form_value(() =>
         props.bot_types.includes(2) ? 2 : (props.bot_types[0] ?? 2),
     );
     const [full_name, set_full_name] = createSignal("");
@@ -375,13 +376,16 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
     const [confirming, set_confirming] = createSignal(false);
     const [regenerating, set_regenerating] = createSignal(false);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
-    void (async () => {
+    async function load_api_key(): Promise<void> {
         try {
             set_api_key(await fetch_api_key(state, account, props.bot.user_id));
         } catch (error) {
             set_failure(error_message(error));
         }
-    })();
+    }
+    onSettled(() => {
+        void load_api_key();
+    });
     // The dialog only shows the key; its button closes it.
     const close_api_key_dialog = async (): Promise<void> => {
         await Promise.resolve();

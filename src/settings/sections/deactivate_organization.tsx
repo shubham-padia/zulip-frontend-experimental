@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {deactivate_realm} from "../api/realm.ts";
@@ -91,8 +92,10 @@ export function DeactivateOrganizationDialog(props: {on_close: () => void}): JSX
     const help_url = use_help_url();
     const limits = use_deletion_limits();
     const options = createMemo(() => deletion_options(limits()));
-    const [choice, set_choice] = createSignal<DeletionChoice>(default_deletion_choice(options()));
-    const [custom_input, set_custom_input] = createSignal(String(limits().min_days));
+    const [choice, set_choice] = create_form_value<DeletionChoice>(() =>
+        default_deletion_choice(options()),
+    );
+    const [custom_input, set_custom_input] = create_form_value(() => String(limits().min_days));
     const [custom_unit, set_custom_unit] = createSignal<DeletionUnit>("days");
     const custom_minutes = (): number | undefined =>
         custom_deletion_minutes(limits(), custom_input(), custom_unit());

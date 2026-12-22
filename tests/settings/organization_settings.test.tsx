@@ -70,7 +70,7 @@ describe("OrganizationSettings", () => {
     });
 
     it("saves the billing group, for owners only", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(DESDEMONA);
         const billing = subsection(container, "Billing");
         expect(billing.querySelector(".settings-help-link")!.getAttribute("href")).toBe(
@@ -153,7 +153,7 @@ describe("OrganizationSettings", () => {
     });
 
     it("saves automated message settings", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO, {realm_digest_emails_enabled: false});
         const section = subsection(container, "Automated messages and emails");
         expect(
@@ -199,9 +199,8 @@ describe("OrganizationSettings", () => {
 
     it("saves onboarding settings and sends a test welcome message", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm": () => success_response({}),
-            "/api/v1/realm/test_welcome_bot_custom_message": () =>
-                success_response({message_id: 42}),
+            "/json/realm": () => success_response({}),
+            "/json/realm/test_welcome_bot_custom_message": () => success_response({message_id: 42}),
         });
         const {container} = render(IAGO);
         const section = subsection(container, "Onboarding");
@@ -234,8 +233,8 @@ describe("OrganizationSettings", () => {
 
     it("clears the custom welcome message when turned off", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm": () => success_response({}),
-            "/api/v1/realm/test_welcome_bot_custom_message": () =>
+            "/json/realm": () => success_response({}),
+            "/json/realm/test_welcome_bot_custom_message": () =>
                 json_response(400, {result: "error", msg: "Bad", code: "BAD_REQUEST"}),
         });
         const {container} = render(IAGO, {realm_welcome_message_custom_text: "Hi"});
@@ -253,7 +252,7 @@ describe("OrganizationSettings", () => {
     });
 
     it("saves notification security settings", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
         const section = subsection(container, "Notifications security");
         toggle(checkbox(section, "Require end-to-end encryption"));
@@ -267,7 +266,7 @@ describe("OrganizationSettings", () => {
     });
 
     it("saves a custom Jitsi server, and refuses an invalid one", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
         const section = subsection(container, "Compose settings");
         const jitsi = select(section, "id_realm_jitsi_server_url");
@@ -292,7 +291,7 @@ describe("OrganizationSettings", () => {
     });
 
     it("hides the Jitsi server for other call providers", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO, {
             realm_jitsi_server_url: "https://jitsi.example.com",
             server_jitsi_server_url: null,
@@ -323,7 +322,7 @@ describe("OrganizationSettings", () => {
     });
 
     it("saves message feed settings", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO, {realm_playgrounds: [{pygments_language: "Custom"}]});
         const section = subsection(container, "Message feed settings");
         const language = dropdown_button(section, "id_realm_default_code_block_language");
@@ -348,7 +347,7 @@ describe("OrganizationSettings", () => {
     });
 
     it("saves the message retention period", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(DESDEMONA);
         const section = subsection(container, "Message retention period");
         change_select(section.querySelector("select")!, "custom_period");

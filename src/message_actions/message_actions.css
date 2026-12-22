@@ -144,12 +144,17 @@
 }
 
 /* The add reaction button follows a message's reactions, in the
-   pills' size, and shows with the pill of controls. */
+   pills' size, and shows with the pill of controls. The row keeps
+   room for it, so that it never wraps to a line of its own, which
+   would be blank while it is hidden. */
 .message-reactions-row {
+    --message-add-reaction-room: 38px;
+
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     column-gap: 5px;
+    padding-inline-end: var(--message-add-reaction-room);
 }
 
 .message-add-reaction {
@@ -157,6 +162,7 @@
     place-items: center;
     height: max(24px, calc(var(--base-font-size-px) + 9px));
     margin: 5px 0 0;
+    margin-inline-end: calc(-1 * var(--message-add-reaction-room));
     padding: 0 8px;
     color: var(--color-text-muted);
     background-color: var(--color-message-reaction-background);

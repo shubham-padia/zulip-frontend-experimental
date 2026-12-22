@@ -4,7 +4,7 @@
 import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
-import {api_request} from "./client.ts";
+import {ApiError, api_request, report_session_lost} from "./client.ts";
 import {server_draft_schema} from "./drafts.ts";
 import {navigation_view_schema} from "./navigation_views.ts";
 import {server_reminder_schema} from "./reminders.ts";
@@ -299,6 +299,8 @@ export const custom_profile_field_schema = z.object({
     field_data: z.string(),
     // From feature level 146, below the client's minimum.
     display_in_profile_summary: z.optional(z.boolean()),
+    // Added in feature level 244.
+    required: z.optional(z.boolean()),
 });
 export type ServerCustomProfileField = z.infer<typeof custom_profile_field_schema>;
 
@@ -667,11 +669,22 @@ export async function register(account: Account, signal?: AbortSignal): Promise<
             event_types,
             client_capabilities,
         },
-        schema: z.looseObject({queue_id: z.string(), zulip_feature_level: z.number()}),
+        schema: z.looseObject({
+            // null for spectators.
+            queue_id: z.nullable(z.string()),
+            zulip_feature_level: z.number(),
+        }),
         ...(signal !== undefined && {signal}),
     });
+    const {queue_id} = response;
+    if (queue_id === null) {
+        // An organization with web-public channels answers a
+        // signed-out browser with the data for spectators.
+        report_session_lost(account);
+        throw new ApiError({msg: "Not logged in", code: "UNAUTHORIZED", http_status: 401});
+    }
     if (response.zulip_feature_level < min_zulip_feature_level) {
-        throw new UnsupportedServerError(response.zulip_feature_level, response.queue_id);
+        throw new UnsupportedServerError(response.zulip_feature_level, queue_id);
     }
     return parse_register_response(response);
 }

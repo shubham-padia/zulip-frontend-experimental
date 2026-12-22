@@ -220,6 +220,11 @@ function find_topic(topics: TopicSummary[], topic: string): TopicSummary | undef
     return topics.find((summary) => summary.topic.toLowerCase() === lower);
 }
 
+// Whether the client knows the channel to have the topic.
+export function topic_in_list(state: AppState, channel_id: number, topic: string): boolean {
+    return find_topic(state.topics[channel_id] ?? [], topic) !== undefined;
+}
+
 function sort_topics(topics: TopicSummary[]): void {
     topics.sort((a, b) => b.max_message_id - a.max_message_id);
 }

@@ -2,7 +2,7 @@
 // the view before it.
 
 import type {Accessor} from "solid-js";
-import {createMemo} from "solid-js";
+import {createMemo, untrack} from "solid-js";
 
 import {create_location_hash} from "./narrow_route.ts";
 
@@ -24,9 +24,13 @@ export function create_overlay_hash(is_overlay_hash: (hash: string) => boolean):
     return {
         hash,
         leave() {
-            if (hash() !== undefined) {
-                window.location.hash = view_hash() === "" ? "#feed" : view_hash();
-            }
+            // Untracked: effects call it to act on the URL as it is
+            // now, not to run again when the URL changes.
+            untrack(() => {
+                if (hash() !== undefined) {
+                    window.location.hash = view_hash();
+                }
+            });
         },
     };
 }

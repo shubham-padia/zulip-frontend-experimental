@@ -5,13 +5,15 @@
 // and topic_link_util.ts (Apache-2.0), so that it inserts exactly the
 // syntax the web app inserts.
 
+import {has_content_access} from "../channels/channel_permissions.ts";
 import type {EmojiData} from "../emoji/emoji_data.ts";
 import type {EmojiItem, EmojiSuggestion} from "../emoji/emoji_matching.ts";
 import {get_emoji_collection, get_emoji_matcher, sort_emojis} from "../emoji/emoji_matching.ts";
 import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import type {AppState, Channel} from "../state/types.ts";
+import {get_channel_info} from "../state/channel_info.ts";
+import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
@@ -135,7 +137,10 @@ function unescape_markdown_syntax_characters(text: string): string {
 
 // A link to a channel: "#**name**", or a Markdown link when the name
 // has characters that would break that syntax.
-export function get_stream_link_syntax(channel: Channel, url_context: NarrowUrlContext): string {
+export function get_stream_link_syntax(
+    channel: ChannelInfo,
+    url_context: NarrowUrlContext,
+): string {
     if (will_produce_broken_stream_topic_link(channel.name)) {
         const url = narrow_to_hash({kind: "channel", channel_id: channel.stream_id}, url_context);
         return `[#${escape_markdown_syntax_characters(channel.name)}](${url})`;
@@ -145,7 +150,7 @@ export function get_stream_link_syntax(channel: Channel, url_context: NarrowUrlC
 
 // A link to a topic: "#**channel>topic**", or a Markdown link.
 export function get_stream_topic_link_syntax(
-    channel: Channel,
+    channel: ChannelInfo,
     topic: string,
     empty_topic_display_name: string,
     url_context: NarrowUrlContext,
@@ -184,7 +189,8 @@ export function get_mention_syntax(
     return `${silent ? "@_**" : "@**"}${name}${id_part}**`;
 }
 
-export type ComposeTypeaheadState = SuggestionState & Pick<AppState, "channels" | "topics">;
+export type ComposeTypeaheadState = SuggestionState &
+    Pick<AppState, "channels" | "unsubscribed_channels" | "topics">;
 
 export type ComposeTypeaheadContext = {
     state: ComposeTypeaheadState;
@@ -205,7 +211,7 @@ export type ComposeTypeaheadContext = {
 
 export type TopicSuggestion = {
     type: "topic_list";
-    channel: Channel;
+    channel: ChannelInfo | Channel;
     topic: string;
     // The first item, for a link to the channel itself.
     is_channel_link: boolean;
@@ -220,7 +226,7 @@ export type ComposeSuggestion =
     | {type: "emoji"; emoji: EmojiSuggestion}
     | {type: "mention"; item: PersonItem | GroupItem; is_silent: boolean}
     | {type: "slash"; command: SlashCommand}
-    | {type: "stream"; channel: Channel}
+    | {type: "stream"; channel: ChannelInfo | Channel}
     | {type: "syntax"; language: string}
     | {type: "topic_jump"};
 
@@ -262,9 +268,12 @@ function starts_with_terminating_punctuation(tokens: RegExpExecArray | null): bo
     return /^\p{P}/u.test(tokens?.at(-1) ?? "");
 }
 
-function find_channel_by_name(name: string, context: ComposeTypeaheadContext): Channel | undefined {
+function find_channel_by_name(
+    name: string,
+    context: ComposeTypeaheadContext,
+): ChannelInfo | undefined {
     const channel_id = context.url_context.channel_id_by_name(name);
-    return channel_id === undefined ? undefined : context.state.channels[channel_id];
+    return channel_id === undefined ? undefined : get_channel_info(context.state, channel_id);
 }
 
 function get_topic_candidates(
@@ -307,7 +316,7 @@ function get_topic_candidates(
     const is_complete_channel_link =
         tokens === complete_link_tokens || tokens === complete_fallback_tokens;
 
-    let channel: Channel | undefined;
+    let channel: ChannelInfo | undefined;
     let used_syntax_prefix = "#**";
     let token: string;
     if (tokens[1] === ">") {
@@ -315,7 +324,7 @@ function get_topic_candidates(
         channel =
             context.channel_id === undefined
                 ? undefined
-                : context.state.channels[context.channel_id];
+                : get_channel_info(context.state, context.channel_id);
         token = tokens[2]!;
     } else if (tokens[1] === "[#") {
         used_syntax_prefix = "[#";
@@ -507,9 +516,13 @@ function get_all_candidates(
             return undefined;
         }
         const matcher = get_stream_matcher(token);
-        const channels = Object.values(context.state.channels).filter((channel) =>
-            matcher(channel),
-        );
+        // As in the web app, also the channels the user could join.
+        const channels = [
+            ...Object.values(context.state.channels),
+            ...Object.values(context.state.unsubscribed_channels).filter((channel) =>
+                has_content_access(context.state, channel),
+            ),
+        ].filter((channel) => matcher(channel));
         return {
             completing: "stream",
             token,

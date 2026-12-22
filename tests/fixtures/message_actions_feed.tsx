@@ -59,6 +59,9 @@ export function make_state(): AppState {
 }
 
 export async function render_feed(actions: Partial<AppActions> = {}): Promise<RenderedApp> {
+    // The feed loads its dialogs apart from its own code. Once loaded,
+    // they are there as soon as the feed asks for them.
+    await import("../../src/message_feed/feed_dialogs.tsx");
     const app = render_with_app(() => <MessageFeed narrow={narrow} />, {
         state: make_state(),
         actions,

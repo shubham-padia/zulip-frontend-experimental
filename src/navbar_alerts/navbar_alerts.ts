@@ -1,22 +1,57 @@
 // Which alert shows above the navbar, as zulip/zulip's
 // web/src/navbar_alerts.ts (Apache-2.0) picks one: the first that
 // applies, in the web app's order. The desktop notifications alert
-// is NotificationsBanner, in the main column. Alerts this client
-// cannot offer yet, such as for the user's profile, are left out.
+// is NotificationsBanner, in the main column. Alerts about what only
+// the web app's page tells it, such as when the user last read a
+// message, are left out.
+
+import * as z from "zod/mini";
 
 import {demo_days_remaining} from "../demo_organizations/demo_organization.ts";
+import {read_setting} from "../settings/settings_data.ts";
+import {is_organization_admin} from "../settings/settings_permissions.ts";
 import type {AppState} from "../state/types.ts";
+
+import {offered_time_zone} from "./time_zone_offer.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // The server upgrade alert stays away this long after "Dismiss for
 // a week".
 const UPGRADE_NAG_DISMISSAL_MS = 7 * DAY_MS;
 
+// How old an organization is before its administrators are asked to
+// describe it.
+const ORGANIZATION_PROFILE_DEADLINE_MS = 15 * DAY_MS;
+
 export type NavbarAlert =
-    {kind: "demo_organization_deadline"; days_remaining: number} | {kind: "server_needs_upgrade"};
+    | {kind: "demo_organization_deadline"; days_remaining: number}
+    | {kind: "time_zone_offer"; time_zone: string}
+    | {kind: "server_needs_upgrade"}
+    | {kind: "organization_profile_incomplete"}
+    | {kind: "profile_missing_required_fields"};
+
+function is_organization_profile_incomplete(state: AppState, now_ms: number): boolean {
+    const date_created = read_setting(state.settings_data, "realm_date_created", z.number());
+    const description = read_setting(state.settings_data, "realm_description", z.string());
+    return (
+        is_organization_admin(state) &&
+        date_created !== undefined &&
+        now_ms - date_created * 1000 >= ORGANIZATION_PROFILE_DEADLINE_MS &&
+        description !== undefined &&
+        // An import describes the organization this way.
+        (description === "" || /^Organization imported from [A-Za-z]+[!.]$/.test(description))
+    );
+}
+
+function is_missing_required_fields(state: AppState): boolean {
+    const values = state.users[state.current_user_id]?.profile_data;
+    return state.custom_profile_fields.some(
+        (field) => field.required && (values?.[field.id]?.value ?? "") === "",
+    );
+}
 
 export function navbar_alert(
-    state: Pick<AppState, "realm">,
+    state: AppState,
     now_ms: number,
     // When the user last dismissed the server upgrade alert for a
     // week, in milliseconds since the epoch.
@@ -26,12 +61,22 @@ export function navbar_alert(
     if (days_remaining !== undefined) {
         return {kind: "demo_organization_deadline", days_remaining};
     }
+    const time_zone = offered_time_zone(state, now_ms);
+    if (time_zone !== undefined) {
+        return {kind: "time_zone_offer", time_zone};
+    }
     if (
         state.realm.server_needs_upgrade &&
         (upgrade_nag_dismissed_at === undefined ||
             now_ms > upgrade_nag_dismissed_at + UPGRADE_NAG_DISMISSAL_MS)
     ) {
         return {kind: "server_needs_upgrade"};
+    }
+    if (is_organization_profile_incomplete(state, now_ms)) {
+        return {kind: "organization_profile_incomplete"};
+    }
+    if (is_missing_required_fields(state)) {
+        return {kind: "profile_missing_required_fields"};
     }
     return undefined;
 }

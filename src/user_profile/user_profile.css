@@ -1,22 +1,7 @@
 /* The user profile: a Frosted dialog, as the prototype's .dlg and
-   the Channels overlay, with the user card's (.ucard) header and the
-   prototype's segmented control (.seg) for tabs. */
+   the Channels overlay, with the user card's (.ucard) header. */
 
 :root {
-    --color-background-user-profile-tabs: light-dark(
-        hsl(222deg 47% 11% / 6%),
-        hsl(222deg 40% 94% / 7%)
-    );
-    --color-background-user-profile-tab-current: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(222deg 40% 94% / 14%)
-    );
-    --box-shadow-user-profile-tab-current: 0 1px 3px
-        light-dark(hsl(222deg 47% 11% / 12%), hsl(0deg 0% 0% / 35%));
-    --color-background-user-profile-button: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(230deg 28% 16%)
-    );
     --color-background-user-profile-row-hover: light-dark(
         hsl(223deg 100% 59% / 6%),
         hsl(223deg 100% 72% / 8%)
@@ -246,59 +231,11 @@
     overflow-wrap: anywhere;
 }
 
-/* Tabs: the prototype's .seg. */
-.user-profile-tabs {
-    display: flex;
-    align-self: flex-start;
-    gap: 2px;
-    max-width: calc(100% - 40px);
+.user-profile .segmented-tabs {
     margin: 0 20px 12px;
-    padding: 3px;
-    overflow-x: auto;
-    border-radius: 10px;
-    background: var(--color-background-user-profile-tabs);
-}
-
-/* On a phone the tabs take a second row where one is too narrow for
-   them. */
-@media (width < 450px) {
-    .user-profile-tabs {
-        flex-wrap: wrap;
-        max-width: calc(100% - 24px);
-        margin-right: 12px;
-        margin-left: 12px;
-    }
-}
-
-.user-profile-tab {
-    flex: none;
-    height: 28px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 8px;
-    background: none;
-    color: var(--color-text-muted);
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-    }
-
-    &[aria-selected="true"] {
-        background: var(--color-background-user-profile-tab-current);
-        box-shadow: var(--box-shadow-user-profile-tab-current);
-        color: var(--color-text-default);
-    }
 
     @media (width < 450px) {
-        padding: 0 6px;
+        margin-inline: 12px;
     }
 }
 
@@ -679,7 +616,7 @@
     padding: 0 12px;
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
-    background: var(--color-background-user-profile-button);
+    background: var(--color-background-control);
     color: var(--color-text-default);
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 1.5px);

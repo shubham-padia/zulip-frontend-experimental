@@ -148,6 +148,10 @@
     .app-navbar-middle {
         padding-left: 2px;
     }
+
+    .app-navbar-right {
+        margin-left: 0;
+    }
 }
 
 @media (width <= 420px) {

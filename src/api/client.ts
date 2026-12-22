@@ -1,12 +1,74 @@
 import * as z from "zod/mini";
 
-// The credentials for one user on one Zulip server. The client is
-// served from the server's own origin, so requests use paths
-// relative to it.
+// The signed-in user of this page. As in the web app, the browser
+// authenticates requests with the server's HttpOnly session cookie,
+// so there is no key here for a script to steal. The token shows the
+// server that a request comes from this page, and changes when anyone
+// signs in with this browser. Requests use paths relative to the
+// server's origin, which also serves the client.
 export type Account = {
-    email: string;
-    api_key: string;
+    csrf_token: string;
 };
+
+type SessionRecord = {
+    on_lost: () => void;
+    // How many times this page asked the server to replace the
+    // session, and whether such a request is pending.
+    replacements: number;
+    replacing: boolean;
+};
+const session_records = new WeakMap<Account, SessionRecord>();
+
+// Calls on_lost whenever the server answers that the account's
+// session is gone: 401 after signing out or a password change
+// elsewhere, or CSRF_FAILED after signing in in another tab, perhaps
+// as another user. Everything the page shows is then out of date.
+export function watch_session(account: Account, on_lost: () => void): void {
+    session_records.set(account, {on_lost, replacements: 0, replacing: false});
+}
+
+export function report_session_lost(account: Account): void {
+    session_records.get(account)?.on_lost();
+}
+
+// Runs a request after which the server replaces the session, as a
+// password change does. As the web app's channel.ts, requests that
+// overlap with it may fail with a 401 that means nothing.
+export async function while_replacing_session(
+    account: Account,
+    request: () => Promise<void>,
+): Promise<void> {
+    const record = session_records.get(account);
+    if (record === undefined) {
+        await request();
+        return;
+    }
+    record.replacements += 1;
+    record.replacing = true;
+    try {
+        await request();
+    } finally {
+        record.replacing = false;
+    }
+}
+
+// Call when sending a request, and call the result with the error the
+// server answered.
+export function track_session(account: Account | undefined): (error: ApiError) => void {
+    const record = account === undefined ? undefined : session_records.get(account);
+    const replacements = record?.replacements;
+    const replacing = record?.replacing;
+    return (error) => {
+        if (record === undefined) {
+            return;
+        }
+        const overlaps =
+            replacing === true || record.replacing || record.replacements !== replacements;
+        if ((error.http_status === 401 && !overlaps) || error.code === "CSRF_FAILED") {
+            record.on_lost();
+        }
+    };
+}
 
 export type ParamValue = string | number | boolean | readonly unknown[] | Record<string, unknown>;
 export type Params = Record<string, ParamValue | undefined>;
@@ -63,36 +125,34 @@ export function encode_params(params: Params): URLSearchParams {
     return search_params;
 }
 
-// HTTP Basic auth with the API key. Also accepted outside /api/v1/,
-// such as for files under /user_uploads/.
-export function authorization_header(account: Account): string {
-    const credentials = new TextEncoder().encode(`${account.email}:${account.api_key}`);
-    return `Basic ${btoa(String.fromCodePoint(...credentials))}`;
-}
-
+// Requests of a signed-in user go to /json/, which has the endpoints
+// of /api/v1/ with the session cookie for authentication.
 export async function api_request<T>(options: {
     account: Account | undefined;
     method: "GET" | "POST" | "PATCH" | "DELETE";
     path: string;
     params?: Params;
+    // Sent as the body in place of the params, for file uploads.
+    form_data?: FormData;
     schema: z.ZodMiniType<T>;
     signal?: AbortSignal;
 }): Promise<T> {
     const params = encode_params(options.params ?? {});
-    let url = `/api/v1${options.path}`;
+    let url = `${options.account === undefined ? "/api/v1" : "/json"}${options.path}`;
     const headers = new Headers();
-    let body: URLSearchParams | undefined;
+    let body: URLSearchParams | FormData | undefined;
     if (options.method === "GET" || options.method === "DELETE") {
         if (params.size > 0) {
             url += `?${params.toString()}`;
         }
     } else {
-        body = params;
+        body = options.form_data ?? params;
     }
-    if (options.account !== undefined) {
-        headers.set("Authorization", authorization_header(options.account));
+    if (options.account !== undefined && options.method !== "GET") {
+        headers.set("X-CSRFToken", options.account.csrf_token);
     }
 
+    const on_error = track_session(options.account);
     const response = await fetch(url, {
         method: options.method,
         headers,
@@ -106,7 +166,14 @@ export async function api_request<T>(options: {
     } catch {
         data = undefined;
     }
-    return parse_api_response(response, data, options.schema);
+    try {
+        return parse_api_response(response, data, options.schema);
+    } catch (error) {
+        if (error instanceof ApiError) {
+            on_error(error);
+        }
+        throw error;
+    }
 }
 
 // The result of a request from its status and JSON body, which is

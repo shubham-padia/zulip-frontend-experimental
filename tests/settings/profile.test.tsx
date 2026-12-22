@@ -132,7 +132,7 @@ describe("ProfileSection", () => {
     });
 
     it("saves the name and other settings at once", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/settings": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/settings": () => success_response({})});
         const {container} = render_profile();
         change(field_control(container, "Name"), "Iago the Great");
         await settle();
@@ -148,7 +148,7 @@ describe("ProfileSection", () => {
 
     it("shows the server's error", async () => {
         stub_fetch_routes({
-            "/api/v1/settings": () =>
+            "/json/settings": () =>
                 Response.json(
                     {result: "error", msg: "Name too long!", code: "BAD_REQUEST"},
                     {status: 400},
@@ -163,7 +163,7 @@ describe("ProfileSection", () => {
     });
 
     it("picks a time zone from the searchable list", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/settings": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/settings": () => success_response({})});
         const {container} = render_profile();
         const time_zone = field_control(container, "Time zone");
         const search = (): HTMLInputElement =>
@@ -207,7 +207,7 @@ describe("ProfileSection", () => {
 
     it("sets and clears custom profile fields", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/profile_data": () => success_response({}),
+            "/json/users/me/profile_data": () => success_response({}),
         });
         const {container} = render_profile();
         change(field_control(container, "Phone number"), "+1 555 0199");
@@ -237,7 +237,7 @@ describe("ProfileSection", () => {
 
     it("adds users to a user field from the typeahead", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/profile_data": () => success_response({}),
+            "/json/users/me/profile_data": () => success_response({}),
         });
         const {container} = render_profile();
         const input = container.querySelector<HTMLInputElement>(".settings-user-pill-input-text")!;
@@ -298,7 +298,7 @@ describe("ProfileSection", () => {
 
     it("uploads an avatar, and checks its size and type first", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/avatar": () => success_response({avatar_url: "/new.png"}),
+            "/json/users/me/avatar": () => success_response({avatar_url: "/new.png"}),
         });
         const {container} = render_profile();
         const file_input = container.querySelector<HTMLInputElement>(".image-upload-input")!;
@@ -324,7 +324,7 @@ describe("ProfileSection", () => {
 
     it("shows a failed avatar upload's error", async () => {
         stub_fetch_routes({
-            "/api/v1/users/me/avatar": () =>
+            "/json/users/me/avatar": () =>
                 Response.json(
                     {result: "error", msg: "Avatar changes are disabled", code: "BAD_REQUEST"},
                     {status: 400},
@@ -344,7 +344,7 @@ describe("ProfileSection", () => {
 
     it("deletes the avatar after confirmation", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/avatar": () => success_response({}),
+            "/json/users/me/avatar": () => success_response({}),
         });
         const {container} = render_profile();
         container.querySelector<HTMLButtonElement>(".image-upload-delete")!.click();

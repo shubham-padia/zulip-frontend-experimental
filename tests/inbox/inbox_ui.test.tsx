@@ -313,7 +313,7 @@ describe("InboxView", () => {
         input(search, "den lun");
         expect(texts(container, ".inbox-row-name")).toEqual(["lunch"]);
         input(search, "nothing");
-        expect(container.querySelector(".view-empty")!.textContent).toBe(
+        expect(container.querySelector(".empty-state")!.textContent).toBe(
             "No conversations match your filters.",
         );
         container.querySelector<HTMLButtonElement>(".view-search-clear")!.click();
@@ -324,13 +324,13 @@ describe("InboxView", () => {
 
     it("says when there is nothing unread", () => {
         const {container} = render_inbox(make_app_state());
-        expect(container.querySelector(".view-empty-title")!.textContent).toBe(
+        expect(container.querySelector(".empty-state-title")!.textContent).toBe(
             "There are no unread messages in your inbox.",
         );
-        expect(container.querySelector(".view-empty-action")!.textContent).toBe(
+        expect(container.querySelector(".empty-state-description")!.textContent).toBe(
             "You might be interested in recent conversations.",
         );
-        expect(container.querySelector("a.view-empty-link")!.getAttribute("href")).toBe("#recent");
+        expect(container.querySelector("a.empty-state-link")!.getAttribute("href")).toBe("#recent");
     });
 
     it("offers the standard view when no followed topic is unread", () => {
@@ -339,11 +339,11 @@ describe("InboxView", () => {
         state.user_topics = {};
         state.unread_direct_messages = {};
         const {container} = render_inbox(state);
-        expect(container.querySelector(".view-empty-action")!.textContent).toBe(
+        expect(container.querySelector(".empty-state-description")!.textContent).toBe(
             "You can include topics you don't follow or view recent conversations.",
         );
-        expect(container.querySelector("a.view-empty-link")!.getAttribute("href")).toBe("#recent");
-        container.querySelector<HTMLButtonElement>("button.view-empty-link")!.click();
+        expect(container.querySelector("a.empty-state-link")!.getAttribute("href")).toBe("#recent");
+        container.querySelector<HTMLButtonElement>("button.empty-state-link")!.click();
         flush();
         expect(texts(container, ".inbox-row-name")).toEqual(["castle", "lunch"]);
     });

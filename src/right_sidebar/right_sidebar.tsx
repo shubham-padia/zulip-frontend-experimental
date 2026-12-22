@@ -12,6 +12,7 @@ import {
     createMemo,
     createSignal,
     createUniqueId,
+    untrack,
 } from "solid-js";
 
 import {channel_settings_hash} from "../channels/channels_route.ts";
@@ -448,7 +449,9 @@ export function RightSidebar(props: {
             }
             // A new search starts the cursor again at the top.
             if (document.activeElement === filter_input) {
-                reset_cursor();
+                // Untracked: only the search moves the cursor, not
+                // users coming online.
+                untrack(reset_cursor);
             }
         },
         {defer: true},

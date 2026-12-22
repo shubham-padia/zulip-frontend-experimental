@@ -1,27 +1,36 @@
 import "./scroll_to_bottom_button.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show} from "solid-js";
+import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {ChevronDownIcon} from "../icons.tsx";
+import {ArrowRightIcon, ChevronDownIcon} from "../icons.tsx";
 import {create_tooltip} from "../tooltips/tooltip.tsx";
 
+export type ScrollToBottomButtonMode =
+    "scroll_to_bottom" | "next_unread_topic" | "next_unread_direct_message";
+
 // As in the web app, the button is for the mouse: keyboard users
-// have End, so it stays out of the tab order and the accessibility
-// tree. Its tooltip names that shortcut, as Zulip's does.
+// have End, n and p, so it stays out of the tab order and the accessibility
+// tree. Its tooltip names the shortcut, as Zulip's does.
 export function ScrollToBottomButtonView(props: {
-    shown: boolean;
+    // What the button does, or undefined while it is hidden.
+    mode: ScrollToBottomButtonMode | undefined;
     on_click: () => void;
     ref: (element: HTMLButtonElement) => void;
 }): JSX.Element {
     const tooltip = create_tooltip({placement: "top"});
+    const shown = (): boolean => props.mode !== undefined;
+    // The button keeps its icon while it fades out.
+    const icon_mode = createMemo(
+        (previous: ScrollToBottomButtonMode = "scroll_to_bottom") => props.mode ?? previous,
+    );
     return (
         <button
             {...tooltip.anchor_props}
             ref={props.ref}
             type="button"
-            class={["scroll-to-bottom-button", {"scroll-to-bottom-button-shown": props.shown}]}
+            class={["scroll-to-bottom-button", {"scroll-to-bottom-button-shown": shown()}]}
             aria-hidden="true"
             tabindex="-1"
             onClick={(event) => {
@@ -30,14 +39,29 @@ export function ScrollToBottomButtonView(props: {
                 props.on_click();
             }}
         >
-            <ChevronDownIcon class="scroll-to-bottom-button-icon" />
-            <Show when={props.shown}>
+            <Show
+                when={icon_mode() === "scroll_to_bottom"}
+                fallback={<ArrowRightIcon class="scroll-to-bottom-button-icon" />}
+            >
+                <ChevronDownIcon class="scroll-to-bottom-button-icon" />
+            </Show>
+            <Show when={shown()}>
                 <tooltip.Tooltip>
                     {() => (
-                        <>
-                            {$t({defaultMessage: "Scroll to bottom"})}
-                            <kbd class="tooltip-hotkey">End</kbd>
-                        </>
+                        <Switch>
+                            <Match when={props.mode === "scroll_to_bottom"}>
+                                {$t({defaultMessage: "Scroll to bottom"})}
+                                <kbd class="tooltip-hotkey">End</kbd>
+                            </Match>
+                            <Match when={props.mode === "next_unread_topic"}>
+                                {$t({defaultMessage: "Go to next unread topic"})}
+                                <kbd class="tooltip-hotkey">N</kbd>
+                            </Match>
+                            <Match when={props.mode === "next_unread_direct_message"}>
+                                {$t({defaultMessage: "Go to next unread direct message"})}
+                                <kbd class="tooltip-hotkey">P</kbd>
+                            </Match>
+                        </Switch>
                     )}
                 </tooltip.Tooltip>
             </Show>

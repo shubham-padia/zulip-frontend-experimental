@@ -67,6 +67,7 @@ export type CustomProfileField = {
     field_data: string;
     // Whether the user card shows it.
     display_in_profile_summary: boolean;
+    required: boolean;
 };
 
 // A user's presence, as the server last sent it.
@@ -642,7 +643,8 @@ export type AppState = {
     // The users the current user muted, whom the user list hides.
     muted_user_ids: Record<number, true>;
     // The one-time notices the user has not dismissed yet, by name,
-    // such as "visibility_policy_banner".
+    // such as "visibility_policy_banner", and the one-time actions the
+    // app has not done yet.
     one_time_notices: Record<string, true>;
     // The current user's visibility policy for topics that have one,
     // by channel id, then by topic in lower case.
@@ -827,11 +829,6 @@ export type ViewSettingsChange = Partial<
 // Which unread messages "Mark messages as read" marks, as the web
 // app's mark_as_read_option.
 export type MarkAllAsReadScope = "muted_topics" | "topics_not_followed" | "all_messages";
-
-export type Account = {
-    email: string;
-    api_key: string;
-};
 
 // What the UI can ask the data layer to do. Each returns when the
 // request is done; failures surface as rejected promises, with an
@@ -1058,11 +1055,20 @@ export type AppActions = {
         options?: {prev_content?: string | undefined; on_echo?: () => void},
     ) => Promise<DetachedUpload[]>;
     // Moves a message, and the messages of its topic that
-    // propagate_mode names, to another topic or channel.
-    move_messages: (message_id: number, move: MessageMove) => Promise<void>;
+    // propagate_mode names, to another topic or channel. With
+    // on_echo, a rename of the whole topic shows at once where it
+    // can, and on_echo runs then; if the server refuses it, the topic
+    // gets its old name back.
+    move_messages: (
+        message_id: number,
+        move: MessageMove,
+        options?: {on_echo?: () => void},
+    ) => Promise<void>;
     // The message's versions, oldest first, as far as the
     // organization lets the user see them.
     get_message_history: (message_id: number) => Promise<MessageHistoryEntry[]>;
+    // Removes the message at once. If the server refuses to delete
+    // it, it comes back.
     delete_message: (message_id: number) => Promise<void>;
     // The id of the newest message of a topic on the server, if it
     // has any, as the web app's message_edit.with_first_message_id.
@@ -1079,11 +1085,11 @@ export type AppActions = {
     // The names of a channel's topics, newest first, fetched from the
     // server, for a channel whose topics the state does not keep.
     fetch_channel_topic_names: (channel_id: number) => Promise<string[]>;
-    // Resolves the topic of the message, or unresolves it, by moving
-    // all of the topic's messages to the toggled name. The server
-    // sends its notice to the topic, and update_message events.
     // Never shows the one-time notice again, in any client.
     mark_one_time_notice_as_read: (name: string) => Promise<void>;
+    // Resolves the topic of the message, or unresolves it, by moving
+    // all of the topic's messages to the toggled name, at once and
+    // on the server, which sends its notice to the topic.
     toggle_topic_resolved: (message_id: number, topic: string) => Promise<void>;
     // Deletes every message of a topic.
     delete_topic: (channel_id: number, topic: string) => Promise<void>;

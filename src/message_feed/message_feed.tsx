@@ -14,6 +14,11 @@ import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
 import {deferred_component} from "../deferred_component.tsx";
+import {has_next_unread_topic, next_unread_direct_message} from "../hotkeys/next_unread.ts";
+import {
+    go_to_next_unread_direct_message,
+    go_to_next_unread_topic,
+} from "../hotkeys/next_unread_navigation.ts";
 import {$t} from "../i18n.ts";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
 import {
@@ -63,6 +68,7 @@ import {create_read_tracker} from "./read_tracker.ts";
 import type {ReadTracker} from "./read_tracker.ts";
 import {RecipientHeader} from "./recipient_header.tsx";
 import {create_scroll_to_bottom_button} from "./scroll_to_bottom_button.ts";
+import type {ScrollToBottomButtonMode} from "./scroll_to_bottom_button.tsx";
 import {ScrollToBottomButtonView} from "./scroll_to_bottom_button.tsx";
 import {format_recipient_date} from "./time_format.ts";
 import type {TopicEdits} from "./topic_edits.ts";
@@ -334,11 +340,17 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 
     // Solid's compiler assigns this from the list's ref, while the
     // list is mounted.
-    // eslint-disable-next-line no-unassigned-vars
+
     let list!: VListHandle;
     let root: HTMLDivElement | undefined;
     let block_count = 0;
     let at_bottom = true;
+    // The same, for the button, which follows it.
+    const [rests_at_bottom, set_rests_at_bottom] = createSignal(true);
+    function set_at_bottom(value: boolean): void {
+        at_bottom = value;
+        set_rests_at_bottom(value);
+    }
     // True while the feed moves to the message a link names.
     let positioning = false;
     let scrolled_to_start = false;
@@ -517,7 +529,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         },
         scroll_to_end(direction) {
             if (direction === 1) {
-                at_bottom = true;
+                set_at_bottom(true);
                 scroll_to_bottom();
             } else {
                 list.scrollToIndex(0, {align: "start"});
@@ -624,6 +636,30 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     const scroll_button = create_scroll_to_bottom_button({
         is_hovered: () => scroll_button_element?.matches(":hover") === true,
     });
+    // As in the web app, a conversation read to its end offers the next
+    // one with unread messages.
+    const next_conversation_mode = createMemo((): ScrollToBottomButtonMode | undefined => {
+        if (!is_newest_loaded() || message_ids().length === 0) {
+            return undefined;
+        }
+        switch (props.narrow.kind) {
+            case "channel":
+            case "topic":
+                return has_next_unread_topic(state, props.narrow) ? "next_unread_topic" : undefined;
+            case "dm":
+                return next_unread_direct_message(state, props.narrow) === undefined
+                    ? undefined
+                    : "next_unread_direct_message";
+            default:
+                return undefined;
+        }
+    });
+    const scroll_button_mode = (): ScrollToBottomButtonMode | undefined => {
+        if (scroll_button.shown()) {
+            return "scroll_to_bottom";
+        }
+        return rests_at_bottom() ? next_conversation_mode() : undefined;
+    };
     let user_scroll_until = 0;
     // The user's own scrolling also ends the move to a linked
     // message, which would undo it.
@@ -667,6 +703,8 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         set_stuck_key(block?.continued === true ? block.key : undefined);
     }
 
+    // The list also calls this while an effect scrolls it, so it runs
+    // untracked.
     function on_scroll(offset: number): void {
         if (list === undefined) {
             return;
@@ -676,7 +714,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         // measuring its blocks, and can seem to be at the bottom.
         if (!positioning) {
             navigation.on_scroll();
-            at_bottom = offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+            set_at_bottom(offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX);
             const above_bottom = !at_bottom || !is_newest_loaded();
             if (performance.now() < user_scroll_until) {
                 scroll_button.note_user_scroll(above_bottom);
@@ -721,6 +759,11 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         };
         const center = (): void => {
             center_frame = undefined;
+            // The list goes away while the feed loads another part.
+            if (list === undefined) {
+                positioning = false;
+                return;
+            }
             const row = document.querySelector<HTMLElement>(
                 `.message-feed-list [data-message-id="${CSS.escape(String(message_id))}"]`,
             );
@@ -760,8 +803,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // the scroll events it ignored would have loaded.
     function finish_positioning(): void {
         positioning = false;
-        at_bottom =
-            list.scrollOffset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+        set_at_bottom(
+            list.scrollOffset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX,
+        );
         void load_older_near_top(can_load_older());
         void load_newer_near_bottom(can_load_newer());
     }
@@ -797,14 +841,14 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             if (!scrolled_to_start) {
                 if (open_at_id === undefined && date === undefined) {
                     scrolled_to_start = true;
-                    at_bottom = true;
+                    set_at_bottom(true);
                     scroll_to_bottom();
                 } else if (target === undefined) {
                     // Wait for the messages around the anchor.
                     return;
                 } else {
                     scrolled_to_start = true;
-                    at_bottom = false;
+                    set_at_bottom(false);
                     selection.set_selected_id(target);
                     scroll_to_message(target);
                 }
@@ -843,9 +887,10 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             if (user_resized_row) {
                 user_resized_row = false;
                 if (!positioning) {
-                    at_bottom =
+                    set_at_bottom(
                         list.scrollOffset >=
-                        list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+                            list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX,
+                    );
                 }
             } else if (at_bottom && is_newest_loaded() && block_count > 0) {
                 scroll_to_bottom();
@@ -870,6 +915,8 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // list resizes that element while it handles its own resize
     // callbacks for the blocks' items, which would report the same
     // loop error for an observer of the content.
+    // The blocks' refs use it before the feed settles.
+    // eslint-disable-next-line solid/prefer-onSettled-for-side-effects
     const block_observer = new ResizeObserver(keep_at_bottom);
     function observe_block_size(element: Element): () => void {
         block_observer.observe(element);
@@ -935,7 +982,11 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                         data={list_items()}
                         itemSize={estimated_block_height()}
                         shift={prepended()}
-                        onScroll={on_scroll}
+                        onScroll={(offset) => {
+                            untrack(() => {
+                                on_scroll(offset);
+                            });
+                        }}
                         onResize={() => {
                             keep_at_bottom();
                             void load_older_near_top(can_load_older());
@@ -955,6 +1006,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                             ) : key === TYPING_ITEM ? (
                                 <TypingNotifications
                                     narrow={props.narrow}
+                                    makes_room_for_button={next_conversation_mode() !== undefined}
                                     observe_size={observe_block_size}
                                 />
                             ) : (
@@ -984,13 +1036,24 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                         }
                     </VList>
                     <ScrollToBottomButtonView
-                        shown={scroll_button.shown()}
+                        mode={scroll_button_mode()}
                         ref={(element) => {
                             scroll_button_element = element;
                         }}
                         on_click={() => {
-                            scroll_button.hide();
-                            navigation.to_bottom();
+                            switch (scroll_button_mode()) {
+                                case "next_unread_topic":
+                                    go_to_next_unread_topic(state, props.narrow, {
+                                        only_followed_topics: false,
+                                    });
+                                    break;
+                                case "next_unread_direct_message":
+                                    go_to_next_unread_direct_message(state, props.narrow);
+                                    break;
+                                default:
+                                    scroll_button.hide();
+                                    navigation.to_bottom();
+                            }
                         }}
                     />
                     <Show when={loading_older()}>

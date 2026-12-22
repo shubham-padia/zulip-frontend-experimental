@@ -10,6 +10,7 @@ import {For, Match, Show, Switch, createMemo, onSettled} from "solid-js";
 
 import {$t, $t_parts, intl} from "../i18n.ts";
 import {
+    CalendarIcon,
     ChannelIcon,
     ChevronRightIcon,
     CircleAlertIcon,
@@ -23,6 +24,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ScheduledMessage} from "../state/types.ts";
+import {EmptyState} from "../views/empty_state.tsx";
 import {
     focus_first_row,
     focus_row,
@@ -315,7 +317,10 @@ export function ScheduledMessagesView(): JSX.Element {
                 <Show
                     when={scheduled_messages().length > 0}
                     fallback={
-                        <p class="view-empty">{$t({defaultMessage: "No scheduled messages."})}</p>
+                        <EmptyState
+                            icon={<CalendarIcon class="app-icon" />}
+                            title={$t({defaultMessage: "No scheduled messages."})}
+                        />
                     }
                 >
                     <div class="scheduled-messages-list">

@@ -4,14 +4,14 @@ import {ApiError} from "../../src/api/client.ts";
 import {get_upload, upload_file} from "../../src/api/uploads.ts";
 import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 afterEach(() => {
     vi.unstubAllGlobals();
 });
 
 describe("get_upload", () => {
-    it("fetches a file with the API key", async () => {
+    it("fetches a file", async () => {
         const fetch_mock = stub_fetch_sequence([[200, "file contents"]]);
         const controller = new AbortController();
         const blob = await get_upload(
@@ -22,9 +22,6 @@ describe("get_upload", () => {
         expect(await blob.text()).toBe('"file contents"');
         const [input, init] = fetch_mock.mock.calls[0]!;
         expect(input).toBe("/user_uploads/thumbnail/2/4e/m2A3MSq/photo.png/840x560.webp");
-        expect(new Headers(init?.headers).get("Authorization")).toBe(
-            "Basic aWFnb0B6dWxpcC5jb206YWJjZDEyMzQ=",
-        );
         expect(init?.signal).toBe(controller.signal);
     });
 
@@ -113,8 +110,8 @@ describe("upload_file", () => {
             },
         });
         expect(request().method).toBe("POST");
-        expect(request().url).toBe("/api/v1/user_uploads");
-        expect(request().headers["Authorization"]).toBe("Basic aWFnb0B6dWxpcC5jb206YWJjZDEyMzQ=");
+        expect(request().url).toBe("/json/user_uploads");
+        expect(request().headers["X-CSRFToken"]).toBe("test-csrf-token");
         expect(request().body?.get("file")).toBeInstanceOf(File);
         request().upload.dispatchEvent(progress_event(2, 4));
         request().upload.dispatchEvent(progress_event(0, 0));

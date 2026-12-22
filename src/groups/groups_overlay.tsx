@@ -18,13 +18,14 @@ import {
     createSignal,
     createUniqueId,
     onSettled,
+    untrack,
 } from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
-import {create_location_hash} from "../routing/narrow_route.ts";
+import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
@@ -208,14 +209,17 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
     const [visibility, set_visibility] = createSignal<GroupVisibility>("active");
     const [error, set_error] = createSignal<string>();
     // A link to a deactivated group shows the deactivated groups, as
-    // in the web app.
+    // in the web app. Whether the group is deactivated is read as the
+    // link opens, so deactivating the open group leaves the list.
     createEffect(
         () => props.active_group?.id,
         () => {
-            const group = props.active_group;
-            if (group !== undefined) {
-                set_visibility(group.deactivated ? "deactivated" : "active");
-            }
+            untrack(() => {
+                const group = props.active_group;
+                if (group !== undefined) {
+                    set_visibility(group.deactivated ? "deactivated" : "active");
+                }
+            });
         },
     );
     const tab_groups = createMemo(() => get_tab_groups(state, props.tab));
@@ -492,28 +496,22 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
 // web app, guests have no user groups overlay.
 export function GroupsOverlay(): JSX.Element {
     const {state} = use_app();
-    const hash = create_location_hash();
-    const route = createMemo(() => parse_groups_hash(hash()), {
+    const overlay_hash = create_overlay_hash((hash) => parse_groups_hash(hash) !== undefined);
+    const route = createMemo(() => parse_groups_hash(overlay_hash.hash() ?? ""), {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     });
-    const view_hash = createMemo<string>((previous = "") =>
-        route() === undefined ? hash() : previous,
-    );
     const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
-    const close = (): void => {
-        window.location.hash = view_hash() === "" ? "#feed" : view_hash();
-    };
     createEffect(
         () => route() !== undefined && is_guest(),
         (guest_route) => {
             if (guest_route) {
-                close();
+                overlay_hash.leave();
             }
         },
     );
     return (
         <Show when={is_guest() ? undefined : route()}>
-            {(current) => <GroupsDialog route={current()} on_close={close} />}
+            {(current) => <GroupsDialog route={current()} on_close={overlay_hash.leave} />}
         </Show>
     );
 }

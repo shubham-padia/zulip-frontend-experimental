@@ -93,7 +93,7 @@ describe("PlaygroundSettings", () => {
     it("adds a playground and clears the form, or shows the server's error", async () => {
         let fail = true;
         const routes = stub_fetch_routes({
-            "/api/v1/realm/playgrounds": () =>
+            "/json/realm/playgrounds": () =>
                 fail
                     ? json_response(400, {
                           result: "error",
@@ -129,7 +129,7 @@ describe("PlaygroundSettings", () => {
 
     it("deletes a playground after confirming", async () => {
         const routes = stub_fetch_routes({
-            "/api/v1/realm/playgrounds/1": () => success_response({}),
+            "/json/realm/playgrounds/1": () => success_response({}),
         });
         rendered = render_with_app(() => <PlaygroundSettings />, {state: playground_state()});
         rendered.container

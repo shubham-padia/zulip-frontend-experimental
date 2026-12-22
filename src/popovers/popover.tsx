@@ -11,7 +11,7 @@
 import "./popover.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, onSettled} from "solid-js";
+import {For, Show, createEffect, onSettled, untrack} from "solid-js";
 
 import {trap_tab} from "../focus_trap.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
@@ -125,10 +125,12 @@ export function Popover(props: {
             return;
         }
         const position = compute_popover_position(
-            anchor_rect(props.anchor),
+            // Untracked: an effect of its own moves the popover to a
+            // new anchor.
+            anchor_rect(untrack(() => props.anchor)),
             {width: popover.offsetWidth, height: popover.offsetHeight},
             {width: window.innerWidth, height: window.innerHeight},
-            props.placement,
+            untrack(() => props.placement),
         );
         popover.style.setProperty("left", `${position.left}px`);
         popover.style.setProperty("top", `${position.top}px`);
@@ -271,6 +273,16 @@ export function Popover(props: {
     );
 }
 
+// The keyboard shortcut at the end of a menu item, such as "Shift R",
+// as Zulip's popover_hotkey_hints.
+export function MenuHotkey(props: {keys: string}): JSX.Element {
+    return (
+        <span class="popover-menu-hotkey" aria-hidden="true">
+            <For each={props.keys.split(" ")}>{(key) => <kbd>{key}</kbd>}</For>
+        </span>
+    );
+}
+
 export function PopoverMenuItem(props: {
     icon: JSX.Element;
     // Text, or text with markup, such as a name in bold.
@@ -282,8 +294,7 @@ export function PopoverMenuItem(props: {
     // Leaves the popover open when chosen.
     keep_open?: boolean;
     class?: string;
-    // The keyboard shortcut to show, such as "Shift R", as Zulip's
-    // popover_hotkey_hints.
+    // The keyboard shortcut to show, for MenuHotkey.
     hotkey?: string | undefined;
 }): JSX.Element {
     const classes = (): (string | Record<string, boolean>)[] => [
@@ -295,13 +306,7 @@ export function PopoverMenuItem(props: {
         <>
             {props.icon}
             <span class="popover-menu-item-label">{props.label}</span>
-            <Show when={props.hotkey}>
-                {(hotkey) => (
-                    <span class="popover-menu-hotkey" aria-hidden="true">
-                        <For each={hotkey().split(" ")}>{(key) => <kbd>{key}</kbd>}</For>
-                    </span>
-                )}
-            </Show>
+            <Show when={props.hotkey}>{(hotkey) => <MenuHotkey keys={hotkey()} />}</Show>
         </>
     );
     return (

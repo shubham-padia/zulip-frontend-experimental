@@ -34,6 +34,18 @@ in zulip/zulip). We never change the server.
 - Message history comes from `GET /messages` after the rest of the UI
   is drawn. Unread counts come from `unread_msgs` in `register`.
 
+## Authentication
+
+- The browser authenticates with the server's HttpOnly session cookie,
+  as the web app does. Never store an API key or password in the
+  browser.
+- A signed-in user's requests go to `/json/`, which has the endpoints
+  of `/api/v1/`. `api_request` picks the prefix and adds the CSRF
+  token, so make every request through it.
+- When the server says that the session is gone, everything shown may
+  belong to another user. `watch_session` starts the page afresh.
+  Never fetch a new CSRF token and carry on.
+
 ## Data and compatibility
 
 - Validate every response and event with `zod/mini` schemas at the

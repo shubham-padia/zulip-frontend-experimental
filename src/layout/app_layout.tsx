@@ -11,6 +11,7 @@ import {
     createUniqueId,
     flush,
     onSettled,
+    untrack,
 } from "solid-js";
 import * as z from "zod/mini";
 
@@ -226,7 +227,8 @@ export function AppLayout(): JSX.Element {
     createEffect(
         () => [left_sidebar_is_column(), right_sidebar_is_column()] as const,
         ([left_is_column, right_is_column]) => {
-            const overlay = open_overlay();
+            // Untracked: opening an overlay does not close it.
+            const overlay = untrack(open_overlay);
             if (
                 (overlay === "left" && left_is_column) ||
                 (overlay === "right" && right_is_column)
@@ -329,6 +331,7 @@ export function AppLayout(): JSX.Element {
             <Navbar
                 narrow={narrow()}
                 history_depth={history_depth()}
+                loads_appearance_controls={overlays_wanted()}
                 view_title={
                     <Show
                         when={view()}

@@ -5,7 +5,7 @@ import {UnsupportedServerError, min_zulip_feature_level} from "../../src/api/reg
 import {start_session} from "../../src/state/session.ts";
 import {register_payload, server_stream_message} from "../fixtures/server_payloads.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 type Reply = [number, unknown] | Promise<[number, unknown]> | "hang";
 
@@ -25,7 +25,7 @@ function stub_server(routes: Record<string, Reply[]>): {
         const params = body instanceof URLSearchParams ? body : url.searchParams;
         // The preload of every narrow's messages has its own route.
         const preload = params.get("narrow") === "[]" ? " (preload)" : "";
-        const route = `${init?.method ?? "GET"} ${url.pathname.replace(/^\/api\/v1/, "")}${preload}`;
+        const route = `${init?.method ?? "GET"} ${url.pathname.replace(/^\/json/, "")}${preload}`;
         log.push({route, params: Object.fromEntries(params)});
         const reply = routes[route]?.shift() ?? "hang";
         if (reply === "hang") {
@@ -57,6 +57,8 @@ function ok(fields: Record<string, unknown> = {}): Reply {
 afterEach(() => {
     vi.unstubAllGlobals();
 });
+
+const signed_out_reply: Reply = [401, {result: "error", msg: "", code: "UNAUTHORIZED"}];
 
 describe("start_session", () => {
     it("builds the state from register and applies events to the store", async () => {
@@ -104,8 +106,8 @@ describe("start_session", () => {
                 {topic: "lunch", max_message_id: 30},
             ]);
         });
-        session.stop();
-        session.stop();
+        void session.stop();
+        void session.stop();
         await vi.waitFor(() => {
             expect(server.calls().filter((call) => call === "DELETE /events")).toHaveLength(1);
         });
@@ -151,7 +153,7 @@ describe("start_session", () => {
             ]);
         });
         stop_listening();
-        session.stop();
+        void session.stop();
     });
 
     it("applies a poll's events in one update", async () => {
@@ -194,7 +196,7 @@ describe("start_session", () => {
         ]);
         expect(state.unread_message_ids[41]).toBeUndefined();
         dispose();
-        session.stop();
+        void session.stop();
     });
 
     it("shows a typist until their typing expires", async () => {
@@ -222,7 +224,7 @@ describe("start_session", () => {
         await vi.waitFor(() => {
             expect(state.typing_user_ids).toEqual({});
         });
-        session.stop();
+        void session.stop();
     });
 
     it("lets a component call actions where Solid forbids flush()", async () => {
@@ -243,7 +245,7 @@ describe("start_session", () => {
         await marking;
         expect(state.unread_message_ids[30]).toBeUndefined();
         dispose();
-        session.stop();
+        void session.stop();
     });
 
     it("fetches again the narrows that events leave incomplete", async () => {
@@ -286,14 +288,14 @@ describe("start_session", () => {
             expect(state.narrows["combined_feed"]?.message_ids).toEqual([30, 37]);
         });
         expect(server.params("GET /messages")).toHaveLength(2);
-        session.stop();
+        void session.stop();
     });
 
     it("aborts the requests of actions when stopped", async () => {
         stub_server({"POST /register": [[200, register_payload()]]});
         const session = await start_session(account, {on_end: vi.fn()});
         const loading = session.context.actions.load_narrow({kind: "dm", user_ids: [8]});
-        session.stop();
+        void session.stop();
         await expect(loading).rejects.toThrow("Aborted");
     });
 
@@ -338,7 +340,7 @@ describe("start_session", () => {
             last_event_id: "7",
             dont_block: "false",
         });
-        session.stop();
+        void session.stop();
         await vi.waitFor(() => {
             expect(server.params("DELETE /events")).toEqual([{queue_id: "q2"}]);
         });
@@ -388,7 +390,7 @@ describe("start_session", () => {
         flush();
         expect(statuses).toEqual(["connected", "reloading", "connected"]);
         connection.retry_now();
-        session.stop();
+        void session.stop();
     });
 
     it("preloads the newest messages, and again after re-registering", async () => {
@@ -434,7 +436,7 @@ describe("start_session", () => {
             expect(state.held_from_id).toBe(31);
         });
         expect(Object.keys(state.messages)).toEqual(["31"]);
-        session.stop();
+        void session.stop();
     });
 
     it("keeps failed sends when it re-registers", async () => {
@@ -473,7 +475,7 @@ describe("start_session", () => {
         actions.dismiss_failed_message(failed_id);
         flush();
         expect(state.narrows["channel:9"]?.message_ids).toEqual([31]);
-        session.stop();
+        void session.stop();
     });
 
     it("shows a narrow whose fetch after re-registering fails as failed", async () => {
@@ -509,10 +511,10 @@ describe("start_session", () => {
         // A feed's retry loads it again.
         await actions.load_narrow(narrow);
         expect(state.narrows["channel:9"]).toMatchObject({found_newest: true, failed: false});
-        session.stop();
+        void session.stop();
     });
 
-    it("ends the session when the API key stops working", async () => {
+    it("ends the session when the browser is signed out", async () => {
         stub_server({
             "POST /register": [[200, register_payload()]],
             "GET /events": [[401, {result: "error", msg: "", code: "UNAUTHORIZED"}]],
@@ -520,12 +522,57 @@ describe("start_session", () => {
         const on_end = vi.fn();
         const session = await start_session(account, {on_end});
         await vi.waitFor(() => {
-            expect(on_end).toHaveBeenCalledWith("unauthorized");
+            expect(on_end).toHaveBeenCalledWith("session_lost");
         });
         // The shell stops the session after it ended.
-        session.stop();
-        session.stop();
+        void session.stop();
+        void session.stop();
         expect(on_end).toHaveBeenCalledTimes(1);
+    });
+
+    it("ends the session when another tab signed in", async () => {
+        stub_server({
+            "POST /register": [[200, register_payload()]],
+            "POST /messages": [[403, {result: "error", msg: "", code: "CSRF_FAILED"}]],
+        });
+        const on_end = vi.fn();
+        const session = await start_session({csrf_token: "test-csrf-token"}, {on_end});
+        await expect(
+            session.context.actions.send_message(
+                {kind: "channel", channel_id: 9, topic: "lunch"},
+                "hi",
+            ),
+        ).rejects.toMatchObject({code: "CSRF_FAILED"});
+        expect(on_end).toHaveBeenCalledExactlyOnceWith("session_lost");
+    });
+
+    it.each([
+        ["ends the session of another user", ok({user_id: 8}), 1],
+        ["keeps the session of the same user", ok({user_id: 11}), 0],
+        ["ends the session when signed out", signed_out_reply, 1],
+    ])("%s when the page is shown again", async (_name, reply, ends) => {
+        const server = stub_server({
+            "POST /register": [[200, register_payload()]],
+            "GET /users/me": [reply],
+        });
+        const on_end = vi.fn();
+        const session = await start_session(account, {on_end});
+        document.dispatchEvent(new Event("visibilitychange"));
+        await vi.waitFor(() => {
+            expect(server.calls()).toContain("GET /users/me");
+        });
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        expect(on_end).toHaveBeenCalledTimes(ends);
+        void session.stop();
+    });
+
+    it("treats the data for spectators as signed out", async () => {
+        stub_server({"POST /register": [[200, register_payload({queue_id: null})]]});
+        await expect(start_session(account, {on_end: vi.fn()})).rejects.toMatchObject({
+            http_status: 401,
+        });
     });
 
     it("ends the session when the organization is deactivated", async () => {
@@ -550,7 +597,7 @@ describe("start_session", () => {
         await vi.waitFor(() => {
             expect(server.params("DELETE /events")).toEqual([{queue_id: "1764500000:1"}]);
         });
-        session.stop();
+        void session.stop();
         expect(on_end).toHaveBeenCalledTimes(1);
     });
 
@@ -597,7 +644,7 @@ describe("start_session", () => {
             local_id: "40.01",
         });
         expect(session.context.state.messages[42]?.is_local_echo).toBe(false);
-        session.stop();
+        void session.stop();
     });
 
     it("logs out", async () => {
@@ -609,7 +656,7 @@ describe("start_session", () => {
         const session = await start_session(account, {on_end});
         session.context.actions.log_out();
         expect(on_end).toHaveBeenCalledWith("log_out");
-        session.stop();
+        void session.stop();
         await vi.waitFor(() => {
             expect(server.calls()).toContain("DELETE /events");
         });

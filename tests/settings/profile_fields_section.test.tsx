@@ -119,8 +119,8 @@ describe("ProfileFieldsSection", () => {
 
     it("limits the user card to two fields, and saves the toggles", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/profile_fields/2": () => success_response({}),
-            "/api/v1/realm/profile_fields/1": () => success_response({}),
+            "/json/realm/profile_fields/2": () => success_response({}),
+            "/json/realm/profile_fields/1": () => success_response({}),
         });
         const state = fields_state();
         rendered = render_with_app(() => <ProfileFieldsSection />, {state});
@@ -156,7 +156,7 @@ describe("ProfileFieldsSection", () => {
 
     it("reorders fields with the arrow keys", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/profile_fields": () => success_response({}),
+            "/json/realm/profile_fields": () => success_response({}),
         });
         rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
         const handle = rendered.container.querySelector<HTMLButtonElement>(
@@ -173,7 +173,7 @@ describe("ProfileFieldsSection", () => {
 
     it("deletes a field after a confirmation", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/profile_fields/2": () => success_response({}),
+            "/json/realm/profile_fields/2": () => success_response({}),
         });
         rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
         row(rendered.container, "Editor")
@@ -187,14 +187,14 @@ describe("ProfileFieldsSection", () => {
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         expect(fetch_mock).toHaveBeenCalledWith(
-            "/api/v1/realm/profile_fields/2",
+            "/json/realm/profile_fields/2",
             expect.objectContaining({method: "DELETE"}),
         );
     });
 
     it("adds a list of options", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/profile_fields": () => success_response({id: 9}),
+            "/json/realm/profile_fields": () => success_response({id: 9}),
         });
         rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
         [...rendered.container.querySelectorAll("button")]
@@ -260,7 +260,7 @@ describe("ProfileFieldsSection", () => {
 
     it("asks before deleting options of an edited field", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/profile_fields/2": () => success_response({}),
+            "/json/realm/profile_fields/2": () => success_response({}),
         });
         rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
         row(rendered.container, "Editor")

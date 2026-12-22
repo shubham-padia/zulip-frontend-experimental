@@ -11,11 +11,12 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CircleAlertIcon, DirectMessageIcon, TrashIcon} from "../icons.tsx";
+import {AlarmClockIcon, CircleAlertIcon, DirectMessageIcon, TrashIcon} from "../icons.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Reminder} from "../state/types.ts";
+import {EmptyState} from "../views/empty_state.tsx";
 import {
     focus_first_row,
     focus_row,
@@ -181,7 +182,10 @@ export function RemindersView(): JSX.Element {
                 <Show
                     when={reminders().length > 0}
                     fallback={
-                        <p class="view-empty">{$t({defaultMessage: "No reminders scheduled."})}</p>
+                        <EmptyState
+                            icon={<AlarmClockIcon class="app-icon" />}
+                            title={$t({defaultMessage: "No reminders scheduled."})}
+                        />
                     }
                 >
                     <div class="scheduled-messages-list reminders-list">

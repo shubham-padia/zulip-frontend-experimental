@@ -6,11 +6,12 @@
 // show_edit_bot_info_modal (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
 import type {UserChange} from "../api/user_profile.ts";
+import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {DownloadIcon} from "../icons.tsx";
 import type {BotChanges} from "../settings/api/bots.ts";
@@ -223,32 +224,16 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const {state, actions, account} = use_app();
     const user = (): User => props.user;
     const is_me = (): boolean => user().user_id === state.current_user_id;
-    const [full_name, set_full_name] = createSignal(user().full_name);
-    const [role, set_role] = createSignal(user().role);
-    // A change from the server, such as another administrator's,
-    // shows in the form, unless the field was edited here.
-    createEffect(
-        () => user().full_name,
-        (name, previous) => {
-            if (previous === undefined || full_name() === previous) {
-                set_full_name(name);
-            }
-        },
+    const [full_name, set_full_name] = create_form_value(() => user().full_name);
+    const [role, set_role] = create_form_value(() => user().role);
+    const server_bot = createMemo(() => bot_fields(state, user()));
+    const [short_name, set_short_name] = create_form_value(() => server_bot().short_name);
+    const [owner_id, set_owner_id] = create_form_value(() => server_bot().owner_id);
+    const [payload_url, set_payload_url] = create_form_value(() => server_bot().payload_url);
+    const [interface_type, set_interface_type] = create_form_value(
+        () => server_bot().interface_type,
     );
-    createEffect(
-        () => user().role,
-        (value, previous) => {
-            if (previous === undefined || role() === previous) {
-                set_role(value);
-            }
-        },
-    );
-    const initial_bot = bot_fields(state, user());
-    const [short_name, set_short_name] = createSignal(initial_bot.short_name);
-    const [owner_id, set_owner_id] = createSignal(initial_bot.owner_id);
-    const [payload_url, set_payload_url] = createSignal(initial_bot.payload_url);
-    const [interface_type, set_interface_type] = createSignal(initial_bot.interface_type);
-    const [config_data, set_config_data] = createSignal(initial_bot.config_data);
+    const [config_data, set_config_data] = create_form_value(() => server_bot().config_data);
     const [avatar, set_avatar] = createSignal<File | undefined>(undefined);
     const [show_api_key, set_show_api_key] = createSignal(false);
     const feature_level = (): number =>
@@ -523,7 +508,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                             </div>
                         </Show>
                         <Show when={user().bot_type === EMBEDDED_BOT_TYPE}>
-                            <For each={Object.keys(initial_bot.config_data)}>
+                            <For each={Object.keys(server_bot().config_data)}>
                                 {(key) => {
                                     const id = createUniqueId();
                                     return (

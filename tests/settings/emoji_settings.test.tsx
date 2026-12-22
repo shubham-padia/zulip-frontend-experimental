@@ -143,7 +143,7 @@ describe("EmojiSettings", () => {
     it("deactivates an emoji after confirming", async () => {
         const routes = stub_fetch_routes({
             "/static/generated/emoji/emoji_api.json": () => json_response(200, server_emoji_data),
-            "/api/v1/realm/emoji/green_tick": () => success_response({}),
+            "/json/realm/emoji/green_tick": () => success_response({}),
         });
         rendered = render_with_app(() => <EmojiSettings />, {state: emoji_state()});
         rendered.container
@@ -165,7 +165,7 @@ describe("EmojiSettings", () => {
         let gateway_down = true;
         const routes = stub_fetch_routes({
             "/static/generated/emoji/emoji_api.json": () => json_response(200, server_emoji_data),
-            "/api/v1/realm/emoji/lunch%20time": () =>
+            "/json/realm/emoji/lunch%20time": () =>
                 gateway_down ? new Response("Bad gateway", {status: 502}) : success_response({}),
         });
         rendered = render_with_app(() => <EmojiSettings />, {state: emoji_state(8)});
@@ -236,7 +236,7 @@ describe("EmojiSettings", () => {
     it("asks administrators before overriding a default emoji", async () => {
         const routes = stub_fetch_routes({
             "/static/generated/emoji/emoji_api.json": () => json_response(200, server_emoji_data),
-            "/api/v1/realm/emoji/smile": () => success_response({}),
+            "/json/realm/emoji/smile": () => success_response({}),
         });
         rendered = render_with_app(() => <EmojiSettings />, {state: emoji_state()});
         await settle();

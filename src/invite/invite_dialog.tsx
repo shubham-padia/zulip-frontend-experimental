@@ -21,6 +21,7 @@ import {
 import {invitation_failure} from "../api/invites.ts";
 import type {Invitation, InvitationFailure} from "../api/invites.ts";
 import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
+import {create_form_value} from "../forms/form_value.ts";
 import {error_text} from "../groups/group_settings.tsx";
 import {MemberPillInput} from "../groups/member_pill_input.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -70,9 +71,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     const needs_email = (): boolean => email_not_configured(state);
     const can_email = (): boolean => can_invite_users_by_email(state);
     const can_link = (): boolean => can_create_multiuse_invite(state);
-    const [tab, set_tab] = createSignal<InviteTab>(
-        can_invite_users_by_email(state) ? "email" : "link",
-    );
+    const [tab, set_tab] = create_form_value<InviteTab>(() => (can_email() ? "email" : "link"));
     const [email_pills, set_email_pills] = createSignal<EmailPill[]>([]);
     const [email_text, set_email_text] = createSignal("");
     const [notify, set_notify] = createSignal(true);
@@ -85,7 +84,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     // As in the web app, the picker starts with the default channels,
     // and keeps the channels chosen for guests apart.
     const default_channel_ids = (): number[] => [...state.realm.realm_default_streams];
-    const [channel_ids, set_channel_ids] = createSignal<number[]>(default_channel_ids());
+    const [channel_ids, set_channel_ids] = create_form_value<number[]>(default_channel_ids);
     const [guest_channel_ids, set_guest_channel_ids] = createSignal<number[]>([]);
     const [group_ids, set_group_ids] = createSignal<number[]>([]);
     const realm_welcome = (): string => state.realm.realm_welcome_message_custom_text;
@@ -93,9 +92,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     // to send a custom one.
     const [use_realm_welcome, set_use_realm_welcome] = createSignal(true);
     const [send_custom_welcome, set_send_custom_welcome] = createSignal(false);
-    const [welcome_text, set_welcome_text] = createSignal(
-        state.realm.realm_welcome_message_custom_text,
-    );
+    const [welcome_text, set_welcome_text] = create_form_value(realm_welcome);
     const [pending, set_pending] = createSignal(false);
     const [result, set_result] = createSignal<Result>();
     const [copied, set_copied] = createSignal(false);

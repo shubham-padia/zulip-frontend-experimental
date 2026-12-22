@@ -95,7 +95,7 @@ test("the search bar suggests dates", async ({page}) => {
         day: "numeric",
         timeZone: "UTC",
     });
-    await page.goto("/");
+    await page.goto("/#feed");
     const search = page.getByRole("combobox", {name: "Search messages"});
     await search.click();
     await search.fill("date:yes");

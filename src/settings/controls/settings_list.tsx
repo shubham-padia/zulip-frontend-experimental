@@ -142,7 +142,7 @@ export function TaggedText(props: {
 }): JSX.Element {
     return (
         <For each={props.text.split(tag_mark)} keyed={false}>
-            {(part, index) => (index % 2 === 1 ? props.render(part()) : part())}
+            {(part, index) => <>{index % 2 === 1 ? props.render(part()) : part()}</>}
         </For>
     );
 }

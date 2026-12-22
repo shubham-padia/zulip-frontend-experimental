@@ -37,6 +37,7 @@ function field(fields: Partial<CustomProfileField> & {id: number}): CustomProfil
         name: `Field ${fields.id}`,
         field_data: "",
         display_in_profile_summary: true,
+        required: false,
         ...fields,
     };
 }

@@ -25,6 +25,7 @@ export function Navbar(props: {
     // How many of the browser's history entries before this one are
     // this app's, for the back button.
     history_depth: number;
+    loads_appearance_controls: boolean;
     left_sidebar_open: boolean;
     left_sidebar_id: string;
     left_toggle_button_ref: (element: HTMLButtonElement) => void;
@@ -95,7 +96,7 @@ export function Navbar(props: {
                 <div class="app-navbar-right">
                     <HelpMenu />
                     <GearMenu />
-                    <PersonalMenu />
+                    <PersonalMenu loads_appearance_controls={props.loads_appearance_controls} />
                     <Show when={props.right_sidebar}>
                         {(right_sidebar) => (
                             <button

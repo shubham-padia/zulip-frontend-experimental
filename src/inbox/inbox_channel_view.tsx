@@ -9,9 +9,11 @@ import * as z from "zod/mini";
 import {get_channel_topics} from "../api/messages.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
+import {HashtagIcon, SearchIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {ChannelInfo, TopicSummary} from "../state/types.ts";
+import {EmptyState} from "../views/empty_state.tsx";
 import {TopicsFilterDropdown} from "../views/view_menu.tsx";
 import {ViewSearch} from "../views/view_parts.tsx";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -129,12 +131,13 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
             when={channel()}
             fallback={
                 <InboxPage>
-                    <p class="view-empty">
-                        {$t({
+                    <EmptyState
+                        icon={<HashtagIcon class="app-icon" />}
+                        title={$t({
                             defaultMessage:
                                 "This channel doesn't exist, or you are not allowed to view it.",
                         })}
-                    </p>
+                    />
                 </InboxPage>
             }
         >
@@ -173,11 +176,24 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                             />
                         </div>
                         <Show when={rows().length === 0 && !is_loading(channel_id())}>
-                            <p class="view-empty">
-                                {search(channel_id()) === ""
-                                    ? $t({defaultMessage: "There are no topics in this view."})
-                                    : $t({defaultMessage: "No topics match your filters."})}
-                            </p>
+                            <Show
+                                when={search(channel_id()) === ""}
+                                fallback={
+                                    <EmptyState
+                                        icon={<SearchIcon class="app-icon" />}
+                                        title={$t({
+                                            defaultMessage: "No topics match your filters.",
+                                        })}
+                                    />
+                                }
+                            >
+                                <EmptyState
+                                    icon={<HashtagIcon class="app-icon" />}
+                                    title={$t({
+                                        defaultMessage: "There are no topics in this view.",
+                                    })}
+                                />
+                            </Show>
                         </Show>
                         <div class="inbox-channel-topic-list">
                             <For each={rows()} keyed={(row) => row.key}>

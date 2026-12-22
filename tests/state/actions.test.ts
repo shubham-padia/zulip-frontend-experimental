@@ -1,11 +1,13 @@
 import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import {server_message_schema} from "../../src/api/server_message.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {DataActions} from "../../src/state/actions.ts";
 import {create_actions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
+import {on_messages_moved} from "../../src/state/message_moves.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, SentMessage} from "../../src/state/types.ts";
 import {add_unread, set_unread_mention} from "../../src/state/unread.ts";
@@ -23,7 +25,7 @@ import {
     success,
 } from "../fixtures/server_payloads.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 function setup(state: AppState = make_app_state()): {
     state: AppState;
@@ -2158,10 +2160,10 @@ describe("message edits, moves and deletes", () => {
         expect(await actions.get_read_receipts(30)).toEqual([8, 12]);
         const input = fetch_mock.mock.calls[0]![0];
         const url = input instanceof Request ? input.url : input.toString();
-        expect(url).toContain("/api/v1/messages/30/read_receipts");
+        expect(url).toContain("/json/messages/30/read_receipts");
     });
 
-    it("edits and deletes a message, leaving the state to the server's events", async () => {
+    it("edits and deletes a message", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const state = make_app_state({messages: {30: make_channel_message({id: 30})}});
         const {actions} = setup(state);
@@ -2169,13 +2171,59 @@ describe("message edits, moves and deletes", () => {
         const on_echo = vi.fn();
         await actions.edit_message(30, "/poll Lunch?", {on_echo});
         expect(on_echo).not.toHaveBeenCalled();
+        // The server's event shows the edit.
+        expect(state.messages[30]?.content).toBe("<p>Hello</p>");
+        expect(state.messages[30]?.pending_edit).toBeUndefined();
         await actions.delete_message(30);
         expect(requests_of(fetch_mock)).toEqual([
             {method: "PATCH", path: "/messages/30", params: {content: "/poll Lunch?"}},
             {method: "DELETE", path: "/messages/30", params: {}},
         ]);
-        expect(state.messages[30]?.content).toBe("<p>Hello</p>");
-        expect(state.messages[30]?.pending_edit).toBeUndefined();
+    });
+
+    // A feed of the topic "lunch", with an unread, starred message 31
+    // that mentions the user.
+    function lunch_state(): AppState {
+        const state = make_app_state({
+            messages: {
+                30: make_channel_message({id: 30, is_read: true}),
+                31: make_channel_message({id: 31, is_read: false, is_starred: true}),
+            },
+            topics: {
+                9: [
+                    {topic: "lunch", max_message_id: 31},
+                    {topic: "dinner", max_message_id: 20},
+                ],
+            },
+        });
+        for (const key of ["topic:9:lunch", "channel:9"]) {
+            state.narrows[key] = {
+                message_ids: [30, 31],
+                found_oldest: false,
+                found_newest: true,
+                loading: false,
+                failed: false,
+            };
+        }
+        state.starred_message_ids = {31: true};
+        state.starred_message_count = 1;
+        state.user_topics = {9: {lunch: "followed"}};
+        add_unread(state, 31, {stream_id: 9, topic: "lunch"});
+        set_unread_mention(state, 31, true);
+        return state;
+    }
+
+    it("removes a deleted message at once, and puts it back if the server refuses", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(lunch_state());
+        const before = structuredClone(state);
+        const deleting = actions.delete_message(31);
+        expect(state.messages[31]).toBeUndefined();
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([30]);
+        expect(state.unread_message_ids).toEqual({});
+        expect(state.starred_message_count).toBe(0);
+        await expect(deleting).rejects.toThrow();
+        expect(state).toEqual(before);
     });
 
     it("never shows a one-time notice again once it is read", async () => {
@@ -2208,6 +2256,98 @@ describe("message edits, moves and deletes", () => {
                 },
             },
         ]);
+    });
+
+    it("resolves a topic at once, with the view that follows it", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {state, actions} = setup(lunch_state());
+        const on_moved = vi.fn();
+        const stop = on_messages_moved(on_moved);
+        const resolving = actions.toggle_topic_resolved(30, "lunch");
+        expect(on_moved.mock.calls).toEqual([
+            [
+                {
+                    message_ids: [30, 31],
+                    from: {stream_id: 9, topic: "lunch"},
+                    to: {stream_id: 9, topic: "✔ lunch"},
+                    propagate_mode: "change_all",
+                },
+            ],
+        ]);
+        expect(state.messages[31]).toMatchObject({topic: "✔ lunch"});
+        expect(state.narrows["topic:9:✔ lunch"]).toMatchObject({
+            message_ids: [30, 31],
+            found_newest: true,
+        });
+        expect(state.narrows["channel:9"]?.message_ids).toEqual([30, 31]);
+        expect(state.topics[9]?.map(({topic}) => topic)).toEqual(["✔ lunch", "dinner"]);
+        expect(state.unread_topic_counts[9]).toEqual({"✔ lunch": 1});
+        expect(state.user_topics[9]).toEqual({"✔ lunch": "followed"});
+        await resolving;
+        expect(on_moved).toHaveBeenCalledTimes(1);
+        expect(fetch_mock).toHaveBeenCalledTimes(1);
+        stop();
+    });
+
+    const rename = {
+        topic: "brunch",
+        stream_id: undefined,
+        propagate_mode: "change_all",
+        send_notification_to_old_thread: false,
+        send_notification_to_new_thread: false,
+    } as const;
+
+    it("renames a topic at once, and undoes it if the server refuses", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(lunch_state());
+        state.realm.realm_move_messages_within_stream_limit_seconds = null;
+        const before = structuredClone(state);
+        const moved_to: string[] = [];
+        const stop = on_messages_moved((move) => {
+            moved_to.push(move.to.topic);
+        });
+        const on_echo = vi.fn();
+        const renaming = actions.move_messages(30, rename, {on_echo});
+        expect(on_echo).toHaveBeenCalledTimes(1);
+        expect(state.messages[30]).toMatchObject({topic: "brunch"});
+        // A message that comes before the server refuses.
+        apply_events(state, [
+            {
+                id: 1,
+                type: "message",
+                message: server_message_schema.parse(
+                    server_stream_message({id: 40, subject: "lunch"}),
+                ),
+                flags: ["read"],
+            },
+        ]);
+        await expect(renaming).rejects.toThrow();
+        expect(state.messages[30]).toEqual(before.messages[30]);
+        expect(state.messages[31]).toEqual(before.messages[31]);
+        expect(state.narrows["topic:9:brunch"]).toBeUndefined();
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([30, 31, 40]);
+        expect(state.unread_channel_messages).toEqual(before.unread_channel_messages);
+        expect(state.user_topics).toEqual(before.user_topics);
+        // The view goes back too.
+        expect(moved_to).toEqual(["brunch", "lunch"]);
+        stop();
+    });
+
+    it("leaves a rename to the server where it may do something else", async () => {
+        const refuse = error_reply("BAD_REQUEST");
+        stub_fetch_sequence([refuse, refuse, refuse]);
+        const {state, actions} = setup(lunch_state());
+        const on_echo = vi.fn();
+        // Some of the messages may be too old to move.
+        await expect(actions.move_messages(30, rename, {on_echo})).rejects.toThrow();
+        state.realm.realm_move_messages_within_stream_limit_seconds = null;
+        // The topic joins another one.
+        await expect(
+            actions.move_messages(30, {...rename, topic: "Dinner"}, {on_echo}),
+        ).rejects.toThrow();
+        // The caller waits.
+        await expect(actions.move_messages(30, rename)).rejects.toThrow();
+        expect(on_echo).not.toHaveBeenCalled();
     });
 
     describe("local echo of an edit", () => {

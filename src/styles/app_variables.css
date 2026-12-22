@@ -29,7 +29,8 @@
     --left-sidebar-width: 268px;
     --right-sidebar-width: 250px;
     /* The gutter around the message sheet and the compose box. */
-    --main-column-padding: 12px 14px;
+    --main-column-padding-block: 12px;
+    --main-column-padding-inline: 14px;
     --main-column-gap: 10px;
     --main-column-max-width: 922px;
     --avatar-size: 34px;
@@ -159,6 +160,16 @@
     );
     /* The current row in a sidebar: a white chip that lifts off the
        glass. */
+    --color-background-segmented-control: light-dark(
+        hsl(222deg 47% 11% / 6%),
+        hsl(222deg 40% 94% / 7%)
+    );
+    --color-background-segmented-control-selected: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(222deg 40% 94% / 14%)
+    );
+    --box-shadow-segmented-control-selected: 0 1px 3px
+        light-dark(hsl(222deg 47% 11% / 12%), hsl(0deg 0% 0% / 35%));
     --color-background-selected-glass: light-dark(
         hsl(0deg 0% 100% / 90%),
         hsl(222deg 40% 94% / 11%)
@@ -182,6 +193,12 @@
     );
     /* Fields on the sheet. */
     --color-background-input: light-dark(hsl(0deg 0% 100%), hsl(230deg 28% 9%));
+    /* A button that stands on a sheet or a glass panel. In the dark
+       theme it is lighter than them, while a field is darker. */
+    --color-background-control: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(230deg 28% 16%)
+    );
     --color-border-input-focus: light-dark(
         hsl(223deg 100% 59% / 60%),
         hsl(223deg 100% 72% / 60%)

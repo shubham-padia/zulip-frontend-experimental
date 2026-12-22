@@ -565,7 +565,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                         class="search-box-input"
                         type="text"
                         autocomplete="off"
-                        spellcheck={false}
+                        spellcheck="false"
                         enterkeyhint="search"
                         placeholder={pills().length === 0 ? $t({defaultMessage: "Search"}) : ""}
                         aria-label={$t({defaultMessage: "Search messages"})}

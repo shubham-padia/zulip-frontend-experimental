@@ -10,7 +10,7 @@ function unique(prefix: string): string {
 
 test("creates a user group, leaves it and joins it again", async ({page, me}) => {
     const name = unique("e2e-group-");
-    await page.goto("/");
+    await page.goto("/#feed");
     await page.getByRole("button", {name: "Main menu"}).click();
     await page.getByRole("menuitem", {name: "Group settings"}).click();
     const overlay = page.getByRole("dialog", {name: "User groups"});

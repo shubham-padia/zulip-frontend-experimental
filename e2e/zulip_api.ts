@@ -55,6 +55,17 @@ export type ZulipUser = {
     full_name: string;
 };
 
+export type SessionCookie = {
+    name: string;
+    value: string;
+    domain: string;
+    path: string;
+    expires: number;
+    httpOnly: boolean;
+    secure: boolean;
+    sameSite: "Lax";
+};
+
 const api_key_schema = z.object({api_key: z.string()});
 const own_user_schema = z.object({user_id: z.number(), full_name: z.string()});
 
@@ -75,6 +86,34 @@ export async function dev_login(email: string): Promise<ZulipUser> {
         schema: own_user_schema,
     });
     return {email, api_key, user_id, full_name};
+}
+
+// Signs in as a user as the server's /devlogin/ page does. Returns
+// the cookies a browser gets, for a Playwright storageState.
+export async function dev_login_cookies(email: string): Promise<SessionCookie[]> {
+    const response = await fetch(new URL("/accounts/login/local/", zulip_server_url), {
+        method: "POST",
+        body: new URLSearchParams({direct_email: email}),
+        redirect: "manual",
+    });
+    const cookies = response.headers.getSetCookie().map((header) => {
+        const [pair = ""] = header.split(";", 1);
+        const separator = pair.indexOf("=");
+        return {
+            name: pair.slice(0, separator),
+            value: pair.slice(separator + 1),
+            domain: "localhost",
+            path: "/",
+            expires: -1,
+            httpOnly: true,
+            secure: false,
+            sameSite: "Lax" as const,
+        };
+    });
+    if (cookies.every((cookie) => cookie.name !== "sessionid")) {
+        throw new Error(`Could not log in as ${email}: ${response.status}.`);
+    }
+    return cookies;
 }
 
 const subscriptions_schema = z.object({
@@ -414,6 +453,18 @@ export async function set_user_list_style(
         method: "PATCH",
         path: "/settings",
         params: {user_list_style: user_list_style_codes[style]},
+        schema: success_schema,
+    });
+}
+
+// The offer to update the time zone, above the navbar, depends on the
+// computer that runs the tests.
+export async function stop_time_zone_offers(user: ZulipUser): Promise<void> {
+    await request({
+        auth: user,
+        method: "PATCH",
+        path: "/settings",
+        params: {web_suggest_update_timezone: false},
         schema: success_schema,
     });
 }

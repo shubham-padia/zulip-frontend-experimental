@@ -72,7 +72,7 @@ it("warns administrators of a demo organization of its deletion", () => {
 
 it("converts the organization, and goes to its new URL", async () => {
     const fetch_mock = stub_fetch_routes({
-        "/api/v1/realm": () =>
+        "/json/realm": () =>
             json_response(400, {
                 result: "error",
                 msg: "Subdomain is already in use.",
@@ -98,7 +98,7 @@ it("converts the organization, and goes to its new URL", async () => {
         );
     });
     const [url, init] = fetch_mock.mock.calls[0]!;
-    expect(url).toBe("/api/v1/realm");
+    expect(url).toBe("/json/realm");
     expect(init!.method).toBe("PATCH");
     expect(init!.body).toEqual(new URLSearchParams({string_id: "acme"}));
 });

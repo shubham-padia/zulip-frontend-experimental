@@ -5,7 +5,7 @@ import type {ServerEvent} from "../../src/api/server_events.ts";
 import type {EventLoopOptions, EventQueue} from "../../src/state/event_loop.ts";
 import {retry_delay_seconds, start_event_loop} from "../../src/state/event_loop.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 type Reply = [number, unknown] | Error | "hang";
 
@@ -76,7 +76,6 @@ function start(overrides: Partial<EventLoopOptions> = {}): {
             await Promise.resolve();
             return {queue_id: "q2", last_event_id: -1, longpoll_timeout_seconds: 90};
         }),
-        on_unauthorized: vi.fn(),
         random: () => 0,
         ...overrides,
     };
@@ -245,16 +244,6 @@ describe("start_event_loop", () => {
         await loop.done;
     });
 
-    it("ends the session when the credentials stop working", async () => {
-        const {fetch_mock} = stub_polls([
-            [401, {result: "error", msg: "Invalid API key", code: "UNAUTHORIZED"}],
-        ]);
-        const {options, loop} = start();
-        await loop.done;
-        expect(options.on_unauthorized).toHaveBeenCalledTimes(1);
-        expect(fetch_mock).toHaveBeenCalledTimes(1);
-    });
-
     it("stops a pending poll", async () => {
         const {fetch_mock} = stub_polls(["hang"]);
         const {applied, loop} = start();
@@ -383,7 +372,6 @@ describe("start_event_loop", () => {
             queue: {queue_id: "q1", last_event_id: 4, longpoll_timeout_seconds: 90},
             on_events: vi.fn(),
             on_queue_lost: vi.fn(),
-            on_unauthorized: vi.fn(),
         });
         await vi.advanceTimersByTimeAsync(1413);
         expect(fetch_mock).toHaveBeenCalledTimes(1);

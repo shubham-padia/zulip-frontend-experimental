@@ -1,5 +1,8 @@
 import {createSignal, createStore, flush, reconcile} from "solid-js";
 
+import {fetch_signed_in_user_id} from "../api/browser_session.ts";
+import {report_session_lost, watch_session} from "../api/client.ts";
+import type {Account} from "../api/client.ts";
 import {create_drafts, delete_draft, edit_draft} from "../api/drafts.ts";
 import type {RegisterResponse} from "../api/register.ts";
 import {UnsupportedServerError, register} from "../api/register.ts";
@@ -14,26 +17,31 @@ import {start_activity} from "./activity.ts";
 import type {AppContextValue} from "./app_context.ts";
 import type {ConnectionStatus, EventQueue} from "./event_loop.ts";
 import {start_event_loop} from "./event_loop.ts";
-import type {EventEffects} from "./events.ts";
-import {apply_events} from "./events.ts";
+import {apply_events, new_event_effects} from "./events.ts";
 import {build_initial_state} from "./initial_state.ts";
 import {moves_of, notify_messages_moved} from "./message_moves.ts";
-import type {Account, AppState} from "./types.ts";
+import type {AppState} from "./types.ts";
 import {create_typing_expiry} from "./typing.ts";
 
 export type Session = {
     context: AppContextValue;
     // Stops the event loop, aborts pending requests and deletes the
-    // event queue.
-    stop: () => void;
+    // event queue. Settles once the queue is deleted, or could not
+    // be.
+    stop: () => Promise<void>;
 };
 
 export type SessionOptions = {
-    // Called when the session can no longer continue, such as when
-    // the API key stops working, the user logs out, or an owner
-    // deactivates the organization.
-    on_end: (reason: "log_out" | "unauthorized" | "realm_deactivated") => void;
+    // Called when the session can no longer continue, with the session
+    // stopped: the user logs out, an owner deactivates the
+    // organization, or the browser is no longer signed in as this
+    // user.
+    on_end: (reason: "log_out" | "session_lost" | "realm_deactivated") => void;
 };
+
+// How long logging out waits for the server to delete the event queue,
+// which it also does by itself later.
+const DELETE_QUEUE_TIMEOUT_MS = 3000;
 
 function queue_of(response: RegisterResponse): EventQueue {
     return {
@@ -58,15 +66,19 @@ function run_in_background(task: () => Promise<unknown>): void {
     })();
 }
 
-// Registers an event queue, builds the state from the response, and
-// starts applying events.
-export async function start_session(account: Account, options: SessionOptions): Promise<Session> {
+// Registers an event queue, unless the caller has done so and passes
+// the response, builds the state from it, and starts applying events.
+export async function start_session(
+    account: Account,
+    options: SessionOptions,
+    registering: Promise<RegisterResponse> = register(account),
+): Promise<Session> {
     // A failed register rejects, with an ApiError whose http_status
-    // is 401 when the API key no longer works, or with an
+    // is 401 when the browser is not signed in, or with an
     // UnsupportedServerError when the server is too old.
     let response: RegisterResponse;
     try {
-        response = await register(account);
+        response = await registering;
     } catch (error) {
         if (error instanceof UnsupportedServerError) {
             const {queue_id} = error;
@@ -91,21 +103,33 @@ export async function start_session(account: Account, options: SessionOptions): 
     // Aborts the requests of actions when the session stops.
     const controller = new AbortController();
 
+    async function free_queue(): Promise<void> {
+        try {
+            await delete_queue(
+                account,
+                loop.queue_id(),
+                AbortSignal.timeout(DELETE_QUEUE_TIMEOUT_MS),
+            );
+        } catch {
+            // The queue expires on its own.
+        }
+    }
+
     // Stops the event loop, aborts pending requests and deletes the
     // queue. Safe to call in any state, more than once, and after
     // on_end.
-    let stopped = false;
-    function stop(): void {
-        if (stopped) {
-            return;
-        }
-        stopped = true;
+    let stopping: Promise<void> | undefined;
+    async function stop(): Promise<void> {
+        stopping ??= stop_all();
+        await stopping;
+    }
+    async function stop_all(): Promise<void> {
         loop.stop();
         draft_sync.stop();
         controller.abort();
         typing_expiry.stop();
         // Free the server's queue now rather than at its timeout.
-        run_in_background(async () => delete_queue(account, loop.queue_id()));
+        await free_queue();
     }
 
     const actions = create_actions({
@@ -116,9 +140,16 @@ export async function start_session(account: Account, options: SessionOptions): 
         queue_id: () => loop.queue_id(),
         max_message_id: () => max_message_id,
         on_log_out() {
-            stop();
+            void stop();
             options.on_end("log_out");
         },
+    });
+
+    watch_session(account, () => {
+        if (stopping === undefined) {
+            void stop();
+            options.on_end("session_lost");
+        }
     });
 
     start_activity({account, state, update, signal: controller.signal});
@@ -155,17 +186,11 @@ export async function start_session(account: Account, options: SessionOptions): 
         queue: queue_of(response),
         on_events(events, raw_events) {
             if (events.some((event) => event.type === "realm" && event.op === "deactivated")) {
-                stop();
+                void stop();
                 options.on_end("realm_deactivated");
                 return;
             }
-            let effects: EventEffects = {
-                stale_topic_channel_ids: new Set(),
-                stale_narrow_keys: new Set(),
-                narrow_match_checks: new Map(),
-                received_message_ids: [],
-                feature_level_changed: false,
-            };
+            let effects = new_event_effects();
             // Views that follow moved messages read where they were.
             const moves = moves_of(events);
             notify_messages_moved(moves);
@@ -249,15 +274,25 @@ export async function start_session(account: Account, options: SessionOptions): 
             );
             return queue_of(new_response);
         },
-        on_unauthorized() {
-            stopped = true;
-            draft_sync.stop();
-            controller.abort();
-            typing_expiry.stop();
-            options.on_end("unauthorized");
-        },
         on_status: set_connection_status,
     });
+
+    // Another client, such as the web app, may have signed in as
+    // someone else in this browser since the user last looked.
+    document.addEventListener(
+        "visibilitychange",
+        () => {
+            if (document.visibilityState === "visible") {
+                run_in_background(async () => {
+                    const user_id = await fetch_signed_in_user_id(account);
+                    if (user_id !== state.current_user_id) {
+                        report_session_lost(account);
+                    }
+                });
+            }
+        },
+        {signal: controller.signal},
+    );
 
     const connection = {
         status: connection_status,

@@ -11,7 +11,7 @@ test("the user list shows presence, filters, and opens a conversation", async ({
     // An idle ping cannot make Hamlet idle while another client, such
     // as a test running as Hamlet, was active in the last few minutes.
     // So the register response gets an idle Hamlet instead.
-    await page.route("**/api/v1/register", async (route) => {
+    await page.route("**/json/register", async (route) => {
         const response = await route.fetch();
         const body = z
             .looseObject({
@@ -27,7 +27,7 @@ test("the user list shows presence, filters, and opens a conversation", async ({
         await route.fulfill({response, json: body});
     });
     await send_direct_message(othello, [(await dev_login("prospero@zulip.com")).user_id], "Hi!");
-    await page.goto("/");
+    await page.goto("/#feed");
 
     const user_list = page.getByRole("complementary", {name: "Users"});
     const row = (user_id: number): ReturnType<typeof page.locator> =>
@@ -57,7 +57,7 @@ test.describe("at 1100px wide", () => {
     test.use({viewport: {width: 1100, height: 800}});
 
     test("the user list opens as an overlay and closes on Escape", async ({page}) => {
-        await page.goto("/");
+        await page.goto("/#feed");
         await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
         const user_list = page.getByRole("complementary", {name: "Users"});
         const toggle = page.getByRole("button", {name: "Users"});
@@ -72,7 +72,7 @@ test.describe("at 1100px wide", () => {
 });
 
 test("W filters the user list, and the keyboard opens a conversation", async ({page, othello}) => {
-    await page.goto("/");
+    await page.goto("/#feed");
     await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
     const user_list = page.getByRole("complementary", {name: "Users"});
     await expect(user_list.getByRole("link", {name: "Invite to organization"})).toHaveAttribute(
@@ -102,7 +102,7 @@ test("W filters the user list, and the keyboard opens a conversation", async ({p
 
 test("the user list menu changes the user list style", async ({page, me, othello}) => {
     await set_user_list_style(me, "with_avatar");
-    await page.goto("/");
+    await page.goto("/#feed");
     const user_list = page.getByRole("complementary", {name: "Users"});
     const my_row = user_list.locator(`.buddy-row[data-user-id="${String(me.user_id)}"]`);
     await expect(my_row.locator(".buddy-avatar")).toBeVisible();

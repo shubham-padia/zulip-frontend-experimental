@@ -5,7 +5,7 @@
 // topic's row in the left sidebar and from its recipient headers.
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
+import {For, Match, Show, Switch, createMemo, createSignal, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {
@@ -128,7 +128,7 @@ export function TopicPopover(props: {
     const url_context = make_narrow_url_context(state);
     const [view, set_view] = createSignal<TopicPopoverView>("menu");
     // The popover closes before the view changes.
-    const narrow_on_screen = current_narrow(state);
+    const narrow_on_screen = untrack(() => current_narrow(state));
     const data = createMemo(() =>
         topic_popover_data(state, props.channel_id, props.topic, narrow_on_screen),
     );

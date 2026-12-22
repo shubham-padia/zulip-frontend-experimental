@@ -57,7 +57,7 @@ function auth_state(role: number): AppState {
 
 describe("AuthMethodsSection", () => {
     it("lets owners change methods, keeping the last one", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         rendered = render_with_app(() => <AuthMethodsSection />, {state: auth_state(100)});
         const container = rendered.container;
         expect(container.textContent).not.toContain("Only organization owners");

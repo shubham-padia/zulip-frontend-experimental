@@ -686,9 +686,11 @@ function ReactionPicker(props: {
             pressing = false;
         }, 0);
     };
-    window.addEventListener("pointerdown", on_pointerdown, {capture: true});
-    onCleanup(() => {
-        window.removeEventListener("pointerdown", on_pointerdown, true);
+    onSettled(() => {
+        window.addEventListener("pointerdown", on_pointerdown, {capture: true});
+        return () => {
+            window.removeEventListener("pointerdown", on_pointerdown, true);
+        };
     });
     close_on_outside(
         () => popover,

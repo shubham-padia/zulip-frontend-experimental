@@ -668,12 +668,17 @@ export async function get_events(options: {
     return parse_events(response.events);
 }
 
-export async function delete_queue(account: Account, queue_id: string): Promise<void> {
+export async function delete_queue(
+    account: Account,
+    queue_id: string,
+    signal?: AbortSignal,
+): Promise<void> {
     await api_request({
         account,
         method: "DELETE",
         path: "/events",
         params: {queue_id},
         schema: z.object({}),
+        ...(signal !== undefined && {signal}),
     });
 }

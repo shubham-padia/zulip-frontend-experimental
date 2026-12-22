@@ -1,20 +1,35 @@
 import "./app.css";
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createEffect, createMemo, createSignal, onSettled} from "solid-js";
+import {
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    createSignal,
+    onCleanup,
+    onSettled,
+} from "solid-js";
 
+import {log_out, open_session_channel} from "./api/browser_session.ts";
 import {ApiError} from "./api/client.ts";
 import {$t, browser_language, set_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
-import {DevLogin} from "./login/dev_login.tsx";
+import {LoginPage} from "./login/login_page.tsx";
 import {load_first_narrow} from "./message_feed/first_narrow.ts";
+import {open_welcome_conversation} from "./onboarding/welcome_conversation.ts";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
+import {take_early_register} from "./state/early_register.ts";
 import {type Session, start_session} from "./state/session.ts";
-import type {Account} from "./state/types.ts";
-import {clear_account, load_account, save_account} from "./storage/account_storage.ts";
+import {clear_stored_api_key} from "./storage/stored_api_key.ts";
 
 type SessionState =
-    {kind: "loading"} | {kind: "ready"; context: AppContextValue} | {kind: "error"; error: unknown};
+    | {kind: "loading"}
+    | {kind: "ready"; context: AppContextValue}
+    // Loading the app or logging out failed. message says so, and
+    // retry tries it again.
+    | {kind: "error"; message: string; retry: () => Promise<void>};
 
 function is_unauthorized(error: unknown): boolean {
     return error instanceof ApiError && error.http_status === 401;
@@ -28,13 +43,11 @@ function session_error_message(error: unknown): string {
     return $t({defaultMessage: "Could not load your Zulip organization."});
 }
 
-// Starts a session for the account, and shows the app once it is
-// ready. on_end is called when the account can no longer be used,
-// with the server page to go to instead of the login, if any.
-function SessionView(props: {
-    account: Account;
-    on_end: (redirect_url?: string) => void;
-}): JSX.Element {
+// Starts a session for the user this browser is signed in as, and
+// shows the app once it is ready. on_signed_out is called when nobody
+// is signed in, and before it, on_logged_out if the user logged out
+// here.
+function SessionView(props: {on_signed_out: () => void; on_logged_out: () => void}): JSX.Element {
     const [session_state, set_session_state] = createSignal<SessionState>({kind: "loading"});
     const ready_context = createMemo(() => {
         const state = session_state();
@@ -42,7 +55,7 @@ function SessionView(props: {
     });
     const session_error = createMemo(() => {
         const state = session_state();
-        return state.kind === "error" ? {error: state.error} : undefined;
+        return state.kind === "error" ? state : undefined;
     });
 
     // The attempt in progress or running. A stopped attempt ignores
@@ -52,7 +65,7 @@ function SessionView(props: {
     function stop_current(): void {
         if (current !== undefined) {
             current.stopped = true;
-            current.session?.stop();
+            void current.session?.stop();
             current = undefined;
         }
     }
@@ -66,26 +79,38 @@ function SessionView(props: {
         current = attempt;
         set_session_state({kind: "loading"});
         try {
-            const session = await start_session(props.account, {
-                on_end(reason) {
-                    if (attempt.stopped) {
-                        return;
-                    }
-                    const realm_url = attempt.session?.context.state.realm.realm_url;
-                    if (reason === "realm_deactivated" && realm_url !== undefined) {
-                        // As the web app, which reloads to the
-                        // server's notice of the deactivation.
-                        props.on_end(new URL("/accounts/deactivated/", realm_url).href);
-                        return;
-                    }
-                    props.on_end();
-                },
-            });
+            const {account, response} = await take_early_register();
             if (attempt.stopped) {
-                session.stop();
+                return;
+            }
+            const session = await start_session(
+                account,
+                {
+                    on_end(reason) {
+                        if (attempt.stopped) {
+                            return;
+                        }
+                        const realm_url = attempt.session?.context.state.realm.realm_url;
+                        if (reason === "realm_deactivated" && realm_url !== undefined) {
+                            // As the web app, which reloads to the
+                            // server's notice of the deactivation.
+                            window.location.assign(
+                                new URL("/accounts/deactivated/", realm_url).href,
+                            );
+                            return;
+                        }
+                        void (reason === "log_out" ? end_session() : start());
+                    },
+                },
+                response,
+            );
+            if (attempt.stopped) {
+                void session.stop();
                 return;
             }
             attempt.session = session;
+            // It changes the view before it waits for anything.
+            void open_welcome_conversation(session.context);
             void load_first_narrow(session.context);
             // Showing the app in the user's language from the start
             // spares a flash of English.
@@ -99,10 +124,48 @@ function SessionView(props: {
                 return;
             }
             if (is_unauthorized(error)) {
-                props.on_end();
+                props.on_signed_out();
                 return;
             }
-            set_session_state({kind: "error", error});
+            if (error instanceof ApiError && error.code === "REALM_DEACTIVATED") {
+                window.location.assign("/accounts/deactivated/");
+                return;
+            }
+            set_session_state({
+                kind: "error",
+                message: session_error_message(error),
+                retry: start,
+            });
+        }
+    }
+
+    // Logs out. The login page shows only once the server's session
+    // has ended, since until then a reload would show the app again.
+    async function end_session(): Promise<void> {
+        const session = current?.session;
+        stop_current();
+        const attempt = {stopped: false, session: undefined};
+        current = attempt;
+        set_session_state({kind: "loading"});
+        try {
+            // The server needs the session to delete the event queue.
+            await session?.stop();
+            await log_out();
+        } catch {
+            if (!attempt.stopped) {
+                set_session_state({
+                    kind: "error",
+                    message: $t({
+                        defaultMessage: "Could not log out. You may still be logged in.",
+                    }),
+                    retry: end_session,
+                });
+            }
+            return;
+        }
+        props.on_logged_out();
+        if (!attempt.stopped) {
+            props.on_signed_out();
         }
     }
 
@@ -133,14 +196,14 @@ function SessionView(props: {
                 {(failure) => (
                     <div class="app-status">
                         <p class="app-status-message app-status-error" role="alert">
-                            {session_error_message(failure().error)}
+                            {failure().message}
                         </p>
                         <div class="app-status-buttons">
                             <button
                                 type="button"
                                 class="app-status-button app-status-button-primary"
                                 onClick={() => {
-                                    void start();
+                                    void failure().retry();
                                 }}
                             >
                                 {$t({defaultMessage: "Try again"})}
@@ -149,7 +212,7 @@ function SessionView(props: {
                                 type="button"
                                 class="app-status-button"
                                 onClick={() => {
-                                    props.on_end();
+                                    void end_session();
                                 }}
                             >
                                 {$t({defaultMessage: "Log out"})}
@@ -172,33 +235,42 @@ function SessionView(props: {
 }
 
 export function App(): JSX.Element {
-    const [account, set_account] = createSignal<Account | undefined>(load_account());
+    // Each new value starts the view afresh. Whether the browser is
+    // signed in shows only by trying, since scripts cannot see the
+    // session's cookie.
+    const [view, set_view] = createSignal<{signed_out: boolean}>({signed_out: false});
+    const start_afresh = (): void => {
+        set_view({signed_out: false});
+    };
+    const session_channel = open_session_channel(start_afresh);
+    onCleanup(() => {
+        session_channel.close();
+    });
+    clear_stored_api_key();
     return (
-        <Show
-            when={account()}
-            keyed
-            fallback={
-                <DevLogin
-                    on_login={(new_account) => {
-                        save_account(new_account);
-                        set_account(new_account);
-                    }}
-                />
-            }
-        >
-            {(current_account) => (
-                <SessionView
-                    account={current_account}
-                    on_end={(redirect_url) => {
-                        clear_account();
-                        if (redirect_url !== undefined) {
-                            window.location.assign(redirect_url);
-                            return;
-                        }
-                        void set_language(browser_language(navigator.languages));
-                        set_account(undefined);
-                    }}
-                />
+        <Show when={view()} keyed>
+            {({signed_out}) => (
+                <Show
+                    when={signed_out}
+                    fallback={
+                        <SessionView
+                            on_logged_out={() => {
+                                session_channel.announce();
+                            }}
+                            on_signed_out={() => {
+                                void set_language(browser_language(navigator.languages));
+                                set_view({signed_out: true});
+                            }}
+                        />
+                    }
+                >
+                    <LoginPage
+                        on_login={() => {
+                            session_channel.announce();
+                            start_afresh();
+                        }}
+                    />
+                </Show>
             )}
         </Show>
     );

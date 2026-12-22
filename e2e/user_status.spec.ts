@@ -10,7 +10,7 @@ test.afterEach(async ({me}) => {
 test("sets, shows and clears the user's status", async ({page, me}) => {
     // A run that stopped early would leave its status behind.
     await set_user_status(me, {status_text: "", emoji_name: ""});
-    await page.goto("/");
+    await page.goto("/#feed");
     const personal = page.getByRole("banner").getByRole("button", {name: "Personal menu"});
     const menu = page.getByRole("menu", {name: "Personal menu"});
 

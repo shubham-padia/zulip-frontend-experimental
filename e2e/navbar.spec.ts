@@ -4,7 +4,7 @@ import {set_presence_enabled} from "./zulip_api.ts";
 test.use({user_email: "polonius@zulip.com", viewport: {width: 1440, height: 900}});
 
 test("the sidebar buttons hide and show the sidebars, across a reload", async ({page}) => {
-    await page.goto("/");
+    await page.goto("/#feed");
     const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
     const user_list = page.getByRole("complementary", {name: "Users"});
     const navbar = page.getByRole("banner");
@@ -32,16 +32,16 @@ test("the navbar menus work from the keyboard", async ({page, me}) => {
     // The setting lives on the server, so a run that stopped while
     // invisible would leave the next run starting invisible.
     await set_presence_enabled(me, true);
-    await page.goto("/");
+    await page.goto("/#feed");
     const navbar = page.getByRole("banner");
     const gear = navbar.getByRole("button", {name: "Main menu"});
     await gear.focus();
     await page.keyboard.press("Enter");
     const menu = page.getByRole("menu", {name: "Main menu"});
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole("menuitem", {name: "Organization settings"})).toBeFocused();
+    await expect(menu.getByRole("menuitem", {name: "Channel settings"})).toBeFocused();
     await page.keyboard.press("ArrowDown");
-    await expect(menu.getByRole("menuitem", {name: "Personal settings"})).toBeFocused();
+    await expect(menu.getByRole("menuitem", {name: "Organization settings"})).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(gear).toBeFocused();
@@ -60,7 +60,7 @@ test.describe("at 800px wide", () => {
     test.use({viewport: {width: 800, height: 700}});
 
     test("the navbar fits the window", async ({page}) => {
-        await page.goto("/");
+        await page.goto("/#feed");
         await expect(page.locator(".message-sheet")).toBeVisible();
         const navbar = page.getByRole("banner");
         await expect(navbar.getByRole("button", {name: "Users"})).toBeInViewport({ratio: 1});

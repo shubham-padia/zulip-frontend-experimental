@@ -96,7 +96,7 @@
 
 .compose-new-dm-button {
     color: var(--color-text-default);
-    background-color: var(--color-background-input);
+    background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
 
     &:hover {

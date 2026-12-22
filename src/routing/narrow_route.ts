@@ -18,6 +18,8 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 import {parse_user_profile_hash} from "../user_profile/user_profile_route.ts";
 
+import {hash_or_home_view} from "./home_view.ts";
+
 export type NarrowRoute =
     // The view, and the message to open it at, if the link names one.
     | {kind: "narrow"; narrow: Narrow; anchor_message_id?: number}
@@ -96,7 +98,10 @@ function is_overlay_hash(hash: string): boolean {
 // components.
 export function current_route(state: AppState): NarrowRoute {
     const {hash} = window.location;
-    return parse_route(is_overlay_hash(hash) ? "" : hash, make_narrow_url_context(state));
+    return parse_route(
+        hash_or_home_view(is_overlay_hash(hash) ? "" : hash, state),
+        make_narrow_url_context(state),
+    );
 }
 
 // The route for the current hash. It keeps its identity while the
@@ -109,7 +114,8 @@ export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
     );
     // The context reads the store, so the route is updated when
     // channels or users change.
-    return createMemo(() => parse_route(hash(), make_narrow_url_context(state)), {
-        equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
-    });
+    return createMemo(
+        () => parse_route(hash_or_home_view(hash(), state), make_narrow_url_context(state)),
+        {equals: (a, b) => JSON.stringify(a) === JSON.stringify(b)},
+    );
 }

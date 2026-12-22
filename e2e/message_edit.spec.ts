@@ -131,7 +131,7 @@ test("shows an edit at once, and opens it again when it fails", async ({page, me
     // The server answers late: the edit shows as saving meanwhile.
     const answer = Promise.withResolvers<undefined>();
     let held = false;
-    await page.route(`**/api/v1/messages/${message_id}`, async (route) => {
+    await page.route(`**/json/messages/${message_id}`, async (route) => {
         if (route.request().method() !== "PATCH") {
             await route.fallback();
             return;
@@ -150,8 +150,8 @@ test("shows an edit at once, and opens it again when it fails", async ({page, me
     await expect.poll(async () => get_raw_content(me, message_id)).toBe("After *echo*");
 
     // The server refuses the next edit.
-    await page.unroute(`**/api/v1/messages/${message_id}`);
-    await page.route(`**/api/v1/messages/${message_id}`, async (route) => {
+    await page.unroute(`**/json/messages/${message_id}`);
+    await page.route(`**/json/messages/${message_id}`, async (route) => {
         if (route.request().method() !== "PATCH") {
             await route.fallback();
             return;

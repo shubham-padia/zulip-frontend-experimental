@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
+import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
 import {RenderedContent} from "../../rendered_markdown/rendered_content.tsx";
@@ -132,8 +133,8 @@ export function ManageFolderDialog(props: {
     const id = createUniqueId();
     const limits = use_folder_limits();
     const can_manage = (): boolean => is_organization_admin(state);
-    const [name, set_name] = createSignal(props.folder.name);
-    const [description, set_description] = createSignal(props.folder.description);
+    const [name, set_name] = create_form_value(() => props.folder.name);
+    const [description, set_description] = create_form_value(() => props.folder.description);
     const [filter, set_filter] = createSignal("");
     const [channel_to_add, set_channel_to_add] = createSignal("");
     const [busy_channel, set_busy_channel] = createSignal<number | undefined>(undefined);

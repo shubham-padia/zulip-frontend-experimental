@@ -2,6 +2,8 @@
 // default, the value, and − and + buttons, as zulip/zulip's
 // info_density_control_button_group.hbs (Apache-2.0).
 
+import "./info_density_control.css";
+
 import type {JSX} from "@solidjs/web";
 import * as z from "zod/mini";
 
@@ -13,21 +15,94 @@ import {
     next_information_density_value,
 } from "../user_settings_fields.ts";
 
+import type {PreferenceIconName} from "./preference_icons.tsx";
 import {PreferenceIcon} from "./preference_icons.tsx";
 import type {SettingsBinding} from "./settings_binding.tsx";
+
+type InfoDensityAction = "default" | "decrease" | "increase";
+
+function action_label(setting: InformationDensitySetting, action: InfoDensityAction): string {
+    if (setting === "web_font_size_px") {
+        switch (action) {
+            case "decrease":
+                return $t({defaultMessage: "Decrease font size"});
+            case "increase":
+                return $t({defaultMessage: "Increase font size"});
+            default:
+                return $t({defaultMessage: "Set font size to default"});
+        }
+    }
+    switch (action) {
+        case "decrease":
+            return $t({defaultMessage: "Decrease line spacing"});
+        case "increase":
+            return $t({defaultMessage: "Increase line spacing"});
+        default:
+            return $t({defaultMessage: "Set line spacing to default"});
+    }
+}
+
+function density_value(binding: SettingsBinding, setting: InformationDensitySetting): number {
+    return binding.value(setting, z.number(), information_density_values[setting].default);
+}
+
+// One of the control's buttons, which the personal menu also has.
+export function InfoDensityButton(props: {
+    binding: SettingsBinding;
+    setting: InformationDensitySetting;
+    action: InfoDensityAction;
+    class: string;
+    // In a menu, whose arrow keys must still work once the button has
+    // nothing left to do, the button keeps the focus then.
+    is_menu_item?: boolean;
+}): JSX.Element {
+    const target = (): number => {
+        const value = density_value(props.binding, props.setting);
+        return props.action === "default"
+            ? information_density_values[props.setting].default
+            : next_information_density_value(props.setting, value, props.action);
+    };
+    const disabled = (): boolean =>
+        props.binding.read_only() || target() === density_value(props.binding, props.setting);
+    const icon_name = (): PreferenceIconName => {
+        switch (props.action) {
+            case "decrease":
+                return "minus";
+            case "increase":
+                return "plus";
+            default:
+                return props.setting === "web_font_size_px" ? "type-big" : "line-height-big";
+        }
+    };
+    return (
+        <button
+            type="button"
+            class={props.class}
+            disabled={props.is_menu_item !== true && disabled()}
+            {...(props.is_menu_item === true && {
+                role: "menuitem",
+                tabindex: -1,
+                "data-tooltip": action_label(props.setting, props.action),
+            })}
+            aria-disabled={props.is_menu_item === true && disabled() ? "true" : undefined}
+            aria-label={action_label(props.setting, props.action)}
+            onClick={() => {
+                if (!disabled()) {
+                    void props.binding.set(props.setting, target());
+                }
+            }}
+        >
+            <PreferenceIcon name={icon_name()} class="info-density-icon" />
+        </button>
+    );
+}
 
 export function InfoDensityControl(props: {
     binding: SettingsBinding;
     setting: InformationDensitySetting;
 }): JSX.Element {
-    const values = (): (typeof information_density_values)[InformationDensitySetting] =>
-        information_density_values[props.setting];
-    const value = (): number => props.binding.value(props.setting, z.number(), values().default);
+    const value = (): number => density_value(props.binding, props.setting);
     const is_font_size = (): boolean => props.setting === "web_font_size_px";
-    const disabled = (): boolean => props.binding.read_only();
-    const set = (new_value: number): void => {
-        void props.binding.set(props.setting, new_value);
-    };
     return (
         <div class="info-density-control">
             <div class="info-density-title">
@@ -38,58 +113,33 @@ export function InfoDensityControl(props: {
                 </span>
                 {props.binding.reset_button([props.setting])}
             </div>
-            <div class={["info-density-buttons", {"info-density-buttons-disabled": disabled()}]}>
-                <button
-                    type="button"
+            <div
+                class={[
+                    "info-density-buttons",
+                    {"info-density-buttons-disabled": props.binding.read_only()},
+                ]}
+            >
+                <InfoDensityButton
+                    binding={props.binding}
+                    setting={props.setting}
+                    action="default"
                     class="info-density-button info-density-default-button"
-                    disabled={disabled() || value() === values().default}
-                    aria-label={
-                        is_font_size()
-                            ? $t({defaultMessage: "Set font size to default"})
-                            : $t({defaultMessage: "Set line spacing to default"})
-                    }
-                    onClick={() => {
-                        set(values().default);
-                    }}
-                >
-                    <PreferenceIcon
-                        name={is_font_size() ? "type-big" : "line-height-big"}
-                        class="info-density-icon"
-                    />
-                </button>
+                />
                 <span class="info-density-value">
                     {is_font_size() ? String(value()) : line_height_display_value(value())}
                 </span>
-                <button
-                    type="button"
+                <InfoDensityButton
+                    binding={props.binding}
+                    setting={props.setting}
+                    action="decrease"
                     class="info-density-button"
-                    disabled={disabled() || value() <= values().minimum}
-                    aria-label={
-                        is_font_size()
-                            ? $t({defaultMessage: "Decrease font size"})
-                            : $t({defaultMessage: "Decrease line spacing"})
-                    }
-                    onClick={() => {
-                        set(next_information_density_value(props.setting, value(), "decrease"));
-                    }}
-                >
-                    <PreferenceIcon name="minus" class="info-density-icon" />
-                </button>
-                <button
-                    type="button"
+                />
+                <InfoDensityButton
+                    binding={props.binding}
+                    setting={props.setting}
+                    action="increase"
                     class="info-density-button"
-                    disabled={disabled() || value() >= values().maximum}
-                    aria-label={
-                        is_font_size()
-                            ? $t({defaultMessage: "Increase font size"})
-                            : $t({defaultMessage: "Increase line spacing"})
-                    }
-                    onClick={() => {
-                        set(next_information_density_value(props.setting, value(), "increase"));
-                    }}
-                >
-                    <PreferenceIcon name="plus" class="info-density-icon" />
-                </button>
+                />
             </div>
         </div>
     );

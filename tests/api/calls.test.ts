@@ -9,7 +9,7 @@ import {
     success_response,
 } from "../fixtures/fetch.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -18,7 +18,7 @@ afterEach(() => {
 describe("create_call", () => {
     it("creates a Zoom call, with or without video", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/calls/zoom/create": () =>
+            "/json/calls/zoom/create": () =>
                 success_response({url: "https://zoom.us/j/123?pwd=abc"}),
         });
         const controller = new AbortController();
@@ -33,9 +33,9 @@ describe("create_call", () => {
 
     it("creates Webex and Google Meet calls with no parameters", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/calls/webex/create": () =>
+            "/json/calls/webex/create": () =>
                 success_response({url: "https://example.webex.com/meet/1"}),
-            "/api/v1/calls/google_meet/create": () =>
+            "/json/calls/google_meet/create": () =>
                 success_response({url: "https://meet.google.com/abc-defg-hij"}),
         });
         expect(await create_call(account, {provider: "webex"})).toBe(
@@ -49,7 +49,7 @@ describe("create_call", () => {
 
     it("creates a BigBlueButton call with a GET request", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/calls/bigbluebutton/create": () =>
+            "/json/calls/bigbluebutton/create": () =>
                 success_response({
                     url: "/calls/bigbluebutton/join?bigbluebutton=a2023a",
                 }),
@@ -72,9 +72,9 @@ describe("create_call", () => {
 
     it("creates Constructor Groups and Nextcloud Talk calls", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/calls/constructorgroups/create": () =>
+            "/json/calls/constructorgroups/create": () =>
                 success_response({url: "https://constructor.app/groups/room/abc"}),
-            "/api/v1/calls/nextcloud_talk/create": () =>
+            "/json/calls/nextcloud_talk/create": () =>
                 success_response({url: "https://nextcloud.example.com/call/abc"}),
         });
         expect(await create_call(account, {provider: "constructor_groups"})).toBe(
@@ -93,7 +93,7 @@ describe("create_call", () => {
 
     it("rejects with the server's error code", async () => {
         stub_fetch_routes({
-            "/api/v1/calls/zoom/create": () =>
+            "/json/calls/zoom/create": () =>
                 Response.json(
                     {result: "error", msg: "Unknown Zoom user email", code: "UNKNOWN_ZOOM_USER"},
                     {status: 400},

@@ -66,7 +66,7 @@ describe("OrganizationProfile", () => {
     });
 
     it("saves the profile", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
         const profile = subsection(container, "Organization profile");
         const name = profile.querySelector<HTMLInputElement>("#id_realm_name")!;
@@ -110,7 +110,7 @@ describe("OrganizationProfile", () => {
 
     it("uploads and deletes the icon", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/icon": () => success_response({icon_url: "/x.png"}),
+            "/json/realm/icon": () => success_response({icon_url: "/x.png"}),
         });
         const {container} = render(IAGO, {realm_icon_source: "U"});
         const widget = container.querySelector<HTMLElement>(".realm-icon-upload")!;
@@ -122,7 +122,7 @@ describe("OrganizationProfile", () => {
         choose_file(input, [png()]);
         await settle();
         const [path, init] = fetch_mock.mock.calls[0]!;
-        expect(path).toBe("/api/v1/realm/icon");
+        expect(path).toBe("/json/realm/icon");
         expect(init!.method).toBe("POST");
         expect(init!.body).toBeInstanceOf(FormData);
 
@@ -154,7 +154,7 @@ describe("OrganizationProfile", () => {
 
     it("shows the server's upload error", async () => {
         stub_fetch_routes({
-            "/api/v1/realm/logo": () =>
+            "/json/realm/logo": () =>
                 json_response(400, {result: "error", msg: "Bad image", code: "BAD_REQUEST"}),
         });
         const {container} = render(DESDEMONA);
@@ -165,7 +165,7 @@ describe("OrganizationProfile", () => {
     });
 
     it("uploads and deletes the dark theme logo", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/realm/logo": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/realm/logo": () => success_response({})});
         const {container} = render(DESDEMONA, {realm_night_logo_source: "U"});
         const widget = container.querySelector<HTMLElement>(".realm-logo-night")!;
         choose_file(widget.querySelector("input[type=file]")!, [png()]);
@@ -174,7 +174,7 @@ describe("OrganizationProfile", () => {
         expect(body instanceof FormData && body.get("night")).toBe("true");
         widget.querySelector<HTMLButtonElement>(".image-upload-delete")!.click();
         await settle();
-        expect(fetch_mock.mock.calls[1]![0]).toBe("/api/v1/realm/logo?night=true");
+        expect(fetch_mock.mock.calls[1]![0]).toBe("/json/realm/logo?night=true");
         expect(fetch_mock.mock.calls[1]![1]!.method).toBe("DELETE");
     });
 

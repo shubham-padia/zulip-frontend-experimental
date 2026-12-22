@@ -11,6 +11,7 @@ import "../popovers/user_card.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import type {Draft} from "../compose/compose_drafts.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import type {ComposeStartOptions} from "../compose/compose_state.ts";
@@ -39,6 +40,7 @@ import {UserCardCopyButton} from "../popovers/user_card_copy_button.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {EmptyState} from "../views/empty_state.tsx";
 
 import {render_draft_preview} from "./draft_preview.ts";
 import type {DraftEntry, DraftsConversation} from "./drafts_data.ts";
@@ -130,7 +132,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                 return (
                     <div
                         class="recipient-header recipient-header-channel draft-card-header"
-                        style={{"--color-recipient-channel": channel()?.color}}
+                        style={{"--color-recipient-channel": vivid_channel_color(channel()?.color)}}
                     >
                         <span class="recipient-header-channel-name">
                             <Show
@@ -527,18 +529,14 @@ export function DraftsView(props: {
             <Show
                 when={all_ids().length > 0}
                 fallback={
-                    <div class="drafts-empty">
-                        <span class="drafts-empty-icon-tile">
-                            <FileTextIcon class="drafts-empty-icon" />
-                        </span>
-                        <p class="drafts-empty-title">{$t({defaultMessage: "No drafts"})}</p>
-                        <p class="drafts-empty-description">
-                            {$t({
-                                defaultMessage:
-                                    "Drafts are saved when you close the compose box with unsent text.",
-                            })}
-                        </p>
-                    </div>
+                    <EmptyState
+                        icon={<FileTextIcon class="app-icon" />}
+                        title={$t({defaultMessage: "No drafts"})}
+                        description={$t({
+                            defaultMessage:
+                                "Drafts are saved when you close the compose box with unsent text.",
+                        })}
+                    />
                 }
             >
                 <div

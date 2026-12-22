@@ -24,7 +24,7 @@ export type RenderedApp = {
 };
 
 // An account for the requests a test's fetch stub answers.
-export const test_account = {email: "iago@zulip.com", api_key: "test-api-key"};
+export const test_account = {csrf_token: "test-csrf-token"};
 
 export function render_with_app(
     ui: () => JSX.Element,

@@ -42,7 +42,7 @@ export function stub_settings_routes(fail: string[] = []): SentRequest[] {
                 "/settings",
                 "/realm/user_settings_defaults",
                 "/users/me/subscriptions/properties",
-            ].map((path) => [`/api/v1${path}`, route(path)]),
+            ].map((path) => [`/json${path}`, route(path)]),
         ),
     );
     return sent;

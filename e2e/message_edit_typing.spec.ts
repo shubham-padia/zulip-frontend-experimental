@@ -1,7 +1,5 @@
-import {ACCOUNT_STORAGE_KEY} from "../src/storage/account_storage.ts";
-
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {edit_message, send_channel_message} from "./zulip_api.ts";
+import {dev_login_cookies, edit_message, send_channel_message} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
 
@@ -24,20 +22,7 @@ test("shows dots in place of the edited notice while another user edits", async 
 
     // Othello edits the message in his own browser.
     const othello_context = await browser.newContext({
-        storageState: {
-            cookies: [],
-            origins: [
-                {
-                    origin: new URL(page.url()).origin,
-                    localStorage: [
-                        {
-                            name: ACCOUNT_STORAGE_KEY,
-                            value: JSON.stringify({email: othello.email, api_key: othello.api_key}),
-                        },
-                    ],
-                },
-            ],
-        },
+        storageState: {cookies: await dev_login_cookies(othello.email), origins: []},
     });
     const othello_page = await othello_context.newPage();
     await open_topic(othello_page, othello, topic);
@@ -50,7 +35,7 @@ test("shows dots in place of the edited notice while another user edits", async 
     await expect(field).toHaveValue("Draft 2.");
     const started = othello_page.waitForRequest(
         (request) =>
-            request.url().endsWith(`/api/v1/messages/${message_id}/typing`) &&
+            request.url().endsWith(`/json/messages/${message_id}/typing`) &&
             request.postData() === "op=start",
     );
     await field.pressSequentially(" More");

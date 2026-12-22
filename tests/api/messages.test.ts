@@ -24,7 +24,7 @@ import {
     success,
 } from "../fixtures/server_payloads.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 afterEach(() => {
     vi.unstubAllGlobals();

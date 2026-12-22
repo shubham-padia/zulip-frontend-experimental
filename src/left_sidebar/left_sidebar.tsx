@@ -23,6 +23,7 @@ import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_chann
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
+import {narrow_channel_id} from "../hotkeys/channel_cycle.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -173,8 +174,7 @@ export function LeftSidebar(props: {
 }): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
-    // The drafts are loaded once per session, not per render.
-    const drafts = untrack(() => compose_drafts(state));
+    const drafts = compose_drafts(state);
 
     const [search_text, set_search_text] = createSignal("");
     const search_term = createMemo(() => search_text().trim());
@@ -456,9 +456,7 @@ export function LeftSidebar(props: {
     const has_more_views = (): boolean =>
         search_term() === "" && all_views().some((view) => !view.is_pinned);
     const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));
-    // The empty hash opens the home view.
-    const in_home_view = (): boolean =>
-        current_view() === home_view(state) || (props.narrow === undefined && props.hash === "");
+    const in_home_view = (): boolean => current_view() === home_view(state);
 
     function ViewRow(row_props: {view: SidebarView}): JSX.Element {
         const is_current = (): boolean => current_view() === row_props.view.id;
@@ -843,6 +841,13 @@ export function LeftSidebar(props: {
     let scroll_element: HTMLDivElement | undefined;
     let glide_element: HTMLDivElement | undefined;
     let content_element: HTMLDivElement | undefined;
+    function reveal(element: Element, container: Element): void {
+        const rect = element.getBoundingClientRect();
+        const container_rect = container.getBoundingClientRect();
+        if (rect.top < container_rect.top || rect.bottom > container_rect.bottom) {
+            element.scrollIntoView({block: "nearest"});
+        }
+    }
     function place_glide(reveal_row: boolean): void {
         if (scroll_element === undefined || glide_element === undefined) {
             return;
@@ -864,17 +869,36 @@ export function LeftSidebar(props: {
         glide_element.style.transform = `translateY(${top}px)`;
         glide_element.style.height = `${row_rect.height}px`;
         glide_element.classList.add("left-sidebar-glide-visible");
-        if (
-            reveal_row &&
-            (row_rect.top < scroll_rect.top || row_rect.bottom > scroll_rect.bottom)
-        ) {
-            row.scrollIntoView({block: "nearest"});
+        if (reveal_row) {
+            reveal(row, scroll_element);
+        }
+    }
+    // As the web app's scroll_stream_into_view, a channel the user goes
+    // to shows with the topics below it.
+    function reveal_channel(): void {
+        const channel = scroll_element
+            ?.querySelector(".left-sidebar-row[aria-current='page']")
+            ?.closest(".channel-item");
+        if (scroll_element !== undefined && channel !== null && channel !== undefined) {
+            reveal(channel, scroll_element);
         }
     }
     createEffect(
-        () => [props.narrow, props.hash],
         () => {
+            const channel_id = narrow_channel_id(props.narrow);
+            return {
+                view: [props.narrow, props.hash],
+                channel_id,
+                has_topics: channel_id !== undefined && (state.topics[channel_id] ?? []).length > 0,
+            };
+        },
+        ({channel_id, has_topics}, previous) => {
+            const reveals_channel =
+                channel_id !== previous?.channel_id || has_topics !== previous?.has_topics;
             requestAnimationFrame(() => {
+                if (reveals_channel) {
+                    reveal_channel();
+                }
                 place_glide(true);
             });
         },

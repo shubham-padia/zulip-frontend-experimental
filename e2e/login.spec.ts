@@ -1,5 +1,3 @@
-import {ACCOUNT_STORAGE_KEY} from "../src/storage/account_storage.ts";
-
 import {expect, test} from "./fixtures.ts";
 
 test("dev login is kept across a reload, and logging out clears it", async ({page}) => {
@@ -9,9 +7,10 @@ test("dev login is kept across a reload, and logging out clears it", async ({pag
     const navbar = page.getByRole("banner");
     await expect(navbar.getByRole("link", {name: "Zulip Dev"})).toBeVisible();
     await expect(page.getByRole("navigation", {name: "Channels and topics"})).toBeVisible();
-    expect(await page.evaluate((key) => localStorage.getItem(key), ACCOUNT_STORAGE_KEY)).toContain(
-        "prospero@zulip.com",
-    );
+
+    // No script can read the session.
+    expect(await page.evaluate(() => document.cookie)).not.toContain("sessionid");
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("api_key");
 
     await page.reload();
     await expect(page.getByRole("navigation", {name: "Channels and topics"})).toBeVisible();
@@ -20,8 +19,33 @@ test("dev login is kept across a reload, and logging out clears it", async ({pag
     await navbar.getByRole("button", {name: "Personal menu"}).click();
     await page.getByRole("menuitem", {name: "Log out"}).click();
     await expect(page.getByRole("button", {name: "prospero@zulip.com"})).toBeVisible();
-    expect(await page.evaluate((key) => localStorage.getItem(key), ACCOUNT_STORAGE_KEY)).toBeNull();
 
     await page.reload();
     await expect(page.getByRole("button", {name: "prospero@zulip.com"})).toBeVisible();
+});
+
+test("logging in as someone else in another tab moves this one too", async ({page, context}) => {
+    await page.goto("/");
+    await page.getByRole("button", {name: "prospero@zulip.com"}).click();
+    const personal_menu = page.getByRole("banner").getByRole("button", {name: "Personal menu"});
+    await personal_menu.click();
+    await expect(page.getByRole("menuitem", {name: "Log out"})).toBeVisible();
+
+    const other_page = await context.newPage();
+    await other_page.goto("/");
+    await other_page.getByRole("banner").getByRole("button", {name: "Personal menu"}).click();
+    await other_page.getByRole("menuitem", {name: "Log out"}).click();
+    await expect(page.getByRole("button", {name: "aaron@zulip.com"})).toBeVisible();
+    await other_page.getByRole("button", {name: "aaron@zulip.com"}).click();
+    await personal_menu.click();
+    await expect(page.getByRole("banner").getByText("aaron")).toBeVisible();
+});
+
+test("the normal login page shows why the server refuses a password", async ({page}) => {
+    await page.goto("/");
+    await page.getByRole("button", {name: "Go to the normal login page"}).click();
+    await page.getByRole("textbox", {name: "Email"}).fill("nobody@zulip.com");
+    await page.getByRole("textbox", {name: "Password"}).fill("wrong password");
+    await page.getByRole("button", {name: "Log in", exact: true}).click();
+    await expect(page.getByRole("alert")).toHaveText("Incorrect email or password.");
 });

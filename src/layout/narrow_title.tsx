@@ -130,7 +130,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
             {(channel) => (
                 <>
                     <span
-                        class="narrow-title-icon"
+                        class="narrow-title-icon narrow-title-channel-icon"
                         style={{
                             color: vivid_channel_color(subscription_color(state, props.channel_id)),
                         }}
