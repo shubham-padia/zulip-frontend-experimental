@@ -51,6 +51,15 @@ export function SettingsDialog(props: {
 
     onSettled(() => {
         dialog?.showModal();
+        // The browser focuses the first control, which may be a help
+        // link before the first field.
+        if (document.activeElement instanceof HTMLAnchorElement) {
+            dialog
+                ?.querySelector<HTMLElement>(
+                    ":scope .settings-dialog-content :is(input, select, textarea):not(:disabled)",
+                )
+                ?.focus();
+        }
         return () => {
             dialog?.close();
         };

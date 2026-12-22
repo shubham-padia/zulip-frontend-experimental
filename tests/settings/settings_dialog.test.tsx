@@ -35,6 +35,20 @@ async function settle(): Promise<void> {
 }
 
 describe("SettingsDialog", () => {
+    it("focuses the first field rather than a help link", () => {
+        // As a browser, which focuses the first control.
+        HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+            this.open = true;
+            this.querySelector<HTMLElement>(":scope a, :scope input")?.focus();
+        });
+        rendered = render_with_app(() => (
+            <SettingsDialog title="Add a new bot" help_url="/help/bots" on_close={vi.fn()}>
+                <input type="text" />
+            </SettingsDialog>
+        ));
+        expect(document.activeElement?.tagName).toBe("INPUT");
+    });
+
     it("submits, and closes once the action succeeds", async () => {
         const on_submit = vi.fn(async (): Promise<void> => {
             await Promise.resolve();
