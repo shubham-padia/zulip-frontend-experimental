@@ -166,6 +166,12 @@ export function SettingsGroupPillInput(props: {
                     set_query(event.currentTarget.value);
                 }}
                 onKeyDown={(event) => {
+                    // With nothing typed, Tab moves on to the next
+                    // control, rather than adding the first of the
+                    // suggestions that show on focus.
+                    if (event.key === "Tab" && query().trim() === "") {
+                        return;
+                    }
                     const action =
                         suggestions().length > 0 ? navigation.handle_key(event) : undefined;
                     if (action !== undefined) {

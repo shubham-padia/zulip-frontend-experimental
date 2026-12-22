@@ -624,6 +624,35 @@ describe("ChannelSettingsPane", () => {
         expect(requests_of(fetch_mock)).toHaveLength(1);
     });
 
+    it("lets Tab leave the field to add subscribers", async () => {
+        const {container} = await render_pane("#channels/9/Denmark/subscribers");
+        const input = container.querySelector<HTMLInputElement>(
+            ":scope .settings-user-pill-input-text",
+        )!;
+        input.focus();
+        flush();
+        expect(container.querySelector("[role='option']")).not.toBeNull();
+        const press_tab = (): boolean => {
+            const event = new KeyboardEvent("keydown", {
+                key: "Tab",
+                bubbles: true,
+                cancelable: true,
+            });
+            input.dispatchEvent(event);
+            flush();
+            return event.defaultPrevented;
+        };
+        expect(press_tab()).toBe(false);
+        expect(container.querySelector(".settings-user-pill")).toBeNull();
+
+        // Once a name is typed, Tab picks the suggestion.
+        input.value = "Othello";
+        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        expect(press_tab()).toBe(true);
+        expect(container.querySelectorAll(".settings-user-pill")).toHaveLength(1);
+    });
+
     it("saves permission changes by subsection", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const {container} = await render_pane("#channels/9/Denmark/permissions");
