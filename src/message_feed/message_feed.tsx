@@ -459,7 +459,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         }
         set_loading_older(true);
         try {
-            await actions.load_older(props.narrow);
+            // Effects call this too. The request takes the state as it
+            // is when it starts.
+            await untrack(async () => actions.load_older(props.narrow));
         } catch {
             // Scrolling to the top again retries.
         } finally {
