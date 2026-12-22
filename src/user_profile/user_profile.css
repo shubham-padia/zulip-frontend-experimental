@@ -38,7 +38,7 @@
 }
 
 .user-profile-not-found {
-    height: auto;
+    height: fit-content;
 }
 
 @keyframes user-profile-in {
