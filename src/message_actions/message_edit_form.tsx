@@ -40,6 +40,7 @@ import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {create_message_preview} from "../compose/message_preview.tsx";
 import {handle_tab_to_submit} from "../compose/tab_to_submit.ts";
 import {Button} from "../controls/button.tsx";
+import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {AttachmentIcon, CheckIcon, CloseIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -372,6 +373,12 @@ export function MessageEditForm(props: {
                     event.stopPropagation();
                     cancel();
                 }
+                // Before the compose box, whose key it is otherwise.
+                if (hotkey_name(event, is_mac) === "Alt+P" && !read_only()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    preview.toggle();
+                }
             }}
             onDragOver={(event) => {
                 if (!read_only() && event.dataTransfer?.types.includes("Files") === true) {
@@ -554,7 +561,13 @@ export function MessageEditForm(props: {
                             type="button"
                             class="compose-toolbar-button message-edit-preview-button"
                             aria-label={$t({defaultMessage: "Preview mode"})}
-                            data-tooltip={$t({defaultMessage: "Preview mode"})}
+                            data-tooltip={
+                                !preview.is_shown()
+                                    ? $t({defaultMessage: "Preview mode"})
+                                    : $t({defaultMessage: "Exit preview mode"})
+                            }
+                            data-tooltip-hotkey="Alt P"
+                            aria-keyshortcuts="Alt+P"
                             aria-pressed={preview.is_shown() ? "true" : "false"}
                             onClick={preview.toggle}
                         >

@@ -235,6 +235,18 @@ describe("the edit time limit", () => {
     });
 });
 
+describe("the edit form's preview", () => {
+    it("shows and hides with Alt+P", async () => {
+        const {app, field} = await open_editor();
+        const button = row(app, 2).querySelector(".message-edit-preview-button")!;
+        press("p", {altKey: true}, field);
+        expect(button.ariaPressed).toBe("true");
+        press("p", {altKey: true}, button);
+        expect(button.ariaPressed).toBe("false");
+        app.dispose();
+    });
+});
+
 describe("a message's source", () => {
     it("is read only, and copies and closes", async () => {
         const write_text = vi.fn(async (_text: string) => {
