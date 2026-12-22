@@ -1463,7 +1463,8 @@ it("leads to the Channels overlay", () => {
         draft.unsubscribed_channels = {};
     });
     const create_button = container.querySelector(".browse-channels-button");
-    expect(create_button?.getAttribute("href")).toBe("#channels/new");
+    // In the folder, whose heading the button is beside.
+    expect(create_button?.getAttribute("href")).toBe("#channels/folders/1/new");
     expect(create_button?.getAttribute("aria-label")).toBe("Create a channel");
     expect(container.querySelector(".browse-channels-link")?.textContent).toBe("Create a channel");
     expect(container.querySelector(".browse-channels-link")?.getAttribute("href")).toBe(
