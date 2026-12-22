@@ -222,6 +222,11 @@
         text-decoration: underline;
     }
 
+    /* As in Zulip, it shows once the server has the message. */
+    .message-row-local-echo & {
+        visibility: hidden;
+    }
+
     .message-row:not(.message-row-includes-sender) & {
         opacity: 0;
     }

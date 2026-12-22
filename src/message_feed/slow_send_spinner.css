@@ -1,4 +1,4 @@
-/* In the time's place, which it hides. */
+/* In the time's place, which is hidden until the message is sent. */
 .message-slow-send-spinner {
     position: absolute;
     top: calc(
@@ -16,10 +16,6 @@
     @media (prefers-reduced-motion: reduce) {
         animation: none;
     }
-}
-
-.message-row:has(.message-slow-send-spinner) .message-time {
-    visibility: hidden;
 }
 
 @keyframes message-slow-send-spin {
