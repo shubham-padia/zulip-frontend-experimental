@@ -12,6 +12,7 @@
 @import url("./page_footer.css");
 @import url("./docs_pages.css");
 @import url("./stats_page.css");
+@import url("./two_factor_pages.css");
 
 /* The names below are Zulip's, and in the order of its pages. */
 /* stylelint-disable selector-class-pattern, selector-id-pattern, no-descending-specificity */
@@ -25,7 +26,8 @@ body:is(
     :has(> .new-style),
     :has(> .portico-container.help),
     :has(> .digest-container),
-    :has(> .stats-page)
+    :has(> .stats-page),
+    :has(> .alert-success > p.container)
 ) {
     --height-footer: 0px;
 
