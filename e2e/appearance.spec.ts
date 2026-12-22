@@ -123,3 +123,19 @@ test.describe("with reduced motion", () => {
         expect(animations).toEqual([]);
     });
 });
+
+test("prints black on white in the dark theme", async ({page, me}) => {
+    const topic = unique_topic("print");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "For paper.");
+    await page.emulateMedia({colorScheme: "dark"});
+    await open_topic(page, me, topic);
+    await expect(page.locator(".message-feed").getByText("For paper.")).toBeVisible();
+    await page.emulateMedia({colorScheme: "dark", media: "print"});
+    expect(await luminance(page, ".message-row", "color")).toBeLessThan(0.1);
+    for (const selector of ["body", ".app-navbar", ".message-sheet", ".message-row-selected"]) {
+        const element = page.locator(selector).first();
+        await expect(element).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+        await expect(element).toHaveCSS("background-image", "none");
+    }
+    await expect(page.locator(".search-box")).toBeHidden();
+});
