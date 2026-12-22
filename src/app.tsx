@@ -16,7 +16,7 @@ import {
 import {log_out, open_session_channel} from "./api/browser_session.ts";
 import {ApiError} from "./api/client.ts";
 import {Button} from "./controls/button.tsx";
-import {$t, browser_language, set_language} from "./i18n.ts";
+import {$t, set_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
 import {LoginPage} from "./login/login_page.tsx";
 import {load_first_narrow} from "./message_feed/first_narrow.ts";
@@ -24,7 +24,7 @@ import {open_welcome_conversation} from "./onboarding/welcome_conversation.ts";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
 import {take_early_register} from "./state/early_register.ts";
 import {type Session, start_session} from "./state/session.ts";
-import type {AppState} from "./state/types.ts";
+import {signed_out_language} from "./storage/spectator_settings_storage.ts";
 import {clear_stored_api_key} from "./storage/stored_api_key.ts";
 
 type SessionState =
@@ -44,13 +44,6 @@ function session_error_message(error: unknown): string {
         return $t({defaultMessage: "Could not reach the Zulip server."});
     }
     return $t({defaultMessage: "Could not load your Zulip organization."});
-}
-
-// As the server's pages, a spectator's language is their browser's.
-function session_language(state: AppState): string {
-    return state.is_spectator
-        ? browser_language(navigator.languages)
-        : state.user_settings.default_language;
 }
 
 // Starts a session for the user this browser is signed in as, and
@@ -136,7 +129,7 @@ function SessionView(props: {
             void load_first_narrow(session.context);
             // Showing the app in the user's language from the start
             // spares a flash of English.
-            await set_language(session_language(session.context.state));
+            await set_language(session.context.state.user_settings.default_language);
             if (attempt.stopped) {
                 return;
             }
@@ -194,7 +187,7 @@ function SessionView(props: {
     createEffect(
         () => {
             const context = ready_context();
-            return context === undefined ? undefined : session_language(context.state);
+            return context === undefined ? undefined : context.state.user_settings.default_language;
         },
         (language) => {
             if (language !== undefined) {
@@ -288,7 +281,7 @@ export function App(): JSX.Element {
                                 session_channel.announce();
                             }}
                             on_signed_out={() => {
-                                void set_language(browser_language(navigator.languages));
+                                void set_language(signed_out_language());
                                 set_view({signed_out: true, may_spectate: false});
                             }}
                         />

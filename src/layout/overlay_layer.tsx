@@ -21,6 +21,8 @@ import {use_app} from "../state/app_context.ts";
 import {UserProfileOverlay} from "../user_profile/user_profile.tsx";
 import type {ViewKind} from "../views/view_title.tsx";
 
+import {SelectLanguageDialog} from "./select_language_dialog.tsx";
+
 export function OverlayLayer(props: {
     settings: SettingsRouteState;
     view: ViewKind | undefined;
@@ -36,6 +38,7 @@ export function OverlayLayer(props: {
             <ConvertDemoOrganizationDialog />
             <PopoverLayer />
             <LoginPromptDialog />
+            <SelectLanguageDialog />
             <OnboardingDialogs view={props.view} />
             <InfoOverlayDialog overlay={info_overlay(state)} />
             <Show when={props.settings.route()}>

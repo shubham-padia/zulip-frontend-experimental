@@ -1,0 +1,33 @@
+.select-language-dialog {
+    --dialog-width: 560px;
+}
+
+.select-language-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 2px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.select-language-option {
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--color-text-default);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--color-background-hover-popover-menu);
+    }
+
+    &[aria-current] {
+        color: var(--color-accent-text);
+        font-weight: 600;
+    }
+}

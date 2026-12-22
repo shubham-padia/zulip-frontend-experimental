@@ -802,6 +802,9 @@ describe("start_session", () => {
         flush();
         expect(read_user_setting(state.settings_data, "color_scheme", z.number())).toBe(3);
         expect(load_spectator_settings()).toEqual({color_scheme: 3});
+        actions.set_spectator_setting("default_language", "de");
+        flush();
+        expect(state.user_settings.default_language).toBe("de");
 
         // What the server refuses without an account asks to log in,
         // and goes on.

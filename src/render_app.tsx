@@ -9,14 +9,14 @@ import {App} from "./app.tsx";
 // After the app's styles, so that the print rules win over them.
 import "./styles/print.css";
 import {install_dialog_focus_trap} from "./focus_trap.ts";
-import {browser_language, set_language} from "./i18n.ts";
+import {set_language} from "./i18n.ts";
+import {signed_out_language} from "./storage/spectator_settings_storage.ts";
 
 const root = document.querySelector("#app");
 if (root === null) {
     throw new Error("index.html has no #app element");
 }
-// The login page follows the browser's language, as the server's
-// logged-out pages do, until the user's own setting is known.
-await set_language(browser_language(navigator.languages));
+// Until the user's own setting is known.
+await set_language(signed_out_language());
 install_dialog_focus_trap(document);
 render(() => <App />, root);
