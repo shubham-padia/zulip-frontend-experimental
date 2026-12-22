@@ -169,6 +169,9 @@ export function apply_move(
             if (moved) {
                 message.last_moved_timestamp = event.edit_timestamp;
             }
+            if (new_stream_id !== old_stream_id) {
+                message.is_historical = undefined;
+            }
             message.stream_id = new_stream_id;
             message.topic = new_topic;
             if (event.topic_links !== undefined) {

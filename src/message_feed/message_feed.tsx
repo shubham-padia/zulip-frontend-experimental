@@ -36,12 +36,13 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "../state/date_anchor.ts";
 import {on_messages_moved} from "../state/message_moves.ts";
-import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
+import {contains_no_partial_conversations, narrow_terms} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {Message, SearchMatch} from "../state/types.ts";
+import type {ChannelInfo, Message, SearchMatch} from "../state/types.ts";
 import {same_ids} from "../util.ts";
 
 import {message_condense} from "./condense.ts";
@@ -74,6 +75,7 @@ import {RecipientHeader} from "./recipient_header.tsx";
 import {create_scroll_to_bottom_button} from "./scroll_to_bottom_button.ts";
 import type {ScrollToBottomButtonMode} from "./scroll_to_bottom_button.tsx";
 import {ScrollToBottomButtonView} from "./scroll_to_bottom_button.tsx";
+import {SubscriptionChangeText, SubscriptionNote} from "./subscription_note.tsx";
 import {format_recipient_date} from "./time_format.ts";
 import type {TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
@@ -200,6 +202,10 @@ function BlockView(props: {
             )}
         </Show>
     );
+    const channel_of = (message_id: number): ChannelInfo | undefined => {
+        const message = state.messages[message_id];
+        return message?.type === "stream" ? find_channel(state, message.stream_id) : undefined;
+    };
     let section: HTMLElement | undefined;
     onSettled(() => (section === undefined ? undefined : props.observe_size(section)));
     return (
@@ -218,6 +224,13 @@ function BlockView(props: {
                 },
             ]}
         >
+            <Show when={channel_of(props.block.key)}>
+                {(channel) => (
+                    <Show when={props.block.subscription_change}>
+                        {(change) => <SubscriptionNote change={change()} channel={channel()} />}
+                    </Show>
+                )}
+            </Show>
             <Show when={props.block.continued} fallback={header()}>
                 <Show when={props.stuck}>
                     <div class="recipient-block-stuck-header">{header()}</div>
@@ -233,6 +246,20 @@ function BlockView(props: {
                 <For each={props.block.sender_runs} keyed={(run) => run.message_ids[0]}>
                     {(run) => (
                         <>
+                            <Show when={channel_of(run().message_ids[0]!)}>
+                                {(channel) => (
+                                    <Show when={run().subscription_change}>
+                                        {(change) => (
+                                            <div class="subscription-divider" role="listitem">
+                                                <SubscriptionChangeText
+                                                    change={change()}
+                                                    channel={channel()}
+                                                />
+                                            </div>
+                                        )}
+                                    </Show>
+                                )}
+                            </Show>
                             <Show
                                 when={
                                     run().date_divider
@@ -282,7 +309,15 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         {equals: same_ids},
     );
     const revealed_messages = create_revealed_messages(state);
-    const blocks = createMemo(() => group_messages(message_ids(), state.messages));
+    const blocks = createMemo(() =>
+        group_messages(
+            message_ids(),
+            state.messages,
+            narrow_terms(props.narrow, state.current_user_id).some(
+                ({operator, negated}) => operator === "channel" && negated !== true,
+            ),
+        ),
+    );
     const topic_edits = create_topic_edits(
         (message_id) =>
             blocks().find((block) =>
@@ -1035,6 +1070,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                     {(narrow) => (
                                         <TrailingBookend
                                             narrow={narrow()}
+                                            message_ids={message_ids()}
                                             observe_size={observe_block_size}
                                         />
                                     )}

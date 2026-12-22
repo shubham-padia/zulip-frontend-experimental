@@ -57,6 +57,8 @@ const server_message_base_schema = {
     // last_moved_timestamp was not sent.
     last_edit_timestamp: z.optional(z.number()),
     last_moved_timestamp: z.optional(z.number()),
+    // The message's edits and moves, newest first.
+    edit_history: z.optional(z.array(z.object({prev_stream: z.optional(z.number())}))),
 };
 
 export const server_message_schema = z.discriminatedUnion("type", [

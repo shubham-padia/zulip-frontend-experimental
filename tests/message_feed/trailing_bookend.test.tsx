@@ -1,9 +1,15 @@
-import {flush} from "solid-js";
+import {createSignal, flush} from "solid-js";
 import {afterEach, describe, expect, it} from "vitest";
 
 import {trailing_bookend} from "../../src/message_feed/trailing_bookend.ts";
 import {TrailingBookend} from "../../src/message_feed/trailing_bookend.tsx";
-import {make_app_state, make_channel, make_channel_info, make_user} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_channel_message,
+    make_user,
+} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -56,15 +62,22 @@ describe("trailing_bookend", () => {
     });
 });
 
-function render_bookend(channel_id: number): RenderedApp {
+let set_message_ids: (message_ids: number[]) => void;
+
+function render_bookend(channel_id: number, is_historical = false): RenderedApp {
+    const state = state_with_channels();
+    state.messages[1] = make_channel_message({id: 1, stream_id: channel_id, is_historical});
+    const [message_ids, set_ids] = createSignal([1]);
+    set_message_ids = set_ids;
     return render_with_app(
         () => (
             <TrailingBookend
                 narrow={{kind: "channel", channel_id}}
+                message_ids={message_ids()}
                 observe_size={() => () => undefined}
             />
         ),
-        {state: state_with_channels()},
+        {state},
     );
 }
 
@@ -104,8 +117,26 @@ describe("TrailingBookend", () => {
             Reflect.deleteProperty(draft.unsubscribed_channels, 20);
         });
         expect(rendered.container.querySelector(".not-subscribed-banner")).toBeNull();
-        expect(rendered.container.querySelector(".trailing-bookend-label")!.textContent).toBe(
-            "You subscribed to Rome.",
+        expect(rendered.container.querySelector(".subscription-note")!.textContent).toBe(
+            "You subscribed to Rome. Manage channel settings",
+        );
+        expect(
+            rendered.container.querySelector(".subscription-note-link")!.getAttribute("href"),
+        ).toBe("#channels/20/Rome/personal");
+
+        // A newer message has the note above it instead.
+        rendered.update((draft) => {
+            draft.messages[2] = make_channel_message({id: 2, stream_id: 20});
+        });
+        set_message_ids([1, 2]);
+        flush();
+        expect(rendered.container.querySelector(".subscription-note")).toBeNull();
+    });
+
+    it("notes a subscription after the last message", () => {
+        rendered = render_bookend(9, true);
+        expect(rendered.container.querySelector(".subscription-note")!.textContent).toContain(
+            "You subscribed to Denmark.",
         );
     });
 
@@ -114,6 +145,7 @@ describe("TrailingBookend", () => {
             () => (
                 <TrailingBookend
                     narrow={{kind: "topic", channel_id: 20, topic: "lunch"}}
+                    message_ids={[]}
                     observe_size={() => () => undefined}
                 />
             ),

@@ -1,0 +1,37 @@
+.subscription-note {
+    margin: 0;
+    padding: 10px 16px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+.subscription-note-link {
+    color: var(--color-accent-text);
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.subscription-note-channel {
+    font-weight: 600;
+    color: var(--color-text-default);
+    white-space: nowrap;
+}
+
+.subscription-note-channel-icon {
+    width: 0.95em;
+    height: 0.95em;
+    margin-right: 0.15em;
+    vertical-align: -0.1em;
+}
+
+/* Between two messages of one conversation, as the date's divider. */
+.subscription-divider {
+    padding: 8px 0;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    color: var(--color-text-muted);
+    text-align: center;
+}

@@ -51,10 +51,19 @@ export function convert_message(server_message: ServerMessage, flags: string[]):
         is_local_echo: false,
         last_edit_timestamp: server_message.last_edit_timestamp,
         last_moved_timestamp: server_message.last_moved_timestamp,
+        is_historical: false,
     };
     if (server_message.type === "stream") {
+        const original_channel_id = server_message.edit_history?.findLast(
+            (edit) => edit.prev_stream !== undefined,
+        )?.prev_stream;
         return {
             ...base,
+            is_historical:
+                original_channel_id === undefined ||
+                original_channel_id === server_message.stream_id
+                    ? flags.includes("historical")
+                    : undefined,
             type: "stream",
             stream_id: server_message.stream_id,
             topic: server_message.subject,

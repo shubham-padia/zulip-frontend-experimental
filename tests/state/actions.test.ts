@@ -1295,6 +1295,8 @@ describe("send_message", () => {
             is_me_message: false,
             is_local_echo: true,
             last_edit_timestamp: undefined,
+            last_moved_timestamp: undefined,
+            is_historical: false,
         });
         expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([3, 40.01]);
         await sending;

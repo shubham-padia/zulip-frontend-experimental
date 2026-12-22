@@ -52,6 +52,42 @@ describe("same_recipient", () => {
 });
 
 describe("group_messages", () => {
+    it("notes where the user subscribed or unsubscribed", () => {
+        const messages = [
+            make_channel_message({id: 1}),
+            make_channel_message({id: 2, is_historical: true}),
+            // Moved here from another channel, so it does not tell.
+            make_channel_message({id: 3, is_historical: undefined}),
+            make_channel_message({id: 4, is_historical: true}),
+            make_channel_message({id: 5, topic: "tea"}),
+        ];
+        const ids = messages.map((message) => message.id);
+        const blocks = group_messages(ids, by_id(messages), true);
+        expect(
+            blocks.map((block) => ({
+                change: block.subscription_change,
+                runs: block.sender_runs.map((run) => ({
+                    ids: run.message_ids,
+                    change: run.subscription_change,
+                    continued: run.continued,
+                })),
+            })),
+        ).toEqual([
+            {
+                change: undefined,
+                runs: [
+                    {ids: [1], change: undefined, continued: false},
+                    {ids: [2, 3, 4], change: "unsubscribed", continued: true},
+                ],
+            },
+            {change: "subscribed", runs: [{ids: [5], change: undefined, continued: false}]},
+        ]);
+        // Not where the messages are of several channels.
+        const mixed = group_messages(ids, by_id(messages));
+        expect(mixed.every((block) => block.subscription_change === undefined)).toBe(true);
+        expect(mixed[0]!.sender_runs).toHaveLength(1);
+    });
+
     it("returns no blocks for no messages", () => {
         expect(group_messages([], {})).toEqual([]);
     });

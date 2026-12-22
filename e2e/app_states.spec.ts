@@ -37,7 +37,15 @@ test("offers to subscribe in a channel the user is not subscribed to", async ({p
         );
         await banner.getByRole("button", {name: "Subscribe"}).click();
         await expect(banner).toBeHidden();
-        await expect(page.locator(".trailing-bookend")).toHaveText(`You subscribed to ${name}.`);
+        await expect(page.locator(".trailing-bookend")).toHaveText(
+            `You subscribed to ${name}. Manage channel settings`,
+        );
+        // New messages come below the note.
+        await send_channel_message(cordelia, {channel: name, topic: "hello"}, "Hello again.");
+        await expect(page.locator(".subscription-divider")).toHaveText(
+            `You subscribed to ${name}.`,
+        );
+        await expect(page.locator(".trailing-bookend")).toHaveText("");
         await expect(
             page.getByRole("navigation", {name: "Channels and topics"}).getByText(name),
         ).toBeVisible();

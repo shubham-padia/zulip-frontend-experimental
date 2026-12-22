@@ -926,6 +926,28 @@ it("shows the date where the day changes inside a block", async () => {
     app.dispose();
 });
 
+it("notes where the user subscribed or unsubscribed in a channel's feed", async () => {
+    const messages = [
+        make_channel_message({id: 1, topic: "tea", is_historical: true}),
+        make_channel_message({id: 2}),
+        make_channel_message({id: 3, is_historical: true}),
+        make_channel_message({id: 4}),
+    ];
+    const app = render_with_app(() => <MessageFeed narrow={channel} />, {
+        state: make_feed_state(channel, messages),
+    });
+    await settle();
+    expect(app.container.querySelector(".subscription-note")!.textContent).toBe(
+        "You subscribed to Denmark. Manage channel settings",
+    );
+    expect(
+        [...app.container.querySelectorAll(".subscription-divider")].map(
+            (note) => note.textContent,
+        ),
+    ).toEqual(["You unsubscribed from Denmark.", "You subscribed to Denmark."]);
+    app.dispose();
+});
+
 function selected_ids(container: HTMLElement): number[] {
     return [...container.querySelectorAll<HTMLElement>(".message-row-selected")].map((row) =>
         Number(row.dataset["messageId"]),

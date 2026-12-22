@@ -510,7 +510,7 @@ describe("update_message events", () => {
         const state = moved_state();
         const link = {text: "#D123", url: "https://example.com/123"};
         apply(state, message_event(server_stream_message({id: 20, topic_links: [link]})));
-        expect(state.messages[20]).toMatchObject({topic_links: [link]});
+        expect(state.messages[20]).toMatchObject({topic_links: [link], is_historical: false});
         apply(state, {
             ...move,
             subject: "#D123 lunch",
@@ -570,7 +570,13 @@ describe("update_message events", () => {
             propagate_mode: "change_later",
             message_ids: [6, 7],
         });
-        expect(state.messages[7]).toMatchObject({stream_id: 10, topic: "lunch"});
+        expect(state.messages[7]).toMatchObject({
+            stream_id: 10,
+            topic: "lunch",
+            // Whether the user was subscribed to the old channel says
+            // nothing about this one.
+            is_historical: undefined,
+        });
         expect(state.narrows["channel:9"]?.message_ids).toEqual([5]);
         expect(state.narrows["topic:10:lunch"]?.message_ids).toEqual([6, 7]);
         expect(state.topics[10]).toEqual([{topic: "lunch", max_message_id: 7}]);

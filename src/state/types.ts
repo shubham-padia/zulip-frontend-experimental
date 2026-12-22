@@ -261,6 +261,10 @@ type MessageBase = {
     // channel or topic; resolving or unresolving its topic does not
     // count.
     last_moved_timestamp: number | undefined;
+    // From the historical flag: the message was sent to its channel
+    // while the user was not subscribed. Undefined for a message
+    // moved from another channel, as it says that of that channel.
+    is_historical: boolean | undefined;
 };
 
 export type ChannelMessage = MessageBase & {

@@ -9,6 +9,9 @@
 
 import type {Message} from "../state/types.ts";
 
+// What the user did between two messages of a channel.
+export type SubscriptionChange = "subscribed" | "unsubscribed";
+
 export type SenderRun = {
     sender_id: number;
     message_ids: number[];
@@ -20,6 +23,9 @@ export type SenderRun = {
     // year when it changed.
     date_divider: boolean;
     year_changed: boolean;
+    // A divider above the run says so, as Zulip's
+    // want_subscription_status_divider.
+    subscription_change: SubscriptionChange | undefined;
 };
 
 export type RecipientBlock = {
@@ -38,6 +44,8 @@ export type RecipientBlock = {
     // The conversation's messages start in a different year than the
     // messages before them, so the header's date shows the year.
     year_changed: boolean;
+    // A note above the header says so, as Zulip's bookend_top.
+    subscription_change: SubscriptionChange | undefined;
 };
 
 // A block is cut about every this many messages.
@@ -73,20 +81,34 @@ function same_year(a: Message, b: Message): boolean {
     return local_date(a).getFullYear() === local_date(b).getFullYear();
 }
 
-// Messages missing from `messages` are skipped.
+// Messages missing from `messages` are skipped. With
+// `shows_subscription_changes`, for messages of one channel, the
+// groups note where the user subscribed or unsubscribed.
 export function group_messages(
     message_ids: readonly number[],
     messages: Readonly<Record<number, Message>>,
+    shows_subscription_changes = false,
 ): RecipientBlock[] {
     const blocks: RecipientBlock[] = [];
     let block: RecipientBlock | undefined;
     let run: SenderRun | undefined;
     let previous: Message | undefined;
+    // Whether the user was not subscribed when the last message that
+    // tells was sent.
+    let was_historical: boolean | undefined;
 
     for (const message_id of message_ids) {
         const message = messages[message_id];
         if (message === undefined) {
             continue;
+        }
+
+        let subscription_change: SubscriptionChange | undefined;
+        if (shows_subscription_changes && message.is_historical !== undefined) {
+            if (was_historical !== undefined && was_historical !== message.is_historical) {
+                subscription_change = message.is_historical ? "unsubscribed" : "subscribed";
+            }
+            was_historical = message.is_historical;
         }
 
         if (block === undefined || previous === undefined || !same_recipient(previous, message)) {
@@ -96,6 +118,7 @@ export function group_messages(
                 continued: false,
                 date_divider: false,
                 year_changed: false,
+                subscription_change: undefined,
             };
             block = {
                 key: message.id,
@@ -104,6 +127,7 @@ export function group_messages(
                 continues: false,
                 sender_runs: [run],
                 year_changed: previous !== undefined && !same_year(previous, message),
+                subscription_change,
             };
             blocks.push(block);
             previous = message;
@@ -127,10 +151,11 @@ export function group_messages(
                 continues: false,
                 sender_runs: [],
                 year_changed: block.year_changed,
+                subscription_change: undefined,
             };
             blocks.push(block);
         }
-        if (run !== undefined && same_run && !cut) {
+        if (run !== undefined && same_run && !cut && subscription_change === undefined) {
             run.message_ids.push(message.id);
         } else {
             run = {
@@ -139,6 +164,7 @@ export function group_messages(
                 continued: same_run,
                 date_divider: new_day,
                 year_changed: new_day && !same_year(previous, message),
+                subscription_change,
             };
             block.sender_runs.push(run);
         }
