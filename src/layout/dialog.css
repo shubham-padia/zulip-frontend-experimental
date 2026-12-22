@@ -10,7 +10,7 @@
         box-sizing: border-box;
         width: min(var(--dialog-width), calc(100vw - 32px));
         max-width: none;
-        max-height: min(680px, calc(100dvh - 32px));
+        max-height: min(var(--scaled-px) * 680, calc(100dvh - 32px));
         padding: 0;
         overflow: hidden;
         color: var(--color-text-default);
@@ -73,8 +73,8 @@
         display: grid;
         flex: none;
         place-items: center;
-        width: 32px;
-        height: 32px;
+        width: calc(var(--scaled-px) * 32);
+        height: calc(var(--scaled-px) * 32);
         margin-block: -4px;
         margin-inline: auto -8px;
         padding: 0;
@@ -97,8 +97,8 @@
     }
 
     .dialog-close-icon {
-        width: 18px;
-        height: 18px;
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
     }
 
     .dialog-form {

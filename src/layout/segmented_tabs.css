@@ -18,7 +18,7 @@
         display: grid;
         place-items: center;
         box-sizing: border-box;
-        min-height: 28px;
+        min-height: calc(var(--scaled-px) * 28);
         padding: 0 12px;
         font: inherit;
         font-size: calc(var(--base-font-size-px) - 1.5px);

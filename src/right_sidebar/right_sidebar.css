@@ -24,7 +24,7 @@
     align-items: center;
     gap: 7px;
     box-sizing: border-box;
-    height: 32px;
+    height: calc(var(--scaled-px) * 32);
     padding: 0 10px;
     color: var(--color-text-muted);
     background-color: var(--color-background-field);
@@ -46,8 +46,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -68,14 +68,14 @@
 }
 
 .buddy-list-menu-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .user-filter-icon {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .user-filter-input {
@@ -124,8 +124,8 @@
 
 .buddy-list-section-chevron {
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     transition: rotate 260ms var(--easing-frosted);
 }
 
@@ -230,8 +230,8 @@
     inset-inline-end: -2px;
     bottom: -2px;
     box-sizing: border-box;
-    width: 10px;
-    height: 10px;
+    width: calc(var(--scaled-px) * 10);
+    height: calc(var(--scaled-px) * 10);
     border: 1.5px solid var(--color-background-sheet);
     border-radius: 50%;
 }
@@ -275,15 +275,15 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 18px;
+    width: calc(var(--scaled-px) * 18);
     /* As tall as the name's line, so that the dot stays by the name
        above a status text. */
     height: calc(1em * var(--base-line-height-unitless));
 }
 
 .buddy-presence-dot {
-    width: 9px;
-    height: 9px;
+    width: calc(var(--scaled-px) * 9);
+    height: calc(var(--scaled-px) * 9);
     border-radius: 50%;
     box-shadow: inset 0 0 0 1.6px var(--color-text-faint);
 }
@@ -347,14 +347,14 @@
 }
 
 .status-emoji-tooltip-emoji {
-    font-size: 28px;
+    font-size: calc(var(--scaled-px) * 28);
     line-height: 1.2;
 }
 
 .buddy-unread-count {
     user-select: none;
     flex: none;
-    min-width: 20px;
+    min-width: calc(var(--scaled-px) * 20);
     padding: 0 2px;
     box-sizing: border-box;
     color: var(--color-unread-count);

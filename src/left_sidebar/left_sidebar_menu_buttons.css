@@ -7,8 +7,8 @@
     place-items: center;
     flex: none;
     box-sizing: border-box;
-    width: 24px;
-    height: 24px;
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
     padding: 0;
     border: 0;
     border-radius: 7px;
@@ -28,8 +28,8 @@
 }
 
 .left-sidebar-menu-button-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .left-sidebar-folder-menu-button {

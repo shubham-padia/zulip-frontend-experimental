@@ -18,7 +18,7 @@
     gap: 10px;
     align-items: center;
     box-sizing: border-box;
-    max-width: min(640px, 100%);
+    max-width: min(var(--scaled-px) * 640, 100%);
     padding-block: 7px;
     padding-inline: 14px 8px;
     font-size: calc(var(--base-font-size-px) - 1px);
@@ -58,7 +58,7 @@
 .popup-banner-button {
     position: relative;
     flex: none;
-    height: 30px;
+    height: calc(var(--scaled-px) * 30);
     padding: 0 12px;
     font: inherit;
     font-weight: 600;
@@ -85,8 +85,8 @@
 .popup-banner-spinner {
     position: absolute;
     inset: 0;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     margin: auto;
     visibility: hidden;
     border: 2px solid
@@ -113,8 +113,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: calc(var(--scaled-px) * 30);
+    height: calc(var(--scaled-px) * 30);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -132,8 +132,8 @@
 }
 
 .popup-banner-close-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 @keyframes popup-banner-enter {

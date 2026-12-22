@@ -58,8 +58,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 34);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -87,8 +87,8 @@
     }
 
     .app-icon {
-        width: 18px;
-        height: 18px;
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
     }
 }
 
@@ -98,7 +98,7 @@
     flex: none;
     align-items: center;
     gap: 6px;
-    height: 32px;
+    height: calc(var(--scaled-px) * 32);
     margin-inline-end: 4px;
     padding: 0 14px;
     font: inherit;
@@ -118,13 +118,17 @@
 
 .navbar-log-in-icon {
     display: none;
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 /* Below Zulip's md breakpoint, the left sidebar is an overlay. */
 @container app (width < 51.2em) {
     .app-navbar-inner {
+        /* The buttons don't grow with the text here, since the title
+           would have no room left. */
+        --scaled-px: min(1px, var(--base-font-size-px) / 15);
+
         gap: 4px;
         padding: 0 6px;
     }
@@ -159,6 +163,6 @@
 
 @media (width <= 420px) {
     .app-navbar-right .navbar-icon-button {
-        width: 32px;
+        width: calc(var(--scaled-px) * 32);
     }
 }

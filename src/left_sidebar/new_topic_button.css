@@ -4,11 +4,11 @@
 .channel-new-topic-button {
     position: absolute;
     top: 0;
-    inset-inline-end: 26px;
+    inset-inline-end: calc(var(--scaled-px) * 26);
     display: grid;
     place-items: center;
     box-sizing: border-box;
-    width: 24px;
+    width: calc(var(--scaled-px) * 24);
     /* The row's height: its 4px padding above and below a line. */
     height: calc(8px + 1em * var(--base-line-height-unitless));
     padding: 0;
@@ -41,8 +41,8 @@
 }
 
 .channel-new-topic-icon {
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 /* A tap on a touch screen leaves its row hovered, and the button over

@@ -14,8 +14,8 @@
     color: var(--color-text-muted);
 
     .app-icon {
-        width: 18px;
-        height: 18px;
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
     }
 }
 
@@ -87,8 +87,8 @@
     color: var(--color-text-faint);
 
     .app-icon {
-        width: 14px;
-        height: 14px;
+        width: calc(var(--scaled-px) * 14);
+        height: calc(var(--scaled-px) * 14);
     }
 }
 
@@ -181,13 +181,14 @@
 }
 
 .narrow-title-help-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 /* On a tablet beside the left sidebar, the channel and topic need the
    room more than the channel's description does. */
-@container navbar-title (width < 480px) {
+@container navbar-title (width < 32em) {
+    /* 480px at 15px/1em */
     .narrow-title-conversation {
         max-width: 100%;
     }
@@ -200,7 +201,8 @@
 /* With too little room for a channel and topic on one line, the
    channel's name sits small above the topic, so that both stay
    readable. */
-@container navbar-title (width < 320px) {
+@container navbar-title (width < 21.3333em) {
+    /* 320px at 15px/1em */
     .narrow-title-conversation {
         flex-direction: column;
         align-items: flex-start;

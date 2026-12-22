@@ -50,7 +50,7 @@
 .navbar-alert-button {
     display: inline-flex;
     align-items: center;
-    height: 28px;
+    height: calc(var(--scaled-px) * 28);
     padding: 0 11px;
     font: inherit;
     font-weight: 600;
@@ -84,8 +84,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -100,6 +100,6 @@
 }
 
 .navbar-alert-close-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }

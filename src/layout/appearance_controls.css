@@ -26,7 +26,7 @@
     align-items: center;
     justify-content: center;
     min-width: 0;
-    height: 26px;
+    height: calc(var(--scaled-px) * 26);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
