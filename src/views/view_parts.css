@@ -1,5 +1,5 @@
 /* What Inbox and Recent conversations share: the page, its tools
-   row, the search field, unread counts and empty states. */
+   row, the search field and unread counts. */
 
 .view-page {
     flex: 1;
@@ -158,38 +158,6 @@ button.view-unread-count {
     font-size: calc(var(--base-font-size-px) - 2px);
     font-weight: 650;
     color: var(--color-unread-count);
-}
-
-.view-empty {
-    margin: 0;
-    padding: 2.5em 16px;
-    text-align: center;
-    color: var(--color-text-empty-list-message);
-}
-
-.view-empty-title {
-    margin: 0 0 0.5em;
-    font-weight: 600;
-    color: var(--color-text-default);
-}
-
-.view-empty-action {
-    margin: 0;
-}
-
-.view-empty-link {
-    padding: 0;
-    font: inherit;
-    font-weight: 600;
-    color: var(--color-accent-text);
-    background: none;
-    border: 0;
-    text-decoration: none;
-    cursor: pointer;
-
-    &:hover {
-        text-decoration: underline;
-    }
 }
 
 /* As the web app's row action buttons, the ellipsis shows while its
