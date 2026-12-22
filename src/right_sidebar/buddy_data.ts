@@ -80,12 +80,13 @@ function view_context(state: BuddyState, narrow: Narrow | undefined): ViewContex
 }
 
 // As buddy_data.filter_user_ids: whether the list may show a user at
-// all. Bots, muted users and users the client does not know are never
-// shown; deactivated users only in their direct message conversation.
+// all. Bots, muted users, deleted users and users the client does not
+// know are never shown; deactivated users only in their direct message conversation.
 function is_listable(state: BuddyState, view: ViewContext, user: User | undefined): user is User {
     return (
         user !== undefined &&
         !user.is_bot &&
+        !user.is_deleted &&
         (user.is_active || view.dm_user_ids.has(user.user_id)) &&
         state.muted_user_ids[user.user_id] === undefined
     );

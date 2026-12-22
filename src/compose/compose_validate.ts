@@ -127,6 +127,20 @@ export function dm_permission_error(
     });
 }
 
+// Why a direct message cannot reach some of its recipients, if any is
+// not an active user.
+function inactive_recipient_error(
+    user_ids: readonly number[],
+    users: AppState["users"],
+): string | undefined {
+    if (user_ids.every((user_id) => users[user_id]?.is_active === true)) {
+        return undefined;
+    }
+    return user_ids.some((user_id) => users[user_id]?.is_deleted === true)
+        ? $t({defaultMessage: "You cannot send messages to deleted users."})
+        : $t({defaultMessage: "You cannot send messages to deactivated users."});
+}
+
 // Why the recipients of a direct message are invalid, as the web
 // app's validate_private_message(false), which shows this as soon as
 // the recipients change and disables the message field. No
@@ -142,10 +156,7 @@ export function dm_recipient_error(
     if (permission_error !== undefined) {
         return permission_error;
     }
-    if (user_ids.some((user_id) => state.users[user_id]?.is_active !== true)) {
-        return $t({defaultMessage: "You cannot send messages to deactivated users."});
-    }
-    return undefined;
+    return inactive_recipient_error(user_ids, state.users);
 }
 
 // As the web app's util.find_stream_wildcard_mentions: the first
@@ -308,11 +319,9 @@ export function validate_compose(options: {
         if (options.dm_permission_error !== undefined) {
             return {field: "dm", message: options.dm_permission_error};
         }
-        if (options.user_ids.some((user_id) => options.users[user_id]?.is_active !== true)) {
-            return {
-                field: "dm",
-                message: $t({defaultMessage: "You cannot send messages to deactivated users."}),
-            };
+        const inactive_error = inactive_recipient_error(options.user_ids, options.users);
+        if (inactive_error !== undefined) {
+            return {field: "dm", message: inactive_error};
         }
     }
 

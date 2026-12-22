@@ -192,6 +192,7 @@ export const server_user_schema = z.object({
     // An account created by an import, which its owner has not
     // claimed yet. From feature level 433.
     is_imported_stub: z.optional(z.boolean()),
+    is_deleted: z.optional(z.boolean()),
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 

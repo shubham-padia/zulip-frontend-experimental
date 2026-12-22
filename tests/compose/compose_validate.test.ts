@@ -223,6 +223,11 @@ describe("validate_compose", () => {
             message: "You cannot send messages to deactivated users.",
         });
         expect(validate_compose({...dm, user_ids: [8, 99]})?.field).toBe("dm");
+        users[13] = make_user({user_id: 13, is_active: false, is_deleted: true});
+        expect(validate_compose({...dm, user_ids: [12, 13]})).toEqual({
+            field: "dm",
+            message: "You cannot send messages to deleted users.",
+        });
         expect(validate_compose({...dm, user_ids: [8]})).toBeUndefined();
     });
 

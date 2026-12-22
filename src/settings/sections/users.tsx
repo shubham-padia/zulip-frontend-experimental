@@ -94,7 +94,7 @@ function UserList(props: {
                 return false;
             }
             if (props.kind === "deactivated") {
-                return !user.is_active;
+                return !user.is_active && !user.is_deleted;
             }
             const is_stub = details().get(user.user_id)?.is_imported_stub ?? false;
             return user.is_active && is_stub === (props.kind === "imported");
