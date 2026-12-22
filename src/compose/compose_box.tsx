@@ -87,6 +87,7 @@ import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
 import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
+import {should_enter_send} from "./enter_sends.ts";
 import {TopicInput} from "./topic_input.tsx";
 
 // The preview of the message: its HTML once the server rendered it.
@@ -114,22 +115,6 @@ type ComposeUpload = {
 // As Zulip's upload.ts, a finished upload's progress bar stays full
 // for a moment, so that the user sees it finish.
 const UPLOAD_DONE_DELAY_MS = 1100;
-
-// As Zulip's composebox_typeahead.should_enter_send, for an Enter
-// key press. With the enter_sends setting, Enter without a modifier
-// sends. Without it, which is Zulip's default, Enter adds a newline
-// and Ctrl, Cmd or Alt+Enter sends; Shift+Enter still adds a
-// newline, as people used to other chat apps expect.
-export function should_enter_send(
-    event: Pick<KeyboardEvent, "shiftKey" | "ctrlKey" | "metaKey" | "altKey">,
-    enter_sends: boolean,
-): boolean {
-    const has_non_shift_modifier_key = event.ctrlKey || event.metaKey || event.altKey;
-    if (enter_sends) {
-        return !event.shiftKey && !has_non_shift_modifier_key;
-    }
-    return has_non_shift_modifier_key;
-}
 
 // The archived channel that a channel or topic narrow shows, where
 // nobody may post.
