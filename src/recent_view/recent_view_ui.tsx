@@ -201,6 +201,10 @@ export function RecentView(): JSX.Element {
         );
     }
 
+    // A view that failed to load is not known to be empty.
+    const nothing_loaded = (): boolean =>
+        state.recent_view_history.status === "failed" && all_conversations().length === 0;
+
     function run(action: () => Promise<void>): void {
         void report_failure(state, action());
     }
@@ -745,7 +749,7 @@ export function RecentView(): JSX.Element {
                         )}
                     </LazyRows>
                 </div>
-                <Show when={rows().length === 0 && !is_loading()}>
+                <Show when={rows().length === 0 && !is_loading() && !nothing_loaded()}>
                     <Show
                         when={all_conversations().length === 0}
                         fallback={
