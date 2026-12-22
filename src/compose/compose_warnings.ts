@@ -8,6 +8,7 @@
 // text, so that typed and pasted mentions count too.
 
 import {can_subscribe_others, has_content_access} from "../channels/channel_permissions.ts";
+import {INCOMING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 
@@ -146,7 +147,8 @@ export function is_user_subscribed(
 // As Zulip's peer_data.is_subscriber_subset: whether every
 // subscriber of the first channel is subscribed to the second, or
 // undefined while the client does not know. A failed fetch counts
-// as not, so that the user is warned.
+// as not, so that the user is warned. Incoming webhook bots do not
+// count, since they cannot read messages.
 function is_subscriber_subset(
     state: WarningState,
     channel_id: number,
@@ -161,7 +163,9 @@ function is_subscriber_subset(
         return undefined;
     }
     return Object.keys(subscribers.subscribed).every(
-        (user_id) => other_subscribers.subscribed[Number(user_id)] === true,
+        (user_id) =>
+            other_subscribers.subscribed[Number(user_id)] === true ||
+            state.users[Number(user_id)]?.bot_type === INCOMING_WEBHOOK_BOT_TYPE,
     );
 }
 

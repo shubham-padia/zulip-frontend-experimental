@@ -203,6 +203,14 @@ describe("compose_warnings", () => {
         ).toEqual([]);
         state.channel_subscribers[10] = {status: "loaded", subscribed: {8: true, 11: true}};
         expect(compose_warnings(denmark, "#**Verona**", state)).toEqual([]);
+        // An incoming webhook bot reads nothing, so it may be missing.
+        state.channel_subscribers[9] = {status: "loaded", subscribed: {8: true, 40: true}};
+        state.users[40] = make_user({user_id: 40, is_bot: true, bot_type: 1});
+        expect(compose_warnings(denmark, "#**Verona**", state)).toEqual([
+            {kind: "private_channel_link", channel_id: 9, linked_channel_id: 10},
+        ]);
+        state.users[40].bot_type = 2;
+        expect(compose_warnings(denmark, "#**Verona**", state)).toEqual([]);
         state.channel_subscribers[12] = {status: "failed", subscribed: {}};
         expect(compose_warnings(denmark, "#**Rome**", state)).toEqual([
             {kind: "private_channel_link", channel_id: 9, linked_channel_id: 12},
