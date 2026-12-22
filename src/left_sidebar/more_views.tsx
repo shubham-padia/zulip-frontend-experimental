@@ -13,9 +13,11 @@ import {For} from "solid-js";
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon} from "../icons.tsx";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
+import {create_tooltip} from "../tooltips/tooltip.tsx";
 
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
+import {ViewTooltipContent} from "./view_tooltip.tsx";
 
 function MoreViewsButton(props: {
     condensed: boolean;
@@ -50,6 +52,29 @@ function MoreViewsButton(props: {
     );
 }
 
+function CondensedView(props: {
+    view: SidebarView;
+    current_view: BuiltInView | undefined;
+}): JSX.Element {
+    const tooltip = create_tooltip({placement: "bottom"});
+    return (
+        <li class="condensed-view-item" data-view={props.view.id}>
+            <a
+                class="condensed-view"
+                href={props.view.href}
+                aria-label={props.view.label}
+                aria-describedby={tooltip.described_by()}
+                aria-current={props.current_view === props.view.id ? "page" : undefined}
+                {...tooltip.anchor_props}
+            >
+                {props.view.icon({class: "condensed-view-icon"})}
+                <UnreadCount count={props.view.count} quiet={props.view.quiet} />
+            </a>
+            <tooltip.Tooltip>{() => <ViewTooltipContent view={props.view} />}</tooltip.Tooltip>
+        </li>
+    );
+}
+
 export function CondensedViews(props: {
     views: SidebarView[];
     current_view: BuiltInView | undefined;
@@ -59,20 +84,7 @@ export function CondensedViews(props: {
         <span class="condensed-views">
             <ul class="condensed-views-list">
                 <For each={props.views} keyed={(view) => view.id}>
-                    {(view) => (
-                        <li class="condensed-view-item" data-view={view().id}>
-                            <a
-                                class="condensed-view"
-                                href={view().href}
-                                aria-label={view().label}
-                                data-tooltip={view().label}
-                                aria-current={props.current_view === view().id ? "page" : undefined}
-                            >
-                                {view().icon({class: "condensed-view-icon"})}
-                                <UnreadCount count={view().count} quiet={view().quiet} />
-                            </a>
-                        </li>
-                    )}
+                    {(view) => <CondensedView view={view()} current_view={props.current_view} />}
                 </For>
             </ul>
             <MoreViewsButton

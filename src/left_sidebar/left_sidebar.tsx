@@ -59,7 +59,7 @@ import {
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
-import {create_tooltip} from "../tooltips/tooltip.tsx";
+import {EXTRA_LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {draw_rows_near} from "../views/lazy_rows.tsx";
 
@@ -93,6 +93,7 @@ import {
     parse_topic_search,
     topic_matches_search_term,
 } from "./topic_list_data.ts";
+import {ViewTooltipContent} from "./view_tooltip.tsx";
 import {ZoomedTopicsHeader} from "./zoomed_topics.tsx";
 
 export const DM_SECTION_COLLAPSED_KEY = "zulip_new_frontend.dm_section_collapsed";
@@ -496,6 +497,10 @@ export function LeftSidebar(props: {
 
     function ViewRow(row_props: {view: SidebarView}): JSX.Element {
         const is_current = (): boolean => current_view() === row_props.view.id;
+        const tooltip = create_tooltip({
+            placement: "right",
+            delay_ms: EXTRA_LONG_HOVER_DELAY_MS,
+        });
         return (
             <li
                 class={["left-sidebar-item", "view-item", {"is-active": is_current()}]}
@@ -505,11 +510,16 @@ export function LeftSidebar(props: {
                     class="left-sidebar-row view-row"
                     href={row_props.view.href}
                     aria-current={is_current() ? "page" : undefined}
+                    aria-describedby={tooltip.described_by()}
+                    {...tooltip.anchor_props}
                 >
                     {row_props.view.icon({class: "view-icon"})}
                     <span class="row-name">{row_props.view.label}</span>
                     <UnreadCount count={row_props.view.count} quiet={row_props.view.quiet} />
                 </a>
+                <tooltip.Tooltip>
+                    {() => <ViewTooltipContent view={row_props.view} />}
+                </tooltip.Tooltip>
                 <Show
                     when={
                         !state.is_spectator &&
