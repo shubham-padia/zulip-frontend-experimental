@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
+import {ApiError} from "../api/client.ts";
 import {error_text} from "../api/error_text.ts";
 import {Button, ButtonLink} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
@@ -63,6 +64,18 @@ function find_channel_by_name(state: AppState, name: string): ChannelInfo | unde
             ...Object.values(state.archived_channels),
         ],
         name,
+    );
+}
+
+// Whether the server refused to create the channel because a channel
+// that the user cannot see has the name. The error has no code of its
+// own. In every language its text names the channel, and no other
+// refusal does.
+function is_refused_for_name(error: unknown, name: string): boolean {
+    return (
+        error instanceof ApiError &&
+        error.http_status === 400 &&
+        error.message.toLowerCase().includes(`(${name.toLowerCase()})`)
     );
 }
 
@@ -219,8 +232,12 @@ export function CreateChannelForm(props: {
             ? undefined
             : find_channel_by_name(state, trimmed);
     });
+    // The name of a channel that exists, but that the user cannot see.
+    const [hidden_channel_name, set_hidden_channel_name] = createSignal<string>();
+    const is_hidden_channel = (): boolean => name().trim() === hidden_channel_name();
     const name_is_missing = (): boolean => name().trim() === "" && show_empty_error();
-    const has_name_error = (): boolean => name_is_missing() || conflicting_channel() !== undefined;
+    const has_name_error = (): boolean =>
+        name_is_missing() || conflicting_channel() !== undefined || is_hidden_channel();
     // The archived channel whose name the user is changing, to free it.
     const [renaming, set_renaming] = createSignal<ChannelInfo>();
 
@@ -325,8 +342,12 @@ export function CreateChannelForm(props: {
             });
         } catch (error) {
             set_creating_name(undefined);
-            // The server's message is already in the user's language.
-            set_request_error(error_text(error));
+            if (is_refused_for_name(error, trimmed)) {
+                set_hidden_channel_name(trimmed);
+                set_step("settings");
+                return;
+            }
+            set_request_error(error_text(error, $t({defaultMessage: "Error creating channel"})));
         }
     }
 
@@ -366,9 +387,17 @@ export function CreateChannelForm(props: {
                             <p id={name_error_id} class="create-channel-error">
                                 <Show
                                     when={conflicting_channel()}
-                                    fallback={$t({
-                                        defaultMessage: "Choose a name for the new channel.",
-                                    })}
+                                    fallback={
+                                        is_hidden_channel()
+                                            ? $t({
+                                                  defaultMessage:
+                                                      "A channel with this name already exists.",
+                                              })
+                                            : $t({
+                                                  defaultMessage:
+                                                      "Choose a name for the new channel.",
+                                              })
+                                    }
                                 >
                                     {(channel) => (
                                         <NameConflict
