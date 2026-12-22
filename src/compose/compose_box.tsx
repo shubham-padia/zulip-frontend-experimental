@@ -49,6 +49,7 @@ import {format_shortcut, format_text, insert_block, insert_inline} from "./compo
 import {ComposeInsertTools} from "./compose_insert_tools.tsx";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
+import {handle_newline_key} from "./compose_lists.ts";
 import {paste_context, paste_handler, track_shift_key} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {narrow_compose_defaults} from "./compose_recipient.ts";
@@ -1296,12 +1297,6 @@ export function ComposeBox(props: {
         }
     }
 
-    function insert_newline(field: HTMLTextAreaElement): void {
-        field.setRangeText("\n", field.selectionStart, field.selectionEnd, "end");
-        compose.set_content(field.value);
-        clear_error("content");
-    }
-
     function clear_error(...fields: ComposeField[]): void {
         const current = error();
         if (current !== undefined && fields.includes(current.field)) {
@@ -1797,14 +1792,7 @@ export function ComposeBox(props: {
                                         void send();
                                         return;
                                     }
-                                    // The browser adds a newline on Enter
-                                    // and Shift+Enter, but not with Ctrl,
-                                    // Cmd or Alt, which add one in Zulip
-                                    // when Enter sends.
-                                    if (event.ctrlKey || event.metaKey || event.altKey) {
-                                        event.preventDefault();
-                                        insert_newline(event.currentTarget);
-                                    }
+                                    handle_newline_key(event);
                                 }}
                             />
                             <ComposeSizeButton

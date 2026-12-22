@@ -488,10 +488,11 @@ describe("editing", () => {
         flush();
         // Enter alone adds a line, as in the compose box.
         press("Enter", {}, textarea);
-        expect(edits()).not.toContainEqual([2, "Edited"]);
+        expect(textarea.value).toBe("Edited\n");
+        expect(edits()).toEqual([]);
         press("Enter", {ctrlKey: true}, textarea);
         await settle();
-        expect(edits()).toContainEqual([2, "Edited"]);
+        expect(edits()).toEqual([[2, "Edited\n"]]);
         expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
         app.dispose();
     });

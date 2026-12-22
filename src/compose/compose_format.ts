@@ -22,14 +22,14 @@ export type FormatType =
     | "bulleted"
     | "numbered";
 
-const is_bulleted = (line: string): boolean =>
+export const is_bulleted = (line: string): boolean =>
     line.startsWith("- ") || line.startsWith("* ") || line.startsWith("+ ");
 
-const is_numbered = (line: string): boolean => /^\d+\. /.test(line);
+export const is_numbered = (line: string): boolean => /^\d+\. /.test(line);
 
-const strip_bullet = (line: string): string => line.slice(2);
+export const strip_bullet = (line: string): string => line.slice(2);
 
-const strip_numbering = (line: string): string => line.slice(line.indexOf(" ") + 1);
+export const strip_numbering = (line: string): string => line.slice(line.indexOf(" ") + 1);
 
 // As text-field-edit's wrapSelection, which Zulip uses: the
 // selection stays on the wrapped text.
