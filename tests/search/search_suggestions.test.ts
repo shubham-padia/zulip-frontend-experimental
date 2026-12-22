@@ -9,6 +9,7 @@ import {build_recency} from "../../src/typeahead/people_ranking.ts";
 import {
     make_app_state,
     make_channel,
+    make_channel_info,
     make_channel_message,
     make_user,
 } from "../fixtures/app_state.ts";
@@ -196,6 +197,32 @@ describe("get_search_suggestions", () => {
         expect(load_channel_topics).toHaveBeenCalledWith(9);
         expect(suggest("topic:lu")).toEqual(["topic:lu", "channel:9 topic:lunch"]);
         expect(suggest("lunch")).toEqual(["lunch", "channel:9 topic:lunch"]);
+    });
+
+    it("completes archived channels the user is subscribed to", () => {
+        const with_archived = make_app_state({
+            archived_channels: {
+                21: make_channel({stream_id: 21, name: "Troy", is_archived: true}),
+                22: make_channel_info({
+                    stream_id: 22,
+                    name: "Trojan",
+                    is_archived: true,
+                    is_web_public: true,
+                }),
+            },
+        });
+        const suggest_with_archived = (text: string): string[] =>
+            get_search_suggestions({
+                pill_terms: [],
+                text,
+                narrow: undefined,
+                state: with_archived,
+                context: make_narrow_url_context(with_archived),
+                get_recency: () => build_recency(with_archived),
+                load_channel_topics,
+            });
+        expect(suggest_with_archived("channel:tro")).toEqual(["channel:21"]);
+        expect(suggest_with_archived("channels:web")).toEqual(["channels:web-public"]);
     });
 
     it("completes topics of loaded messages, before the channel's topics load", () => {

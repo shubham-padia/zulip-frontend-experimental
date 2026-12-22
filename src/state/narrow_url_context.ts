@@ -15,6 +15,7 @@ export function make_narrow_url_context(state: AppState): NarrowTermContext {
             return [
                 ...Object.values(state.channels),
                 ...Object.values(state.unsubscribed_channels),
+                ...Object.values(state.archived_channels),
             ].find((channel) => channel.name.toLowerCase() === key)?.stream_id;
         },
         user_full_name: (user_id) => state.users[user_id]?.full_name,
