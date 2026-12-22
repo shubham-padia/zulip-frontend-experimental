@@ -65,9 +65,9 @@ async function choose_image(
             image_url="/icon.png"
             upload_text="Upload icon"
             delete_text="Delete icon"
-            can_edit={true}
+            editable={true}
             can_delete={false}
-            max_file_size_mib={5}
+            max_size_mib={5}
             crop_target={crop_target}
             on_upload={on_upload}
             on_delete={vi.fn()}
