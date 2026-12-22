@@ -12,6 +12,7 @@ import {apply_settings_events} from "../settings/settings_data.ts";
 import {create_actions} from "./actions.ts";
 import {start_activity} from "./activity.ts";
 import type {AppContextValue} from "./app_context.ts";
+import {take_early_register} from "./early_register.ts";
 import type {ConnectionStatus, EventQueue} from "./event_loop.ts";
 import {start_event_loop} from "./event_loop.ts";
 import {apply_events, new_event_effects} from "./events.ts";
@@ -65,7 +66,7 @@ export async function start_session(account: Account, options: SessionOptions): 
     // UnsupportedServerError when the server is too old.
     let response: RegisterResponse;
     try {
-        response = await register(account);
+        response = await take_early_register(account);
     } catch (error) {
         if (error instanceof UnsupportedServerError) {
             const {queue_id} = error;
