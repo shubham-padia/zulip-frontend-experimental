@@ -440,3 +440,13 @@ describe("searches", () => {
         );
     });
 });
+
+it("offers spectators nothing that takes an account", () => {
+    const spectator_state = {...state, is_spectator: true};
+    expect(banner({kind: "combined_feed"}, spectator_state)).toEqual({
+        title: "There are no messages in your combined feed.",
+    });
+    expect(banner({kind: "channel", channel_id: 9}, spectator_state)).toEqual({
+        title: "There are no messages here.",
+    });
+});

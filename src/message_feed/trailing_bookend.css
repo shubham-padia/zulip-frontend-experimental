@@ -63,3 +63,7 @@
         background-color: var(--color-accent-hover);
     }
 }
+
+.trailing-bookend-recent-link {
+    color: var(--color-accent-text);
+}
