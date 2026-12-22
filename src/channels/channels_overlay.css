@@ -23,7 +23,7 @@
 
 .channels-overlay {
     box-sizing: border-box;
-    width: min(720px, calc(100vw - 32px));
+    width: min(var(--base-font-size-px) * 48, calc(100vw - 32px));
     max-width: none;
     height: min(680px, calc(100vh - 80px));
     max-height: none;
@@ -418,7 +418,8 @@
     }
 
     & input {
-        margin: 3px 0 0;
+        /* Centered on the first line, whatever the font size. */
+        margin: calc(3px + (var(--base-font-size-px) - 15px) * 0.7) 0 0;
         accent-color: var(--color-accent);
     }
 }
@@ -440,6 +441,7 @@
 
 .create-channel-actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
     gap: 8px;
@@ -553,7 +555,7 @@
 /* With the settings pane beside the list, the overlay is as wide as
    the settings overlay. */
 .channels-overlay:is(:has(.channels-overlay-body), .groups-overlay) {
-    width: min(1000px, calc(100vw - 32px));
+    width: min(var(--base-font-size-px) * 66.6667, calc(100vw - 32px));
     height: min(792px, calc(100vh - 80px));
 }
 
@@ -566,7 +568,7 @@
 
 .channels-overlay-list-pane {
     display: flex;
-    flex: 0 0 400px;
+    flex: 0 0 calc(var(--base-font-size-px) * 26.6667);
     flex-direction: column;
     min-width: 0;
     min-height: 0;
