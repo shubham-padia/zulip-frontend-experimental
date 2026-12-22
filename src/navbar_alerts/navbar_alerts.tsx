@@ -209,7 +209,7 @@ function SettingsAlert(props: {label: string; link_text: string; href: string}):
 }
 
 export function NavbarAlerts(): JSX.Element {
-    const {state, account} = use_app();
+    const {state} = use_app();
     const [dismissed_at, set_dismissed_at] = createSignal(load_upgrade_nag_dismissal_time());
     // As in the web app, closing an alert hides it until the next
     // page load.
@@ -233,7 +233,7 @@ export function NavbarAlerts(): JSX.Element {
     onSettled(() => {
         void (async () => {
             try {
-                set_many_unreads(await find_many_unreads(account, state, Date.now()));
+                set_many_unreads(await find_many_unreads(state, Date.now()));
             } catch {
                 // The offer is not worth reporting an error for.
             }

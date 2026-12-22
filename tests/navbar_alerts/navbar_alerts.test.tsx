@@ -22,7 +22,6 @@ import {
 } from "../fixtures/fetch.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
-import {server_stream_message} from "../fixtures/server_payloads.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 1);
@@ -231,20 +230,13 @@ describe("an offer to mark many unread messages as read", () => {
         count: number,
         old_unreads_missing = false,
     ): Promise<string | undefined> {
+        const page = document.createElement("div");
+        page.id = "page-params";
+        page.dataset["params"] = JSON.stringify({
+            furthest_read_time: (NOW - days * DAY_MS) / 1000,
+        });
         const fetch_mock = stub_fetch_routes({
-            "/json/messages"() {
-                return success_response({
-                    messages: [
-                        server_stream_message({
-                            id: 1,
-                            flags: ["read"],
-                            timestamp: (NOW - days * DAY_MS) / 1000,
-                        }),
-                    ],
-                    found_oldest: false,
-                    found_newest: true,
-                });
-            },
+            "/zulip-web-app": () => new Response(page.outerHTML),
         });
         const unread_message_ids: Record<number, true> = {};
         for (let id = 1; id <= count; id += 1) {
