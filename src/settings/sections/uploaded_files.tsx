@@ -18,10 +18,10 @@ import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {ServerAttachment} from "../api/attachments.ts";
 import {delete_attachment, get_attachments} from "../api/attachments.ts";
+import {bold, rich_t} from "../controls/rich_message.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {$t_jsx} from "../controls/t_jsx.tsx";
 import {PLAN_TYPE_LIMITED, realm_plan_type} from "../realm_plan.ts";
 import {SettingsBanner, SettingsFilterInput, error_message} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
@@ -95,12 +95,12 @@ function DeleteAttachmentDialog(props: {
             on_submit={async () => delete_attachment(account, props.attachment.id)}
         >
             <p class="settings-dialog-text">
-                {$t_jsx(
+                {rich_t(
                     {
                         defaultMessage:
-                            "<z-file-name></z-file-name> will be removed from the messages where it was shared. This action cannot be undone.",
+                            "<strong>{file_name}</strong> will be removed from the messages where it was shared. This action cannot be undone.",
                     },
-                    {"z-file-name": () => <strong>{props.attachment.name}</strong>},
+                    {file_name: props.attachment.name, strong: bold},
                 )}
             </p>
         </SettingsDialog>

@@ -47,9 +47,7 @@ test("a topic that could not be resolved gets its name back", async ({page, me, 
     await expect(name).toHaveText(topic);
     await expect(page).toHaveURL(/\/topic\/e2e/);
     await expect(feed.locator(".message-body")).toHaveText("Done?");
-    await expect(page.locator(".message-notice")).toHaveText(
-        "Could not mark the topic as resolved.",
-    );
+    await expect(page.locator(".message-notice")).toHaveText("Could not resolve topic");
 });
 
 test("a topic that could not be renamed gets its name back", async ({page, me, othello}) => {

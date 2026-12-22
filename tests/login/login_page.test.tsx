@@ -289,7 +289,7 @@ describe("LoginPage", () => {
             submit_password(container);
             await vi.waitFor(() => {
                 expect(container.querySelector("h1")?.textContent).toBe(
-                    "Two-factor authentication",
+                    "Two factor authentication",
                 );
             });
             expect(container.querySelector("[role=alert]")).toBeNull();

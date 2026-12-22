@@ -309,10 +309,15 @@ export function ProfileFieldsSection(): JSX.Element {
                                 >
                                     <p>
                                         {rich_t(
-                                            {
-                                                defaultMessage:
-                                                    "This will delete the <b>{profile_field_name}</b> profile field for {count, plural, one {# user} other {# users}}.",
-                                            },
+                                            users_with_field(field_id()) === 1
+                                                ? {
+                                                      defaultMessage:
+                                                          "This will delete the <b>{profile_field_name}</b> profile field for 1 user.",
+                                                  }
+                                                : {
+                                                      defaultMessage:
+                                                          "This will delete the <b>{profile_field_name}</b> profile field for {count} users.",
+                                                  },
                                             {
                                                 profile_field_name:
                                                     field_by_id(field_id())?.name ?? "",

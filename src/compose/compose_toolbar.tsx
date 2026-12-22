@@ -185,7 +185,7 @@ export function ComposeToolbar(props: {
             }}
             class="compose-toolbar-buttons"
             role="toolbar"
-            aria-label={$t({defaultMessage: "Formatting"})}
+            aria-label={$t({defaultMessage: "Message formatting"})}
             onKeyDown={on_toolbar_keydown}
             onFocusIn={(event) => {
                 if (event.target instanceof HTMLButtonElement) {

@@ -570,7 +570,7 @@ export function create_message_actions(options: {
             void (async () => {
                 try {
                     await navigator.clipboard.writeText(url);
-                    show_notice($t({defaultMessage: "Copied link to message."}));
+                    show_notice($t({defaultMessage: "Message link copied!"}));
                 } catch {
                     show_notice($t({defaultMessage: "Could not copy the link."}));
                 }

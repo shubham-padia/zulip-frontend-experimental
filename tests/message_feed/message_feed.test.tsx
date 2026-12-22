@@ -47,9 +47,7 @@ it("loads the narrow when shown", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />);
     await settle();
     expect(app.actions.calls).toContainEqual(["load_narrow", combined_feed]);
-    expect(app.container.querySelector(".message-feed-status")!.textContent).toBe(
-        "Loading messages…",
-    );
+    expect(app.container.querySelector(".message-feed-status")!.textContent).toBe("Loading…");
     app.dispose();
 });
 
@@ -394,7 +392,7 @@ it("shows a failure of a load that another feed started", async () => {
         }),
     });
     await settle();
-    expect(app.container.querySelector("[role=status]")!.textContent).toBe("Loading messages…");
+    expect(app.container.querySelector("[role=status]")!.textContent).toBe("Loading…");
     app.update((draft) => {
         draft.narrows["combined_feed"]!.loading = false;
         draft.narrows["combined_feed"]!.failed = true;
@@ -826,7 +824,9 @@ it("marks nothing as read with the setting at never, and says so", async () => {
     expect(banner_text(app)).toBeUndefined();
     await see_rows(app, [1, 2, 3]);
     expect(read_calls(app)).toEqual([]);
-    expect(banner_text(app)).toBe("Messages will not be automatically marked as read.");
+    expect(banner_text(app)).toBe(
+        "Messages will not be automatically marked as read. Change setting",
+    );
 
     // Its button marks the whole view as read on the server.
     app.container
@@ -860,7 +860,7 @@ it("marks as read only in conversation views with that setting", async () => {
     await see_rows(app, [1]);
     expect(read_calls(app)).toEqual([]);
     expect(banner_text(app)).toBe(
-        "Messages will not be automatically marked as read because this is not a conversation view.",
+        "Messages will not be automatically marked as read because this is not a conversation view. Change setting",
     );
     // A dismissed banner stays away.
     app.container.querySelector<HTMLButtonElement>(".mark-read-banner-dismiss")!.click();

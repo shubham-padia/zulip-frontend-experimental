@@ -261,7 +261,7 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
                     <SettingsFilterInput
                         class="channels-overlay-filter"
                         value={filter()}
-                        label={$t({defaultMessage: "Filter groups"})}
+                        label={$t({defaultMessage: "Filter"})}
                         input_ref={(element) => {
                             filter_input = element;
                         }}
@@ -312,7 +312,7 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
                             }
                         >
                             <a class="channels-overlay-empty-link" href={groups_tab_hash("all")}>
-                                {$t({defaultMessage: "View all user groups"})}
+                                {$t({defaultMessage: "View all groups"})}
                             </a>
                         </Show>
                     </div>

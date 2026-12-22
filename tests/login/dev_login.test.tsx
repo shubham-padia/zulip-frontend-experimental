@@ -57,7 +57,7 @@ describe("DevLogin", () => {
         stub_fetch_routes(users_routes);
         const {container} = render_login();
         await vi.waitFor(() => {
-            expect(container.querySelector("[role=status]")?.textContent).toBe("Loading users…");
+            expect(container.querySelector("[role=status]")?.textContent).toBe("Loading…");
         });
 
         await vi.waitFor(() => {
