@@ -131,6 +131,9 @@ import {
 // Messages per GET /messages request, as in the web app's
 // message_fetch.ts.
 const fetch_batch_size = 100;
+// Fetching a long view again asks for no more than this many messages
+// on each side of the one being read.
+const max_refresh_count = 1000;
 
 // The size of the web app's first batch of message history, which
 // message_fetch.ts loads at start-up.
@@ -171,15 +174,16 @@ export type ActionContext = {
 };
 
 export type DataActions = AppActions & {
-    // Fetches again the newest messages of these narrows, after the
-    // state was replaced.
-    reload_narrows: (keys: string[]) => Promise<void>;
+    // Fetches the narrow on screen again, around the message being
+    // read, after carry_over kept it.
+    refresh_shown_narrow: (reading_id: number | undefined) => Promise<void>;
     // The event of a message sent from here has come, with the
     // local id that the message was sent with.
     note_delivered: (local_id: number, message_id: number) => void;
     // Puts into a new state, which is about to replace the current
     // one, what the server does not have yet: messages being sent or
-    // whose send failed, and messages read here.
+    // whose send failed, and messages read here. The narrow on screen
+    // stays too, until refresh_shown_narrow.
     carry_over: (new_state: AppState) => void;
     // Fetches again the newest messages of a loaded narrow that may
     // miss some, keeping what it shows until the response arrives.
@@ -540,8 +544,14 @@ export function create_actions(context: ActionContext): DataActions {
     function store_messages(draft: AppState, response: GetMessagesResponse): number[] {
         const ids: number[] = [];
         for (const fetched of response.messages) {
+            const stored = draft.messages[fetched.id];
+            if (stored !== undefined && stale_message_ids.delete(fetched.id)) {
+                // Assign the leaves, so that readers of unchanged ones
+                // do not run again.
+                Object.assign(stored, convert_fetched_message(fetched));
+            }
             // A stored message is already kept current by events.
-            if (draft.messages[fetched.id] === undefined) {
+            if (stored === undefined) {
                 const message = convert_fetched_message(fetched);
                 draft.messages[fetched.id] = message;
                 // As the web app's unread.process_loaded_messages:
@@ -807,17 +817,22 @@ export function create_actions(context: ActionContext): DataActions {
     // the first narrow before it draws the feed, which then waits for
     // that load rather than start another.
     const narrow_loads = new Set<string>();
-    // Counts the loads asked for, as only the last one, which is of
-    // the view on screen, is worth trying again.
-    let load_count = 0;
+    // The narrow loaded last, which is the one on screen, if any is,
+    // and the number of loads until then.
+    let shown:
+        | {key: string; narrow: Narrow; anchor_message_id: number | undefined; count: number}
+        | undefined;
+    // Loaded messages that may have changed since, as their events
+    // were lost.
+    const stale_message_ids = new Set<number>();
 
     async function load_narrow(narrow: Narrow, anchor_message_id?: number): Promise<void> {
         const load_key = `${narrow_key(narrow)} ${anchor_message_id ?? ""}`;
         if (narrow_loads.has(load_key)) {
             return;
         }
-        load_count += 1;
-        const this_load = load_count;
+        const this_load = (shown?.count ?? 0) + 1;
+        shown = {key: narrow_key(narrow), narrow, anchor_message_id, count: this_load};
         narrow_loads.add(load_key);
         try {
             await start_narrow_load(narrow, anchor_message_id);
@@ -826,7 +841,7 @@ export function create_actions(context: ActionContext): DataActions {
                 error,
                 narrow,
                 anchor_message_id,
-                () => this_load === load_count,
+                () => this_load === shown?.count,
             );
             throw error;
         } finally {
@@ -937,25 +952,116 @@ export function create_actions(context: ActionContext): DataActions {
         });
     }
 
-    async function reload_narrows(keys: string[]): Promise<void> {
-        const narrows = keys
-            .map((key) => narrow_from_key(key, state.current_user_id))
-            .filter((narrow) => narrow !== undefined);
-        update((draft) => {
-            for (const narrow of narrows) {
-                const narrow_messages = (draft.narrows[narrow_key(narrow)] ??= loading_narrow());
-                narrow_messages.message_ids.length = 0;
-                narrow_messages.found_oldest = false;
-                narrow_messages.found_newest = false;
-                narrow_messages.loading = true;
-                narrow_messages.failed = false;
-            }
-        });
+    // Marks every loaded message as out of date, for a state that
+    // replaces the current one, and keeps the narrow on screen with
+    // its messages, so that the user can go on reading while
+    // refresh_shown_narrow fetches it again.
+    function keep_shown_narrow(new_state: AppState): void {
+        stale_message_ids.clear();
         topics_fetched.clear();
-        for (const narrow of narrows) {
-            load_topics_once(narrow);
+        const key = shown?.key;
+        const loaded = key === undefined ? undefined : state.narrows[key];
+        if (key === undefined || loaded === undefined) {
+            return;
         }
-        await Promise.all(narrows.map(async (narrow) => fetch_newest(narrow)));
+        new_state.narrows[key] = {...loaded, message_ids: [...loaded.message_ids]};
+        for (const id of loaded.message_ids) {
+            const message = state.messages[id];
+            if (message !== undefined) {
+                new_state.messages[id] = message;
+                if (!message.is_local_echo) {
+                    stale_message_ids.add(id);
+                }
+            }
+        }
+    }
+
+    // How many messages to fetch on one side of the message being
+    // read: as many as were loaded there, within limits.
+    function refresh_count(loaded_count: number): number {
+        return Math.min(Math.max(loaded_count, fetch_batch_size / 2), max_refresh_count);
+    }
+
+    async function refresh_shown_narrow(reading_id: number | undefined): Promise<void> {
+        if (shown === undefined) {
+            return;
+        }
+        const {key, narrow, anchor_message_id} = shown;
+        load_topics_once(narrow);
+        const loaded = state.narrows[key];
+        const anchor = reading_id ?? loaded?.message_ids.at(-1);
+        if (loaded === undefined) {
+            return;
+        }
+        if (loaded.loading || loaded.failed || anchor === undefined) {
+            update((draft) => {
+                Reflect.deleteProperty(draft.narrows, key);
+            });
+            // A load from before may miss messages.
+            narrow_loads.clear();
+            await load_narrow(narrow, anchor_message_id);
+            return;
+        }
+        const newest_before = loaded.message_ids.at(-1);
+        for (let failures = 0; ; failures += 1) {
+            const ids = state.narrows[key]?.message_ids ?? [];
+            const before = ids.filter((id) => id < anchor).length;
+            try {
+                const response = await get_messages({
+                    account,
+                    narrow: narrow_terms(narrow, state.current_user_id),
+                    anchor,
+                    include_anchor: true,
+                    num_before: refresh_count(before),
+                    num_after: refresh_count(ids.length - before),
+                    signal,
+                });
+                update((draft) => {
+                    store_newest(draft, narrow, response);
+                    const narrow_messages = draft.narrows[key]!;
+                    if (narrow_messages.message_ids.at(-1) !== newest_before) {
+                        narrow_messages.caught_up_from_id = newest_before;
+                    }
+                    forget_stale_messages(draft);
+                });
+                return;
+            } catch (error) {
+                if (!is_transient_error(error)) {
+                    update((draft) => {
+                        const narrow_messages = draft.narrows[key];
+                        if (narrow_messages !== undefined) {
+                            narrow_messages.message_ids.length = 0;
+                            narrow_messages.found_newest = false;
+                            narrow_messages.failed = true;
+                        }
+                        forget_stale_messages(draft);
+                    });
+                    throw error;
+                }
+                await wait_to_retry(error, failures, signal);
+                if (signal.aborted) {
+                    return;
+                }
+                if (key !== shown.key) {
+                    // The user left the view, which is fetched again
+                    // when they come back.
+                    update((draft) => {
+                        Reflect.deleteProperty(draft.narrows, key);
+                        forget_stale_messages(draft);
+                    });
+                    return;
+                }
+            }
+        }
+    }
+
+    // Messages that were not fetched again may have been deleted.
+    function forget_stale_messages(draft: AppState): void {
+        for (const id of stale_message_ids) {
+            Reflect.deleteProperty(draft.messages, id);
+        }
+        remove_from_narrows(draft, stale_message_ids);
+        stale_message_ids.clear();
     }
 
     async function load_older(narrow: Narrow): Promise<void> {
@@ -1258,7 +1364,7 @@ export function create_actions(context: ActionContext): DataActions {
         load_channel_topics,
         fetch_channel_topics,
         refresh_topics,
-        reload_narrows,
+        refresh_shown_narrow,
         refresh_narrow,
         preload_messages,
 
@@ -1275,6 +1381,7 @@ export function create_actions(context: ActionContext): DataActions {
         note_delivered,
 
         carry_over(new_state) {
+            keep_shown_narrow(new_state);
             for (const message of Object.values(state.messages)) {
                 if (message.is_local_echo) {
                     new_state.messages[message.id] = message;

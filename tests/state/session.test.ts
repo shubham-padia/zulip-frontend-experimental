@@ -589,7 +589,7 @@ describe("start_session", () => {
                     found_oldest: true,
                     found_newest: true,
                 }),
-                [500, {result: "error", msg: "", code: "BAD_REQUEST"}],
+                [400, {result: "error", msg: "", code: "BAD_REQUEST"}],
                 ok({messages: [], found_oldest: true, found_newest: true}),
             ],
             "GET /events": [first_poll],

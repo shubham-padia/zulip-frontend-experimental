@@ -1034,50 +1034,117 @@ describe("fetch_channel_topics", () => {
     });
 });
 
-describe("reload_narrows", () => {
-    it("fetches loaded narrows again, with their channels' topics", async () => {
+describe("refresh_shown_narrow", () => {
+    const narrow: Narrow = {kind: "dm", user_ids: [8]};
+
+    // A session that shows a conversation with these messages, and
+    // has just replaced its state after its events were lost.
+    async function show_and_replace(
+        ids: number[],
+        replies: Parameters<typeof stub_fetch_sequence>[0],
+    ): Promise<{
+        fetch_mock: FetchMock;
+        state: AppState;
+        actions: DataActions;
+        controller: AbortController;
+    }> {
         const fetch_mock = stub_fetch_sequence([
-            success({topics: []}),
-            messages_reply([30]),
-            messages_reply([31]),
+            messages_reply([1]),
+            messages_reply(ids),
+            ...replies,
         ]);
-        const {state, actions} = setup();
-        await actions.reload_narrows(["topic:9:lunch", "dm:8", "search:x"]);
-        expect(requests_of(fetch_mock).map((request) => request.path)).toEqual([
-            "/users/me/9/topics",
-            "/messages",
-            "/messages",
-        ]);
-        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([30]);
-        expect(state.narrows["dm:8"]?.message_ids).toEqual([31]);
+        const {state, actions, controller} = setup();
+        await actions.load_narrow({kind: "dm", user_ids: [9]});
+        await actions.load_narrow(narrow);
+        const new_state = make_app_state();
+        actions.carry_over(new_state);
+        Object.assign(state, new_state);
+        fetch_mock.mockClear();
+        return {fetch_mock, state, actions, controller};
+    }
+
+    it("goes on showing the narrow, and forgets the others", async () => {
+        const {state} = await show_and_replace([30, 31], []);
+        expect(Object.keys(state.narrows)).toEqual(["dm:8"]);
+        expect(state.narrows["dm:8"]).toMatchObject({message_ids: [30, 31], loading: false});
+        expect(Object.keys(state.messages)).toEqual(["30", "31"]);
     });
 
-    it("resets a narrow's own ids array in place", async () => {
-        stub_fetch_sequence([success({topics: []}), messages_reply([30])]);
-        const state = make_app_state({
-            narrows: {
-                "channel:9": {
-                    message_ids: [5],
-                    found_oldest: true,
-                    found_newest: true,
-                    loading: false,
-                    failed: false,
-                },
-            },
+    it("fetches the messages again around the one being read", async () => {
+        const {fetch_mock, state, actions} = await show_and_replace(
+            [30, 31, 32],
+            [messages_reply([30, 32, 33])],
+        );
+        state.messages[30]!.content = "<p>before an edit</p>";
+        await actions.refresh_shown_narrow(30);
+        expect(requests_of(fetch_mock)[0]!.params).toMatchObject({
+            anchor: "30",
+            include_anchor: "true",
+            num_before: "50",
+            num_after: "50",
         });
-        const ids = state.narrows["channel:9"]!.message_ids;
-        const {actions} = setup(state);
-        const reloading = actions.reload_narrows(["channel:9"]);
-        expect(state.narrows["channel:9"]).toEqual({
-            message_ids: [],
-            found_oldest: false,
-            found_newest: false,
-            loading: true,
-            failed: false,
+        // 31 was deleted, and 33 sent, while the events were lost.
+        expect(state.narrows["dm:8"]).toMatchObject({
+            message_ids: [30, 32, 33],
+            caught_up_from_id: 32,
         });
-        await reloading;
-        expect(state.narrows["channel:9"]?.message_ids).toBe(ids);
-        expect(ids).toEqual([30]);
+        expect(state.messages[31]).toBeUndefined();
+        expect(state.messages[30]!.content).not.toBe("<p>before an edit</p>");
+    });
+
+    it("keeps the messages, and tries again, while the server is unreachable", async () => {
+        const {fetch_mock, state, actions} = await show_and_replace(
+            [30],
+            [error_reply("BAD_RESPONSE", 502), messages_reply([30])],
+        );
+        vi.useFakeTimers();
+        const refreshing = actions.refresh_shown_narrow(undefined);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(state.narrows["dm:8"]).toMatchObject({message_ids: [30], failed: false});
+        await vi.advanceTimersByTimeAsync(2000);
+        await refreshing;
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
+        expect(state.narrows["dm:8"]).not.toHaveProperty("caught_up_from_id");
+    });
+
+    it("gives up on a narrow the user left, or when the session ends", async () => {
+        vi.useFakeTimers();
+        const left = await show_and_replace(
+            [30],
+            [error_reply("BAD_RESPONSE", 502), messages_reply([40])],
+        );
+        const refreshing = left.actions.refresh_shown_narrow(30);
+        await vi.advanceTimersByTimeAsync(0);
+        await left.actions.load_narrow({kind: "dm", user_ids: [9]});
+        await vi.advanceTimersByTimeAsync(2000);
+        await refreshing;
+        expect(Object.keys(left.state.narrows)).toEqual(["dm:9"]);
+        expect(left.state.messages[30]).toBeUndefined();
+
+        const ended = await show_and_replace([30], [error_reply("BAD_RESPONSE", 502)]);
+        const refreshing_ended = ended.actions.refresh_shown_narrow(30);
+        await vi.advanceTimersByTimeAsync(0);
+        ended.controller.abort();
+        await refreshing_ended;
+        expect(ended.fetch_mock).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a narrow that the server refuses as failed", async () => {
+        const {state, actions} = await show_and_replace([30], [error_reply("BAD_REQUEST")]);
+        await expect(actions.refresh_shown_narrow(30)).rejects.toThrow();
+        expect(state.narrows["dm:8"]).toMatchObject({message_ids: [], failed: true});
+        expect(state.messages[30]).toBeUndefined();
+    });
+
+    it("loads an empty narrow afresh, and does nothing without a narrow", async () => {
+        const {state, actions} = await show_and_replace([], [messages_reply([30])]);
+        await actions.refresh_shown_narrow(undefined);
+        expect(state.narrows["dm:8"]?.message_ids).toEqual([30]);
+        const fetch_mock = stub_fetch_sequence([]);
+        await setup().actions.refresh_shown_narrow(undefined);
+        const {state: new_state, actions: new_actions} = setup();
+        new_actions.carry_over(new_state);
+        expect(fetch_mock).not.toHaveBeenCalled();
     });
 });
 

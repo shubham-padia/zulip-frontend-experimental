@@ -816,7 +816,16 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     scroll_to_message(target);
                 }
             } else if (at_bottom && untrack(is_newest_loaded) && last !== previous?.last) {
-                scroll_to_bottom();
+                if (
+                    previous?.last !== undefined &&
+                    previous.last === untrack(() => narrow_messages()?.caught_up_from_id)
+                ) {
+                    // As in the web app, the user goes on from where
+                    // they were, rather than past what they missed.
+                    at_bottom = false;
+                } else {
+                    scroll_to_bottom();
+                }
             }
             // A feed shorter than its viewport cannot be scrolled up
             // to load more. Try once for each oldest message, so a load

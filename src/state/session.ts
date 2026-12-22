@@ -10,6 +10,7 @@ import {delete_queue} from "../api/server_events.ts";
 import {compose_drafts, drafts_storage_key} from "../compose/compose_drafts.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {start_draft_sync} from "../drafts/draft_sync.ts";
+import {feed_selection} from "../message_feed/message_selection.ts";
 import {apply_settings_events} from "../settings/settings_data.ts";
 
 import {create_actions} from "./actions.ts";
@@ -243,20 +244,12 @@ export async function start_session(
             }
             set_reload_pending(false);
             max_message_id = new_response.max_message_id;
-            // Events may have been missed, so the loaded messages are
-            // replaced, and the loaded narrows fetched again.
-            const loaded_keys = Object.keys(state.narrows);
+            // Events may have been missed, so the state is replaced.
+            // Like the web app, which reloads the page, the client
+            // fetches again only the narrow on screen, around the
+            // message being read, and other narrows when they open.
             const new_state = build_initial_state(new_response);
             actions.carry_over(new_state);
-            for (const key of loaded_keys) {
-                new_state.narrows[key] = {
-                    message_ids: [],
-                    found_oldest: false,
-                    found_newest: false,
-                    loading: true,
-                    failed: false,
-                };
-            }
             update((draft) => {
                 reconcile(new_state, null)(draft);
             });
@@ -264,7 +257,7 @@ export async function start_session(
             typing_expiry.stop();
             run_in_background(async () => {
                 try {
-                    await actions.reload_narrows(loaded_keys);
+                    await actions.refresh_shown_narrow(feed_selection(state).current_id());
                 } finally {
                     await actions.preload_messages();
                 }
