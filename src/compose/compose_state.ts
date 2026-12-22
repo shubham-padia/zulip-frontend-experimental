@@ -8,6 +8,8 @@ import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
 
 import type {Narrow} from "../narrow_url.ts";
+import {unresolve_name} from "../resolved_topic.ts";
+import type {MessagesMoved} from "../state/message_moves.ts";
 import type {AppState} from "../state/types.ts";
 
 import type {Draft} from "./compose_drafts.ts";
@@ -83,6 +85,9 @@ export type ComposeRequest =
     | {kind: "insert_inline"; text: string}
     | {kind: "replace"; text: string; replacement: string};
 
+// The topic an open compose box was addressed to before it moved.
+export type MovedFrom = {channel_id: number; topic: string};
+
 export type ComposeController = {
     // Reactive.
     snapshot: Accessor<ComposeSnapshot>;
@@ -126,6 +131,12 @@ export type ComposeController = {
     // prevent_draft_restoring, so that the user can send several
     // messages to a conversation that has a draft.
     start_new_message: () => void;
+    // Drafts, and the open box, follow a topic whose messages move,
+    // as Zulip's drafts.rename_stream_recipient and message_events.
+    follow_move: (move: MessagesMoved) => void;
+    // Reactive: where the box was addressed to, after someone else
+    // moved that topic, until the box gets another recipient.
+    moved_from: Accessor<MovedFrom | undefined>;
     // The message from start_sending was sent.
     sent: (draft_id: string) => void;
     // The message from start_sending failed, so its draft is
@@ -181,6 +192,7 @@ function create_compose_controller(state: AppState): ComposeController {
     let pending_request: ComposeRequest | undefined;
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({open, recipient, content});
+    const [moved_from, set_moved_from] = createSignal<MovedFrom | undefined>(undefined);
     function publish(): void {
         set_snapshot({open, recipient: draft_recipient(recipient), content});
     }
@@ -258,6 +270,42 @@ function create_compose_controller(state: AppState): ComposeController {
         is_content_unedited_restored_draft = false;
         recipient_edited_manually = false;
         has_unannounced_changes = false;
+        set_moved_from(undefined);
+    }
+
+    function follow_move(move: MessagesMoved): void {
+        const {from, to} = move;
+        // Moving a single message leaves its topic where it was.
+        if (move.propagate_mode === "change_one") {
+            return;
+        }
+        const old_place: ComposeRecipient = {
+            kind: "channel",
+            channel_id: from.stream_id,
+            topic: from.topic,
+        };
+        for (const [id, draft] of Object.entries(drafts.get_all())) {
+            if (draft.kind === "channel" && same_recipient(draft, old_place)) {
+                drafts.edit(id, {...draft, channel_id: to.stream_id, topic: to.topic});
+            }
+        }
+        if (
+            !open ||
+            !same_recipient_exactly(recipient, old_place) ||
+            state.archived_channels[to.stream_id] !== undefined
+        ) {
+            return;
+        }
+        recipient = {kind: "channel", channel_id: to.stream_id, topic: to.topic};
+        // Resolving a topic, or the user's own move, needs no notice,
+        // nor does a box with nothing in it.
+        const is_news =
+            content !== "" &&
+            move.user_id !== state.current_user_id &&
+            (from.stream_id !== to.stream_id ||
+                unresolve_name(from.topic) !== unresolve_name(to.topic));
+        set_moved_from(is_news ? {channel_id: from.stream_id, topic: from.topic} : undefined);
+        publish();
     }
 
     // As Zulip's compose_ui get_focus_area.
@@ -472,6 +520,7 @@ function create_compose_controller(state: AppState): ComposeController {
         set_recipient(new_recipient) {
             recipient = draft_recipient(new_recipient);
             recipient_edited_manually = true;
+            set_moved_from(undefined);
             has_unannounced_changes = update_draft() !== undefined;
             publish();
         },
@@ -484,9 +533,12 @@ function create_compose_controller(state: AppState): ComposeController {
             is_content_unedited_restored_draft = false;
             recipient_edited_manually = false;
             has_unannounced_changes = false;
+            set_moved_from(undefined);
             publish();
             return sending_draft_id;
         },
+        follow_move,
+        moved_from,
         start_new_message() {
             update_draft();
             clear_box();

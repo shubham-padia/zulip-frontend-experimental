@@ -5,6 +5,7 @@ import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import type {ComposeController} from "../../src/compose/compose_state.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
+import type {MessagesMoved} from "../../src/state/message_moves.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
 
@@ -543,5 +544,76 @@ describe("start_new_message", () => {
         compose.on_narrow(lunch);
         compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
         expect(snapshot().content).toBe("Later ");
+    });
+});
+
+describe("follow_move", () => {
+    const someone = 8;
+    function move(fields: Partial<MessagesMoved> = {}): MessagesMoved {
+        return {
+            message_ids: [1, 2],
+            from: {stream_id: 9, topic: "lunch"},
+            to: {stream_id: 9, topic: "dinner"},
+            propagate_mode: "change_all",
+            user_id: someone,
+            ...fields,
+        };
+    }
+
+    function moved_from(compose: ComposeController): ReturnType<ComposeController["moved_from"]> {
+        flush();
+        return compose.moved_from();
+    }
+
+    function compose_to_lunch(): ReturnType<typeof setup> {
+        const session = setup();
+        session.compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        session.compose.set_content("Hungry");
+        return session;
+    }
+
+    it("moves the box and the topic's drafts with it", () => {
+        const {compose, drafts, snapshot} = compose_to_lunch();
+        const other_draft = {
+            kind: "channel",
+            channel_id: 9,
+            topic: "breakfast",
+            content: "Eggs",
+            updated_at: 1,
+            is_sending_saving: false,
+        } as const;
+        drafts.add({...other_draft, topic: "Lunch"});
+        drafts.add(other_draft);
+        compose.follow_move(move({to: {stream_id: 10, topic: "dinner"}}));
+        expect(snapshot()).toMatchObject({
+            recipient: {kind: "channel", channel_id: 10, topic: "dinner"},
+            content: "Hungry",
+        });
+        expect(moved_from(compose)).toEqual({channel_id: 9, topic: "lunch"});
+        expect(Object.values(drafts.get_all())).toMatchObject([
+            {channel_id: 10, topic: "dinner", content: "Hungry"},
+            {channel_id: 10, topic: "dinner", content: "Eggs"},
+            {channel_id: 9, topic: "breakfast"},
+        ]);
+        // Another recipient makes the notice moot.
+        compose.set_recipient({kind: "channel", channel_id: 9, topic: "tea"});
+        expect(moved_from(compose)).toBeUndefined();
+    });
+
+    it("moves without a notice for the user's own move, or a resolved topic", () => {
+        const {compose, snapshot} = compose_to_lunch();
+        compose.follow_move(move({to: {stream_id: 9, topic: "✔ lunch"}}));
+        expect(snapshot().recipient).toMatchObject({topic: "✔ lunch"});
+        expect(moved_from(compose)).toBeUndefined();
+        compose.follow_move(move({from: {stream_id: 9, topic: "✔ lunch"}, user_id: 11}));
+        expect(snapshot().recipient).toMatchObject({topic: "dinner"});
+        expect(moved_from(compose)).toBeUndefined();
+    });
+
+    it("stays for the move of one message, or of another topic", () => {
+        const {compose, snapshot} = compose_to_lunch();
+        compose.follow_move(move({propagate_mode: "change_one"}));
+        compose.follow_move(move({from: {stream_id: 9, topic: "tea"}}));
+        expect(snapshot().recipient).toMatchObject({topic: "lunch"});
     });
 });

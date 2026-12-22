@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ComposeBox} from "../../src/compose/compose_box.tsx";
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {
@@ -284,6 +285,31 @@ describe("resolved topic warning", () => {
         click_button(app, "topic-resolved", "Dismiss");
         type(textarea(app), "Hi there");
         expect(banners(app)).toEqual([]);
+    });
+});
+
+describe("moved topic banner", () => {
+    it("says that the message now goes to the topic's new place", () => {
+        const app = mount(lunch);
+        type(textarea(app), "Hungry");
+        compose_controller(app.state).follow_move({
+            message_ids: [1],
+            from: {stream_id: 9, topic: "lunch"},
+            to: {stream_id: 9, topic: "dinner"},
+            propagate_mode: "change_all",
+            user_id: 8,
+        });
+        flush();
+        const banner = app.container.querySelector(".compose-banner-topic-moved")!;
+        expect(banner.querySelector(".compose-banner-text")!.textContent).toBe(
+            "The topic you were composing to (#Denmark > lunch) was moved, and the destination for your message has been updated to its new location.",
+        );
+        expect(banner.querySelector("a")!.getAttribute("href")).toBe(
+            "#narrow/channel/9-Denmark/topic/lunch",
+        );
+        banner.querySelector<HTMLButtonElement>(".compose-banner-close")!.click();
+        flush();
+        expect(app.container.querySelector(".compose-banner-topic-moved")).toBeNull();
     });
 });
 

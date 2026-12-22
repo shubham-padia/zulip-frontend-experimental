@@ -46,6 +46,8 @@ const update_message_event_schema = z.object({
     message_ids: z.array(z.number()),
     flags: z.array(z.string()),
     edit_timestamp: z.number(),
+    // Who made the change; null for one the server made itself.
+    user_id: z.optional(z.nullable(z.number())),
     rendering_only: z.boolean(),
     rendered_content: z.optional(z.string()),
     // Sent with rendered_content.

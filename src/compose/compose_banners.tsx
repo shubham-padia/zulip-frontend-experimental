@@ -35,6 +35,8 @@ import {
 } from "./compose_notifications.ts";
 import {paste_context} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
+import type {MovedFrom} from "./compose_state.ts";
+import {compose_controller} from "./compose_state.ts";
 import type {ComposeError, ComposeErrorBanner} from "./compose_validate.ts";
 import type {ComposeWarning} from "./compose_warnings.ts";
 import {channels_needing_subscribers, compose_warnings, warning_key} from "./compose_warnings.ts";
@@ -49,6 +51,7 @@ type ComposeBanner =
     | {key: string; source: "error"; banner: ComposeErrorBanner}
     | {key: string; source: "warning"; warning: ComposeWarning}
     | {key: string; source: "notice"; notice: SentNotice}
+    | {key: string; source: "topic_moved"; from: MovedFrom}
     | {key: string; source: "long_paste"; long_paste: LongPaste};
 
 type SentToast = {id: number; message: Message};
@@ -81,7 +84,7 @@ function banner_type(banner: ComposeBanner): BannerType {
                 : "warning";
         case "notice":
             return banner.notice.kind === "unmute" ? "warning" : "success";
-        // "long_paste"
+        // "topic_moved", "long_paste"
         default:
             return "info";
     }
@@ -95,9 +98,9 @@ function banner_kind(banner: ComposeBanner): string {
             return banner.warning.kind;
         case "notice":
             return banner.notice.kind;
-        // "long_paste"
+        // "topic_moved", "long_paste"
         default:
-            return "long_paste";
+            return banner.source;
     }
 }
 
@@ -149,6 +152,7 @@ export function create_compose_banners(options: {
     get_textarea: () => HTMLTextAreaElement | undefined;
 }): ComposeBanners {
     const {state, actions} = use_app();
+    const compose = compose_controller(state);
     const [dismissed, set_dismissed] = createSignal<ReadonlySet<string>>(new Set());
     const [notice, set_notice] = createSignal<SentNotice | undefined>(undefined);
     const long_paste = create_long_paste_banner({
@@ -268,6 +272,15 @@ export function create_compose_banners(options: {
         if (sent_notice !== undefined && !dismissed().has(`notice:${sent_notice.kind}`)) {
             list.push({key: `notice:${sent_notice.kind}`, source: "notice", notice: sent_notice});
         }
+        const moved_from = compose.moved_from();
+        if (moved_from !== undefined) {
+            // Each move shows its banner, also after the user closed
+            // that of an earlier one.
+            const key = `topic_moved:${moved_from.channel_id}:${moved_from.topic}`;
+            if (!dismissed().has(key)) {
+                list.push({key, source: "topic_moved", from: moved_from});
+            }
+        }
         const paste = long_paste.current();
         if (paste !== undefined) {
             list.push({key: "long_paste", source: "long_paste", long_paste: paste});
@@ -326,6 +339,8 @@ export function create_compose_banners(options: {
                 return render_warning(banner.warning);
             case "notice":
                 return render_notice(banner.notice);
+            case "topic_moved":
+                return render_topic_moved(banner.from);
             // "long_paste"
             default:
                 return long_paste.text(banner.long_paste);
@@ -524,6 +539,26 @@ export function create_compose_banners(options: {
               );
     }
 
+    function render_topic_moved(from: MovedFrom): JSX.Element {
+        const href = narrow_to_hash(
+            {kind: "topic", channel_id: from.channel_id, topic: from.topic},
+            make_narrow_url_context(state),
+        );
+        return $t_jsx(
+            {
+                defaultMessage:
+                    "The topic you were composing to (<z-link></z-link>) was moved, and the destination for your message has been updated to its new location.",
+            },
+            {
+                "z-link": () => (
+                    <a class="compose-banner-link" href={href}>
+                        {`#${channel_name(from.channel_id)} > ${topic_display_name(from.topic)}`}
+                    </a>
+                ),
+            },
+        );
+    }
+
     function render_actions(banner: ComposeBanner): JSX.Element {
         switch (banner.source) {
             case "error":
@@ -566,6 +601,8 @@ export function create_compose_banners(options: {
                     </BannerButton>
                 );
             }
+            case "topic_moved":
+                return undefined;
             // "long_paste"
             default:
                 return long_paste.actions(banner.long_paste);
