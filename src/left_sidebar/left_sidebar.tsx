@@ -1051,7 +1051,11 @@ export function LeftSidebar(props: {
             row.click();
             // As in Zulip, going somewhere clears the filter and
             // leaves it.
-            if (!is_heading(row) && row !== topic_search_offer) {
+            if (
+                !is_heading(row) &&
+                row !== topic_search_offer &&
+                !row.classList.contains("left-sidebar-hidden-channels-toggle")
+            ) {
                 set_search_text("");
                 filter_input?.blur();
             }
