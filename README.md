@@ -129,6 +129,11 @@ channel, so the tests can run again on the same data. Set
 record a trace with `pnpm test:e2e --trace on`, and open it with
 `pnpm exec playwright show-trace`.
 
+A full run comes close to the server's limit of 200 requests a minute
+for each user, and fails in random places when it goes over. To raise
+the limit, set `RATE_LIMITING_RULES` in the server's
+`zproject/custom_dev_settings.py`, such as `"api_by_user": [(60, 2000)]`.
+
 ## Contributing
 
 We follow Zulip's own engineering standards. Before contributing,
