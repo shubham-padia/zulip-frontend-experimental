@@ -1,5 +1,12 @@
 /* Base styles for the whole app. */
 
+/* Pulling the page down does not reload it, and a double tap does not
+   zoom, so that taps act at once. */
+html {
+    overscroll-behavior-y: none;
+    touch-action: manipulation;
+}
+
 body {
     margin: 0;
     font-family: "Inter Variable", sans-serif;

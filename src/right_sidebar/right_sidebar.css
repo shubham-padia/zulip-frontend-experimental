@@ -112,6 +112,7 @@
 }
 
 .buddy-list-section-header {
+    user-select: none;
     margin: 0;
     font-size: inherit;
 }
@@ -351,6 +352,7 @@
 }
 
 .buddy-unread-count {
+    user-select: none;
     flex: none;
     min-width: 20px;
     padding: 0 2px;
