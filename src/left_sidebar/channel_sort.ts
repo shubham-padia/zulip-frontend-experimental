@@ -112,11 +112,14 @@ export function sort_channel_sections(
             : undefined;
 
     const all_channels = Object.values(state.channels);
-    // As in Zulip, the other channels are "Other" when other
-    // sections exist. The filter does not change the title.
-    if (all_channels.some((channel) => channel.pin_to_top || folder_of(channel) !== undefined)) {
-        normal.title = $t({defaultMessage: "Other"});
-    }
+    // As in Zulip, the other channels are "Other" beside other
+    // sections.
+    const other_title = $t({defaultMessage: "Other"});
+    const unfiltered_title = all_channels.some(
+        (channel) => channel.pin_to_top || folder_of(channel) !== undefined,
+    )
+        ? other_title
+        : channels_title;
     const title_matches = (title: string): boolean =>
         search_term !== "" && title_matches_search_term(title, search_term);
     const matches = (channel: Channel): boolean => {
@@ -137,7 +140,7 @@ export function sort_channel_sections(
         if (channel.pin_to_top) {
             return title_matches(pinned.title);
         }
-        return folder_id === undefined && title_matches(normal.title);
+        return folder_id === undefined && title_matches(unfiltered_title);
     };
 
     const folder_sections = new Map<number, ChannelSection>();
@@ -169,6 +172,16 @@ export function sort_channel_sections(
         } else {
             section.channels.push(channel);
         }
+    }
+
+    // While the filter leaves only these channels, they are "Channels",
+    // unless the search is for "Other".
+    if (
+        !is_empty(pinned) ||
+        folder_sections.size > 0 ||
+        (unfiltered_title === other_title && title_matches(other_title))
+    ) {
+        normal.title = other_title;
     }
 
     const folder_order = (section: ChannelSection): number =>
