@@ -156,6 +156,8 @@ export type ProfileFieldValue = {
     text: string;
     // For a link or an external account, the URL to open.
     url: string | undefined;
+    // For an external account, the site, such as "github".
+    site: string | undefined;
     // For a text field, the server's HTML of its Markdown.
     rendered_value: string | undefined;
     // For a users field, the users.
@@ -209,6 +211,14 @@ function field_text(
         default:
             return value;
     }
+}
+
+function external_account_site(field: CustomProfileField): string | undefined {
+    if (field.type !== profile_field_types.external_account) {
+        return undefined;
+    }
+    const field_data = external_account_schema.safeParse(parse_json(field.field_data));
+    return field_data.success ? field_data.data.subtype : undefined;
 }
 
 // As settings_profile_fields.get_external_account_link: the site's
@@ -268,6 +278,7 @@ export function profile_field_values(
             type: field.type,
             text: field_text(field, data.value, state),
             url: field_url(field, data.value, state),
+            site: external_account_site(field),
             rendered_value: is_text ? (data.rendered_value ?? undefined) : undefined,
             user_ids:
                 field.type === profile_field_types.user ? parse_user_ids(data.value) : undefined,
