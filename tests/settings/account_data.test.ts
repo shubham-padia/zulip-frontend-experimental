@@ -7,16 +7,14 @@ import {
     can_change_own_role,
     can_change_password,
     can_edit_profile_field,
-    email_address_visibility_options,
     email_not_configured,
     format_date_joined,
-    parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
-    select_field_choices,
     time_zone_options,
     utc_offset_string,
 } from "../../src/settings/sections/account_data.ts";
+import {email_address_visibility_options} from "../../src/settings/user_settings_fields.ts";
 import {is_only_owner} from "../../src/state/permissions.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
@@ -52,22 +50,6 @@ describe("custom profile fields", () => {
         expect(read_profile_value(data, 4)).toEqual({value: "1"});
         expect(read_profile_value(data, 5)).toBeUndefined();
         expect(read_profile_value({}, 4)).toBeUndefined();
-    });
-
-    it("parses a select field's choices in their order", () => {
-        expect(select_field_choices(field)).toEqual([
-            {value: "1", text: "Emacs"},
-            {value: "0", text: "Vim"},
-        ]);
-        expect(select_field_choices({...field, field_data: ""})).toEqual([]);
-        expect(select_field_choices({...field, field_data: "[1]"})).toEqual([]);
-    });
-
-    it("parses a user field's value", () => {
-        expect(parse_user_ids("[8, 11]")).toEqual([8, 11]);
-        expect(parse_user_ids(undefined)).toEqual([]);
-        expect(parse_user_ids("{")).toEqual([]);
-        expect(parse_user_ids('["a"]')).toEqual([]);
     });
 
     it("lets administrators edit fields users may not", () => {

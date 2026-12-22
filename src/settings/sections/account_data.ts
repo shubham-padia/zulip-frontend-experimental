@@ -5,7 +5,6 @@
 
 import * as z from "zod/mini";
 
-import {$t} from "../../i18n.ts";
 import {
     is_only_owner,
     is_organization_admin,
@@ -66,40 +65,6 @@ export function read_profile_value(data: SettingsData, field_id: number): Profil
     return parsed.success ? parsed.data : undefined;
 }
 
-const choices_schema = z.record(z.string(), z.object({text: z.string(), order: z.string()}));
-
-// A select field's choices, in their order.
-export function select_field_choices(field: CustomProfileField): {value: string; text: string}[] {
-    let json: unknown;
-    try {
-        json = JSON.parse(field.field_data);
-    } catch {
-        return [];
-    }
-    const parsed = choices_schema.safeParse(json);
-    if (!parsed.success) {
-        return [];
-    }
-    return Object.entries(parsed.data)
-        .toSorted(([, a], [, b]) => Number(a.order) - Number(b.order))
-        .map(([value, choice]) => ({value, text: choice.text}));
-}
-
-// A user field's value: a JSON list of user ids.
-export function parse_user_ids(value: string | undefined): number[] {
-    if (value === undefined) {
-        return [];
-    }
-    let json: unknown;
-    try {
-        json = JSON.parse(value);
-    } catch {
-        return [];
-    }
-    const parsed = z.array(z.number()).safeParse(json);
-    return parsed.success ? parsed.data : [];
-}
-
 // Whether the current user may edit a field's value.
 export function can_edit_profile_field(state: AppState, field: CustomProfileField): boolean {
     return is_organization_admin(state) || field.editable_by_user;
@@ -157,16 +122,6 @@ export function can_change_password(state: AppState): boolean {
 
 export function can_change_own_role(state: AppState): boolean {
     return is_organization_admin(state) && !is_only_owner(state, state.current_user_id);
-}
-
-export function email_address_visibility_options(): {value: number; label: string}[] {
-    return [
-        {value: 1, label: $t({defaultMessage: "Admins, moderators, members and guests"})},
-        {value: 2, label: $t({defaultMessage: "Admins, moderators and members"})},
-        {value: 5, label: $t({defaultMessage: "Admins and moderators"})},
-        {value: 3, label: $t({defaultMessage: "Admins only"})},
-        {value: 4, label: $t({defaultMessage: "Nobody"})},
-    ];
 }
 
 // As the web app's timerender.get_utc_offset_string: "UTC+05:30".

@@ -22,11 +22,10 @@ import {
     PROFILE_FIELD_URL,
     PROFILE_FIELD_USER,
     format_date_joined,
-    parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
-    select_field_choices,
 } from "./account_data.ts";
+import {parse_choices, parse_user_ids} from "./profile_field_data.ts";
 
 function local_time(time_zone: string): string {
     try {
@@ -46,7 +45,9 @@ type PreviewField = {name: string; type: number; text: string; html?: string};
 function preview_text(field: CustomProfileField, value: string, users: AppState["users"]): string {
     switch (field.type) {
         case PROFILE_FIELD_SELECT:
-            return select_field_choices(field).find((choice) => choice.value === value)?.text ?? "";
+            return (
+                parse_choices(field.field_data).find((choice) => choice.value === value)?.text ?? ""
+            );
         case PROFILE_FIELD_USER:
             return new Intl.ListFormat(undefined, {type: "conjunction"}).format(
                 parse_user_ids(value)

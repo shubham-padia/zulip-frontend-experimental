@@ -50,12 +50,11 @@ import {
     can_change_name,
     can_edit_profile_field,
     format_date_joined,
-    parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
-    select_field_choices,
     time_zone_options,
 } from "./account_data.ts";
+import {parse_choices, parse_user_ids} from "./profile_field_data.ts";
 import {ProfilePreviewDialog} from "./profile_preview_dialog.tsx";
 
 // As the web app's people.MAX_USER_NAME_LENGTH.
@@ -117,7 +116,7 @@ function ProfileFieldInput(props: {
                         value={value()}
                         options={[
                             {value: "", label: ""},
-                            ...select_field_choices(props.field).map((choice) => ({
+                            ...parse_choices(props.field.field_data).map((choice) => ({
                                 value: choice.value,
                                 label: choice.text,
                             })),
@@ -159,7 +158,7 @@ function ProfileFieldInput(props: {
                     <SettingsUserPillInput
                         id={id}
                         label={props.field.name}
-                        user_ids={parse_user_ids(value() === "" ? undefined : value())}
+                        user_ids={parse_user_ids(value())}
                         disabled={!editable()}
                         on_change={(user_ids) => {
                             props.on_save(user_ids.length === 0 ? undefined : user_ids);

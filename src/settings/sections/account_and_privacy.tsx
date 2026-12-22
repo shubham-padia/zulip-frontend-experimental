@@ -39,13 +39,13 @@ import {
     create_save_status,
 } from "../settings_controls.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
+import {email_address_visibility_options} from "../user_settings_fields.ts";
 
 import {
     can_change_email,
     can_change_own_role,
     can_change_password,
     delivery_email,
-    email_address_visibility_options,
     email_not_configured,
 } from "./account_data.ts";
 import {zuliprc_content} from "./bots_data.ts";
