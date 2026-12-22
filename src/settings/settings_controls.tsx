@@ -26,6 +26,7 @@ import {
     createUniqueId,
     getOwner,
     onCleanup,
+    onSettled,
     runWithOwner,
     untrack,
     useContext,
@@ -590,11 +591,31 @@ export function SettingsTextarea(props: {
     maxlength?: number;
     disabled?: boolean;
     rows?: number;
+    // Shows this many rows, from rows on, if the text needs them when
+    // the field first shows or after it changed.
+    max_rows?: number;
     class?: JSX.ClassValue;
 }): JSX.Element {
+    const min_rows = (): number => props.rows ?? 3;
+    let field: HTMLTextAreaElement | undefined;
+    const fit_text = (): void => {
+        if (field === undefined || props.max_rows === undefined) {
+            return;
+        }
+        field.rows = min_rows();
+        const {lineHeight, paddingTop, paddingBottom} = getComputedStyle(field);
+        const text_height =
+            field.scrollHeight - Number.parseFloat(paddingTop) - Number.parseFloat(paddingBottom);
+        const needed_rows = Math.ceil(text_height / Number.parseFloat(lineHeight));
+        if (needed_rows > min_rows()) {
+            field.rows = Math.min(needed_rows, props.max_rows);
+        }
+    };
+    onSettled(fit_text);
     return (
         <textarea
             ref={(element) => {
+                field = element;
                 props.ref?.(element);
             }}
             id={props.id}
@@ -602,11 +623,12 @@ export function SettingsTextarea(props: {
             value={props.value}
             maxlength={props.maxlength}
             disabled={props.disabled}
-            rows={props.rows ?? 3}
+            rows={min_rows()}
             onInput={(event) => {
                 props.on_input(event.currentTarget.value);
             }}
             onChange={(event) => {
+                fit_text();
                 props.on_change?.(event.currentTarget.value);
             }}
         />
