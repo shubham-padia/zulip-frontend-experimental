@@ -20,7 +20,7 @@ import type {Playground} from "../api/playgrounds.ts";
 import {add_playground, delete_playground, read_playgrounds} from "../api/playgrounds.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListIntro, create_table_sort, tag_marker} from "../controls/settings_list.tsx";
+import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     HelpLink,
@@ -32,6 +32,7 @@ import {
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";
+import {compare_text, create_table_sort} from "./table_sort.ts";
 
 const help_path = "/help/code-blocks#code-playgrounds";
 
@@ -203,15 +204,18 @@ export function PlaygroundSettings(): JSX.Element {
 
     const rows = createMemo(() => {
         const query = filter().trim().toLowerCase();
-        const key = sort.key();
-        const direction = sort.direction();
-        return playgrounds()
-            .filter(
+        return sort.sort(
+            playgrounds().filter(
                 (playground) =>
                     playground.name.toLowerCase().includes(query) ||
                     playground.pygments_language.toLowerCase().includes(query),
-            )
-            .toSorted((a, b) => direction * a[key].localeCompare(b[key]));
+            ),
+            {
+                name: (a, b) => compare_text(a.name, b.name),
+                pygments_language: (a, b) => compare_text(a.pygments_language, b.pygments_language),
+                url_template: (a, b) => compare_text(a.url_template, b.url_template),
+            },
+        );
     });
 
     return (

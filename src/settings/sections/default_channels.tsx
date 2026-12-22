@@ -21,7 +21,7 @@ import {
 } from "../api/channels.ts";
 import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListIntro, create_table_sort} from "../controls/settings_list.tsx";
+import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SettingsButton,
@@ -32,6 +32,7 @@ import {
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ChannelPrivacyIcon} from "./org_list_parts.tsx";
+import {compare_text, create_table_sort} from "./table_sort.ts";
 
 // As the web app's "Add default channels" dialog: one channel picker
 // per row, with a new empty row once the last one is chosen.
@@ -143,10 +144,10 @@ export function DefaultChannelsSettings(): JSX.Element {
     });
     const rows = createMemo(() => {
         const query = filter().trim().toLowerCase();
-        const direction = sort.direction();
-        return default_channels()
-            .filter((channel) => channel.name.toLowerCase().includes(query))
-            .toSorted((a, b) => direction * a.name.localeCompare(b.name));
+        return sort.sort(
+            default_channels().filter((channel) => channel.name.toLowerCase().includes(query)),
+            {name: (a, b) => compare_text(a.name, b.name)},
+        );
     });
 
     const remove = async (stream_id: number): Promise<void> => {

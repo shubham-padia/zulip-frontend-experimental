@@ -29,12 +29,7 @@ import {
 } from "../api/custom_emoji.ts";
 import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {
-    SettingsListIntro,
-    TaggedText,
-    create_table_sort,
-    tag_marker,
-} from "../controls/settings_list.tsx";
+import {SettingsListIntro, TaggedText, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SettingsBanner,
@@ -44,6 +39,8 @@ import {
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
+
+import {compare_text, create_table_sort} from "./table_sort.ts";
 
 // As the web app's settings_data.user_can_add_custom_emoji: guests
 // never may, whatever the setting says.
@@ -298,12 +295,12 @@ export function EmojiSettings(): JSX.Element {
     const rows = createMemo(() => {
         const query = filter().trim().toLowerCase();
         const key = sort.key();
-        const direction = sort.direction();
+        const direction = sort.direction() === "ascending" ? 1 : -1;
         return Object.values(state.realm_emoji)
             .filter((emoji) => !emoji.deactivated && emoji.name.toLowerCase().includes(query))
             .toSorted((a, b) => {
                 if (key === "name") {
-                    return direction * a.name.localeCompare(b.name);
+                    return direction * compare_text(a.name, b.name);
                 }
                 // Emoji without a known author go last, either way.
                 const author_a = author_name(a);
@@ -314,7 +311,7 @@ export function EmojiSettings(): JSX.Element {
                 if (author_a === undefined || author_b === undefined) {
                     return author_a === undefined ? 1 : -1;
                 }
-                return direction * author_a.localeCompare(author_b);
+                return direction * compare_text(author_a, author_b);
             });
     });
 

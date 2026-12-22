@@ -51,18 +51,18 @@ import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {EditUserDialog} from "./edit_user_dialog.tsx";
-import type {SortState} from "./people_data.ts";
 import {
     compare_emails,
-    compare_strings,
     format_last_active,
     last_active_timestamp,
-    next_sort,
     read_user_details,
-    sorted_by,
     user_matches_text,
 } from "./people_data.ts";
+import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 import {DeactivateUserDialog, ReactivateUserDialog} from "./user_dialogs.tsx";
+
+type UserSortKey = "full_name" | "email" | "role" | "last_active";
+type InviteSortKey = "invitee" | "referrer" | "invited" | "expiry_date" | "invited_as";
 
 type UsersTab = "active" | "imported" | "deactivated" | "invitations";
 
@@ -75,13 +75,6 @@ function users_tab_of_hash(hash: string): UsersTab {
 
 type UserDialog = {kind: "edit" | "deactivate" | "reactivate"; user_id: number};
 
-function sort_direction(
-    sort: SortState<string>,
-    key: string,
-): "ascending" | "descending" | undefined {
-    return sort.key === key ? sort.direction : undefined;
-}
-
 function UserList(props: {
     kind: "active" | "imported" | "deactivated";
     on_dialog: (dialog: UserDialog) => void;
@@ -92,10 +85,7 @@ function UserList(props: {
     const details = createMemo(() => read_user_details(state.settings_data));
     const [role_filter, set_role_filter] = createSignal("");
     const [text, set_text] = createSignal("");
-    const [sort, set_sort] = createSignal<SortState<string>>({
-        key: "full_name",
-        direction: "ascending",
-    });
+    const sort = create_table_sort<UserSortKey>("full_name");
     const now = new Date();
 
     const users = createMemo(() =>
@@ -132,18 +122,11 @@ function UserList(props: {
     });
     const last_active = (user: User): number | undefined =>
         last_active_timestamp(state, user.user_id, details().get(user.user_id));
-    const compare = (key: string): ((a: User, b: User) => number) => {
-        switch (key) {
-            case "email":
-                return compare_emails;
-            case "role":
-                return (a, b) => a.role - b.role;
-            case "last_active":
-                return (a, b) => (last_active(b) ?? 0) - (last_active(a) ?? 0);
-            default:
-                return (a, b) =>
-                    compare_strings(a.full_name.toLowerCase(), b.full_name.toLowerCase());
-        }
+    const compare: Record<UserSortKey, (a: User, b: User) => number> = {
+        full_name: (a, b) => compare_text(a.full_name, b.full_name),
+        email: compare_emails,
+        role: (a, b) => compare_numbers(a.role, b.role),
+        last_active: (a, b) => compare_numbers(last_active(b) ?? 0, last_active(a) ?? 0),
     };
     const rows = createMemo(() => {
         const role = role_filter();
@@ -151,31 +134,25 @@ function UserList(props: {
             (user) =>
                 (role === "" || user.role === Number(role)) && user_matches_text(user, text()),
         );
-        return sorted_by(filtered, compare(sort().key), sort().direction);
-    });
-    const column = (
-        label: string,
-        key: string,
-    ): {
-        label: string;
-        sort: {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
-    } => ({
-        label,
-        sort: {
-            sorted: sort_direction(sort(), key),
-            on_sort() {
-                set_sort((current) => next_sort(current, key));
-            },
-        },
+        return sort.sort(filtered, compare);
     });
     const columns = createMemo(() => [
-        {...column($t({defaultMessage: "Name"}), "full_name"), class: "people-name-column"},
-        {...column($t({defaultMessage: "Email"}), "email"), class: "settings-email-column"},
-        column($t({defaultMessage: "Role"}), "role"),
+        {
+            label: $t({defaultMessage: "Name"}),
+            sort: sort.column("full_name"),
+            class: "people-name-column",
+        },
+        {
+            label: $t({defaultMessage: "Email"}),
+            sort: sort.column("email"),
+            class: "settings-email-column",
+        },
+        {label: $t({defaultMessage: "Role"}), sort: sort.column("role")},
         ...(props.kind === "active"
             ? [
                   {
-                      ...column($t({defaultMessage: "Last active"}), "last_active"),
+                      label: $t({defaultMessage: "Last active"}),
+                      sort: sort.column("last_active"),
                       class: "people-last-active-column",
                   },
               ]
@@ -323,10 +300,7 @@ function InvitationList(): JSX.Element {
     const [invites, set_invites] = createSignal<Invite[] | undefined>(undefined);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
     const [text, set_text] = createSignal("");
-    const [sort, set_sort] = createSignal<SortState<string>>({
-        key: "invitee",
-        direction: "ascending",
-    });
+    const sort = create_table_sort<InviteSortKey>("invitee");
     const [dialog, set_dialog] = createSignal<InviteDialog | undefined>(undefined);
     // Invitations whose email was just sent again, which show a check
     // for a few seconds.
@@ -358,19 +332,17 @@ function InvitationList(): JSX.Element {
         invite.is_multiuse ? $t({defaultMessage: "Invite link"}) : invite.email;
     const referrer = (invite: Invite): string =>
         state.users[invite.invited_by_user_id]?.full_name ?? "";
-    const compare = (key: string): ((a: Invite, b: Invite) => number) => {
-        switch (key) {
-            case "referrer":
-                return (a, b) => compare_strings(referrer(a), referrer(b));
-            case "invited":
-                return (a, b) => a.invited - b.invited;
-            case "expiry_date":
-                return (a, b) => (a.expiry_date ?? Infinity) - (b.expiry_date ?? Infinity);
-            case "invited_as":
-                return (a, b) => a.invited_as - b.invited_as;
-            default:
-                return (a, b) => compare_strings(invitee(a), invitee(b));
-        }
+    const compare: Record<InviteSortKey, (a: Invite, b: Invite) => number> = {
+        invitee: (a, b) => compare_text(invitee(a), invitee(b)),
+        referrer: (a, b) => compare_text(referrer(a), referrer(b)),
+        invited: (a, b) => compare_numbers(a.invited, b.invited),
+        // Invitations that never expire come last.
+        expiry_date: (a, b) =>
+            compare_numbers(
+                a.expiry_date ?? Number.MAX_SAFE_INTEGER,
+                b.expiry_date ?? Number.MAX_SAFE_INTEGER,
+            ),
+        invited_as: (a, b) => compare_numbers(a.invited_as, b.invited_as),
     };
     const all = (): Invite[] => invites() ?? [];
     const rows = createMemo(() => {
@@ -380,34 +352,26 @@ function InvitationList(): JSX.Element {
                 invitee(invite).toLowerCase().includes(query) ||
                 referrer(invite).toLowerCase().includes(query),
         );
-        return sorted_by(filtered, compare(sort().key), sort().direction);
-    });
-    const column = (
-        label: string,
-        key: string,
-        column_class = "",
-    ): {
-        label: string;
-        class: string;
-        sort: {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
-    } => ({
-        label,
-        class: column_class,
-        sort: {
-            sorted: sort_direction(sort(), key),
-            on_sort() {
-                set_sort((current) => next_sort(current, key));
-            },
-        },
+        return sort.sort(filtered, compare);
     });
     const columns = createMemo(() => [
-        column($t({defaultMessage: "Invitee"}), "invitee"),
+        {label: $t({defaultMessage: "Invitee"}), sort: sort.column("invitee")},
         ...(is_admin()
-            ? [column($t({defaultMessage: "Invited by"}), "referrer", "invites-invited-by-column")]
+            ? [
+                  {
+                      label: $t({defaultMessage: "Invited by"}),
+                      sort: sort.column("referrer"),
+                      class: "invites-invited-by-column",
+                  },
+              ]
             : []),
-        column($t({defaultMessage: "Invited at"}), "invited", "invites-invited-at-column"),
-        column($t({defaultMessage: "Expires at"}), "expiry_date"),
-        column($t({defaultMessage: "Invited as"}), "invited_as"),
+        {
+            label: $t({defaultMessage: "Invited at"}),
+            sort: sort.column("invited"),
+            class: "invites-invited-at-column",
+        },
+        {label: $t({defaultMessage: "Expires at"}), sort: sort.column("expiry_date")},
+        {label: $t({defaultMessage: "Invited as"}), sort: sort.column("invited_as")},
         {label: $t({defaultMessage: "Actions"}), class: "settings-actions-column"},
     ]);
     // Only an owner may manage an invitation to become an owner.

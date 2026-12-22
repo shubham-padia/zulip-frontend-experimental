@@ -1,4 +1,3 @@
-import {createRoot, flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {$t} from "../../src/i18n.ts";
@@ -8,7 +7,6 @@ import {
     SettingsListIntro,
     TaggedText,
     create_row_reorder,
-    create_table_sort,
     move_id,
     tag_marker,
 } from "../../src/settings/controls/settings_list.tsx";
@@ -29,35 +27,6 @@ describe("move_id", () => {
         expect(move_id([1, 2, 3], 3, 0)).toEqual([3, 1, 2]);
         expect(move_id([1, 2, 3], 2, -1)).toEqual([2, 1, 3]);
         expect(move_id([1, 2, 3], 2, 9)).toEqual([1, 3, 2]);
-    });
-});
-
-describe("create_table_sort", () => {
-    it("sorts by a column, and reverses on a second click", () => {
-        const {sort, dispose} = createRoot((dispose) => ({
-            sort: create_table_sort<"name" | "url">("name"),
-            dispose,
-        }));
-        const name = sort.column("name");
-        const url = sort.column("url");
-        expect([sort.key(), sort.direction(), name.sorted, url.sorted]).toEqual([
-            "name",
-            1,
-            "ascending",
-            undefined,
-        ]);
-        name.on_sort();
-        flush();
-        expect([sort.direction(), name.sorted]).toEqual([-1, "descending"]);
-        url.on_sort();
-        flush();
-        expect([sort.key(), sort.direction(), name.sorted, url.sorted]).toEqual([
-            "url",
-            1,
-            undefined,
-            "ascending",
-        ]);
-        dispose();
     });
 });
 

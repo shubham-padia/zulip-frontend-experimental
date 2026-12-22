@@ -4,9 +4,7 @@ import {
     compare_emails,
     format_last_active,
     last_active_timestamp,
-    next_sort,
     read_user_details,
-    sorted_by,
     user_matches_text,
 } from "../../src/settings/sections/people_data.ts";
 import {is_only_owner} from "../../src/state/permissions.ts";
@@ -95,14 +93,5 @@ describe("people_data", () => {
         expect(is_only_owner(state, 4)).toBe(false);
         state.users[5] = make_user({user_id: 5, role: ROLE_OWNER});
         expect(is_only_owner(state, 1)).toBe(false);
-    });
-
-    it("sorts by a column and reverses it", () => {
-        const sort = next_sort({key: "name", direction: "ascending"}, "name");
-        expect(sort).toEqual({key: "name", direction: "descending"});
-        expect(next_sort(sort, "name").direction).toBe("ascending");
-        expect(next_sort(sort, "email")).toEqual({key: "email", direction: "ascending"});
-        expect(sorted_by([2, 1, 3], (a, b) => a - b, "ascending")).toEqual([1, 2, 3]);
-        expect(sorted_by([2, 1, 3], (a, b) => a - b, "descending")).toEqual([3, 2, 1]);
     });
 });
