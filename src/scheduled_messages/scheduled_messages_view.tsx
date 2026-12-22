@@ -268,6 +268,10 @@ export function ScheduledMessagesView(): JSX.Element {
     // As in Inbox, an arrow key with nothing focused goes to the
     // first message.
     onSettled(() => {
+        // As Zulip, the first message has focus, for the keyboard.
+        if (view !== undefined) {
+            focus_first_row(view);
+        }
         const on_document_keydown = (event: KeyboardEvent): void => {
             const key = grid_key_of(event);
             if (
