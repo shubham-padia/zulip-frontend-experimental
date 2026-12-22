@@ -6,7 +6,7 @@
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, createUniqueId, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
@@ -100,6 +100,7 @@ function privacy_text(privacy: ChannelPrivacy): {label: string; description: str
 export function CreateChannelForm(props: {
     // The folder to start with, from the URL.
     folder_id: number | undefined;
+    initial_name: string;
 }): JSX.Element {
     const {state, actions} = use_app();
     const name_id = createUniqueId();
@@ -108,7 +109,7 @@ export function CreateChannelForm(props: {
     const folder_field_id = createUniqueId();
     const code_language_id = createUniqueId();
     const privacies = createMemo(() => creatable_channel_privacies(state));
-    const [name, set_name] = createSignal("");
+    const [name, set_name] = createSignal(untrack(() => props.initial_name));
     const [description, set_description] = createSignal("");
     const [chosen_privacy, set_chosen_privacy] = createSignal<ChannelPrivacy>();
     // Public by default, as in the web app, if the user may create it.
@@ -360,6 +361,7 @@ export function CreateChannelForm(props: {
                             autocomplete="off"
                             autofocus={true}
                             maxlength={state.realm.max_stream_name_length}
+                            value={name()}
                             aria-invalid={has_name_error() ? "true" : undefined}
                             aria-describedby={has_name_error() ? name_error_id : undefined}
                             onInput={(event) => {
