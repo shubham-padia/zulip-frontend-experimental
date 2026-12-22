@@ -80,6 +80,14 @@ export type MessageActions = {
     // Saves an edit made from the Markdown prev_content.
     save_edit: (message_id: number, content: string, prev_content?: string) => Promise<void>;
 
+    // Whether the user opened a message's menu, reaction picker or
+    // editor with one of its controls, or from the page with a hotkey.
+    set_opened_from: (opener: "control" | "page") => void;
+    // Gives the focus back to the message's control once that closes.
+    // What a hotkey opened gives it back to the page instead, as in
+    // the web app, so that Enter goes on to reply.
+    return_focus: (control: HTMLElement | null | undefined) => void;
+
     // The open menu, by the control it opened from, if any, or where
     // the mouse was.
     menu: Accessor<
@@ -259,10 +267,15 @@ export function create_message_actions(options: {
     // The message's menu goes away as the dialog opens, so a dialog
     // opened from it returns the focus to the button that opens it.
     let focus_after_dialog: HTMLElement | undefined;
+    let opened_from: "control" | "page" = "control";
 
     function remember_focus(message_id: number): void {
         const focused = document.activeElement;
         if (menu()?.message_id === message_id) {
+            if (opened_from === "page") {
+                focus_after_dialog = undefined;
+                return;
+            }
             focus_after_dialog =
                 menu()?.anchor ??
                 document.querySelector<HTMLElement>(
@@ -395,8 +408,20 @@ export function create_message_actions(options: {
             })();
         },
 
+        set_opened_from(opener) {
+            opened_from = opener;
+        },
+        return_focus(control) {
+            if (opened_from === "control" && control?.isConnected === true) {
+                control.focus();
+            }
+        },
+
         menu,
         toggle_menu(message_id, anchor) {
+            if (anchor !== undefined) {
+                opened_from = "control";
+            }
             set_reaction_picker(undefined);
             if (menu()?.message_id === message_id) {
                 set_menu(undefined);
@@ -406,6 +431,7 @@ export function create_message_actions(options: {
             set_menu({message_id, view: {kind: "items"}, anchor});
         },
         open_menu_at(message_id, point) {
+            opened_from = "page";
             set_reaction_picker(undefined);
             selection.set_selected_id(message_id);
             set_menu({message_id, view: {kind: "items"}, anchor: undefined, point});
@@ -422,6 +448,9 @@ export function create_message_actions(options: {
 
         reaction_picker,
         toggle_reaction_picker(message_id, anchor) {
+            if (anchor !== undefined) {
+                opened_from = "control";
+            }
             set_menu(undefined);
             if (asked_to_log_in(state)) {
                 return;

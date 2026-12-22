@@ -123,11 +123,27 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         return true;
     }
 
+    // A focused control, such as after its menu closed, would take
+    // Enter for the message that the selection left.
+    function leave_message_control(): void {
+        const focused = document.activeElement;
+        if (
+            focused instanceof HTMLElement &&
+            focused.matches(".message-control") &&
+            focused.closest(".message-row") !== null
+        ) {
+            focused.blur();
+        }
+    }
+
     // Moves the selection, reading the messages it moves past, as
     // Zulip's message_selected handler.
     function move_selection(message_id: number): void {
         const previous_id = selection.current_id();
         selection.set_selected_id(message_id);
+        if (message_id !== previous_id) {
+            leave_message_control();
+        }
         const passed = passed_message_ids(options.message_ids(), previous_id, message_id);
         if (passed.length > 0) {
             void options.mark_as_read(passed);

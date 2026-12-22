@@ -729,6 +729,38 @@ describe("moving", () => {
         app.dispose();
     });
 
+    it("gives the focus back to the page after a hotkey, so that Enter replies", async () => {
+        const app = await render_feed();
+        row(app, 2).click();
+        await settle();
+        const page = document.body;
+        press("i", {}, page);
+        await settle();
+        press("Escape", {}, document.activeElement ?? page);
+        expect(menu()).toBeNull();
+        expect(document.activeElement).toBe(page);
+
+        press("e", {}, page);
+        await settle();
+        press("Escape", {}, row(app, 2).querySelector(".message-edit-textarea")!);
+        expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
+        expect(document.activeElement).toBe(page);
+        app.dispose();
+    });
+
+    it("leaves a message's control when the selection moves on", async () => {
+        const app = await render_feed();
+        control(app, 2, "menu").click();
+        await settle();
+        press("Escape", {}, document.activeElement!);
+        expect(document.activeElement).toBe(control(app, 2, "menu"));
+        press("ArrowUp", {}, control(app, 2, "menu"));
+        flush();
+        expect(row(app, 1).classList.contains("message-row-selected")).toBe(true);
+        expect(document.activeElement).toBe(document.body);
+        app.dispose();
+    });
+
     it("keeps Tab in the menu, and returns the focus after an item", async () => {
         const app = await render_feed();
         const button = control(app, 1, "menu");

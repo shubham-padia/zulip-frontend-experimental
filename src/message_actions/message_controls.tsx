@@ -136,6 +136,7 @@ export function MessageControls(props: {
                     class="message-control message-control-edit"
                     aria-label={$t({defaultMessage: "Edit message (e)"})}
                     onClick={() => {
+                        props.message_actions.set_opened_from("control");
                         props.message_actions.start_edit(props.message.id);
                     }}
                 >
