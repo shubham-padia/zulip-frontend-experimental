@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import type {ServerEvent, UpdateMessageEvent} from "../../src/api/server_events.ts";
 import {server_message_schema} from "../../src/api/server_message.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -948,6 +949,168 @@ describe("load_older", () => {
         state.narrows = {};
         await expect(failing).rejects.toThrow();
         expect(state.narrows).toEqual({});
+    });
+});
+
+describe("events that come while messages load", () => {
+    const update_message: UpdateMessageEvent = {
+        id: 1,
+        type: "update_message",
+        message_id: 30,
+        message_ids: [30],
+        flags: [],
+        edit_timestamp: 1_764_000_100,
+        rendering_only: false,
+    };
+
+    // Loads the topic, whose response the server made before these
+    // events, which come first.
+    async function load_during(
+        events: ServerEvent[],
+        later_replies: [number, unknown][] = [],
+    ): Promise<AppState> {
+        const answer = Promise.withResolvers<undefined>();
+        const replies = [
+            success({
+                messages: [30, 31].map((id) => ({...server_stream_message({id}), flags: []})),
+                found_oldest: true,
+                found_newest: true,
+                found_anchor: false,
+                history_limited: false,
+            }),
+            ...later_replies,
+        ];
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string) => {
+                if (!url.includes("/messages")) {
+                    return Response.json({result: "success", msg: "", topics: []});
+                }
+                await answer.promise;
+                const [status, body] = replies.shift()!;
+                return Response.json(body, {status});
+            }),
+        );
+        const {state, actions} = setup();
+        const loading = actions.load_narrow({kind: "topic", channel_id: 9, topic: "lunch"});
+        actions.note_events(events);
+        apply_events(state, events);
+        answer.resolve(undefined);
+        await loading;
+        return state;
+    }
+
+    it("shows a reaction", async () => {
+        const state = await load_during([
+            {
+                id: 1,
+                type: "reaction",
+                op: "add",
+                message_id: 30,
+                user_id: 8,
+                emoji_name: "octopus",
+                emoji_code: "1f419",
+                reaction_type: "unicode_emoji",
+            },
+        ]);
+        expect(state.messages[30]?.reactions.map(({emoji_name}) => emoji_name)).toEqual([
+            "octopus",
+        ]);
+        expect(state.messages[31]?.reactions).toEqual([]);
+    });
+
+    it("shows an edit", async () => {
+        const state = await load_during([
+            {...update_message, rendered_content: "<p>new</p>", is_me_message: false},
+        ]);
+        expect(state.messages[30]).toMatchObject({
+            content: "<p>new</p>",
+            last_edit_timestamp: 1_764_000_100,
+        });
+    });
+
+    it("leaves out a deleted message", async () => {
+        const state = await load_during([
+            {
+                id: 1,
+                type: "delete_message",
+                message_type: "stream",
+                message_ids: [30],
+                stream_id: 9,
+                topic: "lunch",
+            },
+        ]);
+        expect(state.messages[30]).toBeUndefined();
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([31]);
+        expect(state.unread_message_ids).toEqual({31: true});
+    });
+
+    it("keeps the flags the user changed elsewhere", async () => {
+        const flag = (name: string, all = false): ServerEvent => ({
+            id: 1,
+            type: "update_message_flags",
+            op: "add",
+            flag: name,
+            messages: all ? [] : [30],
+            all,
+        });
+        let state = await load_during([
+            flag("read"),
+            flag("starred"),
+            flag("collapsed"),
+            flag("hide_link_previews"),
+        ]);
+        expect(state.unread_message_ids).toEqual({31: true});
+        expect(state.messages[30]).toMatchObject({
+            is_read: true,
+            is_starred: true,
+            is_collapsed: true,
+            hide_link_previews: true,
+        });
+        state = await load_during([flag("read", true)]);
+        expect(state.unread_message_ids).toEqual({});
+    });
+
+    it("shows a vote in a poll", async () => {
+        const state = await load_during([
+            {
+                id: 1,
+                type: "submessage",
+                message_id: 30,
+                submessage_id: 5,
+                sender_id: 8,
+                msg_type: "widget",
+                content: "{}",
+            },
+        ]);
+        expect(state.messages[30]?.submessages.map(({id}) => id)).toEqual([5]);
+    });
+
+    it("takes out messages that moved away", async () => {
+        const state = await load_during([
+            {...update_message, stream_id: 9, orig_subject: "lunch", subject: "dinner"},
+        ]);
+        expect(state.messages[30]).toMatchObject({topic: "dinner"});
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([31]);
+    });
+
+    it("fetches messages that moved in", async () => {
+        const state = await load_during(
+            [
+                {
+                    ...update_message,
+                    message_id: 29,
+                    message_ids: [29],
+                    stream_id: 9,
+                    orig_subject: "dinner",
+                    subject: "lunch",
+                },
+            ],
+            [messages_reply([29, 30, 31], {found_oldest: true})],
+        );
+        await vi.waitFor(() => {
+            expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([29, 30, 31]);
+        });
     });
 });
 

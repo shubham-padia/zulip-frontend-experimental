@@ -86,3 +86,31 @@ test("edits, reactions and deletes by other users update live", async ({page, me
     await delete_message(iago, message_id);
     await expect(row).toHaveCount(0);
 });
+
+test("a reaction that comes while a topic loads shows once it has", async ({page, me, othello}) => {
+    const topic = unique_topic("reaction while loading");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "React.");
+
+    // The server answers before the reaction, and its answer comes
+    // after the reaction's event.
+    const answered = Promise.withResolvers<undefined>();
+    const reacted = Promise.withResolvers<undefined>();
+    await page.route("**/json/messages?**", async (route) => {
+        const response = await route.fetch();
+        answered.resolve(undefined);
+        await reacted.promise;
+        await route.fulfill({response});
+    });
+    const reaction_event = page.waitForResponse(
+        async (response) =>
+            response.url().includes("/json/events?") &&
+            (await response.text()).includes('"type":"reaction"'),
+    );
+    await open_topic(page, me, topic);
+    await answered.promise;
+    await add_reaction(othello, message_id, "octopus");
+    await reaction_event;
+    reacted.resolve(undefined);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await expect(row.getByRole("group", {name: "Reactions"}).getByRole("button")).toHaveCount(1);
+});

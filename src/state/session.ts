@@ -197,6 +197,7 @@ export async function start_session(
                 return;
             }
             let effects = new_event_effects();
+            actions.note_events(events);
             // Views that follow moved messages read where they were.
             const moves = moves_of(events);
             notify_messages_moved(moves);
