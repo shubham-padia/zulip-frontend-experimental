@@ -984,6 +984,11 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         lines.push(default_line([...base_terms, last_term]));
     }
 
+    // They have no operands to suggest, so say what to type.
+    if ((last.operator === "near" || last.operator === "id") && last.operand === "") {
+        lines.push([...base, unparse_search_terms([last])]);
+    }
+
     for (const filterer of build_filterers(options, last)) {
         if (lines.result.length >= MAX_ITEMS) {
             break;

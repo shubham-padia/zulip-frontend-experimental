@@ -92,6 +92,7 @@ describe("describe_suggestion", () => {
         expect(describe_suggestion("channels:")).toEqual(text("Channel type"));
         expect(describe_suggestion("topic:", "to")).toEqual(text("Topic"));
         expect(describe_suggestion("topic:")).toEqual({kind: "topic", topic: "", negated: false});
+        expect(describe_suggestion("id:")).toEqual(text("Message ID"));
         expect(describe_suggestion("dm:")).toEqual(text("Direct messages with"));
     });
 
