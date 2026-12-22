@@ -10,6 +10,21 @@
 }
 
 @media print {
+    /* Black on white in every theme, over the theme setting's inline
+       style. */
+    :root {
+        color-scheme: light !important;
+    }
+
+    /* The app's background, and the glass of the bar and headers over
+       it, are for screens. */
+    body,
+    .app-navbar,
+    .message-sheet,
+    .recipient-header {
+        background: none;
+    }
+
     /* Hide unnecessary blocks. */
     .navbar-alerts,
     .notifications-banner,
@@ -17,6 +32,8 @@
     .app-right-column,
     .sidebar-backdrop,
     .compose-area,
+    .search-box,
+    .app-navbar-right,
     .message-feed-loading-older,
     .mark-read-banner,
     .scroll-to-bottom-button,
@@ -86,9 +103,12 @@
     }
 
     /* Don't highlight the selected message. */
-    .message-row-selected {
-        outline: 0;
+    .message-row.message-row-selected {
         box-shadow: none;
+
+        &:not(.message-row-direct-mention, .message-row-group-mention) {
+            background: none;
+        }
     }
 
     /* Show condensed messages whole. */
