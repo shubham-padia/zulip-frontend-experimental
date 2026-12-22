@@ -246,6 +246,9 @@ describe("TopicPopover actions", () => {
         expect(popover()?.querySelector(".popover-confirm-question")?.textContent).toBe(
             "Are you sure you want to permanently delete lunch?",
         );
+        expect(popover()?.querySelector(".help-link")?.getAttribute("href")).toBe(
+            "/help/delete-a-topic",
+        );
         expect(app.actions.calls).toEqual([]);
         click(item("Cancel"));
         expect(labels()).toContain("Delete topic");
