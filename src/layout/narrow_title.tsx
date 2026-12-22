@@ -1,6 +1,8 @@
 import "./narrow_title.css";
 
 import type {JSX} from "@solidjs/web";
+import {dynamic} from "@solidjs/web";
+import type {Component} from "solid-js";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
@@ -10,13 +12,17 @@ import {
     AllMessagesIcon,
     AtSignIcon,
     ChannelIcon,
+    CheckIcon,
     ChevronRightIcon,
     DirectMessageIcon,
+    FollowIcon,
     HashtagIcon,
     SearchIcon,
     SmileIcon,
     StarIcon,
 } from "../icons.tsx";
+import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
+import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
@@ -33,6 +39,8 @@ import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
 import {topic_display_name} from "../topics.ts";
+
+import {TitleDescription} from "./title_parts.tsx";
 
 // The names of a direct message conversation's other participants,
 // as in the Zulip web app's navbar.
@@ -241,54 +249,137 @@ function ChannelDescription(props: {rendered_description: string}): JSX.Element 
     return <>{element()}</>;
 }
 
+type NamedView = {
+    icon: Component<{class: string}>;
+    title: string;
+    description: string;
+    help_path: string;
+};
+
+// The views that have a description, as the web app's
+// Filter.get_title, add_icon_data and get_description.
+function named_view(narrow: Narrow, state: AppState): NamedView | undefined {
+    switch (narrow.kind) {
+        case "combined_feed":
+            return {
+                icon: AllMessagesIcon,
+                title: $t({defaultMessage: "Combined feed"}),
+                // A spectator mutes nothing.
+                description: state.is_spectator
+                    ? $t({defaultMessage: "All your messages."})
+                    : $t({
+                          defaultMessage:
+                              "All your messages except those in muted channels and topics.",
+                      }),
+                help_path: "/help/combined-feed",
+            };
+        case "mentions":
+            return {
+                icon: AtSignIcon,
+                title: $t({defaultMessage: "Mentions"}),
+                description: $t({defaultMessage: "Messages where you are mentioned."}),
+                help_path: "/help/view-your-mentions",
+            };
+        case "starred":
+            return {
+                icon: StarIcon,
+                title: $t({defaultMessage: "Starred messages"}),
+                description: $t({
+                    defaultMessage: "Important messages, tasks, and other useful references.",
+                }),
+                help_path: "/help/star-a-message#view-your-starred-messages",
+            };
+        case "my_reactions":
+            return {
+                icon: SmileIcon,
+                title: $t({defaultMessage: "Reactions"}),
+                description: $t({defaultMessage: "Emoji reactions to your messages."}),
+                help_path: "/help/emoji-reactions",
+            };
+        default:
+            return undefined;
+    }
+}
+
+function NamedViewTitle(props: {view: NamedView}): JSX.Element {
+    const Icon = dynamic(() => props.view.icon);
+    return (
+        <>
+            <span class="narrow-title-icon">
+                <Icon class="app-icon" />
+            </span>
+            <h1 class="narrow-title-name">{props.view.title}</h1>
+            <TitleDescription
+                description={props.view.description}
+                help_path={props.view.help_path}
+            />
+        </>
+    );
+}
+
+// The icon of a filter that is a view of its own, by its first term.
+function filter_icon(terms: readonly NarrowCanonicalTerm[]): Component<{class: string}> {
+    switch (sorted_term_types(terms)[0]) {
+        case "in-all":
+            return AllMessagesIcon;
+        case "is-dm":
+            return DirectMessageIcon;
+        case "not-is-dm":
+            return HashtagIcon;
+        case "is-starred":
+            return StarIcon;
+        case "is-mentioned":
+            return AtSignIcon;
+        case "is-resolved":
+            return CheckIcon;
+        case "is-followed":
+            return FollowIcon;
+        default:
+            return SearchIcon;
+    }
+}
+
+function FilterTitle(props: {narrow: Extract<Narrow, {kind: "filter"}>}): JSX.Element {
+    const {state} = use_app();
+    const title = (): string | undefined => filter_title(props.narrow.terms, state);
+    const is_followed_topics = (): boolean => {
+        const types = sorted_term_types(props.narrow.terms);
+        return types.length === 1 && types[0] === "is-followed";
+    };
+    const query = (): string | undefined =>
+        title() === undefined ? search_query(props.narrow.terms) : undefined;
+    const Icon = dynamic(() =>
+        title() === undefined ? SearchIcon : filter_icon(props.narrow.terms),
+    );
+    return (
+        <>
+            <span class="narrow-title-icon">
+                <Icon class="app-icon" />
+            </span>
+            <h1 class="narrow-title-name">{title() ?? $t({defaultMessage: "Search results"})}</h1>
+            <Show when={is_followed_topics()}>
+                <TitleDescription
+                    description={$t({defaultMessage: "Messages in topics you follow."})}
+                    help_path="/help/follow-a-topic"
+                />
+            </Show>
+            <Show when={query()}>
+                {(query) => (
+                    <TitleDescription
+                        description={$t({defaultMessage: "for “{query}”"}, {query: query()})}
+                    />
+                )}
+            </Show>
+        </>
+    );
+}
+
 // The navbar's title for a narrow: what the message feed shows.
 export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
     return (
         <div class="narrow-title">
             <Switch>
-                <Match when={props.narrow.kind === "combined_feed"}>
-                    <span class="narrow-title-icon">
-                        <AllMessagesIcon class="app-icon" />
-                    </span>
-                    <h1 class="narrow-title-name">{$t({defaultMessage: "Combined feed"})}</h1>
-                    <p class="narrow-title-description">
-                        {$t({
-                            defaultMessage:
-                                "All your messages except those in muted channels and topics.",
-                        })}
-                    </p>
-                </Match>
-                <Match when={props.narrow.kind === "mentions"}>
-                    <span class="narrow-title-icon">
-                        <AtSignIcon class="app-icon" />
-                    </span>
-                    <h1 class="narrow-title-name">{$t({defaultMessage: "Mentions"})}</h1>
-                    <p class="narrow-title-description">
-                        {$t({defaultMessage: "Messages where you are mentioned."})}
-                    </p>
-                </Match>
-                <Match when={props.narrow.kind === "starred"}>
-                    <span class="narrow-title-icon">
-                        <StarIcon class="app-icon" />
-                    </span>
-                    <h1 class="narrow-title-name">{$t({defaultMessage: "Starred messages"})}</h1>
-                    <p class="narrow-title-description">
-                        {$t({
-                            defaultMessage:
-                                "Important messages, tasks, and other useful references.",
-                        })}
-                    </p>
-                </Match>
-                <Match when={props.narrow.kind === "my_reactions"}>
-                    <span class="narrow-title-icon">
-                        <SmileIcon class="app-icon" />
-                    </span>
-                    <h1 class="narrow-title-name">{$t({defaultMessage: "Reactions"})}</h1>
-                    <p class="narrow-title-description">
-                        {$t({defaultMessage: "Emoji reactions to your messages."})}
-                    </p>
-                </Match>
                 <Match when={props.narrow.kind === "channel" && props.narrow}>
                     {(narrow) => (
                         <ChannelTitle channel_id={narrow().channel_id} topic={undefined} />
@@ -312,29 +403,10 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
                     )}
                 </Match>
                 <Match when={props.narrow.kind === "filter" && props.narrow}>
-                    {(narrow) => (
-                        <>
-                            <span class="narrow-title-icon">
-                                <SearchIcon class="app-icon" />
-                            </span>
-                            <h1 class="narrow-title-name">
-                                {filter_title(narrow().terms, state) ??
-                                    $t({defaultMessage: "Search results"})}
-                            </h1>
-                            <Show
-                                when={
-                                    filter_title(narrow().terms, state) === undefined &&
-                                    search_query(narrow().terms)
-                                }
-                            >
-                                {(query) => (
-                                    <p class="narrow-title-description">
-                                        {$t({defaultMessage: "for “{query}”"}, {query: query()})}
-                                    </p>
-                                )}
-                            </Show>
-                        </>
-                    )}
+                    {(narrow) => <FilterTitle narrow={narrow()} />}
+                </Match>
+                <Match when={named_view(props.narrow, state)}>
+                    {(view) => <NamedViewTitle view={view()} />}
                 </Match>
             </Switch>
         </div>

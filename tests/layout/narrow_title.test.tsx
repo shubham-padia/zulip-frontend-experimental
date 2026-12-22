@@ -45,6 +45,37 @@ describe("NarrowTitle", () => {
         expect(text(container, ".narrow-title-description")).toBe(description);
     });
 
+    it("links each view's page in the help center", () => {
+        const {container} = render_title({kind: "mentions"});
+        const link = container.querySelector<HTMLAnchorElement>(".narrow-title-help-link")!;
+        expect(new URL(link.href).pathname).toBe("/help/view-your-mentions");
+    });
+
+    it("describes followed topics, and other filters by their name alone", () => {
+        const followed = render_title({
+            kind: "filter",
+            terms: [{operator: "is", operand: "followed", negated: false}],
+        });
+        expect(text(followed.container, ".narrow-title-name")).toBe("Followed topics");
+        expect(text(followed.container, ".narrow-title-description")).toBe(
+            "Messages in topics you follow.",
+        );
+        followed.dispose();
+        const resolved = render_title({
+            kind: "filter",
+            terms: [{operator: "is", operand: "resolved", negated: false}],
+        });
+        expect(text(resolved.container, ".narrow-title-name")).toBe("Resolved topics");
+        expect(resolved.container.querySelector(".narrow-title-description")).toBeNull();
+    });
+
+    it("tells a spectator that the combined feed has every message", () => {
+        rendered = render_with_app(() => <NarrowTitle narrow={{kind: "combined_feed"}} />, {
+            state: make_app_state({is_spectator: true}),
+        });
+        expect(text(rendered.container, ".narrow-title-description")).toBe("All your messages.");
+    });
+
     it("shows a channel's rendered description on one line", () => {
         const {container, update} = render_title({kind: "channel", channel_id: 9});
         update((draft) => {

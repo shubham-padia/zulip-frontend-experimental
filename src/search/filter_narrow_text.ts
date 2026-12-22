@@ -4,9 +4,13 @@
 import {$t} from "../i18n.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
+import {get_display_full_name} from "../people.ts";
 import type {AppState} from "../state/types.ts";
 
-type TitleState = Pick<AppState, "users" | "current_user_id">;
+type TitleState = Pick<
+    AppState,
+    "users" | "current_user_id" | "is_spectator" | "realm" | "muted_user_ids"
+>;
 
 function only_sender(terms: readonly NarrowCanonicalTerm[]): number | undefined {
     const [term] = terms;
@@ -30,7 +34,10 @@ export function filter_title(
         if (sender_id === state.current_user_id) {
             return $t({defaultMessage: "Messages sent by you"});
         }
-        return $t({defaultMessage: "Messages sent by {sender}"}, {sender: sender.full_name});
+        return $t(
+            {defaultMessage: "Messages sent by {sender}"},
+            {sender: get_display_full_name(sender_id, state, {show_muted_names: true})},
+        );
     }
     const types = sorted_term_types(terms);
     if (types.length === 2 && types[0] === "sender" && types[1] === "has-reaction") {
@@ -46,7 +53,9 @@ export function filter_title(
         case "in-all":
             return $t({defaultMessage: "All messages including muted channels"});
         case "channels-public":
-            return $t({defaultMessage: "Messages in all public channels"});
+            return state.is_spectator || state.users[state.current_user_id]?.is_guest === true
+                ? $t({defaultMessage: "Messages in all public channels that you can view"})
+                : $t({defaultMessage: "Messages in all public channels"});
         case "channels-archived":
             return $t({defaultMessage: "Messages in your archived channels"});
         case "not-channels-archived":
