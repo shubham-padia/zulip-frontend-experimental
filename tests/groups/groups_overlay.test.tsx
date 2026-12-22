@@ -492,6 +492,21 @@ describe("GroupsOverlay", () => {
         expect(actions.calls).toEqual([request, request]);
     });
 
+    it("disables adding members for users who may not", async () => {
+        const {container} = await render_overlay("#groups/24/hamletcharacters/members");
+        const input = container.querySelector<HTMLInputElement>(":scope .group-add-members input")!;
+        expect(input.disabled).toBe(true);
+        expect(input.placeholder).toBe("Add users or groups");
+        expect(
+            container.querySelector<HTMLButtonElement>(".group-add-members-submit")!.disabled,
+        ).toBe(true);
+        expect(
+            container.querySelector<HTMLElement>(".group-add-members-row")!.dataset["tooltip"],
+        ).toBe("You are not allowed to add members to this group");
+        await go_to("#groups/11/role.3Aadministrators/members");
+        expect(container.querySelector(".group-add-members")).toBeNull();
+    });
+
     it("tells a role's ID, and whether the user has it", async () => {
         const {container} = await render_overlay("#groups/11/role.3Aadministrators/general");
         expect(container.querySelector(".group-settings-details")?.textContent).toBe(

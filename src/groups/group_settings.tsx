@@ -740,10 +740,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             set_confirming_leave(false);
         },
     );
-    const can_add = (): boolean =>
-        !props.group.is_system_group &&
-        !props.group.deactivated &&
-        can_add_members_to_user_group(state, props.group);
+    const can_add = (): boolean => can_add_members_to_user_group(state, props.group);
     const can_remove = (): boolean =>
         !props.group.is_system_group &&
         !props.group.deactivated &&
@@ -874,7 +871,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                     </Match>
                 </Switch>
             </p>
-            <Show when={can_add()}>
+            <Show when={!props.group.is_system_group && !props.group.deactivated}>
                 <form
                     class="group-add-members"
                     novalidate
@@ -884,7 +881,17 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                     }}
                 >
                     <h4 class="group-settings-subtitle">{$t({defaultMessage: "Add members"})}</h4>
-                    <div class="group-add-members-row">
+                    <div
+                        class="group-add-members-row"
+                        data-tooltip={
+                            can_add()
+                                ? undefined
+                                : $t({
+                                      defaultMessage:
+                                          "You are not allowed to add members to this group",
+                                  })
+                        }
+                    >
                         <MemberPillInput
                             selection={to_add()}
                             on_change={set_to_add}
@@ -892,10 +899,11 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                             allow_channels
                             placeholder={$t({defaultMessage: "Add users or groups"})}
                             label={$t({defaultMessage: "Members to add"})}
+                            disabled={!can_add()}
                         />
                         <span
                             data-tooltip={
-                                !add_request.pending() && nothing_to_add()
+                                can_add() && !add_request.pending() && nothing_to_add()
                                     ? $t({defaultMessage: "Enter who should be added."})
                                     : undefined
                             }
@@ -904,7 +912,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                 type="submit"
                                 variant="primary"
                                 class="group-add-members-submit"
-                                disabled={add_request.pending() || nothing_to_add()}
+                                disabled={!can_add() || add_request.pending() || nothing_to_add()}
                             >
                                 {$t({defaultMessage: "Add"})}
                             </Button>
