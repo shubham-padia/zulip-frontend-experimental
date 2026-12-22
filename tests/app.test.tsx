@@ -124,6 +124,7 @@ beforeEach(() => {
 afterEach(() => {
     dispose?.();
     dispose = undefined;
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     start_session_mock.mockReset();
 });
@@ -334,6 +335,45 @@ describe("App", () => {
         expect(container.querySelector("[role=alert]")).toBeNull();
     });
 
+    it("loads by itself once the server works again", async () => {
+        signed_in = true;
+        const container = render_app();
+        const first = await wait_for_session();
+        vi.useFakeTimers();
+        const error = new ApiError({msg: "", code: "BAD_RESPONSE", http_status: 502});
+        first.reject(error);
+        await vi.advanceTimersByTimeAsync(0);
+        expect(text(container, ".app-status-message:not([role])")).toBe(
+            "Zulip will load automatically once it is working again.",
+        );
+
+        // The message stays while it tries.
+        await vi.advanceTimersByTimeAsync(1500);
+        expect(sessions).toHaveLength(2);
+        expect(text(container, "[role=alert]")).toBe("Could not reach the Zulip server.");
+        sessions[1]!.reject(error);
+        await vi.advanceTimersByTimeAsync(2000);
+        expect(sessions).toHaveLength(3);
+        sessions[2]!.resolve();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(container.querySelector(".stub-app-layout")).not.toBeNull();
+        await vi.advanceTimersByTimeAsync(600_000);
+        expect(sessions).toHaveLength(3);
+    });
+
+    it("stops trying once the app goes away", async () => {
+        signed_in = true;
+        render_app();
+        const first = await wait_for_session();
+        vi.useFakeTimers();
+        first.reject(new TypeError("Failed to fetch"));
+        await vi.advanceTimersByTimeAsync(0);
+        dispose?.();
+        dispose = undefined;
+        await vi.advanceTimersByTimeAsync(600_000);
+        expect(sessions).toHaveLength(1);
+    });
+
     it("shows a failed start, and tries again", async () => {
         signed_in = true;
         const container = render_app();
@@ -370,6 +410,9 @@ describe("App", () => {
                     : "Could not load your Zulip organization.",
             );
         });
+        expect(container.querySelectorAll(".app-status-message")).toHaveLength(
+            verb === "reach" ? 2 : 1,
+        );
     });
 
     it("logs out after a failed start", async () => {
