@@ -272,22 +272,23 @@ export function create_actions(context: ActionContext): DataActions {
     const upload_urls = new Map<string, Promise<string>>();
 
     // As the web app's unread_ops.bulk_update_read_flags_for_narrow:
-    // in batches from the oldest message, which the server's
-    // update_message_flags events then show.
+    // in batches from the oldest message, or from a given one on,
+    // which the server's update_message_flags events then show.
     async function update_read_flag_for_narrow(
         terms: ReturnType<typeof narrow_terms>,
         op: "add" | "remove",
-        on_batch?: (last_processed_id: number) => void,
+        options: {from_id?: number; on_batch?: (last_processed_id: number) => void} = {},
     ): Promise<void> {
-        let anchor: "oldest" | number = "oldest";
+        let anchor: "oldest" | number = options.from_id ?? "oldest";
+        let include_anchor = options.from_id !== undefined;
         const skipped_channel_ids = new Set<number>();
         for (;;) {
             const response = await update_message_flags_for_narrow({
                 account,
                 narrow: terms,
                 anchor,
-                include_anchor: false,
-                num_after: narrow_read_batch_size,
+                include_anchor,
+                num_after: include_anchor ? narrow_read_batch_size - 1 : narrow_read_batch_size,
                 op,
                 flag: "read",
                 signal,
@@ -301,7 +302,8 @@ export function create_actions(context: ActionContext): DataActions {
                 return;
             }
             anchor = response.last_processed_id;
-            on_batch?.(anchor);
+            include_anchor = false;
+            options.on_batch?.(anchor);
         }
     }
 
@@ -330,8 +332,10 @@ export function create_actions(context: ActionContext): DataActions {
         });
         let last_read_id = 0;
         try {
-            await update_read_flag_for_narrow(terms, "add", (id) => {
-                last_read_id = id;
+            await update_read_flag_for_narrow(terms, "add", {
+                on_batch(id) {
+                    last_read_id = id;
+                },
             });
         } catch (error) {
             if (!signal.aborted) {
@@ -2209,31 +2213,11 @@ export function create_actions(context: ActionContext): DataActions {
         // narrow's messages from the anchor on, in batches, and its
         // update_message_flags events show them as unread.
         async mark_as_unread_from(narrow, message_id) {
-            let anchor = message_id;
-            let include_anchor = true;
-            const skipped_channel_ids = new Set<number>();
-            for (;;) {
-                const response = await update_message_flags_for_narrow({
-                    account,
-                    narrow: narrow_terms(narrow, state.current_user_id),
-                    anchor,
-                    include_anchor,
-                    num_after: include_anchor ? narrow_read_batch_size - 1 : narrow_read_batch_size,
-                    op: "remove",
-                    flag: "read",
-                    signal,
-                });
-                const ignored_channel_ids = response.ignored_because_not_subscribed_channels ?? [];
-                for (const channel_id of ignored_channel_ids) {
-                    skipped_channel_ids.add(channel_id);
-                }
-                if (response.found_newest || response.last_processed_id === null) {
-                    show_skipped_channels(skipped_channel_ids);
-                    return;
-                }
-                anchor = response.last_processed_id;
-                include_anchor = false;
-            }
+            await update_read_flag_for_narrow(
+                narrow_terms(narrow, state.current_user_id),
+                "remove",
+                {from_id: message_id},
+            );
         },
 
         async render_message(content, {channel_id, populate_url_embed_data = false} = {}) {
