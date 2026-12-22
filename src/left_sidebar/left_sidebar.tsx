@@ -1381,7 +1381,10 @@ export function LeftSidebar(props: {
                     ref={(element) => {
                         content_element = element;
                     }}
-                    class="left-sidebar-content"
+                    class={[
+                        "left-sidebar-content",
+                        {"left-sidebar-content-with-dms": show_dm_section()},
+                    ]}
                 >
                     <Show
                         when={zoomed_channel()}
