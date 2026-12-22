@@ -20,8 +20,9 @@ export type RowCursor = {
 };
 
 export function create_row_cursor(options: {
-    // The rows to move through, as they are now.
-    rows: () => HTMLElement[];
+    // The rows to move through, as they are now, given the cursor's
+    // row, if it has one.
+    rows: (from: HTMLElement | undefined) => HTMLElement[];
     // Where the cursor starts.
     first_row: (rows: HTMLElement[]) => HTMLElement | undefined;
     open: (row: HTMLElement) => void;
@@ -47,7 +48,7 @@ export function create_row_cursor(options: {
     }
 
     function step(direction: 1 | -1): void {
-        const rows = options.rows();
+        const rows = options.rows(current);
         const row = ensure_row(rows);
         // The first press shows the cursor where it is.
         if (!is_visible) {
@@ -64,7 +65,7 @@ export function create_row_cursor(options: {
     return {
         reset(visible) {
             is_visible = visible;
-            go_to(options.first_row(options.rows()));
+            go_to(options.first_row(options.rows(current)));
         },
         clear() {
             is_visible = false;
@@ -82,7 +83,7 @@ export function create_row_cursor(options: {
                     return true;
                 case "Enter": {
                     event.preventDefault();
-                    const row = ensure_row(options.rows());
+                    const row = ensure_row(options.rows(current));
                     if (row !== undefined) {
                         options.open(row);
                     }
@@ -92,7 +93,7 @@ export function create_row_cursor(options: {
                     if (!is_visible || event.shiftKey) {
                         return false;
                     }
-                    const row = ensure_row(options.rows());
+                    const row = ensure_row(options.rows(current));
                     if (row === undefined) {
                         return false;
                     }

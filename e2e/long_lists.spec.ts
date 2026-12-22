@@ -254,4 +254,20 @@ test("the left sidebar shows all of a channel's many topics", async ({page, me})
     const topics = page.locator(".topic-item");
     await expect(topics.filter({hasText: topic_name("sidebar", 249)})).toBeInViewport();
     expect(await topics.count()).toBeLessThan(200);
+
+    // The filter's cursor visits the topics in order, also when the
+    // arrow key repeats faster than the list scrolls.
+    const filter = page.getByRole("combobox", {name: "Filter topics"});
+    await filter.fill("long list");
+    const cursor = page.locator(".topic-row[data-row-cursor]");
+    await expect(cursor).toContainText(topic_name("sidebar", 0));
+    await filter.evaluate((element) => {
+        for (let presses = 0; presses < 100; presses += 1) {
+            element.dispatchEvent(
+                new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true, cancelable: true}),
+            );
+        }
+    });
+    await expect(cursor).toContainText(topic_name("sidebar", 100));
+    await expect(cursor).toBeInViewport();
 });
