@@ -16,6 +16,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, CloseIcon} from "../icons.tsx";
 import {create_media_query} from "../layout/media_query.ts";
+import {reading_order_key} from "../layout/page_direction.ts";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
@@ -109,14 +110,20 @@ export function SettingsOverlay(props: {
         },
     );
 
-    // Focus moves into the overlay, onto its scrolling content, so
-    // that the keyboard scrolls it and Tab reaches its controls. It
-    // goes back to where it was when the overlay closes.
+    // Focus moves into the overlay, onto the current section's row,
+    // so that the arrow keys go through the sections, or onto the
+    // section where the navigation is not beside it. It goes back to
+    // where it was when the overlay closes.
     let page: HTMLDivElement | undefined;
+    let nav: HTMLUListElement | undefined;
     let content: HTMLDivElement | undefined;
+    const nav_rows = (): HTMLElement[] => [
+        ...(nav?.querySelectorAll<HTMLElement>(":scope a.settings-nav-row") ?? []),
+    ];
     onSettled(() => {
         const opener = document.activeElement;
-        content?.focus({preventScroll: true});
+        const current_row = nav_rows().find((row) => row.hasAttribute("aria-current"));
+        (is_narrow() ? content : current_row)?.focus({preventScroll: true});
         return () => {
             if (opener instanceof HTMLElement && opener.isConnected) {
                 opener.focus({preventScroll: true});
@@ -145,6 +152,77 @@ export function SettingsOverlay(props: {
         },
         {defer: true},
     );
+
+    // The keys of the web app's settings_panel_menu.ts: up and down
+    // show the section above or below, left and right the personal or
+    // the organization settings, and Enter goes to the section's
+    // first control.
+    function handle_nav_key(event: KeyboardEvent): void {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+            return;
+        }
+        const rows = nav_rows();
+        const focused = rows.findIndex((row) => row === document.activeElement);
+        if (focused === -1) {
+            return;
+        }
+        const show_row = (index: number): void => {
+            const row = rows[index];
+            row?.focus();
+            row?.click();
+        };
+        const show_tab = (tab: SettingsTab): void => {
+            if (tab !== props.route.tab) {
+                window.location.hash = props.tab_hash(tab);
+                focus_current_row = true;
+            }
+        };
+        switch (reading_order_key(event.key)) {
+            case "ArrowUp":
+            case "k":
+                show_row(focused - 1);
+                break;
+            case "ArrowDown":
+            case "j":
+                show_row(focused + 1);
+                break;
+            case "ArrowLeft":
+            case "h":
+                show_tab("settings");
+                break;
+            case "ArrowRight":
+            case "l":
+                show_tab("organization");
+                break;
+            case "Enter": {
+                if (rows[focused]?.hasAttribute("aria-current") !== true) {
+                    return;
+                }
+                [
+                    ...(content?.querySelectorAll<HTMLElement>(
+                        ":scope :is(input, button, select, textarea):not(:disabled)",
+                    ) ?? []),
+                ]
+                    .find((control) => control.checkVisibility?.() ?? true)
+                    ?.focus();
+                break;
+            }
+            default:
+                return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    // The other tab's rows show once its hash is the address.
+    let focus_current_row = false;
+    createEffect(visible_sections, () => {
+        if (focus_current_row) {
+            focus_current_row = false;
+            nav_rows()
+                .find((row) => row.hasAttribute("aria-current"))
+                ?.focus();
+        }
+    });
 
     const nav_row = (section: SettingsSection): JSX.Element => (
         <li>
@@ -223,7 +301,14 @@ export function SettingsOverlay(props: {
                             },
                         ]}
                     />
-                    <ul class="settings-nav" aria-label={tab_title(props.route.tab)}>
+                    <ul
+                        ref={(element) => {
+                            nav = element;
+                        }}
+                        class="settings-nav"
+                        aria-label={tab_title(props.route.tab)}
+                        onKeyDown={handle_nav_key}
+                    >
                         <For each={visible_sections()}>{(section) => nav_row(section)}</For>
                         <Show when={has_minor_sections()}>
                             <li>

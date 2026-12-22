@@ -105,8 +105,8 @@ describe("the settings overlay", () => {
             kind: "channel",
             channel_id: 10,
         });
-        expect(document.activeElement).toBe(overlay.querySelector(".settings-content"));
         const current = overlay.querySelector(".settings-nav-row-current")!;
+        expect(document.activeElement).toBe(current);
         expect(current.textContent).toBe("Preferences");
         expect(current.getAttribute("aria-current")).toBe("page");
 
@@ -268,6 +268,37 @@ describe("the settings overlay", () => {
 
         await go_to("#settings/profile");
         expect(bots_link()).toBe("#settings/bots/your-bots");
+    });
+
+    it("goes through the sections with the keyboard", async () => {
+        const {container} = await render_at("#settings/profile");
+        const press = async (key: string): Promise<void> => {
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}),
+            );
+            // The link's address changes in one task, and what the app
+            // shows for it in the next.
+            await next_task();
+            await next_task();
+            flush();
+        };
+        await press("ArrowUp");
+        expect(window.location.hash).toBe("#settings/profile");
+        await press("ArrowDown");
+        expect(window.location.hash).toBe("#settings/account-and-privacy");
+        await press("j");
+        expect(text(container, ".settings-header-section")).toBe(" / Preferences");
+        await press("k");
+        expect(document.activeElement!.textContent).toBe("Account & privacy");
+        await press("ArrowRight");
+        expect(window.location.hash).toBe("#organization/organization-profile");
+        expect(document.activeElement!.textContent).toContain("Organization profile");
+        await press("h");
+        expect(window.location.hash).toBe("#settings/account-and-privacy");
+        await press("Enter");
+        expect(container.querySelector(".settings-content")!.contains(document.activeElement)).toBe(
+            true,
+        );
     });
 
     it("opens again at the section last shown", async () => {

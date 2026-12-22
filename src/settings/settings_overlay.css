@@ -130,6 +130,11 @@
     background-color: var(--color-background-settings-nav-hover);
 }
 
+/* Inside the row, as the list clips what is beside it. */
+.settings-nav-row:focus-visible {
+    outline-offset: -2px;
+}
+
 .settings-nav-row-current,
 .settings-nav-row-current:hover {
     background-color: var(--color-background-settings-raised);
