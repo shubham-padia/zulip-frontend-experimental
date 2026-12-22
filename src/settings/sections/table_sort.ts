@@ -1,6 +1,8 @@
-// Sorting of a settings table by a column, as zulip/zulip's
+// Sorting of a settings table by its columns, as zulip/zulip's
 // list_widget.ts (Apache-2.0) sorts: a click on a column's header
-// sorts by it, ascending, and a second click reverses the order.
+// sorts by it, ascending, and a second click reverses the order. Rows
+// that are equal in that column stay sorted by the columns clicked
+// before it, and a column clicked again later keeps its direction.
 
 import {createSignal} from "solid-js";
 
@@ -8,6 +10,13 @@ import {intl} from "../../i18n.ts";
 import type {SettingsTableColumn} from "../settings_table.tsx";
 
 export type SortDirection = "ascending" | "descending";
+
+type Applied<K extends string> = {key: K; direction: SortDirection};
+
+const opposite_direction: Record<SortDirection, SortDirection> = {
+    ascending: "descending",
+    descending: "ascending",
+};
 
 export type TableSort<K extends string> = {
     key: () => K;
@@ -22,31 +31,44 @@ export function create_table_sort<K extends string>(
     initial_key: K,
     initial_direction: SortDirection = "ascending",
 ): TableSort<K> {
-    const [state, set_state] = createSignal<{key: K; direction: SortDirection}>({
-        key: initial_key,
-        direction: initial_direction,
-    });
+    // The columns the table was sorted by, the current one first.
+    const [applied, set_applied] = createSignal<readonly [Applied<K>, ...(readonly Applied<K>[])]>([
+        {key: initial_key, direction: initial_direction},
+    ]);
+    const current = (): Applied<K> => applied()[0];
     return {
-        key: () => state().key,
-        direction: () => state().direction,
+        key: () => current().key,
+        direction: () => current().direction,
         column: (key) => ({
             get sorted() {
-                return state().key === key ? state().direction : undefined;
+                return current().key === key ? current().direction : undefined;
             },
             on_sort() {
-                set_state((current) => ({
-                    key,
-                    direction:
-                        current.key === key && current.direction === "ascending"
-                            ? "descending"
-                            : "ascending",
-                }));
+                set_applied((columns) => {
+                    const direction =
+                        columns.find((column) => column.key === key)?.direction ?? "ascending";
+                    return [
+                        {
+                            key,
+                            direction:
+                                columns[0].key === key ? opposite_direction[direction] : direction,
+                        },
+                        ...columns.filter((column) => column.key !== key),
+                    ];
+                });
             },
         }),
         sort(rows, compare) {
-            const {key, direction} = state();
-            const sorted = rows.toSorted(compare[key]);
-            return direction === "ascending" ? sorted : sorted.toReversed();
+            const columns = applied();
+            return rows.toSorted((a, b) => {
+                for (const {key, direction} of columns) {
+                    const order = compare[key](a, b);
+                    if (order !== 0) {
+                        return direction === "ascending" ? order : -order;
+                    }
+                }
+                return 0;
+            });
         },
     };
 }

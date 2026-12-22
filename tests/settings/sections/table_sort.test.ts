@@ -40,6 +40,33 @@ describe("create_table_sort", () => {
         dispose();
     });
 
+    it("keeps equal rows sorted by the columns before, and each column's direction", () => {
+        const {sort, dispose} = createRoot((dispose) => ({
+            sort: create_table_sort<"name" | "size">("name"),
+            dispose,
+        }));
+        const same_size = [
+            {name: "a", size: 2},
+            {name: "c", size: 1},
+            {name: "b", size: 2},
+        ];
+        const names = (): string[] => sort.sort(same_size, compare).map((row) => row.name);
+        sort.column("name").on_sort();
+        flush();
+        sort.column("size").on_sort();
+        flush();
+        expect(names()).toEqual(["c", "b", "a"]);
+        sort.column("size").on_sort();
+        flush();
+        expect(names()).toEqual(["b", "a", "c"]);
+
+        sort.column("name").on_sort();
+        flush();
+        expect(sort.column("name").sorted).toBe("descending");
+        expect(names()).toEqual(["c", "b", "a"]);
+        dispose();
+    });
+
     it("starts descending if asked", () => {
         createRoot((dispose) => {
             const sort = create_table_sort<"size">("size", "descending");
