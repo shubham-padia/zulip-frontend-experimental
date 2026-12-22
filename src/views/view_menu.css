@@ -6,7 +6,7 @@
     flex: none;
     align-items: center;
     gap: 8px;
-    height: 34px;
+    height: calc(var(--scaled-px) * 34);
     padding-block: 0;
     padding-inline: 12px 10px;
     font: inherit;
@@ -30,8 +30,8 @@
 }
 
 .topics-filter-button-chevron {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
 }
 
@@ -39,8 +39,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 34);
     padding: 0;
     color: var(--color-text-muted);
     background-color: var(--color-background-control);
@@ -62,8 +62,8 @@
     }
 
     .app-icon {
-        width: 17px;
-        height: 17px;
+        width: calc(var(--scaled-px) * 17);
+        height: calc(var(--scaled-px) * 17);
     }
 }
 
@@ -82,8 +82,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -95,8 +95,8 @@
         color 150ms;
 
     .app-icon {
-        width: 15px;
-        height: 15px;
+        width: calc(var(--scaled-px) * 15);
+        height: calc(var(--scaled-px) * 15);
     }
 
     &:hover,

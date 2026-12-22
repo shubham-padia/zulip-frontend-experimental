@@ -4,7 +4,7 @@
 .remind-menu {
     display: flex;
     flex-direction: column;
-    width: 240px;
+    width: calc(var(--scaled-px) * 240);
 }
 
 .remind-menu-header,
@@ -23,7 +23,7 @@
 }
 
 .remind-menu-note {
-    min-height: 52px;
+    min-height: calc(var(--scaled-px) * 52);
     max-height: 30vh;
 }
 

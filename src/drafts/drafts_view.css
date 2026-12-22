@@ -43,7 +43,7 @@
 }
 
 .drafts-list {
-    max-width: 900px;
+    max-width: calc(var(--scaled-px) * 900);
     padding: 14px 16px 20px;
 
     @media (width < 768px) {
@@ -82,7 +82,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 32px;
+    height: calc(var(--scaled-px) * 32);
     padding: 0 12px;
     font-size: calc(var(--base-font-size-px) - 2px);
     font-weight: 500;
@@ -107,8 +107,8 @@
     flex: none;
     place-items: center;
     box-sizing: border-box;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     border: 1.5px solid currentcolor;
     border-radius: 4px;
 
@@ -120,8 +120,8 @@
 }
 
 .drafts-select-check {
-    width: 10px;
-    height: 10px;
+    width: calc(var(--scaled-px) * 10);
+    height: calc(var(--scaled-px) * 10);
     stroke-width: 3;
 }
 
@@ -196,16 +196,16 @@
 
 /* As the select button, beside the text buttons. */
 .draft-card-actions .user-card-copy-button {
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     margin: 0;
 }
 
 .draft-select-button {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     margin-inline-start: auto;
     color: var(--color-text-muted);
     border-radius: 7px;
@@ -222,7 +222,7 @@
 /* As the prototype's toasts. */
 .drafts-toast {
     position: fixed;
-    bottom: 22px;
+    bottom: calc(var(--scaled-px) * 22);
     left: 50%;
     z-index: 300;
     display: flex;
@@ -257,8 +257,8 @@
 .drafts-toast-close-button {
     display: grid;
     place-items: center;
-    width: 22px;
-    height: 22px;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
     margin-inline-end: -4px;
     color: var(--color-text-toast);
     border-radius: 6px;
@@ -270,6 +270,6 @@
 }
 
 .drafts-toast-close-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
