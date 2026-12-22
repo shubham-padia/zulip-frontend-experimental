@@ -1,4 +1,4 @@
-import {flush} from "solid-js";
+import {createStore, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {server_message_schema} from "../../src/api/server_message.ts";
@@ -1457,6 +1457,27 @@ describe("send_message", () => {
         answer.reject(new TypeError("Failed to fetch"));
         await sending;
         expect(sent).toEqual([{message_id: 42, automatic_new_visibility_policy: undefined}]);
+    });
+
+    it("has a sent message in the store when it tells of it", async () => {
+        stub_fetch_sequence([success({id: 42})]);
+        const [state, set_state] = createStore(make_app_state());
+        const actions = create_actions({
+            account,
+            state,
+            update: set_state,
+            signal: new AbortController().signal,
+            queue_id: () => "q1",
+            max_message_id: () => 40,
+            on_log_out: vi.fn(),
+        });
+        const contents: (string | undefined)[] = [];
+        await actions.send_message({kind: "dm", user_ids: [8]}, "hi", {
+            on_sent({message_id}) {
+                contents.push(state.messages[message_id]?.content);
+            },
+        });
+        expect(contents).toEqual(["<p>hi</p>"]);
     });
 
     it("tells of a failed message whose event comes later", async () => {

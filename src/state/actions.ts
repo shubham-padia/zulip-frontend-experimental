@@ -2,7 +2,7 @@
 // app's message_fetch.ts, echo.ts, message_flags.ts and
 // reactions.ts (Apache-2.0).
 
-import {untrack} from "solid-js";
+import {flush, untrack} from "solid-js";
 
 import {
     create_channel,
@@ -1293,6 +1293,9 @@ export function create_actions(context: ActionContext): DataActions {
                 add_to_narrows(draft, confirmed);
             }
         });
+        // on_sent looks the message up, and a store shows what was
+        // written to it only once flushed.
+        flush();
         pending.on_sent?.(sent);
     }
 
