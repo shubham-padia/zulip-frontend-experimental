@@ -57,6 +57,7 @@ import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
+import {sha256_hash} from "../util.ts";
 
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
@@ -1493,7 +1494,15 @@ export function create_actions(context: ActionContext): DataActions {
                 options?.on_echo?.();
             }
             try {
-                await update_message({account, message_id, content, signal});
+                const prev_content = options?.prev_content;
+                await update_message({
+                    account,
+                    message_id,
+                    content,
+                    prev_content_sha256:
+                        prev_content === undefined ? undefined : await sha256_hash(prev_content),
+                    signal,
+                });
             } catch (error) {
                 update((draft) => {
                     end_pending_edit(draft, message_id, {restore: true});

@@ -1,6 +1,10 @@
-import {expect, it} from "vitest";
+import {afterEach, expect, it, vi} from "vitest";
 
-import {escape_html, same_ids} from "../src/util.ts";
+import {escape_html, same_ids, sha256_hash} from "../src/util.ts";
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
 
 it("compares lists of ids in order", () => {
     expect(same_ids([], [])).toBe(true);
@@ -13,4 +17,13 @@ it("escapes text for HTML", () => {
     expect(escape_html(`<a href="x">Tom & Jerry's</a>`)).toBe(
         "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;",
     );
+});
+
+it("hashes text where the browser can", async () => {
+    vi.stubGlobal("isSecureContext", true);
+    expect(await sha256_hash("Hello ✔")).toBe(
+        "98461549be52e4aba9f0054c5f24c3649605650a5a3f763eddc6de3fd9fa5791",
+    );
+    vi.stubGlobal("isSecureContext", false);
+    expect(await sha256_hash("Hello ✔")).toBeUndefined();
 });

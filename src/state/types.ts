@@ -1053,11 +1053,12 @@ export type AppActions = {
     // its old content again if the edit fails. The server's
     // update_message event shows the edit as the server rendered it.
     // on_echo runs, before this returns, if the message shows the
-    // edit at once.
+    // edit at once. With prev_content, the Markdown that the edit was
+    // made from, the edit fails if someone changed the message since.
     edit_message: (
         message_id: number,
         content: string,
-        options?: {on_echo?: () => void},
+        options?: {prev_content?: string | undefined; on_echo?: () => void},
     ) => Promise<void>;
     // Moves a message, and the messages of its topic that
     // propagate_mode names, to another topic or channel.

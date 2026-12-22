@@ -2107,6 +2107,22 @@ describe("message edits, moves and deletes", () => {
         expect(state.messages[30]?.pending_edit).toBeUndefined();
     });
 
+    it("sends the hash of the content that an edit replaces", async () => {
+        vi.stubGlobal("isSecureContext", true);
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {actions} = setup();
+        await actions.edit_message(30, "New", {prev_content: "Old"});
+        expect(requests_of(fetch_mock)).toMatchObject([
+            {
+                params: {
+                    content: "New",
+                    prev_content_sha256:
+                        "bca97160f4e1211fe659338d0a9705a7dff8aa3ea2e1be1cc1958100a33962c2",
+                },
+            },
+        ]);
+    });
+
     describe("local echo of an edit", () => {
         it("shows the edit at once, saving until the server confirms it", async () => {
             stub_fetch_sequence([success()]);

@@ -256,6 +256,53 @@ describe("a message's source", () => {
     });
 });
 
+describe("saving over someone else's edit", () => {
+    it("warns first, and then saves over it", async () => {
+        const saves: unknown[] = [];
+        let raw_content = "Hello";
+        const app = render_with_app(() => <MessageFeed narrow={narrow} />, {
+            state: make_state(),
+            actions: {
+                async get_raw_content() {
+                    await Promise.resolve();
+                    return raw_content;
+                },
+                async edit_message(_message_id, content, options) {
+                    saves.push([content, options?.prev_content]);
+                    await Promise.resolve();
+                    if (options?.prev_content !== raw_content) {
+                        throw new ApiError({
+                            msg: "'prev_content_sha256' value does not match the expected value.",
+                            code: "EXPECTATION_MISMATCH",
+                            http_status: 400,
+                        });
+                    }
+                },
+            },
+        });
+        await settle();
+        control(app, 2, "edit").click();
+        await settle();
+        const form = (): Element | null => row(app, 2).querySelector(".message-edit-form");
+        type(form()!.querySelector<HTMLTextAreaElement>(".message-edit-textarea")!, "Mine");
+        raw_content = "Theirs";
+        const save_button = form()!.querySelector<HTMLButtonElement>(".message-edit-save")!;
+        save_button.click();
+        await settle();
+        expect(form()!.querySelector(".message-edit-error")!.textContent).toBe(
+            "Error editing message: Message was edited by another client.",
+        );
+        save_button.click();
+        await settle();
+        expect(form()).toBeNull();
+        expect(saves).toEqual([
+            ["Mine", "Hello"],
+            ["Mine", "Theirs"],
+        ]);
+        app.dispose();
+    });
+});
+
 describe("local echo of an edit", () => {
     // Edits that echo as the data layer does, and finish when the test
     // says.

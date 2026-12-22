@@ -296,6 +296,11 @@ export async function update_message(options: {
     account: Account;
     message_id: number;
     content?: string | undefined;
+    // The SHA-256 hash of the Markdown that the new content was made
+    // from. If the message has other content by now, the server
+    // refuses the edit with the code EXPECTATION_MISMATCH, from
+    // feature level 379.
+    prev_content_sha256?: string | undefined;
     topic?: string | undefined;
     stream_id?: number | undefined;
     propagate_mode?: "change_one" | "change_later" | "change_all" | undefined;
@@ -309,6 +314,7 @@ export async function update_message(options: {
         path: `/messages/${options.message_id}`,
         params: {
             content: options.content,
+            prev_content_sha256: options.prev_content_sha256,
             topic: options.topic,
             stream_id: options.stream_id,
             propagate_mode: options.propagate_mode,
@@ -318,6 +324,12 @@ export async function update_message(options: {
         schema: z.object({}),
         ...(options.signal !== undefined && {signal: options.signal}),
     });
+}
+
+// Whether an edit failed since the message changed after the user
+// started editing it.
+export function is_edit_conflict(error: unknown): boolean {
+    return error instanceof ApiError && error.code === "EXPECTATION_MISMATCH";
 }
 
 const move_time_limit_schema = z.object({
