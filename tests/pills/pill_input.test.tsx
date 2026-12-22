@@ -114,27 +114,98 @@ describe("PillInput", () => {
         expect(chosen()).toEqual([]);
     });
 
-    it("suggests on focus where an empty input has suggestions", () => {
+    it("suggests for an empty input on a click and the down arrow", () => {
         const {container, input, chosen} = render_fruits({suggest_all: true});
+        input.focus();
+        flush();
+        // Tab passes through quietly.
         expect(suggestions(container)).toEqual([]);
-        input.dispatchEvent(new FocusEvent("focus"));
+        input.click();
         flush();
         expect(suggestions(container)).toEqual(fruits);
         // Tab in the empty input moves on, rather than picks.
         expect(key(input, "Tab").defaultPrevented).toBe(false);
         expect(chosen()).toEqual([]);
         expect(suggestions(container)).toEqual([]);
-        input.dispatchEvent(new FocusEvent("focus"));
-        flush();
+        key(input, "ArrowDown");
+        expect(suggestions(container)).toEqual(fruits);
         // Escape closes the suggestions, and not what holds the input.
         const escape = key(input, "Escape");
         expect(escape.defaultPrevented).toBe(true);
         expect(suggestions(container)).toEqual([]);
-        input.dispatchEvent(new FocusEvent("focus"));
+        container.querySelector<HTMLElement>(".member-pill-field")!.click();
+        flush();
+        expect(suggestions(container)).toEqual(fruits);
+        // They close once one is chosen, and once the input is empty.
+        key(input, "Enter");
+        expect(chosen()).toEqual(["apple"]);
+        expect(suggestions(container)).toEqual([]);
+        type(input, "b");
+        expect(suggestions(container)).toEqual(["banana"]);
+        type(input, "");
+        expect(suggestions(container)).toEqual([]);
+        input.click();
         flush();
         input.dispatchEvent(new FocusEvent("blur"));
         flush();
         expect(suggestions(container)).toEqual([]);
+    });
+
+    it("marks text that has no suggestions on Enter", () => {
+        const {input, chosen} = render_fruits();
+        type(input, "kiwi");
+        expect(input.getAttribute("aria-invalid")).toBeNull();
+        key(input, "Enter");
+        expect(input.getAttribute("aria-invalid")).toBe("true");
+        expect(input.value).toBe("kiwi");
+        expect(chosen()).toEqual([]);
+        type(input, "ap");
+        expect(input.getAttribute("aria-invalid")).toBeNull();
+    });
+
+    it("submits with a second Enter, and gets its focus back afterwards", () => {
+        const container = document.createElement("div");
+        document.body.append(container);
+        const [chosen, set_chosen] = createSignal<string[]>([]);
+        const [disabled, set_disabled] = createSignal(false);
+        const on_submit = vi.fn(() => {
+            set_disabled(true);
+        });
+        dispose = render(
+            () => (
+                <PillInput
+                    pills={chosen().map((name) => ({key: name, name}))}
+                    on_remove={() => undefined}
+                    get_suggestions={(query) => fruits.filter((fruit) => fruit.includes(query))}
+                    on_choose={(fruit) => {
+                        set_chosen([...chosen(), fruit]);
+                    }}
+                    render_suggestion={(fruit) => <span class="fruit">{fruit}</span>}
+                    suggestions_label="Fruits"
+                    placeholder="Add fruits"
+                    label="Fruits chosen"
+                    disabled={disabled()}
+                    on_submit={on_submit}
+                />
+            ),
+            container,
+        );
+        flush();
+        const input = (): HTMLInputElement => container.querySelector("input")!;
+        input().focus();
+        // There is nothing to submit yet.
+        key(input(), "Enter");
+        type(input(), "app");
+        key(input(), "Enter");
+        expect(chosen()).toEqual(["apple"]);
+        expect(on_submit).not.toHaveBeenCalled();
+        key(input(), "Enter");
+        expect(on_submit).toHaveBeenCalledOnce();
+        expect(document.activeElement).toBe(document.body);
+        set_chosen([]);
+        set_disabled(false);
+        flush();
+        expect(document.activeElement).toBe(input());
     });
 
     it("makes pills of text, and marks what cannot become one", () => {
