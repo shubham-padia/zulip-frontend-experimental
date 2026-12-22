@@ -102,6 +102,17 @@ describe("start_activity", () => {
         });
     });
 
+    it("asks Zulip's desktop app whether the user is at their computer", async () => {
+        const fetch_mock = stub_fetch_sequence([success(), presence_reply]);
+        const get_idle_on_system = vi.fn(() => false);
+        vi.stubGlobal("electron_bridge", {get_idle_on_system});
+        start(false);
+        await vi.advanceTimersByTimeAsync(0);
+        get_idle_on_system.mockReturnValue(true);
+        await vi.advanceTimersByTimeAsync(60_000);
+        expect(sent(fetch_mock).map(({status}) => status)).toEqual(["active", "idle"]);
+    });
+
     it("starts idle in a window without focus", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         start(false);
