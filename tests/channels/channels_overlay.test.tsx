@@ -977,6 +977,36 @@ describe("ChannelsOverlay", () => {
             ).toBe("Create");
         });
 
+        it("goes back to the name when a channel the user cannot see has it", async () => {
+            const {container} = await render_overlay("#channels/new", {
+                state: creator_state(),
+                actions: {
+                    async create_channel() {
+                        await Promise.resolve();
+                        throw new ApiError({
+                            msg: "Kann auf Kanal (elsinore) nicht zugreifen.",
+                            code: "BAD_REQUEST",
+                            http_status: 400,
+                        });
+                    },
+                },
+            });
+            const name = inputs(container)[0]!;
+            type(name, "Elsinore");
+            submit(container);
+            submit(container);
+            await next_task();
+            flush();
+            expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+                "A channel with this name already exists.",
+            );
+            expect(container.querySelector("[role='alert']")).toBeNull();
+            expect(container.querySelector(".create-channel-subscribers")).toBeNull();
+            expect(document.activeElement).toBe(name);
+            type(name, "Elsinore castle");
+            expect(container.querySelector(".create-channel-error")).toBeNull();
+        });
+
         it("offers web-public channels where the organization allows them", async () => {
             const state = creator_state();
             state.user_groups[11] = make_user_group({
