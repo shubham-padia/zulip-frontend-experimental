@@ -27,6 +27,7 @@ import {InboxChannelMenuButton} from "../popovers/inbox_channel_menu_button.tsx"
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {User} from "../state/types.ts";
+import {load_saved, save} from "../storage/local_storage.ts";
 import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
@@ -43,8 +44,6 @@ import {use_view_tab_focus} from "../views/view_tab_focus.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {
     go_to_focused_channel_topics,
-    load_saved,
-    save,
     toggled_visibility_policy,
     topics_filter_schema,
 } from "../views/views_util.ts";

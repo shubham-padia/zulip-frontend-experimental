@@ -73,29 +73,6 @@ export function toggled_visibility_policy(
     return policy === "muted" ? undefined : "muted";
 }
 
-// Reads a JSON value saved in localStorage, or undefined if there is
-// none, it does not parse, or storage is blocked.
-export function load_saved<T>(key: string, schema: z.ZodMiniType<T>): T | undefined {
-    try {
-        const text = localStorage.getItem(key);
-        if (text === null) {
-            return undefined;
-        }
-        const result = schema.safeParse(JSON.parse(text));
-        return result.success ? result.data : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-export function save(key: string, value: unknown): void {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-    } catch {
-        // Storage can be blocked; the choice lasts until a reload.
-    }
-}
-
 // Y on a topic's row goes to its channel's list of topics, as the
 // web app's list_of_channel_topics hotkey in Inbox and Recent
 // conversations. Returns whether it did.
