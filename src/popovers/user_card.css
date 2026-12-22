@@ -112,12 +112,6 @@
     color: var(--color-text-muted);
 }
 
-.user-card-status-emoji {
-    flex: none;
-    width: 14px;
-    text-align: center;
-}
-
 .user-card-no-status-text {
     color: var(--color-text-muted);
 }

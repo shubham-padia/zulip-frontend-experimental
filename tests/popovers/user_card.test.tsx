@@ -321,7 +321,10 @@ describe("UserCard", () => {
         expect(element.querySelector("img")!.getAttribute("src")).toBe("/user_avatars/hamlet.png");
         expect(text_of(element, ".user-card-name")).toBe("King Hamlet");
         expect(text_of(element, ".user-card-role")).toBe("Administrator");
-        expect(text_of(element, ".user-card-status")).toBe("📆In a meeting");
+        expect(text_of(element, ".user-card-status")).toBe("In a meeting");
+        expect(
+            element.querySelector(":scope .user-card-status img")!.getAttribute("src"),
+        ).toContain("1f4c6");
         expect(text_of(element, ".user-card-last-seen")).toBe("Active now");
         expect(element.querySelector(".user-card-presence-dot-active")).not.toBeNull();
         expect(text_of(element, ".user-card-local-time")).toBe("4:30 PM local time");
@@ -537,6 +540,29 @@ describe("UserCard", () => {
         expect(first.textContent).toBe("Biography");
         expect(first.getAttribute("href")).toBe("#user/8");
         expect(card()!.querySelector(".user-card-profile-field")).toBeNull();
+    });
+
+    it("shows a status with a custom emoji and no text", () => {
+        const state = make_app_state({
+            realm_emoji: {
+                3: {
+                    id: "3",
+                    name: "party",
+                    source_url: "/user_avatars/2/emoji/party.gif",
+                    still_url: null,
+                    deactivated: false,
+                    author_id: 8,
+                },
+            },
+            user_status_emoji: {
+                8: {emoji_name: "party", emoji_code: "3", reaction_type: "realm_emoji"},
+            },
+        });
+        const {card} = open_card(8, {state});
+        expect(card()!.querySelector(":scope .user-card-status img")!.getAttribute("src")).toBe(
+            "/user_avatars/2/emoji/party.gif",
+        );
+        expect(text_of(card()!, ".user-card-status")).toBe("No status text");
     });
 
     it("copies the user's mention syntax", async () => {
