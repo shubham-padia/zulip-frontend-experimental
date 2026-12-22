@@ -256,4 +256,69 @@ describe("LoginPage", () => {
             expect(container.querySelector("form")).not.toBeNull();
         });
     });
+
+    describe("with two-factor authentication", () => {
+        const code_page = (errors: string[] = []): Response =>
+            login_page_response({
+                errors,
+                content: `
+                    <input type="hidden" name="two_factor_login_view-current_step" value="token">
+                    <input type="text" name="token-otp_token">`,
+            });
+
+        async function render_code_form(
+            reply: FetchRoute,
+        ): Promise<{container: HTMLElement; sent: () => Record<string, string>}> {
+            const requests: RequestInit[] = [];
+            const {container} = await render_page({
+                async submit(init) {
+                    requests.push(init);
+                    return requests.length === 1 ? code_page() : reply(init);
+                },
+            });
+            submit_password(container);
+            await vi.waitFor(() => {
+                expect(container.querySelector("h1")?.textContent).toBe(
+                    "Two-factor authentication",
+                );
+            });
+            expect(container.querySelector("[role=alert]")).toBeNull();
+            expect(on_login).not.toHaveBeenCalled();
+            type(container.querySelector("input")!, "123 456");
+            container.querySelector("form")!.requestSubmit();
+            return {container, sent: () => request_params(requests.at(-1))};
+        }
+
+        it("logs in with the code", async () => {
+            const {sent} = await render_code_form(redirect_response);
+            await vi.waitFor(() => {
+                expect(on_login).toHaveBeenCalledTimes(1);
+            });
+            expect(sent()).toEqual({
+                csrfmiddlewaretoken: "test-csrf-token",
+                next: "/",
+                "two_factor_login_view-current_step": "token",
+                "token-otp_token": "123456",
+            });
+        });
+
+        it("asks again after a wrong code", async () => {
+            const {container} = await render_code_form(() => code_page(["Invalid token."]));
+            await expect_alert(container, "Invalid token.");
+            expect(container.querySelector("input")!.value).toBe("");
+            container.querySelector<HTMLButtonElement>(".login-card-link")!.click();
+            await vi.waitFor(() => {
+                expect(container.querySelector("h1")?.textContent).toBe("Log in to Zulip Dev");
+            });
+            expect(container.querySelector("[role=alert]")).toBeNull();
+        });
+
+        it("starts over with the password when the server says so", async () => {
+            const {container} = await render_code_form(() =>
+                login_page_response({errors: ["Your session has timed out. Please login again."]}),
+            );
+            await expect_alert(container, "Your session has timed out. Please login again.");
+            expect(container.querySelector("h1")?.textContent).toBe("Log in to Zulip Dev");
+        });
+    });
 });

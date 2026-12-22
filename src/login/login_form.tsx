@@ -9,10 +9,10 @@ import {$t} from "../i18n.ts";
 import {SettingsPasswordInput} from "../settings/controls/settings_password_input.tsx";
 import {SettingsTextInput} from "../settings/settings_controls.tsx";
 
-import type {ExternalLoginMethod, LoginOptions} from "./login_api.ts";
+import type {CodeStep, ExternalLoginMethod, LoginOptions} from "./login_api.ts";
 import {external_login_href, log_in} from "./login_api.ts";
 import {LoginCard, LoginErrors} from "./login_card.tsx";
-import {create_login_submission} from "./login_submission.ts";
+import {create_login_submission, refusal_errors} from "./login_submission.ts";
 
 function username_label(kind: LoginOptions["username_kind"]): string {
     switch (kind) {
@@ -26,7 +26,12 @@ function username_label(kind: LoginOptions["username_kind"]): string {
     return kind;
 }
 
-function PasswordLogin(props: {options: LoginOptions; on_login: () => void}): JSX.Element {
+function PasswordLogin(props: {
+    options: LoginOptions;
+    initial_errors: string[];
+    on_login: () => void;
+    on_code_needed: (step: CodeStep) => void;
+}): JSX.Element {
     const username_id = createUniqueId();
     const password_id = createUniqueId();
     const [username, set_username] = createSignal("");
@@ -37,11 +42,12 @@ function PasswordLogin(props: {options: LoginOptions; on_login: () => void}): JS
             props.on_login();
             return [];
         }
-        if (result.errors.length === 0) {
-            throw new Error("The server gave no reason.");
+        if (result.kind === "code_needed") {
+            props.on_code_needed(result.step);
+            return [];
         }
-        return result.errors;
-    });
+        return refusal_errors(result.errors);
+    }, props.initial_errors);
     return (
         <form class="login-form" onSubmit={submission.on_submit}>
             <LoginErrors errors={submission.errors()} />
@@ -99,7 +105,13 @@ function ExternalLogin(props: {method: ExternalLoginMethod}): JSX.Element {
     );
 }
 
-export function LoginForm(props: {options: LoginOptions; on_login: () => void}): JSX.Element {
+export function LoginForm(props: {
+    options: LoginOptions;
+    // Why the last attempt ended, if another page ended it.
+    initial_errors: string[];
+    on_login: () => void;
+    on_code_needed: (step: CodeStep) => void;
+}): JSX.Element {
     const has_methods = (): boolean =>
         props.options.password_login || props.options.external_methods.length > 0;
     return (
@@ -121,7 +133,7 @@ export function LoginForm(props: {options: LoginOptions; on_login: () => void}):
             <Show
                 when={has_methods()}
                 fallback={
-                    <p class="login-hint">
+                    <p class="login-card-footer">
                         {$t({
                             defaultMessage:
                                 "No authentication backends are enabled on this server yet, so it is impossible to log in!",
@@ -130,7 +142,12 @@ export function LoginForm(props: {options: LoginOptions; on_login: () => void}):
                 }
             >
                 <Show when={props.options.password_login}>
-                    <PasswordLogin options={props.options} on_login={props.on_login} />
+                    <PasswordLogin
+                        options={props.options}
+                        initial_errors={props.initial_errors}
+                        on_login={props.on_login}
+                        on_code_needed={props.on_code_needed}
+                    />
                 </Show>
                 <Show when={props.options.external_methods.length > 0}>
                     <Show when={props.options.password_login}>
@@ -145,7 +162,7 @@ export function LoginForm(props: {options: LoginOptions; on_login: () => void}):
             </Show>
             <Show when={props.options.sign_up_url}>
                 {(url) => (
-                    <p class="login-hint">
+                    <p class="login-card-footer">
                         <a class="login-card-link" href={url().href}>
                             {$t({defaultMessage: "Sign up"})}
                         </a>
@@ -153,7 +170,7 @@ export function LoginForm(props: {options: LoginOptions; on_login: () => void}):
                 )}
             </Show>
             <Show when={props.options.invite_required}>
-                <p class="login-hint">
+                <p class="login-card-footer">
                     {$t({
                         defaultMessage:
                             "Don't have an account yet? You need to be invited to join this organization.",

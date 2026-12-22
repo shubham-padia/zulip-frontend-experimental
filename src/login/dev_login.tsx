@@ -179,7 +179,7 @@ export function DevLogin(props: {
                     )}
                 </Match>
             </Switch>
-            <p class="dev-login-normal-login">
+            <p class="login-card-footer">
                 <button
                     type="button"
                     class="login-card-link"

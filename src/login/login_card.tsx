@@ -88,3 +88,19 @@ export function LoginStatus(props: {
         </div>
     );
 }
+
+export function BackToLogin(props: {on_back: () => void}): JSX.Element {
+    return (
+        <p class="login-card-footer">
+            <button
+                type="button"
+                class="login-card-link"
+                onClick={() => {
+                    props.on_back();
+                }}
+            >
+                {$t({defaultMessage: "Back to login page"})}
+            </button>
+        </p>
+    );
+}

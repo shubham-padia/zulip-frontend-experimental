@@ -32,8 +32,3 @@
         border-color: var(--color-accent);
     }
 }
-
-.dev-login-normal-login {
-    margin: 1.25em 0 0;
-    text-align: center;
-}
