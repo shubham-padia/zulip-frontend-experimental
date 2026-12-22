@@ -173,6 +173,9 @@ const recent_view_more_batch_size = 2000;
 // A response, with the events that came while it was on its way.
 type FetchedMessages = GetMessagesResponse & {events: readonly ServerEvent[]};
 
+// As the web app's wait for the event of a sent message.
+const SENT_EVENT_TIMEOUT_MS = 5000;
+
 export type ActionContext = {
     account: Account;
     // The store, for reading.
@@ -183,6 +186,8 @@ export type ActionContext = {
     signal: AbortSignal;
     // The current event queue, for local echo.
     queue_id: () => string;
+    // Asks for events on a new connection.
+    restart_events: () => void;
     // The highest message id the server reported at register.
     max_message_id: () => number;
     on_log_out: () => void;
@@ -1588,6 +1593,19 @@ export function create_actions(context: ActionContext): DataActions {
 
     // Sends a local echo's message. As Zulip's echo.ts, a failed send
     // leaves the echo in place, marked failed, to resend or dismiss.
+    // As the web app's transmit.send_message: when the server has a
+    // sent message but its event does not come, the connection for
+    // events has probably died unnoticed.
+    const awaiting_events = new Set<number>();
+    function expect_event(local_id: number): void {
+        awaiting_events.add(local_id);
+        setTimeout(() => {
+            if (awaiting_events.delete(local_id) && !signal.aborted) {
+                context.restart_events();
+            }
+        }, SENT_EVENT_TIMEOUT_MS);
+    }
+
     async function transmit(local_id: number): Promise<void> {
         const pending = pending_sends.get(local_id);
         if (pending === undefined) {
@@ -1634,6 +1652,9 @@ export function create_actions(context: ActionContext): DataActions {
                 add_to_narrows(draft, confirmed);
             }
         });
+        if (pending.delivered_id === undefined) {
+            expect_event(local_id);
+        }
         // on_sent looks the message up, and a store shows what was
         // written to it only once flushed.
         flush();
@@ -1644,6 +1665,7 @@ export function create_actions(context: ActionContext): DataActions {
     // message shows that the server has it, even where the request
     // failed because its answer was lost.
     function note_delivered(local_id: number, message_id: number): void {
+        awaiting_events.delete(local_id);
         const pending = pending_sends.get(local_id);
         if (pending === undefined) {
             return;
