@@ -388,6 +388,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
     }
 
     const state: AppState = {
+        old_unreads_missing: unread_msgs.old_unreads_missing,
         settings_data: build_settings_data(response.raw),
         realm: {
             realm_name: response.realm_name,
