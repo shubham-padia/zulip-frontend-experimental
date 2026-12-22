@@ -28,6 +28,12 @@ export function is_touch_screen(): boolean {
     );
 }
 
+// Whether the channels and groups overlays have room for what is open
+// beside their list. Keep in sync with their style sheets.
+export function overlay_shows_both_panes(): boolean {
+    return typeof window.matchMedia !== "function" || window.matchMedia("(width >= 800px)").matches;
+}
+
 // Whether to leave out animations.
 export function prefers_reduced_motion(): boolean {
     return (

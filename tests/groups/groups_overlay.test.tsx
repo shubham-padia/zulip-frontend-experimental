@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {remember_group_settings_tab} from "../../src/groups/group_settings.tsx";
 import {GroupsOverlay} from "../../src/groups/groups_overlay.tsx";
 import type {AppActions, AppState, UserGroup} from "../../src/state/types.ts";
 import {
@@ -215,6 +216,8 @@ describe("GroupsOverlay", () => {
             draft.user_groups[24]!.members.push(11);
         });
         expect(join.getAttribute("aria-pressed")).toBe("true");
+        // Joining a group opens it.
+        expect(window.location.hash).toBe("#groups/24/hamletcharacters/general");
         expect(join.dataset["tooltip"]).toBe("Leave group hamletcharacters");
     });
 
@@ -770,10 +773,32 @@ describe("GroupsOverlay", () => {
             "Who can create any botThis group has this permission because it's a subgroup of Everyone except guests.",
         );
 
+        rendered!.update((draft) => {
+            draft.user_groups[26]!.deactivated = false;
+        });
         await go_to("#groups/26/retired/permissions");
         expect(container.querySelector(".group-settings-empty")?.textContent).toBe(
             "This group has no assigned permissions.",
         );
+    });
+
+    it("opens rows on the last chosen tab, but no permissions of a deactivated group", async () => {
+        const {container} = await render_overlay("#groups/26/retired/permissions");
+        const selected = (): string | undefined =>
+            container.querySelector(":scope .group-settings-tabs [aria-current]")?.textContent;
+        expect(selected()).toBe("General");
+        await go_to("#groups/24/hamletcharacters/general");
+        [...container.querySelectorAll<HTMLElement>(":scope .group-settings-tabs a")]
+            .find((tab) => tab.textContent === "Members")!
+            .click();
+        await go_to("#groups/24/hamletcharacters/members");
+        expect(selected()).toBe("Members");
+        const link = (): string | null | undefined =>
+            row(container, 24).querySelector(".groups-overlay-row-link")?.getAttribute("href");
+        expect(link()).toBe("#groups/24/hamletcharacters/members");
+        remember_group_settings_tab("general");
+        flush();
+        expect(link()).toBe("#groups/24/hamletcharacters/general");
     });
 
     describe("removing permissions from a group", () => {
