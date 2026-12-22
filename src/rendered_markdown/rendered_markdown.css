@@ -470,6 +470,12 @@
         vertical-align: -0.3em;
     }
 
+    /* As in Zulip, twice the size. */
+    .emoji-only img.emoji {
+        height: 2.8em;
+        width: 2.8em;
+    }
+
     .spoiler-block {
         border: 1px solid var(--color-border-spoiler);
         padding: 2px 8px 2px 10px;

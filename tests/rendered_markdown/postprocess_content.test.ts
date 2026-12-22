@@ -481,6 +481,20 @@ describe("postprocess_content", () => {
         expect(emoji("twitter")[0]![1]).toBe("/static/generated/emoji/images-twitter-64/1f604.png");
     });
 
+    it("marks messages of nothing but emoji, to show them larger", () => {
+        const smile = '<span class="emoji emoji-1f604" title="smile">:smile:</span>';
+        const custom = '<img class="emoji" src="/user_avatars/2/emoji/images/1.png">';
+        const is_emoji_only = (html: string, emojiset = "google"): boolean =>
+            process(html, {emojiset}).root.querySelector(".emoji-only") !== null;
+        expect(is_emoji_only(`<p>${smile} ${custom}</p>`)).toBe(true);
+        expect(is_emoji_only(`<p>${smile} hi</p>`)).toBe(false);
+        expect(is_emoji_only(`<p>${smile}<strong>hi</strong></p>`)).toBe(false);
+        expect(is_emoji_only(`<p>${smile}</p><p>${smile}</p>`)).toBe(false);
+        expect(is_emoji_only(`<h1>${smile}</h1>`)).toBe(false);
+        expect(is_emoji_only("<p></p>")).toBe(false);
+        expect(is_emoji_only(`<p>${smile}</p>`, "text")).toBe(false);
+    });
+
     it("shows every emoji as its name with the text emoji set", () => {
         const {root} = process(
             '<p>Hi <span aria-label="smile" class="emoji emoji-1f604" role="img" title="smile">:smile:</span> <img alt=":green_tick:" class="emoji" src="/user_avatars/2/emoji/images/1.png" title="green tick"></p>',

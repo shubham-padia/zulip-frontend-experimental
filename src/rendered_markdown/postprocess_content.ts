@@ -515,6 +515,23 @@ function process_emoji(content: DocumentFragment, emojiset: string): void {
     }
 }
 
+// As Zulip, a message of nothing but emoji shows them larger.
+function process_emoji_only_message(content: DocumentFragment): void {
+    const paragraph = content.firstElementChild;
+    if (
+        content.childElementCount === 1 &&
+        paragraph?.tagName === "P" &&
+        paragraph.childElementCount > 0 &&
+        [...paragraph.childNodes].every((node) =>
+            node instanceof Element
+                ? node.classList.contains("emoji")
+                : node.textContent?.trim() === "",
+        )
+    ) {
+        paragraph.classList.add("emoji-only");
+    }
+}
+
 function process_spoilers(content: DocumentFragment): void {
     for (const header of content.querySelectorAll("div.spoiler-header")) {
         // A spoiler without a header gets a default one, so it can
@@ -553,6 +570,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_channel_links(content, context);
     process_times(content, context.twenty_four_hour_time);
     process_emoji(content, context.emojiset);
+    process_emoji_only_message(content);
     process_spoilers(content);
     add_copy_buttons(content);
     process_embeds(content);
