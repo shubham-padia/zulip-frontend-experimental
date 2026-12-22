@@ -576,6 +576,27 @@ describe("UserCard", () => {
         );
     });
 
+    it("copies a long text field, without opening the profile", async () => {
+        const write_text = vi.fn(async () => {
+            await Promise.resolve();
+        });
+        vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+        const state = make_app_state({
+            custom_profile_fields: [field({id: 2, type: 2, name: "Biography"})],
+        });
+        state.users[8]!.profile_data = {
+            2: {value: "A *prince*", rendered_value: "<p>A <em>prince</em></p>"},
+        };
+        const {card} = open_card(8, {state});
+        card()!
+            .querySelector<HTMLElement>(":scope .user-card-long-text-field .user-card-copy-button")!
+            .click();
+        await vi.waitFor(() => {
+            expect(write_text).toHaveBeenCalledWith("A *prince*");
+        });
+        expect(card()).not.toBeNull();
+    });
+
     it("copies the user's mention syntax", async () => {
         const write_text = vi.fn(async () => {
             await Promise.resolve();
