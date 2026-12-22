@@ -158,10 +158,14 @@
 
 .left-sidebar-channel-section > .left-sidebar-section-header {
     top: 0;
+}
 
-    .left-sidebar-content:has(> .dm-section) & {
-        top: var(--left-sidebar-heading-height);
-    }
+/* Asking with :has() or ~ whether there is a .dm-section would restyle
+   the whole sidebar when a filter changes its rows. */
+.left-sidebar-content-with-dms
+    > .left-sidebar-channel-section
+    > .left-sidebar-section-header {
+    top: var(--left-sidebar-heading-height);
 }
 
 .left-sidebar-section-header[data-stuck] {
