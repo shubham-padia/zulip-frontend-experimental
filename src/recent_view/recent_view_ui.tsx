@@ -14,6 +14,7 @@ import {
     createMemo,
     createSignal,
     onSettled,
+    untrack,
 } from "solid-js";
 import * as z from "zod/mini";
 
@@ -115,7 +116,11 @@ export function RecentView(): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
     const [saved, set_saved] = createSignal<SavedFilters>(
-        load_saved(RECENT_VIEW_FILTERS_KEY, saved_filters_schema) ?? default_filters,
+        // As the web app, someone who logged out finds none of the
+        // filters they chose, which a spectator cannot change.
+        (untrack(() => state.is_spectator)
+            ? undefined
+            : load_saved(RECENT_VIEW_FILTERS_KEY, saved_filters_schema)) ?? default_filters,
     );
     const [search, set_search] = createSignal("");
     const [sort, set_sort] = createSignal<RecentViewSort>({column: "time", descending: true});
@@ -314,6 +319,7 @@ export function RecentView(): JSX.Element {
             <button
                 type="button"
                 class="recent-filter-chip"
+                disabled={state.is_spectator}
                 data-nav-tool=""
                 aria-pressed={saved()[chip_props.filter] ? "true" : "false"}
                 onClick={() => {

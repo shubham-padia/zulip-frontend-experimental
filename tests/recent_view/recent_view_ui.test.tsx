@@ -161,6 +161,15 @@ describe("RecentView", () => {
         close_popover();
     });
 
+    it("shows a spectator the standard conversations, with the filters off", () => {
+        localStorage.setItem(RECENT_VIEW_FILTERS_KEY, JSON.stringify({filters: ["muted"]}));
+        const {container} = render_recent(make_state({is_spectator: true}));
+        expect(names(container)).toEqual(["Othello", "lunch"]);
+        const chips = [...container.querySelectorAll<HTMLButtonElement>(".recent-filter-chip")];
+        expect(chips.length).toBeGreaterThan(0);
+        expect(chips.every((button) => button.disabled)).toBe(true);
+    });
+
     it("lists conversations, newest first", () => {
         const {container} = render_recent();
         // The muted channel is left out of the standard view.
