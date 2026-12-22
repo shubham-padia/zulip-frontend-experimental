@@ -237,6 +237,12 @@
     cursor: pointer;
 }
 
+.settings-field-error {
+    margin: 4px 0 0;
+    color: var(--color-text-settings-failed);
+    font-size: 14px;
+}
+
 /* Holds the chevron over the select, which cannot draw it in the
    theme's color as a background image. */
 .settings-select-wrapper {

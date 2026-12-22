@@ -561,7 +561,7 @@ describe("ChannelSettingsPane", () => {
             flush();
         };
         const error = (): Element | null =>
-            settings_dialog().querySelector(".channel-settings-field-error");
+            settings_dialog().querySelector(".settings-field-error");
 
         pane(container).querySelector<HTMLButtonElement>(".channel-settings-edit-button")!.click();
         flush();

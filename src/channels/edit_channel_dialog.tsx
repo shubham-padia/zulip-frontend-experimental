@@ -13,7 +13,7 @@ import {UserError} from "../api/error_text.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {SettingsField} from "../settings/settings_controls.tsx";
+import {SettingsField, SettingsFieldError} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
@@ -131,7 +131,7 @@ function EditChannelForm(props: {
                 />
                 <Show when={taken_name()}>
                     {(taken) => (
-                        <p class="channel-settings-field-error" role="alert">
+                        <SettingsFieldError>
                             <Show
                                 when={find_channel_by_name(state, taken())}
                                 fallback={$t({
@@ -148,7 +148,7 @@ function EditChannelForm(props: {
                                     />
                                 )}
                             </Show>
-                        </p>
+                        </SettingsFieldError>
                     )}
                 </Show>
             </SettingsField>
