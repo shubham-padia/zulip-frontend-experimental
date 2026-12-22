@@ -14,6 +14,7 @@ import {
 } from "../demo_organizations/demo_organization.ts";
 import type {HotkeyFeedback} from "../hotkeys/hotkey_feedback.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {update_user_settings} from "../settings/api/account.ts";
@@ -47,15 +48,14 @@ function LearnMoreLink(props: {href: string}): JSX.Element {
 // Offers to mark everything as read. The web app's text differs when
 // the server left out older unread messages.
 function ManyUnreadsAlert(props: {many_unreads: ManyUnreads; on_close: () => void}): JSX.Element {
-    const {actions} = use_app();
+    const {state, actions} = use_app();
     const [marking, set_marking] = createSignal(false);
 
     async function mark_all_as_read(): Promise<void> {
         set_marking(true);
-        try {
-            await actions.mark_all_as_read("all_messages");
+        if (await report_failure(state, actions.mark_all_as_read("all_messages"))) {
             props.on_close();
-        } catch {
+        } else {
             // The alert stays, to try again.
             set_marking(false);
         }

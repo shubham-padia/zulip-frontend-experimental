@@ -7,6 +7,7 @@ import {topic_display_name} from "../topics.ts";
 import {toggled_visibility_policy} from "../views/views_util.ts";
 
 import {hotkey_feedback} from "./hotkey_feedback.ts";
+import {report_failure} from "./report_failure.ts";
 
 // Says that it muted a topic, whose messages may disappear, since
 // the user may have pressed the key by mistake.
@@ -18,10 +19,11 @@ export async function toggle_topic_mute(
 ): Promise<void> {
     const feedback = hotkey_feedback(state);
     async function set_policy(policy: ReturnType<typeof toggled_visibility_policy>): Promise<void> {
-        try {
-            await actions.set_topic_visibility_policy(channel_id, topic, policy);
-        } catch {
-            // The app keeps showing the policy the server has.
+        const done = await report_failure(
+            state,
+            actions.set_topic_visibility_policy(channel_id, topic, policy),
+        );
+        if (!done) {
             return;
         }
         if (policy === undefined) {

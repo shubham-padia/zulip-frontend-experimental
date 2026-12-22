@@ -19,6 +19,7 @@ import {Button} from "../controls/button.tsx";
 import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, intl} from "../i18n.ts";
 import {AttachmentIcon, CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
 import {feed_selection} from "../message_feed/message_selection.ts";
@@ -1195,11 +1196,7 @@ export function ComposeBox(props: {
     async function change_enter_sends(enter_sends: boolean): Promise<void> {
         // As in Zulip, to go on typing.
         textarea?.focus();
-        try {
-            await actions.set_enter_sends(enter_sends);
-        } catch {
-            // The setting goes back, and the hint shows it.
-        }
+        await report_failure(state, actions.set_enter_sends(enter_sends));
     }
 
     // As Zulip's "Save draft and start a new message".

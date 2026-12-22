@@ -3,6 +3,7 @@ import {For, Match, Show, Switch, createMemo, flush, untrack} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_url_by_user_setting} from "../channels/channel_url.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
 import {
     BotIcon,
@@ -402,18 +403,14 @@ function TopicControls(props: {
                         )}
                         channel_muted={current().is_muted}
                         on_change={(policy) => {
-                            void (async () => {
-                                try {
-                                    await actions.set_topic_visibility_policy(
-                                        props.message.stream_id,
-                                        props.message.topic,
-                                        policy,
-                                    );
-                                } catch {
-                                    // The icon keeps showing the
-                                    // policy the server has.
-                                }
-                            })();
+                            void report_failure(
+                                state,
+                                actions.set_topic_visibility_policy(
+                                    props.message.stream_id,
+                                    props.message.topic,
+                                    policy,
+                                ),
+                            );
                         }}
                     />
                 )}

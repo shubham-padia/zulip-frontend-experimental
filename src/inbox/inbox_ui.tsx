@@ -8,6 +8,7 @@ import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
 import {
@@ -127,13 +128,7 @@ export function InboxTopicRowView(props: {
                 count={props.row.unread_count}
                 muted={muted()}
                 on_mark_as_read={() => {
-                    void (async () => {
-                        try {
-                            await actions.mark_narrow_as_read(narrow());
-                        } catch {
-                            // The counts stay, and the user can try again.
-                        }
-                    })();
+                    void report_failure(state, actions.mark_narrow_as_read(narrow()));
                 }}
             />
             <Show
@@ -144,18 +139,14 @@ export function InboxTopicRowView(props: {
                     policy={props.row.visibility_policy}
                     channel_muted={props.channel_muted}
                     on_change={(policy) => {
-                        void (async () => {
-                            try {
-                                await actions.set_topic_visibility_policy(
-                                    props.row.channel_id,
-                                    props.row.topic,
-                                    policy,
-                                );
-                            } catch {
-                                // The icon keeps showing the policy the
-                                // server has.
-                            }
-                        })();
+                        void report_failure(
+                            state,
+                            actions.set_topic_visibility_policy(
+                                props.row.channel_id,
+                                props.row.topic,
+                                policy,
+                            ),
+                        );
                     }}
                 />
             </Show>
@@ -312,26 +303,17 @@ export function InboxView(): JSX.Element {
     }
 
     function mark_as_read(narrow: Narrow): void {
-        void (async () => {
-            try {
-                await actions.mark_narrow_as_read(narrow);
-            } catch {
-                // The counts stay, and the user can try again.
-            }
-        })();
+        void report_failure(state, actions.mark_narrow_as_read(narrow));
     }
 
     function unmute_channel(channel_id: number): void {
-        void (async () => {
-            try {
-                await actions.set_subscription_property(channel_id, {
-                    property: "is_muted",
-                    value: false,
-                });
-            } catch {
-                // The channel stays muted, and the user can try again.
-            }
-        })();
+        void report_failure(
+            state,
+            actions.set_subscription_property(channel_id, {
+                property: "is_muted",
+                value: false,
+            }),
+        );
     }
 
     function recent_link(parts: (string | JSX.Element)[]): JSX.Element {

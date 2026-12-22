@@ -7,6 +7,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, untrack} from "solid-js";
 
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
     CheckIcon,
@@ -33,7 +34,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 
-import {ignore_failure, narrow_link} from "./channel_popover.tsx";
+import {narrow_link} from "./channel_popover.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import {PopoverConfirm} from "./popover_confirm.tsx";
@@ -168,10 +169,10 @@ export function TopicPopover(props: {
                 show_view("confirm_unstar");
                 return;
             case "mark_as_read":
-                void ignore_failure(actions.mark_narrow_as_read(topic_narrow()));
+                void report_failure(state, actions.mark_narrow_as_read(topic_narrow()));
                 return;
             case "mark_as_unread":
-                void ignore_failure(actions.mark_narrow_as_unread(topic_narrow()));
+                void report_failure(state, actions.mark_narrow_as_unread(topic_narrow()));
                 return;
             case "view_links":
                 // The links popover takes the menu's place, at its
@@ -195,7 +196,7 @@ export function TopicPopover(props: {
                 return;
             case "resolve":
             case "unresolve":
-                void ignore_failure(toggle_topic_resolved(state, actions, topic));
+                void report_failure(state, toggle_topic_resolved(state, actions, topic));
                 return;
             case "delete":
                 show_view("confirm_delete");
@@ -253,7 +254,8 @@ export function TopicPopover(props: {
                                                     aria-label={visibility_label(option)}
                                                     data-tooltip={visibility_label(option)}
                                                     onClick={() => {
-                                                        void ignore_failure(
+                                                        void report_failure(
+                                                            state,
                                                             actions.set_topic_visibility_policy(
                                                                 props.channel_id,
                                                                 props.topic,
@@ -333,7 +335,8 @@ export function TopicPopover(props: {
                                     show_view("menu");
                                 }}
                                 on_confirm={() => {
-                                    void ignore_failure(
+                                    void report_failure(
+                                        state,
                                         actions.unstar_all_messages_in_topic(
                                             props.channel_id,
                                             props.topic,
@@ -361,7 +364,8 @@ export function TopicPopover(props: {
                                     show_view("menu");
                                 }}
                                 on_confirm={() => {
-                                    void ignore_failure(
+                                    void report_failure(
+                                        state,
                                         actions.delete_topic(props.channel_id, props.topic),
                                     );
                                 }}

@@ -8,6 +8,7 @@ import "./personal_menu.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
     DismissIcon,
@@ -69,19 +70,11 @@ export function PersonalMenu(props: {
         status_text() !== undefined || state.user_status_emoji[state.current_user_id] !== undefined;
 
     const toggle_invisible = async (): Promise<void> => {
-        try {
-            await actions.set_presence_enabled(invisible());
-        } catch {
-            // The setting goes back, and the menu shows it.
-        }
+        await report_failure(state, actions.set_presence_enabled(invisible()));
     };
 
     const clear_status = async (): Promise<void> => {
-        try {
-            await actions.update_user_status(cleared_status);
-        } catch {
-            // The status stays, and the menu shows it.
-        }
+        await report_failure(state, actions.update_user_status(cleared_status));
     };
 
     return (
