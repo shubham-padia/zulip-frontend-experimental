@@ -4,7 +4,8 @@
 
 import {$t} from "../i18n.ts";
 import {can_mention_many_users} from "../state/permissions.ts";
-import {can_use_empty_topic} from "../state/topics_policy.ts";
+import type {TopicsPolicyState} from "../state/topics_policy.ts";
+import {can_use_empty_topic, is_topic_creation_blocked} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo, Realm, User} from "../state/types.ts";
 import {
     get_user_group_from_name,
@@ -223,7 +224,7 @@ export function validate_compose(options: {
     // From dm_permission_error, for a direct message.
     dm_permission_error?: string | undefined;
     content: string;
-    realm: Realm;
+    state: TopicsPolicyState & Pick<AppState, "fetched_topics">;
     // Whether files are still uploading into the message.
     upload_in_progress?: boolean;
     // For the checks of the message's mentions.
@@ -232,7 +233,8 @@ export function validate_compose(options: {
     // channel.
     wildcard_acknowledged?: boolean;
 }): ComposeError | undefined {
-    const {realm} = options;
+    const {state} = options;
+    const {realm} = state;
     if (options.kind === "channel") {
         if (options.channel_id === undefined) {
             return {field: "channel", message: $t({defaultMessage: "Please select a channel."})};
@@ -257,7 +259,7 @@ export function validate_compose(options: {
             };
         }
         if (
-            !can_use_empty_topic(options.channel, realm) &&
+            !can_use_empty_topic(state, options.channel) &&
             is_topic_considered_empty(options.topic, realm)
         ) {
             return {
@@ -270,6 +272,15 @@ export function validate_compose(options: {
                     {empty_topic_display_name: realm.realm_empty_topic_display_name},
                 ),
                 banner: {kind: "topic_missing"},
+            };
+        }
+        if (is_topic_creation_blocked(state, options.channel, options.topic)) {
+            return {
+                field: "topic",
+                message: $t({
+                    defaultMessage:
+                        "You are not allowed to start new topics in this channel. Choose an existing topic from the typeahead.",
+                }),
             };
         }
         if (code_point_length(topic_to_send(options.topic)) > realm.max_topic_length) {

@@ -279,7 +279,7 @@ export function ComposeBox(props: {
         let topic_name = topic_to_send(topic());
         if (topic_name === "") {
             // While the user may be about to type a topic, too.
-            if (!can_use_empty_topic(channel(), state.realm) || topic_focused()) {
+            if (!can_use_empty_topic(state, channel()) || topic_focused()) {
                 return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
             }
             topic_name = state.realm.realm_empty_topic_display_name;
@@ -958,7 +958,7 @@ export function ComposeBox(props: {
             dm_permission_error:
                 current.kind === "dm" ? dm_permission_error(current.user_ids, state) : undefined,
             content: content(),
-            realm: state.realm,
+            state,
             upload_in_progress: uploads().some((upload) => !upload.done),
             mention_state: state,
             wildcard_acknowledged,

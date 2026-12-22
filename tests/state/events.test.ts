@@ -1073,7 +1073,7 @@ describe("update_message_flags events", () => {
 
 describe("subscription and stream events", () => {
     it("adds and removes subscriptions", () => {
-        const state = make_app_state();
+        const state = make_app_state({fetched_topics: {9: true, 11: true}});
         apply(state, {
             type: "subscription",
             op: "add",
@@ -1092,6 +1092,8 @@ describe("subscription and stream events", () => {
         });
         expect(state.channels[9]).toBeUndefined();
         expect(state.topics[9]).toBeUndefined();
+        // Both are fetched again when needed.
+        expect(state.fetched_topics).toEqual({});
     });
 
     it("keeps fetched subscribers current", () => {

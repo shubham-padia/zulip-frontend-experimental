@@ -362,7 +362,7 @@ function create_compose_controller(state: AppState): ComposeController {
                 return "channel";
             }
             const channel = state.channels[recipient.channel_id];
-            if (recipient.topic === "" && !can_use_empty_topic(channel, state.realm)) {
+            if (recipient.topic === "" && !can_use_empty_topic(state, channel)) {
                 return "topic";
             }
             // As Zulip, a new topic starts at its topic, unless the
@@ -503,7 +503,7 @@ function create_compose_controller(state: AppState): ComposeController {
             }
             const has_topic =
                 recipient.topic !== "" ||
-                can_use_empty_topic(state.channels[narrow.channel_id], state.realm);
+                can_use_empty_topic(state, state.channels[narrow.channel_id]);
             if ((has_topic && content !== "") || recipient_edited_manually) {
                 return undefined;
             }

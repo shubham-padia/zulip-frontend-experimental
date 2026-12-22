@@ -448,7 +448,11 @@ function apply_subscription(
                     continue;
                 }
                 draft.channels[subscription.stream_id] = channel;
-                draft.topics[subscription.stream_id] ??= [];
+                if (draft.topics[subscription.stream_id] === undefined) {
+                    draft.topics[subscription.stream_id] = [];
+                    // A fetch before the subscription kept nothing.
+                    Reflect.deleteProperty(draft.fetched_topics, subscription.stream_id);
+                }
             }
             apply_peer_change(
                 draft,
@@ -470,6 +474,7 @@ function apply_subscription(
                 }
                 Reflect.deleteProperty(draft.channels, stream_id);
                 Reflect.deleteProperty(draft.topics, stream_id);
+                Reflect.deleteProperty(draft.fetched_topics, stream_id);
             }
             update_subscriber_counts(draft, stream_ids, [draft.current_user_id], false);
             apply_peer_change(draft, stream_ids, [draft.current_user_id], false);
@@ -534,6 +539,7 @@ function set_channel_archived(draft: AppState, stream_id: number, is_archived: b
         Reflect.deleteProperty(draft.channels, stream_id);
         Reflect.deleteProperty(draft.unsubscribed_channels, stream_id);
         Reflect.deleteProperty(draft.topics, stream_id);
+        Reflect.deleteProperty(draft.fetched_topics, stream_id);
         return;
     }
     const channel = draft.archived_channels[stream_id];
@@ -570,6 +576,7 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
             Reflect.deleteProperty(draft.unsubscribed_channels, stream_id);
             Reflect.deleteProperty(draft.archived_channels, stream_id);
             Reflect.deleteProperty(draft.topics, stream_id);
+            Reflect.deleteProperty(draft.fetched_topics, stream_id);
             Reflect.deleteProperty(draft.channel_subscribers, stream_id);
             for (const subscriptions of Object.values(draft.user_subscriptions)) {
                 Reflect.deleteProperty(subscriptions.subscribed, stream_id);

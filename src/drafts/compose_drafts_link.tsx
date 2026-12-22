@@ -24,7 +24,7 @@ export function ComposeDraftsLink(): JSX.Element {
     const compose = compose_controller(state);
     const count = (): number =>
         compose_draft_count(drafts.watch_all(), compose.snapshot(), (channel_id) =>
-            can_use_empty_topic(state.channels[channel_id], state.realm),
+            can_use_empty_topic(state, state.channels[channel_id]),
         );
     return (
         <div class="compose-side">

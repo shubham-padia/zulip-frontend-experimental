@@ -10,7 +10,7 @@ import {
     topic_to_send,
     validate_compose,
 } from "../../src/compose/compose_validate.ts";
-import type {Realm} from "../../src/state/types.ts";
+import type {AppState, Realm} from "../../src/state/types.ts";
 import {
     make_app_state,
     make_channel,
@@ -21,6 +21,10 @@ import {
 
 function realm(fields: Partial<Realm> = {}): Realm {
     return {...make_app_state().realm, ...fields};
+}
+
+function with_realm(fields: Realm): AppState {
+    return make_app_state({realm: fields});
 }
 
 const denmark = make_channel({stream_id: 9, name: "Denmark"});
@@ -67,7 +71,7 @@ describe("validate_compose", () => {
                 channel: denmark,
                 topic: "lunch",
                 content: "Hi",
-                realm: realm(),
+                state: with_realm(realm()),
             }),
         ).toBeUndefined();
     });
@@ -79,9 +83,23 @@ describe("validate_compose", () => {
                 channel: denmark,
                 topic: " ",
                 content: "Hi",
-                realm: realm(),
+                state: with_realm(realm()),
             }),
         ).toBeUndefined();
+    });
+
+    it("refuses a topic that the user may not start", () => {
+        const state = make_app_state();
+        state.fetched_topics[9] = true;
+        const channel = make_channel({
+            stream_id: 9,
+            can_create_topic_group: {direct_members: [], direct_subgroups: []},
+        });
+        const validate = (topic: string): ReturnType<typeof validate_compose> =>
+            validate_compose({...recipient, channel, topic, content: "Hi", state});
+        expect(validate("new")?.message).toContain("not allowed to start new topics");
+        expect(validate("")?.banner).toEqual({kind: "topic_missing"});
+        expect(validate("lunch")).toBeUndefined();
     });
 
     it("requires a topic when the organization disables the empty topic", () => {
@@ -93,7 +111,7 @@ describe("validate_compose", () => {
                     channel: denmark,
                     topic,
                     content: "Hi",
-                    realm: strict,
+                    state: with_realm(strict),
                 }),
             ).toEqual({
                 field: "topic",
@@ -108,7 +126,7 @@ describe("validate_compose", () => {
                 channel: denmark,
                 topic: "lunch",
                 content: "Hi",
-                realm: strict,
+                state: with_realm(strict),
             }),
         ).toBeUndefined();
     });
@@ -122,7 +140,7 @@ describe("validate_compose", () => {
                 channel,
                 topic: "",
                 content: "Hi",
-                realm: realm(),
+                state: with_realm(realm()),
             })?.field,
         ).toBe("topic");
     });
@@ -135,7 +153,7 @@ describe("validate_compose", () => {
                 channel: undefined,
                 topic: "x",
                 content: "Hi",
-                realm: realm(),
+                state: with_realm(realm()),
             }),
         ).toEqual({field: "channel", message: "Please select a channel."});
         expect(
@@ -145,7 +163,7 @@ describe("validate_compose", () => {
                 channel: undefined,
                 topic: "x",
                 content: "Hi",
-                realm: realm(),
+                state: with_realm(realm()),
             }),
         ).toEqual({
             field: "channel",
@@ -163,7 +181,7 @@ describe("validate_compose", () => {
                 unsubscribed_channel: make_channel_info({stream_id: 11, name: "Scotland"}),
                 topic: "x",
                 content: "Hi",
-                realm: realm(),
+                state: with_realm(realm()),
             }),
         ).toEqual({
             field: "channel",
@@ -183,7 +201,7 @@ describe("validate_compose", () => {
             topic: "",
             users,
             content: "Hi",
-            realm: realm(),
+            state: with_realm(realm()),
         };
         expect(validate_compose({...dm, user_ids: []})).toEqual({
             field: "dm",
@@ -210,7 +228,7 @@ describe("validate_compose", () => {
                 channel: denmark,
                 topic: "",
                 content: "",
-                realm: strict,
+                state: with_realm(strict),
             })?.field,
         ).toBe("topic");
     });
@@ -223,7 +241,7 @@ describe("validate_compose", () => {
                 channel: denmark,
                 topic: " 🙂🙂🙂 ",
                 content: "Hi",
-                realm: short,
+                state: with_realm(short),
             }),
         ).toBeUndefined();
         expect(
@@ -232,7 +250,7 @@ describe("validate_compose", () => {
                 channel: denmark,
                 topic: "abcd",
                 content: "Hi",
-                realm: short,
+                state: with_realm(short),
             }),
         ).toEqual({
             field: "topic",
@@ -249,7 +267,7 @@ describe("validate_compose", () => {
                 channel: undefined,
                 topic: "",
                 content: "Hi",
-                realm: strict,
+                state: with_realm(strict),
             }),
         ).toBeUndefined();
         expect(
@@ -259,7 +277,7 @@ describe("validate_compose", () => {
                 channel: undefined,
                 topic: "long",
                 content: "Hi",
-                realm: strict,
+                state: with_realm(strict),
             }),
         ).toBeUndefined();
     });
@@ -273,7 +291,7 @@ describe("validate_compose", () => {
                     channel: undefined,
                     topic: "",
                     content,
-                    realm: realm(),
+                    state: with_realm(realm()),
                 }),
             ).toEqual({
                 field: "content",
@@ -291,7 +309,7 @@ describe("validate_compose", () => {
                 channel: undefined,
                 topic: "",
                 content: "🙂🙂🙂\n\n",
-                realm: short,
+                state: with_realm(short),
             }),
         ).toBeUndefined();
         expect(
@@ -301,7 +319,7 @@ describe("validate_compose", () => {
                 channel: undefined,
                 topic: "",
                 content: "abcd",
-                realm: short,
+                state: with_realm(short),
             }),
         ).toEqual({
             field: "content",
@@ -317,7 +335,7 @@ describe("validate_compose", () => {
                 channel: undefined,
                 topic: "",
                 content: "[Uploading a.png…]()",
-                realm: realm(),
+                state: with_realm(realm()),
                 upload_in_progress: true,
             }),
         ).toEqual({
@@ -372,7 +390,7 @@ describe("dm_permission_error", () => {
                 user_ids: [99],
                 dm_permission_error: "Direct messages are disabled in this organization.",
                 content: "hi",
-                realm: realm(),
+                state: with_realm(realm()),
             }),
         ).toEqual({field: "dm", message: "Direct messages are disabled in this organization."});
     });
@@ -437,7 +455,7 @@ describe("mentions", () => {
             channel: state.channels[9],
             topic: "lunch",
             content,
-            realm: state.realm,
+            state,
             mention_state: state,
             ...fields,
         });

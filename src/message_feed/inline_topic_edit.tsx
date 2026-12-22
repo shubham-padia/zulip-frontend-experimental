@@ -161,7 +161,7 @@ export function InlineTopicEdit(props: {
                 placement="below"
                 disabled={edit.saving()}
                 placeholder={
-                    can_use_empty_topic(channel(), state.realm)
+                    can_use_empty_topic(state, channel())
                         ? state.realm.realm_empty_topic_display_name
                         : $t({defaultMessage: "Topic"})
                 }

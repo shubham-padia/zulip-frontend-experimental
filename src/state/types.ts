@@ -608,6 +608,10 @@ export type AppState = {
     user_subscriptions: Record<number, ChannelSubscribers>;
     // Topics of subscribed channels, newest first.
     topics: Record<number, TopicSummary[]>;
+    // The channels whose whole topic list was fetched, as Zulip's
+    // stream_topic_history.has_history_for. The topics of the others
+    // are only those of messages the client knows.
+    fetched_topics: Record<number, true>;
     messages: Record<number, Message>;
     // Keyed by narrow_key().
     narrows: Record<string, NarrowMessages>;

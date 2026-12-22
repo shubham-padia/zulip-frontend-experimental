@@ -242,6 +242,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             9: [{topic: "lunch", max_message_id: 3}],
             10: [],
         },
+        fetched_topics: {},
         messages: {},
         narrows: {},
         held_from_id: null,

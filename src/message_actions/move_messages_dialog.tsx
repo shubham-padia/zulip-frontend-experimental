@@ -566,7 +566,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                             topics={channel_topics()}
                             disabled={!can_change_topic()}
                             placeholder={
-                                can_use_empty_topic(channel(), state.realm)
+                                can_use_empty_topic(state, channel())
                                     ? state.realm.realm_empty_topic_display_name
                                     : $t({defaultMessage: "Topic"})
                             }

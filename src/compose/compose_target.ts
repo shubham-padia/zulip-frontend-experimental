@@ -11,6 +11,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import type {TopicsPolicyState} from "../state/topics_policy.ts";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
 
@@ -25,7 +26,7 @@ import {topic_to_send} from "./compose_validate.ts";
 // channel.
 export function compose_target_narrow(
     recipient: ComposeRecipient,
-    state: Pick<AppState, "channels" | "users" | "realm" | "current_user_id">,
+    state: TopicsPolicyState & Pick<AppState, "channels">,
 ): Narrow | undefined {
     if (recipient.kind === "channel") {
         if (recipient.channel_id === undefined) {
@@ -35,7 +36,7 @@ export function compose_target_narrow(
         const topic = is_empty_topic_only_channel(channel, state.realm)
             ? ""
             : topic_to_send(recipient.topic);
-        if (topic !== "" || can_use_empty_topic(channel, state.realm)) {
+        if (topic !== "" || can_use_empty_topic(state, channel)) {
             return {kind: "topic", channel_id: recipient.channel_id, topic};
         }
         return {kind: "channel", channel_id: recipient.channel_id};

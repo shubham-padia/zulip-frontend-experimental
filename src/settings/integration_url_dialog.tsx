@@ -164,7 +164,7 @@ export function IntegrationUrlDialog(props: {
         if (current.kind === "matching_channel") {
             return false;
         }
-        return can_use_empty_topic(state.channels[current.channel_id], state.realm);
+        return can_use_empty_topic(state, state.channels[current.channel_id]);
     };
 
     const choices = (): Parameters<typeof integration_url>[2] | undefined => {
