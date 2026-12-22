@@ -913,6 +913,35 @@ describe("GroupsOverlay", () => {
         expect(window.location.hash).toBe("#groups/30/Gravediggers/general");
     });
 
+    it("says why a group was not created, and keeps the form", async () => {
+        const {container} = await render_overlay("#groups/new", {
+            state: admin_state(),
+            actions: {
+                async create_user_group() {
+                    await Promise.resolve();
+                    throw new ApiError({
+                        msg: "Internal Server Error",
+                        code: "INTERNAL_SERVER_ERROR",
+                        http_status: 500,
+                    });
+                },
+            },
+        });
+        const form = container.querySelector<HTMLFormElement>(".create-group-form")!;
+        const submit = (): void => {
+            form.requestSubmit();
+            flush();
+        };
+        const alert = (): string | undefined => form.querySelector("[role='alert']")?.textContent;
+        type(form.querySelector("input")!, "Gravediggers");
+        submit();
+        submit();
+        await next_task();
+        flush();
+        expect(alert()).toBe("Error creating user group.");
+        expect(form.querySelector(".member-table-name")?.textContent).toBe("Iago(you)");
+    });
+
     it("offers to rename a deactivated group that has the new group's name", async () => {
         const state = admin_state();
         const {container, actions, update} = await render_overlay("#groups/new", {state});

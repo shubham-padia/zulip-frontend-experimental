@@ -184,7 +184,9 @@ export function CreateGroupForm(): JSX.Element {
             });
         } catch (error) {
             set_creating_name(undefined);
-            set_request_error(error_text(error));
+            set_request_error(
+                error_text(error, $t({defaultMessage: "Error creating user group."})),
+            );
         }
     }
 
