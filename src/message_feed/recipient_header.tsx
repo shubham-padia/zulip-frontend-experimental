@@ -39,7 +39,7 @@ import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {direct_message_recipients} from "./direct_message_recipients.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {open_next_feed_at_shown_message} from "./opening_place.ts";
-import {format_recipient_date} from "./time_format.ts";
+import {ScrollToDateButton} from "./scroll_to_date_button.tsx";
 import type {TopicEdit, TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
 import "./recipient_header.css";
@@ -56,43 +56,6 @@ type HeaderProps = {
     // The feed's topics being renamed in place.
     topic_edits?: TopicEdits | undefined;
 };
-
-// The date, which opens the "Scroll to" popover, as Zulip's
-// recipient_row_date.
-function HeaderDate(props: {
-    timestamp: number;
-    year_changed: boolean;
-    now: Date;
-    narrow: Narrow;
-}): JSX.Element {
-    const date = createMemo(() =>
-        format_recipient_date(props.timestamp, props.now, props.year_changed),
-    );
-    let button: HTMLButtonElement | undefined;
-    return (
-        <button
-            ref={(element) => {
-                button = element;
-            }}
-            type="button"
-            class="recipient-header-date"
-            data-tooltip={date().title}
-            aria-haspopup="menu"
-            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
-            onClick={(event) => {
-                toggle_popover({
-                    kind: "scroll_to_time",
-                    narrow: props.narrow,
-                    timestamp: props.timestamp,
-                    anchor: event.currentTarget,
-                    placement: "bottom-end",
-                });
-            }}
-        >
-            {date().text}
-        </button>
-    );
-}
 
 function ChannelHeader(
     props: Omit<HeaderProps, "message"> & {message: ChannelMessage},
@@ -268,7 +231,8 @@ function ChannelHeader(
                     />
                 )}
             </Show>
-            <HeaderDate
+            <ScrollToDateButton
+                class="recipient-header-date"
                 timestamp={props.message.timestamp}
                 year_changed={props.year_changed}
                 now={props.now}
@@ -529,7 +493,8 @@ function DirectMessageHeader(
                     )}
                 </Show>
             </a>
-            <HeaderDate
+            <ScrollToDateButton
+                class="recipient-header-date"
                 timestamp={props.message.timestamp}
                 year_changed={props.year_changed}
                 now={props.now}

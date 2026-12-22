@@ -279,6 +279,7 @@ function BlockView(props: {
                                         timestamp={first_message().timestamp}
                                         year_changed={run().year_changed}
                                         now={props.now}
+                                        narrow={props.narrow}
                                     />
                                 )}
                             </Show>
