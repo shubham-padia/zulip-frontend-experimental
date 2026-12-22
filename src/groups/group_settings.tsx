@@ -514,15 +514,13 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
     async function save(): Promise<void> {
         const group = props.group;
         await request.run(async () => {
-            for (const setting of changed_settings()) {
-                await actions.update_user_group(group.id, {
-                    permission: {
-                        setting,
-                        new_value: values()[setting],
-                        old_value: group[setting],
-                    },
-                });
-            }
+            await actions.update_user_group(group.id, {
+                permissions: changed_settings().map((setting) => ({
+                    setting,
+                    new_value: values()[setting],
+                    old_value: group[setting],
+                })),
+            });
         });
         if (request.error() === undefined) {
             set_changes({});

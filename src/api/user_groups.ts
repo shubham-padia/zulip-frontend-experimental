@@ -53,13 +53,13 @@ export type UserGroupChange = {
     name?: string;
     description?: string;
     deactivated?: false;
-    // The new value of a setting, and the value it replaces, which
+    // The new value of each setting, and the value it replaces, which
     // the server checks so that two edits do not overwrite each other.
-    permission?: {
+    permissions?: {
         setting: GroupPermissionSetting;
         new_value: GroupSettingValue;
         old_value: GroupSettingValue;
-    };
+    }[];
 };
 
 // See https://zulip.com/api/update-user-group. Setting deactivated
@@ -75,11 +75,9 @@ export async function update_user_group(
         description: change.description,
         deactivated: change.deactivated,
     };
-    if (change.permission !== undefined) {
-        params[change.permission.setting] = {
-            new: change.permission.new_value,
-            old: change.permission.old_value,
-        };
+    const permissions = change.permissions ?? [];
+    for (const {setting, new_value, old_value} of permissions) {
+        params[setting] = {new: new_value, old: old_value};
     }
     await api_request({
         account,

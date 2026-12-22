@@ -264,7 +264,7 @@ describe("GroupsOverlay", () => {
         ]);
     });
 
-    it("saves changed group permissions", async () => {
+    it("saves changed group permissions together", async () => {
         const {container, actions} = await render_overlay("#groups/24/hamletcharacters/general", {
             state: admin_state(),
         });
@@ -279,13 +279,21 @@ describe("GroupsOverlay", () => {
             mention_field.querySelector<HTMLInputElement>(".member-pill-input")!,
             "Moderators",
         );
+        const leave_field = container.querySelectorAll(".group-permission-field")[5]!;
+        leave_field.querySelector<HTMLButtonElement>(".member-pill-remove")!.click();
+        flush();
         container.querySelector<HTMLButtonElement>(".group-settings-save")!.click();
         await next_task();
         expect(actions.calls).toEqual([
             [
                 "update_user_group",
                 24,
-                {permission: {setting: "can_mention_group", new_value: 12, old_value: 15}},
+                {
+                    permissions: [
+                        {setting: "can_mention_group", new_value: 12, old_value: 15},
+                        {setting: "can_leave_group", new_value: 9, old_value: 15},
+                    ],
+                },
             ],
         ]);
     });
