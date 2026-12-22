@@ -40,6 +40,8 @@ describe("end_of_results", () => {
         expect(end_of_results({kind: "channel", channel_id: 9}, state)).toBeUndefined();
         expect(end_of_results({kind: "dm", user_ids: [12]}, state)).toBeUndefined();
         expect(end_of_results({kind: "starred"}, state)).toBeUndefined();
+        // Spectators already see all that they may.
+        expect(end_of_results(combined_feed, {...state, is_spectator: true})).toBeUndefined();
         const public_search: Narrow = {
             kind: "filter",
             terms: [{operator: "channels", operand: "public", negated: false}, search_term],

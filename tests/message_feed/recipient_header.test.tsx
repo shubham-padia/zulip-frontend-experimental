@@ -326,6 +326,18 @@ it("offers the topic's actions in a channel header", () => {
     ]);
 });
 
+it("offers spectators no visibility policy, and to log in for the rest", () => {
+    const {header} = render_in_feed(
+        make_channel_message({id: 1, stream_id: 9, topic: "lunch", timestamp: today}),
+        {state: make_app_state({is_spectator: true})},
+    );
+    const labels = [
+        ...header.querySelector(".recipient-header-controls")!.querySelectorAll(":scope > button"),
+    ].map((button) => button.getAttribute("aria-label"));
+    expect(labels).not.toContain("Notifications are based on your configuration for this channel.");
+    expect(labels).toContain("Topic actions");
+});
+
 it("resolves the topic through the block's first message", async () => {
     const {header, actions} = render_in_feed(
         make_channel_message({id: 5, stream_id: 9, topic: "lunch"}),
