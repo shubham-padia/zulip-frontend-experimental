@@ -55,11 +55,14 @@ import {
 import {update_user_topic} from "../api/user_topics.ts";
 import {update_muted_user, update_status} from "../api/users.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
+import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
+import {$t, intl} from "../i18n.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
 import {sha256_hash} from "../util.ts";
 
+import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
 import {apply_events} from "./events.ts";
@@ -222,6 +225,7 @@ export function create_actions(context: ActionContext): DataActions {
         op: "add" | "remove",
     ): Promise<void> {
         let anchor: "oldest" | number = "oldest";
+        const skipped_channel_ids = new Set<number>();
         for (;;) {
             const response = await update_message_flags_for_narrow({
                 account,
@@ -233,12 +237,44 @@ export function create_actions(context: ActionContext): DataActions {
                 flag: "read",
                 signal,
             });
+            const ignored_channel_ids = response.ignored_because_not_subscribed_channels ?? [];
+            for (const channel_id of ignored_channel_ids) {
+                skipped_channel_ids.add(channel_id);
+            }
             if (response.found_newest || response.last_processed_id === null) {
+                show_skipped_channels(skipped_channel_ids);
                 return;
             }
             anchor = response.last_processed_id;
         }
     }
+
+    // As the web app's unread_ops.handle_skipped_unsubscribed_streams:
+    // the server keeps the messages of channels the user is not
+    // subscribed to read.
+    function show_skipped_channels(channel_ids: ReadonlySet<number>): void {
+        if (channel_ids.size === 0) {
+            return;
+        }
+        const names: string[] = [];
+        for (const channel_id of channel_ids) {
+            const channel = get_channel_info(state, channel_id);
+            if (channel !== undefined) {
+                names.push(`#${channel.name}`);
+            }
+        }
+        hotkey_feedback(state).show({
+            title: $t({defaultMessage: "Skipped unsubscribed channels"}),
+            text: $t(
+                {
+                    defaultMessage:
+                        "Messages in unsubscribed channels (<z-streams></z-streams>) were not marked as unread.",
+                },
+                {"z-streams": () => intl.formatList(names)},
+            ),
+        });
+    }
+
     const object_urls: string[] = [];
     signal.addEventListener(
         "abort",
@@ -1648,6 +1684,7 @@ export function create_actions(context: ActionContext): DataActions {
         async mark_as_unread_from(narrow, message_id) {
             let anchor = message_id;
             let include_anchor = true;
+            const skipped_channel_ids = new Set<number>();
             for (;;) {
                 const response = await update_message_flags_for_narrow({
                     account,
@@ -1659,7 +1696,12 @@ export function create_actions(context: ActionContext): DataActions {
                     flag: "read",
                     signal,
                 });
+                const ignored_channel_ids = response.ignored_because_not_subscribed_channels ?? [];
+                for (const channel_id of ignored_channel_ids) {
+                    skipped_channel_ids.add(channel_id);
+                }
                 if (response.found_newest || response.last_processed_id === null) {
+                    show_skipped_channels(skipped_channel_ids);
                     return;
                 }
                 anchor = response.last_processed_id;

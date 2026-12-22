@@ -337,6 +337,7 @@ describe("message actions", () => {
             last_processed_id: 32,
             found_oldest: false,
             found_newest: true,
+            ignored_because_not_subscribed_channels: [],
         });
         expect(requests_of(fetch_mock)).toEqual([
             {

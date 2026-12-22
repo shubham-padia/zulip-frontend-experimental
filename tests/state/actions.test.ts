@@ -1,5 +1,7 @@
+import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {DataActions} from "../../src/state/actions.ts";
 import {create_actions} from "../../src/state/actions.ts";
@@ -2251,6 +2253,43 @@ describe("message edits, moves and deletes", () => {
         const empty_fetch = stub_fetch_sequence([batch(null, false)]);
         await actions.mark_as_unread_from({kind: "channel", channel_id: 9}, 30);
         expect(empty_fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("names the channels whose messages stay read", async () => {
+        const batch = (channel_ids: number[], found_newest: boolean): [number, unknown] =>
+            success({
+                processed_count: 1000,
+                updated_count: 10,
+                first_processed_id: 30,
+                last_processed_id: 1029,
+                found_oldest: false,
+                found_newest,
+                ignored_because_not_subscribed_channels: channel_ids,
+            });
+        const {state, actions} = setup();
+        state.unsubscribed_channels[20] = make_channel_info({stream_id: 20, name: "design"});
+        const feedback = hotkey_feedback(state);
+        const skipped = {
+            title: "Skipped unsubscribed channels",
+            text: "Messages in unsubscribed channels (#design) were not marked as unread.",
+        };
+
+        stub_fetch_sequence([batch([20], false), batch([20], true)]);
+        await actions.mark_as_unread_from({kind: "combined_feed"}, 30);
+        flush();
+        expect(feedback.current()).toEqual(skipped);
+
+        feedback.hide();
+        stub_fetch_sequence([batch([20], true)]);
+        await actions.mark_narrow_as_unread({kind: "channel", channel_id: 9});
+        flush();
+        expect(feedback.current()).toEqual(skipped);
+
+        feedback.hide();
+        stub_fetch_sequence([batch([], true)]);
+        await actions.mark_as_unread_from({kind: "combined_feed"}, 30);
+        flush();
+        expect(feedback.current()).toBeUndefined();
     });
 });
 

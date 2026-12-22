@@ -397,6 +397,9 @@ const update_flags_for_narrow_response_schema = z.object({
     last_processed_id: z.nullable(z.number()),
     found_oldest: z.boolean(),
     found_newest: z.boolean(),
+    // Channels whose messages cannot be unread, as the user is not
+    // subscribed.
+    ignored_because_not_subscribed_channels: z.optional(z.array(z.number())),
 });
 export type UpdateFlagsForNarrowResponse = z.infer<typeof update_flags_for_narrow_response_schema>;
 
