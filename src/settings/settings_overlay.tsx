@@ -15,6 +15,7 @@ import {trap_tab} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, CloseIcon} from "../icons.tsx";
+import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {create_media_query} from "../layout/media_query.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
@@ -257,12 +258,9 @@ export function SettingsOverlay(props: {
     return (
         <div
             class="settings-overlay"
-            onClick={(event) => {
-                // As in the web app, a click on the backdrop closes it.
-                if (event.target === event.currentTarget) {
-                    props.on_close();
-                }
-            }}
+            {...create_backdrop_click(() => {
+                props.on_close();
+            })}
         >
             <div
                 ref={(element) => {

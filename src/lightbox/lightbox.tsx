@@ -11,6 +11,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, flush, onSettled} fr
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
+import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {download_file} from "../links.ts";
 import {
@@ -166,16 +167,15 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
             onClose={() => {
                 props.on_close();
             }}
-            onClick={(event) => {
-                // A click on the backdrop, outside the media and
-                // controls, closes the lightbox.
-                if (
-                    event.target instanceof Element &&
-                    (event.target === dialog || event.target.classList.contains("lightbox-stage"))
-                ) {
+            // Outside the media and controls.
+            {...create_backdrop_click(
+                () => {
                     close();
-                }
-            }}
+                },
+                ({target}) =>
+                    target === dialog ||
+                    (target instanceof Element && target.classList.contains("lightbox-stage")),
+            )}
         >
             <Show when={current()}>
                 {(media) => (

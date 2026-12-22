@@ -65,6 +65,7 @@ a shared place once a second part of the app needs it.
 | A dialog with a form, or to confirm an action          | `FormDialog` in `src/layout/dialog.tsx`                        |
 | A dialog that shows something                          | `Dialog` in `src/layout/dialog.tsx`                            |
 | A full-screen overlay                                  | `Modal` in `src/layout/modal.tsx`                              |
+| A click on the backdrop of an overlay without `Modal`  | `create_backdrop_click` in `src/layout/backdrop_click.ts`      |
 | A menu or card beside a button                         | `Popover` in `src/popovers/popover.tsx`                        |
 | A question that a menu asks                            | `PopoverConfirm` in `src/popovers/popover_confirm.tsx`         |
 | A menu's choices, one of them checked                  | `PopoverChoices` in `src/popovers/popover_choices.tsx`         |

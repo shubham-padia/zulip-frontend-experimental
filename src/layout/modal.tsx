@@ -6,6 +6,7 @@
 import type {JSX} from "@solidjs/web";
 import {onSettled, untrack} from "solid-js";
 
+import {create_backdrop_click} from "./backdrop_click.ts";
 import {open_modal_dialog} from "./modal_dialog.ts";
 
 export type ModalProps = {
@@ -30,8 +31,13 @@ export type ModalProps = {
 
 export function Modal(props: ModalProps): JSX.Element {
     let dialog: HTMLDialogElement | undefined;
-    // Selecting text with the mouse can end outside the dialog.
-    let press_started_inside = false;
+    // The dialog's content fills it, so a click on the dialog itself
+    // is on the backdrop.
+    const backdrop_click = create_backdrop_click(() => {
+        if (props.keep_open_on_backdrop_click !== true) {
+            props.on_close();
+        }
+    });
 
     onSettled(() => {
         const element = dialog!;
@@ -63,20 +69,7 @@ export function Modal(props: ModalProps): JSX.Element {
             onKeyDown={(event) => {
                 props.on_key_down?.(event);
             }}
-            onPointerDown={(event) => {
-                press_started_inside = event.target !== event.currentTarget;
-            }}
-            onClick={(event) => {
-                // The dialog's content fills it, so a click on the
-                // dialog itself is on the backdrop.
-                if (
-                    event.target === event.currentTarget &&
-                    !press_started_inside &&
-                    props.keep_open_on_backdrop_click !== true
-                ) {
-                    props.on_close();
-                }
-            }}
+            {...backdrop_click}
         >
             {props.children}
         </dialog>
