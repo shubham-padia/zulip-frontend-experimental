@@ -28,6 +28,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import {is_click_in_message, scroll_to_rest_of_card} from "../views/card_list.ts";
+import {use_card_view_hotkeys} from "../views/card_view_hotkeys.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {
     focus_first_row,
@@ -261,6 +262,8 @@ export function ScheduledMessagesView(): JSX.Element {
             make_narrow_url_context(state),
         );
     }
+
+    use_card_view_hotkeys();
 
     // As in Inbox, an arrow key with nothing focused goes to the
     // first message.

@@ -1,7 +1,7 @@
 import {type Accessor, createRoot, flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
-import {create_history_depth} from "../../src/routing/history_depth.ts";
+import {create_history_depth, leave_card_view} from "../../src/routing/history_depth.ts";
 
 let dispose: (() => void) | undefined;
 
@@ -62,5 +62,47 @@ describe("create_history_depth", () => {
         await vi.waitFor(() => {
             expect(window.history.state).toEqual({zulip_history_depth: 3, other: "kept"});
         });
+    });
+});
+
+describe("leave_card_view", () => {
+    async function leave(): Promise<string> {
+        await new Promise((resolve) => {
+            window.addEventListener("hashchange", resolve, {once: true});
+            leave_card_view();
+        });
+        flush();
+        return window.location.hash;
+    }
+
+    it("goes back to the entry of the view before, past other cards and overlays", async () => {
+        await go("#recent");
+        window.history.replaceState({zulip_history_depth: 2, other: "kept"}, "");
+        track();
+        await go("#drafts");
+        await go("#settings/profile");
+        await go("#scheduled");
+        expect(await leave()).toBe("#recent");
+        expect(window.history.state).toEqual({zulip_history_depth: 2, other: "kept"});
+    });
+
+    it("goes to the home view in an app opened at the cards", async () => {
+        await go("#reminders");
+        window.history.replaceState(null, "");
+        track();
+        expect(await leave()).toBe("");
+    });
+
+    it("goes to the view shown last when it isn't before the cards", async () => {
+        await go("#drafts");
+        window.history.replaceState(null, "");
+        track();
+        await go("#inbox");
+        window.history.back();
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#drafts");
+        });
+        flush();
+        expect(await leave()).toBe("#inbox");
     });
 });

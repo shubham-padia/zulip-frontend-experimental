@@ -140,6 +140,13 @@ test("the selected message keeps its place when going to its channel, back, and 
     await expect(selected).toHaveAttribute("data-message-id", message_id);
     await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
 
+    // Drafts close as Zulip's overlay does.
+    await page.keyboard.press("d");
+    await expect(page.locator(".narrow-title-name")).toHaveText("Drafts");
+    await page.keyboard.press("Escape");
+    await expect(selected).toHaveAttribute("data-message-id", message_id);
+    await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
+
     await page.reload();
     await expect(selected).toHaveAttribute("data-message-id", message_id);
     await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
