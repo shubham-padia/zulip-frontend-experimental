@@ -78,6 +78,8 @@ const FeedDialogs = deferred_component(
 const LOAD_OLDER_THRESHOLD_PX = 600;
 // The min-height of .recipient-header.
 const RECIPIENT_HEADER_HEIGHT_PX = 42;
+// A message of two lines, with its sender.
+const ESTIMATED_MESSAGE_HEIGHT_PX = 70;
 // The feed counts as scrolled to the bottom within this distance,
 // to absorb subpixel rounding.
 const AT_BOTTOM_TOLERANCE_PX = 2;
@@ -273,6 +275,16 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             : []),
         TYPING_ITEM,
     ]);
+
+    // Until it has measured enough blocks, the list guesses their
+    // height to tell how many fill the screen. Its own guess is so low
+    // that it would first draw several screens of messages.
+    const estimated_block_height = (): number =>
+        untrack(
+            () =>
+                RECIPIENT_HEADER_HEIGHT_PX +
+                (ESTIMATED_MESSAGE_HEIGHT_PX * message_ids().length) / Math.max(1, blocks().length),
+        );
 
     // Loading older messages adds blocks before the first one, and
     // the list then keeps its position from the end, so what is on
@@ -911,6 +923,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                         ref={list}
                         class="message-feed-list"
                         data={list_items()}
+                        itemSize={estimated_block_height()}
                         shift={prepended()}
                         onScroll={on_scroll}
                         onResize={() => {
