@@ -10,6 +10,7 @@ import * as z from "zod/mini";
 import {ApiError} from "../api/client.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -17,13 +18,17 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
-import {creatable_channel_privacies} from "./channel_permissions.ts";
-import {channels_tab_hash} from "./channels_route.ts";
+import {
+    can_change_permissions_requiring_metadata_access,
+    creatable_channel_privacies,
+} from "./channel_permissions.ts";
+import {channel_settings_hash, channels_tab_hash} from "./channels_route.ts";
 import {
     CreateChannelPermissions,
     default_channel_group_settings,
 } from "./create_channel_permissions.tsx";
 import {CreateChannelSubscribers} from "./create_channel_subscribers.tsx";
+import {EditChannelDialog} from "./edit_channel_dialog.tsx";
 
 type Step = "settings" | "subscribers";
 
@@ -35,7 +40,11 @@ function find_by_name(channels: ChannelInfo[], name: string): ChannelInfo | unde
 
 function find_channel_by_name(state: AppState, name: string): ChannelInfo | undefined {
     return find_by_name(
-        [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)],
+        [
+            ...Object.values(state.channels),
+            ...Object.values(state.unsubscribed_channels),
+            ...Object.values(state.archived_channels),
+        ],
         name,
     );
 }
@@ -71,6 +80,43 @@ function privacy_text(privacy: ChannelPrivacy): {label: string; description: str
         label: $t({defaultMessage: "Public"}),
         description: $t({defaultMessage: "Everyone except guests can view and join"}),
     };
+}
+
+// As the web app's channel_name_conflict_error.hbs, with a link to the
+// channel that has the name.
+function NameConflict(props: {channel: ChannelInfo; on_rename: () => void}): JSX.Element {
+    const {state} = use_app();
+    const link = (chunks: JSX.Element[]): JSX.Element => (
+        <a href={channel_settings_hash(props.channel, "general")}>{chunks}</a>
+    );
+    return (
+        <Show
+            when={props.channel.is_archived}
+            fallback={rich_t(
+                {defaultMessage: "A <z-link>channel</z-link> with this name already exists."},
+                {"z-link": link},
+            )}
+        >
+            {rich_t(
+                {
+                    defaultMessage:
+                        "An <z-link>archived channel</z-link> with this name already exists.",
+                },
+                {"z-link": link},
+            )}{" "}
+            <Show when={can_change_permissions_requiring_metadata_access(state, props.channel)}>
+                <button
+                    type="button"
+                    class="create-channel-rename"
+                    onClick={() => {
+                        props.on_rename();
+                    }}
+                >
+                    {$t({defaultMessage: "Rename it"})}
+                </button>
+            </Show>
+        </Show>
+    );
 }
 
 export function CreateChannelForm(): JSX.Element {
@@ -124,18 +170,16 @@ export function CreateChannelForm(): JSX.Element {
 
     // As the web app, say early that the channel exists, before the
     // user fills in the rest.
-    const name_error = (): string | undefined => {
+    const conflicting_channel = createMemo((): ChannelInfo | undefined => {
         const trimmed = name().trim();
-        if (trimmed === "") {
-            return show_empty_error()
-                ? $t({defaultMessage: "Choose a name for the new channel."})
-                : undefined;
-        }
-        if (creating_name() === undefined && find_channel_by_name(state, trimmed) !== undefined) {
-            return $t({defaultMessage: "A channel with this name already exists."});
-        }
-        return undefined;
-    };
+        return trimmed === "" || creating_name() !== undefined
+            ? undefined
+            : find_channel_by_name(state, trimmed);
+    });
+    const name_is_missing = (): boolean => name().trim() === "" && show_empty_error();
+    const has_name_error = (): boolean => name_is_missing() || conflicting_channel() !== undefined;
+    // The archived channel whose name the user is changing, to free it.
+    const [renaming, set_renaming] = createSignal<ChannelInfo>();
 
     let name_input: HTMLInputElement | undefined;
     // The name has focus at first, and on coming back to the
@@ -174,7 +218,7 @@ export function CreateChannelForm(): JSX.Element {
             name_input?.focus();
             return false;
         }
-        if (name_error() !== undefined || privacy() === undefined) {
+        if (has_name_error() || privacy() === undefined) {
             name_input?.focus();
             return false;
         }
@@ -220,159 +264,185 @@ export function CreateChannelForm(): JSX.Element {
     }
 
     return (
-        <form
-            class="create-channel-form"
-            novalidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                void submit();
-            }}
-        >
-            <div class="create-channel-fields" hidden={step() !== "settings"}>
-                <div class="create-channel-field">
-                    <label class="create-channel-label" for={name_id}>
-                        {$t({defaultMessage: "Channel name"})}
-                    </label>
-                    <input
-                        ref={(element) => {
-                            name_input = element;
-                        }}
-                        id={name_id}
-                        class="create-channel-input"
-                        type="text"
-                        autocomplete="off"
-                        maxlength={state.realm.max_stream_name_length}
-                        aria-invalid={name_error() === undefined ? undefined : "true"}
-                        aria-describedby={name_error() === undefined ? undefined : name_error_id}
-                        onInput={(event) => {
-                            set_name(event.currentTarget.value);
-                            set_show_empty_error(false);
-                        }}
-                    />
-                    <Show when={name_error()}>
-                        {(message) => (
+        <>
+            <form
+                class="create-channel-form"
+                novalidate
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    void submit();
+                }}
+            >
+                <div class="create-channel-fields" hidden={step() !== "settings"}>
+                    <div class="create-channel-field">
+                        <label class="create-channel-label" for={name_id}>
+                            {$t({defaultMessage: "Channel name"})}
+                        </label>
+                        <input
+                            ref={(element) => {
+                                name_input = element;
+                            }}
+                            id={name_id}
+                            class="create-channel-input"
+                            type="text"
+                            autocomplete="off"
+                            maxlength={state.realm.max_stream_name_length}
+                            aria-invalid={has_name_error() ? "true" : undefined}
+                            aria-describedby={has_name_error() ? name_error_id : undefined}
+                            onInput={(event) => {
+                                set_name(event.currentTarget.value);
+                                set_show_empty_error(false);
+                            }}
+                        />
+                        <Show when={has_name_error()}>
                             <p id={name_error_id} class="create-channel-error">
-                                {message()}
+                                <Show
+                                    when={conflicting_channel()}
+                                    fallback={$t({
+                                        defaultMessage: "Choose a name for the new channel.",
+                                    })}
+                                >
+                                    {(channel) => (
+                                        <NameConflict
+                                            channel={channel()}
+                                            on_rename={() => {
+                                                set_renaming(channel());
+                                            }}
+                                        />
+                                    )}
+                                </Show>
                             </p>
+                        </Show>
+                    </div>
+                    <div class="create-channel-field">
+                        <label class="create-channel-label" for={description_id}>
+                            {$t({defaultMessage: "Channel description"})}
+                        </label>
+                        <input
+                            id={description_id}
+                            class="create-channel-input"
+                            type="text"
+                            autocomplete="off"
+                            maxlength={state.realm.max_stream_description_length}
+                            onInput={(event) => {
+                                set_description(event.currentTarget.value);
+                            }}
+                        />
+                    </div>
+                    <fieldset class="create-channel-privacy">
+                        <legend class="create-channel-label">
+                            {$t({defaultMessage: "Who can access the channel?"})}
+                        </legend>
+                        <For each={privacies()}>
+                            {(option) => (
+                                <label class="create-channel-privacy-option">
+                                    <input
+                                        type="radio"
+                                        name="privacy"
+                                        value={option}
+                                        checked={option === privacy()}
+                                        onChange={() => {
+                                            set_chosen_privacy(option);
+                                        }}
+                                    />
+                                    <span class="create-channel-privacy-text">
+                                        <span class="create-channel-privacy-name">
+                                            {privacy_text(option).label}
+                                        </span>
+                                        <span class="create-channel-privacy-description">
+                                            {privacy_text(option).description}
+                                        </span>
+                                    </span>
+                                </label>
+                            )}
+                        </For>
+                    </fieldset>
+                    <Show when={known_announcements()}>
+                        {(channel) => (
+                            <SettingsCheckbox
+                                label={$t(
+                                    {defaultMessage: "Announce new channel in #{channel_name}"},
+                                    {channel_name: channel().name},
+                                )}
+                                help_url="/help/configure-automated-notices#new-channel-announcements"
+                                checked={announce()}
+                                disabled={privacy() === "private"}
+                                on_change={set_announce_chosen}
+                            />
                         )}
                     </Show>
-                </div>
-                <div class="create-channel-field">
-                    <label class="create-channel-label" for={description_id}>
-                        {$t({defaultMessage: "Channel description"})}
-                    </label>
-                    <input
-                        id={description_id}
-                        class="create-channel-input"
-                        type="text"
-                        autocomplete="off"
-                        maxlength={state.realm.max_stream_description_length}
-                        onInput={(event) => {
-                            set_description(event.currentTarget.value);
-                        }}
+                    <Show when={privacy() === "private"}>
+                        <SettingsCheckbox
+                            label={$t({
+                                defaultMessage:
+                                    "Subscribers can view messages sent before they joined",
+                            })}
+                            help_url="/help/channel-permissions#private-channels"
+                            checked={history_public()}
+                            on_change={set_history_public}
+                        />
+                    </Show>
+                    <CreateChannelPermissions
+                        settings={group_settings()}
+                        on_change={set_group_settings}
                     />
                 </div>
-                <fieldset class="create-channel-privacy">
-                    <legend class="create-channel-label">
-                        {$t({defaultMessage: "Who can access the channel?"})}
-                    </legend>
-                    <For each={privacies()}>
-                        {(option) => (
-                            <label class="create-channel-privacy-option">
-                                <input
-                                    type="radio"
-                                    name="privacy"
-                                    value={option}
-                                    checked={option === privacy()}
-                                    onChange={() => {
-                                        set_chosen_privacy(option);
-                                    }}
-                                />
-                                <span class="create-channel-privacy-text">
-                                    <span class="create-channel-privacy-name">
-                                        {privacy_text(option).label}
-                                    </span>
-                                    <span class="create-channel-privacy-description">
-                                        {privacy_text(option).description}
-                                    </span>
-                                </span>
-                            </label>
-                        )}
-                    </For>
-                </fieldset>
-                <Show when={known_announcements()}>
-                    {(channel) => (
-                        <SettingsCheckbox
-                            label={$t(
-                                {defaultMessage: "Announce new channel in #{channel_name}"},
-                                {channel_name: channel().name},
-                            )}
-                            help_url="/help/configure-automated-notices#new-channel-announcements"
-                            checked={announce()}
-                            disabled={privacy() === "private"}
-                            on_change={set_announce_chosen}
+                <Show when={step() === "subscribers"}>
+                    <div class="create-channel-fields">
+                        <CreateChannelSubscribers
+                            subscriber_ids={subscriber_ids()}
+                            on_change={set_subscriber_ids}
                         />
+                    </div>
+                </Show>
+                <Show when={request_error()}>
+                    {(message) => (
+                        <p class="create-channel-error create-channel-request-error" role="alert">
+                            {message()}
+                        </p>
                     )}
                 </Show>
-                <Show when={privacy() === "private"}>
-                    <SettingsCheckbox
-                        label={$t({
-                            defaultMessage: "Subscribers can view messages sent before they joined",
-                        })}
-                        help_url="/help/channel-permissions#private-channels"
-                        checked={history_public()}
-                        on_change={set_history_public}
-                    />
-                </Show>
-                <CreateChannelPermissions
-                    settings={group_settings()}
-                    on_change={set_group_settings}
-                />
-            </div>
-            <Show when={step() === "subscribers"}>
-                <div class="create-channel-fields">
-                    <CreateChannelSubscribers
-                        subscriber_ids={subscriber_ids()}
-                        on_change={set_subscriber_ids}
-                    />
+                <div class="create-channel-actions">
+                    <Show when={step() === "subscribers"}>
+                        <button
+                            type="button"
+                            class="create-channel-back"
+                            disabled={creating_name() !== undefined}
+                            onClick={() => {
+                                set_step("settings");
+                            }}
+                        >
+                            {$t({defaultMessage: "Back to settings"})}
+                        </button>
+                    </Show>
+                    <a class="create-channel-cancel" href={channels_tab_hash("all")}>
+                        {$t({defaultMessage: "Cancel"})}
+                    </a>
+                    <button
+                        type="submit"
+                        class="create-channel-submit"
+                        disabled={creating_name() !== undefined}
+                        aria-busy={creating_name() === undefined ? undefined : "true"}
+                    >
+                        {step() === "settings"
+                            ? $t({defaultMessage: "Continue to add subscribers"})
+                            : creating_name() === undefined
+                              ? $t({defaultMessage: "Create"})
+                              : $t({defaultMessage: "Creating…"})}
+                    </button>
                 </div>
-            </Show>
-            <Show when={request_error()}>
-                {(message) => (
-                    <p class="create-channel-error create-channel-request-error" role="alert">
-                        {message()}
-                    </p>
+            </form>
+            {/* Outside the form, for its own form not to submit this one. */}
+            <Show when={renaming()}>
+                {(channel) => (
+                    <EditChannelDialog
+                        channel={channel()}
+                        on_close={() => {
+                            set_renaming(undefined);
+                        }}
+                    />
                 )}
             </Show>
-            <div class="create-channel-actions">
-                <Show when={step() === "subscribers"}>
-                    <button
-                        type="button"
-                        class="create-channel-back"
-                        disabled={creating_name() !== undefined}
-                        onClick={() => {
-                            set_step("settings");
-                        }}
-                    >
-                        {$t({defaultMessage: "Back to settings"})}
-                    </button>
-                </Show>
-                <a class="create-channel-cancel" href={channels_tab_hash("all")}>
-                    {$t({defaultMessage: "Cancel"})}
-                </a>
-                <button
-                    type="submit"
-                    class="create-channel-submit"
-                    disabled={creating_name() !== undefined}
-                    aria-busy={creating_name() === undefined ? undefined : "true"}
-                >
-                    {step() === "settings"
-                        ? $t({defaultMessage: "Continue to add subscribers"})
-                        : creating_name() === undefined
-                          ? $t({defaultMessage: "Create"})
-                          : $t({defaultMessage: "Creating…"})}
-                </button>
-            </div>
-        </form>
+        </>
     );
 }

@@ -13,8 +13,10 @@ import {
     make_user,
     make_user_group,
 } from "../fixtures/app_state.ts";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
 
 let rendered: RenderedApp | undefined;
 
@@ -22,6 +24,7 @@ afterEach(async () => {
     rendered?.dispose();
     rendered = undefined;
     window.location.hash = "";
+    vi.unstubAllGlobals();
     await next_task();
 });
 
@@ -660,6 +663,55 @@ describe("ChannelsOverlay", () => {
             type(name!, "Elsinore");
             expect(container.querySelector(".create-channel-error")).toBeNull();
             expect(actions.calls).toEqual([]);
+        });
+
+        it("links to the channel that has the name, and renames an archived one", async () => {
+            stub_dialog_api();
+            const state = creator_state();
+            state.user_groups[11] = make_user_group({
+                id: 11,
+                name: "role:administrators",
+                members: [11],
+            });
+            state.users[11] = make_user({user_id: 11, full_name: "Iago", role: 200});
+            state.archived_channels = {
+                12: make_channel_info({stream_id: 12, name: "Old plans", is_archived: true}),
+            };
+            const {container, update} = await render_overlay("#channels/new", {state});
+            const fetch = stub_fetch_sequence([success({})]);
+            const [name] = inputs(container);
+            const error = (): Element | null => container.querySelector(".create-channel-error");
+            const link = (): string | null | undefined =>
+                error()?.querySelector("a")?.getAttribute("href");
+            type(name!, "scotland");
+            expect(link()).toBe("#channels/11/Scotland/general");
+            expect(container.querySelector(".create-channel-rename")).toBeNull();
+
+            type(name!, "old plans");
+            expect(error()?.textContent).toBe(
+                "An archived channel with this name already exists. Rename it",
+            );
+            expect(link()).toBe("#channels/12/Old.20plans/general");
+            container.querySelector<HTMLButtonElement>(".create-channel-rename")!.click();
+            flush();
+            const dialog = container.querySelector(".settings-dialog")!;
+            expect(dialog.querySelector(".settings-dialog-title")?.textContent).toBe(
+                "Edit #Old plans (archived)",
+            );
+            type(dialog.querySelector<HTMLInputElement>("#change_stream_name")!, "Older plans");
+            dialog.querySelector<HTMLButtonElement>("button[type='submit']")!.click();
+            await next_task();
+            flush();
+            expect(requests_of(fetch)).toEqual([
+                expect.objectContaining({method: "PATCH", path: "/streams/12"}),
+            ]);
+            expect(container.querySelector(".settings-dialog")).toBeNull();
+            // The form to create the channel was not submitted.
+            expect(container.querySelector(".create-channel-subscribers")).toBeNull();
+            update((draft) => {
+                draft.archived_channels[12]!.name = "Older plans";
+            });
+            expect(error()).toBeNull();
         });
 
         it("shows the server's error", async () => {
