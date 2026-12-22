@@ -175,13 +175,16 @@ const line_height_steps = [122, 131, 140, 149, 158];
 
 // The value after a press of the + or − button: one step on, or the
 // nearest offered value for one the buttons do not offer, within the
-// limits.
+// limits. A value already past a limit goes no further, nor back.
 export function next_information_density_value(
     setting: InformationDensitySetting,
     current: number,
     direction: "increase" | "decrease",
 ): number {
     const values = information_density_values[setting];
+    if (direction === "increase" ? current >= values.maximum : current <= values.minimum) {
+        return current;
+    }
     let next = direction === "increase" ? current + values.step : current - values.step;
     if (setting === "web_line_height_percent" && !line_height_steps.includes(current)) {
         next =
