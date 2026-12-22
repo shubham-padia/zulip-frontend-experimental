@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
+import type {ComposeRequest} from "../../src/compose/compose_state.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -31,6 +32,7 @@ afterEach(() => {
     dispose?.();
     dispose = undefined;
     localStorage.clear();
+    window.history.replaceState(null, "");
 });
 
 function unread(...message_ids: number[]): Record<number, true> {
@@ -74,7 +76,7 @@ function render_sidebar(
     container: HTMLElement;
     state: AppState;
     set_state: (update: (draft: AppState) => void) => void;
-    set_narrow: (narrow: Narrow | undefined, hash?: string) => void;
+    set_narrow: (narrow: Narrow | undefined, hash?: string, history_state?: unknown) => void;
 } {
     const [current_narrow, set_current_narrow] = createSignal(narrow);
     const [current_hash, set_current_hash] = createSignal(hash);
@@ -87,7 +89,10 @@ function render_sidebar(
         container: app.container,
         state: app.state,
         set_state: app.update,
-        set_narrow(new_narrow, new_hash = "") {
+        set_narrow(new_narrow, new_hash = "", history_state = null) {
+            // Another view has its own history entry, with nothing in
+            // its state unless the user goes back to it.
+            window.history.pushState(history_state, "");
             set_current_narrow(new_narrow);
             set_current_hash(new_hash);
             flush();
@@ -437,6 +442,18 @@ it("lists direct message conversations with presence and unread counts", () => {
     expect(section_toggle(container, "Direct messages")).toBeDefined();
 });
 
+it("highlights the conversation that a search looks in", () => {
+    const {container} = render_sidebar({
+        kind: "filter",
+        terms: [
+            {operator: "dm", operand: [8, 12], negated: false},
+            {operator: "search", operand: "soup", negated: false},
+        ],
+    });
+    const current = container.querySelector(".dm-row[aria-current='page']");
+    expect(current?.getAttribute("href")).toBe("#narrow/dm/8,12-group");
+});
+
 it("shows the web app's tooltip on direct message rows", () => {
     const state = make_state();
     state.user_status_texts[8] = "Out sick";
@@ -564,6 +581,56 @@ it("zooms into all conversations, and back out", () => {
     expect(container.querySelector<HTMLElement>(".left-sidebar-scroll")?.hidden).toBe(false);
     expect(container.querySelectorAll(".dm-row")).toHaveLength(9);
     expect(document.activeElement).toBe(container.querySelector(".left-sidebar-more-dms"));
+});
+
+it("goes back up to the direct messages, rather than hiding them", () => {
+    const {container, set_narrow} = render_sidebar(undefined, state_with_many_dms());
+    const scroller = container.querySelector<HTMLElement>(".left-sidebar-scroll")!;
+    const heading = container.querySelector<HTMLElement>(
+        ":scope .dm-section .left-sidebar-section-toggle",
+    )!;
+    scroller.scrollTop = 300;
+    heading.click();
+    flush();
+    expect(heading.ariaExpanded).toBe("true");
+    expect(scroller.scrollTop).toBe(0);
+    heading.click();
+    flush();
+    expect(heading.ariaExpanded).toBe("false");
+
+    // The feed of all direct messages shows them again.
+    scroller.scrollTop = 300;
+    set_narrow({
+        kind: "filter",
+        terms: [{operator: "is", operand: "dm", negated: false}],
+    });
+    expect(heading.ariaExpanded).toBe("true");
+    expect(scroller.scrollTop).toBe(0);
+});
+
+it("marks the headings that stay at the top while scrolling", () => {
+    const {container} = render_sidebar(undefined, state_with_many_dms());
+    const scroller = container.querySelector<HTMLElement>(".left-sidebar-scroll")!;
+    const heading = container.querySelector<HTMLElement>(
+        ":scope .dm-section > .left-sidebar-section-header",
+    )!;
+    const rows = heading.nextElementSibling!;
+    const row_bottom = vi
+        .spyOn(rows, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(0, 0, 200, 90));
+    vi.spyOn(heading, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 30));
+    const scroll = (top: number): void => {
+        scroller.scrollTop = top;
+        scroller.dispatchEvent(new Event("scroll"));
+    };
+    scroll(10);
+    expect(heading.hasAttribute("data-stuck")).toBe(true);
+    expect(heading.hasAttribute("data-past-rows")).toBe(false);
+    row_bottom.mockReturnValue(new DOMRect(0, -100, 200, 90));
+    scroll(300);
+    expect(heading.hasAttribute("data-past-rows")).toBe(true);
+    scroll(0);
+    expect(heading.hasAttribute("data-stuck")).toBe(false);
 });
 
 it("filters the zoomed conversations and opens one from the keyboard", () => {
@@ -1081,6 +1148,83 @@ it("zooms in to all topics, until the channel changes", () => {
     expect(container.querySelector(".left-sidebar-topics-zoomed")).toBeNull();
     set_narrow({kind: "channel", channel_id: 9});
     expect(show_all_topics_row(container)?.textContent).toBe("Show all topics");
+});
+
+it("starts a new topic with what the user looked for in all topics", () => {
+    const {container, state, set_state} = render_sidebar(
+        {kind: "channel", channel_id: 9},
+        eight_topics(),
+    );
+    const new_topic_row = (): HTMLButtonElement | null =>
+        container.querySelector(".left-sidebar-new-topic-row");
+    show_all_topics_row(container)?.click();
+    flush();
+    // The rest of the topics are on their way.
+    expect(container.querySelector(".left-sidebar-loading-topics")?.textContent).toBe("Loading…");
+    expect(new_topic_row()).toBeNull();
+    set_state((draft) => {
+        draft.fetched_topics[9] = true;
+        draft.realm.max_topic_length = 6;
+    });
+    expect(container.querySelector(".left-sidebar-loading-topics")).toBeNull();
+
+    // A filter starts at the top of the list, and without it the list
+    // is where it was.
+    const scroller = container.querySelector<HTMLElement>(".left-sidebar-scroll")!;
+    scroller.scrollTop = 120;
+    const input = container.querySelector<HTMLInputElement>(".left-sidebar-topic-filter-input")!;
+    const type = (text: string): void => {
+        input.value = text;
+        input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+    };
+    type("picnic plans");
+    expect(scroller.scrollTop).toBe(0);
+    type("");
+    expect(scroller.scrollTop).toBe(120);
+    type("picnic plans");
+
+    const requests: ComposeRequest[] = [];
+    compose_controller(state).handle_requests((request) => {
+        requests.push(request);
+    });
+    new_topic_row()?.click();
+    expect(requests).toMatchObject([
+        {kind: "start", options: {channel_id: 9, topic: "picnic", trigger: "new_topic_button"}},
+    ]);
+
+    // Not where the user may not post.
+    set_state((draft) => {
+        draft.channels[9]!.can_send_message_group = {direct_members: [], direct_subgroups: []};
+    });
+    expect(new_topic_row()).toBeNull();
+    expect(container.querySelector(".channel-new-topic-button")).toBeNull();
+});
+
+it("zooms in again when going back to where it was zoomed in", () => {
+    const state = eight_topics();
+    const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9}, state);
+    const zoomed = (): Element | null => container.querySelector(".left-sidebar-topics-zoomed");
+    show_all_topics_row(container)?.click();
+    flush();
+    // Another topic of the channel is zoomed in too.
+    set_narrow({kind: "topic", channel_id: 9, topic: "topic 3"});
+    const zoomed_entry: unknown = window.history.state;
+
+    set_narrow({kind: "channel", channel_id: 10});
+    expect(zoomed()).toBeNull();
+    set_narrow({kind: "topic", channel_id: 9, topic: "topic 3"}, "", zoomed_entry);
+    expect(zoomed()).not.toBeNull();
+    expect(topic_names(container)).toHaveLength(8);
+
+    // Zooming out is kept too.
+    container.querySelector<HTMLElement>(".left-sidebar-topics-back")?.click();
+    flush();
+    expect(zoomed()).toBeNull();
+    const list_entry: unknown = window.history.state;
+    set_narrow({kind: "channel", channel_id: 10});
+    set_narrow({kind: "topic", channel_id: 9, topic: "topic 3"}, "", list_entry);
+    expect(zoomed()).toBeNull();
 });
 
 it("filters the zoomed-in topics, and goes back to the channels", () => {

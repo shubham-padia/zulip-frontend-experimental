@@ -651,7 +651,7 @@
 
 .user-profile-manage .settings-dropdown,
 .user-profile-manage .settings-select-wrapper,
-.user-profile-manage .settings-user-pill-input {
+.user-profile-manage .settings-pill-field {
     width: 100%;
     max-width: none;
 }

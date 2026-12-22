@@ -6,7 +6,13 @@ import {
     subscriber_suggestions,
     user_ids_of_pills,
 } from "../../src/settings/group_pills.ts";
-import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 
 function make_state(): ReturnType<typeof make_app_state> {
     return make_app_state({
@@ -83,6 +89,14 @@ describe("subscriber pills", () => {
         ]);
         expect(names("@hamlet")).toEqual(["hamletcharacters"]);
         expect(names("#d")).toEqual(["Denmark"]);
+        // Channels the user is not in have subscribers to add, too.
+        state.unsubscribed_channels[20] = make_channel_info({stream_id: 20, name: "design"});
+        state.unsubscribed_channels[21] = make_channel_info({
+            stream_id: 21,
+            name: "dormant",
+            is_archived: true,
+        });
+        expect(names("#d")).toEqual(["Denmark", "design"]);
     });
 
     it("expands groups into their active members", () => {

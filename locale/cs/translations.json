@@ -1860,7 +1860,6 @@
     "{days_old} days ago": "před {days_old} dny",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} překračuje největší velikost souboru pro přílohy ({variable} MB).",
     "{full_name} is typing…": "{full_name} píše…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "před {hours} hodinami",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 member} other {# members}}",

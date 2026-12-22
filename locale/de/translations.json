@@ -2136,7 +2136,6 @@
     "{days_old} days ago": "vor {days_old} Tagen",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} übersteigt die maximale Größe für Dateianhänge von ({variable} MB).",
     "{full_name} is typing…": "{full_name} schreibt …",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "vor {hours} Stunden",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 Mitglied} other {# Mitglieder}}",

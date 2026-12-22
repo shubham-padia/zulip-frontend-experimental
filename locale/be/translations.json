@@ -2074,7 +2074,6 @@
     "{days_old} days ago": "{days_old} дзён таму",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "«{file}» перавышае максімальны памер файла для ўкладанняў ({variable} МБ).",
     "{full_name} is typing…": "{full_name} піша…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours} гадзін таму",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 удзельнік} other {# удзельнікаў}}",

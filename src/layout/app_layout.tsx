@@ -519,7 +519,7 @@ export function AppLayout(): JSX.Element {
                         aria-label={$t({defaultMessage: "Users"})}
                     >
                         <RightSidebar
-                            narrow={narrow()}
+                            narrow={narrow() ?? channel_topics_narrow()}
                             filter_input_ref={(element) => {
                                 user_filter_input = element;
                             }}

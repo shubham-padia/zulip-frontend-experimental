@@ -4,7 +4,13 @@ import type {LocalEcho} from "../../src/markdown/local_echo.ts";
 import {plain_text_local_echo, render_local_echo} from "../../src/markdown/local_echo.ts";
 import {postprocess_content} from "../../src/rendered_markdown/postprocess_content.ts";
 import type {AppState, UserGroup} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_user,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import {make_realm_emoji, server_emoji_data} from "../fixtures/emoji_data.ts";
 
 function make_group(fields: Partial<UserGroup> & Pick<UserGroup, "id" | "name">): UserGroup {
@@ -187,6 +193,21 @@ describe("render_local_echo", () => {
     it("links no topic other than the empty one in a channel that has only it", () => {
         expect(content_of("#**announce>news** #**announce>news@42**")).toBe(
             "<p>#**announce&gt;news** #**announce&gt;news@42**</p>",
+        );
+    });
+
+    it("links channels the user is not subscribed to", () => {
+        const state = make_state({
+            unsubscribed_channels: {
+                20: make_channel_info({
+                    stream_id: 20,
+                    name: "Rome",
+                    topics_policy: "empty_topic_only",
+                }),
+            },
+        });
+        expect(content_of("#**Rome** #**Rome>news**", state)).toBe(
+            '<p><a class="stream" data-stream-id="20" href="/#narrow/channel/20-Rome">#Rome</a> #**Rome&gt;news**</p>',
         );
     });
 

@@ -66,7 +66,7 @@ function select(container: HTMLElement, id: string): HTMLSelectElement {
 }
 
 function pill_texts(field: HTMLElement): string[] {
-    return [...field.querySelectorAll(".group-setting-pill")].map((pill) => pill.textContent ?? "");
+    return [...field.querySelectorAll(".pill")].map((pill) => pill.textContent ?? "");
 }
 
 // The recorded server is older than can_create_calls_group.
@@ -187,7 +187,7 @@ describe("OrganizationPermissions", () => {
         input.dispatchEvent(new KeyboardEvent("keydown", {key: "Backspace", bubbles: true}));
         flush();
         expect(pill_texts(field)).toHaveLength(1);
-        const pill = field.querySelector(".group-setting-pill");
+        const pill = field.querySelector(".pill");
         expect(document.activeElement).toBe(pill);
         pill!.dispatchEvent(new KeyboardEvent("keydown", {key: "Backspace", bubbles: true}));
         flush();
@@ -569,9 +569,7 @@ describe("OrganizationPermissions", () => {
         });
         const section = subsection(container, "Call settings");
         expect(pill_texts(picker(section, label))).toHaveLength(1);
-        picker(section, label)
-            .querySelector<HTMLElement>(":scope .group-setting-pill button")!
-            .click();
+        picker(section, label).querySelector<HTMLElement>(":scope .pill button")!.click();
         flush();
         button(section, "Save changes").click();
         await settle();

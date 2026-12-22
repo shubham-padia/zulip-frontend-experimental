@@ -25,7 +25,7 @@ import type {Invitation, InvitationFailure} from "../api/invites.ts";
 import {Button} from "../controls/button.tsx";
 import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../forms/form_value.ts";
-import {MemberPillInput} from "../groups/member_pill_input.tsx";
+import {GroupMemberInput} from "../groups/group_member_input.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
@@ -603,7 +603,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                             <label class="create-channel-label" for={ids.groups}>
                                 {$t({defaultMessage: "User groups they should join"})}
                             </label>
-                            <MemberPillInput
+                            <GroupMemberInput
                                 id={ids.groups}
                                 selection={{user_ids: [], group_ids: group_ids()}}
                                 on_change={(selection) => {

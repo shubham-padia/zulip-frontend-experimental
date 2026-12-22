@@ -15,6 +15,7 @@ import {asked_to_log_in} from "../login/login_prompt.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {open_next_feed_at_shown_message} from "../message_feed/opening_place.ts";
 import {message_hash} from "../message_link.ts";
+import {narrow_place} from "../narrow_place.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
@@ -24,7 +25,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import type {ViewKind} from "../views/view_title.tsx";
 
-import {adjacent_channel_id, narrow_channel_id} from "./channel_cycle.ts";
+import {adjacent_channel_id} from "./channel_cycle.ts";
 import {DeprecationNoticeDialog, maybe_show_deprecation_notice} from "./deprecation_notice.tsx";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "./hotkey_dispatcher.ts";
 import {type HotkeyFeedback, hotkey_feedback} from "./hotkey_feedback.ts";
@@ -141,9 +142,7 @@ export function AppHotkeys(props: {
                     const message = selected_message();
                     const channel_id =
                         message === undefined
-                            ? narrow?.kind === "channel" || narrow?.kind === "topic"
-                                ? narrow.channel_id
-                                : undefined
+                            ? narrow_place(narrow).channel_id
                             : message.type === "stream"
                               ? message.stream_id
                               : undefined;
@@ -217,7 +216,7 @@ export function AppHotkeys(props: {
         keys: ["Shift+A", "Shift+D"],
         priority: hotkey_priority.app,
         run(key) {
-            const current_id = narrow_channel_id(props.narrow);
+            const current_id = narrow_place(props.narrow).channel_id;
             const channel_id =
                 current_id === undefined
                     ? undefined

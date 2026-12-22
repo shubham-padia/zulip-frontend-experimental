@@ -6,6 +6,7 @@ import {get_user_group_mentions} from "../compose/compose_validate.ts";
 import type {ServerEmojiData} from "../emoji/emoji_data.ts";
 import {zulip_emoji} from "../emoji/emoji_data.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {is_mentioned} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
@@ -113,14 +114,13 @@ function make_helpers(
         get_stream_by_name(name) {
             const stream_id = url_context.channel_id_by_name(name);
             if (stream_id === undefined) {
-                // The state has only subscribed channels; the server
-                // links others the user can see.
+                // The channel may be new to this client.
                 throw new BackendOnlySyntaxError();
             }
-            return {stream_id, name: state.channels[stream_id]!.name};
+            return {stream_id, name: find_channel(state, stream_id)!.name};
         },
         is_empty_topic_only_channel: (stream_id) =>
-            is_empty_topic_only_channel(state.channels[stream_id], state.realm),
+            is_empty_topic_only_channel(find_channel(state, stream_id), state.realm),
         stream_hash: (stream_id) =>
             narrow_to_hash({kind: "channel", channel_id: stream_id}, url_context),
         stream_topic_hash: (stream_id, topic) =>

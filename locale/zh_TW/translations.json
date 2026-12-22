@@ -2149,7 +2149,6 @@
     "{days_old} days ago": "{days_old} 天前",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} 超過附件檔案大小上限 ({variable} MB)。",
     "{full_name} is typing…": "{full_name} 正在輸入…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours} 小時前",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 位成員} other {# 位成員}}",

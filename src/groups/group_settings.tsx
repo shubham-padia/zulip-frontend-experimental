@@ -55,6 +55,7 @@ import {
     same_setting_value,
 } from "./browse_groups.ts";
 import {EditGroupDialog} from "./edit_group_dialog.tsx";
+import {AddMembersHint, GroupMemberInput} from "./group_member_input.tsx";
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
 import {GroupPermissionFields, group_setting_label} from "./group_permission_fields.tsx";
 import {
@@ -67,7 +68,6 @@ import {
 } from "./group_permissions.ts";
 import type {GroupSettingsTab} from "./groups_route.ts";
 import {group_edit_hash} from "./groups_route.ts";
-import {AddMembersHint, MemberPillInput} from "./member_pill_input.tsx";
 
 // Runs a request, keeping its error to show, and whether it runs.
 function create_request(): {
@@ -831,7 +831,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                   })
                         }
                     >
-                        <MemberPillInput
+                        <GroupMemberInput
                             selection={to_add()}
                             excluded_user_ids={props.group.members}
                             on_change={set_to_add}
@@ -844,7 +844,10 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                     "Add users or groups. Use #channelname to add all subscribers.",
                             })}
                             label={$t({defaultMessage: "Members to add"})}
-                            disabled={!can_add()}
+                            disabled={!can_add() || add_request.pending()}
+                            on_submit={() => {
+                                void add();
+                            }}
                         />
                         <span
                             data-tooltip={

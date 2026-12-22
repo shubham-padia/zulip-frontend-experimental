@@ -603,6 +603,7 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     if (string_value.success) {
         switch (event.property) {
             case "name":
+                draft.channel_ids_by_old_name[channel.name.toLowerCase()] = channel.stream_id;
                 channel.name = string_value.data;
                 break;
             case "description":

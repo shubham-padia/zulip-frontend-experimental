@@ -1638,7 +1638,6 @@
     "{days_old} days ago": "há {days_old} dias",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} excede o tamanho máximo de ficheiro em anexo ({variable} MB).",
     "{full_name} is typing…": "{full_name} está a escrever…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "há {hours} horas",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 member} other {# membro}}",

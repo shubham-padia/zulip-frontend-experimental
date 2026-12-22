@@ -23,7 +23,6 @@ import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_chann
 import {can_create_channels} from "../channels/channel_permissions.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
-import {narrow_channel_id} from "../hotkeys/channel_cycle.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -35,6 +34,7 @@ import {
     SearchIcon,
     UsersIcon,
 } from "../icons.tsx";
+import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {
@@ -43,9 +43,14 @@ import {
 } from "../popovers/sidebar_popover_buttons.tsx";
 import {has_view_menu} from "../popovers/view_popover_data.ts";
 import {is_resolved} from "../resolved_topic.ts";
+import {
+    history_entry_shows_all_topics,
+    set_history_entry_shows_all_topics,
+} from "../routing/history_entry.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {topics_with_local_echoes} from "../state/local_echoes.ts";
+import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {Channel} from "../state/types.ts";
@@ -75,7 +80,7 @@ import {folder_id_of, name_matches_search_term, sort_channel_sections} from "./c
 import {create_collapsed_sections} from "./collapsed_sections.ts";
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
-import {DmSectionActions} from "./dm_section_actions.tsx";
+import {DmSectionActions, dm_feed_hash, is_dm_feed} from "./dm_section_actions.tsx";
 import {FilterClearButton} from "./filter_clear_button.tsx";
 import "./left_sidebar.css";
 import {
@@ -86,11 +91,12 @@ import {
 import {CondensedViews, MoreViewsRow} from "./more_views.tsx";
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
 import {get_sidebar_views, home_view, primary_condensed_views} from "./navigation_views.ts";
-import {NewTopicButton} from "./new_topic_button.tsx";
+import {NewTopicButton, NewTopicRow} from "./new_topic_button.tsx";
 import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {create_row_cursor} from "./row_cursor.ts";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {CountMarks, MentionMark, UnreadCount} from "./sidebar_row_parts.tsx";
+import {use_stuck_headings} from "./stuck_headings.ts";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
 import type {TopicList as TopicListData, TopicStateFilter} from "./topic_list_data.ts";
@@ -273,12 +279,24 @@ export function LeftSidebar(props: {
         return channel_id === undefined ? undefined : state.channels[channel_id];
     });
     // As in Zulip, going to another channel, or out of the channels,
-    // zooms out; going to another topic of the channel does not.
-    createEffect(current_channel_id, (channel_id) => {
-        if (channel_id !== untrack(zoomed_channel_id)) {
-            set_zoomed_channel_id(undefined);
-        }
-    });
+    // zooms out; going to another topic of the channel does not. Going
+    // back to where the sidebar was zoomed in zooms in again.
+    createEffect(
+        () => ({channel_id: current_channel_id(), narrow: props.narrow}),
+        ({channel_id}) => {
+            if (channel_id !== undefined && channel_id === untrack(zoomed_channel_id)) {
+                set_history_entry_shows_all_topics(true);
+                return;
+            }
+            const zooms_in = channel_id !== undefined && history_entry_shows_all_topics();
+            if (zooms_in) {
+                set_dms_zoomed(false);
+                set_topic_search_text("");
+                set_topic_state_filter(undefined);
+            }
+            set_zoomed_channel_id(zooms_in ? channel_id : undefined);
+        },
+    );
     const current_view = createMemo((): BuiltInView | undefined => {
         const narrow = props.narrow;
         if (narrow === undefined) {
@@ -301,11 +319,12 @@ export function LeftSidebar(props: {
     // As in Zulip, the channel is highlighted unless a topic is.
     const is_channel_view = (channel_id: number): boolean =>
         current_channel_id() === channel_id && current_topic() === undefined;
-    const active_dm_key = createMemo(() =>
-        props.narrow?.kind === "dm"
-            ? dm_conversation_key(props.narrow.user_ids, state.current_user_id)
-            : undefined,
-    );
+    const active_dm_key = createMemo(() => {
+        const {user_ids} = narrow_place(props.narrow);
+        return user_ids === undefined
+            ? undefined
+            : dm_conversation_key(user_ids, state.current_user_id);
+    });
 
     const is_topic_muted = (channel_id: number, topic: string): boolean =>
         get_visibility_policy(state, channel_id, topic) === "muted";
@@ -341,6 +360,11 @@ export function LeftSidebar(props: {
         return channel === undefined ? undefined : channel_topic_list(channel);
     });
 
+    const can_post_in = (channel: Channel): boolean =>
+        !state.is_spectator && can_post_messages_in_channel(state, channel);
+    const channel_feed_hash = (channel: Channel): string =>
+        narrow_to_hash({kind: "channel", channel_id: channel.stream_id}, url_context);
+
     // Zooms in to a channel's topics, going to the channel first if
     // it is not the current one.
     function zoom_in(channel_id: number): void {
@@ -350,6 +374,7 @@ export function LeftSidebar(props: {
         set_topic_search_text("");
         set_topic_state_filter(undefined);
         set_zoomed_channel_id(channel_id);
+        set_history_entry_shows_all_topics(true);
         // As in Zulip, the topic filter takes focus.
         requestAnimationFrame(() => {
             topic_filter_input?.focus();
@@ -363,6 +388,7 @@ export function LeftSidebar(props: {
         const moves_focus =
             document.activeElement?.closest(".left-sidebar-topics-zoomed") instanceof Element;
         set_zoomed_channel_id(undefined);
+        set_history_entry_shows_all_topics(false);
         set_topic_search_text("");
         set_topic_state_filter(undefined);
         if (moves_focus && channel_id !== undefined) {
@@ -448,6 +474,34 @@ export function LeftSidebar(props: {
         !is_topic_search() &&
         !state.is_spectator &&
         (dm_list().items.length > 0 || dm_list().has_more || search_term() === "");
+
+    function scroll_to_top(): void {
+        if (scroll_element !== undefined) {
+            scroll_element.scrollTop = 0;
+        }
+    }
+    // The heading stays at the top of the sidebar. As in Zulip, when
+    // the conversations are above, a click goes to them rather than
+    // hiding them.
+    function toggle_dm_section(): void {
+        if (is_collapsed("dms") || (scroll_element?.scrollTop ?? 0) === 0) {
+            collapsed_sections.toggle("dms");
+        }
+        scroll_to_top();
+    }
+    // As in Zulip, the feed of all direct messages shows the section.
+    createEffect(
+        () => is_dm_feed(props.narrow),
+        (in_dm_feed) => {
+            if (!in_dm_feed) {
+                return;
+            }
+            if (untrack(() => is_collapsed("dms"))) {
+                collapsed_sections.toggle("dms");
+            }
+            scroll_to_top();
+        },
+    );
 
     let more_dms_button: HTMLButtonElement | undefined;
     let dm_filter_input: HTMLInputElement | undefined;
@@ -645,7 +699,8 @@ export function LeftSidebar(props: {
         const channel = (): Channel => row_props.channel;
         // From a topic, a click on its channel leads to all of it.
         const click_hint = (): {text: string; key: string} | undefined => {
-            if (props.narrow?.kind !== "topic" || props.narrow.channel_id !== channel().stream_id) {
+            const place = narrow_place(props.narrow);
+            if (place.topic === undefined || place.channel_id !== channel().stream_id) {
                 return undefined;
             }
             return state.user_settings.web_channel_default_view === "list_of_topics"
@@ -733,14 +788,11 @@ export function LeftSidebar(props: {
                         <SearchIcon class="channel-search-topics-icon" />
                     </button>
                 </Show>
-                <Show when={!state.is_spectator}>
+                <Show when={can_post_in(channel())}>
                     <NewTopicButton
                         channel={channel()}
                         narrow={props.narrow}
-                        channel_hash={narrow_to_hash(
-                            {kind: "channel", channel_id: channel().stream_id},
-                            url_context,
-                        )}
+                        channel_hash={channel_feed_hash(channel())}
                     />
                 </Show>
                 <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
@@ -1028,9 +1080,17 @@ export function LeftSidebar(props: {
         },
         {defer: true},
     );
+    let scroll_before_topic_search = 0;
     createEffect(
         () => [topic_search_text().trim(), topic_state_filter()] as const,
-        ([term, state_filter]) => {
+        ([term, state_filter], previous) => {
+            const previous_term = previous?.[0] ?? "";
+            if (scroll_element !== undefined && term !== previous_term) {
+                if (previous_term === "") {
+                    scroll_before_topic_search = scroll_element.scrollTop;
+                }
+                scroll_element.scrollTop = term === "" ? scroll_before_topic_search : 0;
+            }
             if (topic_filter_input !== undefined && document.activeElement === topic_filter_input) {
                 topic_cursor.reset(term !== "" || state_filter !== undefined);
             }
@@ -1044,10 +1104,13 @@ export function LeftSidebar(props: {
     let glide_element: HTMLDivElement | undefined;
     let content_element: HTMLDivElement | undefined;
     use_new_unread_highlight(() => scroll_element);
+    use_stuck_headings(() => scroll_element);
     function reveal(element: Element, container: Element): void {
         const rect = element.getBoundingClientRect();
         const container_rect = container.getBoundingClientRect();
-        if (rect.top < container_rect.top || rect.bottom > container_rect.bottom) {
+        // The headings that stay at the top cover what is below them.
+        const covered_px = Number.parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
+        if (rect.top < container_rect.top + covered_px || rect.bottom > container_rect.bottom) {
             element.scrollIntoView({block: "nearest"});
         }
     }
@@ -1096,7 +1159,7 @@ export function LeftSidebar(props: {
     }
     createEffect(
         () => {
-            const channel_id = narrow_channel_id(props.narrow);
+            const channel_id = narrow_place(props.narrow).channel_id;
             return {
                 view: [props.narrow, props.hash],
                 channel_id,
@@ -1209,6 +1272,10 @@ export function LeftSidebar(props: {
                 class="left-sidebar-scroll"
                 data-lazy-scroller=""
                 hidden={dms_zoomed()}
+                // As in Zulip, a drag does not pick up a row's link.
+                onDragStart={(event) => {
+                    event.preventDefault();
+                }}
                 onKeyDown={(event) => {
                     move_focus_with_arrow_key(event, {
                         rows: shown_rows(
@@ -1316,9 +1383,7 @@ export function LeftSidebar(props: {
                                             mention: "none",
                                         }}
                                         collapsed={is_collapsed("dms")}
-                                        on_toggle={() => {
-                                            collapsed_sections.toggle("dms");
-                                        }}
+                                        on_toggle={toggle_dm_section}
                                         pinned_rows={
                                             <Show
                                                 when={dm_list().items.find(
@@ -1435,6 +1500,23 @@ export function LeftSidebar(props: {
                                         {$t({defaultMessage: "No matching topics."})}
                                     </p>
                                 </Show>
+                                <Show
+                                    when={state.fetched_topics[channel().stream_id] === true}
+                                    fallback={
+                                        <p class="left-sidebar-loading-topics" role="status">
+                                            {$t({defaultMessage: "Loading…"})}
+                                        </p>
+                                    }
+                                >
+                                    <Show when={can_post_in(channel())}>
+                                        <NewTopicRow
+                                            channel={channel()}
+                                            narrow={props.narrow}
+                                            channel_hash={channel_feed_hash(channel())}
+                                            search_text={topic_search_text()}
+                                        />
+                                    </Show>
+                                </Show>
                             </>
                         )}
                     </Show>
@@ -1450,9 +1532,9 @@ export function LeftSidebar(props: {
                         <CloseIcon class="left-sidebar-zoom-back-icon" />
                     </button>
                     <h2 class="left-sidebar-zoomed-header">
-                        <span class="left-sidebar-zoomed-title">
+                        <a class="left-sidebar-zoomed-title" href={dm_feed_hash}>
                             {$t({defaultMessage: "All direct messages"})}
-                        </span>
+                        </a>
                         <Show when={counts().direct_messages > 0}>
                             <span class="left-sidebar-section-count">
                                 {counts().direct_messages}

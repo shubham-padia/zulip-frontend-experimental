@@ -10,7 +10,7 @@ import {createEffect, createMemo, createSignal, createUniqueId, onSettled} from 
 
 import {$t} from "../i18n.ts";
 import {MemberTable} from "../member_table/member_table.tsx";
-import {SettingsGroupPillInput} from "../settings/controls/settings_group_pill_input.tsx";
+import {MemberPillInput} from "../pills/member_pill_input.tsx";
 import type {GroupPill} from "../settings/group_pills.ts";
 import {
     channel_ids_of_pills,
@@ -72,7 +72,8 @@ export function CreateChannelSubscribers(props: {
                 <label class="create-channel-label" for={input_id}>
                     {$t({defaultMessage: "Choose subscribers"})}
                 </label>
-                <SettingsGroupPillInput
+                <MemberPillInput
+                    class="settings-pill-field"
                     id={input_id}
                     label={$t({defaultMessage: "Add subscribers"})}
                     placeholder={$t({defaultMessage: "Add subscribers"})}

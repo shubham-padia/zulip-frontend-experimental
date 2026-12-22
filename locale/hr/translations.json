@@ -2136,7 +2136,6 @@
     "{days_old} days ago": "prije {days_old} dana",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} premašuje najveću dopuštenu veličinu privitka ({variable} MB).",
     "{full_name} is typing…": "{full_name} piše…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "prije {hours} sati",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, one {1 član} few {# člana} other {# članova}}",

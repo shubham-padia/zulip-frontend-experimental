@@ -81,7 +81,15 @@
     position: relative;
     flex: 1;
     min-height: 0;
-    padding: 2px 8px 16px;
+    padding: 0 8px 16px;
+    /* A .left-sidebar-section-toggle, or the buttons beside it. */
+    --left-sidebar-heading-height: max(
+        30px,
+        var(--font-size-sidebar-heading) * var(--base-line-height-unitless) +
+            14px
+    );
+    /* Rows that scroll into view stay clear of the headings. */
+    scroll-padding-top: calc(2 * var(--left-sidebar-heading-height));
     overflow: hidden auto;
     scrollbar-width: thin;
     scrollbar-color: light-dark(
@@ -120,11 +128,45 @@
 .left-sidebar-content {
     position: relative;
     z-index: 1;
+    padding-top: 2px;
 }
 
 .left-sidebar-section-header {
     display: flex;
     align-items: center;
+}
+
+/* The heading of the direct messages stays at the top while the whole
+   sidebar scrolls, and each channel section's below it, as in
+   Zulip. */
+.dm-section {
+    display: contents;
+}
+
+.dm-section > .left-sidebar-section-header,
+.left-sidebar-channel-section > .left-sidebar-section-header {
+    position: sticky;
+    z-index: 2;
+    margin-inline: -8px;
+    padding-inline: 8px;
+}
+
+.dm-section > .left-sidebar-section-header {
+    top: 0;
+    z-index: 3;
+}
+
+.left-sidebar-channel-section > .left-sidebar-section-header {
+    top: 0;
+
+    .left-sidebar-content:has(> .dm-section) & {
+        top: var(--left-sidebar-heading-height);
+    }
+}
+
+.left-sidebar-section-header[data-stuck] {
+    background-color: var(--color-background-stuck-sidebar-heading);
+    box-shadow: var(--box-shadow-stuck-sidebar-heading);
 }
 
 .left-sidebar-section-heading {
@@ -167,7 +209,8 @@
         color: var(--color-text-default);
     }
 
-    &[aria-expanded="false"] .left-sidebar-section-chevron {
+    &[aria-expanded="false"] .left-sidebar-section-chevron,
+    .dm-section > [data-past-rows] & .left-sidebar-section-chevron {
         transform: rotate(calc(-90deg * var(--inline-direction)));
     }
 }
@@ -191,7 +234,8 @@
     > .left-sidebar-section-header:not(
         :hover,
         :focus-within,
-        :has([data-row-cursor])
+        :has([data-row-cursor]),
+        [data-past-rows]
     )
     .left-sidebar-section-marks {
     display: none;
@@ -508,6 +552,19 @@
     font-weight: 500;
 }
 
+.left-sidebar-new-topic-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+}
+
+.left-sidebar-loading-topics {
+    margin: 0;
+    padding: 4px 8px 4px 33px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+}
+
 /* A thin guide line ties a channel's topics together. */
 .topic-list {
     animation: left-sidebar-enter 300ms var(--easing-frosted);
@@ -713,9 +770,15 @@
 }
 
 .left-sidebar-zoomed-title {
+    color: inherit;
+    text-decoration: none;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
 }
 
 .left-sidebar-zoomed-top {

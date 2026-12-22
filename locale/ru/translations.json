@@ -2136,7 +2136,6 @@
     "{days_old} days ago": "{days_old} д. назад",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} превышает максимальный размер файла для вложений ({variable} МБ).",
     "{full_name} is typing…": "{full_name} набирает текст…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours} ч. назад",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, one {# участник} few {# участника} many {# участников} other {# участников}}",

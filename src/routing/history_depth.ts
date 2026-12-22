@@ -7,6 +7,7 @@ import type {Accessor} from "solid-js";
 import {createSignal, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
+import {update_history_entry} from "./history_entry.ts";
 import {is_overlay_hash} from "./narrow_route.ts";
 
 const entry_schema = z.object({zulip_history_depth: z.number()});
@@ -16,13 +17,8 @@ function entry_depth(state: unknown): number | undefined {
     return parsed.success ? parsed.data.zulip_history_depth : undefined;
 }
 
-// Keeps whatever else the entry's state holds.
 function mark_entry(depth: number): void {
-    const state: unknown = window.history.state;
-    window.history.replaceState(
-        {...(state instanceof Object && state), zulip_history_depth: depth},
-        "",
-    );
+    update_history_entry({zulip_history_depth: depth});
 }
 
 // Drafts, scheduled messages and reminders are overlays in Zulip, so

@@ -672,9 +672,7 @@ describe("ChannelSettingsPane", () => {
         // The current user first.
         expect(names()).toEqual(["Iago(you)", "King Hamlet"]);
 
-        const input = pane(container).querySelector<HTMLInputElement>(
-            ".settings-user-pill-input-text",
-        )!;
+        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
         input.focus();
         input.value = "Othello";
         input.dispatchEvent(new Event("input", {bubbles: true}));
@@ -729,9 +727,7 @@ describe("ChannelSettingsPane", () => {
         )!;
         expect(checkbox.checked).toBe(true);
         expect(checkbox.disabled).toBe(false);
-        const input = pane(container).querySelector<HTMLInputElement>(
-            ".settings-user-pill-input-text",
-        )!;
+        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
         input.focus();
         input.value = "Othello";
         input.dispatchEvent(new Event("input", {bubbles: true}));
@@ -811,9 +807,7 @@ describe("ChannelSettingsPane", () => {
             channel_subscribers: {9: {status: "loaded", subscribed: {11: true}}},
         });
         const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
-        const input = pane(container).querySelector<HTMLInputElement>(
-            ".settings-user-pill-input-text",
-        )!;
+        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
         input.focus();
         input.value = "Othello";
         input.dispatchEvent(new Event("input", {bubbles: true}));
@@ -838,9 +832,7 @@ describe("ChannelSettingsPane", () => {
         });
         state.user_groups[20] = make_user_group({id: 20, name: "lone wolves", members: [11]});
         const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
-        const input = pane(container).querySelector<HTMLInputElement>(
-            ".settings-user-pill-input-text",
-        )!;
+        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
         input.focus();
         input.value = "lone wolves";
         input.dispatchEvent(new Event("input", {bubbles: true}));
@@ -912,9 +904,7 @@ describe("ChannelSettingsPane", () => {
         state.users[15] = make_user({user_id: 15, full_name: "Yorick", is_active: false});
         state.channel_subscribers[10]!.subscribed[15] = true;
         const {container, actions} = await render_pane("#channels/9/Denmark/subscribers", state);
-        const input = pane(container).querySelector<HTMLInputElement>(
-            ".settings-user-pill-input-text",
-        )!;
+        const input = pane(container).querySelector<HTMLInputElement>(".member-pill-input")!;
         const type = (text: string): void => {
             input.focus();
             input.value = text;
@@ -929,14 +919,15 @@ describe("ChannelSettingsPane", () => {
         };
         type("#ve");
         expect(
-            [...document.querySelectorAll(".settings-user-pill-channel-item")].map(
+            [...pane(container).querySelectorAll(".typeahead-item-primary")].map(
                 (item) => item.textContent,
             ),
         ).toEqual(["Venice", "Verona"]);
         type("#vero");
         enter();
         expect(pane(container).querySelector(".pill-name")?.textContent).toBe("Verona");
-        button_with_text(pane(container), "Add").click();
+        // A second Enter adds what is chosen.
+        enter();
         await settle();
         expect(actions.calls).toContainEqual(["load_channel_subscribers", 10]);
         expect(requests_of(fetch_mock)[0]?.params).toMatchObject({principals: "[8,12]"});
@@ -964,10 +955,9 @@ describe("ChannelSettingsPane", () => {
 
     it("lets Tab leave the field to add subscribers", async () => {
         const {container} = await render_pane("#channels/9/Denmark/subscribers");
-        const input = container.querySelector<HTMLInputElement>(
-            ":scope .settings-user-pill-input-text",
-        )!;
+        const input = container.querySelector<HTMLInputElement>(":scope .member-pill-input")!;
         input.focus();
+        input.click();
         flush();
         expect(container.querySelector("[role='option']")).not.toBeNull();
         const press_tab = (): boolean => {
@@ -1054,9 +1044,7 @@ describe("ChannelSettingsPane", () => {
         // leaves nobody.
         const posting = pane(container).querySelector("#id_can_send_message_group")!;
         const field = posting.closest(".settings-field")!;
-        expect(field.querySelector(".group-setting-pill")?.textContent).toBe(
-            "Everyone including guests(3)",
-        );
+        expect(field.querySelector(".pill")?.textContent).toBe("Everyone including guests(3)");
         field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
         const save = button_with_text(field.closest(".settings-subsection")!, "Save changes");

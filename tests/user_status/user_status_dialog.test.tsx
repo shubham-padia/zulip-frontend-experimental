@@ -177,6 +177,13 @@ describe("UserStatusDialog", () => {
         ]);
     });
 
+    it("closes on Enter when nothing has changed", async () => {
+        const app = await open_dialog();
+        press(input(), "Enter");
+        expect(document.querySelector("dialog")).toBeNull();
+        expect(app.actions.calls).toEqual([]);
+    });
+
     it("moves between the text field and the suggestions with the arrow keys", async () => {
         await open_dialog();
         press(input(), "ArrowDown");

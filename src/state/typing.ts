@@ -5,6 +5,7 @@
 // https://zulip.readthedocs.io/en/latest/subsystems/typing-indicators.html
 
 import type {TypingEditMessageEvent, TypingEvent} from "../api/server_events.ts";
+import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 
 import type {AppState} from "./types.ts";
@@ -97,20 +98,39 @@ export function is_message_being_edited(
     return state.typing_user_ids[message_edit_typing_key(message_id)] !== undefined;
 }
 
-// The users typing in a narrow, sorted by id, as
-// typing_events.get_users_typing_for_narrow: in a topic or a direct
-// message conversation, and nowhere else. Muted users, and users
-// the client does not know, are left out.
-export function narrow_typists(state: TypingState, narrow: Narrow): number[] {
-    let key: string;
+function has_all_direct_messages(narrow: Narrow): boolean {
+    return (
+        narrow.kind === "filter" &&
+        narrow.terms.some(
+            (term) => term.operator === "is" && term.operand === "dm" && !term.negated,
+        )
+    );
+}
+
+function conversation_typists(state: TypingState, narrow: Narrow): number[] {
+    const {user_ids} = narrow_place(narrow);
+    if (user_ids !== undefined) {
+        return state.typing_user_ids[direct_typing_key(user_ids, state.current_user_id)] ?? [];
+    }
     if (narrow.kind === "topic") {
-        key = topic_typing_key(narrow.channel_id, narrow.topic);
-    } else if (narrow.kind === "dm") {
-        key = direct_typing_key(narrow.user_ids, state.current_user_id);
-    } else {
+        return state.typing_user_ids[topic_typing_key(narrow.channel_id, narrow.topic)] ?? [];
+    }
+    if (!has_all_direct_messages(narrow)) {
         return [];
     }
-    return (state.typing_user_ids[key] ?? []).filter(
+    const typists = Object.entries(state.typing_user_ids)
+        .filter(([key]) => key.startsWith("dm:"))
+        .flatMap(([, ids]) => ids ?? []);
+    return [...new Set(typists)].toSorted((a, b) => a - b);
+}
+
+// The users typing in a narrow, sorted by id, as
+// typing_events.get_users_typing_for_narrow: in a topic, a direct
+// message conversation or a search in one, or all direct messages,
+// and nowhere else. Muted users, and users the client does not know,
+// are left out.
+export function narrow_typists(state: TypingState, narrow: Narrow): number[] {
+    return conversation_typists(state, narrow).filter(
         (user_id) => state.muted_user_ids[user_id] !== true && state.users[user_id] !== undefined,
     );
 }

@@ -268,7 +268,7 @@ describe("ProfileSection", () => {
             "/json/users/me/profile_data": () => success_response({}),
         });
         const {container} = render_profile();
-        const input = container.querySelector<HTMLInputElement>(".settings-user-pill-input-text")!;
+        const input = container.querySelector<HTMLInputElement>(".member-pill-input")!;
         input.value = "othe";
         input.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
@@ -311,7 +311,7 @@ describe("ProfileSection", () => {
         expect(phone.closest<HTMLElement>("[data-tooltip]")!.dataset["tooltip"]).toBe(
             "You are not allowed to change this field. Contact an administrator to update it.",
         );
-        expect(container.querySelector(".settings-user-pill-input-text")).toBeNull();
+        expect(container.querySelector<HTMLInputElement>(".member-pill-input")!.hidden).toBe(true);
         expect(container.querySelector(".image-upload-disabled")?.textContent).toBe(
             "Avatar changes are disabled in this organization.",
         );

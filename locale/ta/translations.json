@@ -1768,7 +1768,6 @@
     "{days_old} days ago": "{days_old} சில நாட்களுக்கு முன்பு",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} இணைப்புகளுக்கான அதிகபட்ச கோப்பு அளவை மீறுகிறது ({variable} mb).",
     "{full_name} is typing…": "{full_name} தட்டச்சு செய்கிறது…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours} மணிநேரங்களுக்கு முன்பு",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{உறுப்பினர்கள்_சவுண்ட், பன்மை, = 1 {1 member} பிற {# உறுப்பினர்கள்}}",

@@ -1841,7 +1841,6 @@
     "{days_old} days ago": "{days_old} dni temu",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} przekracza maksymalny rozmiar pliku załącznika ({variable} MB).",
     "{full_name} is typing…": "{full_name} coś pisze…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours} godzin temu",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 członek} other {# członków}}",

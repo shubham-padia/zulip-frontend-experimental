@@ -502,6 +502,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         ),
         unsubscribed_channels,
         archived_channels,
+        channel_ids_by_old_name: {},
         channel_subscribers: {},
         user_subscriptions: {},
         topics,

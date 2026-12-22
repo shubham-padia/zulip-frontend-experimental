@@ -487,8 +487,7 @@
         margin: 0;
     }
 
-    .group-setting-picker,
-    .settings-user-pill-input {
+    .settings-pill-field {
         width: 100%;
     }
 }
@@ -531,7 +530,7 @@
     gap: 14px;
 
     /* As wide as the first step's inputs. */
-    .settings-user-pill-input {
+    .settings-pill-field {
         width: 100%;
     }
 }

@@ -237,7 +237,7 @@ describe("InviteDialog", () => {
         // The channel pills suggest every channel before anything is
         // typed.
         const channel_input = channels.querySelector<HTMLInputElement>(".member-pill-input")!;
-        channel_input.dispatchEvent(new FocusEvent("focus"));
+        channel_input.click();
         flush();
         expect(suggestion_names(channels)).toEqual(["Denmark", "Verona"]);
         type(channel_input, "#ver");
@@ -248,7 +248,7 @@ describe("InviteDialog", () => {
         const group_input = groups.querySelector<HTMLInputElement>(".member-pill-input")!;
         type(group_input, "ham");
         key(group_input, "Tab");
-        expect(pill_names(groups)).toEqual(["hamletcharacters (0)"]);
+        expect(pill_names(groups)).toEqual(["hamletcharacters"]);
         container.querySelector<HTMLInputElement>(".invite-custom-welcome")!.click();
         flush();
         type(

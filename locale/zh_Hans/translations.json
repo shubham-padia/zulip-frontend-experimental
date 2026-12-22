@@ -1983,7 +1983,6 @@
     "{days_old} days ago": "{days_old} 天前",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} 超过附件大小的上限 ( {variable} MB)。",
     "{full_name} is typing…": "{full_name} 正在输入中…",
-    "{group_name} ({count})": "{group_name} ({count})",
     "{hours} hours ago": "{hours} 小时前",
     "{label}:": "{label}:",
     "{members_count, plural, =1 {1 member} other {# members}}": "{members_count, plural, =1 {1 位成员} other {# 位成员}}",
