@@ -6,8 +6,10 @@
 //
 // Zulip's frontend catalogs are keyed by the English message, and so
 // is $t (see src/i18n.ts), so a message translates wherever its
-// defaultMessage is exactly one of Zulip's English strings. Only
-// those entries are kept, so that each language's file stays small.
+// defaultMessage is exactly one of Zulip's English strings. Where the
+// two differ only in form, such as the name of a tag, the translation
+// is adapted; see equivalent_message.ts. Only those entries are kept,
+// so that each language's file stays small.
 //
 // Usage: node tools/update-translations.ts [zulip-checkout]
 // The checkout defaults to ../zulip-server, next to this repository,
@@ -18,6 +20,8 @@ import path from "node:path";
 
 import ts from "typescript";
 import {z} from "zod/mini";
+
+import {equivalence_key, translation_adapter} from "./equivalent_message.ts";
 
 const repo_dir = path.resolve(import.meta.dirname, "..");
 const server_dir = path.resolve(process.argv[2] ?? path.join(repo_dir, "..", "zulip-server"));
@@ -68,23 +72,52 @@ const locales = readdirSync(locale_root, {withFileTypes: true})
     .map((entry) => entry.name)
     .toSorted();
 
+const catalogs = new Map(
+    locales.map((locale) => [
+        locale,
+        catalog_schema.parse(
+            JSON.parse(readFileSync(path.join(locale_root, locale, "translations.json"), "utf8")),
+        ),
+    ]),
+);
+const zulip_messages = new Set(catalogs.values().flatMap((catalog) => Object.keys(catalog)));
+const zulip_messages_by_key = Map.groupBy(zulip_messages, equivalence_key);
+
+type Source = {zulip_message: string; adapt: (translation: string) => string | undefined};
+
+// Where a client message's translations come from: its own entry
+// first, then those of equivalent messages.
+function translation_sources(message: string): Source[] {
+    const equivalents = (zulip_messages_by_key.get(equivalence_key(message)) ?? [])
+        .filter((zulip_message) => zulip_message !== message)
+        .map((zulip_message) => ({
+            zulip_message,
+            adapt: translation_adapter(message, zulip_message),
+        }))
+        .filter((source): source is Source => source.adapt !== undefined);
+    return zulip_messages.has(message)
+        ? [{zulip_message: message, adapt: (translation) => translation}, ...equivalents]
+        : equivalents;
+}
+
+const sources = new Map(
+    [...messages].toSorted().map((message) => [message, translation_sources(message)]),
+);
+
 rmSync(output_dir, {recursive: true, force: true});
-const zulip_messages = new Set<string>();
 const rows: string[] = [];
-for (const locale of locales) {
-    const catalog = catalog_schema.parse(
-        JSON.parse(readFileSync(path.join(locale_root, locale, "translations.json"), "utf8")),
-    );
-    for (const key of Object.keys(catalog)) {
-        zulip_messages.add(key);
+for (const [locale, catalog] of catalogs) {
+    const kept: Record<string, string> = {};
+    for (const [message, message_sources] of sources) {
+        for (const {zulip_message, adapt} of message_sources) {
+            // An empty string is a message no one has translated yet.
+            const translation = adapt(catalog[zulip_message] ?? "") ?? "";
+            if (translation !== "") {
+                kept[message] = translation;
+                break;
+            }
+        }
     }
-    // An empty string is a message no one has translated yet.
-    const kept = Object.fromEntries(
-        [...messages].toSorted().flatMap((message) => {
-            const translation = catalog[message];
-            return translation === undefined || translation === "" ? [] : [[message, translation]];
-        }),
-    );
     const count = Object.keys(kept).length;
     if (count === 0) {
         continue;
@@ -101,7 +134,10 @@ function percent(count: number): string {
     return `${((100 * count) / messages.size).toFixed(1)}%`;
 }
 
-const shared = [...messages].filter((message) => zulip_messages.has(message)).length;
+const shared = sources
+    .values()
+    .filter((found) => found.length > 0)
+    .toArray().length;
 process.stdout.write(
     [
         `${messages.size} client messages; ${shared} (${percent(shared)}) are Zulip strings.`,
