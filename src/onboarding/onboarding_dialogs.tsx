@@ -7,11 +7,15 @@ import type {JSX} from "@solidjs/web";
 import {Match, Switch, createMemo} from "solid-js";
 
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {ViewKind} from "../views/view_title.tsx";
 
+import {created_channel_id} from "./first_channel.ts";
+import {FirstChannelDialog} from "./first_channel_dialog.tsx";
 import {TourVideoDialog} from "./tour_video_dialog.tsx";
 import {ViewIntroDialog} from "./view_intro_dialog.tsx";
 
+const first_channel_notice = "first_stream_created_banner";
 const tour_video_notice = "navigation_tour_video";
 const view_intro_notices = {
     inbox: "intro_inbox_view_modal",
@@ -34,6 +38,12 @@ export function OnboardingDialogs(props: {view: ViewKind | undefined}): JSX.Elem
             ? (state.navigation_tour_video_url ?? undefined)
             : undefined,
     );
+    const first_channel = createMemo(() => {
+        const channel_id = created_channel_id();
+        return channel_id !== undefined && state.one_time_notices[first_channel_notice] === true
+            ? get_channel_info(state, channel_id)
+            : undefined;
+    });
     const introduced_view = createMemo(() => {
         const view = props.view;
         return (view === "inbox" || view === "recent") &&
@@ -50,6 +60,16 @@ export function OnboardingDialogs(props: {view: ViewKind | undefined}): JSX.Elem
                         video_url={video_url()}
                         on_close={(reminder_delay_seconds) => {
                             void mark_as_read(tour_video_notice, reminder_delay_seconds);
+                        }}
+                    />
+                )}
+            </Match>
+            <Match when={first_channel()}>
+                {(channel) => (
+                    <FirstChannelDialog
+                        channel={channel()}
+                        on_close={() => {
+                            void mark_as_read(first_channel_notice);
                         }}
                     />
                 )}

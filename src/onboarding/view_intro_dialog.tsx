@@ -12,9 +12,7 @@ import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
 
-export function highlight(chunks: JSX.Element[]): JSX.Element {
-    return <b>{chunks}</b>;
-}
+import {highlight} from "./onboarding_text.tsx";
 
 export function ViewIntroDialog(props: {
     view: "inbox" | "recent";
