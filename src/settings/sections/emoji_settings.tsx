@@ -318,6 +318,12 @@ export function EmojiSettings(): JSX.Element {
                 if (author_a === undefined || author_b === undefined) {
                     return author_a === undefined ? 1 : -1;
                 }
+                // The user's own emoji go first.
+                const a_is_mine = a.author_id === state.current_user_id;
+                const b_is_mine = b.author_id === state.current_user_id;
+                if (a_is_mine !== b_is_mine) {
+                    return a_is_mine ? -direction : direction;
+                }
                 return direction * compare_text(author_a, author_b);
             });
     });

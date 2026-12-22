@@ -104,6 +104,16 @@ describe("EmojiSettings", () => {
         expect(container.textContent).toContain("No custom emojis match your current filter.");
     });
 
+    it("starts with the user's own emoji when sorted by author", () => {
+        rendered = render_with_app(() => <EmojiSettings />, {state: emoji_state(8)});
+        const {container} = rendered;
+        const author_sort = [...container.querySelectorAll(".settings-table-sort-button")][1]!;
+        author_sort.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        flush();
+        // King Hamlet's own emoji is before Iago's.
+        expect(row_names(container)).toEqual(["octopus", "green tick", "ack"]);
+    });
+
     it("updates live from realm_emoji events", () => {
         rendered = render_with_app(() => <EmojiSettings />, {state: emoji_state()});
         rendered.update((draft) => {
