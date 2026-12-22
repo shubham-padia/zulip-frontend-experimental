@@ -48,6 +48,11 @@ export function SettingsPasswordInput(props: {
                         ? $t({defaultMessage: "Hide password"})
                         : $t({defaultMessage: "Show password"})
                 }
+                data-tooltip={
+                    visible()
+                        ? $t({defaultMessage: "Hide password"})
+                        : $t({defaultMessage: "Show password"})
+                }
                 aria-pressed={visible() ? "true" : "false"}
                 onClick={() => {
                     set_visible(!visible());
