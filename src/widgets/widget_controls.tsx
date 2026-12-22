@@ -3,7 +3,7 @@
 // todo_widget.ts (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, flush} from "solid-js";
+import {Show, createSignal, flush, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {check_icon, close_icon, pencil_icon} from "../rendered_markdown/dom_icons.ts";
@@ -20,7 +20,7 @@ export function EditableWidgetTitle(props: {
 }): JSX.Element {
     // Untracked: the editor opens once, not again when the title
     // changes.
-    const [editing, set_editing] = createSignal(props.start_editing);
+    const [editing, set_editing] = createSignal(untrack(() => props.start_editing));
     const [draft, set_draft] = createSignal("");
     let input: HTMLInputElement | undefined;
 

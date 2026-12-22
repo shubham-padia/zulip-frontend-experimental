@@ -11,7 +11,7 @@
 import "./popover.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, onSettled} from "solid-js";
+import {For, Show, createEffect, onSettled, untrack} from "solid-js";
 
 import {trap_tab} from "../focus_trap.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
@@ -125,10 +125,12 @@ export function Popover(props: {
             return;
         }
         const position = compute_popover_position(
-            anchor_rect(props.anchor),
+            // Untracked: an effect of its own moves the popover to a
+            // new anchor.
+            anchor_rect(untrack(() => props.anchor)),
             {width: popover.offsetWidth, height: popover.offsetHeight},
             {width: window.innerWidth, height: window.innerHeight},
-            props.placement,
+            untrack(() => props.placement),
         );
         popover.style.setProperty("left", `${position.left}px`);
         popover.style.setProperty("top", `${position.top}px`);

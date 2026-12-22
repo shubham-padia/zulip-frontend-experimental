@@ -173,8 +173,7 @@ export function LeftSidebar(props: {
 }): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
-    // The drafts are loaded once per session, not per render.
-    const drafts = untrack(() => compose_drafts(state));
+    const drafts = compose_drafts(state);
 
     const [search_text, set_search_text] = createSignal("");
     const search_term = createMemo(() => search_text().trim());

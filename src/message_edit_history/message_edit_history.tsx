@@ -167,13 +167,16 @@ function EditHistoryDialog(props: {message: Message}): JSX.Element {
     // The history again after each edit or move of the message, so
     // that the overlay stays current.
     createEffect(
-        () =>
-            `${props.message.id}:${props.message.last_edit_timestamp}:${props.message.last_moved_timestamp}`,
-        () => {
+        () => ({
+            message_id: props.message.id,
+            last_edit_timestamp: props.message.last_edit_timestamp,
+            last_moved_timestamp: props.message.last_moved_timestamp,
+        }),
+        ({message_id}) => {
             let current = true;
             void (async () => {
                 try {
-                    const history = await actions.get_message_history(props.message.id);
+                    const history = await actions.get_message_history(message_id);
                     if (current) {
                         set_load({status: "loaded", history});
                     }

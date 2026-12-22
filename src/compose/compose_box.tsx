@@ -690,7 +690,8 @@ export function ComposeBox(props: {
         () => props.narrow,
         (narrow) => {
             set_error(undefined);
-            const field = compose.on_narrow(narrow);
+            // Untracked: the box follows a new narrow only.
+            const field = untrack(() => compose.on_narrow(narrow));
             // As compose_actions.start and cancel, which end preview
             // mode.
             if (field !== undefined || !compose.is_open()) {

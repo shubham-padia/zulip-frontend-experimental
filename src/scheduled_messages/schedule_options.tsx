@@ -4,7 +4,7 @@
 // custom time, which the web app picks with flatpickr.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal, createUniqueId} from "solid-js";
+import {For, Show, createSignal, createUniqueId, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
 
@@ -116,8 +116,9 @@ export function CustomTimeForm(props: {
     input_ref: (element: HTMLInputElement) => void;
 }): JSX.Element {
     const input_id = createUniqueId();
+    // Untracked: the time stays put once the form shows.
     const [value, set_value] = createSignal(
-        datetime_local_value(new Date(props.now.getTime() + 60 * 60 * 1000)),
+        untrack(() => datetime_local_value(new Date(props.now.getTime() + 60 * 60 * 1000))),
     );
     const minimum = (): string =>
         datetime_local_value(

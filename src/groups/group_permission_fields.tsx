@@ -69,14 +69,14 @@ export function GroupPermissionFields(props: {
         <div class="group-permission-fields">
             <For each={group_permission_settings}>
                 {(setting) => {
-                    const id = `group-setting-${setting}-${props.group_id ?? "new"}`;
+                    const id = (): string => `group-setting-${setting}-${props.group_id ?? "new"}`;
                     return (
                         <div class="create-channel-field group-permission-field">
-                            <label class="create-channel-label" for={id}>
+                            <label class="create-channel-label" for={id()}>
                                 {group_setting_label(setting)}
                             </label>
                             <MemberPillInput
-                                id={id}
+                                id={id()}
                                 selection={selection_from_setting_value(
                                     state,
                                     props.values[setting],

@@ -6,7 +6,7 @@
 import "./user_card.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
+import {For, Match, Show, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
@@ -216,9 +216,11 @@ export function UserCard(props: {
 
     // As the web app, the card shows "Loading…" while it asks the
     // server when a user the client knows no activity of was last
-    // active.
-    const opened_user = state.users[props.user_id];
-    const fetches_presence = opened_user !== undefined && needs_presence_fetch(state, opened_user);
+    // active. Untracked: only opening the card asks.
+    const fetches_presence = untrack(() => {
+        const opened_user = state.users[props.user_id];
+        return opened_user !== undefined && needs_presence_fetch(state, opened_user);
+    });
     const [presence_loading, set_presence_loading] = createSignal(fetches_presence);
     async function load_presence(): Promise<void> {
         try {

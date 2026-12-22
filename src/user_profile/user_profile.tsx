@@ -18,6 +18,7 @@ import {
     createSignal,
     createUniqueId,
     onSettled,
+    untrack,
 } from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -165,7 +166,10 @@ function ProfileBody(props: {
         {key: "groups", label: $t({defaultMessage: "User groups"})},
         ...(can_manage() ? [{key: "manage" as const, label: manage_tab_label(state, user())}] : []),
     ]);
-    const [selected, set_selected] = createSignal<ProfileTab>(props.initial_tab);
+    const [selected, set_selected] = createSignal<ProfileTab>(
+        // Untracked: the tab the profile opens on.
+        untrack(() => props.initial_tab),
+    );
     // The manage tab goes away if the current user loses the
     // permission, such as when an administrator is demoted.
     const tab = (): ProfileTab =>

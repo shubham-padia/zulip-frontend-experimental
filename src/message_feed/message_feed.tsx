@@ -667,6 +667,8 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         set_stuck_key(block?.continued === true ? block.key : undefined);
     }
 
+    // The list also calls this while an effect scrolls it, so it runs
+    // untracked.
     function on_scroll(offset: number): void {
         if (list === undefined) {
             return;
@@ -721,6 +723,11 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         };
         const center = (): void => {
             center_frame = undefined;
+            // The list goes away while the feed loads another part.
+            if (list === undefined) {
+                positioning = false;
+                return;
+            }
             const row = document.querySelector<HTMLElement>(
                 `.message-feed-list [data-message-id="${CSS.escape(String(message_id))}"]`,
             );
@@ -935,7 +942,11 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                         data={list_items()}
                         itemSize={estimated_block_height()}
                         shift={prepended()}
-                        onScroll={on_scroll}
+                        onScroll={(offset) => {
+                            untrack(() => {
+                                on_scroll(offset);
+                            });
+                        }}
                         onResize={() => {
                             keep_at_bottom();
                             void load_older_near_top(can_load_older());
