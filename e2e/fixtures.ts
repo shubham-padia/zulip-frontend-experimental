@@ -34,6 +34,11 @@ export const test = base.extend<{
     async othello({}, use) {
         await use(await dev_login("othello@zulip.com"));
     },
+    // A route callback may still wait for the server as a test ends.
+    async page({page}, use) {
+        await use(page);
+        await page.unrouteAll({behavior: "ignoreErrors"});
+    },
     async storageState({user_email}, use) {
         if (user_email === undefined) {
             await use(undefined);
