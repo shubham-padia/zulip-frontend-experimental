@@ -160,6 +160,16 @@
     );
     /* The current row in a sidebar: a white chip that lifts off the
        glass. */
+    --color-background-segmented-control: light-dark(
+        hsl(222deg 47% 11% / 6%),
+        hsl(222deg 40% 94% / 7%)
+    );
+    --color-background-segmented-control-selected: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(222deg 40% 94% / 14%)
+    );
+    --box-shadow-segmented-control-selected: 0 1px 3px
+        light-dark(hsl(222deg 47% 11% / 12%), hsl(0deg 0% 0% / 35%));
     --color-background-selected-glass: light-dark(
         hsl(0deg 0% 100% / 90%),
         hsl(222deg 40% 94% / 11%)

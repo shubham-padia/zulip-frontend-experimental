@@ -274,9 +274,9 @@ describe("YourBotsSection", () => {
         expect(profile().querySelector(".user-profile-name")?.textContent ?? "").toContain(
             "Alpha hook",
         );
-        expect(
-            profile().querySelector(".user-profile-tab[aria-selected='true']")!.textContent,
-        ).toBe("Manage bot");
+        expect(profile().querySelector(".segmented-tab[aria-selected='true']")!.textContent).toBe(
+            "Manage bot",
+        );
     });
 
     it("deactivates and reactivates a bot", async () => {
