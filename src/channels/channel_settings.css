@@ -79,11 +79,9 @@
 
 .channel-settings-tabs {
     align-self: flex-start;
+    width: min(458px, calc(100% - 48px));
     margin: 0 24px;
-}
-
-.channel-settings-tabs .settings-tab {
-    flex: 0 0 96px;
+    overflow-x: auto;
 }
 
 .channel-settings-tab-disabled,
