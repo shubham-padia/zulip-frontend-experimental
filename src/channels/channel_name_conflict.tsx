@@ -35,11 +35,21 @@ export function find_channel_by_name(state: AppState, name: string): ChannelInfo
 // channel that has the name.
 export function ChannelNameConflict(props: {
     channel: ChannelInfo;
+    // Such as to close the dialog that is over the channel.
+    on_follow?: () => void;
     on_rename: () => void;
 }): JSX.Element {
     const {state} = use_app();
     const link = (chunks: JSX.Element[]): JSX.Element => (
-        <a href={channel_settings_hash(props.channel, "general")}>{chunks}</a>
+        <a
+            class="channel-name-conflict-link"
+            href={channel_settings_hash(props.channel, "general")}
+            onClick={() => {
+                props.on_follow?.();
+            }}
+        >
+            {chunks}
+        </a>
     );
     return (
         <Show

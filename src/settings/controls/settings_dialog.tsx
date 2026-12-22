@@ -33,6 +33,8 @@ export function SettingsDialog(props: {
     cancel_label?: string;
     // More buttons or links, before the cancel button.
     footer_extra?: JSX.Element;
+    // Instead of focusing the first field.
+    on_open?: (dialog: HTMLDialogElement) => void;
     on_close: () => void;
     // Only the submit button, for a dialog that has nothing to
     // cancel, such as one whose changes save at once.
@@ -59,6 +61,7 @@ export function SettingsDialog(props: {
                     event.stopPropagation();
                 }
             }}
+            {...(props.on_open !== undefined && {on_open: props.on_open})}
             on_close={props.on_close}
         >
             {props.children}
