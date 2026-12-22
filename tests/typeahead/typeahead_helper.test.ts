@@ -120,6 +120,21 @@ describe("channels", () => {
         expect(compare_by_activity(aarhus, devel, undefined)).toBeGreaterThan(0);
     });
 
+    it("ranks active channels, then busy ones, before the rest", () => {
+        const quiet = make_channel({stream_id: 21, name: "a", is_recently_active: false});
+        const muted = make_channel({stream_id: 22, name: "b", is_muted: true});
+        const slow = make_channel({stream_id: 23, name: "c", stream_weekly_traffic: 2});
+        const busy = make_channel({stream_id: 24, name: "d", stream_weekly_traffic: 90});
+        const other = make_channel_info({stream_id: 25, name: "e", stream_weekly_traffic: 500});
+        expect(sort_streams([other, quiet, muted, slow, busy], "x", undefined)).toEqual([
+            busy,
+            slow,
+            muted,
+            quiet,
+            other,
+        ]);
+    });
+
     it("puts name matches before description matches", () => {
         expect(sort_streams(channels, "dev", undefined).map((c) => c.name)).toEqual([
             "devel",

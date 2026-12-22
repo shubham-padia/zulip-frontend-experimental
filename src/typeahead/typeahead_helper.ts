@@ -110,9 +110,8 @@ function prefer_true(a: boolean, b: boolean): number {
 }
 
 // The channel the user is writing to first, then those they are
-// subscribed to: pinned ones, then unmuted ones. Then by name. The web app also ranks channels
-// with recent activity and more weekly traffic higher; the client
-// does not keep those.
+// subscribed to in the left sidebar's order: pinned ones, then
+// recently active ones, then unmuted ones. Then by traffic and name.
 export function compare_by_activity(
     channel_a: ChannelInfo | Channel,
     channel_b: ChannelInfo | Channel,
@@ -127,7 +126,9 @@ export function compare_by_activity(
         ) ||
         prefer_true(a !== undefined, b !== undefined) ||
         prefer_true(a?.pin_to_top === true, b?.pin_to_top === true) ||
+        prefer_true(a?.is_recently_active === true, b?.is_recently_active === true) ||
         prefer_true(a?.is_muted === false, b?.is_muted === false) ||
+        (channel_b.stream_weekly_traffic ?? 0) - (channel_a.stream_weekly_traffic ?? 0) ||
         strcmp(channel_a.name, channel_b.name)
     );
 }
