@@ -105,6 +105,7 @@ export function SettingsUserPillInput(props: {
                             image={<UserPillImage user_id={user_id} />}
                             deactivated={state.users[user_id]?.is_active === false}
                             disabled={props.disabled}
+                            card={{kind: "user_card", user_id}}
                             on_remove={() => {
                                 remove(user_id);
                             }}
