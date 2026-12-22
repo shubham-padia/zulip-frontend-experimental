@@ -155,6 +155,9 @@ const delete_topic_max_attempts = 10;
 // The most message ids per POST /messages/flags request, as in the
 // web app's message_flags.ts.
 const read_batch_size = 1000;
+// As in the web app's mark_as_unread_from_here, as many messages or
+// more are marked as unread by their narrow rather than their ids.
+const max_unread_by_ids = 200;
 // Messages per POST /messages/flags/narrow request, as in the web
 // app's unread_ops.ts.
 const narrow_read_batch_size = 1000;
@@ -191,6 +194,10 @@ export type DataActions = AppActions & {
     refresh_shown_narrow: (reading_id: number | undefined) => Promise<void>;
     // Events have come, and the state is about to show them.
     note_events: (events: readonly ServerEvent[]) => void;
+    // As the web app's has_newer_read_flag_change: the events without
+    // what the user has changed again since, which the server has yet
+    // to be told.
+    without_outdated_read_flags: (events: ServerEvent[]) => ServerEvent[];
     // The event of a message sent from here has come, with the
     // local id that the message was sent with.
     note_delivered: (local_id: number, message_id: number) => void;
@@ -244,6 +251,10 @@ export function create_actions(context: ActionContext): DataActions {
     // as unread if the request fails.
     const read_queue = new Map<number, UnreadEntry>();
     let read_sending: Promise<void> | undefined;
+    // Messages the user marked as unread, until the server has them
+    // as unread.
+    const unread_queue = new Set<number>();
+    let unread_sending: Promise<void> | undefined;
     function restore_unread(messages: {id: number; entry: UnreadEntry}[]): void {
         update((draft) => {
             for (const {id, entry} of messages) {
@@ -256,6 +267,83 @@ export function create_actions(context: ActionContext): DataActions {
             );
         });
     }
+
+    // As the web app's do_mark_unread_by_ids: shows the messages as
+    // unread at once, then tells the server. A failed request makes
+    // them read again, except after losing the connection, which it
+    // waits out.
+    async function mark_messages_as_unread(message_ids: number[]): Promise<void> {
+        const skipped_channel_ids = new Set<number>();
+        const marked: {id: number; entry: UnreadEntry}[] = [];
+        for (const id of message_ids) {
+            const message = state.messages[id];
+            if (message === undefined) {
+                continue;
+            }
+            if (message.type === "stream" && state.channels[message.stream_id] === undefined) {
+                skipped_channel_ids.add(message.stream_id);
+                continue;
+            }
+            const place = unread_place_of(message, state.current_user_id);
+            const kinds = mention_kinds_of_message(message);
+            const is_mentioned = counts_as_unread_mention(state, place, kinds);
+            marked.push({id, entry: {place, is_mentioned}});
+        }
+        show_skipped_channels(skipped_channel_ids);
+        if (marked.length === 0) {
+            return;
+        }
+        for (const {id} of marked) {
+            read_queue.delete(id);
+            unread_queue.add(id);
+        }
+        restore_unread(marked);
+        unread_sending ??= (async () => {
+            try {
+                // The server applies changes in the order they come,
+                // so earlier ones go first.
+                await Promise.allSettled([read_sending]);
+                let failures = 0;
+                while (unread_queue.size > 0) {
+                    const batch = unread_queue.keys().take(read_batch_size).toArray();
+                    try {
+                        await update_message_flags({
+                            account,
+                            message_ids: batch,
+                            op: "remove",
+                            flag: "read",
+                            signal,
+                        });
+                    } catch (error) {
+                        if (!is_transient_error(error)) {
+                            throw error;
+                        }
+                        await wait_to_retry(error, failures, signal);
+                        failures += 1;
+                        continue;
+                    }
+                    failures = 0;
+                    for (const id of batch) {
+                        unread_queue.delete(id);
+                    }
+                }
+            } catch (error) {
+                const failed = [...unread_queue];
+                unread_queue.clear();
+                update((draft) => {
+                    for (const id of failed) {
+                        remove_unread(draft, id);
+                    }
+                    refresh_narrows(draft, failed);
+                });
+                throw error;
+            } finally {
+                unread_sending = undefined;
+            }
+        })();
+        await unread_sending;
+    }
+
     const pending_reactions = new Set<string>();
     // Messages being sent, or whose send failed, by local id.
     const pending_sends = new Map<
@@ -1557,6 +1645,22 @@ export function create_actions(context: ActionContext): DataActions {
         },
         check_narrow_matches,
 
+        without_outdated_read_flags(events) {
+            if (read_queue.size === 0 && unread_queue.size === 0) {
+                return events;
+            }
+            return events.map((event) => {
+                if (event.type !== "update_message_flags" || event.flag !== "read") {
+                    return event;
+                }
+                const newer_changes = event.op === "add" ? unread_queue : read_queue;
+                return {
+                    ...event,
+                    messages: event.messages.filter((id) => !newer_changes.has(id)),
+                };
+            });
+        },
+
         note_events(events) {
             for (const during_fetch of events_during_fetches) {
                 during_fetch.push(...events);
@@ -1574,6 +1678,11 @@ export function create_actions(context: ActionContext): DataActions {
             }
             for (const id of read_queue.keys()) {
                 remove_unread(new_state, id);
+            }
+            for (const id of unread_queue) {
+                const {place, is_mentioned} = unread_entry(state, id);
+                add_unread(new_state, id, place);
+                set_unread_mention(new_state, id, is_mentioned);
             }
         },
 
@@ -1743,6 +1852,7 @@ export function create_actions(context: ActionContext): DataActions {
             if (new_ids.length > 0) {
                 for (const id of new_ids) {
                     read_queue.set(id, unread_entry(state, id));
+                    unread_queue.delete(id);
                 }
                 update((draft) => {
                     for (const id of new_ids) {
@@ -1755,8 +1865,9 @@ export function create_actions(context: ActionContext): DataActions {
             }
             read_sending ??= (async () => {
                 try {
-                    // Let calls made in the same task join this batch.
-                    await Promise.resolve();
+                    // Let calls made in the same task join this batch,
+                    // and changes made before it reach the server first.
+                    await Promise.allSettled([unread_sending]);
                     let failures = 0;
                     while (read_queue.size > 0) {
                         const batch = read_queue.keys().take(read_batch_size).toArray();
@@ -2317,8 +2428,24 @@ export function create_actions(context: ActionContext): DataActions {
 
         // As Zulip's do_mark_unread_by_narrow: the server marks the
         // narrow's messages from the anchor on, in batches, and its
-        // update_message_flags events show them as unread.
+        // update_message_flags events show them as unread. Where the
+        // client has all of them and they are few, or while offline,
+        // it marks those it has itself, at once.
         async mark_as_unread_from(narrow, message_id) {
+            const loaded = state.narrows[narrow_key(narrow)];
+            const loaded_ids = (loaded?.message_ids ?? []).filter(
+                (id) =>
+                    id >= message_id &&
+                    state.unread_message_ids[id] === undefined &&
+                    state.messages[id]?.is_local_echo === false,
+            );
+            if (
+                !navigator.onLine ||
+                (loaded?.found_newest === true && loaded_ids.length < max_unread_by_ids)
+            ) {
+                await mark_messages_as_unread(loaded_ids);
+                return;
+            }
             await update_read_flag_for_narrow(
                 narrow_terms(narrow, state.current_user_id),
                 "remove",
