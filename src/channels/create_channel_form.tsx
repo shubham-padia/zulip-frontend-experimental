@@ -593,6 +593,7 @@ export function CreateChannelForm(props: {
                 {(channel) => (
                     <EditChannelDialog
                         channel={channel()}
+                        focus="name"
                         on_close={() => {
                             set_renaming(undefined);
                         }}
