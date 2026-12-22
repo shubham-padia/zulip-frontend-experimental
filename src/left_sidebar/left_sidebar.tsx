@@ -61,7 +61,7 @@ import {get_visibility_policy} from "../state/user_topics.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {EXTRA_LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
-import {draw_rows_near} from "../views/lazy_rows.tsx";
+import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
 
 import {channel_click_narrow} from "./channel_click.ts";
 import type {ChannelSection} from "./channel_sort.ts";
@@ -720,6 +720,21 @@ export function LeftSidebar(props: {
         );
     }
 
+    // The current channel's row is looked up in the document, to mark it
+    // and to scroll to it.
+    function ChannelRows(rows_props: {channels: readonly Channel[]}): JSX.Element {
+        return (
+            <LazyRows
+                each={rows_props.channels}
+                row_key={(channel) => channel.stream_id}
+                always_draw={(channel) => channel.stream_id === current_channel_id()}
+                as="li"
+            >
+                {(channel) => <ChannelRow channel={channel()} />}
+            </LazyRows>
+        );
+    }
+
     function ChannelSectionView(section_props: {
         section: ChannelSection;
         action?: JSX.Element;
@@ -776,9 +791,7 @@ export function LeftSidebar(props: {
                 }
             >
                 <ul class="left-sidebar-list">
-                    <For each={section().channels} keyed={(channel) => channel.stream_id}>
-                        {(channel) => <ChannelRow channel={channel()} />}
-                    </For>
+                    <ChannelRows channels={section().channels} />
                     <Show when={hides_channels()}>
                         <li class="left-sidebar-item">
                             <button
@@ -799,12 +812,7 @@ export function LeftSidebar(props: {
                             </button>
                         </li>
                     </Show>
-                    <For
-                        each={showing_hidden() ? hidden_channels() : []}
-                        keyed={(channel) => channel.stream_id}
-                    >
-                        {(channel) => <ChannelRow channel={channel()} />}
-                    </For>
+                    <ChannelRows channels={showing_hidden() ? hidden_channels() : []} />
                     <Show when={current_hidden_channel()}>
                         {(channel) => <ChannelRow channel={channel()} />}
                     </Show>
