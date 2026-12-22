@@ -60,6 +60,9 @@ function ReportForm(props: {message: Message; on_close: () => void}): JSX.Elemen
             title={$t({defaultMessage: "Report a message"})}
             submit_label={$t({defaultMessage: "Submit"})}
             submit_disabled={report_needs_description(report_type(), description())}
+            submit_disabled_reason={$t({
+                defaultMessage: "Please explain why you are reporting this message.",
+            })}
             on_submit={submit}
             failure_text={$t({defaultMessage: "Could not report the message."})}
             on_close={props.on_close}
