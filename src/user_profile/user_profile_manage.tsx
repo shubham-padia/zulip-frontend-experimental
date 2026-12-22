@@ -557,7 +557,17 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                         </Show>
                     </Show>
                     <Show when={show_active_button()}>
-                        <div class="user-profile-manage-active">
+                        <div
+                            class={{
+                                "user-profile-manage-active": true,
+                                "user-profile-manage-danger-zone": user().is_active,
+                            }}
+                        >
+                            <Show when={user().is_active}>
+                                <h3 class="user-profile-manage-danger-title">
+                                    {$t({defaultMessage: "Danger zone"})}
+                                </h3>
+                            </Show>
                             <Button
                                 variant="secondary"
                                 class={
