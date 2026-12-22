@@ -149,10 +149,10 @@ function no_search_results_title(ctx: BannerContext): PickedBanner {
         : no_search_results();
 }
 
-function default_banner(): PickedBanner {
+function default_banner(state: AppState): PickedBanner {
     return {
         title: [$t({defaultMessage: "There are no messages here."})],
-        description: start_conversation("channel"),
+        ...(!state.is_spectator && {description: start_conversation("channel")}),
     };
 }
 
@@ -240,7 +240,7 @@ function multi_term_banner(
             return channel_missing_banner();
         }
         if (terms.length === 2 && positive_terms(terms, "topic").length === 1) {
-            return default_banner();
+            return default_banner(ctx.state);
         }
     }
     const types = sorted_term_types(terms);
@@ -413,7 +413,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
                 const channel = find_channel(state, term.operand);
                 if (channel !== undefined) {
                     if (can_toggle_subscription(state, channel)) {
-                        return default_banner();
+                        return default_banner(ctx.state);
                     }
                     if (channel.invite_only) {
                         return {
@@ -518,7 +518,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
             };
         }
     }
-    return default_banner();
+    return default_banner(ctx.state);
 }
 
 // Whether the narrow is the combined feed, as the web app's
@@ -555,8 +555,12 @@ function public_search_hash(terms: readonly NarrowCanonicalTerm[], state: AppSta
 
 export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
     if (is_in_home(narrow)) {
+        const title = [$t({defaultMessage: "There are no messages in your combined feed."})];
+        if (state.is_spectator) {
+            return {title};
+        }
         return {
-            title: [$t({defaultMessage: "There are no messages in your combined feed."})],
+            title,
             description: $t_parts<BannerPart>(
                 {
                     defaultMessage:
@@ -575,7 +579,7 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
     const terms = narrow_to_terms(narrow, state.current_user_id);
     const [first] = terms;
     if (first === undefined) {
-        return default_banner();
+        return default_banner(state);
     }
     const ctx: BannerContext = {
         state,
@@ -635,6 +639,10 @@ export type EndOfResults = {
 };
 
 export function end_of_results(narrow: Narrow, state: AppState): EndOfResults | undefined {
+    if (state.is_spectator) {
+        // They see the whole history of what they may see.
+        return undefined;
+    }
     if (is_in_home(narrow)) {
         return {kind: "combined_feed", expand_hash: public_channels_hash};
     }

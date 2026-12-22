@@ -199,6 +199,27 @@ describe("get_search_suggestions", () => {
         ]);
     });
 
+    it("suggests spectators nothing about their own messages", () => {
+        const suggest_to_spectator = (text: string): string[] =>
+            get_search_suggestions({
+                pill_terms: [],
+                text,
+                narrow: undefined,
+                state: {...state, is_spectator: true},
+                context,
+                load_channel_topics,
+            });
+        const all = suggest_to_spectator("");
+        expect(all).toContain("channel:9");
+        expect(all).toContain("is:resolved");
+        for (const suggestion of ["is:dm", "is:starred", "is:unread", "sender:11"]) {
+            expect(all).not.toContain(suggestion);
+        }
+        expect(suggest_to_spectator("ham")).toContain("sender:8");
+        expect(suggest_to_spectator("ham")).not.toContain("dm:8");
+        expect(suggest_to_spectator("channels")).not.toContain("channels:public");
+    });
+
     it("suggests people to add to a direct message pill", () => {
         const group_state = {
             ...state,

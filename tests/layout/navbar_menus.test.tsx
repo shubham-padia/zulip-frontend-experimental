@@ -1,5 +1,5 @@
 import {flush} from "solid-js";
-import {afterEach, beforeEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
     close_convert_dialog,
@@ -126,7 +126,7 @@ describe("HelpMenu's About Zulip", () => {
 
 describe("GearMenu", () => {
     it("opens with g, and closes with g in it", () => {
-        rendered = render_with_app(() => <GearMenu />);
+        rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />);
         const menu = rendered.container.querySelector<HTMLElement>(".gear-menu")!;
         const press = (target: Element): KeyboardEvent => {
             const event = new KeyboardEvent("keydown", {
@@ -147,7 +147,7 @@ describe("GearMenu", () => {
     });
 
     it("names the organization and links to the server's pages", () => {
-        rendered = render_with_app(() => <GearMenu />);
+        rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />);
         const button = rendered.container.querySelector(".gear-menu-button")!;
         expect(button.getAttribute("aria-label")).toBe("Main menu");
         const menu = open_menu(rendered, "gear-menu");
@@ -177,7 +177,7 @@ describe("GearMenu", () => {
     });
 
     it("focuses its first item when opened, and moves with the arrow keys", () => {
-        rendered = render_with_app(() => <GearMenu />);
+        rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />);
         open_menu(rendered, "gear-menu");
         const focused_label = (): string | null | undefined =>
             document.activeElement?.querySelector(".navbar-menu-item-label")?.textContent;
@@ -207,7 +207,7 @@ describe("GearMenu", () => {
         rendered = render_with_app(() => (
             <>
                 <HelpMenu />
-                <GearMenu />
+                <GearMenu loads_appearance_controls={false} />
                 <button type="button" class="right-sidebar-toggle-button">
                     Users
                 </button>
@@ -248,7 +248,7 @@ describe("GearMenu", () => {
             direct_members: [state.current_user_id],
             direct_subgroups: [],
         };
-        rendered = render_with_app(() => <GearMenu />, {state});
+        rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />, {state});
         const menu = open_menu(rendered, "gear-menu");
         const items = [...menu.querySelectorAll(".navbar-menu-item")].map(
             (item) => item.textContent,
@@ -283,7 +283,7 @@ describe("GearMenu", () => {
         const state = make_app_state();
         state.users[state.current_user_id]!.role = 200;
         state.realm.demo_organization_scheduled_deletion_date = 1;
-        rendered = render_with_app(() => <GearMenu />, {state});
+        rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />, {state});
         const menu = open_menu(rendered, "gear-menu");
         const labels = (): string[] =>
             [...menu.querySelectorAll(".navbar-menu-item")]
@@ -309,7 +309,7 @@ describe("GearMenu", () => {
             direct_members: [state.current_user_id],
             direct_subgroups: [],
         };
-        rendered = render_with_app(() => <GearMenu />, {state});
+        rendered = render_with_app(() => <GearMenu loads_appearance_controls={false} />, {state});
         const menu = open_menu(rendered, "gear-menu");
         const items = [...menu.querySelectorAll(".navbar-menu-item")].map(
             (item) => item.textContent,
@@ -322,5 +322,36 @@ describe("GearMenu", () => {
             "Integrations",
             "API documentation",
         ]);
+    });
+});
+
+describe("the menus for spectators", () => {
+    const labels = (menu: HTMLElement): (string | null)[] =>
+        [...menu.querySelectorAll(".navbar-menu-item")].map((item) => item.textContent);
+
+    it("have no help with writing", () => {
+        rendered = render_with_app(() => <HelpMenu />, {
+            state: make_app_state({is_spectator: true}),
+        });
+        expect(labels(open_menu(rendered, "help-menu"))).not.toContain("Message formatting");
+    });
+
+    it("have the appearance and logging in, and no settings", async () => {
+        const app = render_with_app(() => <GearMenu loads_appearance_controls />, {
+            state: make_app_state({is_spectator: true}),
+        });
+        rendered = app;
+        const menu = open_menu(app, "gear-menu");
+        await vi.waitFor(() => {
+            flush();
+            expect(menu.querySelector("[role=menuitemradio]")).not.toBeNull();
+        });
+        expect(menu.querySelector("a[href^='#settings']")).toBeNull();
+        expect(menu.querySelector("a[href^='#organization']")).toBeNull();
+        const log_in = [...menu.querySelectorAll<HTMLButtonElement>("button")].find(
+            (button) => button.textContent === "Log in",
+        )!;
+        log_in.click();
+        expect(app.actions.calls).toEqual([["log_in"]]);
     });
 });

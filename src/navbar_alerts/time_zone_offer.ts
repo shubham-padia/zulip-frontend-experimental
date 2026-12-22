@@ -31,11 +31,12 @@ export function are_time_zones_on_same_clock(a: string, b: string, now: Date): b
 
 // The computer's time zone, if the user should be offered it.
 export function offered_time_zone(
-    state: Pick<AppState, "settings_data">,
+    state: Pick<AppState, "settings_data" | "is_spectator">,
     now_ms: number,
 ): string | undefined {
     const time_zone = read_user_setting(state.settings_data, "timezone", z.string());
     if (
+        state.is_spectator ||
         time_zone === undefined ||
         read_user_setting(state.settings_data, "web_suggest_update_timezone", z.boolean()) !== true
     ) {

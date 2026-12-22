@@ -30,6 +30,7 @@ import {
     HouseIcon,
     InfoIcon,
     KeyboardIcon,
+    LogInIcon,
     MonitorIcon,
     PollIcon,
     SearchIcon,
@@ -44,6 +45,7 @@ import {SettingsIcon} from "../settings/settings_icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_owner} from "../state/permissions.ts";
 
+import {AppearanceControls} from "./deferred_appearance_controls.tsx";
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
 
 // As the web app's apps_page_url for a server without Zulip Cloud's
@@ -77,13 +79,15 @@ export function HelpMenu(): JSX.Element {
                         overlay.open("keyboard-shortcuts");
                     }}
                 />
-                <NavbarMenuButton
-                    icon={<EditIcon class="navbar-menu-item-icon" />}
-                    label={$t({defaultMessage: "Message formatting"})}
-                    on_click={() => {
-                        overlay.open("message-formatting");
-                    }}
-                />
+                <Show when={!state.is_spectator}>
+                    <NavbarMenuButton
+                        icon={<EditIcon class="navbar-menu-item-icon" />}
+                        label={$t({defaultMessage: "Message formatting"})}
+                        on_click={() => {
+                            overlay.open("message-formatting");
+                        }}
+                    />
+                </Show>
                 <NavbarMenuButton
                     icon={<SearchIcon class="navbar-menu-item-icon" />}
                     label={$t({defaultMessage: "Search filters"})}
@@ -111,8 +115,11 @@ export function HelpMenu(): JSX.Element {
     );
 }
 
-export function GearMenu(): JSX.Element {
-    const {state} = use_app();
+export function GearMenu(props: {
+    // Whether to load the controls the menu shares with the settings.
+    loads_appearance_controls: boolean;
+}): JSX.Element {
+    const {state, actions} = use_app();
     const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest ?? false;
     const server_page_url = use_server_page_url();
     let menu: HTMLElement | undefined;
@@ -184,35 +191,46 @@ export function GearMenu(): JSX.Element {
                 </Show>
                 <NavbarMenuSeparator />
             </Show>
-            <NavbarMenuLink
-                href={channels_tab_hash("subscribed")}
-                icon={<HashtagIcon class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Channel settings"})}
-            />
-            <NavbarMenuLink
-                href="#organization"
-                icon={<SettingsIcon name="building" class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Organization settings"})}
-            />
-            <Show when={!is_guest()}>
+            {/* As the web app, spectators choose how the app looks
+                here, since they have no personal menu. */}
+            <Show
+                when={!state.is_spectator}
+                fallback={
+                    <Show when={props.loads_appearance_controls}>
+                        <AppearanceControls />
+                    </Show>
+                }
+            >
                 <NavbarMenuLink
-                    href={groups_tab_hash("your")}
-                    icon={<UserGroupIcon class="navbar-menu-item-icon" />}
-                    label={$t({defaultMessage: "Group settings"})}
+                    href={channels_tab_hash("subscribed")}
+                    icon={<HashtagIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Channel settings"})}
                 />
-            </Show>
-            <NavbarMenuLink
-                href="#settings"
-                icon={<GearIcon class="navbar-menu-item-icon" />}
-                label={$t({defaultMessage: "Personal settings"})}
-            />
-            <Show when={!is_guest()}>
                 <NavbarMenuLink
-                    href={server_page_url("/stats")}
-                    external
-                    icon={<PollIcon class="navbar-menu-item-icon" />}
-                    label={$t({defaultMessage: "Usage statistics"})}
+                    href="#organization"
+                    icon={<SettingsIcon name="building" class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Organization settings"})}
                 />
+                <Show when={!is_guest()}>
+                    <NavbarMenuLink
+                        href={groups_tab_hash("your")}
+                        icon={<UserGroupIcon class="navbar-menu-item-icon" />}
+                        label={$t({defaultMessage: "Group settings"})}
+                    />
+                </Show>
+                <NavbarMenuLink
+                    href="#settings"
+                    icon={<GearIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Personal settings"})}
+                />
+                <Show when={!is_guest()}>
+                    <NavbarMenuLink
+                        href={server_page_url("/stats")}
+                        external
+                        icon={<PollIcon class="navbar-menu-item-icon" />}
+                        label={$t({defaultMessage: "Usage statistics"})}
+                    />
+                </Show>
             </Show>
             <NavbarMenuSeparator />
             <NavbarMenuLink
@@ -239,6 +257,14 @@ export function GearMenu(): JSX.Element {
                     icon={<UserPlusIcon class="navbar-menu-item-icon" />}
                     label={$t({defaultMessage: "Invite users"})}
                     on_click={open_invite_dialog}
+                />
+            </Show>
+            <Show when={state.is_spectator}>
+                <NavbarMenuSeparator />
+                <NavbarMenuButton
+                    icon={<LogInIcon class="navbar-menu-item-icon" />}
+                    label={$t({defaultMessage: "Log in"})}
+                    on_click={actions.log_in}
                 />
             </Show>
         </NavbarMenu>

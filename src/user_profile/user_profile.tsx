@@ -29,7 +29,7 @@ import {Modal} from "../layout/modal.tsx";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
-import {create_location_hash} from "../routing/narrow_route.ts";
+import {create_location_hash, view_hash_behind_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
@@ -321,7 +321,7 @@ function UserProfileDialog(props: {
 export function UserProfileOverlay(): JSX.Element {
     const hash = create_location_hash();
     const route_user_id = createMemo(() => parse_user_profile_hash(hash())?.user_id);
-    const view_hash = createMemo<string>((previous = "") =>
+    const view_hash = createMemo<string>((previous = view_hash_behind_overlay()) =>
         parse_user_profile_hash(hash()) === undefined && !is_overlay_hash(hash())
             ? hash()
             : previous,

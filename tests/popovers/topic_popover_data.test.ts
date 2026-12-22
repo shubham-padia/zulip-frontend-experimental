@@ -46,6 +46,15 @@ describe("topic_popover_data", () => {
         });
     });
 
+    it("offers spectators only the topic's link", () => {
+        const state = make_state(11);
+        state.is_spectator = true;
+        expect(topic_popover_data(state, 9, "dinner", undefined)).toMatchObject({
+            visibility_options: [],
+            groups: [["copy_link"]],
+        });
+    });
+
     it("follows the topic's unread messages, resolved state and policy", () => {
         const state = make_state(11);
         state.unread_topic_counts = {9: {lunch: 2}};
@@ -143,9 +152,10 @@ describe("topic_popover_data", () => {
     });
 
     it("offers a summary where the server, the organization and the user allow it", () => {
-        const offers = (settings_data: Record<string, unknown>): boolean => {
+        const offers = (settings_data: Record<string, unknown>, is_spectator = false): boolean => {
             const state = make_state(8);
             state.settings_data = settings_data;
+            state.is_spectator = is_spectator;
             const data = topic_popover_data(state, 9, "lunch", undefined);
             return data?.groups[0]?.[0] === "summarize";
         };
@@ -158,6 +168,7 @@ describe("topic_popover_data", () => {
         expect(offers({...allowed, server_can_summarize_topics: false})).toBe(false);
         expect(offers({...allowed, realm_can_summarize_topics_group: 9})).toBe(false);
         expect(offers({...allowed, user_settings: {hide_ai_features: true}})).toBe(false);
+        expect(offers(allowed, true)).toBe(false);
     });
 
     it("says that a topic is empty only from its own view, once it found the oldest", () => {

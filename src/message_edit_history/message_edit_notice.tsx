@@ -106,7 +106,7 @@ export function MessageEditNotice(props: {message: Message}): JSX.Element {
                         {...handlers}
                         onClick={() => {
                             hide();
-                            open_edit_history(props.message.id);
+                            open_edit_history(state, props.message.id);
                         }}
                     >
                         {label()}

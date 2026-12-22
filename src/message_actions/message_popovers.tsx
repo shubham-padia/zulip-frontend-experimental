@@ -189,8 +189,11 @@ export function menu_items(
     // The items act on the selection as it was when the menu opened.
     const quote = quote_menu_target(id, selected_quote_target(paste_context(state)));
     const labels = quote_labels(quote.kind);
-    const groups: MenuItem[][] = [
-        [
+    // As the web app, a spectator's menu has only what they can do.
+    const has_account = !state.is_spectator;
+    const reply: MenuItem[] = [];
+    if (has_account) {
+        reply.push(
             {
                 key: "quote",
                 label: labels.quote,
@@ -209,8 +212,9 @@ export function menu_items(
                     message_actions.forward(quote.target);
                 },
             },
-        ],
-    ];
+        );
+    }
+    const groups: MenuItem[][] = [reply];
 
     const change: MenuItem[] = [];
     if (editable) {
@@ -248,7 +252,7 @@ export function menu_items(
             },
         });
     }
-    if (can_report_messages(state)) {
+    if (has_account && can_report_messages(state)) {
         change.push({
             key: "report",
             label: $t({defaultMessage: "Report message"}),
@@ -264,6 +268,7 @@ export function menu_items(
     // Without the pill's reaction button, the menu offers it, except
     // in archived channels.
     if (
+        has_account &&
         !message.is_me_message &&
         !is_in_archived_channel(state, message) &&
         first_control(message, state) !== "react"
@@ -282,7 +287,7 @@ export function menu_items(
     }
 
     const view: MenuItem[] = [];
-    if (can_mark_as_unread(state, message)) {
+    if (has_account && can_mark_as_unread(state, message)) {
         view.push({
             key: "unread",
             label: $t({defaultMessage: "Mark as unread from here"}),
@@ -293,7 +298,7 @@ export function menu_items(
             },
         });
     }
-    if (reminders_supported(state)) {
+    if (has_account && reminders_supported(state)) {
         view.push({
             key: "remind",
             label: $t({defaultMessage: "Remind me about this"}),
@@ -304,7 +309,7 @@ export function menu_items(
             },
         });
     }
-    if (can_toggle_link_previews(state, message)) {
+    if (has_account && can_toggle_link_previews(state, message)) {
         view.push({
             key: "link_previews",
             label: message.hide_link_previews
@@ -320,7 +325,7 @@ export function menu_items(
     // As Zulip's popover_menus_data, a collapsed or condensed message
     // offers to expand it, and other messages to collapse them; /me
     // messages have no collapsed look.
-    if (!message.is_me_message) {
+    if (has_account && !message.is_me_message) {
         // The menu closes before the message changes, so it reads
         // the length once: a height measured while it is open would
         // otherwise draw its items again, and lose their focus.
@@ -362,11 +367,11 @@ export function menu_items(
             icon: HistoryIcon,
             run() {
                 message_actions.close_menu();
-                open_edit_history(id);
+                open_edit_history(state, id);
             },
         });
     }
-    if (state.realm.realm_enable_read_receipts) {
+    if (has_account && state.realm.realm_enable_read_receipts) {
         last.push({
             key: "read_receipts",
             label: $t({defaultMessage: "View read receipts"}),

@@ -31,6 +31,13 @@ export type GetMessagesResponse = {
 // GET /messages takes the "date" anchor from this feature level on.
 export const DATE_ANCHOR_FEATURE_LEVEL = 445;
 
+// Without it, the server refuses to show a spectator any messages.
+const web_public_term: NarrowTerm = {
+    operator: "channels",
+    operand: "web-public",
+    negated: false,
+};
+
 export async function get_messages(options: {
     account: Account;
     narrow: NarrowTerm[];
@@ -49,7 +56,10 @@ export async function get_messages(options: {
         method: "GET",
         path: "/messages",
         params: {
-            narrow: options.narrow,
+            narrow:
+                options.account.is_spectator === true
+                    ? [...options.narrow, web_public_term]
+                    : options.narrow,
             anchor: options.anchor,
             anchor_date: options.anchor_date,
             include_anchor: options.include_anchor ?? false,

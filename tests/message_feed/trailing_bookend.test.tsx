@@ -87,6 +87,23 @@ describe("TrailingBookend", () => {
         expect(rendered.container.querySelector(".trailing-bookend")!.textContent).toBe("");
     });
 
+    it("leads spectators to the recent conversations", () => {
+        rendered = render_with_app(
+            () => (
+                <TrailingBookend
+                    narrow={{kind: "channel", channel_id: 20}}
+                    message_ids={[]}
+                    observe_size={() => () => undefined}
+                />
+            ),
+            {state: {...state_with_channels(), is_spectator: true}},
+        );
+        expect(rendered.container.querySelector(".not-subscribed-banner")).toBeNull();
+        const link = rendered.container.querySelector(".trailing-bookend-recent-link")!;
+        expect(link.textContent).toBe("Browse recent conversations");
+        expect(link.getAttribute("href")).toBe("#recent");
+    });
+
     it("offers to load updates or subscribe, then notes the subscription", async () => {
         rendered = render_bookend(20);
         const banner = rendered.container.querySelector(".not-subscribed-banner")!;

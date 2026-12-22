@@ -88,6 +88,13 @@ export function TrailingBookend(props: {
             class="trailing-bookend"
         >
             <Switch>
+                <Match when={state.is_spectator}>
+                    <p class="trailing-bookend-label">
+                        <a class="trailing-bookend-recent-link" href="#recent">
+                            {$t({defaultMessage: "Browse recent conversations"})}
+                        </a>
+                    </p>
+                </Match>
                 <Match when={bookend()?.kind === "archived"}>
                     <p class="trailing-bookend-label">
                         {$t({defaultMessage: "This channel has been archived."})}

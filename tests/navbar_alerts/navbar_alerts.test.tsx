@@ -105,6 +105,12 @@ describe("navbar_alert for the user's settings", () => {
         }
     });
 
+    it("offers a spectator no time zone, which takes an account to keep", () => {
+        const state = make_app_state({is_spectator: true});
+        state.settings_data = time_zone_settings("America/New_York");
+        expect(alert_kind(state)).toBeUndefined();
+    });
+
     it("asks administrators to describe an organization after 15 days", () => {
         const state = make_app_state();
         const realm = (realm_description: string, days_old: number): AppState["settings_data"] => ({

@@ -20,6 +20,7 @@ function setup(state: AppState = make_app_state()): {state: AppState; actions: D
         queue_id: () => "q1",
         max_message_id: () => 40,
         on_log_out: vi.fn(),
+        on_log_in: vi.fn(),
     });
     return {state, actions};
 }

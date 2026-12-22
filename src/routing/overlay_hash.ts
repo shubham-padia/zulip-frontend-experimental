@@ -4,7 +4,7 @@
 import type {Accessor} from "solid-js";
 import {createMemo, untrack} from "solid-js";
 
-import {create_location_hash} from "./narrow_route.ts";
+import {create_location_hash, view_hash_behind_overlay} from "./narrow_route.ts";
 
 export type OverlayHash = {
     // The current hash if it is the overlay's, or undefined.
@@ -16,7 +16,7 @@ export type OverlayHash = {
 
 export function create_overlay_hash(is_overlay_hash: (hash: string) => boolean): OverlayHash {
     const location_hash = create_location_hash();
-    const view_hash = createMemo<string>((previous = "") =>
+    const view_hash = createMemo<string>((previous = view_hash_behind_overlay()) =>
         is_overlay_hash(location_hash()) ? previous : location_hash(),
     );
     const hash = (): string | undefined =>

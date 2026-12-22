@@ -4,7 +4,7 @@
 import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
-import {ApiError, api_request, report_session_lost} from "./client.ts";
+import {api_request} from "./client.ts";
 import {server_draft_schema} from "./drafts.ts";
 import {navigation_view_schema} from "./navigation_views.ts";
 import {server_reminder_schema} from "./reminders.ts";
@@ -21,9 +21,9 @@ export const min_zulip_feature_level = 371;
 // queue anyway, which the caller should delete.
 export class UnsupportedServerError extends Error {
     readonly zulip_feature_level: number;
-    readonly queue_id: string;
+    readonly queue_id: string | null;
 
-    constructor(zulip_feature_level: number, queue_id: string) {
+    constructor(zulip_feature_level: number, queue_id: string | null) {
         super(
             `This Zulip server is too old: feature level ${zulip_feature_level}, ` +
                 `but this client needs ${min_zulip_feature_level} (Zulip 10.0) or later.`,
@@ -432,8 +432,11 @@ export type UnreadMsgs = z.infer<typeof unread_msgs_schema>;
 const gif_rating_options_schema = z.record(z.string(), z.object({id: z.number()}));
 
 export const register_response_schema = z.object({
-    queue_id: z.string(),
-    last_event_id: z.number(),
+    // null for spectators, who get no events: an organization with
+    // web-public channels answers a signed-out browser with what
+    // anyone may see.
+    queue_id: z.nullable(z.string()),
+    last_event_id: z.optional(z.number()),
     zulip_feature_level: z.number(),
     // From "realm".
     realm_name: z.string(),
@@ -616,7 +619,8 @@ export const register_response_schema = z.object({
     // From "presence", in the modern format, by user id.
     presences: z.record(z.string(), server_presence_schema),
     server_timestamp: z.number(),
-    presence_last_update_id: z.number(),
+    // Left out for spectators.
+    presence_last_update_id: z.optional(z.number()),
     // From "user_status", by user id; users without a status are
     // missing.
     user_status: z.record(z.string(), server_user_status_schema),
@@ -679,21 +683,13 @@ export async function register(account: Account, signal?: AbortSignal): Promise<
             client_capabilities,
         },
         schema: z.looseObject({
-            // null for spectators.
             queue_id: z.nullable(z.string()),
             zulip_feature_level: z.number(),
         }),
         ...(signal !== undefined && {signal}),
     });
-    const {queue_id} = response;
-    if (queue_id === null) {
-        // An organization with web-public channels answers a
-        // signed-out browser with the data for spectators.
-        report_session_lost(account);
-        throw new ApiError({msg: "Not logged in", code: "UNAUTHORIZED", http_status: 401});
-    }
     if (response.zulip_feature_level < min_zulip_feature_level) {
-        throw new UnsupportedServerError(response.zulip_feature_level, queue_id);
+        throw new UnsupportedServerError(response.zulip_feature_level, response.queue_id);
     }
     return parse_register_response(response);
 }

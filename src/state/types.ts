@@ -580,6 +580,10 @@ export type AppState = {
     // sent them and kept up to date by events.
     settings_data: SettingsData;
     current_user_id: number;
+    // Whether nobody is signed in, and the client shows what anyone
+    // may see: the organization's web-public channels. The server
+    // then gives current_user_id as 0, which is nobody's id.
+    is_spectator: boolean;
     users: Record<number, User>;
     // The organization's custom profile fields, in their order.
     custom_profile_fields: CustomProfileField[];
@@ -1167,4 +1171,9 @@ export type AppActions = {
     // such as "2/4e/m2A3MSq/photo.png".
     has_thumbnail: (path_id: string) => Promise<boolean>;
     log_out: () => void;
+    // Changes how the app looks for a spectator, and keeps it in this
+    // browser. name is the user setting's.
+    set_spectator_setting: (name: string, value: string | number | boolean) => void;
+    // Shows a spectator the login page.
+    log_in: () => void;
 };

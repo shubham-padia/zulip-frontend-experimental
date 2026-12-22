@@ -667,7 +667,10 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 return;
             }
             if (contains_no_partial_conversations(props.narrow)) {
-                message_actions.reply(message_id);
+                // Spectators only read, so a click is not a reply.
+                if (!state.is_spectator) {
+                    message_actions.reply(message_id);
+                }
             } else if (!message.is_local_echo) {
                 window.location.hash = message_hash(message, make_narrow_url_context(state));
             }

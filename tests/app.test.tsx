@@ -58,6 +58,9 @@ let dispose: (() => void) | undefined;
 // server answers a request to log out.
 let signed_in = false;
 let log_out_reply: () => Response = redirect_response;
+// Whether the organization has web-public channels, which a browser
+// that is not signed in gets a session of.
+let has_public_channels = false;
 let fetch_mock: ReturnType<typeof stub_fetch_routes>;
 
 beforeEach(() => {
@@ -65,19 +68,20 @@ beforeEach(() => {
     stub_media_queries(1440);
     sessions = [];
     signed_in = false;
+    has_public_channels = false;
     log_out_reply = () => {
         signed_in = false;
         return redirect_response();
     };
     start_session_mock.mockImplementation(async (session_account, options) => {
-        if (!signed_in) {
+        if (!signed_in && !(has_public_channels && options.may_spectate === true)) {
             throw new ApiError({msg: "", code: "UNAUTHORIZED", http_status: 401});
         }
         const pending = Promise.withResolvers<Session>();
         const stop = vi.fn<() => Promise<void>>(async () => {
             await Promise.resolve();
         });
-        const [state] = createStore(make_app_state());
+        const [state] = createStore(make_app_state({is_spectator: !signed_in}));
         const context: AppContextValue = {
             state,
             actions: make_fake_actions(),
@@ -97,7 +101,11 @@ beforeEach(() => {
         return await pending.promise;
     });
     fetch_mock = stub_fetch_routes({
-        "/api/v1/server_settings": () => success_response(server_settings_payload),
+        "/api/v1/server_settings": () =>
+            success_response({
+                ...server_settings_payload,
+                realm_web_public_access_enabled: has_public_channels,
+            }),
         "/api/v1/dev_list_users": () => success_response(dev_list_users_payload),
         "/accounts/password/reset/": csrf_page_response,
         "/accounts/login/": () => login_page_response(),
@@ -229,6 +237,40 @@ describe("App", () => {
         await wait_for_login(container);
     });
 
+    it("shows a spectator the app, until they log in, and from the login page", async () => {
+        has_public_channels = true;
+        vi.spyOn(navigator, "languages", "get").mockReturnValue(["en"]);
+        const container = render_app();
+        const session = await wait_for_session();
+        session.resolve();
+        await vi.waitFor(() => {
+            expect(container.querySelector(".stub-app-layout")).not.toBeNull();
+        });
+
+        session.options.on_end("log_in");
+        await wait_for_login(container);
+        expect(session.stop).toHaveBeenCalled();
+        expect(sessions).toHaveLength(1);
+
+        const spectate = [...container.querySelectorAll("button")].find(
+            (button) => button.textContent === "View without an account",
+        )!;
+        spectate.click();
+        const next = await wait_for_session(2);
+        next.resolve();
+        await vi.waitFor(() => {
+            expect(container.querySelector(".stub-app-layout")).not.toBeNull();
+        });
+    });
+
+    it("shows the login, not public channels, to someone whose session has ended", async () => {
+        const {container, session} = await render_ready_app();
+        signed_in = false;
+        has_public_channels = true;
+        session.options.on_end("session_lost");
+        await wait_for_login(container);
+    });
+
     it("loads again when the browser is signed in as someone else", async () => {
         const {container, session} = await render_ready_app();
         session.options.on_end("session_lost");
@@ -249,6 +291,16 @@ describe("App", () => {
         await wait_for_login(container);
         other_tab.close();
         expect(session.stop).toHaveBeenCalled();
+    });
+
+    it("shows the login, not public channels, when another tab signs out", async () => {
+        const {container} = await render_ready_app();
+        signed_in = false;
+        has_public_channels = true;
+        const other_tab = new BroadcastChannel(SESSION_CHANNEL_NAME);
+        other_tab.postMessage("changed");
+        await wait_for_login(container);
+        other_tab.close();
     });
 
     it("goes to the server's notice when the organization is deactivated", async () => {
