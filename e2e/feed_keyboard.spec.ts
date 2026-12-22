@@ -113,20 +113,21 @@ test("the selected message keeps its place when going to its channel, back, and 
 }) => {
     test.setTimeout(90_000);
     const topic = unique_topic("keeps place");
+    // Far enough from the end of the feed to scroll both ways.
     const ids = await Array.fromAsync(
-        Array.from({length: 16}, (_, index) => `Message ${index + 1}.\n\nIts second line.`),
+        Array.from({length: 24}, (_, index) => `Message ${index + 1}.\n\nIts second line.`),
         async (content) => send_channel_message(othello, {channel: CHANNEL, topic}, content),
     );
     await mark_all_as_read(me);
     await open_topic(page, me, topic);
     const selected = page.locator(".message-feed .message-row-selected");
     await expect(selected).toHaveAttribute("data-message-id", String(ids.at(-1)));
-    const earlier_ids = ids.slice(-7, -1).toReversed();
+    const earlier_ids = ids.slice(-13, -1).toReversed();
     for (const id of earlier_ids) {
         await page.keyboard.press("k");
         await expect(selected).toHaveAttribute("data-message-id", String(id));
     }
-    const message_id = String(ids.at(-7));
+    const message_id = String(ids.at(-13));
     const top = async (): Promise<number> => Math.round((await selected.boundingBox())!.y);
     const topic_top = await top();
 
