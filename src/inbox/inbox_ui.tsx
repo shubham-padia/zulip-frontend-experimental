@@ -29,6 +29,9 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {User} from "../state/types.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
+import type {FoldKind} from "../tooltips/fold_tooltip.tsx";
+import {create_fold_tooltip, fold_label} from "../tooltips/fold_tooltip.tsx";
+import {LONG_HOVER_DELAY_MS} from "../tooltips/tooltip.tsx";
 import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
@@ -159,6 +162,42 @@ export function InboxTopicRowView(props: {
             </Show>
             <TopicMenuButton channel_id={props.row.channel_id} topic={props.row.topic} />
         </div>
+    );
+}
+
+// A heading that folds its rows away, for a folder, a channel or the
+// direct messages.
+function FoldToggle(props: {
+    class: string;
+    kind: FoldKind;
+    section_id: string;
+    collapsed: boolean;
+    on_toggle: () => void;
+    children: JSX.Element;
+}): JSX.Element {
+    const {hover_props, FoldTooltip} = create_fold_tooltip({
+        delay_ms: LONG_HOVER_DELAY_MS,
+        chevron_selector: ".inbox-chevron",
+        label: () => fold_label(props.kind, props.collapsed),
+    });
+    return (
+        <>
+            <button
+                type="button"
+                class={props.class}
+                {...hover_props}
+                data-nav-col=""
+                aria-expanded={props.collapsed ? "false" : "true"}
+                aria-controls={`${props.section_id}-rows`}
+                onClick={() => {
+                    props.on_toggle();
+                }}
+            >
+                <ChevronDownIcon class="inbox-chevron" />
+                {props.children}
+            </button>
+            <FoldTooltip />
+        </>
     );
 }
 
@@ -430,23 +469,21 @@ export function InboxView(): JSX.Element {
                 data-nav-row=""
                 data-reply-channel-id={header_props.channel_id}
             >
-                <button
-                    type="button"
+                <FoldToggle
                     class="inbox-group-toggle"
-                    data-nav-col=""
-                    aria-expanded={is_collapsed(header_props.section_id) ? "false" : "true"}
-                    aria-controls={`${header_props.section_id}-rows`}
-                    onClick={() => {
+                    kind={header_props.channel_id === undefined ? "direct_messages" : "channel"}
+                    section_id={header_props.section_id}
+                    collapsed={is_collapsed(header_props.section_id)}
+                    on_toggle={() => {
                         toggle(header_props.section_id);
                     }}
                 >
-                    <ChevronDownIcon class="inbox-chevron" />
                     {header_props.icon}
                     <span class="inbox-group-name">{header_props.title}</span>
                     <Show when={header_props.archived}>
                         <i class="inbox-group-archived">({$t({defaultMessage: "archived"})})</i>
                     </Show>
-                </button>
+                </FoldToggle>
                 <UnreadMentionMarker show={header_props.has_unread_mention} />
                 <Show
                     when={header_props.on_mark_as_read}
@@ -552,21 +589,19 @@ export function InboxView(): JSX.Element {
                 class={["inbox-folder", {"inbox-folder-collapsed": is_collapsed(section_id())}]}
             >
                 <div class="inbox-folder-header" data-nav-row="">
-                    <button
-                        type="button"
+                    <FoldToggle
                         class="inbox-folder-toggle"
-                        data-nav-col=""
-                        aria-expanded={is_collapsed(section_id()) ? "false" : "true"}
-                        aria-controls={`${section_id()}-rows`}
-                        onClick={() => {
+                        kind="channel_folder"
+                        section_id={section_id()}
+                        collapsed={is_collapsed(section_id())}
+                        on_toggle={() => {
                             toggle(section_id());
                         }}
                     >
-                        <ChevronDownIcon class="inbox-chevron" />
                         <span dir="auto" class="inbox-folder-name">
                             {folder_title(folder_props.folder)}
                         </span>
-                    </button>
+                    </FoldToggle>
                     <UnreadMentionMarker show={folder_props.folder.has_unread_mention} />
                     <span class="view-unread-count view-unread-count-static">
                         {folder_props.folder.unread_count}
