@@ -18,6 +18,7 @@ beforeEach(() => {
 afterEach(() => {
     rendered?.dispose();
     rendered = undefined;
+    window.location.hash = "";
 });
 
 function Overlay(): JSX.Element {
@@ -29,6 +30,14 @@ function render_overlay(): {app: RenderedApp; dialog: HTMLDialogElement} {
     const app = render_with_app(() => <Overlay />);
     rendered = app;
     return {app, dialog: app.container.querySelector<HTMLDialogElement>(".info-overlay")!};
+}
+
+async function go_to(hash: string): Promise<void> {
+    window.location.hash = hash;
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+    flush();
 }
 
 function press(target: Element, key: string): KeyboardEvent {
@@ -92,6 +101,29 @@ describe("InfoOverlayDialog", () => {
         dialog.dispatchEvent(new MouseEvent("click", {bubbles: true}));
         flush();
         expect(dialog.open).toBe(false);
+    });
+
+    it("opens from a link to a tab, and goes back to the view when closed", async () => {
+        await go_to("#inbox");
+        const {app, dialog} = render_overlay();
+        const overlay = info_overlay(app.state);
+        await go_to("#message-formatting");
+        expect(dialog.open).toBe(true);
+        expect(overlay.tab()).toBe("message-formatting");
+        await go_to("#search-operators");
+        expect(overlay.tab()).toBe("search-filters");
+
+        dialog.querySelector<HTMLButtonElement>(".info-overlay-close")!.click();
+        flush();
+        expect(dialog.open).toBe(false);
+        expect(window.location.hash).toBe("#inbox");
+
+        // The browser's Back button closes it too.
+        await go_to("#keyboard-shortcuts");
+        expect(dialog.open).toBe(true);
+        await go_to("#recent");
+        expect(dialog.open).toBe(false);
+        expect(window.location.hash).toBe("#recent");
     });
 
     it("prints the current tab with Ctrl+P", () => {

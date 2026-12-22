@@ -13,9 +13,12 @@ import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {KeyboardShortcutsList} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsTabSwitcher} from "../settings/controls/settings_tab_switcher.tsx";
 
-import type {InfoOverlay, InfoTab} from "./info_overlay_state.ts";
+import type {InfoTab} from "./help_hash.ts";
+import {parse_info_hash} from "./help_hash.ts";
+import type {InfoOverlay} from "./info_overlay_state.ts";
 import {MessageFormattingHelp} from "./message_formatting.tsx";
 import {SearchFiltersHelp} from "./search_filters.tsx";
 
@@ -66,6 +69,31 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                 dialog.showModal();
             } else if (!open && dialog.open) {
                 dialog.close();
+            }
+        },
+    );
+
+    // A link such as #keyboard-shortcuts opens its tab, and closing the
+    // overlay then goes back to the view behind it.
+    const overlay_hash = create_overlay_hash((hash) => parse_info_hash(hash) !== undefined);
+    createEffect(
+        () => {
+            const hash = overlay_hash.hash();
+            return hash === undefined ? undefined : parse_info_hash(hash);
+        },
+        (tab, previous_tab) => {
+            if (tab !== undefined) {
+                props.overlay.open(tab);
+            } else if (previous_tab !== undefined) {
+                props.overlay.close();
+            }
+        },
+    );
+    createEffect(
+        () => props.overlay.tab() !== undefined,
+        (open, was_open) => {
+            if (!open && was_open === true) {
+                overlay_hash.leave();
             }
         },
     );

@@ -6,7 +6,7 @@ import {createSignal} from "solid-js";
 
 import type {AppState} from "../state/types.ts";
 
-export type InfoTab = "keyboard-shortcuts" | "message-formatting" | "search-filters";
+import type {InfoTab} from "./help_hash.ts";
 
 export type InfoOverlay = {
     // The tab shown, or undefined while the overlay is closed.

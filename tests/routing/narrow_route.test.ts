@@ -105,17 +105,17 @@ describe("create_narrow_route", () => {
             expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
         });
 
-        window.location.hash = "#keyboard-shortcuts";
+        window.location.hash = "#unknown-view";
         await vi.waitFor(() => {
             flush();
-            expect(route()).toEqual({kind: "unsupported", hash: "#keyboard-shortcuts"});
+            expect(route()).toEqual({kind: "unsupported", hash: "#unknown-view"});
         });
 
         dispose();
         window.location.hash = "";
         await next_task();
         flush();
-        expect(route()).toEqual({kind: "unsupported", hash: "#keyboard-shortcuts"});
+        expect(route()).toEqual({kind: "unsupported", hash: "#unknown-view"});
     });
 
     it("keeps the view behind the settings overlay", async () => {
@@ -157,6 +157,12 @@ describe("create_narrow_route", () => {
         await next_task();
         flush();
         expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
+        for (const hash of ["#keyboard-shortcuts", "#about-zulip"]) {
+            window.location.hash = hash;
+            await next_task();
+            flush();
+            expect(route()).toEqual({kind: "narrow", narrow: {kind: "dm", user_ids: [8]}});
+        }
         window.location.hash = "#feed";
         await vi.waitFor(() => {
             flush();

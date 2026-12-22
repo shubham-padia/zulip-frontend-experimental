@@ -5,6 +5,7 @@ import {type Accessor, createMemo, createSignal, onSettled} from "solid-js";
 
 import {parse_channels_hash} from "../channels/channels_route.ts";
 import {parse_groups_hash} from "../groups/groups_route.ts";
+import {is_help_hash} from "../help/help_hash.ts";
 import {invite_hash} from "../invite/invite_state.ts";
 import {
     type Narrow,
@@ -31,8 +32,7 @@ export type NarrowRoute =
     | {kind: "scheduled"}
     // Zulip's reminders overlay, also shown as a view.
     | {kind: "reminders"}
-    // A hash this client has no view for yet, such as
-    // #keyboard-shortcuts.
+    // A hash this client has no view for.
     | {kind: "unsupported"; hash: string};
 
 export function parse_route(hash: string, context: NarrowUrlContext): NarrowRoute {
@@ -91,7 +91,8 @@ export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
         parse_settings_hash(location_hash()) === undefined &&
         parse_user_profile_hash(location_hash()) === undefined &&
         parse_groups_hash(location_hash()) === undefined &&
-        location_hash() !== invite_hash
+        location_hash() !== invite_hash &&
+        !is_help_hash(location_hash())
             ? location_hash()
             : previous,
     );
