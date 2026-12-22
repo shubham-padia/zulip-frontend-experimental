@@ -477,8 +477,12 @@ describe("GroupsOverlay", () => {
         expect(actions.calls).toEqual([request, request]);
     });
 
-    it("tells whether the user has a role", async () => {
-        const {container} = await render_overlay("#groups/11/role.3Aadministrators/members");
+    it("tells a role's ID, and whether the user has it", async () => {
+        const {container} = await render_overlay("#groups/11/role.3Aadministrators/general");
+        expect(container.querySelector(".group-settings-details")?.textContent).toBe(
+            "Group ID: 11.",
+        );
+        await go_to("#groups/11/role.3Aadministrators/members");
         const status = (): string | undefined =>
             container.querySelector(".group-membership-status")?.textContent;
         expect(status()).toBe("You have this role.");
