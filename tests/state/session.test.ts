@@ -796,7 +796,8 @@ describe("start_session", () => {
         session.context.on_received_messages(vi.fn())();
         connection.retry_now();
         connection.reload();
-        expect(server.calls()).toEqual(["POST /register"]);
+        // The page tells what the menus show.
+        expect(server.calls()).toEqual(["POST /register", "GET /zulip-web-app"]);
 
         actions.set_spectator_setting("color_scheme", 3);
         flush();
