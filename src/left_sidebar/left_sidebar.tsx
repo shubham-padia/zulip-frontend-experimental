@@ -18,6 +18,7 @@ import {
 } from "solid-js";
 import * as z from "zod/mini";
 
+import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {compose_drafts} from "../compose/compose_drafts.ts";
@@ -77,6 +78,7 @@ import {CondensedViews, MoreViewsRow} from "./more_views.tsx";
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
 import {get_sidebar_views, home_view, primary_condensed_views} from "./navigation_views.ts";
 import {NewTopicButton} from "./new_topic_button.tsx";
+import {create_row_cursor} from "./row_cursor.ts";
 import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {UnreadCount} from "./sidebar_row_parts.tsx";
 import type {TopicMenuHook} from "./topic_list.tsx";
@@ -853,6 +855,72 @@ export function LeftSidebar(props: {
         );
     }
 
+    // The rows and headings that show, in order. As in Zulip, the link
+    // to browse channels is not one of them.
+    function shown_rows(): HTMLElement[] {
+        return [
+            ...(scroll_element?.querySelectorAll<HTMLElement>(
+                ".left-sidebar-row:not(.browse-channels-link), .left-sidebar-section-toggle",
+            ) ?? []),
+        ].filter((row) => row.closest("[hidden]") === null);
+    }
+    const is_heading = (row: HTMLElement): boolean =>
+        row.classList.contains("left-sidebar-section-toggle");
+    const cursor = create_row_cursor({
+        rows: shown_rows,
+        first_row: (rows) => rows.find((row) => !is_heading(row)),
+        open(row) {
+            row.click();
+            // As in Zulip, going somewhere clears the filter and
+            // leaves it.
+            if (!is_heading(row)) {
+                set_search_text("");
+                filter_input?.blur();
+            }
+        },
+    });
+    // The zoomed-in list's filter, whose cursor moves through the
+    // channel's topics only.
+    const topic_cursor = create_row_cursor({
+        rows: () => shown_rows().filter((row) => row.classList.contains("topic-row")),
+        first_row: (rows) => rows[0],
+        open(row) {
+            row.click();
+        },
+    });
+    // As in Zulip, a new search starts at the top of the sidebar, and
+    // clearing it goes back to where the user was.
+    let scroll_before_search = 0;
+    createEffect(
+        search_term,
+        (term, previous = "") => {
+            if (scroll_element === undefined) {
+                return;
+            }
+            if (term === "") {
+                scroll_element.scrollTop = scroll_before_search;
+            } else {
+                if (previous === "") {
+                    scroll_before_search = scroll_element.scrollTop;
+                }
+                scroll_element.scrollTop = 0;
+            }
+            if (document.activeElement === filter_input) {
+                cursor.reset(term !== "");
+            }
+        },
+        {defer: true},
+    );
+    createEffect(
+        () => [topic_search_text().trim(), topic_state_filter()] as const,
+        ([term, state_filter]) => {
+            if (topic_filter_input !== undefined && document.activeElement === topic_filter_input) {
+                topic_cursor.reset(term !== "" || state_filter !== undefined);
+            }
+        },
+        {defer: true},
+    );
+
     // The current row is marked by a chip that glides from row to row
     // as the view changes. It appears in place the first time.
     let scroll_element: HTMLDivElement | undefined;
@@ -961,10 +1029,14 @@ export function LeftSidebar(props: {
                         onInput={(event) => {
                             set_search_text(event.currentTarget.value);
                         }}
+                        onFocus={() => {
+                            cursor.reset(search_term() !== "");
+                        }}
+                        onBlur={cursor.clear}
                         onKeyDown={(event) => {
                             // As in Zulip, Esc clears the filter and
                             // leaves it.
-                            if (event.key === "Escape") {
+                            if (!cursor.handle_key(event) && event.key === "Escape") {
                                 event.preventDefault();
                                 event.stopPropagation();
                                 set_search_text("");
@@ -986,6 +1058,7 @@ export function LeftSidebar(props: {
                         (summary) => is_resolved(summary.topic),
                     )}
                     on_back={zoom_out}
+                    cursor={topic_cursor}
                     input_ref={(element) => {
                         topic_filter_input = element;
                     }}
@@ -997,6 +1070,17 @@ export function LeftSidebar(props: {
                 }}
                 class="left-sidebar-scroll"
                 hidden={dms_zoomed()}
+                onKeyDown={(event) => {
+                    move_focus_with_arrow_key(event, {
+                        rows: shown_rows(),
+                        row_beside: (element) =>
+                            element
+                                .closest(".left-sidebar-item, .left-sidebar-section-header")
+                                ?.querySelector<HTMLElement>(
+                                    ".left-sidebar-row, .left-sidebar-section-toggle",
+                                ),
+                    });
+                }}
             >
                 <div
                     ref={(element) => {

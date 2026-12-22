@@ -1,5 +1,10 @@
-import {expect, test} from "./fixtures.ts";
-import {archive_channel, create_channel, send_channel_message} from "./zulip_api.ts";
+import {CHANNEL, expect, test} from "./fixtures.ts";
+import {
+    archive_channel,
+    create_channel,
+    get_channel_id,
+    send_channel_message,
+} from "./zulip_api.ts";
 
 // Iago is an administrator, who may archive the test's channel
 // afterwards.
@@ -70,4 +75,22 @@ test("shows more topics, zooms in to them and filters them", async ({page, me, o
     } finally {
         await archive_channel(me, channel_id);
     }
+});
+
+test("the filter's arrow keys and Enter go to a channel", async ({page, me}) => {
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto("/#feed");
+    const filter = page.getByRole("textbox", {name: "Filter left sidebar"});
+    await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
+    await page.keyboard.press("q");
+    await expect(filter).toBeFocused();
+    await filter.fill(CHANNEL);
+    const row = page.locator(`.channel-row[data-channel-id="${channel_id}"]`);
+    await expect(row).toHaveAttribute("data-row-cursor");
+    await filter.press("ArrowUp");
+    await expect(row).not.toHaveAttribute("data-row-cursor");
+    await filter.press("ArrowDown");
+    await filter.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}`));
+    await expect(filter).toHaveValue("");
 });
