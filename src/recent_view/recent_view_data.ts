@@ -2,7 +2,7 @@
 // messages, as in zulip/zulip's web/src/recent_view_data.ts,
 // recent_senders.ts and recent_view_ui.ts (Apache-2.0).
 
-import {createMemo} from "solid-js";
+import {createMemo, createRoot, runWithOwner} from "solid-js";
 
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {calendar_days_between} from "../dates.ts";
@@ -179,6 +179,44 @@ function is_same_conversation(a: RecentConversation, b: RecentConversation): boo
 
 const MESSAGE_GROUPS = 64;
 
+type MessageGroup = {
+    ids: readonly number[];
+    parts: () => ConversationParts;
+    dispose: () => void;
+};
+
+// What was read of the messages, by group, for each account. It stays
+// when the user leaves Recent conversations, so that coming back only
+// reads the groups whose messages changed.
+const kept_groups = new WeakMap<object, (MessageGroup | undefined)[]>();
+
+function group_parts(state: ConversationsState, index: number, ids: number[]): ConversationParts {
+    let groups = kept_groups.get(state);
+    if (groups === undefined) {
+        groups = [];
+        kept_groups.set(state, groups);
+    }
+    const kept = groups[index];
+    if (kept !== undefined && same_ids(kept.ids, ids)) {
+        return kept.parts();
+    }
+    kept?.dispose();
+    const group = runWithOwner(null, () =>
+        createRoot((dispose): MessageGroup => ({
+            ids,
+            parts: createMemo(() =>
+                conversation_parts(
+                    ids.flatMap((id) => state.messages[id] ?? []),
+                    state.current_user_id,
+                ),
+            ),
+            dispose,
+        })),
+    );
+    groups[index] = group;
+    return group.parts();
+}
+
 // get_recent_conversations, kept up to date. Reading thousands of
 // messages from the store takes far longer than putting them
 // together, so the messages are read in groups, and a change to one
@@ -196,18 +234,10 @@ export function create_recent_conversations(state: ConversationsState): () => Re
         }
         return groups;
     });
-    const groups = Array.from({length: MESSAGE_GROUPS}, (_value, index) => {
-        const ids = createMemo(() => grouped_ids()[index]!, {equals: same_ids});
-        return createMemo(() =>
-            conversation_parts(
-                ids().flatMap((id) => state.messages[id] ?? []),
-                state.current_user_id,
-            ),
-        );
-    });
     let previous = new Map<string, RecentConversation>();
     return createMemo(() => {
-        const conversations = merge_parts(groups.map((parts) => parts())).map((conversation) => {
+        const parts = grouped_ids().map((ids, index) => group_parts(state, index, ids));
+        const conversations = merge_parts(parts).map((conversation) => {
             const before = previous.get(conversation.key);
             return before !== undefined && is_same_conversation(before, conversation)
                 ? before
