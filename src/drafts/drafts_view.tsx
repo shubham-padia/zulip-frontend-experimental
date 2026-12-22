@@ -311,6 +311,8 @@ function DraftCard(props: {
                     variant="quiet"
                     size="small"
                     class="draft-delete-button"
+                    data-tooltip={$t({defaultMessage: "Delete draft"})}
+                    data-tooltip-hotkey="Backspace"
                     onClick={() => {
                         props.on_delete();
                     }}
@@ -549,6 +551,11 @@ export function DraftsView(props: {
                     }}
                     class="drafts-list"
                 >
+                    <p class="drafts-hint">
+                        {$t({
+                            defaultMessage: "To restore a draft, click on it or press Enter.",
+                        })}
+                    </p>
                     <div class="drafts-tools">
                         <button
                             type="button"
