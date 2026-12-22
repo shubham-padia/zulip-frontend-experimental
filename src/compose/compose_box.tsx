@@ -45,6 +45,7 @@ import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
 import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
+import {use_compose_click_away} from "./compose_click_away.ts";
 import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
 import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
@@ -706,6 +707,12 @@ export function ComposeBox(props: {
             close();
             return true;
         },
+    });
+    use_compose_click_away({
+        compose_element: () => compose_element,
+        is_open: open,
+        focus_message: () => textarea?.focus(),
+        close,
     });
     // The box's own menus and typeahead took their arrow keys before
     // this. The feed, which comes after the box, then handles the key.
