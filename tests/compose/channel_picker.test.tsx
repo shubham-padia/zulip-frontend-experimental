@@ -231,6 +231,19 @@ describe("ChannelPicker", () => {
         app.dispose();
     });
 
+    it("lists nothing while it is closed", () => {
+        const setup_result = setup(9);
+        const {app, popover} = setup_result;
+        expect(options(app)).toEqual([]);
+        expect(app.container.querySelector(".channel-picker-empty")).toBeNull();
+        open(setup_result);
+        expect(options(app).length).toBeGreaterThan(0);
+        popover.hidePopover();
+        flush();
+        expect(options(app)).toEqual([]);
+        app.dispose();
+    });
+
     it("shows its error and shakes", () => {
         let shakes_ended = 0;
         const app = render_with_app(

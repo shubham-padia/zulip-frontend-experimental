@@ -107,7 +107,12 @@ export function ChannelPicker(props: {
             ? "last"
             : "first";
     };
+    // Empty while the popover is closed, since a user can have very many
+    // channels.
     const shown_options = createMemo((): ChannelPickerOption[] => {
+        if (!open()) {
+            return [];
+        }
         const given = props.channels;
         if (given === undefined) {
             return get_channel_picker_options(Object.values(state.channels), query(), {
@@ -256,6 +261,7 @@ export function ChannelPicker(props: {
                     element.addEventListener("beforetoggle", (event) => {
                         if (event.newState === "open") {
                             set_query("");
+                            set_open(true);
                             place_popover(element);
                         }
                     });
@@ -353,7 +359,7 @@ export function ChannelPicker(props: {
                             </span>
                         )}
                     />
-                    <Show when={shown_options().length === 0}>
+                    <Show when={open() && shown_options().length === 0}>
                         <p class="channel-picker-empty">
                             {query().trim() === ""
                                 ? $t({defaultMessage: "There are no channels you can post in."})
