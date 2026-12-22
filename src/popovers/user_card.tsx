@@ -126,10 +126,18 @@ function UserCardFieldValue(props: {field: ProfileFieldValue}): JSX.Element {
                 <Show
                     when={props.field.rendered_value}
                     fallback={
-                        <span class="user-card-meta-text">
-                            <ExternalAccountIcon subtype={props.field.site} />
-                            {props.field.text}
-                        </span>
+                        <>
+                            <span class="user-card-meta-text">
+                                <ExternalAccountIcon subtype={props.field.site} />
+                                {props.field.text}
+                            </span>
+                            <Show when={props.field.type === profile_field_types.external_account}>
+                                <UserCardCopyButton
+                                    text={props.field.text}
+                                    label={$t({defaultMessage: "Copy value"})}
+                                />
+                            </Show>
+                        </>
                     }
                 >
                     {(html) => <RenderedFieldValue html={html()} class="user-card-meta-text" />}
