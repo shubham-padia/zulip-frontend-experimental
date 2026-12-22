@@ -194,13 +194,24 @@ function TimeZoneOffer(props: {time_zone: string}): JSX.Element {
     );
 }
 
-// An alert that leads to a page of the settings.
-function SettingsAlert(props: {label: string; link_text: string; href: string}): JSX.Element {
+// An alert that leads to one page.
+function LinkAlert(props: {
+    label: string;
+    link_text: string;
+    href: string;
+    // Whether the page opens in a new tab.
+    external?: boolean;
+}): JSX.Element {
     return (
         <>
             <span class="navbar-alert-label">{props.label}</span>
             <span class="navbar-alert-buttons">
-                <a class="navbar-alert-button" href={props.href}>
+                <a
+                    class="navbar-alert-button"
+                    href={props.href}
+                    target={props.external === true ? "_blank" : undefined}
+                    rel={props.external === true ? "noopener noreferrer" : undefined}
+                >
                     {props.link_text}
                 </a>
             </span>
@@ -273,33 +284,28 @@ export function NavbarAlerts(): JSX.Element {
                                     )}
                                 </Match>
                                 <Match when={current().kind === "desktop_app_insecure"}>
-                                    <span class="navbar-alert-label">
-                                        {$t({
+                                    <LinkAlert
+                                        label={$t({
                                             defaultMessage:
                                                 "Zulip Desktop is not updating automatically. Please upgrade for security updates and other improvements.",
                                         })}
-                                    </span>
-                                    <span class="navbar-alert-buttons">
-                                        <a
-                                            class="navbar-alert-button"
-                                            href={APPS_URL}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                        >
-                                            {$t({defaultMessage: "Download the latest version"})}
-                                        </a>
-                                    </span>
+                                        link_text={$t({
+                                            defaultMessage: "Download the latest version",
+                                        })}
+                                        href={APPS_URL}
+                                        external
+                                    />
                                 </Match>
                                 <Match when={current().kind === "browser_unsupported"}>
-                                    <span class="navbar-alert-label">
-                                        {$t({
+                                    <LinkAlert
+                                        label={$t({
                                             defaultMessage:
                                                 "Because you're using an unsupported or very old browser, Zulip may not work as expected.",
                                         })}
-                                    </span>
-                                    <span class="navbar-alert-buttons">
-                                        <LearnMoreLink href={SUPPORTED_BROWSERS_HELP_URL} />
-                                    </span>
+                                        link_text={$t({defaultMessage: "Learn more"})}
+                                        href={SUPPORTED_BROWSERS_HELP_URL}
+                                        external
+                                    />
                                 </Match>
                                 <Match when={many_unreads_offer(current())}>
                                     {(offer) => (
@@ -315,7 +321,7 @@ export function NavbarAlerts(): JSX.Element {
                                     {(offer) => <TimeZoneOffer time_zone={offer().time_zone} />}
                                 </Match>
                                 <Match when={current().kind === "organization_profile_incomplete"}>
-                                    <SettingsAlert
+                                    <LinkAlert
                                         label={$t({
                                             defaultMessage:
                                                 "Complete your organization profile, which is displayed on your organization's registration and login pages.",
@@ -325,7 +331,7 @@ export function NavbarAlerts(): JSX.Element {
                                     />
                                 </Match>
                                 <Match when={current().kind === "profile_missing_required_fields"}>
-                                    <SettingsAlert
+                                    <LinkAlert
                                         label={$t({
                                             defaultMessage:
                                                 "Your profile is missing required fields.",
