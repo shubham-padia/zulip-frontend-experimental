@@ -15,6 +15,7 @@ import {
 
 import {log_out, open_session_channel} from "./api/browser_session.ts";
 import {ApiError} from "./api/client.ts";
+import {SERVER_PAGE_PATH} from "./api/server_page.ts";
 import {Button} from "./controls/button.tsx";
 import {$t, set_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
@@ -145,6 +146,12 @@ function SessionView(props: {
             }
             if (error instanceof ApiError && error.code === "REALM_DEACTIVATED") {
                 window.location.assign("/accounts/deactivated/");
+                return;
+            }
+            if (error instanceof ApiError && error.http_status === 404) {
+                // There is no organization at this address. The server
+                // has a page that says so, or a landing page.
+                window.location.assign(SERVER_PAGE_PATH);
                 return;
             }
             set_session_state({

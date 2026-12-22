@@ -318,6 +318,22 @@ describe("App", () => {
         expect(assign).toHaveBeenCalledWith("http://localhost:9991/accounts/deactivated/");
     });
 
+    it.each([
+        // From the page with the CSRF token, and from registering.
+        new ApiError({msg: "Not Found", code: "BAD_RESPONSE", http_status: 404}),
+        new ApiError({msg: "Invalid subdomain", code: "NONEXISTENT_SUBDOMAIN", http_status: 404}),
+    ])("goes to the server's page when the address has no organization: %s", async (error) => {
+        const assign = vi.fn();
+        vi.stubGlobal("location", {...window.location, assign});
+        signed_in = true;
+        const container = render_app();
+        (await wait_for_session()).reject(error);
+        await vi.waitFor(() => {
+            expect(assign).toHaveBeenCalledWith("/zulip-web-app");
+        });
+        expect(container.querySelector("[role=alert]")).toBeNull();
+    });
+
     it("shows a failed start, and tries again", async () => {
         signed_in = true;
         const container = render_app();
