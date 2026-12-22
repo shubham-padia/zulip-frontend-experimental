@@ -15,8 +15,8 @@
 .realm-brand-icon {
     -webkit-user-drag: none;
     flex: none;
-    width: 26px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
     object-fit: cover;
     border-radius: 8px;
     box-shadow: var(--box-shadow-navbar-brand-icon);
@@ -39,9 +39,9 @@
     -webkit-user-drag: none;
     display: block;
     width: auto;
-    max-width: 160px;
+    max-width: calc(var(--scaled-px) * 160);
     height: auto;
-    max-height: 26px;
+    max-height: calc(var(--scaled-px) * 26);
 }
 
 /* As in Zulip and Frosted, the organization gives its room to the

@@ -191,7 +191,7 @@
         top: var(--app-body-top);
         inset-inline-end: 0;
         bottom: 0;
-        width: calc(260 * var(--scaled-px));
+        width: calc(var(--scaled-px) * 260);
         padding-inline-end: var(--safe-area-inline-end);
         max-width: 100vw;
         background-color: var(--color-background-sidebar-overlay);
@@ -246,7 +246,7 @@
         top: var(--app-body-top);
         bottom: 0;
         inset-inline-start: 0;
-        width: calc(282 * var(--scaled-px));
+        width: calc(var(--scaled-px) * 282);
         padding-inline-start: var(--safe-area-inline-start);
         max-width: 100vw;
         background-color: var(--color-background-sidebar-overlay);

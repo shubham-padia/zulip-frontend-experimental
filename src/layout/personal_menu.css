@@ -2,8 +2,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 34);
     padding: 0;
     background: none;
     border: 0;
@@ -31,14 +31,14 @@
 }
 
 .personal-avatar-navbar {
-    width: 26px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
     border-radius: 50%;
 }
 
 .personal-avatar-large {
-    width: 44px;
-    height: 44px;
+    width: calc(var(--scaled-px) * 44);
+    height: calc(var(--scaled-px) * 44);
     border-radius: 13px;
 }
 
@@ -49,8 +49,8 @@
     inset-inline-end: -2px;
     bottom: -2px;
     box-sizing: border-box;
-    width: 10px;
-    height: 10px;
+    width: calc(var(--scaled-px) * 10);
+    height: calc(var(--scaled-px) * 10);
     border: 1.5px solid var(--color-background-sheet);
     border-radius: 50%;
 }
@@ -72,7 +72,7 @@
 }
 
 .personal-menu {
-    width: 290px;
+    width: calc(var(--scaled-px) * 290);
 }
 
 .personal-menu-header {
@@ -130,7 +130,7 @@
 .navbar-menu-item.personal-menu-clear-status {
     flex: none;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: calc(var(--scaled-px) * 30);
+    height: calc(var(--scaled-px) * 30);
     padding: 0;
 }

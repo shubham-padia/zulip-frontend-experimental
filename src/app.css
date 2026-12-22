@@ -11,8 +11,8 @@
 }
 
 .app-loading-icon {
-    width: 48px;
-    height: 48px;
+    width: calc(var(--scaled-px) * 48);
+    height: calc(var(--scaled-px) * 48);
 }
 
 .app-status-message {

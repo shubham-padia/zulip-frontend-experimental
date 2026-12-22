@@ -17,7 +17,10 @@
 
 .select-language-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(calc(var(--scaled-px) * 190), 1fr)
+    );
     gap: 2px 8px;
     margin: 0;
     padding: 0;
