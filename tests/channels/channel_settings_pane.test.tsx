@@ -663,7 +663,11 @@ describe("ChannelSettingsPane", () => {
         privacy.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
         // Private channels cannot be default channels.
-        expect(checkbox_with_label(pane(container), "Default channel").disabled).toBe(true);
+        const default_channel = checkbox_with_label(pane(container), "Default channel");
+        expect(default_channel.disabled).toBe(true);
+        expect(default_channel.closest<HTMLElement>("[data-tooltip]")!.dataset["tooltip"]).toBe(
+            "Private channels cannot be default channels for new users.",
+        );
         const subscription_save = [...pane(container).querySelectorAll(".settings-subsection")]
             .map((section) => section.querySelector(":scope .settings-save-discard button"))
             .find((element) => element !== null);

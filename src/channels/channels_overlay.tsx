@@ -262,6 +262,10 @@ function ChannelsTabs(props: {tab: ChannelsTab}): JSX.Element {
                             <span
                                 class="channels-overlay-tab channels-overlay-tab-disabled"
                                 aria-disabled="true"
+                                data-tooltip={$t({
+                                    defaultMessage:
+                                        "You can only view channels that you are subscribed to.",
+                                })}
                             >
                                 {item.label}
                             </span>

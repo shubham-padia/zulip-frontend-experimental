@@ -748,6 +748,10 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
     const [filter, set_filter] = createSignal("");
     const [to_add, set_to_add] = createSignal<MemberSelection>({user_ids: [], group_ids: []});
+    const nothing_to_add = (): boolean => {
+        const {user_ids, group_ids, channel_ids = []} = to_add();
+        return user_ids.length + group_ids.length + channel_ids.length === 0;
+    };
     const add_request = create_request();
     const [added, set_added] = createSignal<AddedMembers>();
     const remove_request = create_request();
@@ -914,19 +918,21 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                             placeholder={$t({defaultMessage: "Add users or groups"})}
                             label={$t({defaultMessage: "Members to add"})}
                         />
-                        <button
-                            type="submit"
-                            class="create-channel-submit group-add-members-submit"
-                            disabled={
-                                add_request.pending() ||
-                                to_add().user_ids.length +
-                                    to_add().group_ids.length +
-                                    (to_add().channel_ids?.length ?? 0) ===
-                                    0
+                        <span
+                            data-tooltip={
+                                !add_request.pending() && nothing_to_add()
+                                    ? $t({defaultMessage: "Enter who should be added."})
+                                    : undefined
                             }
                         >
-                            {$t({defaultMessage: "Add"})}
-                        </button>
+                            <button
+                                type="submit"
+                                class="create-channel-submit group-add-members-submit"
+                                disabled={add_request.pending() || nothing_to_add()}
+                            >
+                                {$t({defaultMessage: "Add"})}
+                            </button>
+                        </span>
                     </div>
                     <p class="group-settings-hint">
                         <AddMembersHint />

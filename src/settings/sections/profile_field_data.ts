@@ -21,6 +21,13 @@ export const PRONOUNS = 8;
 // No more than this many fields show on the user card.
 export const MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS = 2;
 
+// Why another field cannot be shown on the user card.
+export function summary_full_reason(): string {
+    return $t({
+        defaultMessage: "Only 2 custom profile fields can be displayed on the user card.",
+    });
+}
+
 const profile_field_schema = z.object({
     id: z.number(),
     type: z.number(),

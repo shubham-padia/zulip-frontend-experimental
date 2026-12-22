@@ -385,6 +385,8 @@ export function SettingsCheckbox(props: {
     checked: boolean;
     on_change: (checked: boolean) => void;
     disabled?: boolean;
+    // Why the checkbox is disabled, as its tooltip.
+    disabled_reason?: string | undefined;
     help_url?: string;
     // After the label and help link, such as a reset button.
     label_extra?: JSX.Element;
@@ -393,7 +395,10 @@ export function SettingsCheckbox(props: {
 }): JSX.Element {
     const id = createUniqueId();
     return (
-        <div class={["settings-checkbox", props.class]}>
+        <div
+            class={["settings-checkbox", props.class]}
+            data-tooltip={props.disabled === true ? props.disabled_reason : undefined}
+        >
             <input
                 id={id}
                 type="checkbox"
