@@ -1419,6 +1419,7 @@
     "Scroll through channels": "Vieritä kanavien lävitse",
     "Scroll to": "Vieritä",
     "Scroll to bottom": "Vieritä alas",
+    "Scroll to date": "Vieritä päivään",
     "Scroll up": "Selaa ylöspäin",
     "Scrolling": "Vierittäminen",
     "Scrolling to your last message will mark <b>{num_unread}</b> unread messages as read. Would you like to scroll to that message and edit it?": "Kelaa viimeiseen viestiisi merkitsee <b>{num_unread}</b> lukematonta viestiä luetuksi. Kelataanko viestiin ja muokataan sitä?",
