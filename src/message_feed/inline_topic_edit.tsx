@@ -6,7 +6,7 @@
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
+import {Show, createSignal, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {move_time_limit_of} from "../api/messages.ts";
@@ -14,6 +14,7 @@ import {can_use_empty_topic} from "../compose/compose_validate.ts";
 import {TopicInput} from "../compose/topic_input.tsx";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 import {move_blocker} from "../message_actions/message_move.ts";
 import {PartialMoveText} from "../message_actions/move_messages_dialog.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -23,7 +24,7 @@ import {topic_display_name} from "../topics.ts";
 
 import type {TopicEdit} from "./topic_edits.ts";
 
-// A question before the rename goes on, in the move dialog's frame.
+// A question before the rename goes on.
 function ConfirmDialog(props: {
     title: string;
     children: JSX.Element;
@@ -31,64 +32,21 @@ function ConfirmDialog(props: {
     on_confirm: () => void;
     on_cancel: () => void;
 }): JSX.Element {
-    const title_id = createUniqueId();
-    let confirm: HTMLButtonElement | undefined;
-    onSettled(() => {
-        confirm?.focus();
-    });
     return (
         <Portal>
-            <div
-                class="message-move-scrim"
-                onClick={(event) => {
-                    if (event.target === event.currentTarget) {
-                        props.on_cancel();
-                    }
+            <FormDialog
+                class="topic-edit-confirm"
+                title={props.title}
+                submit_label={$t({defaultMessage: "Confirm"})}
+                submit_disabled={props.saving}
+                on_submit={() => {
+                    props.on_confirm();
                 }}
+                keep_open
+                on_close={props.on_cancel}
             >
-                <div
-                    class="message-move-dialog topic-edit-confirm"
-                    role="alertdialog"
-                    aria-modal="true"
-                    aria-labelledby={title_id}
-                    onKeyDown={(event) => {
-                        if (event.key === "Escape") {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            props.on_cancel();
-                        }
-                    }}
-                >
-                    <h2 id={title_id} class="message-move-title">
-                        {props.title}
-                    </h2>
-                    {props.children}
-                    <div class="message-move-buttons">
-                        <button
-                            type="button"
-                            class="message-action-button message-action-button-plain"
-                            onClick={() => {
-                                props.on_cancel();
-                            }}
-                        >
-                            {$t({defaultMessage: "Cancel"})}
-                        </button>
-                        <button
-                            ref={(element) => {
-                                confirm = element;
-                            }}
-                            type="button"
-                            class="message-action-button message-action-button-primary message-move-confirm"
-                            disabled={props.saving}
-                            onClick={() => {
-                                props.on_confirm();
-                            }}
-                        >
-                            {$t({defaultMessage: "Confirm"})}
-                        </button>
-                    </div>
-                </div>
-            </div>
+                {props.children}
+            </FormDialog>
         </Portal>
     );
 }
@@ -260,7 +218,7 @@ export function InlineTopicEdit(props: {
                                 void save(message_id, move_of(value.topic));
                             }}
                         >
-                            <p class="message-move-partial">
+                            <p>
                                 {$t(
                                     {
                                         defaultMessage:

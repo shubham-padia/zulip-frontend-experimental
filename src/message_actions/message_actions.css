@@ -323,65 +323,6 @@
     gap: 6px;
 }
 
-/* The buttons of the menu's questions, the editor and the dialog,
-   as the Frosted look's small buttons. */
-.message-action-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 28px;
-    margin: 0;
-    padding: 0 10px;
-    font: inherit;
-    font-size: 12.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    border: 0;
-    border-radius: 9px;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms,
-        transform 100ms;
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-
-    &:disabled {
-        opacity: 0.45;
-        cursor: default;
-    }
-
-    &:active:not(:disabled) {
-        transform: scale(0.97);
-    }
-}
-
-.message-action-button-plain {
-    color: var(--color-accent-text);
-    background: none;
-
-    &:hover {
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.message-action-button-primary {
-    color: var(--color-on-accent);
-    background-color: var(--color-accent);
-
-    &:hover:not(:disabled) {
-        background-color: var(--color-accent-hover);
-    }
-}
-
-.message-action-button-danger {
-    color: var(--color-on-accent);
-    background-color: var(--color-danger);
-}
-
 .message-reaction-picker {
     position: fixed;
     z-index: 40;
@@ -427,32 +368,13 @@
     color: var(--color-text-muted);
 }
 
-.message-edit-error,
-.message-move-error {
+.message-edit-error {
     margin: 6px 0 0;
     font-size: calc(var(--base-font-size-px) - 2px);
     color: var(--color-danger);
 }
 
 /* The move dialog. */
-.message-move-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    display: grid;
-    place-items: center;
-    padding: 16px;
-    background-color: var(--color-background-scrim);
-    backdrop-filter: blur(3px);
-    animation: message-move-fade 250ms;
-}
-
-@keyframes message-move-fade {
-    from {
-        opacity: 0;
-    }
-}
-
 .message-move-dialog {
     /* An amber note, as the web app's warning banners. */
     --color-text-move-warning: light-dark(
@@ -463,89 +385,13 @@
         hsl(42deg 95% 55% / 16%),
         hsl(42deg 95% 55% / 14%)
     );
-
-    box-sizing: border-box;
-    width: min(520px, 100%);
-    max-height: calc(100vh - 32px);
-    overflow: auto;
-    padding: 18px 20px;
-    color: var(--color-text-default);
-    background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.6);
-    border: 1px solid var(--color-border-popover-menu);
-    border-radius: 16px;
-    box-shadow: var(--box-shadow-popover-menu);
-    animation: message-move-enter 300ms var(--easing-frosted);
-}
-
-@keyframes message-move-enter {
-    from {
-        transform: translateY(8px) scale(0.96);
-    }
-}
-
-.message-move-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0 0 14px;
-}
-
-.message-move-title {
-    margin: 0 0 14px;
-    overflow-wrap: anywhere;
-    font-size: 18px;
-    letter-spacing: -0.01em;
-
-    .message-move-header > & {
-        margin: 0;
-    }
-}
-
-/* As the read receipts dialog's close button, pulled into the
-   dialog's padding so that it lines up with the title. */
-.message-move-close {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    margin: -6px -8px -6px 0;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition: background-color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-}
-
-.message-move-close-icon {
-    width: 18px;
-    height: 18px;
-}
-
-.message-move-form {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    --dialog-width: 520px;
 }
 
 .message-move-field {
     display: flex;
     min-width: 0;
-    margin-bottom: 4px;
+    margin-bottom: 12px;
 
     & > .channel-picker-button {
         max-width: 100%;
@@ -572,7 +418,7 @@
     align-self: center;
     width: 26px;
     height: 26px;
-    margin-inline-start: -32px;
+    margin-inline: -32px 6px;
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -600,7 +446,7 @@
 }
 
 .message-move-warning {
-    margin: 0 0 4px;
+    margin: 0 0 12px;
     padding: 8px 10px;
     font-size: calc(var(--base-font-size-px) - 1.5px);
     color: var(--color-text-move-warning);
@@ -631,58 +477,32 @@
     cursor: pointer;
 }
 
-.message-move-count,
-.message-move-partial {
-    margin: 2px 0;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    color: var(--color-text-muted);
-}
-
-.message-move-partial {
-    color: var(--color-text-default);
-}
-
-.message-move-label {
-    font-size: calc(var(--base-font-size-px) - 2px);
-    font-weight: 600;
-    color: var(--color-text-muted);
-}
-
 .message-move-select {
-    height: 34px;
-    padding: 0 8px;
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    color: var(--color-text-default);
-    background-color: var(--color-background-input);
-    border: 1px solid var(--color-line-strong);
-    border-radius: 9px;
+    margin-bottom: 8px;
+}
 
-    &:focus-visible {
-        border-color: var(--color-border-input-focus);
-        outline: 0;
-        box-shadow: var(--box-shadow-input-focus);
-    }
+.message-move-count {
+    margin: 0 0 8px;
+    color: var(--color-text-muted);
+}
+
+.message-move-error {
+    margin: 0 0 8px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    color: var(--color-danger);
 }
 
 .message-move-checkbox {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    margin-bottom: 8px;
     cursor: pointer;
 
     & input {
         margin: 0;
         accent-color: var(--color-accent);
     }
-}
-
-.message-move-buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-    margin-top: 8px;
 }
 
 /* Notices, at the bottom center of the screen. */
@@ -723,8 +543,6 @@
 
     .message-control-star-pop,
     .message-menu,
-    .message-move-scrim,
-    .message-move-dialog,
     .message-notice {
         animation: none;
     }

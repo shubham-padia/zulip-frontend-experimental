@@ -12,6 +12,7 @@ import {Portal} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, flush, onCleanup, onSettled, untrack} from "solid-js";
 
 import {paste_context} from "../compose/compose_paste.ts";
+import {Button} from "../controls/button.tsx";
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import type {EmojiData, EmojiDict} from "../emoji/emoji_data.ts";
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
@@ -478,24 +479,25 @@ function MenuContent(props: {
                         })}
                     </p>
                     <div class="message-menu-confirm-buttons">
-                        <button
-                            type="button"
-                            class="message-action-button message-action-button-plain"
+                        <Button
+                            variant="quiet"
+                            size="small"
                             onClick={() => {
                                 props.message_actions.close_menu();
                             }}
                         >
                             {$t({defaultMessage: "Cancel"})}
-                        </button>
-                        <button
-                            type="button"
-                            class="message-action-button message-action-button-danger message-menu-confirm-delete"
+                        </Button>
+                        <Button
+                            variant="danger"
+                            size="small"
+                            class="message-menu-confirm-delete"
                             onClick={() => {
                                 props.message_actions.delete_message(props.message.id);
                             }}
                         >
                             {$t({defaultMessage: "Delete"})}
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </Match>
@@ -521,24 +523,25 @@ function MenuContent(props: {
                             })}
                         </p>
                         <div class="message-menu-confirm-buttons">
-                            <button
-                                type="button"
-                                class="message-action-button message-action-button-plain"
+                            <Button
+                                variant="quiet"
+                                size="small"
                                 onClick={() => {
                                     props.message_actions.close_menu();
                                 }}
                             >
                                 {$t({defaultMessage: "Cancel"})}
-                            </button>
-                            <button
-                                type="button"
-                                class="message-action-button message-action-button-primary message-menu-confirm-unread"
+                            </Button>
+                            <Button
+                                variant="primary"
+                                size="small"
+                                class="message-menu-confirm-unread"
                                 onClick={() => {
                                     props.message_actions.confirm_mark_as_unread(props.message.id);
                                 }}
                             >
                                 {$t({defaultMessage: "Confirm"})}
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 )}

@@ -9,6 +9,7 @@ import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "
 
 import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, SearchIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -140,9 +141,8 @@ function AddControl(props: {
                         {(option) => <option value={String(option.id)}>{option.name}</option>}
                     </For>
                 </select>
-                <button
-                    type="button"
-                    class="user-profile-button user-profile-button-primary"
+                <Button
+                    variant="primary"
                     disabled={chosen() === undefined || pending()}
                     aria-busy={pending() ? "true" : undefined}
                     onClick={() => {
@@ -163,7 +163,7 @@ function AddControl(props: {
                     }}
                 >
                     {props.button_label}
-                </button>
+                </Button>
             </div>
         </section>
     );

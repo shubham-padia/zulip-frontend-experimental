@@ -322,12 +322,12 @@ describe("GroupsOverlay", () => {
         expect(actions.calls).toEqual([["update_user_group", 24, {name: "Hamlet's people"}]]);
         expect(container.querySelector(".group-info-form")).toBeNull();
 
-        container.querySelector<HTMLButtonElement>(".group-settings-danger")!.click();
+        container.querySelector<HTMLButtonElement>(".group-settings-deactivate")!.click();
         flush();
         expect(container.querySelector(":scope .group-settings-confirm strong")?.textContent).toBe(
             "Deactivate hamletcharacters?",
         );
-        container.querySelector<HTMLButtonElement>(".group-settings-danger-solid")!.click();
+        container.querySelector<HTMLButtonElement>(".group-settings-confirm-deactivate")!.click();
         await next_task();
         flush();
         expect(actions.calls.at(-1)).toEqual(["deactivate_user_group", 24]);
@@ -356,9 +356,9 @@ describe("GroupsOverlay", () => {
                 },
             },
         });
-        container.querySelector<HTMLButtonElement>(".group-settings-danger")!.click();
+        container.querySelector<HTMLButtonElement>(".group-settings-deactivate")!.click();
         flush();
-        container.querySelector<HTMLButtonElement>(".group-settings-danger-solid")!.click();
+        container.querySelector<HTMLButtonElement>(".group-settings-confirm-deactivate")!.click();
         await next_task();
         flush();
         expect(container.querySelector("[role='alert']")?.textContent).toBe(
@@ -383,9 +383,11 @@ describe("GroupsOverlay", () => {
             },
         });
         const deactivate = async (): Promise<void> => {
-            container.querySelector<HTMLButtonElement>(".group-settings-danger")!.click();
+            container.querySelector<HTMLButtonElement>(".group-settings-deactivate")!.click();
             flush();
-            container.querySelector<HTMLButtonElement>(".group-settings-danger-solid")!.click();
+            container
+                .querySelector<HTMLButtonElement>(".group-settings-confirm-deactivate")!
+                .click();
             await next_task();
             flush();
         };
@@ -912,7 +914,7 @@ describe("GroupsOverlay", () => {
         state.realm.realm_can_create_groups = 11;
         const {container} = await render_overlay("#groups/new", {state});
         expect(container.querySelector(".create-group-form")).toBeNull();
-        expect(container.querySelector(".channels-overlay-create")).toBeNull();
+        expect(container.querySelector('a[href="#groups/new"]')).toBeNull();
         expect(container.querySelector(".groups-overlay-permission-text")?.textContent).toBe(
             "You do not have permission to create user groups.",
         );

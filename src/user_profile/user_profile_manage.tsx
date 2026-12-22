@@ -11,6 +11,7 @@ import * as z from "zod/mini";
 
 import {error_text} from "../api/error_text.ts";
 import type {UserChange} from "../api/user_profile.ts";
+import {Button} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {DownloadIcon} from "../icons.tsx";
@@ -164,24 +165,17 @@ function ActiveConfirm(props: {
                 )}
             </Show>
             <div class="user-profile-confirm-buttons">
-                <button
-                    type="button"
-                    class="user-profile-button"
+                <Button
+                    variant="secondary"
                     disabled={pending()}
                     onClick={() => {
                         props.on_cancel();
                     }}
                 >
                     {$t({defaultMessage: "Cancel"})}
-                </button>
-                <button
-                    type="button"
-                    class={[
-                        "user-profile-button",
-                        deactivating()
-                            ? "user-profile-button-danger"
-                            : "user-profile-button-primary",
-                    ]}
+                </Button>
+                <Button
+                    variant={deactivating() ? "danger" : "primary"}
                     disabled={pending()}
                     aria-busy={pending() ? "true" : undefined}
                     onClick={() => {
@@ -204,7 +198,7 @@ function ActiveConfirm(props: {
                     {deactivating()
                         ? $t({defaultMessage: "Deactivate"})
                         : $t({defaultMessage: "Confirm"})}
-                </button>
+                </Button>
             </div>
         </div>
     );
@@ -560,15 +554,14 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                         text={async () => bot_zuliprc(state, account, user())}
                                         on_error={set_error}
                                     />
-                                    <button
-                                        type="button"
-                                        class="user-profile-button"
+                                    <Button
+                                        variant="secondary"
                                         onClick={() => {
                                             set_show_api_key(true);
                                         }}
                                     >
                                         {$t({defaultMessage: "API key"})}
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         </Show>
@@ -578,14 +571,13 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                             when={confirming()}
                             fallback={
                                 <div class="user-profile-manage-active">
-                                    <button
-                                        type="button"
-                                        class={[
-                                            "user-profile-button",
+                                    <Button
+                                        variant="secondary"
+                                        class={
                                             user().is_active
-                                                ? "user-profile-button-danger-subtle"
-                                                : "user-profile-button-success-subtle",
-                                        ]}
+                                                ? "user-profile-deactivate"
+                                                : "user-profile-reactivate"
+                                        }
                                         disabled={only_owner()}
                                         onClick={() => {
                                             set_confirming(true);
@@ -598,7 +590,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                             : user().is_active
                                               ? $t({defaultMessage: "Deactivate user"})
                                               : $t({defaultMessage: "Reactivate user"})}
-                                    </button>
+                                    </Button>
                                 </div>
                             }
                         >
@@ -620,24 +612,23 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                             {$t({defaultMessage: "Saved"})}
                         </span>
                     </Show>
-                    <button
-                        type="button"
-                        class="user-profile-button"
+                    <Button
+                        variant="secondary"
                         disabled={saving()}
                         onClick={() => {
                             props.on_cancel();
                         }}
                     >
                         {$t({defaultMessage: "Cancel"})}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         type="submit"
-                        class="user-profile-button user-profile-button-primary"
+                        variant="primary"
                         disabled={!can_save()}
                         aria-busy={saving() ? "true" : undefined}
                     >
                         {$t({defaultMessage: "Save changes"})}
-                    </button>
+                    </Button>
                 </footer>
             </form>
             <Show when={show_api_key()}>

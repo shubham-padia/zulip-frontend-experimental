@@ -2,11 +2,8 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {
-    DialogError,
-    SettingsDialog,
-    SettingsFormError,
-} from "../../src/settings/controls/settings_dialog.tsx";
+import {UserError} from "../../src/api/error_text.ts";
+import {SettingsDialog} from "../../src/settings/controls/settings_dialog.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -223,7 +220,7 @@ describe("SettingsDialog", () => {
                 submit_label="Add"
                 on_submit={async () => {
                     await Promise.resolve();
-                    throw new SettingsFormError("Name is required.");
+                    throw new UserError("Name is required.");
                 }}
                 on_close={vi.fn()}
             >
@@ -301,14 +298,14 @@ describe("SettingsDialog", () => {
         expect(buttons[0]!.disabled).toBe(true);
     });
 
-    it("shows a DialogError's message", async () => {
+    it("shows a UserError's message", async () => {
         rendered = render_with_app(() => (
             <SettingsDialog
                 title="Add"
                 submit_label="Add"
                 on_submit={async () => {
                     await Promise.resolve();
-                    throw new DialogError("Alert word already exists!");
+                    throw new UserError("Alert word already exists!");
                 }}
                 on_close={vi.fn()}
             >

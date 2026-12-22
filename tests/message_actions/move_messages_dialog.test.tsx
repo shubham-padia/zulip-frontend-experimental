@@ -99,7 +99,7 @@ function select(app: Rendered): HTMLSelectElement {
 }
 
 function confirm_button(app: Rendered): HTMLButtonElement {
-    return app.dialog().querySelector<HTMLButtonElement>(".message-move-confirm")!;
+    return app.dialog().querySelector<HTMLButtonElement>(".dialog-submit")!;
 }
 
 function topic_input(app: Rendered): HTMLInputElement {
@@ -145,7 +145,7 @@ afterEach(() => {
 describe("which messages move", () => {
     it("splits the topic from a message in its middle", async () => {
         const app = await render_form();
-        expect(text_of(app, ".message-move-title")).toBe("Move messages from #Denmark › lunch");
+        expect(text_of(app, ".dialog-title")).toBe("Move messages from #Denmark › lunch");
         expect(select(app).value).toBe("change_later");
         expect(text_of(app, ".message-move-count")).toBe("2 messages will be moved.");
         choose_mode(app, "change_all");
@@ -333,7 +333,7 @@ describe("the destination", () => {
 
     it("renames a topic without offering other channels", async () => {
         const app = await render_form({message_id: undefined, only_topic_edit: true});
-        expect(text_of(app, ".message-move-title")).toBe("Rename #Denmark › lunch");
+        expect(text_of(app, ".dialog-title")).toBe("Rename #Denmark › lunch");
         expect(app.dialog().querySelector(".channel-picker-button")).toBeNull();
         expect(app.dialog().querySelector(".message-move-select")).toBeNull();
         type_topic(app, "dinner");
@@ -360,7 +360,7 @@ describe("the destination", () => {
         type_topic(app, "dinner");
         confirm_button(app).click();
         await settle();
-        expect(text_of(app, ".message-move-error")).toBe("There are no messages to move.");
+        expect(text_of(app, ".dialog-error")).toBe("There are no messages to move.");
         app.dispose();
     });
 });
@@ -394,9 +394,9 @@ describe("time limits", () => {
         type_topic(app, "dinner");
         confirm_button(app).click();
         await settle();
-        expect(text_of(app, ".message-move-title")).toBe("Move some messages?");
+        expect(text_of(app, ".dialog-title")).toBe("Move some messages?");
         expect(
-            [...app.dialog().querySelectorAll(".message-move-partial")].map((p) => p.textContent),
+            [...app.dialog().querySelectorAll(":scope .dialog-body p")].map((p) => p.textContent),
         ).toEqual([
             "You do not have permission to move some of the messages in this topic. Contact a moderator to move all messages.",
             "Do you still want to move the latest 2 messages?",
@@ -429,7 +429,7 @@ describe("time limits", () => {
 
     it("closes from the close button in its header", async () => {
         const app = await render_form({});
-        const close = app.dialog().querySelector<HTMLButtonElement>(".message-move-close")!;
+        const close = app.dialog().querySelector<HTMLButtonElement>(".dialog-close")!;
         expect(close.getAttribute("aria-label")).toBe("Close");
         close.click();
         expect(app.closed()).toBe(true);
@@ -448,7 +448,7 @@ describe("time limits", () => {
         type_topic(app, "dinner");
         confirm_button(app).click();
         await settle();
-        expect(text_of(app, ".message-move-error")).toBe("Nope");
+        expect(text_of(app, ".dialog-error")).toBe("Nope");
         expect(app.closed()).toBe(false);
         app.dispose();
     });

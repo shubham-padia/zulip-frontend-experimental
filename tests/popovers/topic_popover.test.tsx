@@ -153,7 +153,7 @@ describe("TopicPopover actions", () => {
 
     describe("resolving for the first time", () => {
         const dialog = (): HTMLDialogElement | null =>
-            document.querySelector<HTMLDialogElement>(".settings-dialog");
+            document.querySelector<HTMLDialogElement>(".resolve-topic-dialog");
 
         function dialog_button(label: string): HTMLButtonElement {
             return [...dialog()!.querySelectorAll("button")].find(
@@ -261,15 +261,13 @@ describe("TopicPopover actions", () => {
         click(item("Move topic"));
         expect(popover()).toBeNull();
         const dialog = document.querySelector(".message-move-dialog")!;
-        expect(dialog.querySelector(".message-move-title")?.textContent).toBe(
-            "Move #Denmark › lunch",
-        );
+        expect(dialog.querySelector(".dialog-title")?.textContent).toBe("Move #Denmark › lunch");
         expect(dialog.querySelector(".message-move-select")).toBeNull();
         const input = dialog.querySelector<HTMLInputElement>(":scope input")!;
         input.value = "dinner";
         input.dispatchEvent(new Event("input", {bubbles: true}));
         await settle();
-        click(dialog.querySelector<HTMLButtonElement>(".message-move-confirm")!);
+        click(dialog.querySelector<HTMLButtonElement>(".dialog-submit")!);
         await settle();
         expect(app.actions.calls).toEqual([
             // The dialog, and its topic typeahead, load the channel's
@@ -338,8 +336,8 @@ describe("TopicPopover actions", () => {
         const app = open_topic({state});
         item("Summarize recent messages").click();
         flush();
-        const dialog = document.querySelector(".settings-dialog")!;
-        expect(dialog.querySelector(".settings-dialog-title")?.textContent).toBe("lunch");
+        const dialog = document.querySelector(".dialog")!;
+        expect(dialog.querySelector(".dialog-title")?.textContent).toBe("lunch");
         expect(dialog.querySelector("[role='status']")?.textContent).toBe("Loading…");
         await settle();
         expect(dialog.querySelector(".message-content")?.textContent).toBe("They chose tacos.");
@@ -350,7 +348,7 @@ describe("TopicPopover actions", () => {
             ["get_topic_summary", 9, "lunch"],
             ["mark_narrow_as_read", {kind: "topic", channel_id: 9, topic: "lunch"}],
         ]);
-        expect(document.querySelector(".settings-dialog")).toBeNull();
+        expect(document.querySelector(".dialog")).toBeNull();
     });
 
     it("says why a topic cannot be summarized", async () => {
@@ -374,12 +372,16 @@ describe("TopicPopover actions", () => {
         });
         item("Summarize recent messages").click();
         await settle();
-        const dialog = document.querySelector(".settings-dialog")!;
+        const dialog = document.querySelector(".dialog")!;
         expect(dialog.querySelector("[role='alert']")?.textContent).toBe(
             "Reached monthly limit for AI credits.",
         );
         // Nothing is unread, so the dialog can only be closed.
-        expect(dialog.querySelector("button[type='submit']")).toBeNull();
+        expect(
+            [...dialog.querySelectorAll(":scope .dialog-footer button")].map(
+                (button) => button.textContent,
+            ),
+        ).toEqual(["Close"]);
     });
 
     it("says so in the view of a topic known to be empty", () => {

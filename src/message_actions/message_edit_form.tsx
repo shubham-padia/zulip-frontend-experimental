@@ -36,6 +36,7 @@ import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx"
 import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {create_message_preview} from "../compose/message_preview.tsx";
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {AttachmentIcon, CheckIcon, CloseIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -399,15 +400,15 @@ export function MessageEditForm(props: {
                                         {filename: upload.filename},
                                     )}
                                 </span>
-                                <button
-                                    type="button"
-                                    class="compose-upload-button"
+                                <Button
+                                    variant="quiet"
+                                    size="small"
                                     onClick={() => {
                                         uploads.cancel(upload);
                                     }}
                                 >
                                     {$t({defaultMessage: "Cancel"})}
-                                </button>
+                                </Button>
                                 <span
                                     class="compose-upload-progress"
                                     role="progressbar"
@@ -594,29 +595,33 @@ export function MessageEditForm(props: {
                 <Show
                     when={!read_only()}
                     fallback={
-                        <button
-                            type="button"
-                            class="message-action-button message-action-button-plain message-edit-close"
+                        <Button
+                            variant="quiet"
+                            size="small"
+                            class="message-edit-close"
                             onClick={cancel}
                         >
                             {$t({defaultMessage: "Close"})}
-                        </button>
+                        </Button>
                     }
                 >
-                    <button
+                    <Button
                         type="submit"
-                        class="message-action-button message-action-button-primary message-edit-save"
+                        variant="primary"
+                        size="small"
+                        class="message-edit-save"
                         disabled={!can_save()}
                     >
                         {saving() ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
-                    </button>
-                    <button
-                        type="button"
-                        class="message-action-button message-action-button-plain message-edit-cancel"
+                    </Button>
+                    <Button
+                        variant="quiet"
+                        size="small"
+                        class="message-edit-cancel"
                         onClick={cancel}
                     >
                         {$t({defaultMessage: "Cancel"})}
-                    </button>
+                    </Button>
                     <ComposeLimitIndicator
                         content={content()}
                         max_message_length={state.realm.max_message_length}

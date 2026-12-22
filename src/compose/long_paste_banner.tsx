@@ -6,9 +6,10 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal, untrack} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 
-import {BannerButton, ComposeBannerRow} from "./compose_banner_row.tsx";
+import {ComposeBannerRow} from "./compose_banner_row.tsx";
 import type {TextSelection} from "./compose_format.ts";
 import {long_paste_options, pasted_text_file} from "./compose_long_paste.ts";
 import type {PasteConverterContext} from "./compose_paste.ts";
@@ -89,31 +90,36 @@ export function create_long_paste_banner(options: {
     function actions(paste: LongPaste): JSX.Element {
         return paste.show_paste_button ? (
             <>
-                <BannerButton
-                    primary
+                <Button
+                    variant="primary"
+                    size="small"
                     class="compose-banner-paste-button"
-                    on_click={() => {
+                    onClick={() => {
                         paste_text(paste);
                     }}
                 >
                     {$t({defaultMessage: "Paste"})}
-                </BannerButton>
-                <BannerButton
-                    on_click={() => {
+                </Button>
+                <Button
+                    variant="secondary"
+                    size="small"
+                    onClick={() => {
                         convert_to_file(paste);
                     }}
                 >
                     {$t({defaultMessage: "Convert"})}
-                </BannerButton>
+                </Button>
             </>
         ) : (
-            <BannerButton
-                on_click={() => {
+            <Button
+                variant="secondary"
+                size="small"
+                onClick={() => {
                     convert_to_file(paste);
                 }}
             >
                 {$t({defaultMessage: "Yes, convert"})}
-            </BannerButton>
+            </Button>
         );
     }
 

@@ -34,23 +34,7 @@ import {HelpIcon} from "../icons.tsx";
 export type SaveStatus =
     {kind: "idle"} | {kind: "saving"} | {kind: "saved"} | {kind: "failed"; message: string};
 
-// A problem a form found before sending anything, such as a missing
-// field. error_message gives its message as is.
-export class SettingsFormError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = "SettingsFormError";
-    }
-}
-
-// The same, as the custom profile field form names it. An empty
-// message shows nothing.
-export {SettingsFormError as SettingsUserError};
-
 export function error_message(error: unknown): string {
-    if (error instanceof SettingsFormError) {
-        return error.message;
-    }
     return error_text(error, $t({defaultMessage: "Could not save the change."}));
 }
 

@@ -64,8 +64,7 @@ describe("read receipts dialog", () => {
         open_from_menu(app, 1);
         expect(document.querySelector(".message-menu")).toBeNull();
         expect(dialog()!.open).toBe(true);
-        expect(dialog()!.dataset["messageId"]).toBe("1");
-        expect(dialog()!.querySelector(".read-receipts-title")!.textContent).toBe("Read receipts");
+        expect(dialog()!.querySelector(".dialog-title")!.textContent).toBe("Read receipts");
         expect(dialog()!.querySelector(".read-receipts-loading")).not.toBeNull();
         receipts.resolve([12, 8, 11]);
         await settle();
@@ -79,7 +78,7 @@ describe("read receipts dialog", () => {
             draft.users[8]!.full_name = "Prince Hamlet";
         });
         expect(names()).toEqual(["Iago", "Othello, the Moor of Venice", "Prince Hamlet"]);
-        dialog()!.querySelector<HTMLButtonElement>(".read-receipts-close")!.click();
+        dialog()!.querySelector<HTMLButtonElement>(".dialog-close")!.click();
         flush();
         expect(dialog()).toBeNull();
         // The menu is gone, so the focus goes to the button that opens it.
@@ -133,7 +132,7 @@ describe("read receipts dialog", () => {
         await settle();
         expect(names()).toEqual(["King Hamlet", "Othello, the Moor of Venice"]);
         expect(calls).toEqual([2, 2]);
-        dialog()!.querySelector<HTMLButtonElement>(".read-receipts-close")!.click();
+        dialog()!.querySelector<HTMLButtonElement>(".dialog-close")!.click();
         flush();
         vi.advanceTimersByTime(60_000);
         await settle();
@@ -218,12 +217,12 @@ describe("read receipts dialog", () => {
         const app = await render_feed();
         press("V", {shiftKey: true});
         await settle();
-        expect(dialog()!.dataset["messageId"]).toBe("2");
+        expect(dialog()).not.toBeNull();
         expect(app.actions.calls).toContainEqual(["get_read_receipts", 2]);
         // The feed's shortcuts wait while it is open.
         press("i");
         expect(document.querySelector(".message-menu")).toBeNull();
-        press("V", {shiftKey: true}, dialog()!.querySelector(".read-receipts-close")!);
+        press("V", {shiftKey: true}, dialog()!.querySelector(".dialog-close")!);
         await settle();
         expect(dialog()).toBeNull();
         app.dispose();

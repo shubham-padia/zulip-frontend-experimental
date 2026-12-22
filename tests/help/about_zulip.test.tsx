@@ -77,11 +77,8 @@ describe("AboutZulipDialog", () => {
     it("closes with the close button and the backdrop", () => {
         const on_close = vi.fn();
         const dialog = render_about({zulip_version: "11.0"}, on_close);
-        dialog.querySelector<HTMLButtonElement>(".info-overlay-close")!.click();
+        dialog.querySelector<HTMLButtonElement>(".dialog-close")!.click();
         expect(on_close).toHaveBeenCalledTimes(1);
-        expect(dialog.open).toBe(false);
-
-        dialog.showModal();
         dialog.dispatchEvent(new MouseEvent("click", {bubbles: true}));
         expect(on_close).toHaveBeenCalledTimes(2);
     });

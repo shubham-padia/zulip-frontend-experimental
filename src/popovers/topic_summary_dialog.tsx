@@ -8,8 +8,8 @@ import {Match, Show, Switch, createSignal, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {$t} from "../i18n.ts";
+import {DialogError, FormDialog} from "../layout/dialog.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {use_app} from "../state/app_context.ts";
 import {topic_display_name} from "../topics.ts";
 
@@ -65,14 +65,17 @@ function SummaryDialog(props: {topic: TopicRef}): JSX.Element {
     });
 
     return (
-        <SettingsDialog
+        <FormDialog
             title={topic_display_name(props.topic.topic, state.realm)}
+            submit_label={
+                offers_mark_as_read
+                    ? $t({defaultMessage: "Mark topic as read"})
+                    : $t({defaultMessage: "Close"})
+            }
             {...(offers_mark_as_read && {
-                submit_label: $t({defaultMessage: "Mark topic as read"}),
-                async on_submit() {
-                    await actions.mark_narrow_as_read({kind: "topic", ...props.topic});
-                },
+                on_submit: async () => actions.mark_narrow_as_read({kind: "topic", ...props.topic}),
             })}
+            hide_cancel={!offers_mark_as_read}
             cancel_label={$t({defaultMessage: "Close"})}
             footer_extra={
                 <span class="topic-summary-note">
@@ -80,15 +83,8 @@ function SummaryDialog(props: {topic: TopicRef}): JSX.Element {
                 </span>
             }
             on_close={stop_topic_summary}
-            over_feed
         >
-            <Switch
-                fallback={
-                    <p class="settings-dialog-text" role="status">
-                        {$t({defaultMessage: "Loading…"})}
-                    </p>
-                }
-            >
+            <Switch fallback={<p role="status">{$t({defaultMessage: "Loading…"})}</p>}>
                 <Match when={html() !== undefined}>
                     <RenderedContent
                         message={{
@@ -98,15 +94,9 @@ function SummaryDialog(props: {topic: TopicRef}): JSX.Element {
                         }}
                     />
                 </Match>
-                <Match when={failure()}>
-                    {(error) => (
-                        <p class="settings-dialog-text" role="alert">
-                            {error()}
-                        </p>
-                    )}
-                </Match>
+                <Match when={failure()}>{(error) => <DialogError>{error()}</DialogError>}</Match>
             </Switch>
-        </SettingsDialog>
+        </FormDialog>
     );
 }
 

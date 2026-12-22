@@ -29,7 +29,7 @@ test("moves a topic to another channel from its menu", async ({page, me, othello
     await page.getByRole("menu", {name: topic}).getByRole("menuitem", {name: "Move topic"}).click();
 
     const dialog = page.locator(".message-move-dialog");
-    await expect(dialog.locator(".message-move-title")).toHaveText(`Move #${CHANNEL} › ${topic}`);
+    await expect(dialog.locator(".dialog-title")).toHaveText(`Move #${CHANNEL} › ${topic}`);
     await dialog.getByRole("button", {name: `Channel: ${CHANNEL}`}).click();
     const picker = page.getByRole("dialog", {name: "Choose a channel"});
     await picker.getByRole("combobox", {name: "Filter channels"}).fill(other);
@@ -42,7 +42,7 @@ test("moves a topic to another channel from its menu", async ({page, me, othello
     await expect(
         dialog.getByRole("checkbox", {name: "Send automated notice to old topic"}),
     ).not.toBeChecked();
-    await dialog.locator(".message-move-confirm").click();
+    await dialog.locator(".dialog-submit").click();
     await expect(dialog).toBeHidden();
 
     await expect
@@ -81,7 +81,7 @@ test("splits a topic from a message, and follows the moved messages", async ({
     await page.keyboard.press("m");
 
     const dialog = page.locator(".message-move-dialog");
-    await expect(dialog.locator(".message-move-title")).toHaveText(
+    await expect(dialog.locator(".dialog-title")).toHaveText(
         `Move messages from #${CHANNEL} › ${topic}`,
     );
     // A message in the middle of its topic moves with those after it.
@@ -89,7 +89,7 @@ test("splits a topic from a message, and follows the moved messages", async ({
     await expect(select).toHaveValue("change_later");
     await expect(dialog.locator(".message-move-count")).toContainText("2 messages");
     await dialog.locator(".topic-input").fill(new_topic);
-    await dialog.locator(".message-move-confirm").click();
+    await dialog.locator(".dialog-submit").click();
     await expect(dialog).toBeHidden();
 
     // The new topic also gets the automated notice, after them.

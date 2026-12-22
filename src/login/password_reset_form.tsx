@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal, createUniqueId, untrack} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {SettingsTextInput} from "../settings/settings_controls.tsx";
 
@@ -84,13 +85,9 @@ export function PasswordResetForm(props: {
                             required={true}
                         />
                     </div>
-                    <button
-                        type="submit"
-                        class="login-card-button login-card-button-primary"
-                        disabled={submission.pending()}
-                    >
+                    <Button type="submit" variant="primary" disabled={submission.pending()}>
                         {$t({defaultMessage: "Send reset link"})}
-                    </button>
+                    </Button>
                 </form>
             </Show>
             <BackToLogin on_back={props.on_back} />

@@ -9,10 +9,11 @@ import "./view_confirm_dialog.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Match, Show, Switch, createSignal, createUniqueId, onSettled} from "solid-js";
+import {Match, Show, Switch, createSignal} from "solid-js";
 
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {$t} from "../i18n.ts";
+import {FormDialog, focus_submit} from "../layout/dialog.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {MarkAllAsReadScope} from "../state/types.ts";
 
@@ -32,84 +33,10 @@ export function open_view_confirm(confirm: ViewConfirm, focus_after?: HTMLElemen
 
 function close_view_confirm(): void {
     set_confirming(undefined);
-    if (return_focus?.isConnected === true) {
-        return_focus.focus({preventScroll: true});
-    }
-    return_focus = undefined;
 }
 
 function is_scope(value: string): value is MarkAllAsReadScope {
     return value === "muted_topics" || value === "topics_not_followed" || value === "all_messages";
-}
-
-function ConfirmDialog(props: {
-    title: string;
-    submit_label: string;
-    danger?: boolean;
-    on_submit: () => void;
-    children: JSX.Element;
-}): JSX.Element {
-    const title_id = createUniqueId();
-    let dialog: HTMLDialogElement | undefined;
-    onSettled(() => {
-        dialog?.showModal();
-        dialog?.querySelector<HTMLElement>(".view-confirm-submit")?.focus();
-        return () => {
-            dialog?.close();
-        };
-    });
-    return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
-            class="view-confirm-dialog"
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                event.preventDefault();
-                close_view_confirm();
-            }}
-            onClick={(event) => {
-                // A click on the backdrop closes it, as Zulip's modals.
-                if (event.target === event.currentTarget) {
-                    close_view_confirm();
-                }
-            }}
-        >
-            <form
-                class="view-confirm-form"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    props.on_submit();
-                    close_view_confirm();
-                }}
-            >
-                <h2 id={title_id} class="view-confirm-title">
-                    {props.title}
-                </h2>
-                <div class="view-confirm-content">{props.children}</div>
-                <div class="view-confirm-buttons">
-                    <button
-                        type="button"
-                        class="view-confirm-button view-confirm-cancel"
-                        onClick={close_view_confirm}
-                    >
-                        {$t({defaultMessage: "Cancel"})}
-                    </button>
-                    <button
-                        type="submit"
-                        class={[
-                            "view-confirm-button",
-                            "view-confirm-submit",
-                            {"view-confirm-submit-danger": props.danger === true},
-                        ]}
-                    >
-                        {props.submit_label}
-                    </button>
-                </div>
-            </form>
-        </dialog>
-    );
 }
 
 function MarkAllAsReadDialog(): JSX.Element {
@@ -119,21 +46,25 @@ function MarkAllAsReadDialog(): JSX.Element {
     const [scope, set_scope] = createSignal<MarkAllAsReadScope>("topics_not_followed");
     const count = (): number => mark_all_as_read_counts(state)[scope()];
     return (
-        <ConfirmDialog
+        <FormDialog
+            class="view-confirm-dialog"
+            on_open={focus_submit}
+            opener={return_focus}
+            on_close={close_view_confirm}
             title={$t({defaultMessage: "Choose messages to mark as read"})}
             submit_label={$t({defaultMessage: "Confirm"})}
             on_submit={() => {
                 void ignore_failure(actions.mark_all_as_read(scope()));
             }}
         >
-            <p class="view-confirm-text">
+            <p>
                 {$t({
                     defaultMessage:
                         "Which messages do you want to mark as read? This action cannot be undone.",
                 })}
             </p>
             <select
-                class="view-confirm-select"
+                class="field-input"
                 aria-label={$t({defaultMessage: "Choose messages to mark as read"})}
                 value={scope()}
                 onChange={(event) => {
@@ -158,7 +89,7 @@ function MarkAllAsReadDialog(): JSX.Element {
                     {count: count()},
                 )}
             </p>
-        </ConfirmDialog>
+        </FormDialog>
     );
 }
 
@@ -173,40 +104,48 @@ export function ViewConfirmDialog(): JSX.Element {
                             <MarkAllAsReadDialog />
                         </Match>
                         <Match when={confirm === "unstar_all"}>
-                            <ConfirmDialog
+                            <FormDialog
+                                class="view-confirm-dialog"
+                                on_open={focus_submit}
+                                opener={return_focus}
+                                on_close={close_view_confirm}
                                 title={$t({defaultMessage: "Unstar all messages"})}
                                 submit_label={$t({defaultMessage: "Confirm"})}
                                 on_submit={() => {
                                     void ignore_failure(actions.unstar_all_messages());
                                 }}
                             >
-                                <p class="view-confirm-text">
+                                <p>
                                     {$t({
                                         defaultMessage:
                                             "Are you sure you want to unstar all starred messages?",
                                     })}{" "}
                                     {$t({defaultMessage: "This action cannot be undone."})}
                                 </p>
-                            </ConfirmDialog>
+                            </FormDialog>
                         </Match>
                         <Match when={confirm === "delete_all_drafts"}>
-                            <ConfirmDialog
+                            <FormDialog
+                                class="view-confirm-dialog"
+                                on_open={focus_submit}
+                                opener={return_focus}
+                                on_close={close_view_confirm}
                                 title={$t({defaultMessage: "Delete all drafts"})}
                                 submit_label={$t({defaultMessage: "Delete"})}
-                                danger
+                                submit_variant="danger"
                                 on_submit={() => {
                                     const drafts = compose_drafts(state);
                                     drafts.delete(Object.keys(drafts.get_all()));
                                 }}
                             >
-                                <p class="view-confirm-text">
+                                <p>
                                     {$t({
                                         defaultMessage:
                                             "Are you sure you want to delete all drafts?",
                                     })}{" "}
                                     {$t({defaultMessage: "This action cannot be undone."})}
                                 </p>
-                            </ConfirmDialog>
+                            </FormDialog>
                         </Match>
                     </Switch>
                 </Portal>

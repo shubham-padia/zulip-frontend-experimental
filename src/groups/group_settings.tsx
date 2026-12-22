@@ -13,6 +13,7 @@ import {ApiError} from "../api/client.ts";
 import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
+import {Button} from "../controls/button.tsx";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, EditIcon} from "../icons.tsx";
 import {MemberTable} from "../member_table/member_table.tsx";
@@ -304,13 +305,10 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                 </h3>
                 <Show when={!props.group.is_system_group}>
                     <div class="group-settings-buttons">
-                        <button
-                            type="button"
-                            class={[
-                                "channels-overlay-subscribe",
-                                "group-settings-join",
-                                {"channels-overlay-subscribe-active": !is_direct_member()},
-                            ]}
+                        <Button
+                            variant={is_direct_member() ? "secondary" : "primary"}
+                            size="small"
+                            class="group-settings-join"
                             disabled={!can_join_or_leave() || request.pending()}
                             aria-busy={request.pending() ? "true" : undefined}
                             onClick={() => {
@@ -320,26 +318,28 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                             {is_direct_member()
                                 ? $t({defaultMessage: "Leave group"})
                                 : $t({defaultMessage: "Join group"})}
-                        </button>
+                        </Button>
                         <Show when={can_manage()}>
                             <Show
                                 when={props.group.deactivated}
                                 fallback={
-                                    <button
-                                        type="button"
-                                        class="group-settings-danger"
+                                    <Button
+                                        variant="secondary"
+                                        size="small"
+                                        class="group-settings-deactivate"
                                         onClick={() => {
                                             set_in_use(undefined);
                                             set_confirming_deactivation(true);
                                         }}
                                     >
                                         {$t({defaultMessage: "Deactivate group"})}
-                                    </button>
+                                    </Button>
                                 }
                             >
-                                <button
-                                    type="button"
-                                    class="channels-overlay-subscribe group-settings-reactivate"
+                                <Button
+                                    variant="secondary"
+                                    size="small"
+                                    class="group-settings-reactivate"
                                     disabled={request.pending()}
                                     onClick={() => {
                                         void request.run(async () => {
@@ -350,7 +350,7 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                                     }}
                                 >
                                     {$t({defaultMessage: "Reactivate group"})}
-                                </button>
+                                </Button>
                             </Show>
                         </Show>
                     </div>
@@ -369,25 +369,24 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                             {$t({defaultMessage: "You can always reactivate this group later."})}
                         </span>
                     </div>
-                    <button
-                        type="button"
-                        class="create-channel-cancel"
+                    <Button
+                        variant="secondary"
                         onClick={() => {
                             set_confirming_deactivation(false);
                         }}
                     >
                         {$t({defaultMessage: "Cancel"})}
-                    </button>
-                    <button
-                        type="button"
-                        class="group-settings-danger group-settings-danger-solid"
+                    </Button>
+                    <Button
+                        variant="danger"
+                        class="group-settings-confirm-deactivate"
                         disabled={request.pending()}
                         onClick={() => {
                             void deactivate();
                         }}
                     >
                         {$t({defaultMessage: "Deactivate"})}
-                    </button>
+                    </Button>
                 </div>
             </Show>
             <Show when={confirming_join()}>
@@ -467,18 +466,17 @@ function GroupInfoForm(props: {group: UserGroup; on_done: () => void}): JSX.Elem
             </label>
             <RequestError error={request.error()} />
             <div class="group-settings-actions">
-                <button
-                    type="button"
-                    class="create-channel-cancel"
+                <Button
+                    variant="secondary"
                     onClick={() => {
                         props.on_done();
                     }}
                 >
                     {$t({defaultMessage: "Cancel"})}
-                </button>
-                <button type="submit" class="create-channel-submit" disabled={request.pending()}>
+                </Button>
+                <Button type="submit" variant="primary" disabled={request.pending()}>
                     {$t({defaultMessage: "Save changes"})}
-                </button>
+                </Button>
             </div>
         </form>
     );
@@ -619,19 +617,18 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                     <RequestError error={request.error()} />
                     <Show when={changed_settings().length > 0}>
                         <div class="group-settings-actions">
-                            <button
-                                type="button"
-                                class="create-channel-cancel"
+                            <Button
+                                variant="secondary"
                                 onClick={() => {
                                     set_changes({});
                                     request.set_error(undefined);
                                 }}
                             >
                                 {$t({defaultMessage: "Discard"})}
-                            </button>
-                            <button
-                                type="button"
-                                class="create-channel-submit group-settings-save"
+                            </Button>
+                            <Button
+                                variant="primary"
+                                class="group-settings-save"
                                 disabled={request.pending()}
                                 onClick={() => {
                                     void save();
@@ -640,7 +637,7 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                                 {request.pending()
                                     ? $t({defaultMessage: "Saving…"})
                                     : $t({defaultMessage: "Save changes"})}
-                            </button>
+                            </Button>
                         </div>
                     </Show>
                 </section>
@@ -925,13 +922,14 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                     : undefined
                             }
                         >
-                            <button
+                            <Button
                                 type="submit"
-                                class="create-channel-submit group-add-members-submit"
+                                variant="primary"
+                                class="group-add-members-submit"
                                 disabled={add_request.pending() || nothing_to_add()}
                             >
                                 {$t({defaultMessage: "Add"})}
-                            </button>
+                            </Button>
                         </span>
                     </div>
                     <p class="group-settings-hint">

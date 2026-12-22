@@ -3,6 +3,7 @@ import "./notifications_banner.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {
     load_dont_ask_for_notifications,
@@ -54,35 +55,35 @@ export function NotificationsBanner(props: {api: NotificationApi | undefined}): 
                         })}
                     </p>
                     <div class="notifications-banner-actions">
-                        <button
-                            type="button"
-                            class="notifications-banner-button notifications-banner-button-primary"
+                        <Button
+                            variant="primary"
+                            size="small"
                             disabled={requesting()}
                             onClick={() => {
                                 void enable(api());
                             }}
                         >
                             {$t({defaultMessage: "Enable notifications"})}
-                        </button>
-                        <button
-                            type="button"
-                            class="notifications-banner-button notifications-banner-button-line"
+                        </Button>
+                        <Button
+                            variant="secondary"
+                            size="small"
                             onClick={() => {
                                 set_shown(false);
                             }}
                         >
                             {$t({defaultMessage: "Not now"})}
-                        </button>
-                        <button
-                            type="button"
-                            class="notifications-banner-button notifications-banner-button-ghost"
+                        </Button>
+                        <Button
+                            variant="quiet"
+                            size="small"
                             onClick={() => {
                                 save_dont_ask_for_notifications();
                                 set_shown(false);
                             }}
                         >
                             {$t({defaultMessage: "Never ask on this computer"})}
-                        </button>
+                        </Button>
                     </div>
                 </section>
             )}

@@ -1,78 +1,19 @@
-/* The "Set status" dialog: a frosted glass dialog over a softly
-   blurred scrim, as Frosted's .dlg and .scrim, with a .cin text
-   field, .mi rows for the suggestions and .btn buttons. */
+/* The "Set status" dialog, with a .cin text field and .mi rows for
+   the suggestions. */
 
 .user-status-dialog {
-    box-sizing: border-box;
-    width: min(440px, calc(100vw - 32px));
-    max-width: none;
     max-height: min(620px, calc(100dvh - 100px));
-    padding: 0;
-    color: var(--color-text-default);
-    background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.6);
-    border: 1px solid var(--color-border-popover-menu);
-    border-radius: 16px;
-    box-shadow: var(--box-shadow-popover-menu);
 
     /* The emoji picker can reach out of the dialog. */
     overflow: visible;
-
-    &[open] {
-        animation: user-status-dialog-enter 300ms var(--easing-frosted);
-    }
-
-    &::backdrop {
-        background-color: var(--color-background-dialog-scrim);
-        backdrop-filter: blur(3px);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        &[open] {
-            animation: none;
-        }
-    }
 }
 
-@keyframes user-status-dialog-enter {
-    from {
-        opacity: 0;
-        transform: translateY(4%) scale(0.96);
-    }
-}
-
-.user-status-form {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    box-sizing: border-box;
-    max-height: inherit;
-    padding: 18px 20px;
-    overflow-y: auto;
-}
-
-.user-status-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 0 -8px -2px 0;
-}
-
-.user-status-title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.user-status-close,
 .user-status-clear {
     display: grid;
     flex: none;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -92,16 +33,6 @@
         outline: var(--focus-ring-outline);
         outline-offset: var(--focus-ring-outline-offset);
     }
-}
-
-.user-status-close-icon {
-    width: 18px;
-    height: 18px;
-}
-
-.user-status-clear {
-    width: 28px;
-    height: 28px;
 }
 
 .user-status-clear-icon {
@@ -190,7 +121,7 @@
 .user-status-options {
     display: flex;
     flex-direction: column;
-    margin: 0 -6px;
+    margin: 12px -6px 0;
     padding: 0;
     list-style: none;
 }
@@ -237,69 +168,4 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.user-status-error {
-    margin: 0;
-    font-size: calc(var(--base-font-size-px) - 2px);
-    color: var(--color-danger);
-}
-
-.user-status-buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-}
-
-.user-status-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 34px;
-    padding: 0 13px;
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 2px);
-    font-weight: 600;
-    white-space: nowrap;
-    border: 0;
-    border-radius: 9px;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        box-shadow 150ms,
-        transform 100ms;
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-
-    &:active:not(:disabled) {
-        transform: scale(0.97);
-    }
-}
-
-.user-status-button-plain {
-    color: var(--color-accent-text);
-    background: none;
-
-    &:hover {
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.user-status-button-primary {
-    color: var(--color-on-accent);
-    background-color: var(--color-accent);
-    box-shadow: var(--box-shadow-send-button);
-
-    &:disabled {
-        opacity: 0.45;
-        box-shadow: none;
-        cursor: default;
-    }
-
-    &:hover:not(:disabled) {
-        background-color: var(--color-accent-hover);
-    }
 }

@@ -23,7 +23,7 @@ import {
     make_fake_actions,
     make_scheduled_message,
 } from "../fixtures/app_state.ts";
-import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -488,7 +488,7 @@ describe("validation", () => {
         expect(banner?.textContent).toBe(
             "Are you sure you want to send @-mention notifications to the 40 users subscribed to #Denmark? If not, please edit your message to remove the @all mention.Yes, send",
         );
-        click(container, ".compose-banner-button");
+        click(container, ".compose-banner-warning .action-button");
         expect(calls).toEqual([
             [
                 "send_message",
@@ -1371,7 +1371,7 @@ describe("poll and to-do list buttons", () => {
         click(container, ".compose-add-poll-button");
         expect(dialog()?.open).toBe(true);
         expect(dialog()!.querySelector("h2")!.textContent).toBe("Create a poll");
-        const submit = dialog()!.querySelector<HTMLButtonElement>(".compose-widget-submit")!;
+        const submit = dialog()!.querySelector<HTMLButtonElement>(".dialog-submit")!;
         expect(submit.disabled).toBe(true);
         fill(dialog()!.querySelector(".compose-widget-heading-input")!, "Lunch?");
         expect(submit.disabled).toBe(false);
@@ -1406,7 +1406,7 @@ describe("poll and to-do list buttons", () => {
         dialog()!.querySelectorAll<HTMLButtonElement>(".compose-widget-row-delete")[1]!.click();
         flush();
         fill(row_inputs()[1]!, "Celebrate");
-        dialog()!.querySelector<HTMLButtonElement>(".compose-widget-submit")!.click();
+        dialog()!.querySelector<HTMLButtonElement>(".dialog-submit")!.click();
         flush();
         expect(textarea(container).value).toBe(
             "/todo Task list\nWrite docs: for users\nCelebrate ",
@@ -1419,9 +1419,9 @@ describe("poll and to-do list buttons", () => {
         fill(row_inputs()[0]!, "A");
         fill(row_inputs(".compose-widget-row-description")[0]!, "details");
         fill(row_inputs()[0]!, "");
-        dialog()!.querySelector<HTMLButtonElement>(".compose-widget-submit")!.click();
+        dialog()!.querySelector<HTMLButtonElement>(".dialog-submit")!.click();
         flush();
-        expect(dialog()!.querySelector(".compose-widget-error")!.textContent).toBe(
+        expect(dialog()!.querySelector(".dialog-error")!.textContent).toBe(
             "Please enter task title.",
         );
         expect(textarea(container).value).toBe("");
@@ -1441,7 +1441,7 @@ describe("poll and to-do list buttons", () => {
     it("closes on Esc and Cancel, leaving the box open", () => {
         const {container} = mount(topic_narrow);
         click(container, ".compose-add-poll-button");
-        press_key(dialog()!.querySelector(".compose-widget-heading-input")!, "Escape");
+        press_esc_in_dialog(dialog()!);
         expect(dialog()).toBeNull();
         expect(is_open(container)).toBe(true);
         click(container, ".compose-add-poll-button");
@@ -1818,7 +1818,7 @@ describe("uploads", () => {
         expect(container.querySelector('[role="progressbar"]')!.getAttribute("aria-valuenow")).toBe(
             "100",
         );
-        expect(container.querySelector(".compose-upload-button")).toBeNull();
+        expect(container.querySelector(":scope .compose-upload .action-button")).toBeNull();
         await new Promise((resolve) => {
             setTimeout(resolve, 1150);
         });
@@ -1984,7 +1984,7 @@ describe("uploads", () => {
         const {container} = mount(topic_narrow, {actions: uploads.actions});
         type(textarea(container), "Here:");
         choose_files(container, [text_file()]);
-        click(container, ".compose-upload-button");
+        click(container, ".compose-upload .action-button");
         await settle();
         expect(uploads.signals.get("notes.txt")?.aborted).toBe(true);
         expect(textarea(container).value).toBe("Here:\n\n");
@@ -2200,13 +2200,13 @@ describe("scheduling", () => {
                 scheduled_delivery_timestamp: tomorrow_at_nine,
             });
         });
-        click(container, ".compose-schedule-banner-button");
+        click(container, ".compose-schedule-banner .action-button");
         await settle();
         expect(calls).toContainEqual(["delete_scheduled_message", 70]);
         expect(textarea(container).value).toBe("Lunch tomorrow?");
         expect(banner_text(container)).toBe("This message is no longer scheduled to be sent.");
         const again = container.querySelector<HTMLButtonElement>(
-            ".compose-schedule-banner-button",
+            ":scope .compose-schedule-banner .action-button",
         )!;
         expect(again.textContent).toBe("Schedule for Dec 2, 2026 at 9:00 AM");
         // The send menu offers the same time.
@@ -2316,7 +2316,7 @@ describe("editing a scheduled message", () => {
             "You are editing a message scheduled for Dec 2, 2026 at 4:00 PM.",
         );
         type(textarea(container), "Pizza at noon?");
-        click(container, ".compose-schedule-banner-button");
+        click(container, ".compose-schedule-banner .action-button");
         expect(calls).toContainEqual([
             "update_scheduled_message",
             70,

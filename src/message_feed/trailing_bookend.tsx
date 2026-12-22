@@ -9,6 +9,7 @@ import "./trailing_bookend.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t, $t_parts} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -110,26 +111,28 @@ export function TrailingBookend(props: {
                                 )}
                             </p>
                             <div class="trailing-bookend-banner-buttons">
-                                <button
-                                    type="button"
-                                    class="trailing-bookend-button trailing-bookend-load-updates"
+                                <Button
+                                    variant="quiet"
+                                    size="small"
+                                    class="trailing-bookend-load-updates"
                                     disabled={busy() !== undefined}
                                     onClick={() => {
                                         void run("load");
                                     }}
                                 >
                                     {$t({defaultMessage: "Load updates"})}
-                                </button>
-                                <button
-                                    type="button"
-                                    class="trailing-bookend-button trailing-bookend-subscribe"
+                                </Button>
+                                <Button
+                                    variant="quiet"
+                                    size="small"
+                                    class="trailing-bookend-subscribe"
                                     disabled={busy() !== undefined}
                                     onClick={() => {
                                         void run("subscribe");
                                     }}
                                 >
                                     {$t({defaultMessage: "Subscribe"})}
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     )}

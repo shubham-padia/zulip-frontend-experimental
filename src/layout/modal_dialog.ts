@@ -6,7 +6,7 @@
 // everything outside it is inert, and focusing it does nothing.
 export function open_modal_dialog(
     dialog: HTMLDialogElement,
-    opener = document.activeElement,
+    opener: Element | null | undefined = document.activeElement,
 ): () => void {
     try {
         dialog.showModal();
@@ -22,7 +22,7 @@ export function open_modal_dialog(
             dialog.open = false;
         }
         if (opener instanceof HTMLElement && opener.isConnected) {
-            opener.focus();
+            opener.focus({preventScroll: true});
         }
     };
 }

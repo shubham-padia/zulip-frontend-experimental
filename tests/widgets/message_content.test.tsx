@@ -279,7 +279,7 @@ it("answers a bot's choices in its conversation", () => {
     expect(
         [...app.container.querySelectorAll(".widget-choice")].map((choice) => choice.textContent),
     ).toEqual(["AParis", "BRome"]);
-    app.container.querySelectorAll<HTMLElement>(".widget-button")[1]!.click();
+    app.container.querySelectorAll<HTMLElement>(":scope .widget-choice button")[1]!.click();
     const message = app.state.messages[5]!;
     expect(message.type).toBe("stream");
     expect(app.actions.calls.filter(([name]) => name === "send_message")).toEqual([
@@ -318,7 +318,7 @@ it("answers a bot's choices in a direct message without a mention", () => {
             },
         }),
     });
-    app.container.querySelector<HTMLElement>(".widget-button")!.click();
+    app.container.querySelector<HTMLElement>(":scope .widget-choice button")!.click();
     const [, to, content] = app.actions.calls.find(([name]) => name === "send_message")!;
     expect(content).toBe("a");
     expect(to).toMatchObject({kind: "dm"});

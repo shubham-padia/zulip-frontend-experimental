@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
 import {sender_mention} from "../compose/compose_reply.ts";
+import {Button} from "../controls/button.tsx";
 import {sorted_other_user_ids} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
@@ -47,15 +48,15 @@ export function ChoicesWidget(props: {choices: Choices; message: Message}): JSX.
                 <For each={props.choices.choices}>
                     {(choice) => (
                         <li class="widget-choice">
-                            <button
-                                type="button"
-                                class="widget-button"
+                            <Button
+                                variant="secondary"
+                                size="small"
                                 onClick={() => {
                                     void send_reply(choice.reply);
                                 }}
                             >
                                 {choice.short_name}
-                            </button>
+                            </Button>
                             <span class="widget-choice-name">{choice.long_name}</span>
                         </li>
                     )}

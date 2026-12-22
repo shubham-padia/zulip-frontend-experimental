@@ -19,11 +19,15 @@
     margin: 0;
 }
 
-.mark-read-banner-button,
 .mark-read-banner-dismiss {
+    display: grid;
     flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
     margin: 0;
-    font: inherit;
+    padding: 0;
+    color: inherit;
     background: none;
     border: 0;
     border-radius: 6px;
@@ -36,22 +40,6 @@
             transparent
         );
     }
-}
-
-.mark-read-banner-button {
-    min-height: 28px;
-    padding: 0 10px;
-    font-weight: 600;
-    color: var(--color-accent-text);
-}
-
-.mark-read-banner-dismiss {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    color: inherit;
 }
 
 .mark-read-banner-dismiss-icon {
