@@ -18,6 +18,7 @@ import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, EditIcon} from "../icons.tsx";
 import {MemberTable} from "../member_table/member_table.tsx";
 import {update_realm} from "../settings/api/realm.ts";
+import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {load_subscribers_of_channels, loaded_subscriber_ids} from "../settings/group_pills.ts";
@@ -502,17 +503,6 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
             const value = changes()[setting];
             return value !== undefined && !same_setting_value(value, props.group[setting]);
         });
-    const creator = (): string | undefined => {
-        const creator_id = props.group.creator_id;
-        return creator_id === null
-            ? undefined
-            : (state.users[creator_id]?.full_name ?? $t({defaultMessage: "Unknown user"}));
-    };
-    const date_created = (): string | undefined =>
-        props.group.date_created === null
-            ? undefined
-            : intl.formatDate(props.group.date_created * 1000, {dateStyle: "medium"});
-
     async function save(): Promise<void> {
         const group = props.group;
         await request.run(async () => {
@@ -578,29 +568,17 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
             </Show>
             <Show when={!props.group.is_system_group}>
                 <p class="group-settings-details">
-                    <Switch>
-                        <Match when={creator() !== undefined && date_created() !== undefined}>
-                            {$t(
-                                {
-                                    defaultMessage:
-                                        "Created by {user} on {date}. Group ID: {group_id}.",
-                                },
-                                {user: creator(), date: date_created(), group_id: props.group.id},
-                            )}
-                        </Match>
-                        <Match when={date_created() !== undefined}>
-                            {$t(
-                                {defaultMessage: "Created on {date}. Group ID: {group_id}."},
-                                {date: date_created(), group_id: props.group.id},
-                            )}
-                        </Match>
-                        <Match when={true}>
-                            {$t(
-                                {defaultMessage: "Group ID: {group_id}."},
-                                {group_id: props.group.id},
-                            )}
-                        </Match>
-                    </Switch>
+                    <Show when={props.group.date_created}>
+                        {(date_created) => (
+                            <>
+                                <CreationDetails
+                                    creator_id={props.group.creator_id}
+                                    date_created={date_created()}
+                                />{" "}
+                            </>
+                        )}
+                    </Show>
+                    {$t({defaultMessage: "Group ID: {group_id}."}, {group_id: props.group.id})}
                 </p>
                 <section class="group-settings-permissions">
                     <h4 class="group-settings-subtitle">
