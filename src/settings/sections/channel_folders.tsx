@@ -491,7 +491,7 @@ export function ChannelFoldersSection(): JSX.Element {
                                 data-channel-folder-id={folder.id}
                                 {...(can_reorder() ? reorder.row_props(folder.id) : {})}
                             >
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell settings-table-cell-wrap">
                                     <span dir="auto" class="channel-folder-name">
                                         <Show when={can_reorder()}>
                                             <reorder.Handle

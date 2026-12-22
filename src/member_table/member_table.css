@@ -1,3 +1,9 @@
+/* The name takes the room that is left and is cut short there,
+   instead of pushing the other columns out of view. */
+.member-table-name {
+    max-width: 0;
+}
+
 .member-table-group {
     display: inline-flex;
     gap: 8px;

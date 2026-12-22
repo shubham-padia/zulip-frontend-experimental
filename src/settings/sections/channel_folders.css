@@ -7,6 +7,7 @@
 }
 
 .channel-folder-description.rendered-markdown {
+    overflow-wrap: anywhere;
     font-size: var(--base-font-size-px);
     line-height: 1.4;
 }
