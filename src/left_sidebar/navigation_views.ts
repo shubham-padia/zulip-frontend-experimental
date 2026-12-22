@@ -80,6 +80,9 @@ export function is_view_pinned(state: AppState, view: BuiltInView): boolean {
     return state.navigation_views[view_fragment(view)]?.is_pinned ?? true;
 }
 
+// The views of what anyone may read.
+const spectator_views = new Set<BuiltInView>(["recent", "combined_feed"]);
+
 export type SidebarView = {
     id: BuiltInView;
     href: string;
@@ -94,7 +97,8 @@ export type SidebarView = {
 // The views the sidebar can show, with their counts. As in Zulip, the
 // scheduled messages and the reminders show only while there are
 // some, and the home view shows the combined unread count, unless
-// the user hid it.
+// the user hid it. Spectators see only the views of what anyone may
+// read.
 export function get_sidebar_views(
     state: AppState,
     options: {counts: UnreadCounts; draft_count: number; url_context: NarrowTermContext},
@@ -177,6 +181,7 @@ export function get_sidebar_views(
     const show_home_count = state.user_settings.web_left_sidebar_unreads_count_summary;
     return views
         .filter((view) => (view.id !== "scheduled" && view.id !== "reminders") || view.count > 0)
+        .filter((view) => !state.is_spectator || spectator_views.has(view.id))
         .map((view) => ({
             ...view,
             count:

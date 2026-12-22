@@ -1681,3 +1681,18 @@ describe("a click on a channel", () => {
         });
     });
 });
+
+it("shows spectators the public views and channels, and offers to log in", () => {
+    const app_state = make_state();
+    app_state.is_spectator = true;
+    const {container} = render_sidebar({kind: "combined_feed"}, app_state);
+    expect(view_rows(container).map((row) => row_text(row).name)).toEqual([
+        "Recent conversations",
+        "Combined feed",
+    ]);
+    expect(channel_rows(container).length).toBeGreaterThan(0);
+    expect(container.querySelector(".dm-row")).toBeNull();
+    expect(container.querySelector("a[href^='#channels']")).toBeNull();
+    const log_in = container.querySelector<HTMLButtonElement>(".left-sidebar-log-in")!;
+    expect(log_in.textContent).toBe("Log in to browse more");
+});
