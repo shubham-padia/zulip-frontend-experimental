@@ -1158,6 +1158,7 @@
     "Notification sound": "Гук апавяшчэння",
     "Notification triggers": "Умовы апавяшчэнняў",
     "Notifications": "Апавяшчэнні",
+    "Notifications are based on your configuration for #{channel_name}.": "Апавяшчэнні грунтуюцца на вашых наладах для #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Апавяшчэнні грунтуюцца на вашых наладах для гэтага канала.",
     "Notifications for @all/@everyone mentions": "Апавяшчэнні пра згадванні @all/@everyone",
     "Notifications security": "Бяспека апавяшчэнняў",

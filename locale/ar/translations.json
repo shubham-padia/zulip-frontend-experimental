@@ -750,6 +750,7 @@
     "Notification sound": "صوت الإشعار",
     "Notification triggers": "مشغلات الإشعار",
     "Notifications": "إشعارات",
+    "Notifications are based on your configuration for #{channel_name}.": "الإشعارات تعتمد على الإعدادات الخاصة بك في #{channel_name}",
     "Notifications are based on your configuration for this channel.": "الإشعارات تعتمد على الإعدادات الخاصة بك لهذه القناة",
     "Notifications for @all/@everyone mentions": "إشعارات لذكر @all/@everyone",
     "Notify recipients": "إشعار المستلمين",

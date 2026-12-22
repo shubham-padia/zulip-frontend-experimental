@@ -1202,6 +1202,7 @@
     "Notification sound": "صدای اطلاع رسانی",
     "Notification triggers": "ماشه اطلاع رسانی",
     "Notifications": "اطلاع رسانی‌ها",
+    "Notifications are based on your configuration for #{channel_name}.": "اطلاع‌رسانی‌ها بر اساس پیکربندی‌ شما در #{channel_name} است.",
     "Notifications are based on your configuration for this channel.": "اطلاع‌رسانی‌ها بر اساس پیکربندی شما برای این کانال است.",
     "Notifications for @all/@everyone mentions": "اطلاع‌رسانی‌ها برای @همه/@کسانی که اشاره شده اند",
     "Notifications security": "امنیت اطلاع‌رسانی",

@@ -1198,6 +1198,7 @@
     "Notification sound": "Sonido de notificación",
     "Notification triggers": "Saltos de notificaciones",
     "Notifications": "Notificaciones",
+    "Notifications are based on your configuration for #{channel_name}.": "Las notificaciones se basan en la configuración que hayas establecido para #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Las notificaciones se basan en la configuración que hayas establecido para este canal.",
     "Notifications for @all/@everyone mentions": "Notificaciones para menciones con @all/@everyone",
     "Notifications security": "Seguridad de las notificaciones",

@@ -1033,6 +1033,7 @@
     "Notification sound": "Dźwięk powiadomienia",
     "Notification triggers": "Wyzwalacze powiadomień",
     "Notifications": "Powiadomienia",
+    "Notifications are based on your configuration for #{channel_name}.": "Powiadomienia na bazie konfiguracji #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Powiadomienia w oparciu o konfigurację tego kanału.",
     "Notifications for @all/@everyone mentions": "Włącz powiadomienia dla @all/@everyone",
     "Notifications security": "Bezpieczeństwo powiadomień",

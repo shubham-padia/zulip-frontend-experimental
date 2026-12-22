@@ -1099,6 +1099,7 @@
     "Notification sound": "Звук сповіщення",
     "Notification triggers": "Тригери сповіщення",
     "Notifications": "Сповіщення",
+    "Notifications are based on your configuration for #{channel_name}.": "Сповіщення базуються на вашій конфігурації для #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Сповіщення базуються на ваших налаштуваннях для цього каналу.",
     "Notifications for @all/@everyone mentions": "Сповіщення для згадування @all/@everyone",
     "Notifications security": "Безпека сповіщень",

@@ -1202,6 +1202,7 @@
     "Notification sound": "通知音效",
     "Notification triggers": "通知觸發器",
     "Notifications": "通知",
+    "Notifications are based on your configuration for #{channel_name}.": "通知基於您對 #{channel_name} 的配置。",
     "Notifications are based on your configuration for this channel.": "通知基於您對此頻道的配置。",
     "Notifications for @all/@everyone mentions": "對 @all/@everyone 提及的通知",
     "Notifications security": "通知安全性",

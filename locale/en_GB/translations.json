@@ -908,6 +908,7 @@
     "Notification sound": "Notification sound",
     "Notification triggers": "Notification triggers",
     "Notifications": "Notifications",
+    "Notifications are based on your configuration for #{channel_name}.": "Notifications are based on your configuration for #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Notifications are based on your configuration for this channel.",
     "Notifications for @all/@everyone mentions": "Notifications for @all/@everyone mentions",
     "Notify recipients": "Notify recipients",

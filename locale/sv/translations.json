@@ -1158,6 +1158,7 @@
     "Notification sound": "Meddelande ljud",
     "Notification triggers": "Anmälan triggers",
     "Notifications": "Aviseringar",
+    "Notifications are based on your configuration for #{channel_name}.": "Aviseringarna baseras på dina inställningar för #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Aviseringarna baseras på dina inställningar för den här kanalen.",
     "Notifications for @all/@everyone mentions": "Meddelanden för @all/@everyone nämner",
     "Notifications security": "Meddelanden säkerhet",

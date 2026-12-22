@@ -1090,6 +1090,7 @@
     "Notification sound": "Zvuk oznámení",
     "Notification triggers": "Spouštěče oznámení",
     "Notifications": "Oznámení",
+    "Notifications are based on your configuration for #{channel_name}.": "Oznámení jsou založena na vašem nastavení pro #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Oznámení jsou založena na nastavení pro tento kanál.",
     "Notifications for @all/@everyone mentions": "Oznámení pro @all/@everyone zmínky",
     "Notifications security": "Zabezpečení oznámení",

@@ -1028,6 +1028,7 @@
     "Notification sound": "Zvok obvestila",
     "Notification triggers": "Sprožilci obvestil",
     "Notifications": "Obvestila",
+    "Notifications are based on your configuration for #{channel_name}.": "Obvestila temeljijo na vaši konfiguraciji za #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Obvestila temeljijo na vaši konfiguraciji za ta kanal.",
     "Notifications for @all/@everyone mentions": "Obvestila za omembe @vsi/@everyone",
     "Notifications security": "Varnost obvestil",

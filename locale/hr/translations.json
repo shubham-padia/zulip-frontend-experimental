@@ -1198,6 +1198,7 @@
     "Notification sound": "Zvuk obavijesti",
     "Notification triggers": "Okidači obavijesti",
     "Notifications": "Obavijesti",
+    "Notifications are based on your configuration for #{channel_name}.": "Obavijesti se temelje na tvojoj konfiguraciji za #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Obavijesti se temelje na tvojoj konfiguraciji za ovaj kanal.",
     "Notifications for @all/@everyone mentions": "Obavijesti za @all/@everyone spominjanja",
     "Notifications security": "Sigurnost obavijesti",
