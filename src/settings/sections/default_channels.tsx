@@ -9,6 +9,7 @@ import "./default_channels.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal} from "solid-js";
 
+import {UserError} from "../../api/error_text.ts";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -19,7 +20,7 @@ import {
     read_default_channel_ids,
     remove_default_channel,
 } from "../api/channels.ts";
-import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
+import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -60,7 +61,7 @@ function AddDefaultChannelsDialog(props: {on_close: () => void}): JSX.Element {
         );
         const failed = results.find((result) => result.status === "rejected");
         if (failed !== undefined) {
-            throw new SettingsFormError(
+            throw new UserError(
                 $t(
                     {defaultMessage: "Failed adding one or more channels: {error}"},
                     {error: error_message(failed.reason)},

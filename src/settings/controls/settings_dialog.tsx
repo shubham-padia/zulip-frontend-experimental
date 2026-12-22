@@ -11,11 +11,6 @@ import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
 import {$t} from "../../i18n.ts";
 import {HelpLink, SettingsButton, error_message} from "../settings_controls.tsx";
 
-// For the forms in dialogs; see settings_controls.tsx. DialogError is
-// the same, for the personal list sections, such as for a duplicate
-// alert word.
-export {SettingsFormError, SettingsFormError as DialogError} from "../settings_controls.tsx";
-
 export function SettingsDialog(props: {
     title: string;
     // The help center article, as a (?) beside the title.

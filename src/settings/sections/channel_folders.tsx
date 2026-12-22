@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
+import {UserError} from "../../api/error_text.ts";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
@@ -26,7 +27,7 @@ import {
     update_channel_folder,
 } from "../api/channel_folders.ts";
 import {read_channels, set_channel_folder} from "../api/channels.ts";
-import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
+import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {create_row_reorder} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -394,7 +395,7 @@ export function ChannelFoldersSection(): JSX.Element {
                 }),
             );
         } catch (error) {
-            throw new SettingsFormError(
+            throw new UserError(
                 $t(
                     {
                         defaultMessage:

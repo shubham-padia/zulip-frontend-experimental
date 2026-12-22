@@ -8,11 +8,12 @@ import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {For, Show, createSignal} from "solid-js";
 
+import {UserError} from "../api/error_text.ts";
 import type {DetachedUpload} from "../api/messages.ts";
 import {$t} from "../i18n.ts";
 import {open_in_new_tab} from "../links.ts";
 import {delete_attachment} from "../settings/api/attachments.ts";
-import {DialogError, SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
 
@@ -40,7 +41,7 @@ export function DetachedUploadsDialog(): JSX.Element {
         const remaining = uploads.filter((_, index) => results[index]?.status === "rejected");
         set_detached_uploads(remaining);
         if (remaining.length > 0) {
-            throw new DialogError($t({defaultMessage: "One or more files could not be deleted."}));
+            throw new UserError($t({defaultMessage: "One or more files could not be deleted."}));
         }
     }
 

@@ -11,6 +11,7 @@ import {Show, createMemo, createSignal, createUniqueId, onCleanup, onSettled} fr
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
+import {UserError} from "../../api/error_text.ts";
 import {reactivate_user} from "../../api/user_profile.ts";
 import {AddEmailBanner} from "../../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
@@ -26,7 +27,7 @@ import {
     get_bot_api_key,
     regenerate_bot_api_key,
 } from "../api/bots.ts";
-import {DialogError, SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
@@ -188,7 +189,7 @@ export function AddBotDialog(props: {
             on_submit={async () => {
                 const short = short_name().trim();
                 if (!is_valid_bot_short_name(short)) {
-                    throw new DialogError(invalid_short_name_message());
+                    throw new UserError(invalid_short_name_message());
                 }
                 await create_bot(account, {
                     bot_type: bot_type(),
