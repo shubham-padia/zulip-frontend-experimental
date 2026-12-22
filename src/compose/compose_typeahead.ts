@@ -239,7 +239,9 @@ function find_channel_by_name(
     name: string,
     context: ComposeTypeaheadContext,
 ): ChannelInfo | undefined {
-    const channel_id = context.url_context.channel_id_by_name(name);
+    const channel_id =
+        context.url_context.channel_id_by_name(name) ??
+        context.url_context.channel_id_by_old_name(name);
     return channel_id === undefined ? undefined : find_channel(context.state, channel_id);
 }
 

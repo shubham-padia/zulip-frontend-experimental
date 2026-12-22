@@ -26,6 +26,8 @@ export type Narrow =
 export type NarrowUrlContext = {
     channel_name: (channel_id: number) => string | undefined;
     channel_id_by_name: (name: string) => number | undefined;
+    // The channel that had the name before it was renamed.
+    channel_id_by_old_name: (name: string) => number | undefined;
     user_full_name: (user_id: number) => string | undefined;
     current_user_id: number;
 };
@@ -250,7 +252,7 @@ function decode_channel(slug: string, context: NarrowUrlContext): number | undef
     if (id_from_slug !== undefined && context.channel_name(id_from_slug) !== undefined) {
         return id_from_slug;
     }
-    return context.channel_id_by_name(slug) ?? id_from_slug;
+    return context.channel_id_by_name(slug) ?? context.channel_id_by_old_name(slug) ?? id_from_slug;
 }
 
 export function sorted_other_user_ids(user_ids: number[], current_user_id: number): number[] {

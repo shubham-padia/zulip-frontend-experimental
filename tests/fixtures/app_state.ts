@@ -240,6 +240,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         channel_folders: {},
         unsubscribed_channels: {},
         archived_channels: {},
+        channel_ids_by_old_name: {},
         channel_subscribers: {},
         user_subscriptions: {},
         topics: {
