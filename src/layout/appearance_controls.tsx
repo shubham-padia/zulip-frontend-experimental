@@ -65,6 +65,7 @@ export function AppearanceControls(): JSX.Element {
                             aria-checked={option.code === color_scheme() ? "true" : "false"}
                             aria-label={option.label}
                             data-tooltip={option.label}
+                            data-tooltip-note={option.note}
                             onClick={() => {
                                 void binding.set("color_scheme", option.code);
                             }}
