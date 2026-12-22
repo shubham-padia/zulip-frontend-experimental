@@ -136,6 +136,7 @@ function ProfileSettings(): JSX.Element {
                     value={description.value()}
                     maxlength={1000}
                     rows={2}
+                    max_rows={5}
                     disabled={!can_edit()}
                     on_input={description.set}
                 />
