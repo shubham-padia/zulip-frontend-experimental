@@ -138,6 +138,14 @@ test("leaving a search gives the navbar back", async ({page, me, othello}) => {
     await expect(navbar.getByRole("button", {name: "Channels and topics"})).toBeVisible();
 });
 
+test("the filter of Recent conversations has room to type", async ({page}) => {
+    await page.goto("/#recent");
+    const filter = page.getByRole("textbox", {name: "Filter conversations"});
+    await expect(filter).toBeVisible();
+    const box = await filter.boundingBox();
+    expect(box?.width).toBeGreaterThan(200);
+});
+
 test("a long press on a reaction shows who reacted, without taking it back", async ({
     page,
     me,
