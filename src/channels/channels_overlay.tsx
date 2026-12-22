@@ -345,10 +345,14 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
             }
         >
             {(shown) => (
-                <ChannelSettingsPane
-                    channel={shown()}
-                    tab={props.route.kind === "channel" ? props.route.tab : "general"}
-                />
+                // Another channel starts anew, without the unsaved
+                // changes of this one.
+                <Show when={shown().stream_id} keyed>
+                    <ChannelSettingsPane
+                        channel={shown()}
+                        tab={props.route.kind === "channel" ? props.route.tab : "general"}
+                    />
+                </Show>
             )}
         </Show>
     );
