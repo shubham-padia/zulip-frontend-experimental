@@ -73,10 +73,6 @@ export type ProcessedContent = {
     upload_media: UploadMedia[];
 };
 
-// Image previews are this many ems tall, as in Zulip with the
-// default media preview size.
-const MEDIA_PREVIEW_SIZE_EM = 10;
-
 // Returns the path of a URL under /user_uploads/ on this server,
 // such as an original file, its thumbnail or its download link, or
 // undefined for any other URL.
@@ -256,7 +252,9 @@ function process_media(
             if (width > 0 && height > 0) {
                 img.setAttribute("width", String(width));
                 img.setAttribute("height", String(height));
-                img.style.setProperty("width", `${(MEDIA_PREVIEW_SIZE_EM * width) / height}em`);
+                // As tall as previews are, unless the image is smaller.
+                const width_em = (image_previews.size_em * width) / height;
+                img.style.setProperty("width", `min(${width_em}em, ${width}px)`);
                 img.style.setProperty("aspect-ratio", `${width} / ${height}`);
             }
         }

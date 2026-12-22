@@ -513,6 +513,16 @@ describe("AppLayout", () => {
         expect(root.getPropertyValue("--base-font-size-px")).toBe("");
     });
 
+    it("follows the organization's size of media previews, live", async () => {
+        const {update} = await render_at("");
+        const root = document.documentElement.style;
+        expect(root.getPropertyValue("--media-preview-max-height")).toBe("10em");
+        update((draft) => {
+            draft.settings_data["realm_media_preview_size"] = 150;
+        });
+        expect(root.getPropertyValue("--media-preview-max-height")).toBe("15em");
+    });
+
     // The left sidebar's own Q handler focuses its filter.
     it("shows the left sidebar for q, and focuses the user list's filter for w", async () => {
         const {container} = await render_at("");
