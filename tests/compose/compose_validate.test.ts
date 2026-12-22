@@ -15,6 +15,7 @@ import {
     make_app_state,
     make_channel,
     make_channel_info,
+    make_empty_narrow,
     make_user,
     make_user_group,
 } from "../fixtures/app_state.ts";
@@ -378,6 +379,23 @@ describe("dm_permission_error", () => {
         expect(dm_permission_error([8], state)).toBe(
             "Direct messages are disabled in this organization.",
         );
+    });
+
+    it("refuses to start a conversation known to be new", () => {
+        const state = state_with_group([11]);
+        state.realm.realm_direct_message_initiator_group = 6;
+        state.user_groups[6] = make_user_group({id: 6, members: []});
+        // Until its feed has loaded, there may be messages.
+        expect(dm_permission_error([8], state)).toBeUndefined();
+        state.narrows["dm:8"] = make_empty_narrow();
+        expect(dm_permission_error([8], state)).toBe(
+            "You are not allowed to start direct message conversations.",
+        );
+        state.recent_dm_conversations["8"] = 100;
+        expect(dm_permission_error([8], state)).toBeUndefined();
+        // Anyone may write to bots.
+        state.narrows["dm:30"] = make_empty_narrow();
+        expect(dm_permission_error([30], state)).toBeUndefined();
     });
 
     it("comes before deactivated recipients", () => {

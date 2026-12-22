@@ -3,6 +3,7 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
+import {is_known_empty_dm} from "../state/dm_conversations.ts";
 import {can_mention_many_users} from "../state/permissions.ts";
 import type {TopicsPolicyState} from "../state/topics_policy.ts";
 import {can_use_empty_topic, is_topic_creation_blocked} from "../state/topics_policy.ts";
@@ -67,17 +68,49 @@ export function is_topic_considered_empty(topic: string, realm: Realm): boolean 
     );
 }
 
+type DmPermissionState = Pick<
+    AppState,
+    "realm" | "users" | "user_groups" | "current_user_id" | "recent_dm_conversations" | "narrows"
+>;
+
 // Why the user may not send a direct message to user_ids, if they may
 // not, as check_dm_permissions_and_get_error_string. Unless the user
 // is in the organization's direct_message_permission_group, the
 // conversation needs a person other than the user who is, while
-// conversations of only bots and the user are always allowed. The
-// web app also refuses a conversation it knows is empty when the user
-// may not start one; the client cannot know that, so the server
-// decides.
+// conversations of only bots and the user are always allowed. Only
+// members of direct_message_initiator_group may start a conversation;
+// where the client does not know that it is new, the server decides.
 export function dm_permission_error(
     user_ids: readonly number[],
-    state: Pick<AppState, "realm" | "users" | "user_groups" | "current_user_id">,
+    state: DmPermissionState,
+): string | undefined {
+    const error = dm_authorization_error(user_ids, state);
+    if (error !== undefined) {
+        return error;
+    }
+    if (is_known_empty_dm(user_ids, state) && !can_start_dm(user_ids, state)) {
+        return $t({defaultMessage: "You are not allowed to start direct message conversations."});
+    }
+    return undefined;
+}
+
+// As people.user_can_initiate_direct_message_thread.
+function can_start_dm(user_ids: readonly number[], state: DmPermissionState): boolean {
+    return (
+        is_user_in_setting_group(
+            state.realm.realm_direct_message_initiator_group,
+            state.current_user_id,
+            state,
+        ) ||
+        user_ids.every(
+            (user_id) => user_id === state.current_user_id || state.users[user_id]?.is_bot === true,
+        )
+    );
+}
+
+function dm_authorization_error(
+    user_ids: readonly number[],
+    state: DmPermissionState,
 ): string | undefined {
     const setting = state.realm.realm_direct_message_permission_group;
     if (is_user_in_setting_group(setting, state.current_user_id, state)) {
@@ -120,7 +153,7 @@ function inactive_recipient_error(
 // recipients is an error only on sending, from validate_compose.
 export function dm_recipient_error(
     user_ids: readonly number[],
-    state: Pick<AppState, "realm" | "users" | "user_groups" | "current_user_id">,
+    state: DmPermissionState,
 ): string | undefined {
     if (user_ids.length === 0) {
         return undefined;

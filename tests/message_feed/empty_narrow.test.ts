@@ -5,7 +5,13 @@ import {empty_narrow_banner} from "../../src/message_feed/empty_narrow.ts";
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_channel_info, make_user} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_empty_narrow,
+    make_user,
+} from "../fixtures/app_state.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
 
 const everyone = {direct_members: [8, 11, 12, 13], direct_subgroups: []};
@@ -292,11 +298,15 @@ describe("direct messages", () => {
             title: "This conversation does not include any users who can authorize it.",
             description: learn_more,
         });
-        expect(banner({kind: "dm", user_ids: [8]}, with_dm_groups(everyone, nobody))).toEqual({
+        const loaded = {
+            ...with_dm_groups(everyone, nobody),
+            narrows: {"dm:8": make_empty_narrow(), "dm:14": make_empty_narrow()},
+        };
+        expect(banner({kind: "dm", user_ids: [8]}, loaded)).toEqual({
             title: "You are not allowed to start direct message conversations.",
             description: learn_more,
         });
-        expect(title({kind: "dm", user_ids: [14]}, with_dm_groups(everyone, nobody))).toBe(
+        expect(title({kind: "dm", user_ids: [14]}, loaded)).toBe(
             "You have no direct messages with Bot yet.",
         );
         expect(title({kind: "dm", user_ids: [11]}, with_dm_groups(nobody, nobody))).toBe(

@@ -8,6 +8,7 @@ import type {
     ChannelInfo,
     ChannelMessage,
     DirectMessage,
+    NarrowMessages,
     Reminder,
     ScheduledMessage,
     User,
@@ -551,6 +552,17 @@ export function make_fake_actions(): AppActions & {
         log_in() {
             calls.push(["log_in"]);
         },
+    };
+}
+
+// A narrow that has loaded without any messages.
+export function make_empty_narrow(): NarrowMessages {
+    return {
+        message_ids: [],
+        found_oldest: true,
+        found_newest: true,
+        loading: false,
+        failed: false,
     };
 }
 
