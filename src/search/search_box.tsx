@@ -634,7 +634,11 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                         navigation={navigation}
                         on_select={select}
                         render_item={(search_string) => (
-                            <SearchSuggestionItem search_string={search_string} context={context} />
+                            <SearchSuggestionItem
+                                search_string={search_string}
+                                typed={text()}
+                                context={context}
+                            />
                         )}
                         placement="below"
                         class="search-box-typeahead"
