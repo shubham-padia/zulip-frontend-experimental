@@ -2,7 +2,7 @@
 // to a channel, as zulip/zulip's web/src/add_subscribers_pill.ts,
 // stream_pill.ts and pill_typeahead.ts (Apache-2.0).
 
-import type {AppState, Channel, UserGroup} from "../state/types.ts";
+import type {AppActions, AppState, Channel, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
@@ -84,14 +84,11 @@ function suggestions(
 
 // As pill_typeahead.set_up_combined with stream: a query that starts
 // with "#" offers the channels the user is subscribed to, by name.
-function channel_suggestions(
+export function channel_suggestions(
     query: string,
-    state: PillState,
-    pills: readonly GroupPill[],
+    state: Pick<AppState, "channels">,
+    chosen_channel_ids: ReadonlySet<number>,
 ): ChannelItem[] {
-    const chosen_channel_ids = new Set(
-        pills.flatMap((pill) => (pill.type === "channel" ? pill.channel_id : [])),
-    );
     const name_query = query.trim().slice(1).trim().toLowerCase();
     return Object.values(state.channels)
         .filter(
@@ -117,7 +114,7 @@ export function subscriber_suggestions(
     },
 ): GroupPillSuggestion[] {
     if (options.include_channels === true && query.trimStart().startsWith("#")) {
-        return channel_suggestions(query, state, options.pills);
+        return channel_suggestions(query, state, new Set(channel_ids_of_pills(options.pills)));
     }
     return suggestions(query, state, options.pills, {
         is_offered_group: (group) =>
@@ -132,6 +129,35 @@ export function channel_ids_of_pills(pills: readonly GroupPill[]): number[] {
     return pills.flatMap((pill) => (pill.type === "channel" ? pill.channel_id : []));
 }
 
+// Loads the subscribers of channels, and gives the name of one whose
+// subscribers could not be loaded, if any.
+export async function load_subscribers_of_channels(
+    channel_ids: readonly number[],
+    state: Pick<AppState, "channels" | "channel_subscribers">,
+    actions: Pick<AppActions, "load_channel_subscribers">,
+): Promise<string | undefined> {
+    await Promise.all(
+        channel_ids.map(async (channel_id) => {
+            await actions.load_channel_subscribers(channel_id);
+        }),
+    );
+    const failed_id = channel_ids.find(
+        (channel_id) => state.channel_subscribers[channel_id]?.status !== "loaded",
+    );
+    return failed_id === undefined ? undefined : (state.channels[failed_id]?.name ?? "");
+}
+
+// The users known to be subscribed to a channel.
+export function loaded_subscriber_ids(
+    channel_id: number,
+    state: Pick<AppState, "channel_subscribers">,
+): number[] {
+    const subscribed = state.channel_subscribers[channel_id]?.subscribed ?? {};
+    return Object.entries(subscribed).flatMap(([user_id, is_subscribed]) =>
+        is_subscribed ? Number(user_id) : [],
+    );
+}
+
 // The active users that pills name, with every member of their
 // groups and the loaded subscribers of their channels, in the order
 // the pills give them.
@@ -143,11 +169,8 @@ export function user_ids_of_pills(pills: readonly GroupPill[], state: PillState)
             continue;
         }
         if (pill.type === "channel") {
-            const subscribed = state.channel_subscribers[pill.channel_id]?.subscribed ?? {};
-            for (const [user_id, is_subscribed] of Object.entries(subscribed)) {
-                if (is_subscribed) {
-                    user_ids.add(Number(user_id));
-                }
+            for (const user_id of loaded_subscriber_ids(pill.channel_id, state)) {
+                user_ids.add(user_id);
             }
             continue;
         }

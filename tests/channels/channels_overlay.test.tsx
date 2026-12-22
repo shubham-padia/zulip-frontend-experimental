@@ -425,10 +425,8 @@ describe("ChannelsOverlay", () => {
             flush();
             expect(actions.calls).toContainEqual(["load_channel_subscribers", 9]);
             expect(
-                [...container.querySelectorAll(".create-channel-subscriber-name")].map(
-                    (row) => row.textContent,
-                ),
-            ).toEqual(["Iago (you)", "King Hamlet"]);
+                [...container.querySelectorAll(".member-table-name")].map((row) => row.textContent),
+            ).toEqual(["Iago(you)", "King Hamlet"]);
         });
 
         it("is offered only to users who may create channels", async () => {
@@ -473,10 +471,8 @@ describe("ChannelsOverlay", () => {
             expect(button.textContent).toBe("Create");
             expect(name!.closest("[hidden]")).not.toBeNull();
             const subscribers = (): string[] =>
-                [...container.querySelectorAll(".create-channel-subscriber-name")].map(
-                    (row) => row.textContent,
-                );
-            expect(subscribers()).toEqual(["Iago (you)"]);
+                [...container.querySelectorAll(".member-table-name")].map((row) => row.textContent);
+            expect(subscribers()).toEqual(["Iago(you)"]);
             const input = container.querySelector<HTMLInputElement>(
                 ".settings-user-pill-input-text",
             )!;
@@ -491,7 +487,7 @@ describe("ChannelsOverlay", () => {
                 flush();
             }
             expect(subscribers()).toEqual([
-                "Iago (you)",
+                "Iago(you)",
                 "King Hamlet",
                 "Othello, the Moor of Venice",
             ]);
@@ -499,7 +495,7 @@ describe("ChannelsOverlay", () => {
                 .querySelector<HTMLButtonElement>('[aria-label="Remove King Hamlet"]')!
                 .click();
             flush();
-            expect(subscribers()).toEqual(["Iago (you)", "Othello, the Moor of Venice"]);
+            expect(subscribers()).toEqual(["Iago(you)", "Othello, the Moor of Venice"]);
 
             // Going back keeps both steps' choices.
             container.querySelector<HTMLButtonElement>(".create-channel-back")!.click();
@@ -508,7 +504,7 @@ describe("ChannelsOverlay", () => {
             expect(name!.value).toBe(" Elsinore ");
             expect(document.activeElement).toBe(name);
             submit(container);
-            expect(subscribers()).toEqual(["Iago (you)", "Othello, the Moor of Venice"]);
+            expect(subscribers()).toEqual(["Iago(you)", "Othello, the Moor of Venice"]);
 
             submit(container);
             expect(actions.calls).toEqual([
@@ -693,9 +689,7 @@ describe("ChannelsOverlay", () => {
             const {container, actions} = await render_overlay("#channels/new", {state});
             type(inputs(container)[0]!, "Elsinore");
             submit(container);
-            container
-                .querySelector<HTMLButtonElement>(".create-channel-subscriber-remove")!
-                .click();
+            container.querySelector<HTMLButtonElement>(".member-table-remove")!.click();
             flush();
             submit(container);
             const alert = (): string | undefined =>
@@ -712,7 +706,7 @@ describe("ChannelsOverlay", () => {
             );
             await next_task();
             flush();
-            expect(container.querySelectorAll(".create-channel-subscriber")).toHaveLength(50);
+            expect(container.querySelectorAll(".member-table-row")).toHaveLength(50);
             expect(alert()).toBeUndefined();
             submit(container);
             expect(actions.calls).toEqual([]);
