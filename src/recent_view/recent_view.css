@@ -74,6 +74,13 @@
 }
 
 .recent-table {
+    /* A .recent-row: its avatars or text, padding and border. */
+    --lazy-row-height: max(
+        47px,
+        (var(--base-font-size-px) - 1px) * var(--base-line-height-unitless) +
+            19px
+    );
+
     margin-inline: calc(-1 * var(--view-page-padding-inline));
 }
 
@@ -413,6 +420,13 @@
 /* On a phone the channel takes a line of its own above the topic,
    which would otherwise get only a few letters. */
 @container recent-view (width < 464px) {
+    .recent-table {
+        --lazy-row-height: calc(
+            (var(--base-font-size-px) - 1px) *
+                var(--base-line-height-unitless) + 55px
+        );
+    }
+
     .recent-cell-conversation:has(> .recent-narrow-channel-link) {
         flex-wrap: wrap;
         row-gap: 4px;

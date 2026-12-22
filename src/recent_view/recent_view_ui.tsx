@@ -37,6 +37,7 @@ import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
+import {LazyRows} from "../views/lazy_rows.tsx";
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {
     FolderFilterDropdown,
@@ -598,7 +599,7 @@ export function RecentView(): JSX.Element {
         );
     }
 
-    function Row(row_props: {conversation: RecentConversation}): JSX.Element {
+    function Row(row_props: {conversation: RecentConversation; index: number}): JSX.Element {
         const unread = (): boolean => conversation_unread_count(row_props.conversation, state) > 0;
         const topic = (): RecentTopic | undefined =>
             row_props.conversation.kind === "topic" ? row_props.conversation : undefined;
@@ -608,6 +609,8 @@ export function RecentView(): JSX.Element {
             <div
                 class={["recent-row", "recent-grid", {"recent-row-unread": unread()}]}
                 role="row"
+                // Counting from 1, after the header.
+                aria-rowindex={row_props.index + 2}
                 data-nav-row=""
                 data-channel-id={topic()?.channel_id}
                 data-topic={topic()?.topic}
@@ -666,6 +669,7 @@ export function RecentView(): JSX.Element {
                 view = element;
             }}
             class="view-page recent-view"
+            data-lazy-scroller=""
             onKeyDown={on_keydown}
         >
             <div class="view-page-content">
@@ -712,9 +716,10 @@ export function RecentView(): JSX.Element {
                     class="recent-table"
                     role="table"
                     aria-label={$t({defaultMessage: "Recent conversations"})}
+                    aria-rowcount={rows().length + 1}
                     onClick={open_clicked_conversation}
                 >
-                    <div class="recent-head recent-grid" role="row">
+                    <div class="recent-head recent-grid" role="row" aria-rowindex={1}>
                         <SortHeader column="channel" />
                         <SortHeader column="conversation">
                             <Show when={has_visible_unreads()}>
@@ -726,9 +731,11 @@ export function RecentView(): JSX.Element {
                         </div>
                         <SortHeader column="time" />
                     </div>
-                    <For each={rows()} keyed={(conversation) => conversation.key}>
-                        {(conversation) => <Row conversation={conversation()} />}
-                    </For>
+                    <LazyRows each={rows()} row_key={(conversation) => conversation.key}>
+                        {(conversation, index) => (
+                            <Row conversation={conversation()} index={index()} />
+                        )}
+                    </LazyRows>
                 </div>
                 <Show when={rows().length === 0 && state.recent_view_history.status !== "loading"}>
                     <Show
