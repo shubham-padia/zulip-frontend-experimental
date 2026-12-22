@@ -107,4 +107,19 @@ describe("EndOfResultsNotice", () => {
         }
         expect(await show(search, state)).toHaveLength(0);
     });
+
+    it("says when the organization's plan hides older messages", async () => {
+        const channel: Narrow = {kind: "channel", channel_id: 9};
+        const text =
+            "Some older messages are unavailable. Upgrade your organization to access your full message history.";
+        const limited = {fields: {history_limited: true}};
+        const [notice] = await show(channel, make_feed_state(channel, messages, limited));
+        expect(notice!.textContent).toBe(text);
+        expect(new URL(notice!.querySelector("a")!.href).pathname).toBe("/plans/");
+        app?.dispose();
+        // Even when it hides all of them.
+        const notices = await show(channel, make_feed_state(channel, [], limited));
+        expect(notices.map((element) => element.textContent)).toEqual([text]);
+        expect(app!.container.querySelector(".empty-state")).toBeNull();
+    });
 });

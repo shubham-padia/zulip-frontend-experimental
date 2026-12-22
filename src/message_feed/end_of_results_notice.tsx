@@ -70,3 +70,23 @@ export function EndOfResultsNotice(props: {narrow: Narrow}): JSX.Element {
         </Show>
     );
 }
+
+// The notice above the oldest message that the organization's plan
+// shows, or in place of the messages if it shows none.
+export function HistoryLimitNotice(): JSX.Element {
+    return (
+        <div class="end-of-results-notice" role="note">
+            <p class="end-of-results-notice-text">
+                <BannerParts
+                    parts={$t_parts<BannerPart>(
+                        {
+                            defaultMessage:
+                                "Some older messages are unavailable. <z-link>Upgrade your organization</z-link> to access your full message history.",
+                        },
+                        {"z-link": help_link("/plans/")},
+                    )}
+                />
+            </p>
+        </div>
+    );
+}

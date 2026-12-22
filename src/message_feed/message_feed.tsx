@@ -49,7 +49,7 @@ import {message_condense} from "./condense.ts";
 import {copy_context, install_copy_handler} from "./copy_messages.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
-import {EndOfResultsNotice} from "./end_of_results_notice.tsx";
+import {EndOfResultsNotice, HistoryLimitNotice} from "./end_of_results_notice.tsx";
 import {feed_end} from "./feed_end.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
@@ -1088,6 +1088,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                 <>
                                     <Show when={is_oldest_loaded() && key === block_keys()[0]}>
                                         <EndOfResultsNotice narrow={props.narrow} />
+                                        <Show when={narrow_messages()?.history_limited}>
+                                            <HistoryLimitNotice />
+                                        </Show>
                                     </Show>
                                     <Show when={block_by_key().get(key)}>
                                         {(block) => (
@@ -1161,7 +1164,12 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                     </div>
                 </Show>
                 <Show when={state_view() === "empty"}>
-                    <EmptyNarrowNotice narrow={props.narrow} />
+                    <Show
+                        when={narrow_messages()?.history_limited}
+                        fallback={<EmptyNarrowNotice narrow={props.narrow} />}
+                    >
+                        <HistoryLimitNotice />
+                    </Show>
                 </Show>
                 <Show when={state_view() === "messages" && banner_reason()}>
                     {(reason) => (

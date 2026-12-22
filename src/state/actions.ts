@@ -706,6 +706,7 @@ export function create_actions(context: ActionContext): DataActions {
             ...[...ids, ...arrived].toSorted((a, b) => a - b),
         );
         narrow_messages.found_oldest = response.found_oldest;
+        narrow_messages.history_limited = response.history_limited === true;
         narrow_messages.found_newest = response.found_newest;
         narrow_messages.loading = false;
         narrow_messages.failed = false;
@@ -1168,6 +1169,7 @@ export function create_actions(context: ActionContext): DataActions {
                 }
                 store_search_matches(narrow_messages, response);
                 narrow_messages.found_oldest = response.found_oldest;
+                narrow_messages.history_limited = response.history_limited === true;
                 narrow_messages.loading = false;
             });
         } catch (error) {

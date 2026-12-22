@@ -330,6 +330,9 @@ export type NarrowMessages = {
     // Whether the server has no older or newer messages.
     found_oldest: boolean;
     found_newest: boolean;
+    // Whether there are older messages that the organization's plan
+    // hides.
+    history_limited?: boolean;
     loading: boolean;
     // Whether fetching the newest messages failed. Every feed of the
     // narrow shows the failure; load_narrow tries again.
