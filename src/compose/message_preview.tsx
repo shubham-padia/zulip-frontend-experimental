@@ -53,6 +53,7 @@ export function create_message_preview(options: {
 }): MessagePreview {
     const {state, actions} = use_app();
     const [preview, set_preview] = createSignal<Preview | undefined>(undefined);
+    const [text_height, set_text_height] = createSignal<number | undefined>(undefined);
     // Counts renders, so that a late response to an earlier one does
     // not apply.
     let render_count = 0;
@@ -140,6 +141,9 @@ export function create_message_preview(options: {
                       state,
                       get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
                   )?.content;
+        // As in Zulip, the preview is at least as tall as the text,
+        // so that the box does not jump.
+        set_text_height(options.get_textarea()?.offsetHeight);
         set_preview({
             content,
             rendered: local_rendering,
@@ -178,6 +182,7 @@ export function create_message_preview(options: {
                 {(current) => (
                     <div
                         class={["compose-preview", options.class]}
+                        style={{"--message-text-height": `${text_height() ?? 0}px`}}
                         tabindex={0}
                         role="region"
                         aria-label={$t({defaultMessage: "Message preview"})}

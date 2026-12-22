@@ -13,7 +13,7 @@
 }
 
 .message-edit-preview {
-    min-height: 64px;
+    min-height: min(var(--message-text-height), 50vh);
     max-height: 50vh;
     padding: 8px 10px;
     background-color: var(--color-background-input);
