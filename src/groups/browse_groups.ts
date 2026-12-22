@@ -1,7 +1,7 @@
 // The data the user groups overlay shows, as zulip/zulip's web/src/
 // user_groups.ts and user_group_edit.ts (Apache-2.0) compute it.
 
-import type {AppState, GroupSettingValue, User, UserGroup} from "../state/types.ts";
+import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
@@ -123,7 +123,12 @@ export function can_be_subgroup(
 
 // The users and groups of a group setting, or of a group's members,
 // as the web app's pill inputs hold them.
-export type MemberSelection = {user_ids: number[]; group_ids: number[]};
+export type MemberSelection = {
+    user_ids: number[];
+    group_ids: number[];
+    // Channels whose subscribers become members.
+    channel_ids?: number[];
+};
 
 export function selection_from_setting_value(
     state: GroupsState,
@@ -173,20 +178,4 @@ export function default_setting_value(
         return {direct_members: [state.current_user_id], direct_subgroups: []};
     }
     return get_system_group(state, default_group_name)?.id ?? 0;
-}
-
-// A group's direct members, sorted by name, with the users the store
-// does not know at the end.
-export function get_member_users(
-    state: Pick<AppState, "users">,
-    group: UserGroup,
-): {user_id: number; user: User | undefined}[] {
-    return group.members
-        .map((user_id) => ({user_id, user: state.users[user_id]}))
-        .toSorted((a, b) => {
-            if (a.user === undefined || b.user === undefined) {
-                return a.user === undefined ? 1 : -1;
-            }
-            return a.user.full_name.localeCompare(b.user.full_name);
-        });
 }

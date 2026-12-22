@@ -14,11 +14,12 @@ import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, CloseIcon, EditIcon, UserGroupIcon} from "../icons.tsx";
-import {visible_email} from "../people.ts";
+import {ChannelIcon, EditIcon} from "../icons.tsx";
+import {MemberTable} from "../member_table/member_table.tsx";
 import {update_realm} from "../settings/api/realm.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {load_subscribers_of_channels, loaded_subscriber_ids} from "../settings/group_pills.ts";
 import {
     SaveDiscardButtons,
     SettingsBanner,
@@ -30,7 +31,6 @@ import {use_app} from "../state/app_context.ts";
 import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
-import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 
 import type {AssignedPermission, KeptPermissionReason} from "./assigned_permissions.ts";
 import {
@@ -43,7 +43,6 @@ import type {MemberSelection} from "./browse_groups.ts";
 import {
     can_be_subgroup,
     get_associated_subgroups,
-    get_member_users,
     get_tab_groups,
     same_setting_value,
 } from "./browse_groups.ts";
@@ -59,7 +58,7 @@ import {
 } from "./group_permissions.ts";
 import type {GroupSettingsTab} from "./groups_route.ts";
 import {group_edit_hash} from "./groups_route.ts";
-import {MemberPillInput} from "./member_pill_input.tsx";
+import {AddMembersHint, MemberPillInput} from "./member_pill_input.tsx";
 
 // As the web app's max_user_group_name_length.
 export const max_user_group_name_length = 100;
@@ -650,44 +649,99 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
     );
 }
 
-// The names of the users and groups that adding members added, and of
-// those that were members already.
-type AddedMembers = {added: string[]; already_members: string[]};
+// What adding members did, by user and group. Users of a channel's
+// subscribers may have been deactivated, and are left out.
+type AddedMembers = {
+    users: string[];
+    groups: string[];
+    already_members: string[];
+    ignored_deactivated: string[];
+};
 
 // As the web app's user_group_membership_request_result.hbs, names
 // the members only when they are few.
-function added_members_text({added, already_members}: AddedMembers): string[] {
-    if (added.length === 0) {
+function added_members_text({
+    users,
+    groups,
+    already_members,
+    ignored_deactivated,
+}: AddedMembers): string[] {
+    const added = [...users, ...groups];
+    if (added.length + ignored_deactivated.length === 0) {
         return [$t({defaultMessage: "All users were already members."})];
     }
-    const by_name = added.length + already_members.length <= 5;
-    return [
-        by_name
-            ? $t({defaultMessage: "Added: {names}."}, {names: intl.formatList(added)})
-            : $t(
-                  {
-                      defaultMessage:
-                          "{count, plural, one {Added: # member.} other {Added: # members.}}",
-                  },
-                  {count: added.length},
-              ),
-        ...(already_members.length === 0
-            ? []
-            : [
-                  by_name
-                      ? $t(
-                            {defaultMessage: "Already a member: {names}."},
-                            {names: intl.formatList(already_members)},
-                        )
-                      : $t(
-                            {
-                                defaultMessage:
-                                    "{count, plural, one {Already a member: # user.} other {Already members: # users.}}",
-                            },
-                            {count: already_members.length},
-                        ),
-              ]),
-    ];
+    if (added.length + already_members.length + ignored_deactivated.length <= 5) {
+        const lines = [];
+        if (added.length > 0) {
+            lines.push($t({defaultMessage: "Added: {names}."}, {names: intl.formatList(added)}));
+        }
+        if (already_members.length > 0) {
+            lines.push(
+                $t(
+                    {defaultMessage: "Already a member: {names}."},
+                    {names: intl.formatList(already_members)},
+                ),
+            );
+        }
+        if (ignored_deactivated.length > 0) {
+            lines.push(
+                $t(
+                    {defaultMessage: "Ignored deactivated users: {names}."},
+                    {names: intl.formatList(ignored_deactivated)},
+                ),
+            );
+        }
+        return lines;
+    }
+    const lines = [];
+    if (users.length > 0 && groups.length > 0) {
+        lines.push(
+            $t(
+                {
+                    defaultMessage:
+                        "Added: {user_count, plural, one {# user} other {# users}} and {group_count, plural, one {# group} other {# groups}}.",
+                },
+                {user_count: users.length, group_count: groups.length},
+            ),
+        );
+    } else if (users.length > 0) {
+        lines.push(
+            $t(
+                {defaultMessage: "Added: {count, plural, one {# user} other {# users}}."},
+                {count: users.length},
+            ),
+        );
+    } else if (groups.length > 0) {
+        lines.push(
+            $t(
+                {defaultMessage: "Added: {count, plural, one {# group} other {# groups}}."},
+                {count: groups.length},
+            ),
+        );
+    }
+    if (already_members.length > 0) {
+        lines.push(
+            $t(
+                {
+                    defaultMessage:
+                        "Already a member: {count, plural, one {# user} other {# users}}.",
+                },
+                {count: already_members.length},
+            ),
+        );
+    }
+    if (ignored_deactivated.length > 0) {
+        lines.push(
+            $t(
+                {
+                    defaultMessage:
+                        "Ignored deactivated: {count, plural, one {# user} other {# users}}.",
+                },
+                {count: ignored_deactivated.length},
+            ),
+        );
+    }
+    return lines;
 }
 
 function MembersTab(props: {group: UserGroup}): JSX.Element {
@@ -721,43 +775,42 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             can_be_subgroup(state, group, props.group),
         ),
     );
-    const query = (): string => filter().trim().toLocaleLowerCase();
-    const members = createMemo(() =>
-        get_member_users(state, props.group).filter(
-            ({user}) =>
-                user === undefined ||
-                user.full_name.toLocaleLowerCase().includes(query()) ||
-                visible_email(user).toLocaleLowerCase().includes(query()),
-        ),
-    );
-    const subgroups = createMemo(() =>
-        props.group.direct_subgroup_ids
-            .map((group_id) => state.user_groups[group_id])
-            .filter(
-                (group): group is UserGroup =>
-                    group !== undefined &&
-                    get_display_group_name(group.name).toLocaleLowerCase().includes(query()),
-            ),
-    );
-
     const user_name = (user_id: number): string =>
         state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"});
 
     async function add(): Promise<void> {
-        const {user_ids, group_ids} = to_add();
-        const new_user_ids = user_ids.filter((id) => !props.group.members.includes(id));
+        const {user_ids, group_ids, channel_ids = []} = to_add();
         const group_id = props.group.id;
-        const result: AddedMembers = {
-            added: [
-                ...new_user_ids.map((id) => user_name(id)),
-                ...group_ids.map((id) => get_display_group_name(state.user_groups[id]?.name ?? "")),
-            ],
-            already_members: user_ids
-                .filter((id) => props.group.members.includes(id))
-                .map((id) => user_name(id)),
-        };
+        const direct_member_ids = new Set(props.group.members);
         set_added(undefined);
+        let failed_channel: string | undefined;
+        let result: AddedMembers | undefined;
         const ok = await add_request.run(async () => {
+            failed_channel = await load_subscribers_of_channels(channel_ids, state, actions);
+            if (failed_channel !== undefined) {
+                return;
+            }
+            const chosen_user_ids = [
+                ...new Set([
+                    ...user_ids,
+                    ...channel_ids.flatMap((id) => loaded_subscriber_ids(id, state)),
+                ]),
+            ];
+            const is_deactivated = (id: number): boolean => state.users[id]?.is_active === false;
+            const active_ids = chosen_user_ids.filter((id) => !is_deactivated(id));
+            const new_user_ids = active_ids.filter((id) => !direct_member_ids.has(id));
+            result = {
+                users: new_user_ids.map((id) => user_name(id)),
+                groups: group_ids.map((id) =>
+                    get_display_group_name(state.user_groups[id]?.name ?? ""),
+                ),
+                already_members: active_ids
+                    .filter((id) => direct_member_ids.has(id))
+                    .map((id) => user_name(id)),
+                ignored_deactivated: chosen_user_ids
+                    .filter((id) => is_deactivated(id))
+                    .map((id) => user_name(id)),
+            };
             if (new_user_ids.length > 0) {
                 await actions.update_user_group_membership(group_id, "members", {
                     add: new_user_ids,
@@ -771,6 +824,18 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                 });
             }
         });
+        if (failed_channel !== undefined) {
+            add_request.set_error(
+                $t(
+                    {
+                        defaultMessage:
+                            "Failed to fetch subscribers of #{channel_name}. Remove the channel and try again.",
+                    },
+                    {channel_name: failed_channel},
+                ),
+            );
+            return;
+        }
         // The user may have opened another group meanwhile.
         if (ok && props.group.id === group_id) {
             set_to_add({user_ids: [], group_ids: []});
@@ -794,29 +859,6 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             return;
         }
         void remove_request.run(async () => remove(kind, id));
-    }
-
-    function RemoveButton(button_props: {
-        name: string;
-        kind: "members" | "subgroups";
-        id: number;
-    }): JSX.Element {
-        return (
-            <Show when={can_remove()}>
-                <button
-                    type="button"
-                    class="channels-overlay-close group-member-remove"
-                    aria-label={$t({defaultMessage: "Remove {name}"}, {name: button_props.name})}
-                    data-tooltip={$t({defaultMessage: "Remove"})}
-                    disabled={remove_request.pending()}
-                    onClick={() => {
-                        on_remove(button_props.kind, button_props.id);
-                    }}
-                >
-                    <CloseIcon class="group-member-remove-icon" />
-                </button>
-            </Show>
-        );
     }
 
     return (
@@ -868,6 +910,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                             selection={to_add()}
                             on_change={set_to_add}
                             groups={subgroup_candidates()}
+                            allow_channels
                             placeholder={$t({defaultMessage: "Add users or groups"})}
                             label={$t({defaultMessage: "Members to add"})}
                         />
@@ -876,14 +919,17 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                             class="create-channel-submit group-add-members-submit"
                             disabled={
                                 add_request.pending() ||
-                                to_add().user_ids.length + to_add().group_ids.length === 0
+                                to_add().user_ids.length +
+                                    to_add().group_ids.length +
+                                    (to_add().channel_ids?.length ?? 0) ===
+                                    0
                             }
                         >
                             {$t({defaultMessage: "Add"})}
                         </button>
                     </div>
                     <p class="group-settings-hint">
-                        {$t({defaultMessage: "You can add members by name or email address."})}
+                        <AddMembersHint />
                     </p>
                     <RequestError error={add_request.error()} />
                     <Show when={added()}>
@@ -907,75 +953,24 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                 />
             </div>
             <RequestError error={remove_request.error()} />
-            <Show
-                when={members().length + subgroups().length > 0}
-                fallback={
-                    <p class="group-settings-empty">
-                        {query() === ""
-                            ? $t({defaultMessage: "This group has no members."})
-                            : $t({defaultMessage: "No group members match your current filter."})}
-                    </p>
-                }
-            >
-                <ul class="group-members-list" aria-label={$t({defaultMessage: "Members"})}>
-                    <For each={subgroups()}>
-                        {(subgroup) => (
-                            <li class="group-member-row" data-group-id={subgroup.id}>
-                                <a
-                                    class="group-member-link"
-                                    href={group_edit_hash(subgroup, "members")}
-                                >
-                                    <span class="group-member-group-icon">
-                                        <UserGroupIcon class="group-member-icon" />
-                                    </span>
-                                    <span class="group-member-name">
-                                        {get_display_group_name(subgroup.name)}
-                                    </span>
-                                </a>
-                                <RemoveButton
-                                    name={get_display_group_name(subgroup.name)}
-                                    kind="subgroups"
-                                    id={subgroup.id}
-                                />
-                            </li>
-                        )}
-                    </For>
-                    <For each={members()}>
-                        {(member) => (
-                            <li class="group-member-row" data-user-id={member.user_id}>
-                                <span class="group-member-link">
-                                    <img
-                                        class="group-member-avatar"
-                                        src={
-                                            member.user === undefined
-                                                ? `/avatar/${member.user_id}`
-                                                : user_avatar_url(member.user)
-                                        }
-                                        alt=""
-                                    />
-                                    <span class="group-member-name">
-                                        {member.user?.full_name ??
-                                            $t({defaultMessage: "Unknown user"})}
-                                    </span>
-                                    <Show when={member.user?.delivery_email ?? member.user?.email}>
-                                        {(email) => (
-                                            <span class="group-member-email">{email()}</span>
-                                        )}
-                                    </Show>
-                                </span>
-                                <RemoveButton
-                                    name={
-                                        member.user?.full_name ??
-                                        $t({defaultMessage: "Unknown user"})
-                                    }
-                                    kind="members"
-                                    id={member.user_id}
-                                />
-                            </li>
-                        )}
-                    </For>
-                </ul>
-            </Show>
+            <MemberTable
+                label={$t({defaultMessage: "Members"})}
+                group_ids={props.group.direct_subgroup_ids}
+                user_ids={props.group.members}
+                filter={filter()}
+                empty_message={$t({defaultMessage: "This group has no members."})}
+                no_match_message={$t({
+                    defaultMessage: "No group members match your current filter.",
+                })}
+                group_url={(group) => group_edit_hash(group, "members")}
+                remove_label={$t({defaultMessage: "Remove"})}
+                remove_member_label={(name) => $t({defaultMessage: "Remove {name}"}, {name})}
+                can_remove={can_remove}
+                is_removing={remove_request.pending}
+                on_remove={(member) => {
+                    on_remove(member.type === "user" ? "members" : "subgroups", member.id);
+                }}
+            />
             <Show when={confirming_leave()}>
                 <SettingsDialog
                     title={$t(
