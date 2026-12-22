@@ -269,6 +269,21 @@ describe("SearchBox", () => {
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
     });
 
+    it("leaves the arrow keys to the results after a search", async () => {
+        const {input, container} = render_box({kind: "combined_feed"});
+        press(window, "/");
+        await settle();
+        type(input, "castle");
+        press(input, "ArrowDown");
+        expect(document.activeElement).toBe(input);
+        press(input, "Enter");
+        await settle();
+        const event = press(input, "ArrowUp");
+        expect(event.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(document.body);
+        expect(container.querySelector(".search-box-expanded")).toBeNull();
+    });
+
     it("closes when the user goes elsewhere, but not after its own search", async () => {
         const {input, container} = render_box(undefined);
         press(window, "/");

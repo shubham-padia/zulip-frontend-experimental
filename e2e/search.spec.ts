@@ -1,4 +1,4 @@
-import {CHANNEL, expect, test, unique_topic} from "./fixtures.ts";
+import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {get_channel_id, send_channel_message, set_navigate_to_sent_message} from "./zulip_api.ts";
 
 test.use({user_email: "hamlet@zulip.com"});
@@ -63,6 +63,27 @@ test("says when a message sent from a search is outside it", async ({page, me}) 
     } finally {
         await set_navigate_to_sent_message(me, true);
     }
+});
+
+test("the arrow keys go from a search to its results", async ({page, me, othello}) => {
+    const word = `arrow${Date.now().toString(36)}`;
+    const topic = unique_topic("search arrows");
+    for (const text of [`First ${word}`, `Second ${word}`]) {
+        await send_channel_message(othello, {channel: CHANNEL, topic}, text);
+    }
+    await open_topic(page, me, topic);
+    await expect(page.locator(".message-row", {hasText: "Second"})).toBeVisible();
+    await page.keyboard.press("/");
+    await page.keyboard.type(word);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/search/);
+    const selected = page.locator(".message-row-selected");
+    await expect(selected).toContainText("Second");
+    await page.keyboard.press("ArrowUp");
+    await expect(selected).toContainText("First");
+    // Enter opens the message's conversation, as in Zulip.
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
 });
 
 test("a search with no results says so", async ({page}) => {
