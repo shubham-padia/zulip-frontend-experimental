@@ -300,11 +300,12 @@ export function LeftSidebar(props: {
     // As in Zulip, the channel is highlighted unless a topic is.
     const is_channel_view = (channel_id: number): boolean =>
         current_channel_id() === channel_id && current_topic() === undefined;
-    const active_dm_key = createMemo(() =>
-        props.narrow?.kind === "dm"
-            ? dm_conversation_key(props.narrow.user_ids, state.current_user_id)
-            : undefined,
-    );
+    const active_dm_key = createMemo(() => {
+        const {user_ids} = narrow_place(props.narrow);
+        return user_ids === undefined
+            ? undefined
+            : dm_conversation_key(user_ids, state.current_user_id);
+    });
 
     const is_topic_muted = (channel_id: number, topic: string): boolean =>
         get_visibility_policy(state, channel_id, topic) === "muted";
@@ -644,7 +645,8 @@ export function LeftSidebar(props: {
         const channel = (): Channel => row_props.channel;
         // From a topic, a click on its channel leads to all of it.
         const click_hint = (): {text: string; key: string} | undefined => {
-            if (props.narrow?.kind !== "topic" || props.narrow.channel_id !== channel().stream_id) {
+            const place = narrow_place(props.narrow);
+            if (place.topic === undefined || place.channel_id !== channel().stream_id) {
                 return undefined;
             }
             return state.user_settings.web_channel_default_view === "list_of_topics"

@@ -2,6 +2,7 @@
 // web_channel_default_view setting says. Adapted from zulip/zulip's
 // web/src/stream_list.ts on_sidebar_channel_click (Apache-2.0).
 
+import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {WebChannelDefaultView} from "../state/types.ts";
 
@@ -36,7 +37,8 @@ export function channel_click_narrow(
         return "list_of_topics";
     }
     // From a topic of the channel, a click leads to the channel feed.
-    if (current_narrow?.kind === "topic" && current_narrow.channel_id === channel_id) {
+    const place = narrow_place(current_narrow);
+    if (place.topic !== undefined && place.channel_id === channel_id) {
         return channel_feed;
     }
     if (options.default_view === "channel_feed") {
