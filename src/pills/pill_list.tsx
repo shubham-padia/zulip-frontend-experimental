@@ -12,10 +12,11 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
+import {BotIcon, CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 function pill_elements(list: HTMLElement): HTMLElement[] {
     return [...list.querySelectorAll<HTMLElement>(":scope > [data-pill-text]")];
@@ -134,7 +135,39 @@ export function UserPillImage(props: {user_id: number}): JSX.Element {
         const user = state.users[props.user_id];
         return user === undefined ? `/avatar/${props.user_id}` : user_avatar_url(user);
     };
-    return <img class="pill-image" src={src()} alt="" />;
+    return (
+        <>
+            <img class="pill-image" src={src()} alt="" />
+            <Show when={state.users[props.user_id]?.is_active === false}>
+                <DeactivatedIcon class="pill-deactivated-icon" />
+            </Show>
+        </>
+    );
+}
+
+// What follows the name in a user's pill: whether they are a guest or
+// a bot, and, where a message goes to them, their status emoji.
+export function UserPillMarks(props: {user_id: number; show_status?: boolean}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <Show when={state.users[props.user_id]}>
+            {(user) => (
+                <>
+                    <Show when={user().is_guest && state.realm.realm_enable_guest_user_indicator}>
+                        <i class="pill-guest">{$t({defaultMessage: "(guest)"})}</i>
+                    </Show>
+                    <Show when={props.show_status === true}>
+                        <UserStatusEmoji user_id={props.user_id} />
+                    </Show>
+                    <Show when={user().is_bot}>
+                        <span class="pill-bot" role="img" aria-label={$t({defaultMessage: "Bot"})}>
+                            <BotIcon class="pill-bot-icon" />
+                        </span>
+                    </Show>
+                </>
+            )}
+        </Show>
+    );
 }
 
 // A pill in a PillList: its image or icon, its name and the button

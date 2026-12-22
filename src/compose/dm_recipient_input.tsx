@@ -11,7 +11,13 @@ import {For, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {SquarePlusIcon} from "../icons.tsx";
-import {PillItem, PillList, UserPillImage, focus_last_pill} from "../pills/pill_list.tsx";
+import {
+    PillItem,
+    PillList,
+    UserPillImage,
+    UserPillMarks,
+    focus_last_pill,
+} from "../pills/pill_list.tsx";
 import {use_app} from "../state/app_context.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
@@ -167,7 +173,9 @@ export function DmRecipientInput(props: {
                             on_remove={() => {
                                 remove(user_id);
                             }}
-                        />
+                        >
+                            <UserPillMarks user_id={user_id} show_status />
+                        </PillItem>
                     )}
                 </For>
             </PillList>

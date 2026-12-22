@@ -11,7 +11,7 @@ import {ChannelIcon, UserGroupIcon} from "../icons.tsx";
 import {visible_email} from "../people.ts";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
-import {UserPillImage} from "../pills/pill_list.tsx";
+import {UserPillImage, UserPillMarks} from "../pills/pill_list.tsx";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import type {ChannelItem} from "../settings/group_pills.ts";
 import {channel_suggestions} from "../settings/group_pills.ts";
@@ -172,6 +172,7 @@ export function MemberPillInput(props: {
             name: user_name(user_id),
             data: {"data-user-id": String(user_id)},
             image: () => <UserPillImage user_id={user_id} />,
+            marks: () => <UserPillMarks user_id={user_id} />,
         })),
         ...props.selection.group_ids.map((group_id) => ({
             key: `group:${group_id}`,

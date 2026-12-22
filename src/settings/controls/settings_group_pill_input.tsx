@@ -11,7 +11,13 @@ import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "so
 
 import {$t} from "../../i18n.ts";
 import {ChannelIcon, UserGroupIcon} from "../../icons.tsx";
-import {PillItem, PillList, UserPillImage, focus_last_pill} from "../../pills/pill_list.tsx";
+import {
+    PillItem,
+    PillList,
+    UserPillImage,
+    UserPillMarks,
+    focus_last_pill,
+} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {get_recursive_group_members} from "../../state/user_groups.ts";
 import {get_display_group_name} from "../../typeahead/people_ranking.ts";
@@ -151,7 +157,9 @@ export function SettingsGroupPillInput(props: {
                             on_remove={() => {
                                 remove(index());
                             }}
-                        />
+                        >
+                            {pill.type === "user" && <UserPillMarks user_id={pill.user_id} />}
+                        </PillItem>
                     )}
                 </For>
             </PillList>

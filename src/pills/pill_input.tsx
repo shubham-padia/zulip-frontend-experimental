@@ -32,6 +32,8 @@ export type Pill = {
     text?: string;
     // The pill's image or icon, before its name.
     image?: () => JSX.Element;
+    // What follows its name, such as the UserPillMarks.
+    marks?: () => JSX.Element;
     class?: string;
     // Data attributes, such as data-user-id.
     data?: Record<string, string>;
@@ -210,6 +212,7 @@ export function PillInput<T>(props: {
                                 props.on_remove(index());
                             }}
                         >
+                            {pill().marks?.()}
                             <Show when={props.disabled !== true && pill().expandable === true}>
                                 <PillButton
                                     label={$t(

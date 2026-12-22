@@ -52,6 +52,36 @@
         object-fit: cover;
     }
 
+    /* On the avatar's corner, as in messages. */
+    .pill-deactivated-icon {
+        flex: none;
+        align-self: end;
+        width: 10px;
+        height: 10px;
+        margin-block-end: 2px;
+        /* Over the avatar, back past the gap between them. */
+        margin-inline-start: -13px;
+        border-radius: 50%;
+        background: var(--color-background-sheet);
+        color: var(--color-user-circle-deactivated);
+    }
+
+    .pill-guest {
+        flex: none;
+        font-weight: 400;
+    }
+
+    .pill-bot {
+        display: inline-flex;
+        flex: none;
+    }
+
+    .pill-bot-icon {
+        width: 14px;
+        height: 14px;
+        color: var(--color-text-muted);
+    }
+
     .pill-icon {
         flex: none;
         width: 14px;
