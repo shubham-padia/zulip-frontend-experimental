@@ -32,6 +32,7 @@ import {
     apply_selection,
     has_mac_keyboard,
     is_after_code_fence,
+    text_direction,
     textarea_selection,
 } from "../compose/compose_textarea.ts";
 import {ComposeToolbar} from "../compose/compose_toolbar.tsx";
@@ -539,7 +540,7 @@ export function MessageEditForm(props: {
                         textarea = element;
                     }}
                     class="message-edit-textarea"
-                    dir="auto"
+                    dir={text_direction(content())}
                     hidden={preview.is_shown()}
                     value={content()}
                     readonly={read_only() || original() === undefined}
