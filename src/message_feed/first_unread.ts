@@ -17,6 +17,7 @@ import {narrow_can_mark_messages_read} from "./read_policy.ts";
 type UnreadState = Pick<
     AppState,
     | "channels"
+    | "unsubscribed_channels"
     | "current_user_id"
     | "user_topics"
     | "messages"

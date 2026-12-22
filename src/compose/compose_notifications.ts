@@ -13,7 +13,7 @@ import type {ComposeRecipient} from "./compose_recipient.ts";
 
 type NoticeState = Pick<
     AppState,
-    "channels" | "current_user_id" | "user_topics" | "one_time_notices"
+    "channels" | "unsubscribed_channels" | "current_user_id" | "user_topics" | "one_time_notices"
 >;
 
 export type SentNotice =
