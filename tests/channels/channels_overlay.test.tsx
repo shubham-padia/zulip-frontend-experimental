@@ -593,6 +593,30 @@ describe("ChannelsOverlay", () => {
             ]);
         });
 
+        it("sets the channel's default language for code blocks", async () => {
+            stub_popover_api();
+            const state = creator_state();
+            state.realm.zulip_feature_level = 530;
+            const {container, actions} = await render_overlay("#channels/new", {state});
+            const button = [
+                ...container.querySelectorAll<HTMLButtonElement>(
+                    ":scope .create-channel-form .settings-dropdown-button",
+                ),
+            ].at(-1)!;
+            expect(button.textContent).toBe("No language set");
+            choose_dropdown_option(button, "python");
+
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                [
+                    "create_channel",
+                    expect.objectContaining({default_code_block_language: "python"}),
+                ],
+            ]);
+        });
+
         it("lets administrators make a public channel a default one", async () => {
             const state = creator_state();
             state.users[11]!.role = 200;

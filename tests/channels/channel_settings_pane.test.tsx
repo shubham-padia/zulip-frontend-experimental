@@ -281,6 +281,30 @@ describe("ChannelSettingsPane", () => {
         ]);
     });
 
+    it("sets the channel's default language for code blocks", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const state = admin_state();
+        state.realm.zulip_feature_level = 530;
+        state.channels[9]!.default_code_block_language = "rust";
+        const {container, update} = await render_pane("#channels/9/Denmark/general", state);
+        const button = dropdown_button(pane(container), "channel_default_code_block_language");
+        expect(button.textContent).toBe("rust");
+        choose_dropdown_option(button, "python");
+        button_with_text(pane(container), "Save changes").click();
+        await settle();
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "PATCH",
+                path: "/streams/9",
+                params: {default_code_block_language: "python"},
+            },
+        ]);
+        update((draft) => {
+            draft.realm.zulip_feature_level = 529;
+        });
+        expect(pane(container).querySelector("#channel_default_code_block_language")).toBeNull();
+    });
+
     // Two folders, with Denmark in the first.
     function folders_state(): AppState {
         const folder = (id: number, name: string): Record<string, unknown> => ({
