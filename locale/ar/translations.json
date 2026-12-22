@@ -606,6 +606,7 @@
     "Message editing": "تعديل الرسالة",
     "Message formatting": "تنسيق الرسالة",
     "Message length shouldn't be greater than {max_length} characters.": "يجب ألا يزيد طول الرسالة عن {max_length} رمز.",
+    "Message moved": "الرسائل المنقولة",
     "Message retention period": "فترة الاحتفاظ بالرسائل",
     "Message {recipient_names}": "رسالة {recipient_names}",
     "Message {recipient_name} ({recipient_status})": "الرسالة {recipient_name} ({recipient_status})",

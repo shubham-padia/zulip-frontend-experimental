@@ -743,6 +743,7 @@
     "Message formatting": "Message formatting",
     "Message length shouldn't be greater than {max_length} characters.": "Message length shouldn't be greater than {max_length} characters.",
     "Message move history": "Message move history",
+    "Message moved": "Message moved",
     "Message retention period": "Message retention period",
     "Message {recipient_names}": "Message {recipient_names}",
     "Message {recipient_name} ({recipient_status})": "Message {recipient_name} ({recipient_status})",
