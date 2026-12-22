@@ -133,6 +133,16 @@ test("a link to a message opens its topic at that message", async ({page, me, ot
     await expect(selected).toBeInViewport();
     await expect(selected).toContainText("Message 3.");
     await expect(feed.getByText("Message 20.")).not.toBeInViewport();
+
+    // The same link goes there again, though the address stays.
+    await send_channel_message(othello, {channel: CHANNEL, topic}, `[Back to it](${page.url()})`);
+    await page.keyboard.press("End");
+    const link = feed.getByRole("link", {name: "Back to it"});
+    await expect(link).toBeInViewport();
+    await link.click();
+    await expect(selected).toHaveAttribute("data-message-id", String(target));
+    await expect(selected).toBeInViewport();
+    await expect(link).not.toBeInViewport();
 });
 
 test("scrolling while a topic opens at a message is not undone", async ({page, me, othello}) => {

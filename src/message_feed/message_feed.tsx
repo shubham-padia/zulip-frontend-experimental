@@ -1268,10 +1268,38 @@ export function MessageFeed(props: {
     // The message to open the feed at, as a link to it names.
     anchor_message_id?: number | undefined;
 }): JSX.Element {
+    const [times_reopened, set_times_reopened] = createSignal(0);
+    // As the web app's hashchange.ts: a link to the message this view
+    // was opened at, such as a quote's "said", changes no hash, so
+    // the feed is told to go to the message again.
+    onSettled(() => {
+        const on_click = (event: MouseEvent): void => {
+            const link = event.target instanceof Element ? event.target.closest("a") : null;
+            const message_id = props.anchor_message_id;
+            if (
+                message_id === undefined ||
+                link?.hash !== window.location.hash ||
+                !link.hash.includes("/near/") ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey
+            ) {
+                return;
+            }
+            open_next_feed_at(props.narrow, {message_id});
+            set_times_reopened((count) => count + 1);
+        };
+        document.addEventListener("click", on_click);
+        return () => {
+            document.removeEventListener("click", on_click);
+        };
+    });
     // A new narrow, or a link to another message, gets a fresh feed,
     // with its own scroll position and loading state.
+    const feed_key = (): string =>
+        `${narrow_key(props.narrow)} ${props.anchor_message_id ?? ""} ${times_reopened()}`;
     return (
-        <Show when={`${narrow_key(props.narrow)} ${props.anchor_message_id ?? ""}`} keyed>
+        <Show when={feed_key()} keyed>
             {(_key) => (
                 <OpenedFeed narrow={props.narrow} anchor_message_id={props.anchor_message_id} />
             )}
