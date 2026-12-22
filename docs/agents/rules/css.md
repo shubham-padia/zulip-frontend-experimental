@@ -9,6 +9,10 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
 
 - Use `em` units instead of `px` for values that must scale with the
   user's font size and line height settings.
+- Write font sizes, and widths that hold text, from
+  `--base-font-size-px`, which is 15px at the default setting:
+  `calc(var(--base-font-size-px) - 2px)`. A plain `px` size ignores
+  the setting.
 - Colors come from named CSS variables, defined with `hsl()`. No hex,
   named or `rgb()` colors outside the palette definition. Dark theme
   overrides colors only.
