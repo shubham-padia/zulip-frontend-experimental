@@ -3,6 +3,8 @@
 
 .settings-dialog {
     --dialog-width: 480px;
+    /* Fields fill the dialog. */
+    --settings-field-width: 438px; /* 480px less the padding and borders */
 
     & .dialog-header > .settings-help-link {
         align-self: center;
