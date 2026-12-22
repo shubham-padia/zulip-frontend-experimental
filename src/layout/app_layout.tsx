@@ -282,8 +282,9 @@ export function AppLayout(): JSX.Element {
     const has_compose_view = (): boolean =>
         view() === "inbox" || view() === "recent" || view() === "drafts";
     // As in the web app, an organization that turned off presence
-    // has no user list.
-    const show_user_list = (): boolean => !state.realm.realm_presence_disabled;
+    // has no user list, and spectators see none.
+    const show_user_list = (): boolean =>
+        !state.realm.realm_presence_disabled && !state.is_spectator;
     // Q and W show a hidden left sidebar or user list first, as the
     // web app's sidebar_ui.initiate_search and
     // activity_ui.initiate_search. The left sidebar's own Q handler
@@ -412,7 +413,9 @@ export function AppLayout(): JSX.Element {
                     }}
                     class="app-main-column"
                 >
-                    <NotificationsBanner api={notification_api} />
+                    <Show when={!state.is_spectator}>
+                        <NotificationsBanner api={notification_api} />
+                    </Show>
                     <PopupBanners />
                     <Show
                         when={narrow()}

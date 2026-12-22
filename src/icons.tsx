@@ -693,6 +693,14 @@ export function MoreVerticalIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function LogInIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-log-in">
+            <path d="m10 17 5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+        </Icon>
+    );
+}
+
 export function LogOutIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-log-out">

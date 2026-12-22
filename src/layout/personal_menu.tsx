@@ -8,7 +8,6 @@ import "./personal_menu.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
-import {deferred_component} from "../deferred_component.tsx";
 import {$t} from "../i18n.ts";
 import {
     DismissIcon,
@@ -32,6 +31,7 @@ import {cleared_status} from "../user_status/user_status_data.ts";
 import {UserStatusDialog, user_status_overlay} from "../user_status/user_status_dialog.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
+import {AppearanceControls} from "./deferred_appearance_controls.tsx";
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
 
 // The user's avatar, with Zulip's presence circle.
@@ -53,10 +53,6 @@ function PersonalAvatar(props: {class: string}): JSX.Element {
         </span>
     );
 }
-
-const AppearanceControls = deferred_component(
-    async () => (await import("./appearance_controls.tsx")).AppearanceControls,
-);
 
 export function PersonalMenu(props: {
     // Whether to load the controls the menu shares with the settings.

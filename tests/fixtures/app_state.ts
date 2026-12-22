@@ -524,6 +524,9 @@ export function make_fake_actions(): AppActions & {
         log_out() {
             calls.push(["log_out"]);
         },
+        set_spectator_setting(name, value) {
+            calls.push(["set_spectator_setting", name, value]);
+        },
         log_in() {
             calls.push(["log_in"]);
         },
