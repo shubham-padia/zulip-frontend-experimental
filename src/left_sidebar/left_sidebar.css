@@ -757,9 +757,15 @@
 }
 
 .left-sidebar-zoomed-title {
+    color: inherit;
+    text-decoration: none;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+
+    &:hover {
+        color: var(--color-text-default);
+    }
 }
 
 .left-sidebar-zoomed-top {
