@@ -9,7 +9,7 @@ import "./playground_settings.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
-import {$t} from "../../i18n.ts";
+import {$t, intl} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {use_app} from "../../state/app_context.ts";
@@ -39,11 +39,13 @@ const help_path = "/help/code-blocks#code-playgrounds";
 type SortKey = "pygments_language" | "name" | "url_template";
 
 // Pygments' languages by their pretty names, the most used first, as
-// the web app's language typeahead offers them.
-function language_suggestions(): string[] {
+// the web app's language typeahead offers them. The labels have the
+// short names, such as "js", so that typing one finds the language.
+function language_suggestions(): {name: string; label: string}[] {
     const languages: Record<string, {priority: number; pretty_name: string} | undefined> =
         pygments_data.langs;
     const priorities = new Map<string, number>();
+    const aliases = new Map<string, string[]>();
     for (const alias of get_language_names()) {
         const language = languages[alias];
         if (language !== undefined) {
@@ -51,11 +53,18 @@ function language_suggestions(): string[] {
                 language.pretty_name,
                 Math.max(priorities.get(language.pretty_name) ?? 0, language.priority),
             );
+            aliases.set(language.pretty_name, [
+                ...(aliases.get(language.pretty_name) ?? []),
+                alias,
+            ]);
         }
     }
     return [...priorities]
         .toSorted(([name_a, a], [name_b, b]) => b - a || name_a.localeCompare(name_b))
-        .map(([name]) => name);
+        .map(([name]) => ({
+            name,
+            label: `${name} (${intl.formatList(aliases.get(name) ?? [], {type: "conjunction", style: "narrow"})})`,
+        }));
 }
 
 function AddPlaygroundForm(): JSX.Element {
@@ -154,7 +163,9 @@ function AddPlaygroundForm(): JSX.Element {
                         />
                         <datalist id={`${id}-languages`}>
                             <For each={language_suggestions()}>
-                                {(suggestion) => <option value={suggestion} />}
+                                {(suggestion) => (
+                                    <option value={suggestion.name}>{suggestion.label}</option>
+                                )}
                             </For>
                         </datalist>
                     </div>
