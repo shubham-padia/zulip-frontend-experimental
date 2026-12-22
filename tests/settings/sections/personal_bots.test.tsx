@@ -338,8 +338,10 @@ describe("PersonalBotsSection", () => {
         click(
             dialog().querySelector<HTMLButtonElement>("button[aria-label='Generate new API key']")!,
         );
+        expect(document.activeElement).toBe(button(dialog(), "Cancel"));
         click(button(dialog(), "Cancel"));
         expect(button(dialog(), "Generate new key")).toBeUndefined();
+        expect(document.activeElement?.getAttribute("aria-label")).toBe("Generate new API key");
         click(
             dialog().querySelector<HTMLButtonElement>("button[aria-label='Generate new API key']")!,
         );

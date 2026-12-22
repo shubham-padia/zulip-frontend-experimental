@@ -11,6 +11,7 @@ import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 import {group_setting_value_schema} from "../../api/register.ts";
 import {deactivate_user, reactivate_user} from "../../api/user_profile.ts";
 import {$t} from "../../i18n.ts";
+import {focus_submit} from "../../layout/dialog.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {deactivate_own_user} from "../api/account.ts";
@@ -129,6 +130,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
             <SettingsDialog
                 title={$t({defaultMessage: "Deactivate {name}?"}, {name: name()})}
                 help_url="/help/deactivate-or-reactivate-a-user#deactivating-a-user"
+                on_open={focus_submit}
                 submit_label={$t({defaultMessage: "Deactivate"})}
                 submit_variant="danger"
                 on_submit={async () => {
