@@ -279,7 +279,7 @@ describe("GroupsOverlay", () => {
         expect(container.querySelector(".group-settings-save")).toBeNull();
         const mention_field = container.querySelectorAll(".group-permission-field")[1]!;
         expect(mention_field.querySelector(".member-pill-name")?.textContent).toBe(
-            "Everyone including guests",
+            "Everyone including guests (3)",
         );
         mention_field.querySelector<HTMLButtonElement>(".member-pill-remove")!.click();
         flush();
@@ -312,7 +312,7 @@ describe("GroupsOverlay", () => {
         const {container} = await render_overlay("#groups/24/hamletcharacters/general", {state});
         const fields = [...container.querySelectorAll<HTMLElement>(".group-permission-field")];
         expect(fields[1]!.querySelector(".member-pill-name")?.textContent).toBe(
-            "Everyone including guests",
+            "Everyone including guests (3)",
         );
         expect(fields[1]!.querySelector(".member-pill-remove")).toBeNull();
         const nobody = fields[4]!.querySelector<HTMLInputElement>(".member-pill-input")!;

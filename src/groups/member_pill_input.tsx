@@ -1,7 +1,8 @@
 // A pill for each user and group, and an input that suggests more,
 // as the web app's pill inputs for group members and group settings
 // (user_group_picker_pill.ts and group_setting_pill.ts). Backspace in
-// the empty input removes the last pill.
+// the empty input removes the last pill. A group's pill tells how many
+// users it has.
 
 import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
@@ -14,6 +15,7 @@ import {PillInput} from "../pills/pill_input.tsx";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import type {ChannelItem} from "../settings/group_pills.ts";
 import {channel_suggestions} from "../settings/group_pills.ts";
+import {group_member_count} from "../settings/realm_settings_data.ts";
 import {use_help_url} from "../settings/sections/realm_section_shared.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User, UserGroup} from "../state/types.ts";
@@ -144,7 +146,13 @@ export function MemberPillInput(props: {
         const group = state.user_groups[group_id];
         return group === undefined
             ? $t({defaultMessage: "Unknown group"})
-            : get_display_group_name(group.name);
+            : $t(
+                  {defaultMessage: "{group_name} ({count})"},
+                  {
+                      group_name: get_display_group_name(group.name),
+                      count: group_member_count(group, state),
+                  },
+              );
     }
 
     const pills = createMemo((): Pill[] => [
