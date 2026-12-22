@@ -109,14 +109,22 @@ describe("create_narrow_route", () => {
         window.location.hash = "#unknown-view";
         await vi.waitFor(() => {
             flush();
-            expect(route()).toEqual({kind: "unsupported", hash: "#unknown-view"});
+            // Not a view of the app, so the home view opens.
+            expect(route()).toEqual({kind: "inbox"});
+        });
+
+        window.location.hash = "#narrow/unknown/8";
+        const invalid = {kind: "unsupported", hash: "#narrow/unknown/8"};
+        await vi.waitFor(() => {
+            flush();
+            expect(route()).toEqual(invalid);
         });
 
         dispose();
         window.location.hash = "";
         await next_task();
         flush();
-        expect(route()).toEqual({kind: "unsupported", hash: "#unknown-view"});
+        expect(route()).toEqual(invalid);
     });
 
     it("keeps the view behind the settings overlay", async () => {

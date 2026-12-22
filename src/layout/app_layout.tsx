@@ -38,7 +38,6 @@ import {NotificationsBanner} from "../notifications/notifications_banner.tsx";
 import {use_message_notifications} from "../notifications/use_message_notifications.ts";
 import {PopupBanners} from "../popup_banners/popup_banners.tsx";
 import {RecentView} from "../recent_view/recent_view_ui.tsx";
-import {reminders_supported} from "../reminders/reminders_data.ts";
 import {RemindersView} from "../reminders/reminders_view.tsx";
 import {media_preview_size_em} from "../rendered_markdown/thumbnail.ts";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
@@ -114,11 +113,11 @@ export function AppLayout(): JSX.Element {
     });
     const view = createMemo((): ViewKind | undefined => {
         const kind = route().kind;
-        if (kind === "reminders") {
-            // An older server keeps no reminders to show.
-            return reminders_supported(state) ? kind : undefined;
-        }
-        return kind === "inbox" || kind === "recent" || kind === "drafts" || kind === "scheduled"
+        return kind === "inbox" ||
+            kind === "recent" ||
+            kind === "drafts" ||
+            kind === "scheduled" ||
+            kind === "reminders"
             ? kind
             : undefined;
     });
@@ -440,12 +439,7 @@ export function AppLayout(): JSX.Element {
                                         fallback={
                                             <div class="unsupported-view">
                                                 <h1 class="unsupported-view-message">
-                                                    {view_hash().startsWith("#narrow/")
-                                                        ? $t({defaultMessage: "Invalid URL"})
-                                                        : $t({
-                                                              defaultMessage:
-                                                                  "This view is not available yet.",
-                                                          })}
+                                                    {$t({defaultMessage: "Invalid URL"})}
                                                 </h1>
                                                 <a class="unsupported-view-link" href="#feed">
                                                     {$t({defaultMessage: "Go to combined feed"})}

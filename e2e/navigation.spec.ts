@@ -95,9 +95,11 @@ test("a direct message conversation opens from its hash", async ({page, me, othe
     ).toBeVisible();
 });
 
-test("an unsupported view says it is not available yet", async ({page}) => {
+test("a link that is not valid says so, and an unknown one opens the home view", async ({page}) => {
     await page.goto("/#unknown-view");
-    await expect(page.getByText("This view is not available yet.")).toBeVisible();
+    await expect(page.locator(".inbox-view")).toBeVisible();
+    await page.goto("/#narrow/unknown/8");
+    await expect(page.getByText("Invalid URL")).toBeVisible();
     await page.getByRole("link", {name: "Go to combined feed"}).click();
     await expect(page).toHaveURL(/#feed$/);
     await expect(page.locator(".message-feed")).toHaveAttribute(

@@ -179,7 +179,7 @@ describe("AppLayout", () => {
         document.title = "Zulip";
         const {dispose} = await render_at("#narrow/channel/9-Denmark/topic/lunch");
         expect(document.title).toBe("#Denmark > lunch - Zulip Dev - Zulip");
-        await go_to("#unknown-view");
+        await go_to("#narrow/unknown/8");
         expect(document.title).toBe("Zulip Dev - Zulip");
         dispose();
         rendered = undefined;
@@ -264,9 +264,7 @@ describe("AppLayout", () => {
             draft.realm.zulip_feature_level = 398;
         });
         expect(container.querySelector(".stub-reminders")).toBeNull();
-        expect(text(container, ".unsupported-view-message")).toBe(
-            "This view is not available yet.",
-        );
+        expect(text(container, ".narrow-title-name")).toBe("Inbox");
     });
 
     it("notes a conversation's scheduled messages above the compose box", async () => {
@@ -305,11 +303,9 @@ describe("AppLayout", () => {
         expect(compose_box()).toBeNull();
     });
 
-    it("says when a view is not available yet", async () => {
-        const {container} = await render_at("#unknown-view");
-        expect(text(container, ".unsupported-view-message")).toBe(
-            "This view is not available yet.",
-        );
+    it("says when a link is not valid", async () => {
+        const {container} = await render_at("#narrow/unknown/8");
+        expect(text(container, ".unsupported-view-message")).toBe("Invalid URL");
         const link = container.querySelector<HTMLAnchorElement>(".unsupported-view-link")!;
         expect(link.textContent).toBe("Go to combined feed");
         expect(link.getAttribute("href")).toBe("#feed");
