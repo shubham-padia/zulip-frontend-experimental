@@ -126,6 +126,7 @@ describe("get_search_suggestions", () => {
 
     it("offers an operator that takes a message id by itself", () => {
         expect(suggest("near:")).toEqual(["near:"]);
+        expect(suggest("with:")).toEqual(["with:"]);
         expect(suggest("is:starred -id:")).toEqual(["is:starred -id:"]);
     });
 
