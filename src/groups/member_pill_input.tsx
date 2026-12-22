@@ -8,6 +8,7 @@ import {createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {UserGroupIcon} from "../icons.tsx";
+import {visible_email} from "../people.ts";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -54,7 +55,7 @@ export function MemberPillInput(props: {
                               (query_matches_string_in_order(text, user.full_name, " ", true) ||
                                   query_matches_string_in_order(
                                       text,
-                                      user.delivery_email ?? user.email,
+                                      visible_email(user),
                                       "@",
                                       false,
                                   )),

@@ -13,6 +13,7 @@ import {ArrowDownLeftIcon, ArrowUpRightIcon, ChannelIcon, MessageSquareIcon} fro
 import {encode_hash_component, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {topic_display_name} from "../topics.ts";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuSeparator} from "./popover.tsx";
@@ -69,9 +70,7 @@ export function TopicLinksPopover(props: {
                                             "topic-links-empty-topic": link.topic === "",
                                         }}
                                     >
-                                        {link.topic === ""
-                                            ? state.realm.realm_empty_topic_display_name
-                                            : link.topic}
+                                        {topic_display_name(link.topic, state.realm)}
                                     </span>
                                 </span>
                                 <Show when={link.kind === "message"}>

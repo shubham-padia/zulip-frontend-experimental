@@ -42,6 +42,7 @@ import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, Channel, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {topic_display_name} from "../topics.ts";
 import {view_reply_target} from "../views/reply_target.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
@@ -181,8 +182,7 @@ export function reply_button_label(
     if (defaults.topic === undefined) {
         return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
     }
-    const topic_name =
-        defaults.topic === "" ? state.realm.realm_empty_topic_display_name : defaults.topic;
+    const topic_name = topic_display_name(defaults.topic, state.realm);
     return $t(
         {defaultMessage: "Message #{channel_name} > {topic_name}"},
         {channel_name, topic_name},

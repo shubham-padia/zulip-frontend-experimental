@@ -70,3 +70,11 @@ export function can_administer_channel(
         has_group_permission(state, channel.can_administer_channel_group)
     );
 }
+
+export function can_mention_many_users(state: GroupsState & Pick<AppState, "realm">): boolean {
+    return is_user_in_setting_group(
+        state.realm.realm_can_mention_many_users_group,
+        state.current_user_id,
+        state,
+    );
+}

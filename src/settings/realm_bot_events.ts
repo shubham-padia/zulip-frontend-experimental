@@ -6,16 +6,14 @@
 
 import * as z from "zod/mini";
 
+import {is_record} from "../util.ts";
+
 import type {RawEvent, SettingsData} from "./settings_data.ts";
 
 const bot_event_schema = z.object({
     op: z.enum(["add", "update", "delete"]),
     bot: z.looseObject({user_id: z.number()}),
 });
-
-function is_record(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 // The bots in data, to change in place. zod's parse would copy them.
 function realm_bots(data: SettingsData): unknown[] {

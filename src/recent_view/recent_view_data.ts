@@ -3,11 +3,12 @@
 // recent_senders.ts and recent_view_ui.ts (Apache-2.0).
 
 import type {FolderFilter} from "../channels/channels_route.ts";
+import {calendar_days_between} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
-import {calendar_days_between} from "../message_feed/time_format.ts";
 import {build_people_matcher, get_display_full_name, get_recipient_names} from "../people.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
+import {topic_display_name, topic_key} from "../topics.ts";
 import {query_matches_string_in_any_order, strcmp} from "../typeahead/typeahead.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topic_passes_filter} from "../views/views_util.ts";
@@ -57,7 +58,7 @@ export type RecentViewSort = {
 
 function conversation_key(message: Message, current_user_id: number): string {
     return message.type === "stream"
-        ? `${message.stream_id}:${message.topic.toLowerCase()}`
+        ? topic_key(message.stream_id, message.topic)
         : `dm:${direct_message_key(message.recipient_ids, current_user_id)}`;
 }
 
@@ -192,8 +193,7 @@ export function conversation_passes_filters(
     if (!topic_passes_filter(state, filters.topics, conversation.channel_id, conversation.topic)) {
         return false;
     }
-    const topic_name =
-        conversation.topic === "" ? state.realm.realm_empty_topic_display_name : conversation.topic;
+    const topic_name = topic_display_name(conversation.topic, state.realm);
     return query_matches_string_in_any_order(filters.search, `${channel.name} ${topic_name}`, " ");
 }
 

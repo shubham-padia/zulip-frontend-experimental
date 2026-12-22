@@ -19,6 +19,7 @@ import {PartialMoveText} from "../message_actions/move_messages_dialog.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {MessageMove} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 
 import type {TopicEdit} from "./topic_edits.ts";
 
@@ -174,8 +175,7 @@ export function InlineTopicEdit(props: {
         void save(message_id, move_of(new_topic));
     }
 
-    const topic_name = (name: string): string =>
-        name === "" ? state.realm.realm_empty_topic_display_name : name;
+    const topic_name = (name: string): string => topic_display_name(name, state.realm);
 
     return (
         <form

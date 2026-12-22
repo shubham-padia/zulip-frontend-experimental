@@ -31,6 +31,7 @@ import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
+import {topic_display_name} from "../topics.ts";
 
 // The names of a direct message conversation's other participants,
 // as in the Zulip web app's navbar.
@@ -77,8 +78,7 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
             if (narrow.kind === "channel") {
                 return `#${channel.name}`;
             }
-            const topic =
-                narrow.topic === "" ? state.realm.realm_empty_topic_display_name : narrow.topic;
+            const topic = topic_display_name(narrow.topic, state.realm);
             return `#${channel.name} > ${topic}`;
         }
         case "filter":

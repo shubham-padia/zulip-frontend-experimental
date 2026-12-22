@@ -15,6 +15,7 @@ import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, EditIcon, UserGroupIcon} from "../icons.tsx";
+import {visible_email} from "../people.ts";
 import {update_realm} from "../settings/api/realm.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
@@ -726,7 +727,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             ({user}) =>
                 user === undefined ||
                 user.full_name.toLocaleLowerCase().includes(query()) ||
-                (user.delivery_email ?? user.email).toLocaleLowerCase().includes(query()),
+                visible_email(user).toLocaleLowerCase().includes(query()),
         ),
     );
     const subgroups = createMemo(() =>

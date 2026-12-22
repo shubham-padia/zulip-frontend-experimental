@@ -6,12 +6,13 @@
 // with.
 
 import type {AppState, Realm, User} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 import type {Recency, UserItem} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, sort_recipients} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {make_dm_permission_check, query_matches_person} from "../typeahead/person_suggestions.ts";
 import {clean_query_lowercase, sorter} from "../typeahead/typeahead.ts";
-import {get_final_topic_display_name, get_topic_matcher} from "../typeahead/typeahead_helper.ts";
+import {get_topic_matcher} from "../typeahead/typeahead_helper.ts";
 
 type TopicRealm = Pick<Realm, "realm_empty_topic_display_name">;
 
@@ -40,7 +41,7 @@ export function should_suppress_topic_suggestions(
         return false;
     }
     const normalize = (topic: string): string =>
-        get_final_topic_display_name(topic, realm).trim().toLowerCase();
+        topic_display_name(topic, realm).trim().toLowerCase();
     const normalized_query = normalize(query);
     if (topics.every((topic) => normalize(topic) !== normalized_query)) {
         return false;
@@ -134,7 +135,7 @@ export function get_topic_suggestions(
     }
     const matcher = get_topic_matcher(query, realm);
     const matches = topics.filter((topic) => matcher(topic));
-    const sorted = sorter(query, matches, (topic) => get_final_topic_display_name(topic, realm));
+    const sorted = sorter(query, matches, (topic) => topic_display_name(topic, realm));
     if (sorted.length > 0 && !sorted.includes(query)) {
         sorted.unshift(query);
     }

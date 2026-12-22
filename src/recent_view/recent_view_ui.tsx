@@ -32,6 +32,7 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
@@ -456,9 +457,7 @@ export function RecentView(): JSX.Element {
             topic: cell_props.conversation.topic,
         });
         const topic_name = (): string =>
-            cell_props.conversation.topic === ""
-                ? state.realm.realm_empty_topic_display_name
-                : cell_props.conversation.topic;
+            topic_display_name(cell_props.conversation.topic, state.realm);
         const unread_count = (): number =>
             conversation_unread_count(cell_props.conversation, state);
         const has_mention = (): boolean =>

@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 
 import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
+import {RESOLVED_TOPIC_PREFIX} from "../resolved_topic.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
 
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
@@ -136,8 +137,6 @@ function apply_message(draft: AppState, event: EventOf<"message">, effects: Even
     }
     effects.received_message_ids.push(message.id);
 }
-
-const RESOLVED_TOPIC_PREFIX = "✔ ";
 
 // Whether a topic change only resolved or unresolved the topic.
 function topic_resolve_toggled(new_topic: string, orig_topic: string): boolean {

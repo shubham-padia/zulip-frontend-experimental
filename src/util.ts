@@ -25,3 +25,25 @@ export async function sha256_hash(text: string): Promise<string | undefined> {
     const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
     return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+
+// The parsed JSON, or undefined for text that is not JSON.
+export function parse_json(text: string): unknown {
+    try {
+        return JSON.parse(text);
+    } catch {
+        return undefined;
+    }
+}
+
+export function is_record(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+// Escapes text to match itself in a regular expression.
+export function escape_regexp(text: string): string {
+    return text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+}
+
+export function remove_diacritics(text: string): string {
+    return text.normalize("NFKD").replaceAll(/\p{M}/gu, "");
+}

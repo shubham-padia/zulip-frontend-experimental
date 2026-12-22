@@ -5,6 +5,7 @@
 import {$t, intl} from "./i18n.ts";
 import {is_user_muted} from "./muted_users.ts";
 import type {AppState, User} from "./state/types.ts";
+import {remove_diacritics} from "./util.ts";
 
 type DisplayNameState = Pick<AppState, "users" | "muted_user_ids" | "realm">;
 
@@ -63,11 +64,6 @@ export function get_recipient_names(
         .toSorted(new Intl.Collator(intl.locale).compare);
 }
 
-// As typeahead.remove_diacritics.
-function remove_diacritics(text: string): string {
-    return text.normalize("NFKD").replaceAll(/\p{M}/gu, "");
-}
-
 // As people.dm_matches_search_string: whether a direct message
 // conversation with these users matches search text, such as the
 // left sidebar's filter.
@@ -99,7 +95,7 @@ function build_person_matcher(query: string): (user: User) => boolean {
     const termlet_matchers = query.split(/\s+/).map((termlet) => build_termlet_matcher(termlet));
     return (user) =>
         String(user.user_id) === query ||
-        (user.delivery_email ?? user.email).toLowerCase().startsWith(query) ||
+        visible_email(user).toLowerCase().startsWith(query) ||
         termlet_matchers.every((matcher) => matcher(user));
 }
 
@@ -112,4 +108,10 @@ export function build_people_matcher(search_text: string): (user: User) => boole
         .split(/[,|]+/)
         .map((term) => build_person_matcher(term.trim()));
     return (user) => matchers.some((matcher) => matcher(user));
+}
+
+// The email address to show for a user: the real one, if the user
+// may see it.
+export function visible_email(user: Pick<User, "delivery_email" | "email">): string {
+    return user.delivery_email ?? user.email;
 }

@@ -5,19 +5,15 @@
 import * as z from "zod/mini";
 
 import {get_mention_syntax} from "../compose/compose_typeahead.ts";
+import {calendar_days_between} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
 import {ROLE_MEMBER, role_name} from "../user_roles.ts";
+import {parse_json} from "../util.ts";
 
 const MINUTE_SECONDS = 60;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-function start_of_day(date: Date): number {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
-
 // As timerender.last_seen_status_from_date.
 function last_seen_from_date(last_active: Date, now: Date): string {
     const minutes = Math.floor((now.getTime() - last_active.getTime()) / 1000 / MINUTE_SECONDS);
@@ -31,7 +27,7 @@ function last_seen_from_date(last_active: Date, now: Date): string {
         }
         return $t({defaultMessage: "Active {hours} hours ago"}, {hours});
     }
-    const days_old = Math.round((start_of_day(now) - start_of_day(last_active)) / DAY_MS);
+    const days_old = calendar_days_between(last_active, now);
     if (days_old === 1) {
         return $t({defaultMessage: "Active yesterday"});
     }
@@ -169,14 +165,6 @@ const external_account_schema = z.object({
     subtype: z.string(),
     url_pattern: z.optional(z.string()),
 });
-
-function parse_json(text: string): unknown {
-    try {
-        return JSON.parse(text);
-    } catch {
-        return undefined;
-    }
-}
 
 function parse_user_ids(value: string): number[] | undefined {
     const user_ids = user_ids_schema.safeParse(parse_json(value));

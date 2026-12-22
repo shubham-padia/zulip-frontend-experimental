@@ -4,13 +4,14 @@
 
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import type {Channel, ChannelInfo, Realm} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
+import {remove_diacritics} from "../util.ts";
 
 import pygments_data from "./pygments_data.json";
 import {
     clean_query_lowercase,
     contains_diacritics,
     query_matches_string_in_order,
-    remove_diacritics,
     strcmp,
     triage,
 } from "./typeahead.ts";
@@ -144,15 +145,6 @@ export function sort_streams<T extends ChannelInfo | Channel>(
     return [...name_results.matches, ...description_results.matches, ...description_results.rest];
 }
 
-// How a topic shows: the empty topic under the organization's name
-// for it, such as "general chat".
-export function get_final_topic_display_name(
-    topic: string,
-    realm: Pick<Realm, "realm_empty_topic_display_name">,
-): string {
-    return topic === "" ? realm.realm_empty_topic_display_name : topic;
-}
-
 export function get_topic_matcher(
     query: string,
     realm: Pick<Realm, "realm_empty_topic_display_name">,
@@ -162,7 +154,7 @@ export function get_topic_matcher(
     return (topic) =>
         query_matches_string_in_order(
             cleaned,
-            get_final_topic_display_name(topic, realm),
+            topic_display_name(topic, realm),
             " ",
             should_remove_diacritics,
         );

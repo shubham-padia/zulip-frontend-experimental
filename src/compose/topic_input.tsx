@@ -14,10 +14,10 @@ import {CornerDownRightIcon, SquarePlusIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {can_create_new_topics_in_channel} from "../state/message_permissions.ts";
 import type {Channel} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
-import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
 import {
     TypeaheadItem,
     TypeaheadList,
@@ -191,7 +191,7 @@ export function TopicInput(props: {
                     ) : (
                         <TypeaheadItem
                             image={<CornerDownRightIcon class="typeahead-item-icon" />}
-                            primary={get_final_topic_display_name(option.topic, state.realm)}
+                            primary={topic_display_name(option.topic, state.realm)}
                             primary_class={option.topic === "" ? "typeahead-empty-topic" : ""}
                         />
                     )

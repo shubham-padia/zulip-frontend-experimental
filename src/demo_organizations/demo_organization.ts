@@ -4,12 +4,11 @@
 
 import {createSignal} from "solid-js";
 
+import {DAY_MS} from "../dates.ts";
 import {$t} from "../i18n.ts";
 import type {AppState} from "../state/types.ts";
 
 export const DEMO_ORGANIZATIONS_HELP_URL = "https://zulip.com/help/demo-organizations";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // The days left until the server deletes the organization, or
 // undefined if it is not a demo organization.

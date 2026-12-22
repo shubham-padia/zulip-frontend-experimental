@@ -180,16 +180,6 @@ export function can_subscribe_others(state: WarningState, channel: ChannelInfo):
     );
 }
 
-// As Zulip's settings_data.user_has_permission_for_group_setting for
-// can_mention_many_users_group, which lets guests in.
-export function can_mention_many_users(state: WarningState): boolean {
-    return is_user_in_setting_group(
-        state.realm.realm_can_mention_many_users_group,
-        state.current_user_id,
-        state,
-    );
-}
-
 // A key that is the same for the same warning, to remember that the
 // user dismissed it.
 export function warning_key(warning: ComposeWarning): string {

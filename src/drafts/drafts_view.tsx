@@ -17,6 +17,7 @@ import {compose_drafts} from "../compose/compose_drafts.ts";
 import type {ComposeStartOptions} from "../compose/compose_state.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {can_use_empty_topic} from "../compose/compose_validate.ts";
+import {calendar_days_between} from "../dates.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {
@@ -28,7 +29,6 @@ import {
     HashtagIcon,
 } from "../icons.tsx";
 import {
-    calendar_days_between,
     format_full_time,
     format_message_time,
     format_recipient_date,
@@ -40,6 +40,7 @@ import {UserCardCopyButton} from "../popovers/user_card_copy_button.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {topic_display_name} from "../topics.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 
 import {render_draft_preview} from "./draft_preview.ts";
@@ -340,8 +341,7 @@ function conversation_heading(
     if (conversation.topic === undefined) {
         return $t({defaultMessage: "Drafts from #{channel}"}, {channel});
     }
-    const topic =
-        conversation.topic === "" ? state.realm.realm_empty_topic_display_name : conversation.topic;
+    const topic = topic_display_name(conversation.topic, state.realm);
     return $t({defaultMessage: "Drafts from #{channel} > {topic}"}, {channel, topic});
 }
 

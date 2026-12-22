@@ -27,6 +27,7 @@ import {InboxChannelMenuButton} from "../popovers/inbox_channel_menu_button.tsx"
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {User} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
@@ -54,7 +55,7 @@ import type {
     InboxFolder,
     InboxTopicRow,
 } from "./inbox_util.ts";
-import {get_inbox_data, topic_display_name} from "./inbox_util.ts";
+import {get_inbox_data} from "./inbox_util.ts";
 
 export const INBOX_FILTER_KEY = "zulip_new_frontend.inbox_filter";
 export const INBOX_COLLAPSED_KEY = "zulip_new_frontend.inbox_collapsed_containers";
@@ -117,7 +118,7 @@ export function InboxTopicRowView(props: {
                         {"inbox-row-name-empty-topic": props.row.topic === ""},
                     ]}
                 >
-                    {topic_display_name(props.row.topic, state)}
+                    {topic_display_name(props.row.topic, state.realm)}
                 </span>
             </a>
             <UnreadMentionMarker show={props.row.has_unread_mention} />

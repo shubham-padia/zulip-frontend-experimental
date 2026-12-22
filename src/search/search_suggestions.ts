@@ -18,18 +18,14 @@ import {
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
+import {visible_email} from "../people.ts";
 import {display_parts} from "../resolved_topic.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 import {MAX_ITEMS, build_recency, compare_users_for_dms} from "../typeahead/people_ranking.ts";
-import {
-    contains_diacritics,
-    remove_diacritics,
-    sorter,
-    strcmp,
-    triage,
-} from "../typeahead/typeahead.ts";
-import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
+import {contains_diacritics, sorter, strcmp, triage} from "../typeahead/typeahead.ts";
+import {remove_diacritics} from "../util.ts";
 
 import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
 
@@ -393,7 +389,7 @@ function person_matcher(raw_query: string): (user: User) => boolean {
         if (String(user.user_id) === query) {
             return true;
         }
-        if ((user.delivery_email ?? user.email).toLowerCase().startsWith(query)) {
+        if (visible_email(user).toLowerCase().startsWith(query)) {
             return true;
         }
         return termlets.every(({termlet, strip}) => {
@@ -530,9 +526,7 @@ function topics_matching(
         return candidates.slice(0, MAX_TOPICS);
     }
     return candidates
-        .filter((entry) =>
-            phrase_match(guess, get_final_topic_display_name(entry.topic, state.realm)),
-        )
+        .filter((entry) => phrase_match(guess, topic_display_name(entry.topic, state.realm)))
         .slice(0, MAX_TOPICS);
 }
 

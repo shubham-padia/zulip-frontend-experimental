@@ -13,6 +13,7 @@ import {is_resolved, toggled_resolved_name} from "../resolved_topic.ts";
 import {hash_or_home_view} from "../routing/home_view.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState} from "../state/types.ts";
+import {topic_key} from "../topics.ts";
 
 export type TopicRef = {channel_id: number; topic: string};
 
@@ -27,10 +28,6 @@ export function start_topic_move(topic: TopicRef): void {
 
 export function stop_topic_move(): void {
     set_moving_topic(undefined);
-}
-
-function topic_key(topic: TopicRef): string {
-    return `${topic.channel_id}:${topic.topic.toLowerCase()}`;
 }
 
 // The dialogs of resolving a topic: what resolving does, the first
@@ -54,14 +51,14 @@ const [resolving, set_resolving] = createSignal<ReadonlySet<string>>(new Set());
 // Whether the topic is being resolved or unresolved, so that its
 // controls wait for the server.
 export function is_resolving(topic: TopicRef): boolean {
-    return resolving().has(topic_key(topic));
+    return resolving().has(topic_key(topic.channel_id, topic.topic));
 }
 
 function mark_resolving(topic: TopicRef, pending: boolean): void {
     const keys = new Set(resolving());
     // The topic shows its new name before the server has it.
     for (const name of [topic.topic, toggled_resolved_name(topic.topic)]) {
-        const key = topic_key({channel_id: topic.channel_id, topic: name});
+        const key = topic_key(topic.channel_id, name);
         if (pending) {
             keys.add(key);
         } else {

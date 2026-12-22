@@ -5,6 +5,8 @@
 
 import * as z from "zod/mini";
 
+import {is_record} from "../util.ts";
+
 import type {RawEvent, SettingsData} from "./settings_data.ts";
 
 const user_event_schema = z.object({
@@ -17,10 +19,6 @@ const profile_field_change_schema = z.object({
     value: z.nullable(z.string()),
     rendered_value: z.optional(z.string()),
 });
-
-function is_record(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 // The users in data[key], to change in place. zod's parse would copy
 // them.

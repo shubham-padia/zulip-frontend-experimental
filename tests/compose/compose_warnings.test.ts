@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    can_mention_many_users,
     can_subscribe_others,
     channels_needing_subscribers,
     compose_warnings,
@@ -12,6 +11,7 @@ import {
     warning_key,
 } from "../../src/compose/compose_warnings.ts";
 import type {ComposeWarning} from "../../src/compose/compose_warnings.ts";
+import {can_mention_many_users} from "../../src/state/permissions.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {
     make_app_state,
