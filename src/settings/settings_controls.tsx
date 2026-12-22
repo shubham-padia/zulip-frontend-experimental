@@ -435,9 +435,20 @@ export function SettingsTextInput(props: {
     disabled?: boolean;
     label?: string;
     class?: string;
+    autocomplete?: string;
+    inputmode?: "numeric";
+    autofocus?: boolean;
+    required?: boolean;
 }): JSX.Element {
     return (
         <input
+            ref={(element) => {
+                if (props.autofocus === true) {
+                    queueMicrotask(() => {
+                        element.focus();
+                    });
+                }
+            }}
             id={props.id}
             type={props.type ?? "text"}
             class={["settings-text-input", props.class]}
@@ -445,6 +456,9 @@ export function SettingsTextInput(props: {
             placeholder={props.placeholder}
             maxlength={props.maxlength}
             disabled={props.disabled}
+            autocomplete={props.autocomplete}
+            inputmode={props.inputmode}
+            required={props.required}
             aria-label={props.label}
             onInput={(event) => {
                 props.on_input(event.currentTarget.value);

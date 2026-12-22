@@ -2,14 +2,22 @@ import {render} from "@solidjs/web";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {DevLogin} from "../../src/login/dev_login.tsx";
+import type {LoginRealm} from "../../src/login/login_api.ts";
 import {
     dev_list_users_payload,
     json_response,
     redirect_response,
-    server_settings_payload,
     stub_fetch_routes,
     success_response,
 } from "../fixtures/fetch.ts";
+
+const on_normal_login = vi.fn<() => void>();
+const realm: LoginRealm = {
+    url: "http://localhost:9991",
+    name: "Zulip Dev",
+    icon_url: "/static/images/logo/zulip-icon-square.svg",
+    description_html: "",
+};
 
 let dispose: (() => void) | undefined;
 
@@ -22,7 +30,10 @@ afterEach(() => {
 function render_login(): {container: HTMLElement; on_login: ReturnType<typeof vi.fn>} {
     const container = document.createElement("div");
     const on_login = vi.fn<() => void>();
-    dispose = render(() => <DevLogin on_login={on_login} />, container);
+    dispose = render(
+        () => <DevLogin realm={realm} on_login={on_login} on_normal_login={on_normal_login} />,
+        container,
+    );
     return {container, on_login};
 }
 
@@ -31,7 +42,6 @@ function user_buttons(container: HTMLElement): HTMLButtonElement[] {
 }
 
 const users_routes = {
-    "/api/v1/server_settings": () => success_response(server_settings_payload),
     "/api/v1/dev_list_users": () => success_response(dev_list_users_payload),
 };
 
@@ -86,13 +96,12 @@ describe("DevLogin", () => {
     it("shows when the server is unreachable, and tries again", async () => {
         let reachable = false;
         stub_fetch_routes({
-            "/api/v1/server_settings"() {
+            "/api/v1/dev_list_users"() {
                 if (!reachable) {
                     throw new TypeError("Failed to fetch");
                 }
-                return success_response(server_settings_payload);
+                return success_response(dev_list_users_payload);
             },
-            "/api/v1/dev_list_users": () => success_response(dev_list_users_payload),
         });
         const {container} = render_login();
         await vi.waitFor(() => {
@@ -102,7 +111,7 @@ describe("DevLogin", () => {
         });
 
         reachable = true;
-        container.querySelector<HTMLButtonElement>(".dev-login-retry-button")!.click();
+        container.querySelector("button")!.click();
         await vi.waitFor(() => {
             expect(user_buttons(container)).toHaveLength(4);
         });
@@ -142,17 +151,16 @@ describe("DevLogin", () => {
 
     it("shows an organization without users", async () => {
         stub_fetch_routes({
-            "/api/v1/server_settings": () => success_response({}),
             "/api/v1/dev_list_users": () => success_response({direct_admins: [], direct_users: []}),
         });
         const {container} = render_login();
         await vi.waitFor(() => {
-            expect(container.querySelector(".dev-login-status")?.textContent).toBe(
+            expect(container.querySelector(".login-card-status-message")?.textContent).toBe(
                 "This organization has no users to log in as.",
             );
         });
-        expect(container.querySelector("h1")?.textContent).toBe("Click on a user to log in.");
-        expect(container.querySelector("img")).toBeNull();
+        container.querySelector<HTMLButtonElement>(".login-card-link")!.click();
+        expect(on_normal_login).toHaveBeenCalledTimes(1);
     });
 
     it.each([

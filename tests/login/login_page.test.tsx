@@ -1,0 +1,259 @@
+import {render} from "@solidjs/web";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+
+import {LoginPage} from "../../src/login/login_page.tsx";
+import type {FetchRoute} from "../fixtures/fetch.ts";
+import {
+    csrf_page_response,
+    json_response,
+    login_page_response,
+    redirect_response,
+    request_params,
+    server_settings_payload,
+    stub_fetch_routes,
+    success_response,
+} from "../fixtures/fetch.ts";
+
+let dispose: (() => void) | undefined;
+const on_login = vi.fn<() => void>();
+
+const production_settings = {
+    ...server_settings_payload,
+    authentication_methods: {password: true, dev: false, email: true, github: true},
+};
+
+beforeEach(() => {
+    on_login.mockReset();
+    window.location.hash = "";
+});
+
+afterEach(() => {
+    dispose?.();
+    dispose = undefined;
+    document.body.replaceChildren();
+    vi.unstubAllGlobals();
+});
+
+// The login page shows with a GET, and logs in with a POST.
+function login_route(options: {page?: FetchRoute; submit?: FetchRoute}): FetchRoute {
+    return async (init) =>
+        init.method === "POST"
+            ? await options.submit!(init)
+            : await (options.page ?? login_page_response)({});
+}
+
+async function render_page(
+    options: {
+        settings?: Record<string, unknown>;
+        page?: FetchRoute;
+        submit?: FetchRoute;
+        user_reply?: FetchRoute;
+    } = {},
+): Promise<{container: HTMLElement; fetch_mock: ReturnType<typeof stub_fetch_routes>}> {
+    const fetch_mock = stub_fetch_routes({
+        "/api/v1/server_settings": () =>
+            success_response({...production_settings, ...options.settings}),
+        "/accounts/login/": login_route(options),
+        "/accounts/password/reset/": csrf_page_response,
+        "/json/users/me": options.user_reply ?? (() => success_response({user_id: 11})),
+    });
+    const container = document.createElement("div");
+    document.body.append(container);
+    dispose = render(() => <LoginPage on_login={on_login} />, container);
+    await vi.waitFor(() => {
+        expect(container.querySelector("[role=status]")).toBeNull();
+    });
+    return {container, fetch_mock};
+}
+
+function type(input: HTMLInputElement, value: string): void {
+    input.value = value;
+    input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+}
+
+function submit_password(container: HTMLElement): void {
+    const [username, password] = container.querySelectorAll("input");
+    type(username!, " iago@zulip.com ");
+    type(password!, "a password");
+    container.querySelector("form")!.requestSubmit();
+}
+
+async function expect_alert(container: HTMLElement, text: string): Promise<void> {
+    await vi.waitFor(() => {
+        expect(container.querySelector("[role=alert]")?.textContent).toBe(text);
+    });
+}
+
+describe("LoginPage", () => {
+    it("shows the organization and its methods", async () => {
+        window.location.hash = "#narrow/is/starred";
+        const {container} = await render_page();
+        expect(container.querySelector("h1")?.textContent).toBe("Log in to Zulip Dev");
+        expect(container.querySelector(".login-realm-description")?.textContent).toBe(
+            "The Zulip development environment.",
+        );
+        expect([...container.querySelectorAll("label")].map((label) => label.textContent)).toEqual([
+            "Email",
+            "Password",
+        ]);
+        const github = container.querySelector<HTMLAnchorElement>(".login-external-method")!;
+        expect(github.textContent).toBe("Log in with GitHub");
+        const url = new URL(github.href);
+        expect(url.origin + url.pathname).toBe(
+            "http://localhost:9991/accounts/login/social/github",
+        );
+        // The server sends the browser back to the same narrow.
+        expect(url.searchParams.get("next")).toBe("/#narrow/is/starred");
+        expect(container.textContent).not.toContain("Sign up");
+    });
+
+    it("logs in with a password", async () => {
+        const {container, fetch_mock} = await render_page({submit: redirect_response});
+        submit_password(container);
+        await vi.waitFor(() => {
+            expect(on_login).toHaveBeenCalledTimes(1);
+        });
+        const [, init] = fetch_mock.mock.calls.find(([, call]) => call?.method === "POST")!;
+        expect(init?.redirect).toBe("manual");
+        expect(request_params(init)).toEqual({
+            csrfmiddlewaretoken: "test-csrf-token",
+            next: "/",
+            username: "iago@zulip.com",
+            password: "a password",
+        });
+    });
+
+    it.each([
+        ["Incorrect email or password."],
+        ["Your account iago@zulip.com has been deactivated."],
+        ["<b>You're making too many attempts to sign in.</b>"],
+    ])("shows the server's reason: %s", async (error) => {
+        const {container} = await render_page({
+            submit: () => login_page_response({errors: [error]}),
+        });
+        submit_password(container);
+        await expect_alert(container, error.replaceAll(/<.*?>/g, ""));
+        expect(on_login).not.toHaveBeenCalled();
+        expect(container.querySelector<HTMLButtonElement>("[type=submit]")!.disabled).toBe(false);
+    });
+
+    it.each<[string, FetchRoute, string]>([
+        [
+            "the server is unreachable",
+            () => {
+                throw new TypeError("Failed to fetch");
+            },
+            "Could not reach the Zulip server.",
+        ],
+        [
+            "the server gives no reason",
+            () => login_page_response(),
+            "Something went wrong. Please try again.",
+        ],
+        [
+            "the token is out of date",
+            () => new Response("", {status: 403}),
+            "Something went wrong. Please try again.",
+        ],
+        [
+            "the server fails",
+            () => new Response("", {status: 500}),
+            "Something went wrong. Please try again.",
+        ],
+        [
+            // Such as to its page about wrong LDAP settings.
+            "the server redirects without logging in",
+            redirect_response,
+            "Something went wrong. Please try again.",
+        ],
+    ])("shows a failure when %s", async (_name, submit, message) => {
+        const {container} = await render_page({
+            submit,
+            user_reply: () => json_response(401, {result: "error", msg: ""}),
+        });
+        submit_password(container);
+        await expect_alert(container, message);
+        expect(on_login).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [{require_email_format_usernames: false}, "Email or username"],
+        [{require_email_format_usernames: false, email_auth_enabled: false}, "Username"],
+    ])("names what to log in with: %o", async (settings, label) => {
+        const {container} = await render_page({settings});
+        expect(container.querySelector("label")?.textContent).toBe(label);
+    });
+
+    it("shows only what the server offers", async () => {
+        const {container} = await render_page({
+            settings: {
+                authentication_methods: {password: false},
+                external_authentication_methods: [
+                    {
+                        name: "evil",
+                        display_name: "Evil",
+                        display_icon: null,
+                        // A URL that would run a script.
+                        // eslint-disable-next-line no-script-url
+                        login_url: "javascript:alert(1)",
+                    },
+                ],
+                realm_name: undefined,
+                realm_description: undefined,
+            },
+            page: () => login_page_response({content: '<p class="invite-hint"></p>'}),
+        });
+        expect(container.querySelector("h1")?.textContent).toBe("Log in to Zulip");
+        expect(container.querySelector("form, a")).toBeNull();
+        expect(container.textContent).toContain("No authentication backends are enabled");
+        expect(container.textContent).toContain("You need to be invited");
+    });
+
+    it("links to sign up if anyone may", async () => {
+        const {container} = await render_page({
+            page: () => login_page_response({content: '<form class="signup-form"></form>'}),
+        });
+        const link = [...container.querySelectorAll("a")].find(
+            (element) => element.textContent === "Sign up",
+        );
+        expect(link?.href).toBe("http://localhost:9991/register/");
+    });
+
+    it("goes to the server's notice when the organization is deactivated", async () => {
+        const assign = vi.fn();
+        vi.stubGlobal("location", {...window.location, assign});
+        stub_fetch_routes({
+            "/api/v1/server_settings": () => success_response(production_settings),
+            "/accounts/login/": () =>
+                Object.defineProperties(login_page_response(), {
+                    redirected: {value: true},
+                    url: {value: "http://localhost:9991/accounts/deactivated/"},
+                }),
+        });
+        dispose = render(() => <LoginPage on_login={on_login} />, document.createElement("div"));
+        await vi.waitFor(() => {
+            expect(assign).toHaveBeenCalledWith("http://localhost:9991/accounts/deactivated/");
+        });
+    });
+
+    it("shows when the server is unreachable, and tries again", async () => {
+        let reachable = false;
+        stub_fetch_routes({
+            "/api/v1/server_settings": () => success_response(production_settings),
+            "/accounts/login/"() {
+                if (!reachable) {
+                    throw new TypeError("Failed to fetch");
+                }
+                return login_page_response();
+            },
+        });
+        const container = document.createElement("div");
+        dispose = render(() => <LoginPage on_login={on_login} />, container);
+        await expect_alert(container, "Could not reach the Zulip server.");
+        reachable = true;
+        container.querySelector("button")!.click();
+        await vi.waitFor(() => {
+            expect(container.querySelector("form")).not.toBeNull();
+        });
+    });
+});

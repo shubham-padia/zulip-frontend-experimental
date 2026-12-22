@@ -38,8 +38,33 @@ export const server_settings_payload = {
     realm_url: "http://localhost:9991",
     realm_name: "Zulip Dev",
     realm_icon: "/static/images/logo/zulip-icon-square.svg",
+    realm_description: "<p>The Zulip development environment.</p>",
     zulip_feature_level: 527,
+    authentication_methods: {password: true, dev: true, email: true, github: true},
+    email_auth_enabled: true,
+    require_email_format_usernames: true,
+    external_authentication_methods: [
+        {
+            name: "github",
+            display_name: "GitHub",
+            display_icon: "/static/images/authentication_backends/github-icon.png",
+            login_url: "/accounts/login/social/github",
+            signup_url: "/accounts/register/social/github",
+        },
+    ],
 };
+
+// The server's login page, as much as the client reads of it, in the
+// structure of zulip/zulip's templates/zerver/login.html.
+export function login_page_response(options: {errors?: string[]; content?: string} = {}): Response {
+    const errors = (options.errors ?? []).map((error) => `<div>${error}</div>`).join("");
+    return new Response(`
+        <form id="login_form">
+            <input type="hidden" name="csrfmiddlewaretoken" value="test-csrf-token">
+            ${errors === "" ? "" : `<div class="alert alert-error">${errors}</div>`}
+        </form>
+        ${options.content ?? ""}`);
+}
 
 export const dev_list_users_payload = {
     direct_admins: [

@@ -7,7 +7,6 @@ import {
     dev_list_users_payload,
     redirect_response,
     request_params,
-    server_settings_payload,
     stub_fetch_routes,
     success_response,
 } from "../fixtures/fetch.ts";
@@ -19,25 +18,12 @@ afterEach(() => {
 describe("fetch_dev_users", () => {
     it("lists this organization's users, grouped and sorted", async () => {
         stub_fetch_routes({
-            "/api/v1/server_settings": () => success_response(server_settings_payload),
             "/api/v1/dev_list_users": () => success_response(dev_list_users_payload),
         });
-        expect(await fetch_dev_users()).toEqual({
-            realm_name: "Zulip Dev",
-            realm_icon: "/static/images/logo/zulip-icon-square.svg",
+        expect(await fetch_dev_users("http://localhost:9991")).toEqual({
             admin_emails: ["desdemona@zulip.com", "iago@zulip.com"],
             user_emails: ["aaron@zulip.com", "hamlet@zulip.com"],
         });
-    });
-
-    it("lists every user when the server names no organization", async () => {
-        stub_fetch_routes({
-            "/api/v1/server_settings": () => success_response({zulip_feature_level: 527}),
-            "/api/v1/dev_list_users": () => success_response(dev_list_users_payload),
-        });
-        const users = await fetch_dev_users();
-        expect(users.realm_name).toBeUndefined();
-        expect(users.admin_emails).toContain("iago@zephyr.example.com");
     });
 });
 

@@ -16,7 +16,7 @@ import {log_out, open_session_channel} from "./api/browser_session.ts";
 import {ApiError} from "./api/client.ts";
 import {$t, browser_language, set_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
-import {DevLogin} from "./login/dev_login.tsx";
+import {LoginPage} from "./login/login_page.tsx";
 import {load_first_narrow} from "./message_feed/first_narrow.ts";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
 import {take_early_register} from "./state/early_register.ts";
@@ -261,7 +261,7 @@ export function App(): JSX.Element {
                         />
                     }
                 >
-                    <DevLogin
+                    <LoginPage
                         on_login={() => {
                             session_channel.announce();
                             start_afresh();

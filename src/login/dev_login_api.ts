@@ -7,13 +7,6 @@ import * as z from "zod/mini";
 import {is_redirect, post_form} from "../api/browser_session.ts";
 import {ApiError, api_request} from "../api/client.ts";
 
-const server_settings_schema = z.object({
-    // Present when the request is for an organization's URL.
-    realm_url: z.optional(z.string()),
-    realm_name: z.optional(z.string()),
-    realm_icon: z.optional(z.string()),
-});
-
 const dev_user_schema = z.object({
     email: z.string(),
     realm_url: z.string(),
@@ -25,39 +18,26 @@ const dev_list_users_schema = z.object({
 });
 
 export type DevUsers = {
-    realm_name: string | undefined;
-    realm_icon: string | undefined;
     // Emails, grouped as on the server's /devlogin/ page.
     admin_emails: string[];
     user_emails: string[];
 };
 
-export async function fetch_dev_users(): Promise<DevUsers> {
-    const [server_settings, dev_users] = await Promise.all([
-        api_request({
-            account: undefined,
-            method: "GET",
-            path: "/server_settings",
-            schema: server_settings_schema,
-        }),
-        api_request({
-            account: undefined,
-            method: "GET",
-            path: "/dev_list_users",
-            schema: dev_list_users_schema,
-        }),
-    ]);
-    // The list covers every organization on the server, but an API
-    // key can only be fetched for this organization's users.
-    const realm_url = server_settings.realm_url;
+export async function fetch_dev_users(realm_url: string): Promise<DevUsers> {
+    const dev_users = await api_request({
+        account: undefined,
+        method: "GET",
+        path: "/dev_list_users",
+        schema: dev_list_users_schema,
+    });
+    // The list covers every organization on the server, but only this
+    // organization's users can log in here.
     const emails_in_realm = (users: {email: string; realm_url: string}[]): string[] =>
         users
-            .filter((user) => realm_url === undefined || user.realm_url === realm_url)
+            .filter((user) => user.realm_url === realm_url)
             .map((user) => user.email)
             .toSorted();
     return {
-        realm_name: server_settings.realm_name,
-        realm_icon: server_settings.realm_icon,
         admin_emails: emails_in_realm(dev_users.direct_admins),
         user_emails: emails_in_realm(dev_users.direct_users),
     };
