@@ -9,6 +9,7 @@ import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "so
 
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {visible_email} from "../people.ts";
 import {SettingsGroupPillInput} from "../settings/controls/settings_group_pill_input.tsx";
 import type {GroupPill} from "../settings/group_pills.ts";
 import {
@@ -20,12 +21,6 @@ import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {strcmp} from "../typeahead/typeahead.ts";
-
-// The email the user may see: the real one where the organization
-// shows it.
-function visible_email(user: User): string {
-    return user.delivery_email ?? user.email;
-}
 
 export function CreateChannelSubscribers(props: {
     subscriber_ids: readonly number[];

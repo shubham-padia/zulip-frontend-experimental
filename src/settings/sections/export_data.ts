@@ -4,6 +4,7 @@
 
 import * as z from "zod/mini";
 
+import {calendar_days_between} from "../../dates.ts";
 import {$t, intl} from "../../i18n.ts";
 import type {AppState} from "../../state/types.ts";
 import {ROLE_ADMINISTRATOR, ROLE_OWNER} from "../../user_roles.ts";
@@ -102,12 +103,6 @@ export function unusable_users(
         return role === ROLE_OWNER || role === ROLE_ADMINISTRATOR;
     });
     return {user_ids, admin_ids};
-}
-
-function calendar_days_between(earlier: Date, later: Date): number {
-    const start = new Date(earlier.getFullYear(), earlier.getMonth(), earlier.getDate());
-    const end = new Date(later.getFullYear(), later.getMonth(), later.getDate());
-    return Math.round((end.getTime() - start.getTime()) / 86_400_000);
 }
 
 // "Just now", "5 minutes ago", "Yesterday", "12 days ago" or a date,

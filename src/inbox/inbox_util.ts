@@ -17,6 +17,7 @@ import type {
     VisibilityPolicy,
 } from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {topic_display_name, topic_key} from "../topics.ts";
 import {strcmp} from "../typeahead/typeahead.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topic_passes_filter} from "../views/views_util.ts";
@@ -96,10 +97,6 @@ export function matches_search(search: string, text: string): boolean {
     return words.every((word) => lower_text.includes(word));
 }
 
-export function topic_display_name(topic: string, state: Pick<AppState, "realm">): string {
-    return topic === "" ? state.realm.realm_empty_topic_display_name : topic;
-}
-
 // A subscribed channel, archived or not: the web app's Inbox shows
 // the unread messages of archived channels, while the left sidebar
 // and the unread counts leave them out.
@@ -145,7 +142,7 @@ export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: 
     const topics = new Map<string, InboxTopicRow>();
     for (const [id_key, {stream_id, topic}] of Object.entries(state.unread_channel_messages)) {
         const message_id = Number(id_key);
-        const key = `${stream_id}:${topic.toLowerCase()}`;
+        const key = topic_key(stream_id, topic);
         let row = topics.get(key);
         if (row === undefined) {
             row = {
@@ -173,7 +170,7 @@ export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: 
         if (
             channel === undefined ||
             !topic_passes_filter(state, filter, row.channel_id, row.topic) ||
-            !matches_search(search, `${channel.name} ${topic_display_name(row.topic, state)}`)
+            !matches_search(search, `${channel.name} ${topic_display_name(row.topic, state.realm)}`)
         ) {
             continue;
         }
@@ -294,7 +291,7 @@ export function get_channel_view_rows(
         if (
             (filter === "followed_topics" && policy !== "followed") ||
             (filter === "unmuted_topics" && policy === "muted") ||
-            !matches_search(search, `${channel.name} ${topic_display_name(topic, state)}`)
+            !matches_search(search, `${channel.name} ${topic_display_name(topic, state.realm)}`)
         ) {
             continue;
         }

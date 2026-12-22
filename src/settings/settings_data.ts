@@ -12,6 +12,7 @@
 import * as z from "zod/mini";
 
 import {ROLE_ADMINISTRATOR, ROLE_GUEST, ROLE_MODERATOR, ROLE_OWNER} from "../user_roles.ts";
+import {is_record} from "../util.ts";
 
 import {apply_realm_bot_event} from "./realm_bot_events.ts";
 import {apply_realm_user_event} from "./realm_user_events.ts";
@@ -155,10 +156,6 @@ const subscription_update_event_schema = z.object({
     property: z.string(),
     value: z.unknown(),
 });
-
-function is_record(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 // The records in data[key], an array of objects, to change in
 // place; a new array if missing or of another shape.

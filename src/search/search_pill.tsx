@@ -17,8 +17,8 @@ import {
     unparse_search_terms,
 } from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
+import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
-import {get_final_topic_display_name} from "../typeahead/typeahead_helper.ts";
 
 import type {DatePillName} from "./date_suggestions.ts";
 import {date_pill_name} from "./date_suggestions.ts";
@@ -135,7 +135,7 @@ export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Eleme
                         {term_operand_label(props.term, {
                             channel: (id) =>
                                 state.channels[id]?.name ?? $t({defaultMessage: "Unknown channel"}),
-                            empty_topic: get_final_topic_display_name("", state.realm),
+                            empty_topic: topic_display_name("", state.realm),
                         })}
                     </span>
                 }
@@ -457,7 +457,7 @@ function SuggestionDescriptionText(props: {description: SuggestionDescription}):
                     "search-suggestion-empty-topic": description.topic === "",
                 }}
             >
-                {get_final_topic_display_name(description.topic, state.realm)}
+                {topic_display_name(description.topic, state.realm)}
             </span>
         );
         return description.negated

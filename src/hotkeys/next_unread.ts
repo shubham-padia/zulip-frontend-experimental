@@ -8,6 +8,7 @@ import type {Narrow} from "../narrow_url.ts";
 import type {AppState} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {topic_key} from "../topics.ts";
 
 export type NextTopic = {channel_id: number; topic: string};
 
@@ -20,10 +21,6 @@ type TopicState = Pick<
     | "user_topics"
     | "unread_channel_messages"
 >;
-
-function topic_key(channel_id: number, topic: string): string {
-    return `${channel_id}:${topic.toLowerCase()}`;
-}
 
 // The unread message ids of each topic, oldest first.
 function unread_ids_by_topic(state: TopicState): Map<string, number[]> {

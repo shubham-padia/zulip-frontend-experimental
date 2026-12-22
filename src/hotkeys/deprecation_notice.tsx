@@ -13,6 +13,7 @@ import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
+import {load_saved, save} from "../storage/local_storage.ts";
 
 // The replaced shortcuts, by their names in the web app's notices.
 export type DeprecatedHotkey = "Shift + C" | "Shift + S";
@@ -27,17 +28,7 @@ export const SHOWN_NOTICES_STORAGE_KEY = "shown_deprecation_notices";
 const shown_notices_schema = z.array(z.string());
 
 function load_shown_notices(): string[] {
-    try {
-        const text = localStorage.getItem(SHOWN_NOTICES_STORAGE_KEY);
-        if (text === null) {
-            return [];
-        }
-        const result = shown_notices_schema.safeParse(JSON.parse(text));
-        return result.success ? result.data : [];
-    } catch {
-        // Storage may be blocked, or hold something else.
-        return [];
-    }
+    return load_saved(SHOWN_NOTICES_STORAGE_KEY, shown_notices_schema) ?? [];
 }
 
 // Notices shown while storage is blocked, which then show once per
@@ -46,11 +37,7 @@ let shown_this_session: string[] = [];
 
 function mark_shown(key: DeprecatedHotkey): void {
     shown_this_session = [...new Set([...load_shown_notices(), ...shown_this_session, key])];
-    try {
-        localStorage.setItem(SHOWN_NOTICES_STORAGE_KEY, JSON.stringify(shown_this_session));
-    } catch {
-        // See above.
-    }
+    save(SHOWN_NOTICES_STORAGE_KEY, shown_this_session);
 }
 
 const [notice, set_notice] = createSignal<DeprecatedHotkey | undefined>(undefined);

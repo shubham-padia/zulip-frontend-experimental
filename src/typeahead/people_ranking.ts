@@ -5,6 +5,7 @@
 import {$t} from "../i18n.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
+import {topic_key} from "../topics.ts";
 
 import {contains_diacritics, triage_raw} from "./typeahead.ts";
 
@@ -32,11 +33,6 @@ export type Recency = {
     // people.get_message_people.
     message_user_ids: Set<number>;
 };
-
-// Topics are compared without regard to case, as in Zulip.
-function topic_key(stream_id: number, topic: string): string {
-    return `${stream_id}:${topic.toLowerCase()}`;
-}
 
 function note_max(map: Map<number, number>, key: number, value: number): void {
     if (value > (map.get(key) ?? 0)) {

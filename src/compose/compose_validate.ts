@@ -3,6 +3,7 @@
 // recipient fields first, then the message content.
 
 import {$t} from "../i18n.ts";
+import {can_mention_many_users} from "../state/permissions.ts";
 import type {AppState, Channel, ChannelInfo, Realm, User} from "../state/types.ts";
 import {
     get_user_group_from_name,
@@ -11,11 +12,7 @@ import {
     is_user_in_setting_group,
 } from "../state/user_groups.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
-import {
-    WILDCARD_MENTION_THRESHOLD,
-    can_mention_many_users,
-    get_subscriber_count,
-} from "../typeahead/person_suggestions.ts";
+import {WILDCARD_MENTION_THRESHOLD, get_subscriber_count} from "../typeahead/person_suggestions.ts";
 
 // The compose box's fields, named as compose_state's ComposeFocus.
 export type ComposeField = "channel" | "topic" | "dm" | "content";

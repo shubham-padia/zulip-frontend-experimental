@@ -7,6 +7,7 @@
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
+import {is_record} from "../util.ts";
 
 import type {SettingsData} from "./settings_data.ts";
 
@@ -17,10 +18,6 @@ export type SettingOption = {value: SettingValue; label: string};
 // Where a settings form reads and saves: the current user's own
 // settings, or the organization's defaults for new users.
 export type SettingsSource = "user" | "realm_default";
-
-function is_record(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 // The register field that holds the settings of a source.
 export function settings_object(
@@ -395,12 +392,6 @@ export function channel_has_custom_notifications(
             channel_receives_notifications(overrides, setting, user_setting) !==
             user_setting(general_channel_notification_setting[setting]),
     );
-}
-
-// The URL of a notification sound, in the format the browser plays.
-export function notification_sound_url(sound: string, can_play_ogg: boolean): string {
-    const extension = can_play_ogg ? "ogg" : "mp3";
-    return `/static/audio/notification_sounds/${encodeURIComponent(sound)}.${extension}`;
 }
 
 // The notification sound field is off unless an audible

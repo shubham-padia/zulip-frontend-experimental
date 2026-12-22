@@ -14,6 +14,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
@@ -32,7 +33,7 @@ import {
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
 import {GroupPermissionFields} from "./group_permission_fields.tsx";
 import {can_manage_user_group, group_setting_configs} from "./group_permissions.ts";
-import {error_text, max_user_group_name_length} from "./group_settings.tsx";
+import {max_user_group_name_length} from "./group_settings.tsx";
 import {group_edit_hash, groups_tab_hash} from "./groups_route.ts";
 import {MemberPillInput} from "./member_pill_input.tsx";
 

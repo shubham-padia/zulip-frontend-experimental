@@ -5,6 +5,7 @@ import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
 import {api_request} from "../../api/client.ts";
+import {expand_url_template} from "../../url_template.ts";
 import type {SettingsData} from "../settings_data.ts";
 import {read_setting} from "../settings_data.ts";
 
@@ -135,16 +136,4 @@ export function linkify_example(
         parts.push({text: example.slice(last)});
     }
     return parts;
-}
-
-// Expands the simple and reserved expressions of an RFC 6570 URL
-// template, {name} and {+name}, the ones linkifiers use.
-export function expand_url_template(
-    template: string,
-    values: Record<string, string | undefined>,
-): string {
-    return template.replaceAll(/\{(\+?)([\w.]+)\}/gu, (_whole, reserved: string, name: string) => {
-        const value = values[name] ?? "";
-        return reserved === "+" ? encodeURI(value) : encodeURIComponent(value);
-    });
 }

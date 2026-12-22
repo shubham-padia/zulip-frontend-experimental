@@ -10,7 +10,6 @@ import {For, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {GripIcon} from "../../icons.tsx";
-import type {SettingsTableColumn} from "../settings_table.tsx";
 
 // A paragraph of a section's intro. Adjacent ones draw one box.
 export function SettingsListIntro(props: {children: JSX.Element; class?: string}): JSX.Element {
@@ -145,38 +144,4 @@ export function TaggedText(props: {
             {(part, index) => <>{index % 2 === 1 ? props.render(part()) : part()}</>}
         </For>
     );
-}
-
-// The sorting of a table by one of its columns, as the web app's
-// ListWidget: a click on a column sorts by it, ascending, and a
-// second click reverses it.
-export function create_table_sort<Key extends string>(
-    initial: Key,
-): {
-    key: () => Key;
-    // 1 for ascending, -1 for descending, to multiply a comparison by.
-    direction: () => 1 | -1;
-    column: (key: Key) => NonNullable<SettingsTableColumn["sort"]>;
-} {
-    const [sort, set_sort] = createSignal({key: initial, ascending: true});
-    return {
-        key: () => sort().key,
-        direction: () => (sort().ascending ? 1 : -1),
-        column(key) {
-            return {
-                get sorted() {
-                    if (sort().key !== key) {
-                        return undefined;
-                    }
-                    return sort().ascending ? "ascending" : "descending";
-                },
-                on_sort() {
-                    set_sort((current) => ({
-                        key,
-                        ascending: current.key !== key || !current.ascending,
-                    }));
-                },
-            };
-        },
-    };
 }

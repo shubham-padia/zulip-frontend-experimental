@@ -6,26 +6,19 @@ import * as z from "zod/mini";
 
 import {group_setting_value_schema} from "../api/register.ts";
 import {read_setting} from "../settings/settings_data.ts";
+import {
+    can_administer_channel,
+    has_group_permission,
+    is_current_user_guest,
+    is_organization_admin,
+} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, GroupSettingValue} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
-import {ROLE_ADMINISTRATOR} from "../user_roles.ts";
 
 type PermissionState = Pick<
     AppState,
     "realm" | "current_user_id" | "users" | "user_groups" | "channels"
 >;
-
-function is_guest(state: PermissionState): boolean {
-    return state.users[state.current_user_id]?.is_guest === true;
-}
-
-// For the group settings of channels and channel creation, which
-// never let guests in, even through role:everyone.
-function has_group_permission(state: PermissionState, setting_value: GroupSettingValue): boolean {
-    return (
-        !is_guest(state) && is_user_in_setting_group(setting_value, state.current_user_id, state)
-    );
-}
 
 // Whether the channel lets the user subscribe, or subscribe others,
 // as stream_data.has_content_access_via_group_permissions.
@@ -47,7 +40,7 @@ export function has_content_access(state: PermissionState, channel: ChannelInfo)
     if (channel.is_web_public) {
         return true;
     }
-    if (is_guest(state)) {
+    if (is_current_user_guest(state)) {
         return false;
     }
     if (has_content_access_via_group_permissions(state, channel)) {
@@ -66,7 +59,7 @@ export function can_toggle_subscription(state: PermissionState, channel: Channel
 // the web app's sub_or_unsub decides to ask first.
 export function would_lose_access(state: PermissionState, channel: ChannelInfo): boolean {
     return (
-        is_guest(state) ||
+        is_current_user_guest(state) ||
         (channel.invite_only && !has_content_access_via_group_permissions(state, channel))
     );
 }
@@ -97,9 +90,8 @@ export function can_invite_subscribers(state: PermissionState, channel: ChannelI
     if (state.channels[channel.stream_id] === undefined && !has_content_access(state, channel)) {
         return false;
     }
-    const is_admin = (state.users[state.current_user_id]?.role ?? 400) <= 200;
     return (
-        is_admin ||
+        is_organization_admin(state) ||
         has_group_permission(state, state.realm.realm_can_add_subscribers_group) ||
         has_group_permission(state, channel.can_administer_channel_group) ||
         has_group_permission(state, channel.can_add_subscribers_group)
@@ -137,11 +129,6 @@ export function can_create_channels(state: PermissionState): boolean {
 
 type SettingsPermissionState = PermissionState & Pick<AppState, "settings_data">;
 
-function is_admin(state: PermissionState): boolean {
-    const role = state.users[state.current_user_id]?.role;
-    return role !== undefined && role <= ROLE_ADMINISTRATOR;
-}
-
 function is_subscribed(state: PermissionState, channel: ChannelInfo): boolean {
     return state.channels[channel.stream_id] !== undefined || "color" in channel;
 }
@@ -164,7 +151,7 @@ function in_group_setting(
     );
     const allow_everyone_group =
         configs?.[setting_type]?.[setting_name]?.allow_everyone_group ?? false;
-    if (!allow_everyone_group && is_guest(state)) {
+    if (!allow_everyone_group && is_current_user_guest(state)) {
         return false;
     }
     return is_user_in_setting_group(setting_value, state.current_user_id, state);
@@ -176,7 +163,7 @@ export function has_metadata_access(state: SettingsPermissionState, channel: Cha
     if (channel.is_web_public) {
         return true;
     }
-    if (!is_guest(state) && !channel.invite_only) {
+    if (!is_current_user_guest(state) && !channel.invite_only) {
         return true;
     }
     return (
@@ -193,21 +180,6 @@ export function has_settings_content_access(
     channel: ChannelInfo,
 ): boolean {
     return is_subscribed(state, channel) || has_content_access(state, channel);
-}
-
-export function can_administer_channel(
-    state: SettingsPermissionState,
-    channel: ChannelInfo,
-): boolean {
-    return (
-        is_admin(state) ||
-        in_group_setting(
-            state,
-            channel.can_administer_channel_group,
-            "can_administer_channel_group",
-            "stream",
-        )
-    );
 }
 
 // Settings that grant access to the channel's messages, such as its
@@ -289,7 +261,7 @@ export function can_set_realm_limited_setting(
     realm_setting:
         "realm_can_set_delete_message_policy_group" | "realm_can_set_topics_policy_group",
 ): boolean {
-    if (is_admin(state)) {
+    if (is_organization_admin(state)) {
         return true;
     }
     const realm_group = read_setting(

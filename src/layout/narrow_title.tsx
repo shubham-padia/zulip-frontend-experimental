@@ -4,7 +4,6 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
-import {is_realm_admin} from "../channels/channel_settings_data.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {
@@ -29,8 +28,10 @@ import {image_preview_settings} from "../rendered_markdown/thumbnail.ts";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
+import {topic_display_name} from "../topics.ts";
 
 // The names of a direct message conversation's other participants,
 // as in the Zulip web app's navbar.
@@ -77,8 +78,7 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
             if (narrow.kind === "channel") {
                 return `#${channel.name}`;
             }
-            const topic =
-                narrow.topic === "" ? state.realm.realm_empty_topic_display_name : narrow.topic;
+            const topic = topic_display_name(narrow.topic, state.realm);
             return `#${channel.name} > ${topic}`;
         }
         case "filter":
@@ -178,7 +178,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                     <Show
                         when={channel().rendered_description !== ""}
                         fallback={
-                            <Show when={is_realm_admin(state)}>
+                            <Show when={is_organization_admin(state)}>
                                 <p class="narrow-title-description">
                                     <a href={channel_settings_hash(channel(), "general")}>
                                         {$t({defaultMessage: "Add a description"})}

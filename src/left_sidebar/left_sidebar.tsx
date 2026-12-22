@@ -42,6 +42,7 @@ import {
     open_sidebar_popover_at_pointer,
 } from "../popovers/sidebar_popover_buttons.tsx";
 import {has_view_menu} from "../popovers/view_popover_data.ts";
+import {is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -56,9 +57,9 @@ import {
 } from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {load_saved, save} from "../storage/local_storage.ts";
 import {create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
-import {load_saved, save} from "../views/views_util.ts";
 
 import {channel_click_narrow} from "./channel_click.ts";
 import type {ChannelSection} from "./channel_sort.ts";
@@ -81,7 +82,7 @@ import {UnreadCount} from "./sidebar_row_parts.tsx";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
 import type {TopicList as TopicListData, TopicStateFilter} from "./topic_list_data.ts";
-import {get_topic_list, is_resolved_topic, topic_matches_search_term} from "./topic_list_data.ts";
+import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
 import {ZoomedTopicsHeader} from "./zoomed_topics.tsx";
 
 export const DM_SECTION_COLLAPSED_KEY = "zulip_new_frontend.dm_section_collapsed";
@@ -982,7 +983,7 @@ export function LeftSidebar(props: {
                     state_filter={topic_state_filter()}
                     on_state_filter={set_topic_state_filter}
                     allow_resolved_filters={(state.topics[zoomed_channel_id() ?? -1] ?? []).some(
-                        (summary) => is_resolved_topic(summary.topic),
+                        (summary) => is_resolved(summary.topic),
                     )}
                     on_back={zoom_out}
                     input_ref={(element) => {

@@ -19,14 +19,13 @@ import {
     SettingsSubsection,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
-import {is_organization_admin} from "../settings/settings_permissions.ts";
 import {use_app} from "../state/app_context.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
+import {can_administer_channel, is_organization_admin} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {ChannelDescription} from "./channel_description.tsx";
 import {ChannelEmailDialog} from "./channel_email_dialog.tsx";
-import {can_administer_channel} from "./channel_permissions.ts";
 
 export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => void}): JSX.Element {
     const {state, account} = use_app();

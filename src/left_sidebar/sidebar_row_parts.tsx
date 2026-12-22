@@ -4,9 +4,8 @@ import type {JSX} from "@solidjs/web";
 import {Show, createEffect} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {RESOLVED_TOPIC_PREFIX, is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
-
-import {RESOLVED_TOPIC_PREFIX, is_resolved_topic} from "./topic_list_data.ts";
 
 // Plain-number counts; "quiet" ones, such as of starred messages and
 // drafts, or of muted unread messages, read in the muted color. A
@@ -61,12 +60,12 @@ export function UnreadCount(props: {
 
 export function TopicName(props: {topic: string}): JSX.Element {
     const {state} = use_app();
-    const is_resolved = (): boolean => is_resolved_topic(props.topic);
+    const resolved = (): boolean => is_resolved(props.topic);
     const bare_name = (): string =>
-        is_resolved() ? props.topic.slice(RESOLVED_TOPIC_PREFIX.length) : props.topic;
+        resolved() ? props.topic.slice(RESOLVED_TOPIC_PREFIX.length) : props.topic;
     return (
         <span class="row-name topic-name">
-            <Show when={is_resolved()}>
+            <Show when={resolved()}>
                 <span class="topic-resolved-check" aria-hidden="true">
                     ✔{" "}
                 </span>

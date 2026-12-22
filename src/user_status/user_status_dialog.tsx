@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
 import {For, Show, createEffect, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
@@ -16,7 +17,6 @@ import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon, SmileIcon} from "../icons.tsx";
-import {error_text} from "../message_actions/message_actions.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, StatusEmoji} from "../state/types.ts";
 

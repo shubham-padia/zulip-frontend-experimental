@@ -30,6 +30,7 @@ import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 
 import {ignore_failure, narrow_link} from "./channel_popover.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
@@ -132,8 +133,7 @@ export function TopicPopover(props: {
     const data = createMemo(() =>
         topic_popover_data(state, props.channel_id, props.topic, narrow_on_screen),
     );
-    const display_name = (): string =>
-        props.topic === "" ? state.realm.realm_empty_topic_display_name : props.topic;
+    const display_name = (): string => topic_display_name(props.topic, state.realm);
     const topic_narrow = (): Narrow => ({
         kind: "topic",
         channel_id: props.channel_id,

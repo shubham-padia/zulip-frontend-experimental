@@ -24,9 +24,10 @@ import {
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {current_user_role} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
-import {ROLE_MEMBER, role_name} from "../user_roles.ts";
+import {role_name} from "../user_roles.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
 import {UserStatusDialog, user_status_overlay} from "../user_status/user_status_dialog.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
@@ -99,7 +100,7 @@ export function PersonalMenu(props: {
                         <div class="personal-menu-header-text">
                             <div class="personal-menu-name">{user()?.full_name}</div>
                             <div class="personal-menu-role">
-                                {role_name(user()?.role ?? ROLE_MEMBER)}
+                                {role_name(current_user_role(state))}
                             </div>
                         </div>
                     </div>

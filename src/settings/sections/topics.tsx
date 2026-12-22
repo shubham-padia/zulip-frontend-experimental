@@ -10,10 +10,11 @@ import type {JSX} from "@solidjs/web";
 import {For, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
+import {update_user_topic} from "../../api/user_topics.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {find_channel} from "../../state/channel_info.ts";
-import {update_user_topic} from "../api/personal_lists.ts";
+import {topic_display_name} from "../../topics.ts";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
@@ -65,8 +66,6 @@ export function TopicsSection(): JSX.Element {
         "descending",
     );
     const now = new Date();
-    const topic_display_name = (topic: string): string =>
-        topic === "" ? state.realm.realm_empty_topic_display_name : topic;
 
     const rows = createMemo((): UserTopicRow[] =>
         (read_setting(state.settings_data, "user_topics", user_topics_schema) ?? []).map(
@@ -84,7 +83,7 @@ export function TopicsSection(): JSX.Element {
     const shown_rows = createMemo(() => {
         const query = filter().trim().toLocaleLowerCase();
         const matching = rows().filter((row) =>
-            topic_display_name(row.topic).toLocaleLowerCase().includes(query),
+            topic_display_name(row.topic, state.realm).toLocaleLowerCase().includes(query),
         );
         return sort.sort(matching, {
             channel: (a, b) => compare_text(a.channel, b.channel),
@@ -165,7 +164,7 @@ export function TopicsSection(): JSX.Element {
                                     {"settings-empty-topic": row.topic === ""},
                                 ]}
                             >
-                                {topic_display_name(row.topic)}
+                                {topic_display_name(row.topic, state.realm)}
                             </td>
                             <td class="settings-table-cell">
                                 <SettingsSelect
@@ -174,11 +173,12 @@ export function TopicsSection(): JSX.Element {
                                     options={visibility_policy_options()}
                                     label={$t(
                                         {defaultMessage: "Visibility of {topic}"},
-                                        {topic: topic_display_name(row.topic)},
+                                        {topic: topic_display_name(row.topic, state.realm)},
                                     )}
                                     on_change={(value) => {
                                         void save_status.run(async () =>
-                                            update_user_topic(account, {
+                                            update_user_topic({
+                                                account,
                                                 stream_id: row.stream_id,
                                                 topic: row.topic,
                                                 visibility_policy: Number(value),

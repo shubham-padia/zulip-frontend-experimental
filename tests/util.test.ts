@@ -1,6 +1,6 @@
 import {afterEach, expect, it, vi} from "vitest";
 
-import {escape_html, same_ids, sha256_hash} from "../src/util.ts";
+import {escape_html, escape_regexp, parse_json, same_ids, sha256_hash} from "../src/util.ts";
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -26,4 +26,15 @@ it("hashes text where the browser can", async () => {
     );
     vi.stubGlobal("isSecureContext", false);
     expect(await sha256_hash("Hello ✔")).toBeUndefined();
+});
+
+it("parses JSON, or gives undefined", () => {
+    expect(parse_json('{"a": 1}')).toEqual({a: 1});
+    expect(parse_json("{")).toBeUndefined();
+});
+
+it("escapes text for a regular expression", () => {
+    const text = "a.b*(c) [d]? {1} $x^|\\";
+    expect(new RegExp(`^${escape_regexp(text)}$`, "u").test(text)).toBe(true);
+    expect(new RegExp(escape_regexp("a.b"), "u").test("axb")).toBe(false);
 });

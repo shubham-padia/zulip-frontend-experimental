@@ -2,14 +2,9 @@
 // web/src/spoilers.ts (Apache-2.0), unless the user prefers reduced
 // motion.
 
-const SPOILER_ANIMATION_MS = 250;
+import {prefers_reduced_motion} from "../layout/media_query.ts";
 
-function prefers_reduced_motion(): boolean {
-    return (
-        typeof window.matchMedia !== "function" ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    );
-}
+const SPOILER_ANIMATION_MS = 250;
 
 // Animates a spoiler's content to its new state, which its
 // spoiler-content-open class already shows.

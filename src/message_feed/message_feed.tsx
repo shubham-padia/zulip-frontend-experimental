@@ -14,6 +14,7 @@ import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
 import {create_selection_announcer} from "../a11y/selection_announcer.ts";
+import {error_text} from "../api/error_text.ts";
 import {deferred_component} from "../deferred_component.tsx";
 import {has_next_unread_topic, next_unread_direct_message} from "../hotkeys/next_unread.ts";
 import {
@@ -22,11 +23,7 @@ import {
 } from "../hotkeys/next_unread_navigation.ts";
 import {$t} from "../i18n.ts";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
-import {
-    MessageActionsContext,
-    create_message_actions,
-    error_text,
-} from "../message_actions/message_actions.ts";
+import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";

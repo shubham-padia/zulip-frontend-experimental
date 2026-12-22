@@ -13,11 +13,12 @@ import {HashtagIcon, SearchIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {ChannelInfo, TopicSummary} from "../state/types.ts";
+import {load_saved, save} from "../storage/local_storage.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {TopicsFilterDropdown} from "../views/view_menu.tsx";
 import {ViewSearch} from "../views/view_parts.tsx";
 import type {TopicsFilter} from "../views/views_util.ts";
-import {load_saved, save, topics_filter_schema} from "../views/views_util.ts";
+import {topics_filter_schema} from "../views/views_util.ts";
 
 import {InboxPage, InboxTopicRowView} from "./inbox_ui.tsx";
 import {get_channel_view_rows} from "./inbox_util.ts";

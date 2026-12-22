@@ -41,8 +41,8 @@ import {open_invite_dialog} from "../invite/invite_state.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
-import {is_organization_owner} from "../settings/settings_permissions.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_organization_owner} from "../state/permissions.ts";
 
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink, NavbarMenuSeparator} from "./navbar_menu.tsx";
 

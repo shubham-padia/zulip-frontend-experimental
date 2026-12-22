@@ -1,6 +1,7 @@
 // Which topics the left sidebar shows under the current channel,
 // adapted from zulip/zulip's web/src/topic_list_data.ts (Apache-2.0).
 
+import {is_resolved} from "../resolved_topic.ts";
 import type {TopicSummary, VisibilityPolicy} from "../state/types.ts";
 
 import {name_matches_search_term} from "./channel_sort.ts";
@@ -10,9 +11,6 @@ const MAX_TOPICS = 6;
 // Older topics with unread messages are shown until the list has
 // this many topics.
 const MAX_TOPICS_WITH_UNREAD = 10;
-
-// Zulip marks a resolved topic by prefixing its name with this.
-export const RESOLVED_TOPIC_PREFIX = "✔ ";
 
 // The filters that the zoomed-in topic list's filter offers, by
 // their search syntax, as Zulip's topic_filter_pill.ts.
@@ -96,10 +94,6 @@ export function matching_topic_state_filters(
     );
 }
 
-export function is_resolved_topic(topic: string): boolean {
-    return topic.startsWith(RESOLVED_TOPIC_PREFIX);
-}
-
 // Whether a topic's name, or the empty topic's display name, matches
 // the left sidebar's filter.
 export function topic_matches_search_term(
@@ -117,9 +111,9 @@ function matches_topic_state_filter(
 ): boolean {
     switch (filter) {
         case "is:resolved":
-            return is_resolved_topic(topic);
+            return is_resolved(topic);
         case "-is:resolved":
-            return !is_resolved_topic(topic);
+            return !is_resolved(topic);
         case "is:followed":
             return policy === "followed";
     }

@@ -2,9 +2,9 @@ import {createRoot, createSignal, flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {error_text} from "../../src/api/error_text.ts";
 import {
     create_message_actions,
-    error_text,
     unread_confirmation,
 } from "../../src/message_actions/message_actions.ts";
 import type {MessageActions} from "../../src/message_actions/message_actions.ts";

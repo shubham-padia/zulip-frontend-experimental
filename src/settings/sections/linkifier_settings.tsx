@@ -13,6 +13,7 @@ import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {EditIcon, LinkIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin} from "../../state/permissions.ts";
 import type {Linkifier, LinkifierFields} from "../api/linkifiers.ts";
 import {
     add_linkifier,
@@ -35,7 +36,6 @@ import {
     SettingsTextInput,
     create_save_status,
 } from "../settings_controls.tsx";
-import {is_organization_admin} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";

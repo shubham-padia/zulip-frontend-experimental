@@ -6,6 +6,7 @@
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {parse_json} from "../../util.ts";
 import type {SettingsData} from "../settings_data.ts";
 
 export const SHORT_TEXT = 1;
@@ -106,13 +107,7 @@ const choices_schema = z.record(z.string(), z.object({text: z.string(), order: z
 
 // A list of options' choices, in their order.
 export function parse_choices(field_data: string): FieldChoice[] {
-    let raw: unknown;
-    try {
-        raw = JSON.parse(field_data);
-    } catch {
-        return [];
-    }
-    const choices = choices_schema.safeParse(raw);
+    const choices = choices_schema.safeParse(parse_json(field_data));
     if (!choices.success) {
         return [];
     }
@@ -157,13 +152,7 @@ const external_account_schema = z.object({
 export function parse_external_account(
     field_data: string,
 ): {subtype: string; url_pattern: string | undefined} | undefined {
-    let raw: unknown;
-    try {
-        raw = JSON.parse(field_data);
-    } catch {
-        return undefined;
-    }
-    const parsed = external_account_schema.safeParse(raw);
+    const parsed = external_account_schema.safeParse(parse_json(field_data));
     return parsed.success
         ? {subtype: parsed.data.subtype, url_pattern: parsed.data.url_pattern}
         : undefined;
@@ -197,16 +186,9 @@ export function read_external_account_types(data: SettingsData): ExternalAccount
 }
 
 // The user ids of a users field's value, such as "[8, 9]".
-export function parse_user_ids(value: string | undefined): number[] {
-    if (value === undefined || value === "") {
-        return [];
-    }
-    try {
-        const ids = z.array(z.number()).safeParse(JSON.parse(value));
-        return ids.success ? ids.data : [];
-    } catch {
-        return [];
-    }
+export function parse_user_ids(value = ""): number[] {
+    const ids = z.array(z.number()).safeParse(parse_json(value));
+    return ids.success ? ids.data : [];
 }
 
 export function pronouns_defaults(): {name: string; hint: string} {

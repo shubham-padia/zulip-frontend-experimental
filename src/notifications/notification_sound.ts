@@ -8,7 +8,7 @@ export type NotificationSound = {
     play: () => Promise<void>;
 };
 
-function notification_sound_url(name: string, extension: "ogg" | "mp3"): string {
+export function notification_sound_url(name: string, extension: "ogg" | "mp3"): string {
     return `/static/audio/notification_sounds/${encodeURIComponent(name)}.${extension}`;
 }
 

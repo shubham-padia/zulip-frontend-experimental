@@ -17,10 +17,10 @@ import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {create_media_query} from "../layout/media_query.ts";
 import {use_app} from "../state/app_context.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 
 import {settings_section_views} from "./section_views.tsx";
 import {SettingsIcon} from "./settings_icons.tsx";
-import {is_organization_admin} from "./settings_permissions.ts";
 import type {SettingsRoute, SettingsSection, SettingsTab} from "./settings_sections.ts";
 import {first_section, settings_hash, settings_sections} from "./settings_sections.ts";
 

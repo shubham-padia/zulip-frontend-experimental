@@ -12,6 +12,7 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 import {$t} from "../../i18n.ts";
 import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {is_organization_admin} from "../../state/permissions.ts";
 import {
     delete_profile_field,
     reorder_profile_fields,
@@ -22,7 +23,6 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsBanner, SettingsButton, error_message} from "../settings_controls.tsx";
-import {is_organization_admin} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {read_user_details} from "./people_data.ts";

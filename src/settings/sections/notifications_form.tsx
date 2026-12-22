@@ -10,12 +10,13 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
+import type {SubscriptionPropertyChange} from "../../api/channels.ts";
+import {update_subscription_properties} from "../../api/channels.ts";
 import {$t} from "../../i18n.ts";
 import {ChannelIcon, CloseIcon, HelpIcon} from "../../icons.tsx";
+import {notification_sound_url} from "../../notifications/notification_sound.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {Channel} from "../../state/types.ts";
-import {update_subscription_properties} from "../api/user_settings.ts";
-import type {SubscriptionPropertyChange} from "../api/user_settings.ts";
 import {BoundCheckbox, BoundSelect} from "../controls/bound_fields.tsx";
 import {PreferenceIcon} from "../controls/preference_icons.tsx";
 import {create_settings_binding} from "../controls/settings_binding.tsx";
@@ -54,7 +55,6 @@ import {
     is_offered_batching_period,
     notification_columns,
     notification_rows,
-    notification_sound_url,
     parse_batching_period_minutes,
     pm_mention_notification_settings,
     realm_name_in_email_notifications_policy_options,
@@ -619,7 +619,10 @@ function notification_permission(): Permission {
 
 function play_sound(sound: string): void {
     const audio = new Audio();
-    audio.src = notification_sound_url(sound, audio.canPlayType("audio/ogg") !== "");
+    audio.src = notification_sound_url(
+        sound,
+        audio.canPlayType("audio/ogg") !== "" ? "ogg" : "mp3",
+    );
     void (async () => {
         try {
             await audio.play();

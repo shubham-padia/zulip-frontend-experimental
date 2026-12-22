@@ -2,16 +2,10 @@
 // Ported from zulip/zulip's web/src/typeahead.ts (Apache-2.0), so
 // that suggestions come in the same order as in the Zulip web app.
 
-export function remove_diacritics(s: string): string {
-    return s.normalize("NFKD").replaceAll(/\p{M}/gu, "");
-}
+import {escape_regexp, remove_diacritics} from "../util.ts";
 
 export function contains_diacritics(s: string): boolean {
     return remove_diacritics(s) !== s;
-}
-
-function escape_regexp(s: string): string {
-    return s.replaceAll(/[$()*+.?[\\\]^{|}-]/g, String.raw`\$&`);
 }
 
 // When "abc " is typed in a contenteditable field, the space can

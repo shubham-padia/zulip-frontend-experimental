@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 
+import {calendar_days_between} from "../../src/dates.ts";
 import {
-    calendar_days_between,
     format_full_time,
     format_message_time,
     format_recipient_date,

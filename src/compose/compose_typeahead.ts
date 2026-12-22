@@ -14,6 +14,7 @@ import type {NarrowUrlContext} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
@@ -21,7 +22,6 @@ import {get_person_suggestions} from "../typeahead/person_suggestions.ts";
 import {sorter} from "../typeahead/typeahead.ts";
 import type {SlashCommand} from "../typeahead/typeahead_helper.ts";
 import {
-    get_final_topic_display_name,
     get_language_matcher,
     get_language_names,
     get_slash_matcher,
@@ -369,7 +369,7 @@ function get_topic_candidates(
     const items: ComposeSuggestion[] = sorter(
         token,
         topics.filter((topic) => matcher(topic)),
-        (topic) => get_final_topic_display_name(topic, realm),
+        (topic) => topic_display_name(topic, realm),
     ).map((topic) => make_item(topic, false, is_new_topic && topic === token));
     if (token === "") {
         items.unshift(make_item(channel.name, true, false));

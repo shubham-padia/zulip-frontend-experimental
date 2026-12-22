@@ -27,3 +27,11 @@ export function is_touch_screen(): boolean {
         window.matchMedia("(hover: none) and (pointer: coarse)").matches
     );
 }
+
+// Whether to leave out animations.
+export function prefers_reduced_motion(): boolean {
+    return (
+        typeof window.matchMedia !== "function" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+}

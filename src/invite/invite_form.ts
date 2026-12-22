@@ -2,9 +2,10 @@
 // invite.ts, settings_config.ts and settings_data.ts (Apache-2.0).
 
 import {can_invite_subscribers} from "../channels/channel_permissions.ts";
-import {can_add_members_to_user_group, has_group_permission} from "../groups/group_permissions.ts";
+import {can_add_members_to_user_group} from "../groups/group_permissions.ts";
 import type {GroupPermissionState} from "../groups/group_permissions.ts";
 import {$t} from "../i18n.ts";
+import {current_user_role, has_group_permission} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, UserGroup} from "../state/types.ts";
 import {sorter} from "../typeahead/typeahead.ts";
 import {
@@ -18,11 +19,11 @@ import {
 type InviteState = GroupPermissionState & Pick<AppState, "channels" | "unsubscribed_channels">;
 
 export function can_invite_users_by_email(state: GroupPermissionState): boolean {
-    return has_group_permission(state, state.realm.realm_can_invite_users_group, false);
+    return has_group_permission(state, state.realm.realm_can_invite_users_group);
 }
 
 export function can_create_multiuse_invite(state: GroupPermissionState): boolean {
-    return has_group_permission(state, state.realm.realm_create_multiuse_invite_group, false);
+    return has_group_permission(state, state.realm.realm_create_multiuse_invite_group);
 }
 
 // Whether the gear menu offers to invite users.
@@ -30,19 +31,11 @@ export function can_invite_users(state: GroupPermissionState): boolean {
     return can_invite_users_by_email(state) || can_create_multiuse_invite(state);
 }
 
-function current_role(state: GroupPermissionState): number {
-    return state.users[state.current_user_id]?.role ?? ROLE_MEMBER;
-}
-
-export function is_current_user_admin(state: GroupPermissionState): boolean {
-    return current_role(state) <= ROLE_ADMINISTRATOR;
-}
-
 // The roles the user may invite as, in the web app's order: guests
 // and members for everyone, moderators and administrators for
 // administrators, and owners for owners.
 export function role_options(state: GroupPermissionState): {code: number; label: string}[] {
-    const role = current_role(state);
+    const role = current_user_role(state);
     const options = [
         {code: ROLE_GUEST, label: $t({defaultMessage: "Guests"})},
         {code: ROLE_MEMBER, label: $t({defaultMessage: "Members"})},

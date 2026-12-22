@@ -1,6 +1,8 @@
 // Highlights the user's alert words in message HTML. Adapted from
 // zulip/zulip's web/src/alert_words.ts (Apache-2.0).
 
+import {escape_regexp} from "../util.ts";
+
 // The words to highlight, longest first. The greedy highlighting
 // below cannot handle overlapping alert words, but this order
 // reduces some symptoms of that, as in Zulip (zulip/zulip#28415).
@@ -16,10 +18,6 @@ const alert_regex_replacements = new Map<string, string>([
     ['"', '(?:"|&quot;)'],
     ["'", "(?:'|&#39;)"],
 ]);
-
-function escape_regexp(text: string): string {
-    return text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
-}
 
 // Wraps each alert word in `content`, which is HTML, in a
 // `<span class='alert-word'>`. Matching ignores case, and a word must

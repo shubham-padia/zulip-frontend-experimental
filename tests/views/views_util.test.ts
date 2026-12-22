@@ -1,9 +1,8 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 import * as z from "zod/mini";
 
+import {load_saved, save} from "../../src/storage/local_storage.ts";
 import {
-    load_saved,
-    save,
     toggled_visibility_policy,
     topic_passes_filter,
     topics_filter_description,

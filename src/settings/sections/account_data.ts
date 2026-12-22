@@ -5,12 +5,14 @@
 
 import * as z from "zod/mini";
 
-import {$t} from "../../i18n.ts";
+import {
+    is_only_owner,
+    is_organization_admin,
+    is_organization_owner,
+} from "../../state/permissions.ts";
 import type {AppState} from "../../state/types.ts";
-import {ROLE_OWNER} from "../../user_roles.ts";
 import type {SettingsData} from "../settings_data.ts";
 import {read_setting} from "../settings_data.ts";
-import {is_organization_admin, is_organization_owner} from "../settings_permissions.ts";
 
 import timezone_data from "./timezones.json";
 
@@ -61,40 +63,6 @@ export function read_profile_value(data: SettingsData, field_id: number): Profil
     const profile_data = read_setting(data, "profile_data", z.record(z.string(), z.unknown()));
     const parsed = profile_value_schema.safeParse(profile_data?.[String(field_id)]);
     return parsed.success ? parsed.data : undefined;
-}
-
-const choices_schema = z.record(z.string(), z.object({text: z.string(), order: z.string()}));
-
-// A select field's choices, in their order.
-export function select_field_choices(field: CustomProfileField): {value: string; text: string}[] {
-    let json: unknown;
-    try {
-        json = JSON.parse(field.field_data);
-    } catch {
-        return [];
-    }
-    const parsed = choices_schema.safeParse(json);
-    if (!parsed.success) {
-        return [];
-    }
-    return Object.entries(parsed.data)
-        .toSorted(([, a], [, b]) => Number(a.order) - Number(b.order))
-        .map(([value, choice]) => ({value, text: choice.text}));
-}
-
-// A user field's value: a JSON list of user ids.
-export function parse_user_ids(value: string | undefined): number[] {
-    if (value === undefined) {
-        return [];
-    }
-    let json: unknown;
-    try {
-        json = JSON.parse(value);
-    } catch {
-        return [];
-    }
-    const parsed = z.array(z.number()).safeParse(json);
-    return parsed.success ? parsed.data : [];
 }
 
 // Whether the current user may edit a field's value.
@@ -152,31 +120,8 @@ export function can_change_password(state: AppState): boolean {
     );
 }
 
-export function is_only_owner(state: AppState): boolean {
-    if (!is_organization_owner(state)) {
-        return false;
-    }
-    return Object.values(state.users).every(
-        (user) =>
-            user.role !== ROLE_OWNER ||
-            !user.is_active ||
-            user.is_bot ||
-            user.user_id === state.current_user_id,
-    );
-}
-
 export function can_change_own_role(state: AppState): boolean {
-    return is_organization_admin(state) && !is_only_owner(state);
-}
-
-export function email_address_visibility_options(): {value: number; label: string}[] {
-    return [
-        {value: 1, label: $t({defaultMessage: "Admins, moderators, members and guests"})},
-        {value: 2, label: $t({defaultMessage: "Admins, moderators and members"})},
-        {value: 5, label: $t({defaultMessage: "Admins and moderators"})},
-        {value: 3, label: $t({defaultMessage: "Admins only"})},
-        {value: 4, label: $t({defaultMessage: "Nobody"})},
-    ];
+    return is_organization_admin(state) && !is_only_owner(state, state.current_user_id);
 }
 
 // As the web app's timerender.get_utc_offset_string: "UTC+05:30".

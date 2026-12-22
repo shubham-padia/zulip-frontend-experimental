@@ -8,15 +8,15 @@
 
 import * as z from "zod/mini";
 
+import {DAY_MS} from "../dates.ts";
 import {demo_days_remaining} from "../demo_organizations/demo_organization.ts";
 import {read_setting} from "../settings/settings_data.ts";
-import {is_organization_admin} from "../settings/settings_permissions.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
 
 import type {ManyUnreads} from "./many_unreads.ts";
 import {offered_time_zone} from "./time_zone_offer.ts";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 // The server upgrade alert stays away this long after "Dismiss for
 // a week".
 const UPGRADE_NAG_DISMISSAL_MS = 7 * DAY_MS;

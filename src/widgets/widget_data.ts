@@ -11,6 +11,7 @@
 import * as z from "zod/mini";
 
 import type {Submessage} from "../api/server_message.ts";
+import {parse_json} from "../util.ts";
 
 // No user may add more options or tasks to one widget than this.
 const MAX_IDX = 1000;
@@ -38,14 +39,6 @@ const widget_schema = z.discriminatedUnion("widget_type", [
 type WidgetSetup = z.infer<typeof widget_schema>;
 
 type WidgetEvent = {sender_id: number; data: unknown};
-
-function parse_json(content: string): unknown {
-    try {
-        return JSON.parse(content);
-    } catch {
-        return undefined;
-    }
-}
 
 export type PollOption = {
     // "{sender_id},{idx}", or "canned,{idx}" for the options the
