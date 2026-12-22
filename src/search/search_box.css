@@ -357,3 +357,10 @@
         background-color: var(--color-background-input);
     }
 }
+
+/* The navbar is lower there too. */
+@media (height < 600px) {
+    .search-box-field {
+        height: 32px;
+    }
+}

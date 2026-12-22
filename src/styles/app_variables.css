@@ -26,6 +26,13 @@
 
     /* Layout. */
     --header-height: 52px;
+
+    /* As in Zulip, a low window, such as a phone's on its side, leaves
+       more of its height to the messages. */
+    @media (height < 600px) {
+        --header-height: 40px;
+    }
+
     /* The sidebars grow with the text, up to a share of a screen that
        leaves room for the messages. */
     --left-sidebar-width: min(
