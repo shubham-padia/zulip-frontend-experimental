@@ -73,6 +73,7 @@ import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.t
 import {echo_delete} from "./delete_echo.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
+import {catch_up, move_places} from "./message_changes.ts";
 import type {TopicPlace} from "./message_moves.ts";
 import {notify_messages_moved} from "./message_moves.ts";
 import {can_rename_topics_of_any_age} from "./message_permissions.ts";
@@ -84,6 +85,7 @@ import {
     forget_search_matches,
     in_loaded_range,
     insert_sorted,
+    narrows_missing_messages,
     refresh_narrows,
     remove_from_narrows,
     set_channel_topics,
@@ -161,6 +163,9 @@ const narrow_read_batch_size = 1000;
 const recent_view_initial_batch_size = 1000;
 const recent_view_more_batch_size = 2000;
 
+// A response, with the events that came while it was on its way.
+type FetchedMessages = GetMessagesResponse & {events: readonly ServerEvent[]};
+
 export type ActionContext = {
     account: Account;
     // The store, for reading.
@@ -181,6 +186,8 @@ export type DataActions = AppActions & {
     // Fetches the narrow on screen again, around the message being
     // read, after carry_over kept it.
     refresh_shown_narrow: (reading_id: number | undefined) => Promise<void>;
+    // Events have come, and the state is about to show them.
+    note_events: (events: readonly ServerEvent[]) => void;
     // The event of a message sent from here has come, with the
     // local id that the message was sent with.
     note_delivered: (local_id: number, message_id: number) => void;
@@ -541,18 +548,43 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
-    function store_messages(draft: AppState, response: GetMessagesResponse): number[] {
+    // The events that have come since each fetch in flight started.
+    const events_during_fetches = new Set<ServerEvent[]>();
+
+    // Fetches messages for the store, with the events that came
+    // meanwhile: the server may have answered before those changes,
+    // and they found no message to change.
+    async function fetch_messages(
+        options: Omit<Parameters<typeof get_messages>[0], "account" | "signal">,
+    ): Promise<FetchedMessages> {
+        const events: ServerEvent[] = [];
+        events_during_fetches.add(events);
+        try {
+            return {...(await get_messages({account, ...options, signal})), events};
+        } finally {
+            events_during_fetches.delete(events);
+        }
+    }
+
+    function store_messages(draft: AppState, response: FetchedMessages): number[] {
         const ids: number[] = [];
         for (const fetched of response.messages) {
             const stored = draft.messages[fetched.id];
-            if (stored !== undefined && stale_message_ids.delete(fetched.id)) {
+            const is_stale = stored !== undefined && stale_message_ids.delete(fetched.id);
+            // A stored message is already kept current by events.
+            if (stored !== undefined && !is_stale) {
+                ids.push(fetched.id);
+                continue;
+            }
+            const message = convert_fetched_message(fetched);
+            if (!catch_up(message, response.events)) {
+                continue;
+            }
+            if (stored !== undefined) {
                 // Assign the leaves, so that readers of unchanged ones
                 // do not run again.
-                Object.assign(stored, convert_fetched_message(fetched));
-            }
-            // A stored message is already kept current by events.
-            if (stored === undefined) {
-                const message = convert_fetched_message(fetched);
+                Object.assign(stored, message);
+            } else {
                 draft.messages[fetched.id] = message;
                 // As the web app's unread.process_loaded_messages:
                 // register's unread data has a limit, and misses
@@ -570,6 +602,51 @@ export function create_actions(context: ActionContext): DataActions {
             ids.push(fetched.id);
         }
         return ids;
+    }
+
+    // Stores messages fetched for a narrow. The events that came
+    // meanwhile may have moved some of them out of it, or others,
+    // which the client never fetched, into it.
+    function store_fetched(
+        key: string,
+        response: FetchedMessages,
+        store: (draft: AppState) => void,
+    ): void {
+        const edits = response.events.filter((event) => event.type === "update_message");
+        const changed_ids: number[] = [];
+        for (const event of response.events) {
+            switch (event.type) {
+                case "reaction":
+                    changed_ids.push(event.message_id);
+                    break;
+                case "update_message":
+                    changed_ids.push(event.message_id, ...event.message_ids);
+                    break;
+                case "update_message_flags":
+                    changed_ids.push(...event.messages);
+            }
+        }
+        let misses_messages = false;
+        update((draft) => {
+            store(draft);
+            if (changed_ids.length > 0) {
+                refresh_narrows(draft, changed_ids);
+            }
+            misses_messages = edits.some((event) => {
+                const place = move_places(event)?.to;
+                return (
+                    place !== undefined &&
+                    narrows_missing_messages(
+                        draft,
+                        {type: "stream", ...place},
+                        event.message_ids,
+                    ).includes(key)
+                );
+            });
+        });
+        if (misses_messages) {
+            void refresh_narrow_in_background(key);
+        }
     }
 
     // Keeps the server's search highlights of fetched messages.
@@ -599,7 +676,7 @@ export function create_actions(context: ActionContext): DataActions {
 
     // Replaces a narrow's ids with those of a response: the newest
     // ones, or those around an anchor.
-    function store_newest(draft: AppState, narrow: Narrow, response: GetMessagesResponse): void {
+    function store_newest(draft: AppState, narrow: Narrow, response: FetchedMessages): void {
         const ids = store_messages(draft, response);
         const newest = ids.at(-1) ?? 0;
         // Messages that arrived by event while the request was in
@@ -638,15 +715,13 @@ export function create_actions(context: ActionContext): DataActions {
     // Settles once a narrow's first fetch has settled.
     const first_narrow_fetch = Promise.withResolvers<undefined>();
 
-    async function get_newest(narrow: Narrow): Promise<GetMessagesResponse> {
+    async function get_newest(narrow: Narrow): Promise<FetchedMessages> {
         try {
-            return await get_messages({
-                account,
+            return await fetch_messages({
                 narrow: narrow_terms(narrow, state.current_user_id),
                 anchor: "newest",
                 num_before: fetch_batch_size,
                 num_after: 0,
-                signal,
             });
         } finally {
             first_narrow_fetch.resolve(undefined);
@@ -658,7 +733,7 @@ export function create_actions(context: ActionContext): DataActions {
     async function fetch_newest(narrow: Narrow): Promise<void> {
         try {
             const response = await get_newest(narrow);
-            update((draft) => {
+            store_fetched(narrow_key(narrow), response, (draft) => {
                 store_newest(draft, narrow, response);
             });
         } catch (error) {
@@ -690,17 +765,15 @@ export function create_actions(context: ActionContext): DataActions {
         const found_oldest = current.found_oldest;
         // On failure, the narrow keeps what it has.
         const response = keep_place
-            ? await get_messages({
-                  account,
+            ? await fetch_messages({
                   narrow: narrow_terms(narrow, state.current_user_id),
                   anchor: oldest,
                   include_anchor: true,
                   num_before: 0,
                   num_after: Math.max(current.message_ids.length, fetch_batch_size),
-                  signal,
               })
             : await get_newest(narrow);
-        update((draft) => {
+        store_fetched(key, response, (draft) => {
             const narrow_messages = draft.narrows[key];
             if (narrow_messages !== undefined) {
                 store_newest(draft, narrow, response);
@@ -789,8 +862,7 @@ export function create_actions(context: ActionContext): DataActions {
     // a message, or around a narrow's day.
     async function fetch_around(narrow: Narrow, anchor: number | Date): Promise<void> {
         try {
-            const response = await get_messages({
-                account,
+            const response = await fetch_messages({
                 narrow: narrow_terms(narrow, state.current_user_id),
                 ...(typeof anchor === "number"
                     ? {anchor}
@@ -798,9 +870,8 @@ export function create_actions(context: ActionContext): DataActions {
                 include_anchor: true,
                 num_before: fetch_batch_size / 2,
                 num_after: fetch_batch_size / 2,
-                signal,
             });
-            update((draft) => {
+            store_fetched(narrow_key(narrow), response, (draft) => {
                 store_newest(draft, narrow, response);
             });
         } catch (error) {
@@ -939,13 +1010,11 @@ export function create_actions(context: ActionContext): DataActions {
     async function preload_messages(): Promise<void> {
         preload_count += 1;
         const this_preload = preload_count;
-        const response = await get_messages({
-            account,
+        const response = await fetch_messages({
             narrow: [],
             anchor: "newest",
             num_before: preload_batch_size,
             num_after: 0,
-            signal,
         });
         if (this_preload !== preload_count) {
             return;
@@ -1011,16 +1080,14 @@ export function create_actions(context: ActionContext): DataActions {
             const ids = state.narrows[key]?.message_ids ?? [];
             const before = ids.filter((id) => id < anchor).length;
             try {
-                const response = await get_messages({
-                    account,
+                const response = await fetch_messages({
                     narrow: narrow_terms(narrow, state.current_user_id),
                     anchor,
                     include_anchor: true,
                     num_before: refresh_count(before),
                     num_after: refresh_count(ids.length - before),
-                    signal,
                 });
-                update((draft) => {
+                store_fetched(key, response, (draft) => {
                     store_newest(draft, narrow, response);
                     const narrow_messages = draft.narrows[key]!;
                     if (narrow_messages.message_ids.at(-1) !== newest_before) {
@@ -1084,15 +1151,13 @@ export function create_actions(context: ActionContext): DataActions {
             draft.narrows[key]!.loading = true;
         });
         try {
-            const response = await get_messages({
-                account,
+            const response = await fetch_messages({
                 narrow: narrow_terms(narrow, state.current_user_id),
                 anchor: oldest,
                 num_before: fetch_batch_size,
                 num_after: 0,
-                signal,
             });
-            update((draft) => {
+            store_fetched(key, response, (draft) => {
                 const ids = store_messages(draft, response);
                 const narrow_messages = draft.narrows[key];
                 if (narrow_messages === undefined) {
@@ -1132,15 +1197,13 @@ export function create_actions(context: ActionContext): DataActions {
             draft.narrows[key]!.loading = true;
         });
         try {
-            const response = await get_messages({
-                account,
+            const response = await fetch_messages({
                 narrow: narrow_terms(narrow, state.current_user_id),
                 anchor: newest,
                 num_before: 0,
                 num_after: fetch_batch_size,
-                signal,
             });
-            update((draft) => {
+            store_fetched(key, response, (draft) => {
                 const ids = store_messages(draft, response);
                 const narrow_messages = draft.narrows[key];
                 if (narrow_messages === undefined) {
@@ -1184,15 +1247,13 @@ export function create_actions(context: ActionContext): DataActions {
             const response =
                 edge === "newest"
                     ? await get_newest(narrow)
-                    : await get_messages({
-                          account,
+                    : await fetch_messages({
                           narrow: narrow_terms(narrow, state.current_user_id),
                           anchor: 0,
                           num_before: 0,
                           num_after: fetch_batch_size,
-                          signal,
                       });
-            update((draft) => {
+            store_fetched(key, response, (draft) => {
                 if (draft.narrows[key] !== undefined) {
                     store_newest(draft, narrow, response);
                 }
@@ -1219,13 +1280,11 @@ export function create_actions(context: ActionContext): DataActions {
             draft.recent_view_history.status = "loading";
         });
         try {
-            const response = await get_messages({
-                account,
+            const response = await fetch_messages({
                 narrow: [],
                 anchor,
                 num_before,
                 num_after: 0,
-                signal,
             });
             update((draft) => {
                 store_messages(draft, response);
@@ -1384,6 +1443,12 @@ export function create_actions(context: ActionContext): DataActions {
             ]);
         },
         check_narrow_matches,
+
+        note_events(events) {
+            for (const during_fetch of events_during_fetches) {
+                during_fetch.push(...events);
+            }
+        },
 
         note_delivered,
 

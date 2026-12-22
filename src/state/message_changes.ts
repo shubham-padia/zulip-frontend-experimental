@@ -1,4 +1,6 @@
-// What the server's events change in a single message.
+// What the server's events change in a single message. The event
+// reducers use these for the messages in the store, and catch_up for
+// a message that was being fetched when the events came.
 
 import type {ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
 import {RESOLVED_TOPIC_PREFIX} from "../resolved_topic.ts";
@@ -108,4 +110,63 @@ export function change_place(message: Message, event: UpdateMessageEvent): void 
     if (event.topic_links !== undefined) {
         message.topic_links = event.topic_links;
     }
+}
+
+function change_flag(message: Message, event: EventOf<"update_message_flags">): void {
+    const value = event.op === "add";
+    switch (event.flag) {
+        case "read":
+            message.is_read = value;
+            return;
+        case "starred":
+            message.is_starred = value;
+            return;
+        case "collapsed":
+            message.is_collapsed = value;
+            return;
+        case "hide_link_previews":
+            message.hide_link_previews = value;
+    }
+}
+
+// Applies the events that came while a message was being fetched to
+// the fetched copy, which the server may have made before them. Each
+// does nothing to a copy that already has it. Returns whether the
+// message still exists.
+export function catch_up(message: Message, events: readonly ServerEvent[]): boolean {
+    for (const event of events) {
+        switch (event.type) {
+            case "reaction":
+                if (event.message_id === message.id) {
+                    change_reaction(message, event);
+                }
+                break;
+            case "submessage":
+                if (event.message_id === message.id) {
+                    add_submessage(message, event);
+                }
+                break;
+            case "update_message":
+                if (event.message_id === message.id) {
+                    change_content(message, event);
+                }
+                if (event.message_ids.includes(message.id)) {
+                    change_place(message, event);
+                }
+                break;
+            case "update_message_flags":
+                if (
+                    event.messages.includes(message.id) ||
+                    (event.flag === "read" && event.op === "add" && event.all)
+                ) {
+                    change_flag(message, event);
+                }
+                break;
+            case "delete_message":
+                if (event.message_ids.includes(message.id)) {
+                    return false;
+                }
+        }
+    }
+    return true;
 }
