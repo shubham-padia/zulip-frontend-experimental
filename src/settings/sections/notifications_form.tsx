@@ -754,7 +754,7 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                     class="notifications-play-sound"
                     aria-label={$t({defaultMessage: "Play sound"})}
                     data-tooltip={$t({defaultMessage: "Play sound"})}
-                    disabled={!sound_enabled() || sound() === "none"}
+                    disabled={binding.read_only() || !sound_enabled() || sound() === "none"}
                     onClick={() => {
                         play_sound(sound());
                     }}
