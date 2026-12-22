@@ -20,7 +20,6 @@ import {$t} from "../i18n.ts";
 import {ArchiveIcon, ChannelIcon, EditIcon, EyeIcon, UnarchiveIcon} from "../icons.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {SettingsBanner, SettingsButton} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -28,6 +27,7 @@ import {is_subscribed_channel} from "../state/initial_state.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_administer_channel} from "../state/permissions.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import {ChannelGeneralTab} from "./channel_general_tab.tsx";
 import {
@@ -81,7 +81,7 @@ function ChannelCreatedBanner(props: {channel_name: string; url: string}): JSX.E
     return (
         <div class="channel-settings-created">
             <SettingsBanner variant="success">
-                {rich_t(
+                {$t_jsx(
                     {defaultMessage: "Channel <z-link>#{channel_name}</z-link> created!"},
                     {
                         channel_name: props.channel_name,

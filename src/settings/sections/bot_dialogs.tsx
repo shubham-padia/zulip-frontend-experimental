@@ -20,6 +20,7 @@ import {CheckIcon, CopyIcon, RetryIcon, UploadIcon} from "../../icons.tsx";
 import {download_file, text_file_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {AppState, User} from "../../state/types.ts";
+import {$t_jsx} from "../../t_jsx.tsx";
 import {
     EMBEDDED_BOT_TYPE,
     OUTGOING_WEBHOOK_BOT_TYPE,
@@ -30,7 +31,6 @@ import {
 } from "../api/bots.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
     SettingsBanner,
     SettingsButton,

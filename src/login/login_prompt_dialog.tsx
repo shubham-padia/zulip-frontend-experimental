@@ -8,8 +8,8 @@ import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {FormDialog} from "../layout/dialog.tsx";
 import {use_server_page_url} from "../routing/server_page_url.ts";
-import {rich_t} from "../settings/controls/rich_message.tsx";
 import {use_app} from "../state/app_context.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import type {LoginPrompt} from "./login_prompt.ts";
 import {close_login_prompt, login_prompt} from "./login_prompt.ts";
@@ -37,7 +37,7 @@ function PromptDialog(props: {prompt: LoginPrompt}): JSX.Element {
         >
             <Show when={props.prompt.is_private_conversation}>
                 <p>
-                    {rich_t(
+                    {$t_jsx(
                         {
                             defaultMessage:
                                 "This is not a <z-link>publicly accessible</z-link> conversation.",

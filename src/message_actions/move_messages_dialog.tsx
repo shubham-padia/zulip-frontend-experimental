@@ -19,7 +19,6 @@ import {$t, intl} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import type {Narrow} from "../narrow_url.ts";
-import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {
@@ -32,6 +31,7 @@ import {
 } from "../state/message_permissions.ts";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {ChannelMessage, MessageMove} from "../state/types.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 import {topic_display_name} from "../topics.ts";
 
 import type {MessageActions} from "./message_actions.ts";

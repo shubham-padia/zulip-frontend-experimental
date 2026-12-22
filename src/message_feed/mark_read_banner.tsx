@@ -10,7 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
-import {$t_jsx} from "../settings/controls/t_jsx.tsx";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import type {NotMarkingReason} from "./read_policy.ts";
 

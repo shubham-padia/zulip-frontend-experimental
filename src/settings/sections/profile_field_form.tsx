@@ -14,9 +14,9 @@ import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {$t_jsx, bold} from "../../t_jsx.tsx";
 import type {ProfileFieldParams} from "../api/organization.ts";
 import {create_profile_field, update_profile_field} from "../api/organization.ts";
-import {bold, rich_t} from "../controls/rich_message.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {
@@ -661,7 +661,7 @@ export function EditProfileFieldDialog(props: {
                         }}
                     >
                         <p>
-                            {rich_t(
+                            {$t_jsx(
                                 current().count === 1
                                     ? {
                                           defaultMessage:

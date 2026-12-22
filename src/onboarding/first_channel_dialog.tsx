@@ -9,8 +9,8 @@ import type {JSX} from "@solidjs/web";
 import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
-import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import type {ChannelInfo} from "../state/types.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import {highlight} from "./onboarding_text.tsx";
 

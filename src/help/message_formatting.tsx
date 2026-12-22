@@ -14,8 +14,8 @@ import {$t} from "../i18n.ts";
 import {plain_text_local_echo} from "../markdown/local_echo.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_server_page_url} from "../routing/server_page_url.ts";
-import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 import type {FormattingEffect, FormattingRow} from "./message_formatting_rows.ts";
 import {formatting_rows, mock_names, render_example} from "./message_formatting_rows.ts";

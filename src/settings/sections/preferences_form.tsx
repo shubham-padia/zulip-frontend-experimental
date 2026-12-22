@@ -12,13 +12,13 @@ import * as z from "zod/mini";
 import {has_mac_keyboard} from "../../compose/compose_textarea.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {$t_jsx} from "../../t_jsx.tsx";
 import {BoundCheckbox, BoundSelect} from "../controls/bound_fields.tsx";
 import {InfoDensityControl} from "../controls/info_density_control.tsx";
 import {PreferenceIcon} from "../controls/preference_icons.tsx";
 import {create_settings_binding} from "../controls/settings_binding.tsx";
 import type {SettingsBinding} from "../controls/settings_binding.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
-import {$t_jsx} from "../controls/t_jsx.tsx";
 import {theme_options} from "../controls/theme_options.ts";
 import {language_options} from "../language_list.ts";
 import {

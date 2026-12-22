@@ -10,8 +10,8 @@ import {Show, createSignal, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {FormDialog} from "../layout/dialog.tsx";
-import {bold, rich_t} from "../settings/controls/rich_message.tsx";
 import {use_app} from "../state/app_context.ts";
+import {$t_jsx, bold} from "../t_jsx.tsx";
 
 const TRY_ZULIP_PARAM = "show_try_zulip_modal";
 const COMMUNITY_HOST = "chat.zulip.org";
@@ -57,7 +57,7 @@ export function TryZulipDialog(): JSX.Element {
                 </p>
                 <ul class="onboarding-dialog-list">
                     <li>
-                        {rich_t(
+                        {$t_jsx(
                             {
                                 defaultMessage:
                                     "You'll see a list of <z-highlight>recent conversations</z-highlight>, where each conversation is labeled with a topic by the person who started it. Click on a conversation to view it. You can always get back to recent conversations from the left sidebar.",
@@ -66,7 +66,7 @@ export function TryZulipDialog(): JSX.Element {
                         )}
                     </li>
                     <li>
-                        {rich_t(
+                        {$t_jsx(
                             {
                                 defaultMessage:
                                     "Click the name of a channel in the left sidebar, and click on any topic underneath to view one conversation at a time. You can explore discussions of changes to the design of the Zulip app in <z-highlight>#design</z-highlight>, or see ongoing issue investigations in <z-highlight>#issues</z-highlight>.",
@@ -76,7 +76,7 @@ export function TryZulipDialog(): JSX.Element {
                     </li>
                 </ul>
                 <p>
-                    {rich_t(
+                    {$t_jsx(
                         {
                             defaultMessage:
                                 "If you have any questions, please post in the <z-highlight>#user questions</z-highlight> channel, and we'll be happy to help.",

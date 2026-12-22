@@ -5,10 +5,8 @@
 // message that is not on screen gets a toast instead, as in the
 // Frosted look.
 
-import {createIntl} from "@formatjs/intl";
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import type {FormatXMLElementFn, PrimitiveType} from "intl-messageformat";
 import {For, Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
@@ -29,6 +27,7 @@ import {can_apply_locally, contains_no_partial_conversations} from "../state/nar
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SentMessage} from "../state/types.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 import {topic_display_name} from "../topics.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
@@ -127,23 +126,6 @@ function banner_kind(banner: ComposeBanner): string {
         default:
             return banner.source;
     }
-}
-
-// Translations whose rich text parts, such as <b>…</b>, render as
-// elements. It shares the locale and error handling of $t.
-const rich_intl = createIntl<JSX.Element>({
-    locale: intl.locale,
-    defaultLocale: intl.defaultLocale,
-    messages: {},
-    onError: intl.onError,
-});
-
-function $t_jsx(
-    descriptor: {defaultMessage: string},
-    values: Record<string, PrimitiveType | FormatXMLElementFn<JSX.Element>>,
-): JSX.Element {
-    const message = {...descriptor, id: descriptor.defaultMessage};
-    return rich_intl.formatMessage(message, values);
 }
 
 const bold = (chunks: JSX.Element[]): JSX.Element => (

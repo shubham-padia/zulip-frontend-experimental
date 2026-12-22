@@ -14,8 +14,8 @@ import {$t} from "../i18n.ts";
 import {FormDialog} from "../layout/dialog.tsx";
 import {open_in_new_tab} from "../links.ts";
 import {delete_attachment} from "../settings/api/attachments.ts";
-import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
+import {$t_jsx} from "../t_jsx.tsx";
 
 const [detached_uploads, set_detached_uploads] = createSignal<readonly DetachedUpload[]>([]);
 
