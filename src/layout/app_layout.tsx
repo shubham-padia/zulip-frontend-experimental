@@ -59,7 +59,11 @@ import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 
 import {color_scheme_css} from "./color_scheme.ts";
 import {use_unread_favicon} from "./favicon.ts";
-import {information_density_css} from "./information_density.ts";
+import {
+    information_density_css,
+    min_width_query,
+    user_font_size_px,
+} from "./information_density.ts";
 import {create_media_query} from "./media_query.ts";
 import {NarrowTitle, narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
@@ -166,12 +170,13 @@ export function AppLayout(): JSX.Element {
             };
         },
     );
+    const font_size_px = (): number | undefined => user_font_size_px(state.settings_data);
     // As the web app's font size and line spacing settings: they
     // resize the app's text live, from user_settings events.
     createEffect(
         () =>
             information_density_css(
-                read_user_setting(state.settings_data, "web_font_size_px", z.number()),
+                font_size_px(),
                 read_user_setting(state.settings_data, "web_line_height_percent", z.number()),
             ),
         (variables) => {
@@ -218,8 +223,8 @@ export function AppLayout(): JSX.Element {
     // (left) or xl (user list) breakpoint up, where its navbar button
     // hides it and shows it again, remembering the choice. Below,
     // the button opens it as an overlay.
-    const left_sidebar_is_column = create_media_query("(width >= 768px)");
-    const right_sidebar_is_column = create_media_query("(width >= 1200px)");
+    const left_sidebar_is_column = create_media_query(() => min_width_query(768, font_size_px()));
+    const right_sidebar_is_column = create_media_query(() => min_width_query(1200, font_size_px()));
     const [hidden_sidebars, set_hidden_sidebars] =
         createSignal<HiddenSidebars>(load_hidden_sidebars());
     const toggle_hidden_sidebar = (sidebar: keyof HiddenSidebars): void => {

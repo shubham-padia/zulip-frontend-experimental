@@ -18,7 +18,7 @@ function matches(query: string): boolean {
     if (query === "(prefers-color-scheme: dark)") {
         return false;
     }
-    const match = /^\(width >= (\d+)px\)$/.exec(query);
+    const match = /^\(width >= ([\d.]+)px\)$/.exec(query);
     if (match === null) {
         throw new Error(`Unsupported media query: ${query}`);
     }
