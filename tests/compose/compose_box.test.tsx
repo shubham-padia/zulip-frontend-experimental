@@ -1531,6 +1531,27 @@ describe("preview", () => {
         expect(preview(container)?.textContent).toBe("Example Domain");
     });
 
+    it("shows a new image once its thumbnail is ready", async () => {
+        const actions = make_fake_actions();
+        const link = '<a href="/user_uploads/2/ab/cat.png">';
+        const renderings = [
+            `${link}<img class="image-loading-placeholder" src="/static/loader.svg"></a>`,
+            "ready",
+        ];
+        actions.render_message = async () => {
+            await Promise.resolve();
+            return renderings.shift()!;
+        };
+        const {container, calls} = mount(topic_narrow, {actions});
+        type(textarea(container), "[cat.png](/user_uploads/2/ab/cat.png)");
+        click(container, ".compose-preview-button");
+        await vi.waitFor(() => {
+            expect(preview(container)?.textContent).toBe("ready");
+        });
+        expect(calls).toContainEqual(["has_thumbnail", "2/ab/cat.png"]);
+        expect(renderings).toEqual([]);
+    });
+
     it("has nothing to preview for an empty message", () => {
         const {container, calls} = mount(topic_narrow);
         click(container, ".compose-preview-button");

@@ -3,7 +3,7 @@
 // compose_ui.render_and_show_preview (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createMemo, createSignal, flush} from "solid-js";
+import {Match, Show, Switch, createEffect, createMemo, createSignal, flush} from "solid-js";
 
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
@@ -13,6 +13,7 @@ import {use_app} from "../state/app_context.ts";
 import type {UrlEmbedPreview} from "../state/types.ts";
 
 import {should_enter_send} from "./enter_sends.ts";
+import {loading_thumbnail_paths, wait_for_thumbnail} from "./thumbnail_polling.ts";
 
 // The message's HTML, once it is rendered.
 type Preview = {
@@ -65,12 +66,57 @@ export function create_message_preview(options: {
             ? embeds.rendered_content
             : current?.rendered;
     });
+    createEffect(
+        () => {
+            const current = preview();
+            return current?.pending === false
+                ? {content: current.content, html: rendered()}
+                : undefined;
+        },
+        (current) => {
+            const paths = loading_thumbnail_paths(current?.html ?? "");
+            if (current === undefined || paths.length === 0) {
+                return undefined;
+            }
+            const controller = new AbortController();
+            void (async () => {
+                if (await wait_for_thumbnail(paths, actions.has_thumbnail, controller.signal)) {
+                    await render(current.content);
+                }
+            })();
+            return () => {
+                controller.abort();
+            };
+        },
+    );
 
-    async function show(): Promise<void> {
+    // Replaces the preview with the server's rendering of its message.
+    async function render(content: string): Promise<void> {
         render_count += 1;
         const count = render_count;
-        const content = options.content();
         const earlier_embeds = state.url_embed_preview;
+        let html: string | undefined;
+        try {
+            html = await actions.render_message(content, {
+                channel_id: options.channel_id(),
+                populate_url_embed_data: true,
+            });
+        } catch {
+            // The preview says so.
+        }
+        if (count === render_count) {
+            set_preview({
+                content,
+                rendered: html,
+                pending: false,
+                failed: html === undefined,
+                earlier_embeds,
+            });
+        }
+    }
+
+    function show(): void {
+        const content = options.content();
         // As Zulip, a message that this client can render shows its
         // local rendering at once, until the server's arrives.
         const local_rendering =
@@ -86,29 +132,10 @@ export function create_message_preview(options: {
             rendered: local_rendering,
             pending: content !== "",
             failed: false,
-            earlier_embeds,
+            earlier_embeds: undefined,
         });
-        if (content === "") {
-            return;
-        }
-        let result: Preview;
-        try {
-            const html = await actions.render_message(content, {
-                channel_id: options.channel_id(),
-                populate_url_embed_data: true,
-            });
-            result = {content, rendered: html, pending: false, failed: false, earlier_embeds};
-        } catch {
-            result = {
-                content,
-                rendered: undefined,
-                pending: false,
-                failed: true,
-                earlier_embeds,
-            };
-        }
-        if (count === render_count) {
-            set_preview(result);
+        if (content !== "") {
+            void render(content);
         }
     }
 
@@ -119,7 +146,7 @@ export function create_message_preview(options: {
 
     function toggle(): void {
         if (preview() === undefined) {
-            void show();
+            show();
             flush();
             options.get_button()?.focus();
         } else {

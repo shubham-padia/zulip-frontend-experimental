@@ -47,7 +47,7 @@ import {
 import type {ServerEvent} from "../api/server_events.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
-import {get_upload, upload_file} from "../api/uploads.ts";
+import {get_thumbnail_status, get_upload, upload_file} from "../api/uploads.ts";
 import {
     create_user_group,
     deactivate_user_group,
@@ -2362,6 +2362,10 @@ export function create_actions(context: ActionContext): DataActions {
 
         async send_submessage(message_id, content) {
             await send_submessage({account, message_id, content, signal});
+        },
+
+        async has_thumbnail(path_id) {
+            return get_thumbnail_status(account, path_id, signal);
         },
 
         async get_upload_url(path) {

@@ -7,7 +7,7 @@
 import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
-import {ApiError, parse_api_response, track_session} from "./client.ts";
+import {ApiError, api_request, parse_api_response, track_session} from "./client.ts";
 
 export async function get_upload(
     account: Account,
@@ -26,6 +26,23 @@ export async function get_upload(
         throw error;
     }
     return response.blob();
+}
+
+// Whether the thumbnail of an uploaded image, such as
+// "2/4e/m2A3MSq/photo.png", is ready. New in feature level 479.
+export async function get_thumbnail_status(
+    account: Account,
+    path_id: string,
+    signal?: AbortSignal,
+): Promise<boolean> {
+    const response = await api_request({
+        account,
+        method: "GET",
+        path: `/thumbnail/status/${path_id}`,
+        schema: z.object({has_thumbnail: z.boolean()}),
+        ...(signal !== undefined && {signal}),
+    });
+    return response.has_thumbnail;
 }
 
 const upload_response_schema = z.object({
