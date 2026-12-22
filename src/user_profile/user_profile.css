@@ -269,6 +269,17 @@
     background: var(--color-background-user-profile-tabs);
 }
 
+/* On a phone the tabs take a second row where one is too narrow for
+   them. */
+@media (width < 450px) {
+    .user-profile-tabs {
+        flex-wrap: wrap;
+        max-width: calc(100% - 24px);
+        margin-right: 12px;
+        margin-left: 12px;
+    }
+}
+
 .user-profile-tab {
     flex: none;
     height: 28px;
@@ -294,6 +305,10 @@
         background: var(--color-background-user-profile-tab-current);
         box-shadow: var(--box-shadow-user-profile-tab-current);
         color: var(--color-text-default);
+    }
+
+    @media (width < 450px) {
+        padding: 0 6px;
     }
 }
 
