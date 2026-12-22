@@ -105,5 +105,7 @@ test("a direct message from another user shows a desktop notification", async ({
     // notify.
     await send_direct_message(othello, [me.user_id], "Seen right away.");
     await expect(page.locator(".message-feed")).toContainText("Seen right away.");
+    // Longer than the app waits for the message to be read.
+    await page.waitForTimeout(1500);
     expect(await recorded_notifications(page)).toHaveLength(1);
 });
