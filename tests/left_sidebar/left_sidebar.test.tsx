@@ -571,7 +571,7 @@ it("zooms into all conversations, and back out", () => {
 });
 
 it("goes back up to the direct messages, rather than hiding them", () => {
-    const {container} = render_sidebar(undefined, state_with_many_dms());
+    const {container, set_narrow} = render_sidebar(undefined, state_with_many_dms());
     const scroller = container.querySelector<HTMLElement>(".left-sidebar-scroll")!;
     const heading = container.querySelector<HTMLElement>(
         ":scope .dm-section .left-sidebar-section-toggle",
@@ -584,6 +584,15 @@ it("goes back up to the direct messages, rather than hiding them", () => {
     heading.click();
     flush();
     expect(heading.ariaExpanded).toBe("false");
+
+    // The feed of all direct messages shows them again.
+    scroller.scrollTop = 300;
+    set_narrow({
+        kind: "filter",
+        terms: [{operator: "is", operand: "dm", negated: false}],
+    });
+    expect(heading.ariaExpanded).toBe("true");
+    expect(scroller.scrollTop).toBe(0);
 });
 
 it("marks the headings that stay at the top while scrolling", () => {
