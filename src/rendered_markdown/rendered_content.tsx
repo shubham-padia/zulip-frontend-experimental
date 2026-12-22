@@ -219,6 +219,8 @@ export function RenderedContent(props: {
             is_stream_wildcard_mentioned: props.message.is_stream_wildcard_mentioned,
             is_topic_wildcard_mentioned: props.message.is_topic_wildcard_mentioned,
             user_full_name: (user_id) => state.users[user_id]?.full_name,
+            user_id_of_email: (email) =>
+                Object.values(state.users).find((user) => user.email === email)?.user_id,
             show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
             is_bot: (user_id) => state.users[user_id]?.is_bot === true,
             user_group: (group_id) => content_user_group(group_id, state),

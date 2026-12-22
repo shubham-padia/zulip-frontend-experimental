@@ -28,6 +28,9 @@ export type PostprocessContext = {
     is_stream_wildcard_mentioned: boolean;
     is_topic_wildcard_mentioned: boolean;
     user_full_name: (user_id: number) => string | undefined;
+    // The user with an email, for messages from before mentions held
+    // the user's id.
+    user_id_of_email?: (email: string) => number | undefined;
     // Whether to mark the user "(guest)", as the realm's
     // enable_guest_user_indicator setting asks.
     show_guest_indicator: (user_id: number) => boolean;
@@ -319,7 +322,22 @@ function has_search_highlight(element: Element): boolean {
     return element.querySelector(".highlight") !== null;
 }
 
+// Gives the mentions of old messages, which name their user by email,
+// the user's id.
+function add_mention_user_ids(content: DocumentFragment, context: PostprocessContext): void {
+    for (const mention of content.querySelectorAll<HTMLElement>(
+        ".user-mention[data-user-email]:not([data-user-id])",
+    )) {
+        const email = mention.dataset["userEmail"] ?? "";
+        const user_id = email === "*" ? email : context.user_id_of_email?.(email);
+        if (user_id !== undefined) {
+            mention.dataset["userId"] = String(user_id);
+        }
+    }
+}
+
 function process_mentions(content: DocumentFragment, context: PostprocessContext): void {
+    add_mention_user_ids(content, context);
     for (const mention of content.querySelectorAll<HTMLElement>(".user-mention")) {
         const user_id = mention.dataset["userId"];
         if (user_id === "*") {
