@@ -46,8 +46,6 @@
 
 /* As in Zulip and Frosted, the organization gives its room to the
    title while the left sidebar is an overlay. */
-@media (width < 768px) {
-    .realm-brand {
-        display: none;
-    }
+.app-layout-left-overlay .realm-brand {
+    display: none;
 }

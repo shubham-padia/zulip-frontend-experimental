@@ -28,3 +28,15 @@ export function information_density_css(
         "--base-line-height-unitless": `${line_height / 100}`,
     };
 }
+
+// The window widths from which the sidebars show as columns: Zulip's
+// md and xl breakpoints, which it gives in em, in its cq_md_min and
+// cq_xl_min.
+export function sidebar_breakpoints_px(font_size_px: number | undefined): {
+    left: number;
+    right: number;
+} {
+    const default_px = information_density_values.web_font_size_px.default;
+    const scale = (font_size_px ?? default_px) / default_px;
+    return {left: 768 * scale, right: 1200 * scale};
+}

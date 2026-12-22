@@ -59,7 +59,7 @@ import {ViewTitle, view_document_title} from "../views/view_title.tsx";
 
 import {color_scheme_css} from "./color_scheme.ts";
 import {use_unread_favicon} from "./favicon.ts";
-import {information_density_css} from "./information_density.ts";
+import {information_density_css, sidebar_breakpoints_px} from "./information_density.ts";
 import {create_media_query} from "./media_query.ts";
 import {NarrowTitle, narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
@@ -217,9 +217,19 @@ export function AppLayout(): JSX.Element {
     // As in the web app, a sidebar shows as a column from Zulip's md
     // (left) or xl (user list) breakpoint up, where its navbar button
     // hides it and shows it again, remembering the choice. Below,
-    // the button opens it as an overlay.
-    const left_sidebar_is_column = create_media_query("(width >= 768px)");
-    const right_sidebar_is_column = create_media_query("(width >= 1200px)");
+    // the button opens it as an overlay. The breakpoints grow with the
+    // user's font size, so that larger text keeps its room.
+    const sidebar_breakpoints = createMemo(() =>
+        sidebar_breakpoints_px(
+            read_user_setting(state.settings_data, "web_font_size_px", z.number()),
+        ),
+    );
+    const left_sidebar_is_column = create_media_query(
+        () => `(width >= ${sidebar_breakpoints().left}px)`,
+    );
+    const right_sidebar_is_column = create_media_query(
+        () => `(width >= ${sidebar_breakpoints().right}px)`,
+    );
     const [hidden_sidebars, set_hidden_sidebars] =
         createSignal<HiddenSidebars>(load_hidden_sidebars());
     const toggle_hidden_sidebar = (sidebar: keyof HiddenSidebars): void => {
@@ -335,6 +345,8 @@ export function AppLayout(): JSX.Element {
                 {
                     "app-layout-fluid": state.user_settings.fluid_layout_width,
                     "app-layout-without-user-list": !show_user_list(),
+                    "app-layout-left-overlay": !left_sidebar_is_column(),
+                    "app-layout-right-overlay": !right_sidebar_is_column(),
                     "app-layout-left-sidebar-hidden": hidden_sidebars().left,
                     "app-layout-right-sidebar-hidden": hidden_sidebars().right,
                 },

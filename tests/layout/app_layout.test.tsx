@@ -526,6 +526,31 @@ describe("AppLayout", () => {
         expect(root.getPropertyValue("--base-font-size-px")).toBe("");
     });
 
+    it("gives larger text more room before the sidebars show as columns", async () => {
+        stub_media_queries(1300);
+        const {container, update} = await render_at("");
+        const layout = container.querySelector(".app-layout")!;
+        const overlays = (): string[] =>
+            ["left", "right"].filter((side) =>
+                layout.classList.contains(`app-layout-${side}-overlay`),
+            );
+        const set_font_size = (web_font_size_px: number): void => {
+            update((draft) => {
+                draft.settings_data["user_settings"] = {web_font_size_px};
+            });
+        };
+        expect(overlays()).toEqual([]);
+        // 960px and 1500px.
+        set_font_size(20);
+        expect(overlays()).toEqual(["right"]);
+        set_window_width(959);
+        flush();
+        expect(overlays()).toEqual(["left", "right"]);
+        // 576px and 900px.
+        set_font_size(12);
+        expect(overlays()).toEqual([]);
+    });
+
     it("follows the organization's size of media previews, live", async () => {
         const {update} = await render_at("");
         const root = document.documentElement.style;
