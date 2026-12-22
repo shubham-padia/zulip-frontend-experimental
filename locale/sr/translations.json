@@ -419,6 +419,7 @@
     "Go to #{display_recipient}": "Иди на #{display_recipient}",
     "Go to conversation": "Иди на разговор",
     "Go to direct messages with {display_reply_to_for_tooltip}": "Иди на директне поруке са {display_reply_to_for_tooltip}",
+    "Go to home view ({home_view})": "Иди на почетни приказ ({home_view})",
     "Got it": "Разумео сам",
     "Government": "Државна установа",
     "Group permissions": "Дозволе групе",

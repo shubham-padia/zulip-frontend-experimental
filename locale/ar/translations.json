@@ -475,6 +475,7 @@
     "Go to channel feed from topic view": "اذهب إلى موجز القناة من واجهة الموضوع",
     "Go to conversation": "انتقل للمحادثة",
     "Go to direct messages with {display_reply_to_for_tooltip}": "اذهب إلى الرسائل المباشرة عن طريق {display_reply_to_for_tooltip}",
+    "Go to home view ({home_view})": "اذهب إلى الواجهة الأساسية ({home_view})",
     "Go to next unread direct message": "اذهب إلى الرسالة المباشرة الغير مقروءة التالية",
     "Go to next unread topic": "اذهب إلى الموضوع الغير مقروء التالي",
     "Go to the conversation you are composing to": "اذهب إلى المحادثة اللتي تقوم بإرسال رسالة إليها",

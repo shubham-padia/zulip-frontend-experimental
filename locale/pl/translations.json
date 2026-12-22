@@ -642,6 +642,7 @@
     "Go to direct message feed": "Idź do wiadomości bezpośrednich",
     "Go to direct messages with yourself": "Idź do wiadomości z samym sobą",
     "Go to direct messages with {display_reply_to_for_tooltip}": "Idź do wiadomości bezpośrednich z {display_reply_to_for_tooltip}",
+    "Go to home view ({home_view})": "Idź do głównego widoku ({home_view})",
     "Go to inbox": "Idź do odebranych",
     "Go to list of topics": "Idź do listy wątków",
     "Go to list of topics for the current channel": "Idź do listy wątków dla obecnego kanału",

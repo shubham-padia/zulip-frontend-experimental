@@ -620,6 +620,7 @@
     "Go to direct message feed": "நேரடி செய்தி ஊட்டத்திற்குச் செல்லுங்கள்",
     "Go to direct messages with yourself": "உங்களுடன் நேரடி செய்திகளுக்குச் செல்லுங்கள்",
     "Go to direct messages with {display_reply_to_for_tooltip}": "{Display_reply_to_for_tooltip with உடன் நேரடி செய்திகளுக்குச் செல்லவும்",
+    "Go to home view ({home_view})": "வீட்டுக் காட்சிக்குச் செல்லுங்கள் ({home_view})",
     "Go to inbox": "இன்பாக்சுக்குச் செல்லுங்கள்",
     "Go to list of topics": "தலைப்புகளின் பட்டியலுக்குச் செல்லுங்கள்",
     "Go to list of topics for the current channel": "தற்போதைய சேனலுக்கான தலைப்புகளின் பட்டியலுக்குச் செல்லுங்கள்",

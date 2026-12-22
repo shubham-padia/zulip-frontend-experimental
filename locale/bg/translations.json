@@ -403,6 +403,7 @@
     "Go to #{display_recipient}": "Отидете на #{display_recipient}",
     "Go to conversation": "Към разговора",
     "Go to direct messages with {display_reply_to_for_tooltip}": "Отидете на лични съобщения с {display_reply_to_for_tooltip}",
+    "Go to home view ({home_view})": "Отиди на началния изглед ({home_view})",
     "Got it": "Разбрах",
     "Government": "Правителство",
     "Group permissions": "Разрешения на групата",

@@ -428,6 +428,7 @@
     "Go to #{display_recipient}": "#{display_recipient} પર જાઓ",
     "Go to conversation": "મુલાકાતમાં જાઓ",
     "Go to direct messages with {display_reply_to_for_tooltip}": "{display_reply_to_for_tooltip} સાથે સીધી સંદેશો પર જાઓ",
+    "Go to home view ({home_view})": "મુખ્ય દ્રશ્યમાં જાઓ ({home_view})",
     "Got it": "સમજ્યું",
     "Government": "સરકાર",
     "Group permissions": "ગૃહોપરિવાર પરવાનગીઓ",

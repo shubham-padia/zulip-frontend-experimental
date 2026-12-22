@@ -720,6 +720,7 @@
     "Go to direct message feed": "Gå till direktmeddelandeflöde",
     "Go to direct messages with yourself": "Gå till direktmeddelanden med dig själv",
     "Go to direct messages with {display_reply_to_for_tooltip}": "Gå till direktmeddelanden med {display_reply_to_for_tooltip}",
+    "Go to home view ({home_view})": "Gå till hemvyn ({home_view})",
     "Go to inbox": "Gå till inkorgen",
     "Go to list of topics": "Gå till listan över ämnen",
     "Go to list of topics for the current channel": "Gå till listan över ämnen för den aktuella kanalen",

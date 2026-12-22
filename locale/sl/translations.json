@@ -637,6 +637,7 @@
     "Go to direct message feed": "Pojdi na neposredna sporočila",
     "Go to direct messages with yourself": "Pojdi na zasebna sporočila s samim seboj",
     "Go to direct messages with {display_reply_to_for_tooltip}": "Pojdi na neposredna sporočila z {display_reply_to_for_tooltip}",
+    "Go to home view ({home_view})": "Pojdi na privzeti pogled ({home_view})",
     "Go to inbox": "Pojdi v neprebrano",
     "Go to list of topics": "Pojdi na seznam tem",
     "Go to list of topics for the current channel": "Pojdi na seznam tem za trenutni kanal",

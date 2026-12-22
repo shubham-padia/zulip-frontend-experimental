@@ -697,6 +697,7 @@
     "Go to direct message feed": "ダイレクトメッセージフィードに移動",
     "Go to direct messages with yourself": "自分宛てのダイレクトメッセージへ移動",
     "Go to direct messages with {display_reply_to_for_tooltip}": "{display_reply_to_for_tooltip}とのダイレクトメッセージに移動",
+    "Go to home view ({home_view})": "ホーム画面に移動 ({home_view})",
     "Go to inbox": "受信箱に移動",
     "Go to list of topics": "トピック一覧に移動",
     "Go to list of topics for the current channel": "現在のチャンネルのトピック一覧へ移動",

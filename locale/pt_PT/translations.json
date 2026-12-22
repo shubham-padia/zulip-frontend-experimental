@@ -581,6 +581,7 @@
     "Go to conversation": "Ir para a conversa",
     "Go to direct message feed": "Ir para o feed mensagem direta",
     "Go to direct messages with {display_reply_to_for_tooltip}": "Ir para as mensagens privadas com {display_reply_to_for_tooltip}",
+    "Go to home view ({home_view})": "Ir para a vista inicial/entrada ({home_view})",
     "Go to inbox": "Ir para caixa de entrada",
     "Go to next unread direct message": "Ir para a próxima mensagem privada não lida",
     "Go to next unread followed topic": "Ir para próximo tópico não lido",

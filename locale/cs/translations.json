@@ -685,6 +685,7 @@
     "Go to direct message feed": "Přejít na kanál přímých zpráv",
     "Go to direct messages with yourself": "Přejít na přímé zprávy se sebou samým",
     "Go to direct messages with {display_reply_to_for_tooltip}": "Jít do přímých zpráv pomocí {display_reply_to_for_tooltip}",
+    "Go to home view ({home_view})": "Jít do domácího pohledu ({home_view})",
     "Go to inbox": "Přejít do složky doručené pošty",
     "Go to list of topics": "Přejít na seznam témat",
     "Go to list of topics for the current channel": "Přejít na seznam témat pro aktuální kanál",

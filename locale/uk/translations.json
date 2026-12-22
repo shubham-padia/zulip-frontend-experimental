@@ -689,6 +689,7 @@
     "Go to direct message feed": "Перейти до стрічки прямих повідомлень",
     "Go to direct messages with yourself": "Перейти до особистих повідомлень із собою",
     "Go to direct messages with {display_reply_to_for_tooltip}": "Перейти до особистих повідомлень з {display_reply_to_for_tooltip}",
+    "Go to home view ({home_view})": "До начального виду ({home_view})",
     "Go to inbox": "Перейти до папки \"Вхідні\"",
     "Go to list of topics": "Перейти до списку тем",
     "Go to list of topics for the current channel": "Перейти до списку тем для поточного каналу",

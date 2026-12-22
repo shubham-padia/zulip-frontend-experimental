@@ -691,6 +691,7 @@
     "Go to direct message feed": "前往私信区域",
     "Go to direct messages with yourself": "前往发送给自己的私信",
     "Go to direct messages with {display_reply_to_for_tooltip}": "前往与 {display_reply_to_for_tooltip} 的私信",
+    "Go to home view ({home_view})": "前往主视图 ({home_view})",
     "Go to inbox": "返回收件箱",
     "Go to list of topics": "前往话题列表",
     "Go to list of topics for the current channel": "前往当前频道的话题列表",
