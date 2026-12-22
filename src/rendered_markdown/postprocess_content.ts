@@ -142,6 +142,10 @@ function process_links(content: DocumentFragment): void {
 
         if (link.parentElement?.classList.contains("message_inline_image")) {
             link.classList.add("media-anchor-element");
+            // The link's name for screen readers: its title, as in the
+            // web app, or else its file or address.
+            const name = upload_path(href) === undefined ? url.href : file_name_of(url);
+            link.setAttribute("aria-label", link.title === "" ? name : link.title);
             continue;
         }
         // The title always shows where a link goes, or the name of
@@ -155,9 +159,7 @@ function process_links(content: DocumentFragment): void {
             title = legacy_title = $t(
                 {defaultMessage: "Download {filename}"},
                 {
-                    filename: decodeURIComponent(
-                        url.pathname.slice(url.pathname.lastIndexOf("/") + 1),
-                    ),
+                    filename: file_name_of(url),
                 },
             );
         }
@@ -166,6 +168,10 @@ function process_links(content: DocumentFragment): void {
             ["", legacy_title].includes(link.title) ? title : `${title}\n${link.title}`,
         );
     }
+}
+
+function file_name_of(url: URL): string {
+    return decodeURIComponent(url.pathname.slice(url.pathname.lastIndexOf("/") + 1));
 }
 
 function take_upload_source(
@@ -231,6 +237,10 @@ function process_media(
             continue;
         }
         img.setAttribute("loading", "lazy");
+        // The link around the image has its name.
+        if (!img.hasAttribute("alt")) {
+            img.alt = "";
+        }
 
         // Reserve the preview's space before it loads, so the feed
         // does not shift.
