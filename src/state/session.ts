@@ -24,6 +24,7 @@ import {start_event_loop} from "./event_loop.ts";
 import {apply_events, new_event_effects} from "./events.ts";
 import {build_initial_state} from "./initial_state.ts";
 import {moves_of, notify_messages_moved} from "./message_moves.ts";
+import {renew_session} from "./session_renewal.ts";
 import {start_spectator_session} from "./spectator_session.ts";
 import type {AppState} from "./types.ts";
 import {create_typing_expiry} from "./typing.ts";
@@ -218,6 +219,16 @@ export async function start_session(
     run_in_background(async () => {
         await actions.wait_for_first_narrow();
         await actions.preload_messages();
+    });
+    run_in_background(async () => {
+        await actions.wait_for_first_narrow();
+        await renew_session({
+            user_id: state.current_user_id,
+            signal: controller.signal,
+            open_page(path) {
+                window.location.assign(path);
+            },
+        });
     });
 
     const typing_expiry = create_typing_expiry({state, update});

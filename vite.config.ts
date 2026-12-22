@@ -1,7 +1,7 @@
 /// <reference types="node" />
 
 import solid from "@solidjs/vite-plugin";
-import type {HttpProxy, Plugin} from "vite";
+import type {HttpProxy, Plugin, ProxyOptions} from "vite";
 import {defineConfig} from "vitest/config";
 
 // The Zulip server that the dev server forwards API and media
@@ -86,6 +86,16 @@ function forward_own_origin(proxy: HttpProxy.ProxyServer): void {
     });
 }
 
+const zulip_server_proxy: ProxyOptions = {
+    target: zulip_server_url,
+    // The server picks the organization from the Host header, so send
+    // the server's own host name.
+    changeOrigin: true,
+    configure: forward_own_origin,
+    // Redirects within the server stay on this origin.
+    autoRewrite: true,
+};
+
 export default defineConfig({
     plugins: [solid(), preload_app()],
     build: {
@@ -96,20 +106,15 @@ export default defineConfig({
     server: {
         port: 9900,
         strictPort: true,
-        proxy: Object.fromEntries(
-            zulip_server_paths.map((path) => [
-                path,
-                {
-                    target: zulip_server_url,
-                    // The server picks the organization from the Host
-                    // header, so send the server's own host name.
-                    changeOrigin: true,
-                    configure: forward_own_origin,
-                    // Redirects within the server stay on this origin.
-                    autoRewrite: true,
-                },
-            ]),
-        ),
+        proxy: {
+            ...Object.fromEntries(zulip_server_paths.map((path) => [path, zulip_server_proxy])),
+            // The server's own home page, which this client replaces.
+            // tools/nginx/zulip-frontend.conf does the same.
+            "/zulip-web-app": {
+                ...zulip_server_proxy,
+                rewrite: (path) => path.replace("/zulip-web-app", "/"),
+            },
+        },
     },
     test: {
         include: ["tests/**/*.test.{ts,tsx}"],

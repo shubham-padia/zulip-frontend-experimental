@@ -45,6 +45,9 @@ in zulip/zulip). We never change the server.
 - When the server says that the session is gone, everything shown may
   belong to another user. `watch_session` starts the page afresh.
   Never fetch a new CSRF token and carry on.
+- The server's own home page, at `/zulip-web-app`, is what keeps a
+  session alive and asks for new terms of service.
+  `src/state/session_renewal.ts` loads it once a day.
 
 ## Data and compatibility
 
