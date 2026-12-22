@@ -48,6 +48,7 @@ export function OverlayLayer(props: {
                     <SettingsOverlay
                         route={settings_route()}
                         section_hash={props.settings.section_hash}
+                        tab_hash={props.settings.tab_hash}
                         on_close={props.settings.close}
                     />
                 )}

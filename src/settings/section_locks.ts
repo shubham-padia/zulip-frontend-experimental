@@ -16,6 +16,9 @@ import {can_add_custom_emoji} from "./sections/emoji_settings.tsx";
 import type {SettingsSection} from "./settings_sections.ts";
 
 export function can_see_section(state: AppState, section: SettingsSection): boolean {
+    if (section.key === "uploaded-files" && state.realm.max_file_upload_size_mib === 0) {
+        return false;
+    }
     switch (section.visible_to) {
         case "administrators":
             return is_organization_admin(state);
