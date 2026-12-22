@@ -484,6 +484,7 @@ function ChannelNotificationRows(props: {
                             label={customize_text()}
                             value={customizing()}
                             text_if_value_not_in_options={customize_text()}
+                            no_options_text={$t({defaultMessage: "No channels to customize"})}
                             options={customizable().map((channel) => ({
                                 value: channel.stream_id,
                                 name: channel.name,
