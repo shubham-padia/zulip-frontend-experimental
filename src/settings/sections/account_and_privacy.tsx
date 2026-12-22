@@ -136,26 +136,43 @@ function AddEmailDialog(props: {
             }}
             on_close={props.on_close}
         >
-            <label class="settings-dialog-label" for={email_id}>
-                {$t({defaultMessage: "Email"})}
-            </label>
-            <SettingsTextInput id={email_id} type="email" value={email()} on_input={set_email} />
-            <label class="settings-dialog-label" for={name_id}>
-                {$t({defaultMessage: "Name"})}
-            </label>
-            <SettingsTextInput id={name_id} value={full_name()} on_input={set_full_name} />
-            <label class="settings-dialog-label" for={visibility_id}>
-                {$t({defaultMessage: "Who can access your email address"})}
-            </label>
-            <SettingsSelect
-                id={visibility_id}
-                value={visibility()}
-                options={email_address_visibility_options().map((option) => ({
-                    value: String(option.value),
-                    label: option.label,
-                }))}
-                on_change={set_visibility}
-            />
+            <SettingsField label={$t({defaultMessage: "Email"})} for_id={email_id}>
+                <SettingsTextInput
+                    id={email_id}
+                    type="email"
+                    value={email()}
+                    on_input={set_email}
+                />
+            </SettingsField>
+            <SettingsField
+                label={$t({defaultMessage: "Who can access your email address"})}
+                for_id={visibility_id}
+                help_url="/help/configure-email-visibility"
+            >
+                <SettingsSelect
+                    id={visibility_id}
+                    value={visibility()}
+                    options={email_address_visibility_options().map((option) => ({
+                        value: String(option.value),
+                        label: option.label,
+                    }))}
+                    on_change={set_visibility}
+                />
+            </SettingsField>
+            <SettingsField label={$t({defaultMessage: "Name"})} for_id={name_id}>
+                <p class="settings-dialog-text">
+                    {$t({
+                        defaultMessage:
+                            "If you haven't updated your name, consider doing so before inviting others to join.",
+                    })}
+                </p>
+                <SettingsTextInput
+                    id={name_id}
+                    value={full_name()}
+                    maxlength={60}
+                    on_input={set_full_name}
+                />
+            </SettingsField>
         </SettingsDialog>
     );
 }
