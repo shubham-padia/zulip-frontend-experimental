@@ -76,6 +76,7 @@ import {
     handle_page_key,
     has_mac_keyboard,
     is_after_code_fence,
+    text_direction,
     textarea_selection,
 } from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
@@ -1816,7 +1817,7 @@ export function ComposeBox(props: {
                                 hidden={preview.is_shown()}
                                 disabled={dm_error() !== undefined}
                                 class="compose-textarea"
-                                dir="auto"
+                                dir={text_direction(content())}
                                 rows={1}
                                 value={content()}
                                 placeholder={placeholder()}
