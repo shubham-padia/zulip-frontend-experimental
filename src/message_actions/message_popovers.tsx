@@ -2,8 +2,8 @@
 // message_actions_popover.ts with the items of popover_menus_data.ts,
 // and the emoji picker for adding a reaction, as its
 // emoji_picker.ts. Each opens by the control it opened from, else by
-// the message, and closes on Escape, a press outside or a scroll of
-// the feed.
+// the message, moves with it when the feed scrolls, and closes on
+// Escape, a press outside or once the message is out of view.
 
 import "./message_actions.css";
 
@@ -114,25 +114,47 @@ function place_at_point(element: HTMLElement, point: MenuPoint): void {
     );
 }
 
-// Closes the popover on a press outside it and its anchor, and on a
-// scroll outside it. A press on the anchor is left to the anchor,
-// which toggles the popover.
-function close_on_outside(
-    get_popover: () => HTMLElement | undefined,
-    get_anchor: () => HTMLElement | undefined,
-    close: () => void,
-): void {
+// Whether part of the anchor is in the feed's visible area.
+function is_in_view(anchor: HTMLElement): boolean {
+    if (!anchor.isConnected) {
+        return false;
+    }
+    const rect = anchor.getBoundingClientRect();
+    const area = anchor.closest(".message-feed-list")?.getBoundingClientRect();
+    return rect.bottom >= (area?.top ?? 0) && rect.top <= (area?.bottom ?? window.innerHeight);
+}
+
+// Closes the popover on a press outside it and its anchor. A press on
+// the anchor is left to the anchor, which toggles the popover. As in
+// the web app, a scroll moves the popover with its anchor, and closes
+// it once the anchor is out of view: the feed also scrolls by itself,
+// such as when a message comes.
+function follow_anchor(options: {
+    get_popover: () => HTMLElement | undefined;
+    get_anchor: () => HTMLElement;
+    place: (element: HTMLElement) => void;
+    close: () => void;
+}): void {
+    const {get_popover, get_anchor, close} = options;
     const outside = (target: EventTarget | null): boolean =>
         target instanceof Node &&
         get_popover()?.contains(target) !== true &&
-        get_anchor()?.contains(target) !== true;
+        !get_anchor().contains(target);
     const on_pointerdown = (event: PointerEvent): void => {
         if (outside(event.target)) {
             close();
         }
     };
     const on_scroll = (event: Event): void => {
-        if (outside(event.target)) {
+        const popover = get_popover();
+        if (popover === undefined || !outside(event.target)) {
+            return;
+        }
+        if (is_in_view(get_anchor())) {
+            place_popover(popover, () => {
+                options.place(popover);
+            });
+        } else {
             close();
         }
     };
@@ -564,19 +586,30 @@ function MessageMenu(props: {
     message_actions: MessageActions;
 }): JSX.Element {
     let popover: HTMLDivElement | undefined;
+    // Where the anchor was as the menu opened at a point.
+    const opened_top = untrack(() => props.anchor.getBoundingClientRect().top);
+    function place_menu(element: HTMLElement): void {
+        if (props.point === undefined) {
+            place(element, props.anchor);
+        } else {
+            const moved = props.anchor.getBoundingClientRect().top - opened_top;
+            place_at_point(element, {x: props.point.x, y: props.point.y + moved});
+        }
+    }
     const close = (focus_anchor: boolean): void => {
         props.message_actions.close_menu();
         if (focus_anchor && props.anchor.isConnected) {
             props.anchor.focus();
         }
     };
-    close_on_outside(
-        () => popover,
-        () => props.anchor,
-        () => {
+    follow_anchor({
+        get_popover: () => popover,
+        get_anchor: () => props.anchor,
+        place: place_menu,
+        close() {
             close(false);
         },
-    );
+    });
     onCleanup(() => {
         if (popover !== undefined) {
             end_popover(popover);
@@ -589,11 +622,7 @@ function MessageMenu(props: {
         }
         const element = popover;
         place_popover(element, () => {
-            if (props.point === undefined) {
-                place(element, props.anchor);
-            } else {
-                place_at_point(element, props.point);
-            }
+            place_menu(element);
         });
         const buttons = menu_buttons(popover);
         if (props.view.kind === "remind") {
@@ -751,13 +780,16 @@ function ReactionPicker(props: {
             window.removeEventListener("pointerdown", on_pointerdown, true);
         };
     });
-    close_on_outside(
-        () => popover,
-        () => props.anchor,
-        () => {
+    follow_anchor({
+        get_popover: () => popover,
+        get_anchor: () => props.anchor,
+        place(element) {
+            place(element, props.anchor);
+        },
+        close() {
             close(false);
         },
-    );
+    });
     onCleanup(() => {
         if (popover !== undefined) {
             end_popover(popover);

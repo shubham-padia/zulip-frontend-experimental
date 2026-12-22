@@ -52,6 +52,36 @@ test("stars and unstars a message", async ({page, me, othello}) => {
     await expect.poll(async () => get_message_flags(me, message_id)).not.toContain("starred");
 });
 
+test("keeps a message's menu open by it as the feed scrolls", async ({page, me, othello}) => {
+    const topic = unique_topic("menu scroll");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Open.");
+    const tall = Array.from({length: 10}, (_, index) => `Line ${index}`).join("\n");
+    for (let count = 0; count < 6; count += 1) {
+        await send_channel_message(othello, {channel: CHANNEL, topic}, tall);
+    }
+    // The feed opens at the first unread message.
+    await open_topic(page, me, topic);
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await row.hover();
+    await row.getByRole("button", {name: "Message actions"}).click();
+    const menu = page.locator(".message-menu");
+    await expect(menu).toBeVisible();
+
+    // The feed also scrolls by itself, such as when a message comes.
+    const feed = page.locator(".message-feed-list");
+    const menu_top = (await menu.boundingBox())!.y;
+    await feed.evaluate((element) => {
+        element.scrollBy(0, 30);
+    });
+    await expect.poll(async () => (await menu.boundingBox())?.y).toBeLessThan(menu_top - 20);
+
+    // Out of view, the menu has nothing to belong to.
+    await feed.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+    });
+    await expect(menu).toHaveCount(0);
+});
+
 test("edits and deletes the user's own message", async ({page, me}) => {
     const topic = unique_topic("edit");
     const message_id = await send_channel_message(me, {channel: CHANNEL, topic}, "Typo hree.");
