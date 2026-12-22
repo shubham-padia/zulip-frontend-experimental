@@ -65,6 +65,8 @@ export function show_pressed_tooltip(anchor: HTMLElement): void {
 export function create_tooltip(options: {
     placement?: TooltipPlacement;
     delay_ms?: number;
+    // The part of the anchor it points at, if not all of it.
+    points_at?: (anchor: HTMLElement) => Element | null;
 }): TooltipController {
     const id = createUniqueId();
     const [shown, set_shown] = createSignal<Shown | undefined>(undefined);
@@ -163,7 +165,7 @@ export function create_tooltip(options: {
                         tooltip.style.top = "0px";
                         const placement = options.placement ?? "bottom";
                         const {left, top, side} = compute_tooltip_position(
-                            anchor.getBoundingClientRect(),
+                            (options.points_at?.(anchor) ?? anchor).getBoundingClientRect(),
                             {width: tooltip.offsetWidth, height: tooltip.offsetHeight},
                             {width: window.innerWidth, height: window.innerHeight},
                             is_page_rtl() ? mirrored_side[placement] : placement,
