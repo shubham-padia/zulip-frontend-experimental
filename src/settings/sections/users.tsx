@@ -42,6 +42,7 @@ import {
 } from "../../state/permissions.ts";
 import type {User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
+import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
@@ -572,19 +573,22 @@ function InvitationList(): JSX.Element {
                             >
                                 <p>
                                     {current().invite.is_multiuse
-                                        ? $t(
+                                        ? $t_jsx(
                                               {
                                                   defaultMessage:
-                                                      "Are you sure you want to revoke this invitation link created by {referred_by}?",
+                                                      "Are you sure you want to revoke this invitation link created by <strong>{referred_by}</strong>?",
                                               },
-                                              {referred_by: referrer(current().invite)},
+                                              {
+                                                  referred_by: referrer(current().invite),
+                                                  strong: bold,
+                                              },
                                           )
-                                        : $t(
+                                        : $t_jsx(
                                               {
                                                   defaultMessage:
-                                                      "Are you sure you want to revoke the invitation to {email}?",
+                                                      "Are you sure you want to revoke the invitation to <strong>{email}</strong>?",
                                               },
-                                              {email: invitee(current().invite)},
+                                              {email: invitee(current().invite), strong: bold},
                                           )}
                                 </p>
                             </SettingsDialog>
