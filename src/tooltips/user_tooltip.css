@@ -1,6 +1,6 @@
 /* As the web app's buddy_list_tooltip_content, in Frosted's #tip. */
 .user-tooltip {
-    text-align: left;
+    text-align: start;
 }
 
 .user-tooltip-name {

@@ -28,25 +28,28 @@ export type Recency = {
     channel_senders: Map<number, Map<number, number>>;
     // The newest message each user sent to a topic, by topic_key().
     topic_senders: Map<string, Map<number, number>>;
+    // The newest message of each topic of the loaded messages, by
+    // channel id and topic.
+    channel_topics: Map<number, Map<string, number>>;
     // The senders of the loaded messages and the participants of
     // their direct messages, as the web app's
     // people.get_message_people.
     message_user_ids: Set<number>;
 };
 
-function note_max(map: Map<number, number>, key: number, value: number): void {
+function note_max<K>(map: Map<K, number>, key: K, value: number): void {
     if (value > (map.get(key) ?? 0)) {
         map.set(key, value);
     }
 }
 
-function senders_of<K>(map: Map<K, Map<number, number>>, key: K): Map<number, number> {
-    let senders = map.get(key);
-    if (senders === undefined) {
-        senders = new Map();
-        map.set(key, senders);
+function entries_of<K, L>(map: Map<K, Map<L, number>>, key: K): Map<L, number> {
+    let entries = map.get(key);
+    if (entries === undefined) {
+        entries = new Map();
+        map.set(key, entries);
     }
-    return senders;
+    return entries;
 }
 
 export function build_recency(
@@ -56,6 +59,7 @@ export function build_recency(
         latest_dm_message_id: new Map(),
         channel_senders: new Map(),
         topic_senders: new Map(),
+        channel_topics: new Map(),
         message_user_ids: new Set(),
     };
     for (const [key, message_id] of Object.entries(state.recent_dm_conversations)) {
@@ -82,16 +86,36 @@ export function build_recency(
                 }
             }
         } else {
-            const channel_senders = senders_of(recency.channel_senders, message.stream_id);
+            const channel_senders = entries_of(recency.channel_senders, message.stream_id);
             note_max(channel_senders, message.sender_id, message.id);
-            const topic_senders = senders_of(
+            const topic_senders = entries_of(
                 recency.topic_senders,
                 topic_key(message.stream_id, message.topic),
             );
             note_max(topic_senders, message.sender_id, message.id);
+            const channel_topics = entries_of(recency.channel_topics, message.stream_id);
+            note_max(channel_topics, message.topic, message.id);
         }
     }
     return recency;
+}
+
+// A channel's topics, newest first, as far as the client knows them,
+// for suggestions that must not wait: the server's list, if it is
+// loaded, otherwise the topics of the loaded messages. As the web
+// app's stream_topic_history.get_recent_topic_names.
+export function known_topics(
+    state: Pick<AppState, "topics">,
+    get_recency: () => Pick<Recency, "channel_topics">,
+    channel_id: number,
+): string[] {
+    const listed = state.topics[channel_id];
+    if (listed !== undefined) {
+        return listed.map((summary) => summary.topic);
+    }
+    return [...(get_recency().channel_topics.get(channel_id) ?? [])]
+        .toSorted((a, b) => b[1] - a[1])
+        .map(([topic]) => topic);
 }
 
 // Where the user is writing: a channel and topic, or neither for a

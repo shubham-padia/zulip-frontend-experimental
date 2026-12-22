@@ -1,10 +1,12 @@
 // Reports the current user's presence and fetches others', as
 // zulip/zulip's web/src/activity.ts and activity_ui.ts (Apache-2.0).
 // The user is active while this window has focus or they use it, and
-// idle five minutes after they last did.
+// idle five minutes after they last did. Zulip's desktop app knows
+// whether they use their computer at all, which counts instead.
 
 import type {Account} from "../api/client.ts";
 import {fetch_presences, send_presence_ping} from "../api/presence.ts";
+import {get_electron_bridge} from "../desktop_app/electron_bridge.ts";
 
 import {set_presences} from "./presence.ts";
 import type {AppState} from "./types.ts";
@@ -48,11 +50,15 @@ export function start_activity(options: ActivityOptions): void {
         }, idle_timeout_ms);
     }
 
+    function active_status(): "active" | "idle" {
+        const is_idle = get_electron_bridge()?.get_idle_on_system?.() ?? !client_is_active;
+        return is_idle ? "idle" : "active";
+    }
+
     // Failed requests are not retried; the next periodic request
     // reports the status again.
     async function report(fetch_others: boolean): Promise<void> {
-        const status: "active" | "idle" = client_is_active ? "active" : "idle";
-        const params = {account, status, new_user_input, signal};
+        const params = {account, status: active_status(), new_user_input, signal};
         try {
             if (!fetch_others) {
                 await send_presence_ping(params);

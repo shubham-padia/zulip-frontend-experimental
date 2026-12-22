@@ -191,7 +191,9 @@ export function GroupSettingPicker(props: {
                                 <img class="group-setting-pill-avatar" src={avatar()} alt="" />
                             )}
                         </Show>
-                        <span class="group-setting-pill-label">{pill_view(pill).label}</span>
+                        <span dir="auto" class="group-setting-pill-label">
+                            {pill_view(pill).label}
+                        </span>
                         <Show when={pill_view(pill).count !== undefined}>
                             <span class="group-setting-pill-count">({pill_view(pill).count})</span>
                         </Show>

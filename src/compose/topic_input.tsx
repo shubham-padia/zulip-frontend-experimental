@@ -66,6 +66,7 @@ export function TopicInput(props: {
     // Names the topic that an empty field stands for, where the user
     // may leave it empty, as the compose box does.
     names_empty_topic?: boolean;
+    on_focus_change?: (focused: boolean) => void;
 }): JSX.Element {
     const {state, actions} = use_app();
     const list_id = createUniqueId();
@@ -264,9 +265,11 @@ export function TopicInput(props: {
                 onKeyDown={on_keydown}
                 onFocus={() => {
                     set_focused(true);
+                    props.on_focus_change?.(true);
                 }}
                 onBlur={() => {
                     set_focused(false);
+                    props.on_focus_change?.(false);
                     set_open(false);
                 }}
             />

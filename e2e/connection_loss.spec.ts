@@ -228,3 +228,59 @@ test("the compose box is open again after signing in again", async ({
         .toBe(1);
     await page.locator(".compose-textarea").fill("");
 });
+
+test("a new version of the app loads with the place and the message being written", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("update");
+    const first = await send_channel_message(me, {channel: CHANNEL, topic}, "Reading this.");
+    for (let index = 0; index < 20; index += 1) {
+        await send_channel_message(othello, {channel: CHANNEL, topic}, `First\n\nLast ${index}`);
+    }
+    await open_topic(page, me, topic);
+    await write_reply(page, "Half written");
+    const row = page.locator(`.message-row[data-message-id="${first}"]`);
+    await page.locator(".message-feed-list").evaluate((element) => {
+        element.scrollTop = 0;
+    });
+    await expect(row).toBeInViewport();
+    // The selection follows the scrolling.
+    await expect(row).toHaveClass(/message-row-selected/);
+
+    // The server now has a page with another script, and says so.
+    await page.route(
+        (url) => url.pathname === "/",
+        async (route) => {
+            if (route.request().resourceType() !== "fetch") {
+                await route.continue();
+                return;
+            }
+            await route.fulfill({
+                contentType: "text/html",
+                body: '<script type="module" src="/assets/index-new.js"></script>',
+            });
+        },
+    );
+    const loaded = page.waitForEvent("load");
+    await page.route(
+        "**/json/events?*",
+        async (route) => {
+            await route.fulfill({
+                json: {
+                    result: "success",
+                    msg: "",
+                    events: [{type: "web_reload_client", immediate: true, id: 1000}],
+                },
+            });
+        },
+        {times: 1},
+    );
+    // The message ends the poll under way.
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Newest so far.");
+    await loaded;
+    await expect(page.locator(".compose-textarea")).toHaveValue("Half written");
+    await expect(row).toBeInViewport();
+    await expect(feed_text(page).filter({hasText: "Newest so far."})).not.toBeInViewport();
+});

@@ -257,6 +257,12 @@ describe("get_candidates", () => {
             "room b",
             "room a",
         ]);
+        state.archived_channels[104] = make_channel_info({
+            stream_id: 104,
+            name: "room old",
+            is_archived: true,
+        });
+        expect(labels(get_candidates("#room o", "", make_context({state})))).toEqual(["room old"]);
         state.topics[102] = [{topic: "chairs", max_message_id: 5}];
         expect(labels(get_candidates("#**room a>ch", "", make_context({state})))).toEqual([
             "ch (new)",

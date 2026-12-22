@@ -2,6 +2,8 @@
 // messages, as in zulip/zulip's web/src/recent_view_data.ts,
 // recent_senders.ts and recent_view_ui.ts (Apache-2.0).
 
+import {createMemo} from "solid-js";
+
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {calendar_days_between} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
@@ -10,6 +12,7 @@ import type {AppState, Message} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
 import {query_matches_string_in_any_order, strcmp} from "../typeahead/typeahead.ts";
+import {same_ids} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topic_passes_filter} from "../views/views_util.ts";
 
@@ -62,17 +65,22 @@ function conversation_key(message: Message, current_user_id: number): string {
         : `dm:${direct_message_key(message.recipient_ids, current_user_id)}`;
 }
 
-// Every conversation of the loaded messages, newest first.
-export function get_recent_conversations(
-    state: Pick<AppState, "messages" | "current_user_id">,
-): RecentConversation[] {
-    const conversations = new Map<string, RecentConversation>();
-    // Senders by conversation, with the id of their newest message.
-    const senders = new Map<string, Map<number, number>>();
-    for (const message of Object.values(state.messages)) {
-        const key = conversation_key(message, state.current_user_id);
-        let conversation = conversations.get(key);
-        if (conversation === undefined) {
+// What some of the loaded messages say of their conversations: each
+// one, and its senders with the id of their newest message.
+type ConversationParts = Map<
+    string,
+    {conversation: RecentConversation; senders: Map<number, number>}
+>;
+
+function conversation_parts(
+    messages: Iterable<Message>,
+    current_user_id: number,
+): ConversationParts {
+    const parts: ConversationParts = new Map();
+    for (const message of messages) {
+        const key = conversation_key(message, current_user_id);
+        let part = parts.get(key);
+        if (part === undefined) {
             const base = {
                 key,
                 last_message_id: message.id,
@@ -80,18 +88,27 @@ export function get_recent_conversations(
                 participated: false,
                 sender_ids: [],
             };
-            conversation =
-                message.type === "stream"
-                    ? {...base, kind: "topic", channel_id: message.stream_id, topic: message.topic}
-                    : {
-                          ...base,
-                          kind: "dm",
-                          user_ids: direct_message_key(message.recipient_ids, state.current_user_id)
-                              .split(",")
-                              .map(Number),
-                      };
-            conversations.set(key, conversation);
+            part = {
+                conversation:
+                    message.type === "stream"
+                        ? {
+                              ...base,
+                              kind: "topic",
+                              channel_id: message.stream_id,
+                              topic: message.topic,
+                          }
+                        : {
+                              ...base,
+                              kind: "dm",
+                              user_ids: direct_message_key(message.recipient_ids, current_user_id)
+                                  .split(",")
+                                  .map(Number),
+                          },
+                senders: new Map(),
+            };
+            parts.set(key, part);
         }
+        const {conversation, senders} = part;
         if (message.id >= conversation.last_message_id) {
             conversation.last_message_id = message.id;
             conversation.last_timestamp = message.timestamp;
@@ -99,25 +116,105 @@ export function get_recent_conversations(
                 conversation.topic = message.topic;
             }
         }
-        conversation.participated ||= message.sender_id === state.current_user_id;
-        const conversation_senders = senders.get(key) ?? new Map<number, number>();
-        conversation_senders.set(
-            message.sender_id,
-            Math.max(conversation_senders.get(message.sender_id) ?? 0, message.id),
-        );
-        senders.set(key, conversation_senders);
+        conversation.participated ||= message.sender_id === current_user_id;
+        senders.set(message.sender_id, Math.max(senders.get(message.sender_id) ?? 0, message.id));
     }
-    for (const conversation of conversations.values()) {
-        conversation.sender_ids = (senders.get(conversation.key) ?? new Map<number, number>())
-            .entries()
-            .toArray()
-            .toSorted((a, b) => b[1] - a[1])
-            .map(([sender_id]) => sender_id);
+    return parts;
+}
+
+// The conversations of all the parts, newest first.
+function merge_parts(all_parts: ConversationParts[]): RecentConversation[] {
+    const merged: ConversationParts = new Map();
+    for (const parts of all_parts) {
+        for (const [key, {conversation, senders}] of parts) {
+            const existing = merged.get(key);
+            if (existing === undefined) {
+                merged.set(key, {conversation, senders: new Map(senders)});
+                continue;
+            }
+            const newest =
+                conversation.last_message_id > existing.conversation.last_message_id
+                    ? conversation
+                    : existing.conversation;
+            existing.conversation = {
+                ...newest,
+                participated: conversation.participated || existing.conversation.participated,
+            };
+            for (const [sender_id, message_id] of senders) {
+                existing.senders.set(
+                    sender_id,
+                    Math.max(existing.senders.get(sender_id) ?? 0, message_id),
+                );
+            }
+        }
     }
-    return conversations
+    return merged
         .values()
+        .map(({conversation, senders}) => ({
+            ...conversation,
+            sender_ids: [...senders]
+                .toSorted((a, b) => b[1] - a[1])
+                .map(([sender_id]) => sender_id),
+        }))
         .toArray()
         .toSorted((a, b) => b.last_message_id - a.last_message_id);
+}
+
+type ConversationsState = Pick<AppState, "messages" | "current_user_id">;
+
+// Every conversation of the loaded messages, newest first.
+export function get_recent_conversations(state: ConversationsState): RecentConversation[] {
+    return merge_parts([conversation_parts(Object.values(state.messages), state.current_user_id)]);
+}
+
+function is_same_conversation(a: RecentConversation, b: RecentConversation): boolean {
+    return (
+        a.last_message_id === b.last_message_id &&
+        a.participated === b.participated &&
+        (a.kind === "dm" || (b.kind === "topic" && a.topic === b.topic)) &&
+        same_ids(a.sender_ids, b.sender_ids)
+    );
+}
+
+const MESSAGE_GROUPS = 64;
+
+// get_recent_conversations, kept up to date. Reading thousands of
+// messages from the store takes far longer than putting them
+// together, so the messages are read in groups, and a change to one
+// message reads only its own group again.
+//
+// A conversation that did not change keeps its object, so that its
+// row does not run again.
+export function create_recent_conversations(state: ConversationsState): () => RecentConversation[] {
+    const grouped_ids = createMemo(() => {
+        const groups = Array.from({length: MESSAGE_GROUPS}, (): number[] => []);
+        for (const key of Object.keys(state.messages)) {
+            const id = Number(key);
+            // A message being sent has a fraction in its id.
+            groups[Math.trunc(id) % MESSAGE_GROUPS]!.push(id);
+        }
+        return groups;
+    });
+    const groups = Array.from({length: MESSAGE_GROUPS}, (_value, index) => {
+        const ids = createMemo(() => grouped_ids()[index]!, {equals: same_ids});
+        return createMemo(() =>
+            conversation_parts(
+                ids().flatMap((id) => state.messages[id] ?? []),
+                state.current_user_id,
+            ),
+        );
+    });
+    let previous = new Map<string, RecentConversation>();
+    return createMemo(() => {
+        const conversations = merge_parts(groups.map((parts) => parts())).map((conversation) => {
+            const before = previous.get(conversation.key);
+            return before !== undefined && is_same_conversation(before, conversation)
+                ? before
+                : conversation;
+        });
+        previous = new Map(conversations.map((conversation) => [conversation.key, conversation]));
+        return conversations;
+    });
 }
 
 export function conversation_unread_count(

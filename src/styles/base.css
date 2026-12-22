@@ -26,6 +26,19 @@ body {
         outline: var(--focus-ring-outline);
         outline-offset: var(--focus-ring-outline-offset);
     }
+
+    /* A name written in the other direction than the page's language is
+       cut at its own end, but stays on the page's side of its row. */
+    :where(span, a, strong, h1)[dir="auto"] {
+        /* Chrome and Safari know match-parent only by this name. */
+        /* stylelint-disable-next-line declaration-property-value-no-unknown */
+        text-align: -webkit-match-parent;
+        text-align: match-parent;
+    }
+}
+
+.directional-icon:dir(rtl) {
+    scale: -1 1;
 }
 
 /* Text for screen readers only. */
@@ -37,6 +50,25 @@ body {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+}
+
+/* What logical properties don't cover in a right-to-left language:
+   the sign of a move or turn along the line, transform-origin, and
+   the edges of a screen with a notch, which stay where they are. */
+:root {
+    --inline-direction: 1;
+    --inline-start-edge: left;
+    --inline-end-edge: right;
+    --safe-area-inline-start: env(safe-area-inset-left);
+    --safe-area-inline-end: env(safe-area-inset-right);
+
+    &:dir(rtl) {
+        --inline-direction: -1;
+        --inline-start-edge: right;
+        --inline-end-edge: left;
+        --safe-area-inline-start: env(safe-area-inset-right);
+        --safe-area-inline-end: env(safe-area-inset-left);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

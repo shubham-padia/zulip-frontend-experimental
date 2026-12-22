@@ -295,7 +295,7 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
         <>
             <div class="group-settings-title">
                 <h3 class="group-settings-name">
-                    <span class="group-settings-name-text">
+                    <span dir="auto" class="group-settings-name-text">
                         {get_display_group_name(props.group.name)}
                     </span>
                     <Show when={props.group.deactivated}>

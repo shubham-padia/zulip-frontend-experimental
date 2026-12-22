@@ -13,6 +13,7 @@ import {For, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {CloseIcon, SquarePlusIcon} from "../icons.tsx";
+import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
@@ -124,7 +125,8 @@ export function DmRecipientInput(props: {
         }
         const field = input!;
         const at_start = field.selectionStart === 0 && field.selectionEnd === 0;
-        if ((event.key === "Backspace" && at_start) || (event.key === "ArrowLeft" && at_start)) {
+        const key = reading_order_key(event.key);
+        if (at_start && (key === "Backspace" || key === "ArrowLeft")) {
             const last = pill_elements().at(-1);
             if (last !== undefined) {
                 event.preventDefault();
@@ -146,7 +148,7 @@ export function DmRecipientInput(props: {
     function on_pill_keydown(event: KeyboardEvent, pill: HTMLElement, user_id: number): void {
         const current = pill_elements();
         const index = current.indexOf(pill);
-        switch (event.key) {
+        switch (reading_order_key(event.key)) {
             case "ArrowLeft":
                 event.preventDefault();
                 current[Math.max(0, index - 1)]!.focus();
@@ -210,7 +212,9 @@ export function DmRecipientInput(props: {
                                 }
                                 alt=""
                             />
-                            <span class="dm-pill-name">{user_name(user_id)}</span>
+                            <span dir="auto" class="dm-pill-name">
+                                {user_name(user_id)}
+                            </span>
                             <button
                                 type="button"
                                 class="dm-pill-remove"

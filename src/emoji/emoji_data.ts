@@ -32,7 +32,8 @@ export type EmojiDict =
     | {
           is_realm_emoji: false;
           name: string;
-          // Every name of the emoji, canonical name first.
+          // Every name of the emoji, sorted, so that searches show the
+          // name that the web app shows, whose list is sorted.
           aliases: string[];
           emoji_code: string;
       }
@@ -101,10 +102,15 @@ export function build_emoji_data(
             const emojis: EmojiDict[] = [];
             const emoji_codes = unicode_catalog[category];
             for (const emoji_code of emoji_codes) {
-                const aliases = server_data.code_to_names[emoji_code];
-                const name = aliases?.[0];
-                if (aliases !== undefined && name !== undefined) {
-                    const emoji: EmojiDict = {is_realm_emoji: false, name, aliases, emoji_code};
+                const names = server_data.code_to_names[emoji_code];
+                const name = names?.[0];
+                if (names !== undefined && name !== undefined) {
+                    const emoji: EmojiDict = {
+                        is_realm_emoji: false,
+                        name,
+                        aliases: names.toSorted(),
+                        emoji_code,
+                    };
                     emojis.push(emoji);
                     name_by_code.set(emoji_code, name);
                     emojis_by_name.set(name, emoji);

@@ -34,6 +34,8 @@
     "Allowed domains": "Pinayagan na mga larangan",
     "Always": "Palagi",
     "Any time": "Sa anumang panahon",
+    "Are you sure you want to revoke the invitation to {email}?": "Ikaw ba ay panatag na tanggalin ang paanyaya sa {email}?",
+    "Are you sure you want to revoke this invitation link created by {referred_by}?": "Ikaw ba ay panatag na tanggalin ang kawing na paanyayang ginawa ni {referred_by}?",
     "Authentication methods": "Pamamaraan ng pagpapatunay ng katauhan",
     "Author": "Akda",
     "Automatic": "Awtomatiko",

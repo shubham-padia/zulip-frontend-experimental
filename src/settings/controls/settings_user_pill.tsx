@@ -27,7 +27,7 @@ export function SettingsUserPill(props: {
                 alt=""
                 loading="lazy"
             />
-            <span class="settings-user-pill-name">
+            <span dir="auto" class="settings-user-pill-name">
                 {user()?.full_name ?? $t({defaultMessage: "Unknown user"})}
             </span>
             <Show

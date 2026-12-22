@@ -55,7 +55,7 @@
 .topic-input-new-button {
     position: absolute;
     top: 3px;
-    right: 3px;
+    inset-inline-end: 3px;
     display: grid;
     place-items: center;
     width: 26px;
@@ -80,5 +80,5 @@
 
 /* Room for the button, so that a long topic ends before it. */
 .topic-input:has(~ .topic-input-new-button) {
-    padding-right: 32px;
+    padding-inline-end: 32px;
 }

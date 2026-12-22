@@ -12,11 +12,17 @@ import {get_emoji_collection, get_emoji_matcher, sort_emojis} from "../emoji/emo
 import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {default_code_block_language, get_channel_info} from "../state/channel_info.ts";
+import {
+    default_code_block_language,
+    find_channel,
+    get_channel_info,
+    subscribed_channels,
+} from "../state/channel_info.ts";
+import {is_subscribed_channel} from "../state/initial_state.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
-import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
+import {MAX_ITEMS, known_topics} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {get_person_suggestions} from "../typeahead/person_suggestions.ts";
 import {sorter} from "../typeahead/typeahead.ts";
@@ -192,7 +198,7 @@ export function get_mention_syntax(
 }
 
 export type ComposeTypeaheadState = SuggestionState &
-    Pick<AppState, "channels" | "unsubscribed_channels" | "topics">;
+    Pick<AppState, "unsubscribed_channels" | "archived_channels" | "topics">;
 
 export type ComposeTypeaheadContext = {
     state: ComposeTypeaheadState;
@@ -281,7 +287,7 @@ function find_channel_by_name(
     context: ComposeTypeaheadContext,
 ): ChannelInfo | undefined {
     const channel_id = context.url_context.channel_id_by_name(name);
-    return channel_id === undefined ? undefined : get_channel_info(context.state, channel_id);
+    return channel_id === undefined ? undefined : find_channel(context.state, channel_id);
 }
 
 function get_topic_candidates(
@@ -367,7 +373,7 @@ function get_topic_candidates(
         }
         return completion;
     }
-    const topics = (context.state.topics[channel.stream_id] ?? []).map((t) => t.topic);
+    const topics = known_topics(context.state, () => context.recency, channel.stream_id);
     const is_new_topic =
         token !== "" && topics.every((topic) => topic.toLowerCase() !== token.toLowerCase());
     if (is_new_topic) {
@@ -524,11 +530,16 @@ function get_all_candidates(
             return undefined;
         }
         const matcher = get_stream_matcher(token);
-        // As in the web app, also the channels the user could join.
+        // As in the web app, also the channels the user could join, and
+        // archived ones.
         const channels = [
-            ...Object.values(context.state.channels),
-            ...Object.values(context.state.unsubscribed_channels).filter((channel) =>
-                has_content_access(context.state, channel),
+            ...subscribed_channels(context.state),
+            ...[
+                ...Object.values(context.state.unsubscribed_channels),
+                ...Object.values(context.state.archived_channels),
+            ].filter(
+                (channel) =>
+                    !is_subscribed_channel(channel) && has_content_access(context.state, channel),
             ),
         ].filter((channel) => matcher(channel));
         return {

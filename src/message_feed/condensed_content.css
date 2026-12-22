@@ -50,7 +50,8 @@
 
 /* The text lines up with the message's. */
 .message-length-toggle {
-    margin: 0 0 0 -8px;
+    margin-block: 0;
+    margin-inline: -8px 0;
 }
 
 .message-length-icon {

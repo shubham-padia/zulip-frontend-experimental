@@ -18,6 +18,8 @@ export type HotkeyFeedback = {
     // An action is still running, so the notice stays, with a
     // spinner, until another replaces it.
     in_progress?: boolean;
+    // A button, such as to undo what the shortcut did.
+    action?: {label: string; run: () => void};
 };
 
 export type HotkeyFeedbackController = {

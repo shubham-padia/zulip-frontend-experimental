@@ -33,6 +33,23 @@ function user_pronouns(user: User, state: AppState): string | undefined {
     return value === "" ? undefined : value;
 }
 
+// What follows a person's name where the user picks people: whether
+// they are a guest, and their status emoji.
+export function PersonNameMarks(props: {user: User}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <>
+            <Show when={props.user.is_guest && state.realm.realm_enable_guest_user_indicator}>
+                {" "}
+                <i class="typeahead-item-guest">{$t({defaultMessage: "(guest)"})}</i>
+            </Show>
+            <Show when={get_status_emoji(state, props.user.user_id)}>
+                {(emoji) => <EmojiGlyph emoji={emoji()} class="typeahead-item-status-emoji" />}
+            </Show>
+        </>
+    );
+}
+
 export function PersonTypeaheadItem(props: {
     item: PersonItem | GroupItem;
     // Whether the message is a direct message, for the hint of a
@@ -56,25 +73,7 @@ export function PersonTypeaheadItem(props: {
                         primary={
                             <>
                                 {user().full_name}
-                                <Show
-                                    when={
-                                        user().is_guest &&
-                                        state.realm.realm_enable_guest_user_indicator
-                                    }
-                                >
-                                    {" "}
-                                    <i class="typeahead-item-guest">
-                                        {$t({defaultMessage: "(guest)"})}
-                                    </i>
-                                </Show>
-                                <Show when={get_status_emoji(state, user().user_id)}>
-                                    {(emoji) => (
-                                        <EmojiGlyph
-                                            emoji={emoji()}
-                                            class="typeahead-item-status-emoji"
-                                        />
-                                    )}
-                                </Show>
+                                <PersonNameMarks user={user()} />
                                 <Show when={user().is_bot}>
                                     <span
                                         class="typeahead-item-bot"

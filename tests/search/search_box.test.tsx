@@ -5,6 +5,7 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import {format_date_operand} from "../../src/search/date_suggestions.ts";
 import {SearchBox} from "../../src/search/search_box.tsx";
 import {term_without_user} from "../../src/search/search_pill.tsx";
+import {make_app_state, make_user} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -25,11 +26,14 @@ async function settle(): Promise<void> {
     flush();
 }
 
-function render_box(narrow: Narrow | undefined): {
+function render_box(
+    narrow: Narrow | undefined,
+    state = make_app_state(),
+): {
     input: HTMLInputElement;
     container: HTMLElement;
 } {
-    rendered = render_with_app(() => <SearchBox narrow={narrow} />);
+    rendered = render_with_app(() => <SearchBox narrow={narrow} />, {state});
     const input = rendered.container.querySelector<HTMLInputElement>(".search-box-input")!;
     return {input, container: rendered.container};
 }
@@ -185,7 +189,7 @@ describe("SearchBox", () => {
         expect(pills(container)).toEqual([]);
         expect(options().slice(0, 2)).toEqual([
             "channel:DenmarkMessages in Denmark",
-            "channel:Denmarktopic:lunch",
+            "Denmark > lunch",
         ]);
         press(input, "ArrowDown");
         press(input, "ArrowDown");
@@ -328,6 +332,24 @@ describe("SearchBox", () => {
         flush();
         expect(pills(container)).toEqual([]);
         expect(input.value).toBe("lunch");
+    });
+
+    it("marks guests and deactivated people", () => {
+        const state = make_app_state();
+        state.users[8] = make_user({user_id: 8, full_name: "Polonius", is_guest: true});
+        state.users[12] = make_user({user_id: 12, full_name: "Othello", is_active: false});
+        const {container} = render_box(
+            {
+                kind: "filter",
+                terms: [{operator: "dm-including", operand: [8, 12], negated: false}],
+            },
+            state,
+        );
+        expect(pills(container)).toEqual(["dm-including:Polonius (guest)Othello"]);
+        expect(
+            container.querySelector(":scope .search-pill-deactivated-user .search-pill-value")!
+                .textContent,
+        ).toBe("Othello");
     });
 
     it("keeps the suggestions open for an operator to fill in", async () => {

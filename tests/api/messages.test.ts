@@ -136,8 +136,7 @@ describe("send_message", () => {
             account,
             to: {type: "stream", stream_id: 9, topic: "lunch"},
             content: "Hello",
-            queue_id: "q1",
-            local_id: "40.01",
+            echo: {queue_id: "q1", local_id: "40.01"},
         });
         expect(response).toEqual({id: 42, automatic_new_visibility_policy: 2});
         expect(requests_of(fetch_mock)).toEqual([
@@ -163,8 +162,7 @@ describe("send_message", () => {
             account,
             to: {type: "private", user_ids: [8, 12]},
             content: "Hi",
-            queue_id: "q1",
-            local_id: "40.02",
+            echo: {queue_id: "q1", local_id: "40.02"},
         });
         expect(requests_of(fetch_mock)[0]!.params).toMatchObject({type: "direct", to: "[8,12]"});
     });

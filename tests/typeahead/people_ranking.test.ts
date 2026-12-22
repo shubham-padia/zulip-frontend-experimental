@@ -15,6 +15,7 @@ import {
     compare_users_for_dms,
     get_display_group_name,
     group_matching_names,
+    known_topics,
     sort_recipients,
 } from "../../src/typeahead/people_ranking.ts";
 import {
@@ -30,6 +31,7 @@ function empty_recency(): Recency {
         latest_dm_message_id: new Map(),
         channel_senders: new Map(),
         topic_senders: new Map(),
+        channel_topics: new Map(),
         message_user_ids: new Set(),
     };
 }
@@ -87,6 +89,24 @@ describe("build_recency", () => {
         expect([...recency.topic_senders.get("9:lunch")!]).toEqual([[1, 81]]);
         // Local echoes count among the people of the loaded messages.
         expect([...recency.message_user_ids].toSorted((a, b) => a - b)).toEqual([1, 2, 3, 8, 11]);
+    });
+});
+
+describe("known_topics", () => {
+    it("has the topics the server listed, or else those of the loaded messages", () => {
+        const state = make_app_state({
+            topics: {9: [{topic: "listed", max_message_id: 9}]},
+            messages: {
+                1: make_channel_message({id: 1, stream_id: 9, topic: "lunch"}),
+                2: make_channel_message({id: 2, stream_id: 10, topic: "older"}),
+                3: make_channel_message({id: 3, stream_id: 10, topic: "newer"}),
+                4: make_channel_message({id: 4, stream_id: 10, topic: "newer"}),
+            },
+        });
+        const get_recency = (): Recency => build_recency(state);
+        expect(known_topics(state, get_recency, 9)).toEqual(["listed"]);
+        expect(known_topics(state, get_recency, 10)).toEqual(["newer", "older"]);
+        expect(known_topics(state, get_recency, 11)).toEqual([]);
     });
 });
 

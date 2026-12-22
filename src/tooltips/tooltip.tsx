@@ -11,9 +11,11 @@ import {For, Show, createSignal, createUniqueId, onCleanup, onSettled} from "sol
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {prefers_reduced_motion} from "../layout/media_query.ts";
+import {is_page_rtl} from "../layout/page_direction.ts";
 
 import type {TooltipPlacement} from "./tooltip_position.ts";
-import {compute_tooltip_position} from "./tooltip_position.ts";
+import {compute_tooltip_position, mirrored_side} from "./tooltip_position.ts";
+
 import "./tooltip.css";
 
 // Frosted's #tip shows 380ms after the pointer comes to rest, close
@@ -30,9 +32,11 @@ type Shown = {anchor: HTMLElement; at: Date};
 export type TooltipController = {
     // Spread onto the element the tooltip describes.
     anchor_props: {
+        // Marks what TooltipLayer watches for long presses.
+        "data-tooltip-anchor": "";
         onPointerEnter: (event: PointerEvent & {currentTarget: HTMLElement}) => void;
         onPointerLeave: () => void;
-        onPointerDown: () => void;
+        onPointerDown: (event: PointerEvent & {currentTarget: HTMLElement}) => void;
         onFocus: (event: FocusEvent & {currentTarget: HTMLElement}) => void;
         onBlur: () => void;
     };
@@ -45,6 +49,16 @@ export type TooltipController = {
     // it showed, for content such as "Active 5 minutes ago".
     Tooltip: (props: {class?: string; children: (shown_at: Date) => JSX.Element}) => JSX.Element;
 };
+
+// The tooltip of the anchor last pressed, for a long press on it,
+// which TooltipLayer notices.
+let tooltip_under_pointer: {anchor: HTMLElement; show: (anchor: HTMLElement) => void} | undefined;
+
+export function show_pressed_tooltip(anchor: HTMLElement): void {
+    if (tooltip_under_pointer?.anchor === anchor) {
+        tooltip_under_pointer.show(anchor);
+    }
+}
 
 export function create_tooltip(options: {
     placement?: TooltipPlacement;
@@ -145,11 +159,12 @@ export function create_tooltip(options: {
                         // is not squeezed by where it last was.
                         tooltip.style.left = "0px";
                         tooltip.style.top = "0px";
+                        const placement = options.placement ?? "bottom";
                         const {left, top, side} = compute_tooltip_position(
                             anchor.getBoundingClientRect(),
                             {width: tooltip.offsetWidth, height: tooltip.offsetHeight},
                             {width: window.innerWidth, height: window.innerHeight},
-                            options.placement ?? "bottom",
+                            is_page_rtl() ? mirrored_side[placement] : placement,
                         );
                         tooltip.style.left = `${left}px`;
                         tooltip.style.top = `${top}px`;
@@ -195,16 +210,19 @@ export function create_tooltip(options: {
 
     return {
         anchor_props: {
+            "data-tooltip-anchor": "",
             onPointerEnter(event) {
-                // As the web app, no tooltips on touch: a tap opens
-                // what was tapped.
+                // A tap opens what was tapped, without a tooltip.
                 if (event.pointerType === "touch") {
                     return;
                 }
                 show_after_delay(event.currentTarget);
             },
             onPointerLeave: hide,
-            onPointerDown: hide,
+            onPointerDown(event) {
+                hide();
+                tooltip_under_pointer = {anchor: event.currentTarget, show};
+            },
             onFocus(event) {
                 if (event.currentTarget.matches(":focus-visible")) {
                     show(event.currentTarget);

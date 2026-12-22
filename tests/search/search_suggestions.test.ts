@@ -6,7 +6,13 @@ import {date_pill_name, try_match_operand_with_date} from "../../src/search/date
 import {get_search_suggestions, phrase_match} from "../../src/search/search_suggestions.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
-import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_info,
+    make_channel_message,
+    make_user,
+} from "../fixtures/app_state.ts";
 
 const state = make_app_state({
     current_user_id: 11,
@@ -118,6 +124,72 @@ describe("get_search_suggestions", () => {
         expect(suggest("mentions:")).toEqual(["mentions:11", "mentions:8", "mentions:12"]);
     });
 
+    it("offers an operator that takes a message id by itself", () => {
+        expect(suggest("near:")).toEqual(["near:"]);
+        expect(suggest("is:starred -id:")).toEqual(["is:starred -id:"]);
+    });
+
+    it("completes deactivated people, but not deleted ones", () => {
+        const with_deactivated = make_app_state({
+            current_user_id: 11,
+            users: {
+                11: make_user({user_id: 11, full_name: "Iago"}),
+                21: make_user({user_id: 21, full_name: "Zoe Gone", is_active: false}),
+                22: make_user({
+                    user_id: 22,
+                    full_name: "Zoe Deleted",
+                    is_active: false,
+                    is_deleted: true,
+                }),
+            },
+        });
+        const suggest_with_deactivated = (
+            text: string,
+            pill_terms: NarrowCanonicalTerm[] = [],
+        ): string[] =>
+            get_search_suggestions({
+                pill_terms,
+                text,
+                narrow: undefined,
+                state: with_deactivated,
+                context: make_narrow_url_context(with_deactivated),
+                get_recency: () => build_recency(with_deactivated),
+                load_channel_topics,
+            });
+        expect(suggest_with_deactivated("sender:zoe")).toEqual(["sender:21"]);
+        expect(
+            suggest_with_deactivated("zoe", [{operator: "dm", operand: [11], negated: false}]),
+        ).toContain("dm:11,21");
+    });
+
+    it("prefers the people of the loaded messages, once they are enough", () => {
+        const ids = [21, 22, 23, 24, 25, 26];
+        const suggest_people = (sender_ids: number[]): string[] => {
+            const with_messages = make_app_state({
+                current_user_id: 11,
+                users: Object.fromEntries(
+                    ids.map((id) => [id, make_user({user_id: id, full_name: `Zoe ${id}`})]),
+                ),
+                messages: Object.fromEntries(
+                    sender_ids.map((id) => [id, make_channel_message({id, sender_id: id})]),
+                ),
+            });
+            return get_search_suggestions({
+                pill_terms: [],
+                text: "sender:zoe",
+                narrow: undefined,
+                state: with_messages,
+                context: make_narrow_url_context(with_messages),
+                get_recency: () => build_recency(with_messages),
+                load_channel_topics,
+            });
+        };
+        expect(suggest_people(ids.slice(0, 4))).toHaveLength(6);
+        expect(suggest_people(ids.slice(0, 5))).toEqual(
+            ids.slice(0, 5).map((id) => `sender:${id}`),
+        );
+    });
+
     it("completes channels and their topics", () => {
         expect(suggest("channel:Den")).toEqual(["channel:9"]);
         expect(suggest("Denmark")).toEqual(["Denmark", "channel:9"]);
@@ -130,6 +202,54 @@ describe("get_search_suggestions", () => {
         expect(load_channel_topics).toHaveBeenCalledWith(9);
         expect(suggest("topic:lu")).toEqual(["topic:lu", "channel:9 topic:lunch"]);
         expect(suggest("lunch")).toEqual(["lunch", "channel:9 topic:lunch"]);
+    });
+
+    it("completes archived channels the user is subscribed to", () => {
+        const with_archived = make_app_state({
+            archived_channels: {
+                21: make_channel({stream_id: 21, name: "Troy", is_archived: true}),
+                22: make_channel_info({
+                    stream_id: 22,
+                    name: "Trojan",
+                    is_archived: true,
+                    is_web_public: true,
+                }),
+            },
+        });
+        const suggest_with_archived = (text: string): string[] =>
+            get_search_suggestions({
+                pill_terms: [],
+                text,
+                narrow: undefined,
+                state: with_archived,
+                context: make_narrow_url_context(with_archived),
+                get_recency: () => build_recency(with_archived),
+                load_channel_topics,
+            });
+        expect(suggest_with_archived("channel:tro")).toEqual(["channel:21"]);
+        expect(suggest_with_archived("channels:web")).toEqual(["channels:web-public"]);
+    });
+
+    it("completes topics of loaded messages, before the channel's topics load", () => {
+        const without_topics = make_app_state({
+            topics: {},
+            channels: {9: make_channel({stream_id: 9, name: "Denmark"})},
+            messages: {
+                1: make_channel_message({id: 1, stream_id: 9, topic: "castle"}),
+                2: make_channel_message({id: 2, stream_id: 9, topic: "castle gate"}),
+            },
+        });
+        expect(
+            get_search_suggestions({
+                pill_terms: [],
+                text: "topic:cas",
+                narrow: undefined,
+                state: without_topics,
+                context: make_narrow_url_context(without_topics),
+                get_recency: () => build_recency(without_topics),
+                load_channel_topics,
+            }),
+        ).toEqual(["topic:cas", "channel:9 topic:castle+gate", "channel:9 topic:castle"]);
     });
 
     it("adds to the pills, without one channel pill too many", () => {

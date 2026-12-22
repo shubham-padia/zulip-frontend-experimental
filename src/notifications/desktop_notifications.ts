@@ -1,6 +1,9 @@
 // The browser's Notification API, and the notifications shown, as in
 // zulip/zulip's web/src/desktop_notifications.ts (Apache-2.0).
 
+import type {ElectronBridge} from "../desktop_app/electron_bridge.ts";
+import {get_electron_bridge} from "../desktop_app/electron_bridge.ts";
+
 export type NotificationHandle = {
     close: () => void;
     addEventListener: (type: "click" | "close", listener: () => void) => void;
@@ -14,7 +17,29 @@ export type NotificationApi = {
     create: (title: string, options: NotificationOptions) => NotificationHandle;
 };
 
-// The browser's Notification API, or undefined where there is none.
+// A notification Zulip's desktop app shows, which reports its events
+// through a function rather than as an EventTarget.
+function create_bridge_notification(
+    new_notification: NonNullable<ElectronBridge["new_notification"]>,
+    title: string,
+    options: NotificationOptions,
+): NotificationHandle {
+    const events = new EventTarget();
+    const notification = new_notification(title, options, (type, event_init) =>
+        events.dispatchEvent(new Event(type, event_init)),
+    );
+    return {
+        close() {
+            notification.close();
+        },
+        addEventListener(type, listener) {
+            events.addEventListener(type, listener);
+        },
+    };
+}
+
+// The browser's Notification API, or the desktop app's, or undefined
+// where there is none.
 export function browser_notification_api(): NotificationApi | undefined {
     if (typeof Notification === "undefined") {
         return undefined;
@@ -24,6 +49,14 @@ export function browser_notification_api(): NotificationApi | undefined {
         request_permission: async () => Notification.requestPermission(),
         create: (title, options) => new Notification(title, options),
     };
+    const new_notification = get_electron_bridge()?.new_notification;
+    if (new_notification !== undefined) {
+        return {
+            ...api,
+            create: (title, options) =>
+                create_bridge_notification(new_notification, title, options),
+        };
+    }
     // Most mobile browsers have the Notification interface, but its
     // constructor throws a TypeError. A notification constructed
     // without permission is never shown, so this checks without

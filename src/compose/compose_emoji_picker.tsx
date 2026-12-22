@@ -12,6 +12,7 @@ import {Portal} from "@solidjs/web";
 import {Show, createSignal, onCleanup} from "solid-js";
 
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
+import {aligned_left} from "../layout/page_direction.ts";
 import {end_popover, place_popover} from "../popovers/popover_sheet.ts";
 
 import type {EmojiButtonContext} from "./compose_box.tsx";
@@ -64,9 +65,8 @@ export function create_compose_emoji_picker(): ComposeEmojiPicker {
 
     function place(element: HTMLElement, anchor: HTMLElement): void {
         const rect = anchor.getBoundingClientRect();
-        const width = element.offsetWidth;
-        const left = Math.min(rect.left, window.innerWidth - width - EDGE);
-        element.style.setProperty("left", `${Math.max(EDGE, left)}px`);
+        const left = aligned_left(rect, element.offsetWidth, "start", EDGE);
+        element.style.setProperty("left", `${left}px`);
         if (rect.top >= MIN_SPACE_ABOVE || rect.top > window.innerHeight - rect.bottom) {
             element.style.setProperty("bottom", `${window.innerHeight - rect.top + GAP}px`);
         } else {

@@ -208,7 +208,7 @@ export function UserGroupPopover(props: {
                                     {(subgroup) => (
                                         <li class="user-group-popover-member">
                                             <UserGroupIcon class="user-group-popover-member-icon" />
-                                            <span class="user-group-popover-member-name">
+                                            <span dir="auto" class="user-group-popover-member-name">
                                                 {subgroup.name}
                                             </span>
                                         </li>
@@ -231,7 +231,7 @@ export function UserGroupPopover(props: {
                                             >
                                                 <BotIcon class="user-group-popover-member-icon" />
                                             </Show>
-                                            <span class="user-group-popover-member-name">
+                                            <span dir="auto" class="user-group-popover-member-name">
                                                 {member.full_name}
                                             </span>
                                         </li>

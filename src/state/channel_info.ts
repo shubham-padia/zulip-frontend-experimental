@@ -22,6 +22,16 @@ export function find_channel(
     );
 }
 
+// The channels the user is subscribed to, archived ones included, as
+// the web app's stream_data.subscribed_subs.
+export function subscribed_channels(
+    state: Pick<AppState, "channels" | "archived_channels">,
+): Channel[] {
+    return [...Object.values(state.channels), ...Object.values(state.archived_channels)].filter(
+        (channel) => is_subscribed_channel(channel),
+    );
+}
+
 // The color the user gave a channel they are subscribed to, archived
 // or not.
 export function subscription_color(

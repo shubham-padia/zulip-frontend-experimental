@@ -22,6 +22,7 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
+import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
@@ -43,7 +44,7 @@ import {
 
 function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Element {
     const {state} = use_app();
-    const channel = createMemo(() => state.channels[props.stream_id]);
+    const channel = createMemo(() => find_channel(state, props.stream_id));
     return (
         <>
             <span class="scheduled-message-channel">
@@ -100,7 +101,7 @@ function ScheduledMessageCard(props: {
     const {state} = use_app();
     const channel_color = (): string | undefined =>
         props.scheduled_message.type === "stream"
-            ? state.channels[props.scheduled_message.stream_id]?.color
+            ? subscription_color(state, props.scheduled_message.stream_id)
             : undefined;
     return (
         <article

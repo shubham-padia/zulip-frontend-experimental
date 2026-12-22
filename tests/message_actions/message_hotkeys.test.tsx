@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import {message_hotkey} from "../../src/message_actions/message_hotkeys.ts";
 import {
@@ -138,6 +139,20 @@ describe("keyboard shortcuts", () => {
             "lunch",
             "muted",
         ]);
+        const notice = hotkey_feedback(app.state).current();
+        expect(notice).toMatchObject({
+            title: "Topic muted",
+            text: "You have muted Denmark > lunch.",
+        });
+        notice!.action!.run();
+        await settle();
+        expect(app.actions.calls.at(-1)).toEqual([
+            "set_topic_visibility_policy",
+            9,
+            "lunch",
+            undefined,
+        ]);
+        expect(hotkey_feedback(app.state).current()).toBeUndefined();
         app.update((draft) => {
             draft.user_topics[9] = {lunch: "muted"};
         });

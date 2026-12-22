@@ -110,7 +110,7 @@ function UserChips(props: {user_ids: number[]}): JSX.Element {
                             src={state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`}
                             alt=""
                         />
-                        <span class="user-profile-user-chip-name">
+                        <span dir="auto" class="user-profile-user-chip-name">
                             {state.users[user_id]?.full_name ??
                                 $t({defaultMessage: "Unknown user"})}
                         </span>

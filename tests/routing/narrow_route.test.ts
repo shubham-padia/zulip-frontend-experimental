@@ -189,7 +189,7 @@ describe("create_narrow_route", () => {
         window.location.hash = "#narrow/channel/Rome";
         const [state, set_state] = createStore(make_app_state());
         const {route, dispose} = mount_route(state);
-        expect(route()).toEqual({kind: "unsupported", hash: "#narrow/channel/Rome"});
+        expect(route()).toEqual({kind: "narrow", narrow: {kind: "channel", channel_id: -1}});
 
         set_state((draft) => {
             draft.channels[20] = make_channel({stream_id: 20, name: "Rome"});

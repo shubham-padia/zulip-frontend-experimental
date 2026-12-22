@@ -811,6 +811,24 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
+    // As the web app, a narrow the server finds invalid, such as of a
+    // user or channel that does not exist, or that this user cannot
+    // see, is an empty one, whose view says so.
+    function show_invalid_narrow(narrow: Narrow, error: unknown): boolean {
+        if (!(error instanceof ApiError) || error.code !== "BAD_NARROW") {
+            return false;
+        }
+        update((draft) => {
+            draft.narrows[narrow_key(narrow)] = {
+                ...loading_narrow(),
+                found_oldest: true,
+                found_newest: true,
+                loading: false,
+            };
+        });
+        return true;
+    }
+
     // On failure, the narrow records it, so that every feed of the
     // narrow shows it, not only the one whose call rejects.
     async function fetch_newest(narrow: Narrow): Promise<void> {
@@ -820,6 +838,9 @@ export function create_actions(context: ActionContext): DataActions {
                 store_newest(draft, narrow, response);
             });
         } catch (error) {
+            if (show_invalid_narrow(narrow, error)) {
+                return;
+            }
             update((draft) => {
                 const narrow_messages = draft.narrows[narrow_key(narrow)];
                 if (narrow_messages !== undefined) {
@@ -958,6 +979,9 @@ export function create_actions(context: ActionContext): DataActions {
                 store_newest(draft, narrow, response);
             });
         } catch (error) {
+            if (show_invalid_narrow(narrow, error)) {
+                return;
+            }
             update((draft) => {
                 const narrow_messages = draft.narrows[narrow_key(narrow)];
                 if (narrow_messages !== undefined) {
@@ -1473,7 +1497,9 @@ export function create_actions(context: ActionContext): DataActions {
         load_narrow,
         load_older,
         async load_recent_view_history() {
-            const {status, oldest_message_id} = state.recent_view_history;
+            // Untracked: the view asks for this from an effect that
+            // follows only the status it needs.
+            const {status, oldest_message_id} = untrack(() => ({...state.recent_view_history}));
             if (status === "loading" || oldest_message_id !== undefined || status === "loaded") {
                 return;
             }
@@ -1611,8 +1637,7 @@ export function create_actions(context: ActionContext): DataActions {
                                 ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
                                 : {type: "private", user_ids: to.user_ids},
                         content,
-                        queue_id: context.queue_id(),
-                        local_id: String(local_id),
+                        echo: {queue_id: context.queue_id(), local_id: String(local_id)},
                         signal,
                     });
                     return {

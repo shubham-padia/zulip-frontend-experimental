@@ -20,11 +20,12 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
 import {visible_email} from "../people.ts";
 import {display_parts} from "../resolved_topic.ts";
+import {subscribed_channels} from "../state/channel_info.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
-import {MAX_ITEMS, compare_users_for_dms} from "../typeahead/people_ranking.ts";
+import {MAX_ITEMS, compare_users_for_dms, known_topics} from "../typeahead/people_ranking.ts";
 import {contains_diacritics, sorter, strcmp, triage} from "../typeahead/typeahead.ts";
 import {remove_diacritics} from "../util.ts";
 
@@ -34,6 +35,8 @@ export type SearchSuggestionState = Pick<
     AppState,
     | "is_spectator"
     | "channels"
+    | "unsubscribed_channels"
+    | "archived_channels"
     | "users"
     | "topics"
     | "messages"
@@ -194,9 +197,11 @@ function channels_filter_suggestions(state: SearchSuggestionState): Filterer {
         if (last.operator !== "channels") {
             return [];
         }
-        const has_web_public = Object.values(state.channels).some(
-            (channel) => channel.is_web_public,
-        );
+        const has_web_public = [
+            state.channels,
+            state.unsubscribed_channels,
+            state.archived_channels,
+        ].some((channels) => Object.values(channels).some((channel) => channel.is_web_public));
         return special_filter_suggestions(
             last,
             compatible(terms, [
@@ -314,7 +319,7 @@ function sent_by_me_suggestions(state: SearchSuggestionState): Filterer {
 }
 
 function sorted_channel_matches(state: SearchSuggestionState, query: string): Channel[] {
-    const channels = Object.values(state.channels).toSorted((a, b) => strcmp(a.name, b.name));
+    const channels = subscribed_channels(state).toSorted((a, b) => strcmp(a.name, b.name));
     return triage(query, channels, (channel) => channel.name).matches;
 }
 
@@ -412,6 +417,8 @@ function person_matcher(raw_query: string): (user: User) => boolean {
     };
 }
 
+const MIN_MESSAGE_PEOPLE = 5;
+
 function make_people_getter(
     state: SearchSuggestionState,
     get_recency: () => Recency,
@@ -424,9 +431,19 @@ function make_people_getter(
         }
         const query = last.operator === "is" && last.operand === "dm" ? "" : last.operand;
         const recency = get_recency();
-        people = Object.values(state.users)
-            .filter((user) => user.is_active && person_matcher(query)(user))
-            .toSorted((a, b) => compare_users_for_dms(a, b, recency, query));
+        const matches = person_matcher(query);
+        // Deactivated users too, whose messages remain.
+        const matching = Object.values(state.users).filter(
+            (user) => !user.is_deleted && matches(user),
+        );
+        // As the web app's get_people_for_search_bar, the people of the
+        // loaded messages are enough, if they are not too few.
+        const message_people = matching.filter((user) =>
+            recency.message_user_ids.has(user.user_id),
+        );
+        people = (message_people.length >= MIN_MESSAGE_PEOPLE ? message_people : matching).toSorted(
+            (a, b) => compare_users_for_dms(a, b, recency),
+        );
         return people;
     };
 }
@@ -464,7 +481,7 @@ function group_suggestions(
         return Object.values(state.users)
             .filter(
                 (user) =>
-                    user.is_active &&
+                    !user.is_deleted &&
                     user.user_id !== state.current_user_id &&
                     !existing.includes(user.user_id) &&
                     (query === "" || matches(user)),
@@ -506,20 +523,21 @@ function without_resolved_prefix(entry: TopicEntry): string {
 // rank first.
 function gather_topic_entries(
     state: SearchSuggestionState,
+    get_recency: () => Recency,
     scoped_channel_id: number | undefined,
     include_other_channels: boolean,
     excluded: ReadonlySet<number>,
     load_channel_topics: (channel_id: number) => void,
 ): {scoped: TopicEntry[]; others: TopicEntry[]} {
     const entries = (id: number): TopicEntry[] =>
-        (state.topics[id] ?? []).map((summary) => ({channel_id: id, topic: summary.topic}));
+        known_topics(state, get_recency, id).map((topic) => ({channel_id: id, topic}));
     let scoped: TopicEntry[] = [];
     if (scoped_channel_id !== undefined && !excluded.has(scoped_channel_id)) {
         load_channel_topics(scoped_channel_id);
         scoped = entries(scoped_channel_id);
     }
     const others = include_other_channels
-        ? Object.values(state.channels)
+        ? subscribed_channels(state)
               .map((channel) => channel.stream_id)
               .filter((id) => id !== scoped_channel_id && !excluded.has(id))
               .flatMap((id) => entries(id))
@@ -564,6 +582,7 @@ function topic_suggestion(entry: TopicEntry, negated: boolean, with_channel: boo
 
 function topic_suggestions(
     state: SearchSuggestionState,
+    get_recency: () => Recency,
     context: NarrowTermContext,
     current_channel_id: number | undefined,
     load_channel_topics: (channel_id: number) => void,
@@ -601,6 +620,7 @@ function topic_suggestions(
         }
         const {scoped, others} = gather_topic_entries(
             state,
+            get_recency,
             channel_id,
             other_channels,
             negated_channel_ids(terms),
@@ -730,7 +750,13 @@ function build_filterers(options: SearchSuggestionOptions, last: SearchTermSugge
             person_suggestions(people, "dm-including"),
             person_suggestions(people, "mentions"),
         ]),
-        topic_suggestions(state, context, current_channel_id, options.load_channel_topics),
+        topic_suggestions(
+            state,
+            options.get_recency,
+            context,
+            current_channel_id,
+            options.load_channel_topics,
+        ),
         has_filter_suggestions,
         date_suggestions,
     ];
@@ -802,6 +828,7 @@ function topic_multi_word_matches(
               : undefined;
     const {scoped, others} = gather_topic_entries(
         state,
+        options.get_recency,
         scoped_channel_id,
         channel_term === undefined,
         negated_channel_ids(terms),
@@ -955,6 +982,11 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         text_terms.length > 0
     ) {
         lines.push(default_line([...base_terms, last_term]));
+    }
+
+    // They have no operands to suggest, so say what to type.
+    if ((last.operator === "near" || last.operator === "id") && last.operand === "") {
+        lines.push([...base, unparse_search_terms([last])]);
     }
 
     for (const filterer of build_filterers(options, last)) {

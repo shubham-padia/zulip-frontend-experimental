@@ -5,10 +5,10 @@
 // web/templates/search_list_item.hbs shows it.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show} from "solid-js";
+import {For, Show, createMemo} from "solid-js";
 
 import {$t, $t_parts, intl} from "../i18n.ts";
-import {ChannelIcon, CloseIcon} from "../icons.tsx";
+import {ChannelIcon, CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm, NarrowTermContext} from "../narrow_terms.ts";
 import {
     convert_suggestion_to_term,
@@ -17,11 +17,13 @@ import {
     unparse_search_terms,
 } from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {topic_display_name} from "../topics.ts";
-import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {PersonNameMarks, user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 
 import type {DatePillName} from "./date_suggestions.ts";
 import {date_pill_name} from "./date_suggestions.ts";
+import {phrase_match} from "./search_suggestions.ts";
 
 const date_pill_names: Record<DatePillName, () => string> = {
     today: () => $t({defaultMessage: "today"}),
@@ -72,7 +74,15 @@ function UserPillContent(props: {
     return (
         <For each={props.user_ids}>
             {(user_id) => (
-                <span class="search-pill-user">
+                <span
+                    class={[
+                        "search-pill-user",
+                        {
+                            "search-pill-deactivated-user":
+                                state.users[user_id]?.is_active === false,
+                        },
+                    ]}
+                >
                     <img
                         class="search-pill-avatar"
                         src={
@@ -82,8 +92,21 @@ function UserPillContent(props: {
                         }
                         alt=""
                     />
-                    <span class="search-pill-value">
-                        {state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"})}
+                    <Show when={state.users[user_id]?.is_active === false}>
+                        <DeactivatedIcon class="search-pill-deactivated-icon" />
+                    </Show>
+                    <span dir="auto" class="search-pill-value">
+                        <Show
+                            when={state.users[user_id]}
+                            fallback={$t({defaultMessage: "Unknown user"})}
+                        >
+                            {(user) => (
+                                <>
+                                    {user().full_name}
+                                    <PersonNameMarks user={user()} />
+                                </>
+                            )}
+                        </Show>
                     </span>
                     <Show when={props.on_remove_user}>
                         {(on_remove_user) => (
@@ -134,7 +157,8 @@ export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Eleme
                     >
                         {term_operand_label(props.term, {
                             channel: (id) =>
-                                state.channels[id]?.name ?? $t({defaultMessage: "Unknown channel"}),
+                                find_channel(state, id)?.name ??
+                                $t({defaultMessage: "Unknown channel"}),
                             empty_topic: topic_display_name("", state.realm),
                         })}
                     </span>
@@ -318,6 +342,10 @@ const operator_descriptions: Record<string, Phrases> = {
         () => $t({defaultMessage: "Messages around"}),
         () => $t({defaultMessage: "Exclude messages around"}),
     ],
+    id: [
+        () => $t({defaultMessage: "Message ID"}),
+        () => $t({defaultMessage: "Exclude message ID"}),
+    ],
     date: [
         () => $t({defaultMessage: "Messages sent around a specific date"}),
         () => $t({defaultMessage: "Exclude messages sent around a specific date"}),
@@ -346,6 +374,8 @@ function text_description(text: string | undefined): SuggestionDescription | und
 export function describe_suggestion(
     search_string: string,
     context: NarrowTermContext,
+    // The text the suggestion completes.
+    typed: string,
 ): SuggestionDescription | undefined {
     const terms = parse_search_string(search_string);
     const [only] = terms;
@@ -358,8 +388,13 @@ export function describe_suggestion(
             text: $t({defaultMessage: "Search for {query}"}, {query: only.operand}),
         };
     }
-    // An operator to fill in, such as "sender:".
-    if (only.operand === "" && only.operator !== "") {
+    // An operator to fill in, such as "sender:". Once it is typed out,
+    // "topic:" is the general chat.
+    if (
+        only.operand === "" &&
+        only.operator !== "" &&
+        !(only.operator === "topic" && typed.includes(":"))
+    ) {
         return text_description(phrase(operator_descriptions[only.operator], only.negated));
     }
     const term = convert_suggestion_to_term(only, context);
@@ -415,32 +450,40 @@ export function describe_suggestion(
     return undefined;
 }
 
-function SuggestionDescriptionText(props: {description: SuggestionDescription}): JSX.Element {
+// A channel inline with text, as decorated_channel_name shows it: its
+// icon, uncolored, and its name.
+function InlineChannelName(props: {channel_id: number}): JSX.Element {
     const {state} = use_app();
+    const channel = createMemo(() => find_channel(state, props.channel_id));
+    return (
+        <span class="search-suggestion-channel">
+            <Show when={channel()}>
+                {(info) => <ChannelIcon channel={info()} class="search-suggestion-channel-icon" />}
+            </Show>
+            {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
+        </span>
+    );
+}
+
+function TopicName(props: {topic: string}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <span class={{"search-suggestion-empty-topic": props.topic === ""}}>
+            {topic_display_name(props.topic, state.realm)}
+        </span>
+    );
+}
+
+function SuggestionDescriptionText(props: {description: SuggestionDescription}): JSX.Element {
     const parts = (): (string | JSX.Element)[] => {
         const {description} = props;
         if (description.kind === "text") {
             return [description.text];
         }
         if (description.kind === "channel") {
-            const channel = (): JSX.Element => {
-                const info =
-                    state.channels[description.channel_id] ??
-                    state.unsubscribed_channels[description.channel_id];
-                return (
-                    <span class="search-suggestion-channel">
-                        <Show when={info}>
-                            {(channel_info) => (
-                                <ChannelIcon
-                                    channel={channel_info()}
-                                    class="search-suggestion-channel-icon"
-                                />
-                            )}
-                        </Show>
-                        {info?.name ?? $t({defaultMessage: "Unknown channel"})}
-                    </span>
-                );
-            };
+            const channel = (): JSX.Element => (
+                <InlineChannelName channel_id={description.channel_id} />
+            );
             return description.negated
                 ? $t_parts<JSX.Element>(
                       {defaultMessage: "Exclude messages in <z-channel></z-channel>"},
@@ -451,15 +494,7 @@ function SuggestionDescriptionText(props: {description: SuggestionDescription}):
                       {"z-channel": channel},
                   );
         }
-        const topic = (): JSX.Element => (
-            <span
-                class={{
-                    "search-suggestion-empty-topic": description.topic === "",
-                }}
-            >
-                {topic_display_name(description.topic, state.realm)}
-            </span>
-        );
+        const topic = (): JSX.Element => <TopicName topic={description.topic} />;
         return description.negated
             ? $t_parts<JSX.Element>(
                   {defaultMessage: "Exclude topic <z-topic></z-topic>"},
@@ -478,27 +513,97 @@ function SuggestionDescriptionText(props: {description: SuggestionDescription}):
 // fill in.
 export type SuggestionPart =
     | {kind: "pill"; term: NarrowCanonicalTerm}
+    // A channel and its topic, shown as one, "#channel > topic".
+    | {kind: "channel_topic"; channel_id: number; topic: string; negated: boolean}
     | {kind: "search"; query: string}
     | {kind: "text"; text: string};
+
+// Whether the user is still typing the topic: operator, such as "to"
+// or "-topi", as the web app's is_typing_topic_operator.
+function is_typing_topic_operator(typed: string): boolean {
+    const last = parse_search_string(typed).at(-1);
+    return last?.operator === "search" && phrase_match(last.operand.replace(/^-/, ""), "topic");
+}
 
 export function suggestion_parts(
     search_string: string,
     context: NarrowTermContext,
+    // The text the suggestion completes.
+    typed: string,
 ): SuggestionPart[] {
-    return parse_search_string(search_string).map((suggestion) => {
+    const suggestions = parse_search_string(search_string);
+    const parts: SuggestionPart[] = [];
+    for (const [index, suggestion] of suggestions.entries()) {
         if (suggestion.operator === "search") {
-            return {kind: "search", query: suggestion.operand};
+            parts.push({kind: "search", query: suggestion.operand});
+            continue;
         }
         const term = convert_suggestion_to_term(suggestion, context);
-        return term === undefined
-            ? {kind: "text", text: unparse_search_terms([suggestion])}
-            : {kind: "pill", term};
-    });
+        // An empty topic is the general chat, but not while it is the
+        // operator that is suggested.
+        const is_topic_operator =
+            suggestion.operator === "topic" &&
+            suggestion.operand === "" &&
+            index === suggestions.length - 1 &&
+            is_typing_topic_operator(typed);
+        if (term === undefined || is_topic_operator) {
+            parts.push({kind: "text", text: unparse_search_terms([suggestion])});
+            continue;
+        }
+        const previous = parts.at(-1);
+        if (
+            term.operator === "topic" &&
+            previous?.kind === "pill" &&
+            previous.term.operator === "channel" &&
+            !previous.term.negated &&
+            context.channel_name(previous.term.operand) !== undefined
+        ) {
+            parts[parts.length - 1] = {
+                kind: "channel_topic",
+                channel_id: previous.term.operand,
+                topic: term.operand,
+                negated: term.negated,
+            };
+            continue;
+        }
+        parts.push({kind: "pill", term});
+    }
+    return parts;
+}
+
+// "#channel > topic", as the web app's combined pill.
+function ChannelTopicPillContent(props: {
+    channel_id: number;
+    topic: string;
+    negated: boolean;
+}): JSX.Element {
+    return (
+        <span class="search-pill-value">
+            {props.negated ? "-" : ""}
+            <InlineChannelName channel_id={props.channel_id} />
+            {" > "}
+            <TopicName topic={props.topic} />
+        </span>
+    );
+}
+
+function pill_content(
+    part: Extract<SuggestionPart, {kind: "pill" | "channel_topic"}>,
+): JSX.Element {
+    return part.kind === "pill" ? (
+        <SearchPillContent term={part.term} />
+    ) : (
+        <ChannelTopicPillContent
+            channel_id={part.channel_id}
+            topic={part.topic}
+            negated={part.negated}
+        />
+    );
 }
 
 function SuggestionPartView(props: {part: SuggestionPart; first: boolean}): JSX.Element {
-    const term = (): NarrowCanonicalTerm | undefined =>
-        props.part.kind === "pill" ? props.part.term : undefined;
+    const pill = (): Extract<SuggestionPart, {kind: "pill" | "channel_topic"}> | undefined =>
+        props.part.kind === "pill" || props.part.kind === "channel_topic" ? props.part : undefined;
     const text = (): string => {
         const {part} = props;
         if (part.kind === "search") {
@@ -512,7 +617,7 @@ function SuggestionPartView(props: {part: SuggestionPart; first: boolean}): JSX.
     };
     return (
         <Show
-            when={term()}
+            when={pill()}
             fallback={
                 <span
                     class={
@@ -525,10 +630,8 @@ function SuggestionPartView(props: {part: SuggestionPart; first: boolean}): JSX.
                 </span>
             }
         >
-            {(pill_term) => (
-                <span class="search-pill search-suggestion-pill">
-                    <SearchPillContent term={pill_term()} />
-                </span>
+            {(part) => (
+                <span class="search-pill search-suggestion-pill">{pill_content(part())}</span>
             )}
         </Show>
     );
@@ -536,16 +639,18 @@ function SuggestionPartView(props: {part: SuggestionPart; first: boolean}): JSX.
 
 export function SearchSuggestionItem(props: {
     search_string: string;
+    // The text the suggestion completes.
+    typed: string;
     context: NarrowTermContext;
 }): JSX.Element {
     const description = (): SuggestionDescription | undefined =>
-        describe_suggestion(props.search_string, props.context);
+        describe_suggestion(props.search_string, props.context, props.typed);
     // A free text search alone is its description.
     const parts = (): SuggestionPart[] => {
         const [only, ...rest] = parse_search_string(props.search_string);
         return only?.operator === "search" && rest.length === 0
             ? []
-            : suggestion_parts(props.search_string, props.context);
+            : suggestion_parts(props.search_string, props.context, props.typed);
     };
     return (
         <span class="search-suggestion">

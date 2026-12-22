@@ -20,7 +20,17 @@ export default {
             // no quotation marks around grid-area; use
             // `grid-area: my_area`, not `grid-area: "my_area"`
             "grid-area": [/".*"/],
+            // Only to center; see property-disallowed-list.
+            "/^(left|right)$/": [/^(?!50%$)/],
+            "text-align": ["left", "right"],
         },
+        // Logical properties, such as margin-inline-start, mirror in
+        // right-to-left languages.
+        "property-disallowed-list": [
+            /^(scroll-)?(margin|padding)-(left|right)$/,
+            /^border-(left|right)/,
+            /^border-(top|bottom)-(left|right)-radius$/,
+        ],
         "function-disallowed-list": [
             // We use hsl instead of rgb
             "rgb",

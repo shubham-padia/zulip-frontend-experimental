@@ -93,8 +93,8 @@
 .popover-menu-hotkey {
     display: flex;
     gap: 3px;
-    margin-left: auto;
-    padding-left: 16px;
+    margin-inline-start: auto;
+    padding-inline-start: 16px;
 
     & kbd {
         padding: 3px 5px;

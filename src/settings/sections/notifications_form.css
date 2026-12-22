@@ -73,12 +73,12 @@
 }
 
 .notification-table-label {
-    text-align: left;
+    text-align: start;
     overflow-wrap: anywhere;
 }
 
 .notification-table td.notification-table-label {
-    text-align: left;
+    text-align: start;
 }
 
 .notification-table-label-text {
@@ -96,11 +96,11 @@
 }
 
 .notification-table tbody:last-child > tr:last-child > td:first-child {
-    border-bottom-left-radius: 7px;
+    border-end-start-radius: 7px;
 }
 
 .notification-table tbody:last-child > tr:last-child > td:last-child {
-    border-bottom-right-radius: 7px;
+    border-end-end-radius: 7px;
 }
 
 .notification-table-checkbox {
@@ -190,12 +190,11 @@
 
     .notification-table th,
     .notification-table td {
-        padding-right: 5px;
-        padding-left: 5px;
+        padding-inline: 5px;
     }
 
     .notification-table .notification-table-label {
-        padding-left: 10px;
+        padding-inline-start: 10px;
     }
 
     .notification-table .notification-table-customize-select {
@@ -206,8 +205,7 @@
 @media (width < 450px) {
     .notification-table th,
     .notification-table td {
-        padding-right: 3px;
-        padding-left: 3px;
+        padding-inline: 3px;
     }
 
     .notification-table th {
@@ -215,7 +213,7 @@
     }
 
     .notification-table .notification-table-label {
-        padding-left: 8px;
+        padding-inline-start: 8px;
     }
 
     .notification-table-header {

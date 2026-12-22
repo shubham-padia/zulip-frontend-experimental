@@ -187,7 +187,7 @@ function BuddyRow(props: {
                         />
                     </span>
                 </Show>
-                <span class="buddy-label">
+                <span dir="auto" class="buddy-label">
                     <span
                         class={[
                             "buddy-name",
@@ -213,6 +213,7 @@ function BuddyRow(props: {
                     <Show when={shown_status_text()}>
                         {(text) => (
                             <span
+                                dir="auto"
                                 ref={(element) => {
                                     status_text_element = element;
                                 }}

@@ -133,7 +133,9 @@ export function ChannelSettingsPane(props: {
                     data-tooltip={$t({defaultMessage: "View channel"})}
                 >
                     <ChannelIcon class="channel-settings-title-icon" channel={props.channel} />
-                    <span class="channel-settings-title-name">{props.channel.name}</span>
+                    <span dir="auto" class="channel-settings-title-name">
+                        {props.channel.name}
+                    </span>
                 </a>
                 <Show when={can_change_permissions_requiring_metadata_access(state, props.channel)}>
                     <button

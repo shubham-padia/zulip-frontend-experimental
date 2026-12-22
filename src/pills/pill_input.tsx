@@ -168,7 +168,9 @@ export function PillInput<T>(props: {
                             {...pill().data}
                         >
                             {pill().image?.()}
-                            <span class="member-pill-name">{pill().name}</span>
+                            <span dir="auto" class="member-pill-name">
+                                {pill().name}
+                            </span>
                             <Show when={props.disabled !== true}>
                                 <button
                                     type="button"

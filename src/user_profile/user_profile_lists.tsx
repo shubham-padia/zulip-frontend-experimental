@@ -319,7 +319,7 @@ export function UserChannelsTab(props: {user: User}): JSX.Element {
                                                     channel={channel}
                                                 />
                                             </span>
-                                            <span class="user-profile-row-name">
+                                            <span dir="auto" class="user-profile-row-name">
                                                 {channel.name}
                                             </span>
                                         </a>
@@ -452,7 +452,9 @@ export function UserGroupsTab(props: {user: User}): JSX.Element {
                             {(row) => (
                                 <li class="user-profile-row" data-group-id={row.group.id}>
                                     <span class="user-profile-row-link user-profile-row-static">
-                                        <span class="user-profile-row-name">{row.group.name}</span>
+                                        <span dir="auto" class="user-profile-row-name">
+                                            {row.group.name}
+                                        </span>
                                     </span>
                                     <Show when={row.can_remove}>
                                         <RemoveButton

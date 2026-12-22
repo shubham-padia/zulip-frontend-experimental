@@ -2,7 +2,7 @@
    just above the compose box. */
 .scroll-to-bottom-button {
     position: absolute;
-    right: 14px;
+    inset-inline-end: 14px;
     bottom: 14px;
     z-index: 3;
     display: flex;

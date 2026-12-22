@@ -4,7 +4,7 @@
 .channel-new-topic-button {
     position: absolute;
     top: 0;
-    right: 26px;
+    inset-inline-end: 26px;
     display: grid;
     place-items: center;
     box-sizing: border-box;

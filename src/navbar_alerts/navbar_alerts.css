@@ -6,7 +6,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 8px 6px 16px;
+    padding-block: 6px;
+    padding-inline: 16px 8px;
     font-size: calc(var(--base-font-size-px) - 1px);
     line-height: 1.35;
     color: var(--color-text-default);

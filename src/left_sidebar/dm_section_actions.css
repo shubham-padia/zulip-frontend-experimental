@@ -5,7 +5,8 @@
     display: flex;
     flex: none;
     gap: 2px;
-    margin: 6px 2px 0 0;
+    margin-block: 6px 0;
+    margin-inline: 0 2px;
 }
 
 .dm-section-action {

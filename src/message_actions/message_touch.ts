@@ -5,7 +5,8 @@
 
 import {onSettled} from "solid-js";
 
-import {watch_long_press} from "./long_press.ts";
+import {watch_long_press} from "../long_press.ts";
+
 import type {MessageActions} from "./message_actions.ts";
 import {MESSAGE_ROW_SELECTOR, clicked_message_row, message_id_of_row} from "./message_click.ts";
 

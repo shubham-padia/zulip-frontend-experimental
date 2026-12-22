@@ -334,7 +334,7 @@ describe("create_compose_typeahead", () => {
         expect(options(app)).toEqual(["designPixels"]);
         press(textarea, "Enter");
         expect(textarea.value).toBe("see #**design**");
-        expect(options(app)).toEqual(["designPixels(link to channel)"]);
+        expect(options(app)).toEqual(["design(link to channel)"]);
         expect(app.actions.calls).toContainEqual(["load_channel_topics", 11]);
         press(textarea, "Escape");
         expect(textarea.value).toBe("see #**design** ");

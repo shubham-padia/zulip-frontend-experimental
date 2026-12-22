@@ -227,7 +227,9 @@ export function DefaultChannelsSettings(): JSX.Element {
                                         channel={channel}
                                         class="org-list-channel-icon"
                                     />
-                                    <span class="org-list-channel-name">{channel.name}</span>
+                                    <span dir="auto" class="org-list-channel-name">
+                                        {channel.name}
+                                    </span>
                                 </span>
                             </td>
                             <Show when={is_admin()}>

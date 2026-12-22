@@ -244,6 +244,16 @@ describe("recipient row", () => {
         expect(textarea(container).placeholder).toBe("Message #Verona > general chat");
     });
 
+    it("names no topic in the placeholder while the user picks one", () => {
+        const {container} = mount({kind: "channel", channel_id: 10});
+        topic_input(container).focus();
+        flush();
+        expect(textarea(container).placeholder).toBe("Message #Verona");
+        topic_input(container).blur();
+        flush();
+        expect(textarea(container).placeholder).toBe("Message #Verona > general chat");
+    });
+
     it("names no topic in the placeholder where topics are required", () => {
         const state = make_app_state();
         state.realm.realm_topics_policy = "disable_empty_topic";

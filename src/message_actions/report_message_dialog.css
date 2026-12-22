@@ -55,7 +55,7 @@
 }
 
 .message-report-help {
-    margin-right: auto;
+    margin-inline-end: auto;
     align-self: center;
     font-size: calc(var(--base-font-size-px) - 2px);
     color: var(--color-text-muted);

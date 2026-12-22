@@ -35,6 +35,8 @@ export type MessageEdits = {
     // or cancelled it.
     typed: (message_id: number) => TypedEdit | undefined;
     keep_typed: (message_id: number, typed: TypedEdit) => void;
+    // Whether the user started an edit and has not finished it.
+    has_unfinished: () => boolean;
     // Whether an editor that now shows should take the focus: once
     // for each start, and not when its row comes back.
     take_focus: () => boolean;
@@ -64,6 +66,7 @@ function create_message_edits(): MessageEdits {
         keep_typed(message_id, typed) {
             typed_edits.set(message_id, typed);
         },
+        has_unfinished: () => current?.mode === "edit" || typed_edits.size > 0,
         take_focus() {
             const wanted = wants_focus;
             wants_focus = false;

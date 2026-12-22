@@ -21,6 +21,7 @@ import * as z from "zod/mini";
 import {vivid_channel_color} from "../channel_color.ts";
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
+import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, ClockIcon, DirectMessageIcon, SearchIcon} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
@@ -53,11 +54,7 @@ import {
     ViewSearch,
 } from "../views/view_parts.tsx";
 import {use_view_tab_focus} from "../views/view_tab_focus.ts";
-import {
-    go_to_focused_channel_topics,
-    toggled_visibility_policy,
-    topics_filter_schema,
-} from "../views/views_util.ts";
+import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
 
 import type {
     RecentConversation,
@@ -70,8 +67,8 @@ import {
     avatars_of,
     conversation_passes_filters,
     conversation_unread_count,
+    create_recent_conversations,
     folder_filter_options,
-    get_recent_conversations,
     other_senders_tooltip,
     relative_time_string,
     sort_recent_conversations,
@@ -138,7 +135,7 @@ export function RecentView(): JSX.Element {
     };
     const filters = (): RecentViewFilters => ({...saved(), folder: folder(), search: search()});
 
-    const all_conversations = createMemo(() => get_recent_conversations(state));
+    const all_conversations = create_recent_conversations(state);
     const filtered = createMemo(() =>
         all_conversations().filter((conversation) =>
             conversation_passes_filters(conversation, filters(), state),
@@ -214,6 +211,13 @@ export function RecentView(): JSX.Element {
         })();
     }
 
+    // Also before the request starts, so that the view does not first
+    // say that there are no conversations.
+    const is_loading = (): boolean => {
+        const {status} = state.recent_view_history;
+        return status === "not_loaded" || status === "loading";
+    };
+
     // Loads the history when the view opens, and again after the
     // state is rebuilt, which resets it.
     createEffect(
@@ -281,13 +285,7 @@ export function RecentView(): JSX.Element {
             return;
         }
         event.preventDefault();
-        run(async () =>
-            actions.set_topic_visibility_policy(
-                channel_id,
-                topic,
-                toggled_visibility_policy(state, channel_id, topic),
-            ),
-        );
+        void toggle_topic_mute(state, actions, channel_id, topic);
     }
 
     // As in the web app, a click anywhere in a row's channel or
@@ -519,6 +517,7 @@ export function RecentView(): JSX.Element {
                         href={narrow_to_hash(narrow(), url_context)}
                     >
                         <span
+                            dir="auto"
                             class={[
                                 "recent-conversation-name",
                                 {
@@ -590,7 +589,7 @@ export function RecentView(): JSX.Element {
                         data-nav-default=""
                         href={narrow_to_hash(narrow(), url_context)}
                     >
-                        <span class="recent-conversation-name" data-tooltip={names()}>
+                        <span dir="auto" class="recent-conversation-name" data-tooltip={names()}>
                             {names()}
                         </span>
                     </a>
@@ -744,7 +743,7 @@ export function RecentView(): JSX.Element {
                         )}
                     </LazyRows>
                 </div>
-                <Show when={rows().length === 0 && state.recent_view_history.status !== "loading"}>
+                <Show when={rows().length === 0 && !is_loading()}>
                     <Show
                         when={all_conversations().length === 0}
                         fallback={
@@ -762,7 +761,7 @@ export function RecentView(): JSX.Element {
                 </Show>
                 <div class="recent-load-more" aria-live="polite">
                     <Switch>
-                        <Match when={state.recent_view_history.status === "loading"}>
+                        <Match when={is_loading()}>
                             <p class="recent-load-more-text">{$t({defaultMessage: "Loading…"})}</p>
                         </Match>
                         <Match when={state.recent_view_history.status === "failed"}>

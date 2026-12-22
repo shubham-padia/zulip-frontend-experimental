@@ -10,12 +10,15 @@ import {delete_queue} from "../api/server_events.ts";
 import {compose_drafts, drafts_storage_key} from "../compose/compose_drafts.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {start_draft_sync} from "../drafts/draft_sync.ts";
+import {message_edits} from "../message_actions/message_edits.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {apply_settings_events} from "../settings/settings_data.ts";
+import {save_reading_place} from "../storage/reading_place_storage.ts";
 
 import {create_actions} from "./actions.ts";
 import {start_activity} from "./activity.ts";
 import type {AppContextValue} from "./app_context.ts";
+import {is_app_outdated, reload_page} from "./app_update.ts";
 import type {ConnectionStatus, EventQueue} from "./event_loop.ts";
 import {start_event_loop} from "./event_loop.ts";
 import {apply_events, new_event_effects} from "./events.ts";
@@ -239,6 +242,31 @@ export async function start_session(
     // Whether the client, rather than the server, dropped the queue.
     let reloading_by_choice = false;
 
+    // Loads the new version of the app, with the draft and the
+    // message the user had open.
+    function reload_app(): void {
+        compose_controller(state).save_for_next_session();
+        const message_id = feed_selection(state).current_id();
+        if (message_id !== undefined) {
+            save_reading_place({hash: window.location.hash, message_id});
+        }
+        reload_page();
+    }
+
+    // A new page would lose an edit the user has not finished.
+    async function should_load_new_app(): Promise<boolean> {
+        return !message_edits(state).has_unfinished() && is_app_outdated(controller.signal);
+    }
+
+    async function reload(): Promise<void> {
+        if (await should_load_new_app()) {
+            reload_app();
+            return;
+        }
+        reloading_by_choice = true;
+        loop.reload();
+    }
+
     const loop = start_event_loop({
         account,
         queue: first_queue,
@@ -260,8 +288,11 @@ export async function start_session(
                 effects = apply_events(draft, events);
                 apply_settings_events(draft.settings_data, raw_events);
             });
-            if (effects.feature_level_changed) {
+            if (effects.feature_level_changed || effects.reload_requested === "when_idle") {
                 set_reload_pending(true);
+            }
+            if (effects.reload_requested === "at_once") {
+                void reload();
             }
             // Each poll is applied as one batch, readable at once.
             flush();
@@ -301,11 +332,18 @@ export async function start_session(
             if (new_queue === undefined) {
                 throw signed_out_error(account);
             }
+            set_reload_pending(false);
             if (reloading_by_choice) {
                 reloading_by_choice = false;
                 run_in_background(async () => delete_queue(account, old_queue_id));
+            } else {
+                // The server may have been upgraded meanwhile.
+                run_in_background(async () => {
+                    if (await is_app_outdated(controller.signal)) {
+                        set_reload_pending(true);
+                    }
+                });
             }
-            set_reload_pending(false);
             max_message_id = new_response.max_message_id;
             // Events may have been missed, so the state is replaced.
             // Like the web app, which reloads the page, the client
@@ -361,6 +399,20 @@ export async function start_session(
         {signal: controller.signal},
     );
 
+    // An upgrade removes the old version's files, so a part of the app
+    // that loads when it is first used can be gone. Vite reports it.
+    window.addEventListener(
+        "vite:preloadError",
+        () => {
+            run_in_background(async () => {
+                if (await should_load_new_app()) {
+                    reload_app();
+                }
+            });
+        },
+        {signal: controller.signal},
+    );
+
     // Another client, such as the web app, may have signed in as
     // someone else in this browser since the user last looked.
     document.addEventListener(
@@ -383,8 +435,7 @@ export async function start_session(
         retry_now: loop.retry_now,
         reload_pending,
         reload() {
-            reloading_by_choice = true;
-            loop.reload();
+            void reload();
         },
     };
 

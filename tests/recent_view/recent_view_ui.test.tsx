@@ -244,8 +244,9 @@ describe("RecentView", () => {
     });
 
     it("loads the history when it is not loaded", () => {
-        const {actions} = render_recent(
+        const {actions, container} = render_recent(
             make_state({
+                messages: {},
                 recent_view_history: {
                     status: "not_loaded",
                     oldest_message_id: undefined,
@@ -254,6 +255,8 @@ describe("RecentView", () => {
             }),
         );
         expect(actions.calls).toEqual([["load_recent_view_history"]]);
+        expect(container.textContent).toContain("Loading…");
+        expect(container.textContent).not.toContain("No conversations.");
     });
 
     it("loads more history, and says when loading fails", () => {

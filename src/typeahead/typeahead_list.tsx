@@ -166,7 +166,7 @@ export function TypeaheadItem(props: {
         <span class="typeahead-item-content">
             {props.image}
             <span class="typeahead-item-text">
-                <strong class={["typeahead-item-primary", props.primary_class]}>
+                <strong dir="auto" class={["typeahead-item-primary", props.primary_class]}>
                     {props.primary}
                 </strong>
                 <Show when={props.pronouns}>
@@ -181,11 +181,15 @@ export function TypeaheadItem(props: {
                         // The server renders it, such as a channel's
                         // description.
                         // eslint-disable-next-line solid/no-innerhtml
-                        <span class="typeahead-item-secondary" innerHTML={html()} />
+                        <span dir="auto" class="typeahead-item-secondary" innerHTML={html()} />
                     )}
                 </Show>
                 <Show when={props.secondary}>
-                    {(secondary) => <span class="typeahead-item-secondary">{secondary()}</span>}
+                    {(secondary) => (
+                        <span dir="auto" class="typeahead-item-secondary">
+                            {secondary()}
+                        </span>
+                    )}
                 </Show>
             </span>
         </span>

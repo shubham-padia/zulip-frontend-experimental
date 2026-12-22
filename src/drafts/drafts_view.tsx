@@ -39,6 +39,7 @@ import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {UserCardCopyButton} from "../popovers/user_card_copy_button.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {topic_display_name} from "../topics.ts";
 import {EmptyState} from "../views/empty_state.tsx";
@@ -351,7 +352,7 @@ function conversation_heading(
             {recipients: intl.formatList(get_recipient_names(conversation.user_ids, state))},
         );
     }
-    const channel = state.channels[conversation.channel_id]?.name ?? "";
+    const channel = find_channel(state, conversation.channel_id)?.name ?? "";
     if (conversation.topic === undefined) {
         return $t({defaultMessage: "Drafts from #{channel}"}, {channel});
     }
