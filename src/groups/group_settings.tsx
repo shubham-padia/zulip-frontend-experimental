@@ -34,6 +34,7 @@ import {
     SettingsFilterInput,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
+import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
@@ -742,15 +743,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             }
         });
         if (failed_channel !== undefined) {
-            add_request.set_error(
-                $t(
-                    {
-                        defaultMessage:
-                            "Failed to fetch subscribers of #{channel_name}. Remove the channel and try again.",
-                    },
-                    {channel_name: failed_channel},
-                ),
-            );
+            add_request.set_error(subscriber_fetch_failure(failed_channel));
             return;
         }
         // The user may have opened another group meanwhile.
