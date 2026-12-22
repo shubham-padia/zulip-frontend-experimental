@@ -5,12 +5,14 @@
 
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createMemo, createSignal, untrack} from "solid-js";
+import * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, EditIcon, UserGroupIcon} from "../icons.tsx";
+import {rich_t} from "../settings/controls/rich_message.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
@@ -107,10 +109,89 @@ function group_values(group: UserGroup): GroupPermissionValues {
     };
 }
 
+const group_in_use_schema = z.object({
+    objections: z.array(
+        z.object({type: z.string(), supergroup_ids: z.optional(z.array(z.number()))}),
+    ),
+});
+
+// Why the server did not deactivate a group: it is a subgroup of
+// other groups, or, with no supergroup_ids, it is given permissions.
+type GroupInUse = {supergroup_ids: number[] | undefined};
+
+function group_in_use(error: unknown): GroupInUse | undefined {
+    if (!(error instanceof ApiError) || error.code !== "CANNOT_DEACTIVATE_GROUP_IN_USE") {
+        return undefined;
+    }
+    const parsed = group_in_use_schema.safeParse(error.body);
+    if (!parsed.success) {
+        return undefined;
+    }
+    const {objections} = parsed.data;
+    return {
+        supergroup_ids: objections.every((objection) => objection.type === "subgroup")
+            ? objections.flatMap((objection) => objection.supergroup_ids ?? [])
+            : undefined,
+    };
+}
+
+// As the web app's cannot_deactivate_group_banner.hbs.
+function GroupInUseBanner(props: {group: UserGroup; in_use: GroupInUse}): JSX.Element {
+    const {state} = use_app();
+    const supergroups = (): UserGroup[] =>
+        (props.in_use.supergroup_ids ?? [])
+            .map((group_id) => state.user_groups[group_id])
+            .filter((group) => group !== undefined);
+    return (
+        <div class="channels-overlay-error group-settings-in-use" role="alert">
+            <Show
+                when={supergroups().length > 0}
+                fallback={
+                    <>
+                        <p>
+                            {$t({
+                                defaultMessage:
+                                    "To deactivate this group, you must first remove all permissions assigned to it.",
+                            })}
+                        </p>
+                        <a href={group_edit_hash(props.group, "permissions")}>
+                            {$t({defaultMessage: "View permissions"})}
+                        </a>
+                    </>
+                }
+            >
+                <p>
+                    {rich_t(
+                        {
+                            defaultMessage:
+                                "To deactivate this group, you must first remove it from all other groups. This group is currently a subgroup of: <z-supergroup-names></z-supergroup-names>.",
+                        },
+                        {
+                            "z-supergroup-names": () => (
+                                <For each={supergroups()}>
+                                    {(supergroup, index) => (
+                                        <>
+                                            {index() > 0 && ", "}
+                                            <a href={group_edit_hash(supergroup, "members")}>
+                                                {get_display_group_name(supergroup.name)}
+                                            </a>
+                                        </>
+                                    )}
+                                </For>
+                            ),
+                        },
+                    )}
+                </p>
+            </Show>
+        </div>
+    );
+}
+
 function GroupTitle(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
     const request = create_request();
     const [confirming_deactivation, set_confirming_deactivation] = createSignal(false);
+    const [in_use, set_in_use] = createSignal<GroupInUse>();
     const can_manage = (): boolean => can_manage_user_group(state, props.group);
     const is_direct_member = (): boolean => props.group.members.includes(state.current_user_id);
     const can_join_or_leave = (): boolean =>
@@ -122,6 +203,7 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
         () => props.group.id,
         () => {
             set_confirming_deactivation(false);
+            set_in_use(undefined);
             request.set_error(undefined);
         },
     );
@@ -135,6 +217,24 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                 is_direct_member() ? {add: [], delete: me} : {add: me, delete: []},
             );
         });
+    }
+
+    async function deactivate(): Promise<void> {
+        let objection: GroupInUse | undefined;
+        const ok = await request.run(async () => {
+            try {
+                await actions.deactivate_user_group(props.group.id);
+            } catch (error) {
+                objection = group_in_use(error);
+                if (objection === undefined) {
+                    throw error;
+                }
+            }
+        });
+        if (ok) {
+            set_confirming_deactivation(false);
+            set_in_use(objection);
+        }
     }
 
     return (
@@ -177,6 +277,7 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                                         type="button"
                                         class="group-settings-danger"
                                         onClick={() => {
+                                            set_in_use(undefined);
                                             set_confirming_deactivation(true);
                                         }}
                                     >
@@ -230,19 +331,15 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                         class="group-settings-danger group-settings-danger-solid"
                         disabled={request.pending()}
                         onClick={() => {
-                            void (async () => {
-                                const ok = await request.run(async () => {
-                                    await actions.deactivate_user_group(props.group.id);
-                                });
-                                if (ok) {
-                                    set_confirming_deactivation(false);
-                                }
-                            })();
+                            void deactivate();
                         }}
                     >
                         {$t({defaultMessage: "Deactivate"})}
                     </button>
                 </div>
+            </Show>
+            <Show when={props.group.deactivated ? undefined : in_use()}>
+                {(objection) => <GroupInUseBanner group={props.group} in_use={objection()} />}
             </Show>
             <RequestError error={request.error()} />
         </>
