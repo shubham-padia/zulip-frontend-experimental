@@ -513,6 +513,9 @@ export function make_fake_actions(): AppActions & {
         log_out() {
             calls.push(["log_out"]);
         },
+        log_in() {
+            calls.push(["log_in"]);
+        },
     };
 }
 

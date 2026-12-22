@@ -1126,4 +1126,6 @@ export type AppActions = {
     // session stops.
     get_upload_url: (path: string) => Promise<string>;
     log_out: () => void;
+    // Shows a spectator the login page.
+    log_in: () => void;
 };

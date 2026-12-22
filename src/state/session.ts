@@ -166,6 +166,8 @@ export async function start_session(
             void stop();
             options.on_end("log_out");
         },
+        // Someone is already logged in.
+        on_log_in: () => undefined,
     });
 
     watch_session(account, () => {
