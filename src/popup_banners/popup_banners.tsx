@@ -97,6 +97,10 @@ export function PopupBanners(): JSX.Element {
         const status = connection.status();
         return status.kind === "failing" ? status : undefined;
     });
+    const reloading = createMemo(() => {
+        const status = connection.status();
+        return status.kind === "reloading" ? status : undefined;
+    });
     // As in the web app, closing the banner hides it until the next
     // failure.
     const [closed_status, set_closed_status] = createSignal<object>();
@@ -124,10 +128,19 @@ export function PopupBanners(): JSX.Element {
                         </div>
                     )}
                 </Match>
-                <Match when={connection.status().kind === "reloading"}>
-                    <div class="popup-banner popup-banner-info reloading-banner" role="status">
-                        <span class="popup-banner-label">{$t({defaultMessage: "Reloading…"})}</span>
-                    </div>
+                <Match when={reloading()}>
+                    {(status) => (
+                        <div class="popup-banner popup-banner-info reloading-banner" role="status">
+                            <span class="popup-banner-label">
+                                {status().is_update === true
+                                    ? $t({
+                                          defaultMessage:
+                                              "The application has been updated; Reloading…",
+                                      })
+                                    : $t({defaultMessage: "Reloading…"})}
+                            </span>
+                        </div>
+                    )}
                 </Match>
             </Switch>
         </div>
