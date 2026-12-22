@@ -36,10 +36,12 @@ export function clicked_message_row(event: MouseEvent): HTMLElement | undefined 
 
 // Calls on_click for a click on a message. A tap, which shows the
 // message's controls instead, does not count as with a mouse, as
-// Zulip's select_message_function is not for phones.
+// Zulip's select_message_function is not for phones. on_click returns
+// whether the click replied to the message; others also count as
+// clicks outside the compose box.
 export function use_message_click(
     root: () => HTMLElement | undefined,
-    on_click: (message_id: number, options: {with_mouse: boolean}) => void,
+    on_click: (message_id: number, options: {with_mouse: boolean}) => boolean,
 ): void {
     onSettled(() => {
         const element = root();
@@ -62,7 +64,9 @@ export function use_message_click(
             ) {
                 return;
             }
-            on_click(message_id_of_row(row), {with_mouse: press?.touch !== true});
+            if (on_click(message_id_of_row(row), {with_mouse: press?.touch !== true})) {
+                event.preventDefault();
+            }
         };
         element.addEventListener("pointerdown", on_pointerdown);
         element.addEventListener("click", handle_click);

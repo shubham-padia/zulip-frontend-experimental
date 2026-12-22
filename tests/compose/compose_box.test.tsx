@@ -864,6 +864,37 @@ describe("opening and closing", () => {
         expect(is_open(container)).toBe(true);
     });
 
+    it("closes with a click on an empty part of the app, saving a draft", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        const outside = document.createElement("div");
+        outside.innerHTML =
+            '<p>Text</p><button>Button</button><a target="_blank">Link</a><dialog><p>Dialog</p></dialog>';
+        document.body.append(outside);
+        const click_outside = (selector: string): void => {
+            outside.querySelector<HTMLElement>(selector)!.click();
+            flush();
+        };
+        type(textarea(container), "Lunch plans");
+        click_outside("button");
+        click_outside("dialog p");
+        textarea(container).click();
+        flush();
+        expect(is_open(container)).toBe(true);
+        // A link to another site leads back to writing.
+        textarea(container).blur();
+        click_outside("a");
+        expect(document.activeElement).toBe(textarea(container));
+        // Text can be selected to copy it into the message.
+        document.getSelection()!.selectAllChildren(outside.querySelector("p")!);
+        click_outside("p");
+        expect(is_open(container)).toBe(true);
+        document.getSelection()!.removeAllRanges();
+        click_outside("p");
+        expect(is_open(container)).toBe(false);
+        click(container, ".compose-reply-button");
+        expect(textarea(container).value).toBe("Lunch plans ");
+    });
+
     it("closes when the user goes to read another narrow", () => {
         const {container, set_narrow} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
         set_narrow({kind: "channel", channel_id: 10});

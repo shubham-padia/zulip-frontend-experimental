@@ -655,7 +655,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         () => root,
         (message_id, {with_mouse}) => {
             if (!message_ids().includes(message_id)) {
-                return;
+                return false;
             }
             navigation.select(message_id, {scroll: false});
             const message = state.messages[message_id];
@@ -664,16 +664,20 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 message === undefined ||
                 message_actions.editing()?.message_id === message_id
             ) {
-                return;
+                return false;
             }
             if (contains_no_partial_conversations(props.narrow)) {
                 // Spectators only read, so a click is not a reply.
-                if (!state.is_spectator) {
-                    message_actions.reply(message_id);
+                if (state.is_spectator) {
+                    return false;
                 }
-            } else if (!message.is_local_echo) {
+                message_actions.reply(message_id);
+                return true;
+            }
+            if (!message.is_local_echo) {
                 window.location.hash = message_hash(message, make_narrow_url_context(state));
             }
+            return false;
         },
     );
 
