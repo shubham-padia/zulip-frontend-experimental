@@ -21,6 +21,7 @@ import {
 import {items_from_text, text_after_paste} from "../../pills/pill_text.ts";
 import {use_app} from "../../state/app_context.ts";
 import {get_recursive_group_members} from "../../state/user_groups.ts";
+import {ChannelTypeaheadItem} from "../../typeahead/channel_typeahead_item.tsx";
 import {get_display_group_name} from "../../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../../typeahead/person_typeahead_item.tsx";
 import {
@@ -256,13 +257,7 @@ export function SettingsGroupPillInput(props: {
                 on_select={choose}
                 render_item={(item) =>
                     item.type === "channel" ? (
-                        <span class="settings-user-pill-channel-item">
-                            <ChannelIcon
-                                class="settings-user-pill-channel-icon"
-                                channel={item.channel}
-                            />
-                            {item.channel.name}
-                        </span>
+                        <ChannelTypeaheadItem channel={item.channel} />
                     ) : (
                         <PersonTypeaheadItem item={item} is_dm={false} />
                     )
