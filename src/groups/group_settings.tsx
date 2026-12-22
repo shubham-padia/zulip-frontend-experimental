@@ -14,6 +14,7 @@ import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, EditIcon, UserGroupIcon} from "../icons.tsx";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {SettingsBanner} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
@@ -646,17 +647,59 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
     );
 }
 
+// The names of the users and groups that adding members added, and of
+// those that were members already.
+type AddedMembers = {added: string[]; already_members: string[]};
+
+// As the web app's user_group_membership_request_result.hbs, names
+// the members only when they are few.
+function added_members_text({added, already_members}: AddedMembers): string[] {
+    if (added.length === 0) {
+        return [$t({defaultMessage: "All users were already members."})];
+    }
+    const by_name = added.length + already_members.length <= 5;
+    return [
+        by_name
+            ? $t({defaultMessage: "Added: {names}."}, {names: intl.formatList(added)})
+            : $t(
+                  {
+                      defaultMessage:
+                          "{count, plural, one {Added: # member.} other {Added: # members.}}",
+                  },
+                  {count: added.length},
+              ),
+        ...(already_members.length === 0
+            ? []
+            : [
+                  by_name
+                      ? $t(
+                            {defaultMessage: "Already a member: {names}."},
+                            {names: intl.formatList(already_members)},
+                        )
+                      : $t(
+                            {
+                                defaultMessage:
+                                    "{count, plural, one {Already a member: # user.} other {Already members: # users.}}",
+                            },
+                            {count: already_members.length},
+                        ),
+              ]),
+    ];
+}
+
 function MembersTab(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
     const [filter, set_filter] = createSignal("");
     const [to_add, set_to_add] = createSignal<MemberSelection>({user_ids: [], group_ids: []});
     const add_request = create_request();
+    const [added, set_added] = createSignal<AddedMembers>();
     const remove_request = create_request();
     const [confirming_leave, set_confirming_leave] = createSignal(false);
     createEffect(
         () => props.group.id,
         () => {
             set_to_add({user_ids: [], group_ids: []});
+            set_added(undefined);
             set_filter("");
             set_confirming_leave(false);
         },
@@ -694,10 +737,23 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             ),
     );
 
+    const user_name = (user_id: number): string =>
+        state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"});
+
     async function add(): Promise<void> {
         const {user_ids, group_ids} = to_add();
         const new_user_ids = user_ids.filter((id) => !props.group.members.includes(id));
         const group_id = props.group.id;
+        const result: AddedMembers = {
+            added: [
+                ...new_user_ids.map((id) => user_name(id)),
+                ...group_ids.map((id) => get_display_group_name(state.user_groups[id]?.name ?? "")),
+            ],
+            already_members: user_ids
+                .filter((id) => props.group.members.includes(id))
+                .map((id) => user_name(id)),
+        };
+        set_added(undefined);
         const ok = await add_request.run(async () => {
             if (new_user_ids.length > 0) {
                 await actions.update_user_group_membership(group_id, "members", {
@@ -712,8 +768,10 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                 });
             }
         });
-        if (ok) {
+        // The user may have opened another group meanwhile.
+        if (ok && props.group.id === group_id) {
             set_to_add({user_ids: [], group_ids: []});
+            set_added(result);
         }
     }
 
@@ -825,6 +883,15 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                         {$t({defaultMessage: "You can add members by name or email address."})}
                     </p>
                     <RequestError error={add_request.error()} />
+                    <Show when={added()}>
+                        {(result) => (
+                            <SettingsBanner variant="success">
+                                <For each={added_members_text(result())}>
+                                    {(line) => <p>{line}</p>}
+                                </For>
+                            </SettingsBanner>
+                        )}
+                    </Show>
                 </form>
             </Show>
             <div class="group-members-header">

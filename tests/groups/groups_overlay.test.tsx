@@ -472,6 +472,37 @@ describe("GroupsOverlay", () => {
         expect(status()).toBe("You do not have this role.");
     });
 
+    it("says who was added to a group, and who already was in it", async () => {
+        const state = admin_state();
+        for (let user_id = 101; user_id <= 106; user_id += 1) {
+            state.users[user_id] = make_user({user_id, full_name: `Extra ${user_id}`});
+        }
+        const {container} = await render_overlay("#groups/24/hamletcharacters/members", {state});
+        const add = async (names: string[]): Promise<void> => {
+            const input = container.querySelector<HTMLInputElement>(
+                ":scope .group-add-members .member-pill-input",
+            )!;
+            for (const name of names) {
+                choose_suggestion(input, name);
+            }
+            container.querySelector<HTMLButtonElement>(".group-add-members-submit")!.click();
+            await next_task();
+            flush();
+        };
+        const result = (): string[] =>
+            [...container.querySelectorAll(":scope .group-add-members .settings-banner p")].map(
+                (line) => line.textContent,
+            );
+        await add(["Iago", "King Hamlet"]);
+        expect(result()).toEqual(["Added: Iago.", "Already a member: King Hamlet."]);
+        await add(["King Hamlet"]);
+        expect(result()).toEqual(["All users were already members."]);
+        await add(["King Hamlet", "Extra 101", "Extra 102", "Extra 103", "Extra 104", "Extra 105"]);
+        expect(result()).toEqual(["Added: 5 members.", "Already a member: 1 user."]);
+        await go_to("#groups/25/leadership/members");
+        expect(result()).toEqual([]);
+    });
+
     it("lists the permissions given to a group", async () => {
         const state = groups_state();
         state.settings_data["realm_can_create_groups"] = {
