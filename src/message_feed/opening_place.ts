@@ -8,6 +8,7 @@ import {onCleanup} from "solid-js";
 import * as z from "zod/mini";
 
 import type {Narrow} from "../narrow_url.ts";
+import {update_history_entry} from "../routing/history_entry.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 
@@ -60,7 +61,6 @@ function history_entry_place(narrow: Narrow): MessagePlace | undefined {
     return key === narrow_key(narrow) ? place : undefined;
 }
 
-// Keeps whatever else the entry's state holds.
 function save_history_entry_place(narrow: Narrow, place: MessagePlace): void {
     const now = performance.now();
     recent_save_times = recent_save_times.filter((time) => now - time < SAVE_LIMIT_PERIOD_MS);
@@ -68,14 +68,9 @@ function save_history_entry_place(narrow: Narrow, place: MessagePlace): void {
         return;
     }
     recent_save_times.push(now);
-    const state: unknown = window.history.state;
-    window.history.replaceState(
-        {
-            ...(state instanceof Object && state),
-            zulip_message_place: {narrow_key: narrow_key(narrow), ...place},
-        },
-        "",
-    );
+    update_history_entry({
+        zulip_message_place: {narrow_key: narrow_key(narrow), ...place},
+    });
 }
 
 // The message that keeps a topic's link working changes while its view
