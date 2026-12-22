@@ -9,12 +9,20 @@ import {
     stub_fetch_routes,
     success_response,
 } from "../fixtures/fetch.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {
+    choose_dropdown_option,
+    close_dropdown,
+    dropdown_option_names,
+    open_dropdown,
+} from "../fixtures/settings_dropdown.ts";
 
 let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
+    stub_popover_api();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -72,12 +80,6 @@ function names(container: ParentNode): string[] {
 function params_of(init: RequestInit | undefined): URLSearchParams {
     const body = init?.body;
     return body instanceof URLSearchParams ? body : new URLSearchParams();
-}
-
-function choose(select: HTMLSelectElement, value: string): void {
-    select.value = value;
-    select.dispatchEvent(new Event("change", {bubbles: true}));
-    flush();
 }
 
 describe("DefaultChannelsSettings", () => {
@@ -155,29 +157,30 @@ describe("DefaultChannelsSettings", () => {
         const dialog = rendered.container.querySelector("dialog")!;
         const submit = dialog.querySelector<HTMLButtonElement>("button[type=submit]")!;
         expect(submit.disabled).toBe(true);
-        const selects = (): HTMLSelectElement[] => [
-            ...dialog.querySelectorAll<HTMLSelectElement>(".default-channel-choice-select"),
+        const buttons = (): HTMLButtonElement[] => [
+            ...dialog.querySelectorAll<HTMLButtonElement>(".settings-dropdown-button"),
         ];
-        expect([...selects()[0]!.options].map((option) => option.textContent)).toEqual([
-            "Select channel",
-            "Rome",
-            "sandbox",
-        ]);
-        choose(selects()[0]!, "6");
-        expect(selects()).toHaveLength(2);
+        const texts = (): (string | null)[] => buttons().map((button) => button.textContent);
+        const offered = (index: number): string[] => {
+            const button = buttons()[index]!;
+            open_dropdown(button);
+            const names = dropdown_option_names(button);
+            close_dropdown(button);
+            return names;
+        };
+        expect(document.activeElement).toBe(buttons()[0]);
+        expect(texts()).toEqual(["Select channel"]);
+        expect(offered(0)).toEqual(["Rome", "sandbox"]);
+        choose_dropdown_option(buttons()[0]!, "Rome");
         // A chosen channel is not offered again.
-        expect([...selects()[1]!.options].map((option) => option.textContent)).toEqual([
-            "Select channel",
-            "sandbox",
-        ]);
-        choose(selects()[1]!, "4");
-        choose(selects()[0]!, "");
-        expect(selects().map((select) => select.value)).toEqual(["4", ""]);
-        choose(selects()[1]!, "6");
-        dialog.querySelector<HTMLButtonElement>(":scope .default-channel-choice button")!.click();
+        expect(offered(1)).toEqual(["sandbox"]);
+        choose_dropdown_option(buttons()[1]!, "sandbox");
+        expect(texts()).toEqual(["Rome", "sandbox", "Select channel"]);
+        dialog.querySelector<HTMLButtonElement>(".settings-icon-button")!.click();
         flush();
-        expect(selects().map((select) => select.value)).toEqual(["6", ""]);
-        choose(selects()[1]!, "4");
+        expect(texts()).toEqual(["sandbox", "Select channel"]);
+        choose_dropdown_option(buttons()[0]!, "Rome");
+        choose_dropdown_option(buttons()[1]!, "sandbox");
         submit.click();
         await settle();
         expect(routes.mock.calls.map(([, init]) => params_of(init).get("stream_id"))).toEqual([
@@ -200,7 +203,10 @@ describe("DefaultChannelsSettings", () => {
             .click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
-        choose(dialog.querySelector<HTMLSelectElement>(".default-channel-choice-select")!, "6");
+        choose_dropdown_option(
+            dialog.querySelector<HTMLButtonElement>(".settings-dropdown-button")!,
+            "Rome",
+        );
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         expect(dialog.querySelector("[role=alert]")!.textContent).toBe(
