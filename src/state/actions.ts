@@ -100,13 +100,14 @@ import type {
     Reaction,
     SentMessage,
 } from "./types.ts";
-import type {UnreadPlace} from "./unread.ts";
+import type {UnreadEntry} from "./unread.ts";
 import {
     add_unread,
     counts_as_unread_mention,
     mention_kinds_of_message,
     remove_unread,
     set_unread_mention,
+    unread_entry,
     unread_place,
     unread_place_of,
 } from "./unread.ts";
@@ -206,9 +207,6 @@ function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id"
     return a.reaction_type === b.reaction_type && a.emoji_code === b.emoji_code;
 }
 
-// An unread message's place, and whether it mentions the user.
-type UnreadEntry = {place: UnreadPlace | undefined; is_mentioned: boolean};
-
 export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
     // Each channel's topic list request this session, which stays
@@ -219,15 +217,6 @@ export function create_actions(context: ActionContext): DataActions {
     // as unread if the request fails.
     const read_queue = new Map<number, UnreadEntry>();
     let read_sending: Promise<void> | undefined;
-    function unread_entry(message_id: number): UnreadEntry {
-        const conversation = state.unread_direct_messages[message_id];
-        return {
-            place:
-                state.unread_channel_messages[message_id] ??
-                (conversation === undefined ? undefined : {conversation}),
-            is_mentioned: state.unread_mention_ids[message_id] !== undefined,
-        };
-    }
     function restore_unread(messages: {id: number; entry: UnreadEntry}[]): void {
         update((draft) => {
             for (const {id, entry} of messages) {
@@ -301,7 +290,7 @@ export function create_actions(context: ActionContext): DataActions {
                 const place = unread_place(state, id);
                 return place !== undefined && place_matches_narrow(place, narrow, state);
             })
-            .map((id) => ({id, entry: unread_entry(id)}));
+            .map((id) => ({id, entry: unread_entry(state, id)}));
         update((draft) => {
             for (const {id} of marked) {
                 remove_unread(draft, id);
@@ -1269,7 +1258,7 @@ export function create_actions(context: ActionContext): DataActions {
             ];
             if (new_ids.length > 0) {
                 for (const id of new_ids) {
-                    read_queue.set(id, unread_entry(id));
+                    read_queue.set(id, unread_entry(state, id));
                 }
                 update((draft) => {
                     for (const id of new_ids) {
