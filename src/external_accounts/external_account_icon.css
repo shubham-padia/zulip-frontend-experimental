@@ -1,0 +1,11 @@
+/* The image is a mask, so that it takes the text's color. */
+.external-account-icon {
+    display: inline-block;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-inline-end: 6px;
+    vertical-align: -2px;
+    background-color: currentcolor;
+    mask: var(--external-account-icon) center / contain no-repeat;
+}
