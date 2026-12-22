@@ -6,7 +6,6 @@ import type {Account} from "../api/client.ts";
 import {fetch_user_presence} from "../api/presence.ts";
 import type {ServerPresence} from "../api/register.ts";
 import {
-    deactivate_user,
     get_subscription_status,
     get_user_channel_ids,
     reactivate_user,
@@ -30,7 +29,6 @@ export type PeopleActions = Pick<
     | "unsubscribe_user"
     | "set_user_group_member"
     | "update_user"
-    | "deactivate_user"
     | "reactivate_user"
     | "load_user_presence"
 >;
@@ -128,16 +126,6 @@ export function create_people_actions(context: {
                 user_id,
                 state.users[user_id]?.is_bot === true,
                 change,
-                signal,
-            );
-        },
-
-        async deactivate_user(user_id) {
-            await deactivate_user(
-                account,
-                user_id,
-                state.users[user_id]?.is_bot === true,
-                {},
                 signal,
             );
         },

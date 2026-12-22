@@ -7,7 +7,7 @@
 // show_edit_bot_info_modal (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
+import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {error_text} from "../api/error_text.ts";
@@ -24,6 +24,8 @@ import {
     ApiKeyDialog,
     AvatarPicker,
     CopyButton,
+    DeactivateBotDialog,
+    ReactivateBotDialog,
     ShortNameInput,
     bot_short_name_feature_level,
     bot_zuliprc,
@@ -43,6 +45,7 @@ import {
     read_profile_fields,
 } from "../settings/sections/profile_field_data.ts";
 import {ProfileFieldInput} from "../settings/sections/profile_field_input.tsx";
+import {DeactivateUserDialog, ReactivateUserDialog} from "../settings/sections/user_dialogs.tsx";
 import type {SelectOption} from "../settings/settings_controls.tsx";
 import {
     SettingsField,
@@ -55,8 +58,6 @@ import {use_app} from "../state/app_context.ts";
 import {is_only_owner, is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 import type {AppState, User} from "../state/types.ts";
 import {ROLE_OWNER, role_name, role_values} from "../user_roles.ts";
-
-import {reactivation_text} from "./user_profile_data.ts";
 
 // The web app's people.MAX_USER_NAME_LENGTH; the server checks it.
 const MAX_USER_NAME_LENGTH = 100;
@@ -150,87 +151,23 @@ export function bot_changes(
     return result;
 }
 
-// Asks before deactivating or reactivating, in place of the web
-// app's confirmation dialogs.
-function ActiveConfirm(props: {
-    user: User;
-    on_cancel: () => void;
-    on_done: () => void;
-}): JSX.Element {
-    const {state, actions} = use_app();
-    const [pending, set_pending] = createSignal(false);
-    const [error, set_error] = createSignal<string>();
-    const deactivating = (): boolean => props.user.is_active;
-    const message = (): string => {
-        const name = props.user.full_name;
-        if (deactivating()) {
-            return props.user.is_bot
-                ? $t({
-                      defaultMessage:
-                          "A deactivated bot cannot send messages, access data, or take any other action.",
-                  })
-                : $t(
-                      {
-                          defaultMessage:
-                              "When you deactivate {name}, they will be immediately logged out. Their password will be cleared from our systems, and any bots they maintain will be disabled.",
-                      },
-                      {name},
-                  );
-        }
-        return reactivation_text(state, props.user);
-    };
+// Asks before deactivating or reactivating.
+function ChangeActiveDialog(props: {user: User; on_close: () => void}): JSX.Element {
     return (
-        <div class="user-profile-confirm" role="group" aria-label={message()}>
-            <p class="user-profile-confirm-title">
-                {deactivating()
-                    ? $t({defaultMessage: "Deactivate {name}?"}, {name: props.user.full_name})
-                    : $t({defaultMessage: "Reactivate {name}"}, {name: props.user.full_name})}
-            </p>
-            <p class="user-profile-confirm-text">{message()}</p>
-            <Show when={error()}>
-                {(text) => (
-                    <p class="user-profile-notice user-profile-notice-error" role="alert">
-                        {text()}
-                    </p>
-                )}
-            </Show>
-            <div class="user-profile-confirm-buttons">
-                <Button
-                    variant="secondary"
-                    disabled={pending()}
-                    onClick={() => {
-                        props.on_cancel();
-                    }}
-                >
-                    {$t({defaultMessage: "Cancel"})}
-                </Button>
-                <Button
-                    variant={deactivating() ? "danger" : "primary"}
-                    disabled={pending()}
-                    aria-busy={pending() ? "true" : undefined}
-                    onClick={() => {
-                        set_pending(true);
-                        set_error(undefined);
-                        void (async () => {
-                            try {
-                                await (deactivating()
-                                    ? actions.deactivate_user(props.user.user_id)
-                                    : actions.reactivate_user(props.user.user_id));
-                                props.on_done();
-                            } catch (request_error) {
-                                set_error(error_text(request_error));
-                            } finally {
-                                set_pending(false);
-                            }
-                        })();
-                    }}
-                >
-                    {deactivating()
-                        ? $t({defaultMessage: "Deactivate"})
-                        : $t({defaultMessage: "Confirm"})}
-                </Button>
-            </div>
-        </div>
+        <Switch>
+            <Match when={props.user.is_bot && props.user.is_active}>
+                <DeactivateBotDialog bot={props.user} on_close={props.on_close} />
+            </Match>
+            <Match when={props.user.is_bot}>
+                <ReactivateBotDialog bot={props.user} on_close={props.on_close} />
+            </Match>
+            <Match when={props.user.is_active}>
+                <DeactivateUserDialog user_id={props.user.user_id} on_close={props.on_close} />
+            </Match>
+            <Match when={true}>
+                <ReactivateUserDialog user_id={props.user.user_id} on_close={props.on_close} />
+            </Match>
+        </Switch>
     );
 }
 
@@ -271,7 +208,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const [saving, set_saving] = createSignal(false);
     const [saved, set_saved] = createSignal(false);
     const [error, set_error] = createSignal<string>();
-    const [confirming, set_confirming] = createSignal(false);
+    const [changing_active, set_changing_active] = createSignal(false);
 
     const user_change = createMemo((): UserChange => {
         const change = user_changes(user(), full_name(), role());
@@ -586,43 +523,28 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                         </Show>
                     </Show>
                     <Show when={show_active_button()}>
-                        <Show
-                            when={confirming()}
-                            fallback={
-                                <div class="user-profile-manage-active">
-                                    <Button
-                                        variant="secondary"
-                                        class={
-                                            user().is_active
-                                                ? "user-profile-deactivate"
-                                                : "user-profile-reactivate"
-                                        }
-                                        disabled={only_owner()}
-                                        onClick={() => {
-                                            set_confirming(true);
-                                        }}
-                                    >
-                                        {user().is_bot
-                                            ? user().is_active
-                                                ? $t({defaultMessage: "Deactivate bot"})
-                                                : $t({defaultMessage: "Reactivate bot"})
-                                            : user().is_active
-                                              ? $t({defaultMessage: "Deactivate user"})
-                                              : $t({defaultMessage: "Reactivate user"})}
-                                    </Button>
-                                </div>
-                            }
-                        >
-                            <ActiveConfirm
-                                user={user()}
-                                on_cancel={() => {
-                                    set_confirming(false);
+                        <div class="user-profile-manage-active">
+                            <Button
+                                variant="secondary"
+                                class={
+                                    user().is_active
+                                        ? "user-profile-deactivate"
+                                        : "user-profile-reactivate"
+                                }
+                                disabled={only_owner()}
+                                onClick={() => {
+                                    set_changing_active(true);
                                 }}
-                                on_done={() => {
-                                    set_confirming(false);
-                                }}
-                            />
-                        </Show>
+                            >
+                                {user().is_bot
+                                    ? user().is_active
+                                        ? $t({defaultMessage: "Deactivate bot"})
+                                        : $t({defaultMessage: "Reactivate bot"})
+                                    : user().is_active
+                                      ? $t({defaultMessage: "Deactivate user"})
+                                      : $t({defaultMessage: "Reactivate user"})}
+                            </Button>
+                        </div>
                     </Show>
                 </div>
                 <footer class="user-profile-manage-footer">
@@ -650,6 +572,14 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                     </Button>
                 </footer>
             </form>
+            <Show when={changing_active()}>
+                <ChangeActiveDialog
+                    user={user()}
+                    on_close={() => {
+                        set_changing_active(false);
+                    }}
+                />
+            </Show>
             <Show when={show_api_key()}>
                 <ApiKeyDialog
                     bot={user()}

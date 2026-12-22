@@ -1011,7 +1011,6 @@ export type AppActions = {
     // An administrator's changes to a user or bot. The store changes
     // with the server's realm_user events.
     update_user: (user_id: number, change: UserChange) => Promise<void>;
-    deactivate_user: (user_id: number) => Promise<void>;
     reactivate_user: (user_id: number) => Promise<void>;
     // Fetches the presence of a user the client has none of, as the
     // user card does.

@@ -112,7 +112,7 @@ describe("load_user_subscriptions", () => {
 
 describe("user management", () => {
     it("makes the requests of the user profile", async () => {
-        const fetch_mock = stub_fetch_sequence(Array.from({length: 9}, () => success()));
+        const fetch_mock = stub_fetch_sequence(Array.from({length: 7}, () => success()));
         const state = make_app_state();
         state.users[30] = make_user({user_id: 30, is_bot: true});
         const {actions} = setup(state);
@@ -125,8 +125,6 @@ describe("user management", () => {
         await actions.set_user_group_member(30, 8, false);
         await actions.update_user(8, {full_name: "Hamlet", role: 300});
         await actions.update_user(30, {full_name: "Bot"});
-        await actions.deactivate_user(8);
-        await actions.deactivate_user(30);
         await actions.reactivate_user(8);
         expect(requests_of(fetch_mock)).toEqual([
             {
@@ -143,8 +141,6 @@ describe("user management", () => {
             {method: "POST", path: "/user_groups/30/members", params: {delete: "[8]"}},
             {method: "PATCH", path: "/users/8", params: {full_name: "Hamlet", role: "300"}},
             {method: "PATCH", path: "/bots/30", params: {full_name: "Bot"}},
-            {method: "DELETE", path: "/users/8", params: {}},
-            {method: "DELETE", path: "/bots/30", params: {}},
             {method: "POST", path: "/users/8/reactivate", params: {}},
         ]);
     });

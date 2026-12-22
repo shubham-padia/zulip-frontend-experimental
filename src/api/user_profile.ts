@@ -141,14 +141,13 @@ export type DeactivationOptions = {
 export async function deactivate_user(
     account: Account,
     user_id: number,
-    is_bot: boolean,
     options: DeactivationOptions = {},
     signal?: AbortSignal,
 ): Promise<void> {
     await api_request({
         account,
         method: "DELETE",
-        path: is_bot ? `/bots/${user_id}` : `/users/${user_id}`,
+        path: `/users/${user_id}`,
         params: {
             actions: options.actions,
             deactivation_notification_comment: options.notification_comment,

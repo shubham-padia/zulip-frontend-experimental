@@ -705,33 +705,6 @@
     font-weight: 600;
 }
 
-/* The prototype's .confirm, in place. */
-.user-profile-confirm {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px 14px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-row);
-}
-
-.user-profile-confirm-title {
-    margin: 0;
-    font-weight: 600;
-}
-
-.user-profile-confirm-text {
-    margin: 0;
-    color: var(--color-text-sidebar-row);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-}
-
-.user-profile-confirm-buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
-}
-
 /* No user found */
 .user-profile-error {
     display: flex;

@@ -427,7 +427,6 @@ export function make_fake_actions(): AppActions & {
         unsubscribe_user: record("unsubscribe_user"),
         set_user_group_member: record("set_user_group_member"),
         update_user: record("update_user"),
-        deactivate_user: record("deactivate_user"),
         reactivate_user: record("reactivate_user"),
         async load_user_presence(user_id: number) {
             presence_calls.push(user_id);
