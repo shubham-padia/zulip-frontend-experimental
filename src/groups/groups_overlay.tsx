@@ -40,8 +40,8 @@ import {LazyRows} from "../views/lazy_rows.tsx";
 
 import type {GroupVisibility} from "./browse_groups.ts";
 import {
+    associated_subgroup_names,
     filter_groups,
-    get_associated_subgroups,
     get_tab_groups,
     has_both_visibilities,
 } from "./browse_groups.ts";
@@ -98,11 +98,7 @@ function GroupRow(props: {
                         defaultMessage:
                             "You are a member of this group because you are a member of a subgroup ({subgroup_names}).",
                     },
-                    {
-                        subgroup_names: get_associated_subgroups(state, props.group)
-                            .map((group) => get_display_group_name(group.name))
-                            .join(", "),
-                    },
+                    {subgroup_names: associated_subgroup_names(state, props.group)},
                 );
             }
             return can_toggle()

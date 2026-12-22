@@ -37,7 +37,7 @@ import {
 } from "../settings/settings_controls.tsx";
 import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
-import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
+import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
@@ -51,8 +51,8 @@ import {
 } from "./assigned_permissions.ts";
 import type {MemberSelection} from "./browse_groups.ts";
 import {
+    associated_subgroup_names,
     can_be_subgroup,
-    get_associated_subgroups,
     get_tab_groups,
     same_setting_value,
 } from "./browse_groups.ts";
@@ -109,15 +109,6 @@ function RequestError(props: {error: string | undefined}): JSX.Element {
                 </p>
             )}
         </Show>
-    );
-}
-
-// The subgroups through which the user is in the group.
-function associated_subgroup_names(state: AppState, group: UserGroup): string {
-    return intl.formatList(
-        get_associated_subgroups(state, group).map((subgroup) =>
-            get_display_group_name(subgroup.name),
-        ),
     );
 }
 

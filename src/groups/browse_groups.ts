@@ -1,6 +1,7 @@
 // The data the user groups overlay shows, as zulip/zulip's web/src/
 // user_groups.ts and user_group_edit.ts (Apache-2.0) compute it.
 
+import {intl} from "../i18n.ts";
 import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
@@ -96,15 +97,17 @@ export function get_recursive_subgroup_ids(state: GroupsState, group: UserGroup)
     return result;
 }
 
-// The subgroups through which the user is in a group they are not
-// a direct member of, as the web app's get_associated_subgroups.
-export function get_associated_subgroups(state: GroupsState, group: UserGroup): UserGroup[] {
-    return [...get_recursive_subgroup_ids(state, group)]
-        .map((group_id) => state.user_groups[group_id])
-        .filter(
-            (subgroup): subgroup is UserGroup =>
-                subgroup !== undefined && subgroup.members.includes(state.current_user_id),
-        );
+// The names of the subgroups through which the user is in a group they
+// are not a direct member of, as the web app's
+// get_associated_subgroups and format_group_list.
+export function associated_subgroup_names(state: GroupsState, group: UserGroup): string {
+    const names = [...get_recursive_subgroup_ids(state, group)].flatMap((group_id) => {
+        const subgroup = state.user_groups[group_id];
+        return subgroup?.members.includes(state.current_user_id) === true
+            ? get_display_group_name(subgroup.name)
+            : [];
+    });
+    return intl.formatList(names, {style: "short"});
 }
 
 // As the web app's check_group_can_be_subgroup: an active group that
