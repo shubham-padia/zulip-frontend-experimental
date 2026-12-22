@@ -16,7 +16,7 @@
 }
 
 .user-card {
-    width: 290px;
+    width: calc(var(--base-font-size-px) * 19.3333);
     padding: 0;
 }
 
@@ -238,7 +238,7 @@
     inset-inline-end: 0;
     bottom: calc(100% + 6px);
     padding: 5px 8px;
-    font-size: 12px;
+    font-size: max(10px, calc(var(--base-font-size-px) - 3px));
     font-weight: 500;
     color: var(--color-text-user-card-copied);
     white-space: nowrap;

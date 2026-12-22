@@ -3,7 +3,7 @@
    the card's actions. */
 
 .user-group-popover {
-    width: 290px;
+    width: calc(var(--base-font-size-px) * 19.3333);
     padding: 0;
 }
 

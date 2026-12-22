@@ -5,7 +5,7 @@
    whatever the order the files load in. */
 @layer shared {
     .dialog {
-        --dialog-width: 440px;
+        --dialog-width: calc(var(--base-font-size-px) * 29.3333);
 
         box-sizing: border-box;
         width: min(var(--dialog-width), calc(100vw - 32px));
@@ -58,7 +58,7 @@
         min-width: 0;
         margin: 0;
         overflow-wrap: anywhere;
-        font-size: 18px;
+        font-size: calc(var(--base-font-size-px) + 3px);
         font-weight: 600;
         letter-spacing: -0.01em;
     }

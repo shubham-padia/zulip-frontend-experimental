@@ -3,7 +3,7 @@
    items, .mi. */
 
 .read-receipts {
-    --dialog-width: 360px;
+    --dialog-width: calc(var(--base-font-size-px) * 24);
 
     max-height: min(560px, calc(100dvh - 100px));
 }

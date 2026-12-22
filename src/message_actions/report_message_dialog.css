@@ -1,6 +1,6 @@
 /* The report dialog. */
 .message-report-dialog {
-    --dialog-width: 520px;
+    --dialog-width: calc(var(--base-font-size-px) * 34.6667);
 }
 
 .message-report-preview {

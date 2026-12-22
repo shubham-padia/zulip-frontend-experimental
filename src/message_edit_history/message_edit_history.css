@@ -27,7 +27,7 @@
 }
 
 .edit-history {
-    --dialog-width: 640px;
+    --dialog-width: calc(var(--base-font-size-px) * 42.6667);
 }
 
 .edit-history-status {
@@ -179,7 +179,7 @@
     inset-inline-start: 0;
     max-width: 260px;
     padding: 5px 8px;
-    font-size: 12px;
+    font-size: max(10px, calc(var(--base-font-size-px) - 3px));
     font-weight: 500;
     line-height: 1.35;
     color: hsl(0deg 0% 100%);

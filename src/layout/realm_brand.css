@@ -4,7 +4,7 @@
     gap: 8px;
     min-width: 0;
     padding: 4px 6px;
-    font-size: 17px;
+    font-size: calc(var(--base-font-size-px) + 2px);
     font-weight: 700;
     letter-spacing: -0.02em;
     text-decoration: none;
@@ -22,7 +22,7 @@
 }
 
 .realm-brand-icon.realm-icon-tile {
-    font-size: 15px;
+    font-size: var(--base-font-size-px);
     box-shadow: var(--box-shadow-realm-icon-tile);
 }
 

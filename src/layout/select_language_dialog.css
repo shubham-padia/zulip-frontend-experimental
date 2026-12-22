@@ -1,5 +1,5 @@
 .select-language-dialog {
-    --dialog-width: 560px;
+    --dialog-width: calc(var(--base-font-size-px) * 37.3333);
 }
 
 .select-language-notes {

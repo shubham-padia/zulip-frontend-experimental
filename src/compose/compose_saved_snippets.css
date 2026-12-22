@@ -104,7 +104,7 @@
 
 /* The dialogs to create, edit and delete a snippet. */
 .saved-snippet-dialog {
-    --dialog-width: 480px;
+    --dialog-width: calc(var(--base-font-size-px) * 32);
 }
 
 .saved-snippet-title {

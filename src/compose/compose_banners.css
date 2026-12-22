@@ -158,7 +158,7 @@
     align-items: center;
     gap: 10px;
     padding: 10px 14px;
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-notice);
     background-color: var(--color-background-notice);
     backdrop-filter: blur(12px);
