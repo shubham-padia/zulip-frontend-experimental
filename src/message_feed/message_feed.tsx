@@ -74,6 +74,8 @@ import "./message_feed.css";
 // Older messages load once the top of the feed is this close, and
 // newer ones once its bottom is.
 const LOAD_OLDER_THRESHOLD_PX = 600;
+// The min-height of .recipient-header.
+const RECIPIENT_HEADER_HEIGHT_PX = 42;
 // The feed counts as scrolled to the bottom within this distance,
 // to absorb subpixel rounding.
 const AT_BOTTOM_TOLERANCE_PX = 2;
@@ -149,6 +151,9 @@ function BlockView(props: {
     // The feed's first block sits at the top of the sheet, with no
     // gap above its header.
     first: boolean;
+    // The block is a continued one at the top of the screen, so it
+    // shows its conversation's header, stuck there.
+    stuck: boolean;
     narrow: Narrow;
     now: Date;
     selected_id: number | undefined;
@@ -160,6 +165,21 @@ function BlockView(props: {
     observe_size: (element: Element) => () => void;
 }): JSX.Element {
     const {state} = use_app();
+    const header = (): JSX.Element => (
+        <Show when={state.messages[props.block.header_message_id]}>
+            {(header_message) => (
+                <RecipientHeader
+                    message={header_message()}
+                    narrow={props.narrow}
+                    year_changed={props.block.year_changed}
+                    now={props.now}
+                    match_topic={
+                        props.search_matches?.[props.block.header_message_id]?.match_subject
+                    }
+                />
+            )}
+        </Show>
+    );
     let section: HTMLElement | undefined;
     onSettled(() => (section === undefined ? undefined : props.observe_size(section)));
     return (
@@ -172,19 +192,15 @@ function BlockView(props: {
                 {
                     "recipient-block-dm": state.messages[props.block.key]?.type === "private",
                     "recipient-block-first": props.first,
+                    "recipient-block-continued": props.block.continued,
+                    "recipient-block-continues": props.block.continues,
                 },
             ]}
         >
-            <Show when={state.messages[props.block.key]}>
-                {(first_message) => (
-                    <RecipientHeader
-                        message={first_message()}
-                        narrow={props.narrow}
-                        year_changed={props.block.year_changed}
-                        now={props.now}
-                        match_topic={props.search_matches?.[props.block.key]?.match_subject}
-                    />
-                )}
+            <Show when={props.block.continued} fallback={header()}>
+                <Show when={props.stuck}>
+                    <div class="recipient-block-stuck-header">{header()}</div>
+                </Show>
             </Show>
             <div class="recipient-block-messages">
                 {/* Rows are keyed by message id, so regrouping keeps
@@ -213,7 +229,7 @@ function BlockView(props: {
                                         {(message) => (
                                             <TrackedMessageRow
                                                 message={message()}
-                                                include_sender={index() === 0}
+                                                include_sender={index() === 0 && !run().continued}
                                                 selected={props.selected_id === message_id}
                                                 read_tracker={props.read_tracker}
                                                 revealed_messages={props.revealed_messages}
@@ -259,14 +275,14 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // Loading older messages adds blocks before the first one, and
     // the list then keeps its position from the end, so what is on
     // screen stays still.
-    let previous_keys: readonly number[] = [];
+    let previous_ids: readonly number[] = [];
     const prepended = createMemo(() => {
-        const keys = block_keys();
+        const ids = [...message_ids()];
         const result =
-            previous_keys.length > 0 &&
-            keys.at(-1) === previous_keys.at(-1) &&
-            keys[0] !== previous_keys[0];
-        previous_keys = keys;
+            previous_ids.length > 0 &&
+            ids.at(-1) === previous_ids.at(-1) &&
+            ids[0] !== previous_ids[0];
+        previous_ids = ids;
         return result;
     });
 
@@ -622,10 +638,24 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         };
     });
 
+    // The continued block whose conversation's header is stuck to the
+    // top of the feed. A header scrolls away with the end of its own
+    // block, so the next block's header takes its place one header's
+    // height before that.
+    const [stuck_key, set_stuck_key] = createSignal<number | undefined>(undefined);
+    function update_stuck_header(): void {
+        const top = list.scrollOffset;
+        const items = blocks();
+        const next = items[list.findItemIndex(top + RECIPIENT_HEADER_HEIGHT_PX)];
+        const block = next?.continued === true ? next : items[list.findItemIndex(top)];
+        set_stuck_key(block?.continued === true ? block.key : undefined);
+    }
+
     function on_scroll(offset: number): void {
         if (list === undefined) {
             return;
         }
+        update_stuck_header();
         // While the feed moves to a linked message, the list is still
         // measuring its blocks, and can seem to be at the bottom.
         if (!positioning) {
@@ -791,6 +821,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     function keep_at_bottom(): void {
         bottom_frame ??= requestAnimationFrame(() => {
             bottom_frame = undefined;
+            if (list !== undefined) {
+                update_stuck_header();
+            }
             if (user_resized_row) {
                 user_resized_row = false;
                 if (!positioning) {
@@ -833,7 +866,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
         const block = blocks().find((candidate) =>
             candidate.sender_runs.some((run) => run.message_ids.includes(message_id)),
         );
-        const message = block && state.messages[block.key];
+        const message = block && state.messages[block.header_message_id];
         return block === undefined || message === undefined
             ? ""
             : format_recipient_date(message.timestamp, now(), block.year_changed).text;
@@ -917,6 +950,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                             <BlockView
                                                 block={block()}
                                                 first={key === block_keys()[0]}
+                                                stuck={key === stuck_key()}
                                                 narrow={props.narrow}
                                                 now={now()}
                                                 selected_id={selection.selected_id()}

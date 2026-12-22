@@ -25,7 +25,9 @@
     /* The first sender under a header or a date divider sits a
        little lower. */
     &.message-row-includes-sender:is(
-            .recipient-block-messages > :first-child,
+            .recipient-block:not(.recipient-block-continued)
+                > .recipient-block-messages
+                > :first-child,
             .date-divider + *
         ) {
         --message-row-padding-top: 10px;

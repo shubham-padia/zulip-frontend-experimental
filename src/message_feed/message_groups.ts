@@ -3,12 +3,18 @@
 // to the same conversation share one recipient header, and inside
 // it, consecutive messages from one sender on the same day share
 // one sender line, except /me messages.
+//
+// The feed draws only the blocks near the screen, so a long
+// conversation is cut into several blocks, which look like one.
 
 import type {Message} from "../state/types.ts";
 
 export type SenderRun = {
     sender_id: number;
     message_ids: number[];
+    // The run goes on from the end of the previous block, so it does
+    // not show its sender again.
+    continued: boolean;
     // The run starts a new day inside its block, so a date divider
     // goes above it, as Zulip's want_date_divider. The date shows the
     // year when it changed.
@@ -20,11 +26,29 @@ export type RecipientBlock = {
     // The id of the block's first message, which names the block
     // for as long as that message stays first.
     key: number;
+    // The first message of the conversation's messages here, which
+    // the recipient header describes. It is in an earlier block when
+    // this one is continued.
+    header_message_id: number;
+    // The block goes on from the previous one, or the next one goes on
+    // from it, with no gap and no recipient header between them.
+    continued: boolean;
+    continues: boolean;
     sender_runs: SenderRun[];
-    // The block starts in a different year than the previous block
-    // ends, so its date shows the year.
+    // The conversation's messages start in a different year than the
+    // messages before them, so the header's date shows the year.
     year_changed: boolean;
 };
+
+// A block is cut about every this many messages.
+const BLOCK_CUT_INTERVAL = 8;
+
+// Where a block is cut depends on the message alone, so loading older
+// messages, or adding or removing some, leaves the other blocks as
+// they are.
+function is_block_cut(message: Message): boolean {
+    return message.id % BLOCK_CUT_INTERVAL === 0;
+}
 
 export function same_recipient(a: Message, b: Message): boolean {
     if (a.type === "stream" && b.type === "stream") {
@@ -69,29 +93,50 @@ export function group_messages(
             run = {
                 sender_id: message.sender_id,
                 message_ids: [message.id],
+                continued: false,
                 date_divider: false,
                 year_changed: false,
             };
             block = {
                 key: message.id,
+                header_message_id: message.id,
+                continued: false,
+                continues: false,
                 sender_runs: [run],
                 year_changed: previous !== undefined && !same_year(previous, message),
             };
             blocks.push(block);
-        } else if (
-            run !== undefined &&
-            run.sender_id === message.sender_id &&
-            same_day(previous, message) &&
+            previous = message;
+            continue;
+        }
+
+        const new_day = !same_day(previous, message);
+        const same_run =
+            run?.sender_id === message.sender_id &&
+            !new_day &&
             // A /me message always shows its sender, as in Zulip.
             !previous.is_me_message &&
-            !message.is_me_message
-        ) {
+            !message.is_me_message;
+        const cut = is_block_cut(message);
+        if (cut) {
+            block.continues = true;
+            block = {
+                key: message.id,
+                header_message_id: block.header_message_id,
+                continued: true,
+                continues: false,
+                sender_runs: [],
+                year_changed: block.year_changed,
+            };
+            blocks.push(block);
+        }
+        if (run !== undefined && same_run && !cut) {
             run.message_ids.push(message.id);
         } else {
-            const new_day = !same_day(previous, message);
             run = {
                 sender_id: message.sender_id,
                 message_ids: [message.id],
+                continued: same_run,
                 date_divider: new_day,
                 year_changed: new_day && !same_year(previous, message),
             };
