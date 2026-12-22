@@ -46,9 +46,7 @@ export function get_user_tooltip_data(
     const others = user_ids.filter((user_id) => user_id !== state.current_user_id);
     if (others.length > 1) {
         return {
-            name: new Intl.ListFormat(intl.locale, {style: "long", type: "conjunction"}).format(
-                get_recipient_names(user_ids, state),
-            ),
+            name: intl.formatList(get_recipient_names(user_ids, state)),
             show_you: false,
             is_unsubscribed_participant: false,
             lines: [],
