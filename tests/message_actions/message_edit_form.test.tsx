@@ -3,7 +3,11 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {plain_text_local_echo} from "../../src/markdown/local_echo.ts";
-import {edit_seconds_left, edit_timer_text} from "../../src/message_actions/message_edit_timer.ts";
+import {
+    edit_limit_tooltip,
+    edit_seconds_left,
+    edit_timer_text,
+} from "../../src/message_actions/message_edit_timer.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {echo_edit, end_pending_edit} from "../../src/state/messages.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
@@ -183,12 +187,26 @@ describe("the edit form's compose tools", () => {
 
 describe("the edit time limit", () => {
     it("words the time left as Zulip does", () => {
+        expect(edit_timer_text(2 * 86400 + 3 * 3600 + 59)).toBe("2 days and 3 hr to edit");
+        expect(edit_timer_text(86400)).toBe("1 day to edit");
+        expect(edit_timer_text(2 * 3600 + 5 * 60)).toBe("2 hr and 5 min to edit");
+        expect(edit_timer_text(3600)).toBe("1 hr to edit");
         expect(edit_timer_text(600)).toBe("10 min to edit");
         expect(edit_timer_text(60)).toBe("1 min to edit");
         expect(edit_timer_text(59)).toBe("55 sec to edit");
         expect(edit_timer_text(10)).toBe("10 sec to edit");
         expect(edit_timer_text(9)).toBe("9 sec to edit");
         expect(edit_timer_text(0)).toBe("Time's up!");
+    });
+
+    it("names the limit in its largest exact unit", () => {
+        const limit = (seconds: number): string | undefined =>
+            /content to (.+) after/.exec(edit_limit_tooltip(seconds))?.[1];
+        expect(limit(30)).toBe("30 seconds");
+        expect(limit(60)).toBe("1 minute");
+        expect(limit(90 * 60)).toBe("90 minutes");
+        expect(limit(2 * 3600)).toBe("2 hours");
+        expect(limit(86400)).toBe("1 day");
     });
 
     it("gives at least ten seconds, and nothing without a limit", () => {
@@ -207,7 +225,7 @@ describe("the edit time limit", () => {
         // Message 2 was sent 10 seconds ago.
         expect(timer().textContent).toBe("1 min to edit");
         expect(timer().dataset["tooltip"]).toBe(
-            "This organization is configured to restrict editing of message content to 1 minutes after it is sent.",
+            "This organization is configured to restrict editing of message content to 1 minute after it is sent.",
         );
         type(field, "Edited");
         // Less a fraction of a second, 64 seconds were left.
