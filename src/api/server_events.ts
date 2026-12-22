@@ -532,6 +532,15 @@ const typing_edit_message_event_schema = z.object({
     message_id: z.number(),
 });
 export type TypingEditMessageEvent = z.infer<typeof typing_edit_message_event_schema>;
+// A message that the user asked the server to render, with previews
+// of the websites it links to, once the server fetched them. New in
+// feature level 513.
+const url_embed_data_event_schema = z.object({
+    id: z.number(),
+    type: z.literal("url_embed_data"),
+    content: z.string(),
+    rendered_content: z.string(),
+});
 const scheduled_messages_event_schema = z.discriminatedUnion("op", [
     z.object({
         id: z.number(),
@@ -611,6 +620,7 @@ export const server_event_schema = z.union([
     custom_profile_fields_event_schema,
     typing_event_schema,
     typing_edit_message_event_schema,
+    url_embed_data_event_schema,
     scheduled_messages_event_schema,
     default_streams_event_schema,
     restart_event_schema,

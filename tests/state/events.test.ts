@@ -1983,6 +1983,21 @@ describe("saved_snippets events", () => {
     });
 });
 
+describe("url_embed_data events", () => {
+    it("keeps the last message rendered with website previews", () => {
+        const state = make_app_state();
+        apply(state, {
+            type: "url_embed_data",
+            content: "https://example.com/",
+            rendered_content: "<p>Example</p>",
+        });
+        expect(state.url_embed_preview).toEqual({
+            content: "https://example.com/",
+            rendered_content: "<p>Example</p>",
+        });
+    });
+});
+
 describe("navigation_view events", () => {
     it("adds, updates and removes navigation views", () => {
         const state = make_app_state();

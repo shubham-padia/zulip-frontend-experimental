@@ -89,6 +89,7 @@ describe("register", () => {
             "typing_edit_message",
             "update_message",
             "update_message_flags",
+            "url_embed_data",
             "user_group",
             "user_settings",
             "user_status",

@@ -122,9 +122,14 @@ export async function send_message(options: {
 export async function render_message(
     account: Account,
     content: string,
-    // From feature level 530: the language of code blocks that name
-    // none, in place of the organization's default.
-    options: {default_code_block_language?: string} = {},
+    options: {
+        // From feature level 513: whether to fetch data about the
+        // links for a url_embed_data event, if it is not there yet.
+        populate_url_embed_data?: boolean;
+        // From feature level 530: the language of code blocks that
+        // name none, in place of the organization's default.
+        default_code_block_language?: string;
+    } = {},
     signal?: AbortSignal,
 ): Promise<string> {
     const response = await api_request({

@@ -248,6 +248,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         unread_channel_messages: {},
         scheduled_messages: {},
         reminders: {},
+        url_embed_preview: undefined,
         user_settings: {
             enter_sends: false,
             twenty_four_hour_time: false,

@@ -2164,7 +2164,7 @@ export function create_actions(context: ActionContext): DataActions {
             }
         },
 
-        async render_message(content, {channel_id} = {}) {
+        async render_message(content, {channel_id, populate_url_embed_data = false} = {}) {
             const language =
                 channel_id === undefined
                     ? undefined
@@ -2172,10 +2172,14 @@ export function create_actions(context: ActionContext): DataActions {
             return render_message(
                 account,
                 content,
-                // The server falls back to the organization's default.
-                language === undefined || language === ""
-                    ? {}
-                    : {default_code_block_language: language},
+                {
+                    ...(populate_url_embed_data &&
+                        state.realm.zulip_feature_level >= 513 && {populate_url_embed_data}),
+                    // The server falls back to the organization's
+                    // default.
+                    ...(language !== undefined &&
+                        language !== "" && {default_code_block_language: language}),
+                },
                 signal,
             );
         },
