@@ -69,6 +69,31 @@ describe("narrow_typists", () => {
         expect(narrow_typists(state, {kind: "dm", user_ids: [11]})).toEqual([]);
     });
 
+    it("lists the typists of a search in a conversation, and of all direct messages", () => {
+        const state = state_with({"dm:8,12": [8, 12], "dm:12": [12], "topic:9:lunch": [13]});
+        expect(
+            narrow_typists(state, {
+                kind: "filter",
+                terms: [
+                    {operator: "dm", operand: [12], negated: false},
+                    {operator: "search", operand: "soup", negated: false},
+                ],
+            }),
+        ).toEqual([12]);
+        expect(
+            narrow_typists(state, {
+                kind: "filter",
+                terms: [{operator: "is", operand: "dm", negated: false}],
+            }),
+        ).toEqual([8, 12]);
+        expect(
+            narrow_typists(state, {
+                kind: "filter",
+                terms: [{operator: "is", operand: "dm", negated: true}],
+            }),
+        ).toEqual([]);
+    });
+
     it("lists nobody in a channel or the combined feed, as the web app", () => {
         const state = state_with({"topic:9:lunch": [8]});
         expect(narrow_typists(state, {kind: "channel", channel_id: 9})).toEqual([]);
