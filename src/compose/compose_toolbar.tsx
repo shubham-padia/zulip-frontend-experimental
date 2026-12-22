@@ -26,6 +26,7 @@ import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 
 import type {FormatType} from "./compose_format.ts";
+import {ToolbarScroller} from "./toolbar_scroller.tsx";
 
 type FormatButton = {
     type: FormatType;
@@ -181,113 +182,124 @@ export function ComposeToolbar(props: {
         }
     });
     return (
-        <div
-            ref={(element) => {
-                toolbar = element;
-            }}
-            class="compose-toolbar-buttons"
-            role="toolbar"
-            aria-label={$t({defaultMessage: "Message formatting"})}
-            onKeyDown={on_toolbar_keydown}
-            onFocusIn={(event) => {
-                if (event.target instanceof HTMLButtonElement) {
-                    set_tab_stop(event.currentTarget, event.target);
-                }
-            }}
-        >
-            {props.children}
-            <button
-                type="button"
-                class="compose-toolbar-button compose-emoji-button"
-                aria-label={$t({defaultMessage: "Add emoji"})}
-                data-tooltip={$t({defaultMessage: "Add emoji"})}
-                disabled={props.preview_mode}
-                onClick={(event) => {
-                    props.on_emoji(event.currentTarget);
-                }}
-            >
-                <SmileIcon class="compose-toolbar-icon" />
-            </button>
-            {props.tools}
-            <For each={format_groups}>
-                {(group) => (
-                    <>
-                        <span class="compose-toolbar-divider" aria-hidden="true" />
-                        <For each={group}>
-                            {(button) => (
-                                <button
-                                    type="button"
-                                    class="compose-toolbar-button"
-                                    data-format-type={button.type}
-                                    aria-label={button.label()}
-                                    data-tooltip={button.label()}
-                                    data-tooltip-hotkey={
-                                        button.shortcut === undefined
-                                            ? undefined
-                                            : tooltip_hotkey(button.shortcut)
-                                    }
-                                    aria-keyshortcuts={
-                                        button.shortcut === undefined
-                                            ? undefined
-                                            : keyboard_shortcut(button.shortcut, props.is_mac)
-                                    }
-                                    disabled={props.preview_mode}
-                                    // Keep the textarea's selection,
-                                    // which the format applies to.
-                                    onMouseDown={(event) => {
-                                        event.preventDefault();
-                                    }}
-                                    onClick={() => {
-                                        props.on_format(button.type);
-                                    }}
-                                >
-                                    {button.icon({class: "compose-toolbar-icon"})}
-                                </button>
-                            )}
-                        </For>
-                    </>
-                )}
-            </For>
-            <Show when={props.widgets}>
-                {(widgets) => (
-                    <>
-                        <span class="compose-toolbar-divider" aria-hidden="true" />
-                        <For each={widget_buttons}>
-                            {(button) => (
-                                <button
-                                    type="button"
-                                    class={`compose-toolbar-button compose-add-${button.kind}-button`}
-                                    aria-label={button.label()}
-                                    data-tooltip={button.label()}
-                                    data-tooltip-note={button.note()}
-                                    aria-haspopup="dialog"
-                                    aria-disabled={widgets().has_content ? "true" : undefined}
-                                    disabled={props.preview_mode}
-                                    onClick={() => {
-                                        if (!widgets().has_content) {
-                                            widgets().on_widget(button.kind);
-                                        }
-                                    }}
-                                >
-                                    {button.icon({class: "compose-toolbar-icon"})}
-                                </button>
-                            )}
-                        </For>
-                    </>
-                )}
-            </Show>
-            <button
-                type="button"
-                class="compose-toolbar-button compose-help-button"
-                aria-label={$t({defaultMessage: "Message formatting"})}
-                data-tooltip={$t({defaultMessage: "Message formatting"})}
-                aria-haspopup="dialog"
-                onClick={() => {
-                    info_overlay(state).open("message-formatting");
-                }}
-            >
-                <HelpIcon class="compose-toolbar-icon" />
-            </button>
-        </div>
+        <ToolbarScroller>
+            {(scroller) => (
+                <div
+                    ref={(element) => {
+                        toolbar = element;
+                        scroller.ref(element);
+                    }}
+                    class="compose-toolbar-buttons"
+                    role="toolbar"
+                    aria-label={$t({defaultMessage: "Message formatting"})}
+                    onScroll={scroller.on_scroll}
+                    onKeyDown={on_toolbar_keydown}
+                    onFocusIn={(event) => {
+                        if (event.target instanceof HTMLButtonElement) {
+                            set_tab_stop(event.currentTarget, event.target);
+                        }
+                    }}
+                >
+                    {props.children}
+                    <button
+                        type="button"
+                        class="compose-toolbar-button compose-emoji-button"
+                        aria-label={$t({defaultMessage: "Add emoji"})}
+                        data-tooltip={$t({defaultMessage: "Add emoji"})}
+                        disabled={props.preview_mode}
+                        onClick={(event) => {
+                            props.on_emoji(event.currentTarget);
+                        }}
+                    >
+                        <SmileIcon class="compose-toolbar-icon" />
+                    </button>
+                    {props.tools}
+                    <For each={format_groups}>
+                        {(group) => (
+                            <>
+                                <span class="compose-toolbar-divider" aria-hidden="true" />
+                                <For each={group}>
+                                    {(button) => (
+                                        <button
+                                            type="button"
+                                            class="compose-toolbar-button"
+                                            data-format-type={button.type}
+                                            aria-label={button.label()}
+                                            data-tooltip={button.label()}
+                                            data-tooltip-hotkey={
+                                                button.shortcut === undefined
+                                                    ? undefined
+                                                    : tooltip_hotkey(button.shortcut)
+                                            }
+                                            aria-keyshortcuts={
+                                                button.shortcut === undefined
+                                                    ? undefined
+                                                    : keyboard_shortcut(
+                                                          button.shortcut,
+                                                          props.is_mac,
+                                                      )
+                                            }
+                                            disabled={props.preview_mode}
+                                            // Keep the textarea's selection,
+                                            // which the format applies to.
+                                            onMouseDown={(event) => {
+                                                event.preventDefault();
+                                            }}
+                                            onClick={() => {
+                                                props.on_format(button.type);
+                                            }}
+                                        >
+                                            {button.icon({class: "compose-toolbar-icon"})}
+                                        </button>
+                                    )}
+                                </For>
+                            </>
+                        )}
+                    </For>
+                    <Show when={props.widgets}>
+                        {(widgets) => (
+                            <>
+                                <span class="compose-toolbar-divider" aria-hidden="true" />
+                                <For each={widget_buttons}>
+                                    {(button) => (
+                                        <button
+                                            type="button"
+                                            class={`compose-toolbar-button compose-add-${button.kind}-button`}
+                                            aria-label={button.label()}
+                                            data-tooltip={button.label()}
+                                            data-tooltip-note={button.note()}
+                                            aria-haspopup="dialog"
+                                            aria-disabled={
+                                                widgets().has_content ? "true" : undefined
+                                            }
+                                            disabled={props.preview_mode}
+                                            onClick={() => {
+                                                if (!widgets().has_content) {
+                                                    widgets().on_widget(button.kind);
+                                                }
+                                            }}
+                                        >
+                                            {button.icon({class: "compose-toolbar-icon"})}
+                                        </button>
+                                    )}
+                                </For>
+                            </>
+                        )}
+                    </Show>
+                    <button
+                        type="button"
+                        class="compose-toolbar-button compose-help-button"
+                        aria-label={$t({defaultMessage: "Message formatting"})}
+                        data-tooltip={$t({defaultMessage: "Message formatting"})}
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                            info_overlay(state).open("message-formatting");
+                        }}
+                    >
+                        <HelpIcon class="compose-toolbar-icon" />
+                    </button>
+                </div>
+            )}
+        </ToolbarScroller>
     );
 }

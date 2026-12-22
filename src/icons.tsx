@@ -180,6 +180,14 @@ export function ArrowLeftIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function ChevronLeftIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-chevron-left" directional>
+            <path d="m15 18-6-6 6-6" />
+        </Icon>
+    );
+}
+
 export function ChevronRightIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-chevron-right" directional>
