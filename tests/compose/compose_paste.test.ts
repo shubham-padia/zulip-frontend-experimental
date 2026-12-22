@@ -37,6 +37,7 @@ const url_context: NarrowUrlContext = {
     channel_name: (channel_id) => channels.get(channel_id),
     channel_id_by_name: (name) =>
         [...channels].find(([, channel_name]) => channel_name === name)?.[0],
+    channel_id_by_old_name: () => undefined,
     user_full_name: (user_id) => users.get(user_id),
     current_user_id: 9,
 };

@@ -1,6 +1,8 @@
 import {expect, it} from "vitest";
 
+import {server_event_schema} from "../../src/api/server_events.ts";
 import {narrow_to_hash, parse_narrow_hash} from "../../src/narrow_url.ts";
+import {apply_events} from "../../src/state/events.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import {make_app_state, make_channel_info} from "../fixtures/app_state.ts";
 
@@ -36,6 +38,31 @@ it("knows channels the user is not subscribed to", () => {
         "#narrow/channel/20-Rome",
     );
     expect(parse_narrow_hash("#narrow/stream/rome", context)).toEqual({
+        kind: "channel",
+        channel_id: 20,
+    });
+});
+
+it("finds a renamed channel by its old name, unless another has it now", () => {
+    const state = make_app_state();
+    const context = make_narrow_url_context(state);
+    apply_events(state, [
+        server_event_schema.parse({
+            id: 0,
+            type: "stream",
+            op: "update",
+            stream_id: 9,
+            property: "name",
+            value: "Danmark",
+        }),
+    ]);
+    expect(parse_narrow_hash("#narrow/stream/Denmark", context)).toEqual({
+        kind: "channel",
+        channel_id: 9,
+    });
+    expect(context.channel_id_by_name("Denmark")).toBeUndefined();
+    state.unsubscribed_channels[20] = make_channel_info({stream_id: 20, name: "Denmark"});
+    expect(parse_narrow_hash("#narrow/stream/Denmark", context)).toEqual({
         kind: "channel",
         channel_id: 20,
     });

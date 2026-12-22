@@ -267,6 +267,11 @@ describe("get_candidates", () => {
             "ch (new)",
             "chairs",
         ]);
+        // A renamed channel's old name still finds its topics.
+        state.channel_ids_by_old_name["room x"] = 102;
+        expect(labels(get_candidates("#**room x>chairs", "", make_context({state})))).toEqual([
+            "chairs",
+        ]);
     });
 
     it("suggests people, groups and wildcards for mentions", () => {
