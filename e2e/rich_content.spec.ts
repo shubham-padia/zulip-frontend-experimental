@@ -122,3 +122,27 @@ test("a bot's choices send their reply", async ({page, me, othello}) => {
     await choices.getByRole("button", {name: "A", exact: true}).click();
     await expect(page.locator(".message-row").last()).toContainText("answer A");
 });
+
+test("a code block's buttons are out of the way of a selection", async ({page, me}) => {
+    const topic = unique_topic("select code");
+    const message_id = await send_channel_message(
+        me,
+        {channel: CHANNEL, topic},
+        "```\nfirst line\n```",
+    );
+    await open_topic(page, me, topic);
+
+    const code = page.locator(`.message-row[data-message-id="${message_id}"] .codehilite`);
+    const copy_button = code.locator(".copy-code-button");
+    await code.locator("pre").hover();
+    await expect(copy_button).toBeVisible();
+    await page.mouse.down();
+    await expect(copy_button).toBeHidden();
+    await page.mouse.up();
+    await expect(copy_button).toBeVisible();
+
+    await copy_button.hover();
+    await page.mouse.down();
+    await expect(copy_button).toBeVisible();
+    await page.mouse.up();
+});
