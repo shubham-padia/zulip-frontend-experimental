@@ -157,6 +157,8 @@ const read_batch_size = 1000;
 // Messages per POST /messages/flags/narrow request, as in the web
 // app's unread_ops.ts.
 const narrow_read_batch_size = 1000;
+// As Zulip's MAX_UPDATE_READ_FLAGS_RETRIES.
+const max_read_flag_retries = 5;
 // Messages that Recent conversations fetches first, and then for
 // each "Load more", as the web app's recent_view_ui.ts and
 // message_fetch.ts.
@@ -327,6 +329,9 @@ export function create_actions(context: ActionContext): DataActions {
         let updated_count = 0;
         // One batch is done at once, so only more show progress.
         let shows_progress = false;
+        // As the web app, a rate limit or a server's failure does not
+        // end the action, unless the server keeps failing.
+        let failures = 0;
         for (;;) {
             let response;
             try {
@@ -341,11 +346,24 @@ export function create_actions(context: ActionContext): DataActions {
                     signal,
                 });
             } catch (error) {
+                if (error instanceof ApiError && is_transient_error(error)) {
+                    const is_rate_limit = error.http_status === 429;
+                    if (is_rate_limit || failures < max_read_flag_retries) {
+                        await wait_to_retry(error, failures, signal);
+                        if (!is_rate_limit) {
+                            failures += 1;
+                        }
+                        if (!signal.aborted) {
+                            continue;
+                        }
+                    }
+                }
                 if (shows_progress) {
                     hotkey_feedback(state).hide();
                 }
                 throw error;
             }
+            failures = 0;
             updated_count += response.updated_count;
             const ignored_channel_ids = response.ignored_because_not_subscribed_channels ?? [];
             for (const channel_id of ignored_channel_ids) {
