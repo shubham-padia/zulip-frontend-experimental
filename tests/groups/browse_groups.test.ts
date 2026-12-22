@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import {
+    associated_subgroup_names,
     can_be_subgroup,
     default_setting_value,
     filter_groups,
@@ -82,5 +83,26 @@ describe("browse_groups", () => {
             direct_subgroups: [],
         });
         expect(default_setting_value(state, "role:everyone")).toBe(15);
+    });
+});
+
+describe("associated_subgroup_names", () => {
+    it("names every subgroup the user is in, however deep", () => {
+        const group = make_user_group({id: 40, name: "company", direct_subgroup_ids: [41, 43]});
+        const state = make_app_state({
+            current_user_id: 8,
+            user_groups: {
+                40: group,
+                41: make_user_group({
+                    id: 41,
+                    name: "design",
+                    members: [8],
+                    direct_subgroup_ids: [42],
+                }),
+                42: make_user_group({id: 42, name: "icons", members: [8]}),
+                43: make_user_group({id: 43, name: "sales", members: [11]}),
+            },
+        });
+        expect(associated_subgroup_names(state, group)).toBe("design & icons");
     });
 });
