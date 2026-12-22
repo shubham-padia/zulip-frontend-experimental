@@ -372,10 +372,6 @@
     font-size: calc(var(--base-font-size-px) - 1.5px);
 }
 
-.create-channel-error a {
-    color: inherit;
-}
-
 .create-channel-request-error {
     padding: 0 20px 10px;
 }
