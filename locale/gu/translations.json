@@ -886,7 +886,6 @@
     "This is your home view.": "આ તમારી હોમ વ્યુ છે.",
     "This message could not be sent at the scheduled time.": "આ સંદેશ નિયત સમયમાં મોકલી શકાયો નહીં.",
     "This message is no longer scheduled to be sent.": "આ સંદેશ હવે મોકલવા માટે નિયત નથી.",
-    "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.": "આ સંસ્થાની રૂપરેખાંકન થી સંદેશના સામગ્રીની સંપાદનને {minutes_to_edit} મિનિટ પછી મોકલી ગઈ પછી મર્યાદિત કરવામાં આવે છે.",
     "This user does not exist!": "આ વપરાશકર્તા અસ્તિત્વમાં નથી!",
     "This user has been deactivated.": "આ વપરાશકર્તા નિષ્ક્રિય કરવામાં આવ્યો છે.",
     "This will clear the <b>{field_name}</b> profile field for 1 user.": "આ એક વપરાશકર્તાઓ અથવા ખરાબ કાર્યકર્તાઓ માટે <b>{field_name}</b>છે જે એક વપરાશકર્તાને માટે 1 વપરાશકર્તાની પ્રોફાઇલ ક્ષેત્રને સ્પષ્ટ કરશે.",

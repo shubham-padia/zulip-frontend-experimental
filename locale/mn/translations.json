@@ -748,7 +748,6 @@
     "This channel does not exist or is private.": "Энэ групп байхгүй эсвэл хувийн тохиргоотой байна.",
     "This is not a <z-link>publicly accessible</z-link> conversation.": "Энэ нь <z-link>олон нийтэд нээлттэй</z-link> харилцан яриа биш юм.",
     "This message could not be sent at the scheduled time.": "Энэ мессежийг товлосон цагт илгээх боломжгүй байна.",
-    "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.": "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.",
     "This user does not exist!": "Энэ хэрэглэгч байхгүй байна!",
     "This user has been deactivated.": "Энэ хэрэглэгч идэвхгүй болсон байна.",
     "This will clear the <b>{field_name}</b> profile field for 1 user.": "Энэ нь 1 хэрэглэгчийн <b>{field_name}</b> профайлын талбарыг арилгах болно.",

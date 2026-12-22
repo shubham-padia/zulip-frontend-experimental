@@ -866,7 +866,6 @@
     "This is your home view.": "Ово је ваш почетни приказ.",
     "This message could not be sent at the scheduled time.": "Ова порука не може бити послата у заказано време.",
     "This message is no longer scheduled to be sent.": "Ова порука више није заказана за слање.",
-    "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.": "Ова организација је подешена да ограничи измену садржаја поруке на {minutes_to_edit} минута након слања.",
     "This user does not exist!": "Овај корисник не постоји!",
     "This user has been deactivated.": "Овај корисник је деактивиран.",
     "This will clear the <b>{field_name}</b> profile field for 1 user.": "Ово ће обрисати <b>{field_name}</b> поље профила за 1 корисника.",

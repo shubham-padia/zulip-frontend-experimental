@@ -825,7 +825,6 @@
     "This is your home view.": "Това е ваши.",
     "This message could not be sent at the scheduled time.": "Това съобщение не можа да бъде изпратено на планираното време.",
     "This message is no longer scheduled to be sent.": "Това съобщение вече не е планирано за изпращане.",
-    "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.": "Тази организация е конфигурирана да ограничава редактирането на съдържанието на съобщенията до {minutes_to_edit} минути след изпращането му.",
     "This user does not exist!": "Този потребител не съществува!",
     "This user has been deactivated.": "Този потребител е деактивиран.",
     "This will clear the <b>{field_name}</b> profile field for 1 user.": "This will clear the <b>{field_name}</b> profile field for 1 user.",

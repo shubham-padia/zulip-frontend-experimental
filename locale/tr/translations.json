@@ -947,7 +947,6 @@
     "This is your home view.": "Bu sizin ev manzaranız.",
     "This message could not be sent at the scheduled time.": "Bu mesaj planlanan zamanda gönderilemedi.",
     "This message is no longer scheduled to be sent.": "Bu mesaj artık gönderilmek üzere planlanmamıştır.",
-    "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.": "Bu organizasyon, ileti içeriğinin düzenlenmesini, gönderildikten sonra {minutes_to_edit} dakika ile sınırlayacak şekilde yapılandırılmıştır.",
     "This user does not exist!": "Bu kullanıcı mevcut değil!",
     "This user has been deactivated.": "Bu kullanıcı devre dışı bırakıldı.",
     "This will clear the <b>{field_name}</b> profile field for 1 user.": "Bu, 1 kullanıcı için <b>{field_name}</b> profil alanını temizleyecektir.",

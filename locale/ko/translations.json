@@ -525,7 +525,6 @@
     "There are no current alert words.": "현재 알림 단어들은 없습니다.",
     "This Zulip server is running an old version and should be upgraded.": "Zulip 서버가 오래된 버전으로 사용 중 입니다. 업그레이드를 진행 하십시오",
     "This channel does not exist or is private.": "이 스트림은 존재하지 않거나 비공개입니다.",
-    "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.": "이 조직은 메세지를 보낸 후 {minutes_to_edit} 안에 메세지 편집하는 것을 제한하도록 구성되어 있습니다..",
     "This user does not exist!": "이 사용자는 존재하지 않습니다.",
     "Thursday": "목요일",
     "Time": "시간",
