@@ -26,6 +26,7 @@ import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
+import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import type {Invite} from "../api/users.ts";
 import {get_invites, resend_invite, revoke_invite} from "../api/users.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -48,7 +49,6 @@ import {SettingsTable} from "../settings_table.tsx";
 import {EditUserDialog} from "./edit_user_dialog.tsx";
 import type {SortState} from "./people_data.ts";
 import {
-    ROLE_OWNER,
     compare_emails,
     compare_strings,
     format_last_active,
@@ -56,8 +56,6 @@ import {
     last_active_timestamp,
     next_sort,
     read_user_details,
-    role_name,
-    role_values,
     sorted_by,
     user_matches_text,
 } from "./people_data.ts";
@@ -116,7 +114,8 @@ function UserList(props: {
                 value: "",
                 label: $t({defaultMessage: "All roles ({count})"}, {count: all.length}),
             },
-            ...role_values.map((role) => ({
+            // As the web app, highest first here only.
+            ...role_values.toReversed().map((role) => ({
                 value: String(role),
                 label: $t(
                     {defaultMessage: "{role} ({count})"},

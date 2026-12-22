@@ -5,10 +5,10 @@
 
 import {has_content_access} from "../channels/channel_permissions.ts";
 import {$t, intl} from "../i18n.ts";
-import {user_role_label} from "../layout/personal_menu.tsx";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, User, UserGroup} from "../state/types.ts";
 import {is_user_in_group, is_user_in_setting_group} from "../state/user_groups.ts";
+import {ROLE_ADMINISTRATOR, ROLE_OWNER, role_name} from "../user_roles.ts";
 
 type ProfileState = Pick<
     AppState,
@@ -21,27 +21,17 @@ type ProfileState = Pick<
     | "user_subscriptions"
 >;
 
-// Roles, as the API's role values.
-export const role_owner = 100;
-export const role_administrator = 200;
-export const role_moderator = 300;
-export const role_member = 400;
-export const role_guest = 600;
-
-// The roles in the order the web app's role picker lists them.
-export const user_roles = [role_owner, role_administrator, role_moderator, role_member, role_guest];
-
 function current_user(state: Pick<AppState, "users" | "current_user_id">): User | undefined {
     return state.users[state.current_user_id];
 }
 
 export function is_current_user_admin(state: Pick<AppState, "users" | "current_user_id">): boolean {
     const role = current_user(state)?.role;
-    return role !== undefined && role <= role_administrator;
+    return role !== undefined && role <= ROLE_ADMINISTRATOR;
 }
 
 export function is_current_user_owner(state: Pick<AppState, "users" | "current_user_id">): boolean {
-    return current_user(state)?.role === role_owner;
+    return current_user(state)?.role === ROLE_OWNER;
 }
 
 // As settings_data.user_has_permission_for_group_setting, for the
@@ -66,15 +56,12 @@ export function can_admin_user(state: ProfileState, user: User): boolean {
 // (member)", as user_profile_modal.hbs.
 export function profile_role_text(user: User): string {
     if (!user.is_bot) {
-        return user_role_label(user.role);
+        return role_name(user.role);
     }
     if (user.is_system_bot) {
         return $t({defaultMessage: "System bot"});
     }
-    return $t(
-        {defaultMessage: "Bot ({role})"},
-        {role: user_role_label(user.role).toLocaleLowerCase()},
-    );
+    return $t({defaultMessage: "Bot ({role})"}, {role: role_name(user.role).toLocaleLowerCase()});
 }
 
 // As settings_config.bot_type_values.
@@ -348,12 +335,12 @@ export function groups_to_join(state: ProfileState, user: User): UserGroup[] {
 // Whether the user is the organization's only active owner, who may
 // not lose the role or be deactivated.
 export function is_only_owner(state: ProfileState, user: User): boolean {
-    if (user.role !== role_owner || user.is_bot) {
+    if (user.role !== ROLE_OWNER || user.is_bot) {
         return false;
     }
     return Object.values(state.users).every(
         (other) =>
-            !(other.user_id !== user.user_id && other.role === role_owner && other.is_active) ||
+            !(other.user_id !== user.user_id && other.role === ROLE_OWNER && other.is_active) ||
             other.is_bot,
     );
 }

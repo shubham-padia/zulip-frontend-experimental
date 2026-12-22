@@ -1,32 +1,19 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    ROLE_ADMINISTRATOR,
-    ROLE_GUEST,
-    ROLE_MEMBER,
-    ROLE_MODERATOR,
-    ROLE_OWNER,
     compare_emails,
     format_last_active,
     is_only_owner,
     last_active_timestamp,
     next_sort,
     read_user_details,
-    role_name,
     sorted_by,
     user_matches_text,
 } from "../../src/settings/sections/people_data.ts";
+import {ROLE_MEMBER, ROLE_OWNER} from "../../src/user_roles.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 
 describe("people_data", () => {
-    it("names roles", () => {
-        expect(
-            [ROLE_OWNER, ROLE_ADMINISTRATOR, ROLE_MODERATOR, ROLE_MEMBER, ROLE_GUEST].map((role) =>
-                role_name(role),
-            ),
-        ).toEqual(["Owner", "Administrator", "Moderator", "Member", "Guest"]);
-    });
-
     it("reads the details of active and deactivated users", () => {
         const details = read_user_details({
             realm_users: [

@@ -13,7 +13,6 @@ import {ApiError} from "../api/client.ts";
 import type {UserChange} from "../api/user_profile.ts";
 import {$t} from "../i18n.ts";
 import {DownloadIcon} from "../icons.tsx";
-import {user_role_label} from "../layout/personal_menu.tsx";
 import type {BotChanges} from "../settings/api/bots.ts";
 import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE, update_bot} from "../settings/api/bots.ts";
 import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
@@ -38,14 +37,13 @@ import {HelpLink, error_message} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, User} from "../state/types.ts";
+import {ROLE_OWNER, role_name, role_values} from "../user_roles.ts";
 
 import {
     is_current_user_admin,
     is_current_user_owner,
     is_only_owner,
     reactivation_text,
-    role_owner,
-    user_roles,
 } from "./user_profile_data.ts";
 
 // The web app's people.MAX_USER_NAME_LENGTH; the server checks it.
@@ -301,16 +299,16 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     // show_edit_bot_info_modal's disable_role_dropdown.
     const role_disabled = (): boolean =>
         only_owner() ||
-        (user().role === role_owner && !is_owner()) ||
+        (user().role === ROLE_OWNER && !is_owner()) ||
         (user().is_bot && !is_current_user_admin(state));
     const role_options = (): number[] =>
-        user_roles.filter((value) => value !== role_owner || is_owner() || role() === role_owner);
+        role_values.filter((value) => value !== ROLE_OWNER || is_owner() || role() === ROLE_OWNER);
     // Administrators who are not owners may not deactivate owners.
     // Bot owners may deactivate their bots; only administrators
     // reactivate users.
     const show_active_button = (): boolean =>
         !is_me() &&
-        (user().role !== role_owner || is_owner()) &&
+        (user().role !== ROLE_OWNER || is_owner()) &&
         (user().is_active || is_current_user_admin(state));
 
     const name_id = createUniqueId();
@@ -450,7 +448,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                         >
                             <For each={role_options()}>
                                 {(value) => (
-                                    <option value={String(value)}>{user_role_label(value)}</option>
+                                    <option value={String(value)}>{role_name(value)}</option>
                                 )}
                             </For>
                         </select>

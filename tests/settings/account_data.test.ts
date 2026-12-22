@@ -14,7 +14,6 @@ import {
     parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
-    role_name,
     select_field_choices,
     time_zone_options,
     utc_offset_string,
@@ -133,12 +132,6 @@ describe("display helpers", () => {
         expect(email_address_visibility_options().map((option) => option.value)).toEqual([
             1, 2, 5, 3, 4,
         ]);
-    });
-
-    it("names roles", () => {
-        expect(role_name(100)).toBe("Owner");
-        expect(role_name(600)).toBe("Guest");
-        expect(role_name(undefined)).toBe("");
     });
 
     it("writes UTC offsets as the web app", () => {

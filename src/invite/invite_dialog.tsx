@@ -30,6 +30,7 @@ import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {email_not_configured} from "../settings/sections/account_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {ROLE_GUEST, ROLE_MEMBER} from "../user_roles.ts";
 
 import {InviteFailureAdvice, InviteSetupTips} from "./invite_advice.tsx";
 import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
@@ -47,7 +48,6 @@ import {
     invite_group_options,
     is_current_user_admin,
     parse_email,
-    role_codes,
     role_options,
 } from "./invite_form.ts";
 import {close_invite_dialog, invite_hash, is_invite_dialog_open} from "./invite_state.ts";
@@ -79,7 +79,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     const [expiry, set_expiry] = createSignal<ExpiryChoice>("14400");
     const [custom_value, set_custom_value] = createSignal("10");
     const [custom_unit, set_custom_unit] = createSignal<CustomTimeUnit>("days");
-    const [invite_as, set_invite_as] = createSignal(role_codes.member);
+    const [invite_as, set_invite_as] = createSignal(ROLE_MEMBER);
     const has_default_channels = (): boolean => state.realm.realm_default_streams.length > 0;
     const [use_default_channels, set_use_default_channels] = createSignal(true);
     // As in the web app, the picker starts with the default channels,
@@ -177,7 +177,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     // The channels guests would join, for how many users they would
     // see, where guests may not see every user.
     const guest_note_channel_ids = (): number[] | undefined =>
-        invite_as() === role_codes.guest && !guests_can_access_all_users(state)
+        invite_as() === ROLE_GUEST && !guests_can_access_all_users(state)
             ? includes_default_channels()
                 ? default_channel_ids()
                 : channel_ids()
@@ -202,14 +202,14 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     function set_role(role: number): void {
         set_invite_as(role);
         // As in the web app, guests join only the channels listed.
-        const is_guest = role === role_codes.guest;
+        const is_guest = role === ROLE_GUEST;
         set_use_default_channels(!is_guest);
         set_channel_ids(is_guest ? guest_channel_ids() : default_channel_ids());
     }
 
     function change_channels(ids: number[]): void {
         set_channel_ids(ids);
-        if (invite_as() === role_codes.guest) {
+        if (invite_as() === ROLE_GUEST) {
             set_guest_channel_ids(ids);
         }
     }

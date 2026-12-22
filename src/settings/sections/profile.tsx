@@ -12,6 +12,7 @@ import * as z from "zod/mini";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, ExternalLinkIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {ROLE_MEMBER, role_name} from "../../user_roles.ts";
 import {
     clear_profile_field,
     delete_avatar,
@@ -51,7 +52,6 @@ import {
     parse_user_ids,
     read_custom_profile_fields,
     read_profile_value,
-    role_name,
     select_field_choices,
     time_zone_options,
 } from "./account_data.ts";
@@ -327,7 +327,7 @@ export function ProfileSection(): JSX.Element {
                 <dl class="profile-details">
                     <div class="profile-detail">
                         <dt class="profile-detail-title">{$t({defaultMessage: "Role:"})}</dt>
-                        <dd class="profile-detail-value">{role_name(me()?.role)}</dd>
+                        <dd class="profile-detail-value">{role_name(me()?.role ?? ROLE_MEMBER)}</dd>
                     </div>
                     <div class="profile-detail">
                         <dt class="profile-detail-title">{$t({defaultMessage: "Joined:"})}</dt>

@@ -454,10 +454,10 @@ describe("Manage tab", () => {
         const role = dialog()!.querySelector<HTMLSelectElement>(".user-profile-select")!;
         // Administrators who are not owners may not make owners.
         expect([...role.options].map((option) => option.textContent)).toEqual([
-            "Administrator",
-            "Moderator",
-            "Member",
             "Guest",
+            "Member",
+            "Moderator",
+            "Administrator",
         ]);
         role.value = "400";
         role.dispatchEvent(new Event("change", {bubbles: true}));

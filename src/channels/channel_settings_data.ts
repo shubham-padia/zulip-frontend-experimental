@@ -8,6 +8,7 @@ import type {PermissionSettingConfig} from "../settings/realm_settings_data.ts";
 import {permission_setting_config_schema} from "../settings/realm_settings_data.ts";
 import {read_setting, read_user_setting} from "../settings/settings_data.ts";
 import type {AppState, Channel, ChannelInfo, ChannelNotificationSettings} from "../state/types.ts";
+import {ROLE_ADMINISTRATOR, ROLE_OWNER} from "../user_roles.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
@@ -202,7 +203,7 @@ export function can_set_message_retention(
 ): boolean {
     return (
         read_setting(state.settings_data, "zulip_plan_is_not_limited", z.boolean()) === true &&
-        state.users[state.current_user_id]?.role === 100
+        state.users[state.current_user_id]?.role === ROLE_OWNER
     );
 }
 
@@ -216,5 +217,5 @@ export function realm_message_retention_days(state: Pick<AppState, "settings_dat
 // make channels default for new users.
 export function is_realm_admin(state: Pick<AppState, "users" | "current_user_id">): boolean {
     const role = state.users[state.current_user_id]?.role;
-    return role === 100 || role === 200;
+    return role === ROLE_OWNER || role === ROLE_ADMINISTRATOR;
 }

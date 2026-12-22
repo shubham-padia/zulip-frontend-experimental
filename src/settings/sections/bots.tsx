@@ -14,11 +14,11 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {DownloadIcon, LinkIcon, UserCogIcon, UserPlusIcon, UserXIcon} from "../../icons.tsx";
-import {user_role_label} from "../../layout/personal_menu.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {open_user_profile} from "../../user_profile/user_profile_request.ts";
+import {role_name} from "../../user_roles.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -273,7 +273,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                                 <td class="settings-table-cell settings-table-cell-truncate settings-table-cell-muted settings-bots-email-column">
                                     {bot.email}
                                 </td>
-                                <td class="settings-table-cell">{user_role_label(bot.role)}</td>
+                                <td class="settings-table-cell">{role_name(bot.role)}</td>
                                 <td class="settings-table-cell settings-table-cell-truncate settings-bots-owner-column">
                                     <Show
                                         when={
