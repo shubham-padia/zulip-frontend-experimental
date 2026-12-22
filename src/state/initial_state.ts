@@ -527,6 +527,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 convert_reminder(reminder),
             ]),
         ),
+        url_embed_preview: undefined,
         user_settings: {
             enter_sends: response.user_settings.enter_sends,
             twenty_four_hour_time: response.user_settings.twenty_four_hour_time,

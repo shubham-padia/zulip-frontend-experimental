@@ -564,6 +564,9 @@ export type Linkifier = {
     alternative_url_templates?: string[] | undefined;
 };
 
+// A message's Markdown, and its HTML with website previews.
+export type UrlEmbedPreview = {content: string; rendered_content: string};
+
 export type AppState = {
     realm: Realm;
     // The register fields the settings overlay reads, as the server
@@ -646,6 +649,9 @@ export type AppState = {
     reminders: Record<number, Reminder>;
     // The current user's settings that the client uses.
     user_settings: UserSettings;
+    // The last message that the server rendered again for a preview,
+    // to add the websites it links to.
+    url_embed_preview: UrlEmbedPreview | undefined;
     // Users' presence, by user id. Users not seen for a long time are
     // missing.
     presences: Record<number, UserPresence>;
@@ -1025,7 +1031,13 @@ export type AppActions = {
     // language for code blocks.
     render_message: (
         content: string,
-        options?: {channel_id?: number | undefined},
+        options?: {
+            channel_id?: number | undefined;
+            // Whether the server should fetch what it does not have
+            // yet of the websites the message links to. They arrive
+            // in the state's url_embed_preview.
+            populate_url_embed_data?: boolean;
+        },
     ) => Promise<string>;
     // Uploads a file for a message, reporting progress from 0 to 1.
     upload_file: (

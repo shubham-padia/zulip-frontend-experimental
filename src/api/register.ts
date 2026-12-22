@@ -122,6 +122,8 @@ export const event_types = [
     "typing_edit_message",
     "update_message",
     "update_message_flags",
+    // From feature level 513.
+    "url_embed_data",
     "user_group",
     "user_settings",
     "user_status",

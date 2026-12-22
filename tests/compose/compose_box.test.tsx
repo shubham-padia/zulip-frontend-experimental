@@ -1511,6 +1511,26 @@ describe("preview", () => {
         );
     });
 
+    it("shows previews of websites when the server has fetched them", async () => {
+        const {container, app} = mount(topic_narrow);
+        const embed = (content: string, title: string): void => {
+            app.update((draft) => {
+                draft.url_embed_preview = {content, rendered_content: `<p>${title}</p>`};
+            });
+        };
+        const link = "https://example.com/";
+        embed(link, "Old");
+        type(textarea(container), link);
+        click(container, ".compose-preview-button");
+        await settle();
+        // Those from before this rendering are not newer than it.
+        expect(preview(container)?.textContent).toBe(link);
+        embed("something else", "Other");
+        expect(preview(container)?.textContent).toBe(link);
+        embed(link, "Example Domain");
+        expect(preview(container)?.textContent).toBe("Example Domain");
+    });
+
     it("has nothing to preview for an empty message", () => {
         const {container, calls} = mount(topic_narrow);
         click(container, ".compose-preview-button");

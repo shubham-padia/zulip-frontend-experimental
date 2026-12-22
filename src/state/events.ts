@@ -1388,6 +1388,12 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
         case "typing_edit_message":
             apply_typing(draft, event);
             return;
+        case "url_embed_data":
+            draft.url_embed_preview = {
+                content: event.content,
+                rendered_content: event.rendered_content,
+            };
+            return;
         case "scheduled_messages":
             apply_scheduled_messages(draft, event);
             return;

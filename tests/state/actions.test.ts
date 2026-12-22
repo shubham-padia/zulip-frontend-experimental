@@ -3328,6 +3328,22 @@ describe("compose requests", () => {
             {content: "hi", default_code_block_language: "rust"},
         ]);
     });
+
+    it("asks for website previews from servers that send them later", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({rendered: "<p>hi</p>"}),
+            success({rendered: "<p>hi</p>"}),
+        ]);
+        const {state, actions} = setup();
+        state.realm.zulip_feature_level = 512;
+        await actions.render_message("hi", {populate_url_embed_data: true});
+        state.realm.zulip_feature_level = 513;
+        await actions.render_message("hi", {populate_url_embed_data: true});
+        expect(requests_of(fetch_mock).map((request) => request.params)).toEqual([
+            {content: "hi"},
+            {content: "hi", populate_url_embed_data: "true"},
+        ]);
+    });
 });
 
 describe("set_subscription_property", () => {

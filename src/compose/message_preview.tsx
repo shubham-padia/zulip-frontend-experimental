@@ -3,13 +3,14 @@
 // compose_ui.render_and_show_preview (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createSignal, flush} from "solid-js";
+import {Match, Show, Switch, createMemo, createSignal, flush} from "solid-js";
 
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {render_local_echo} from "../markdown/local_echo.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
+import type {UrlEmbedPreview} from "../state/types.ts";
 
 import {should_enter_send} from "./enter_sends.ts";
 
@@ -20,6 +21,9 @@ type Preview = {
     // Whether the server's rendering has yet to arrive.
     pending: boolean;
     failed: boolean;
+    // The website previews that had arrived when the message was sent
+    // to be rendered. Only later ones are newer than the rendering.
+    earlier_embeds: UrlEmbedPreview | undefined;
 };
 
 export type MessagePreview = {
@@ -49,11 +53,24 @@ export function create_message_preview(options: {
     // Counts renders, so that a late response to an earlier one does
     // not apply.
     let render_count = 0;
+    // As Zulip's apply_preview_embeds: the server renders the message
+    // again when it fetched the websites that it links to.
+    const rendered = createMemo(() => {
+        const current = preview();
+        const embeds = state.url_embed_preview;
+        return current?.pending === false &&
+            embeds !== undefined &&
+            embeds !== current.earlier_embeds &&
+            embeds.content === current.content
+            ? embeds.rendered_content
+            : current?.rendered;
+    });
 
     async function show(): Promise<void> {
         render_count += 1;
         const count = render_count;
         const content = options.content();
+        const earlier_embeds = state.url_embed_preview;
         // As Zulip, a message that this client can render shows its
         // local rendering at once, until the server's arrives.
         const local_rendering =
@@ -69,18 +86,26 @@ export function create_message_preview(options: {
             rendered: local_rendering,
             pending: content !== "",
             failed: false,
+            earlier_embeds,
         });
         if (content === "") {
             return;
         }
         let result: Preview;
         try {
-            const rendered = await actions.render_message(content, {
+            const html = await actions.render_message(content, {
                 channel_id: options.channel_id(),
+                populate_url_embed_data: true,
             });
-            result = {content, rendered, pending: false, failed: false};
+            result = {content, rendered: html, pending: false, failed: false, earlier_embeds};
         } catch {
-            result = {content, rendered: undefined, pending: false, failed: true};
+            result = {
+                content,
+                rendered: undefined,
+                pending: false,
+                failed: true,
+                earlier_embeds,
+            };
         }
         if (count === render_count) {
             set_preview(result);
@@ -142,16 +167,16 @@ export function create_message_preview(options: {
                                     {$t({defaultMessage: "Failed to generate preview"})}
                                 </p>
                             </Match>
-                            <Match when={current().rendered === undefined}>
+                            <Match when={rendered() === undefined}>
                                 <p class="compose-preview-message compose-preview-loading">
                                     {$t({defaultMessage: "Loading…"})}
                                 </p>
                             </Match>
-                            <Match when={current().rendered}>
-                                {(rendered) => (
+                            <Match when={rendered()}>
+                                {(html) => (
                                     <RenderedContent
                                         message={{
-                                            content: rendered(),
+                                            content: html(),
                                             is_stream_wildcard_mentioned: false,
                                             is_topic_wildcard_mentioned: false,
                                         }}
