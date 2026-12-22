@@ -131,7 +131,10 @@ export function TopicList(topic_list_props: {
                         >
                             <TopicName topic={item().topic} />
                             <TopicMarker item={item()} />
-                            <UnreadCount count={item().unread_count} />
+                            <UnreadCount
+                                count={item().unread_count}
+                                quiet={is_faded(item(), topic_list_props.channel)}
+                            />
                         </a>
                         <topic_list_props.topic_menu.Button target={topic_target(item().topic)} />
                     </li>

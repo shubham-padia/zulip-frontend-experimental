@@ -28,12 +28,14 @@ import {BotIcon, CloseIcon, EditIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
-import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {create_location_hash, view_hash_behind_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
+import {get_status_emoji} from "../user_status/status_emoji.ts";
+import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
+import {LargeAvatar} from "./large_avatar.tsx";
 import {can_manage_profile, manage_tab_label, profile_role_text} from "./user_profile_data.ts";
 import {CopyButton, UserProfileFields} from "./user_profile_fields.tsx";
 import {UserChannelsTab, UserGroupsTab} from "./user_profile_lists.tsx";
@@ -61,12 +63,7 @@ function ProfileHeader(props: {
     const user = (): User => props.user;
     const status = createMemo(() => presence_status(state, user().user_id));
     const status_text = (): string | undefined => state.user_status_texts[user().user_id];
-    const status_emoji = (): string | undefined => {
-        const emoji = state.user_status_emoji[user().user_id];
-        return emoji?.reaction_type === "unicode_emoji"
-            ? emoji_code_to_text(emoji.emoji_code)
-            : undefined;
-    };
+    const has_status_emoji = (): boolean => get_status_emoji(state, user().user_id) !== undefined;
     // The current user can always edit their own profile: without a
     // tab to manage it, in their settings.
     const can_edit = (): boolean => props.can_manage || user().user_id === state.current_user_id;
@@ -74,10 +71,9 @@ function ProfileHeader(props: {
         `${state.realm.realm_url}/${user_profile_hash(user().user_id)}`;
     return (
         <div class="user-profile-identity">
-            <img
+            <LargeAvatar
+                user={user()}
                 class={["user-profile-avatar", {"user-profile-avatar-guest": user().is_guest}]}
-                src={user().avatar_url ?? `/avatar/${user().user_id}`}
-                alt=""
             />
             <div class="user-profile-identity-text">
                 <div class="user-profile-name-row">
@@ -132,15 +128,9 @@ function ProfileHeader(props: {
                         </Match>
                     </Switch>
                 </div>
-                <Show when={status_text() !== undefined || status_emoji() !== undefined}>
+                <Show when={status_text() !== undefined || has_status_emoji()}>
                     <div class="user-profile-status">
-                        <Show when={status_emoji()}>
-                            {(emoji) => (
-                                <span class="user-profile-status-emoji" aria-hidden="true">
-                                    {emoji()}
-                                </span>
-                            )}
-                        </Show>
+                        <UserStatusEmoji user_id={user().user_id} />
                         <span class="user-profile-status-text">{status_text()}</span>
                     </div>
                 </Show>

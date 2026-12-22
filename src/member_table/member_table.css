@@ -2,13 +2,7 @@
     display: inline-flex;
     gap: 8px;
     align-items: center;
-    color: inherit;
     font-weight: 600;
-    text-decoration: none;
-
-    &[href]:hover {
-        text-decoration: underline;
-    }
 }
 
 .member-table-group-icon {
@@ -33,4 +27,10 @@
     .member-table-email {
         display: none;
     }
+}
+
+.member-table-row-removed
+    :is(.settings-user-pill, .member-table-group, .member-table-email) {
+    color: var(--color-text-settings-muted);
+    text-decoration: line-through;
 }

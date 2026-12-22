@@ -1,0 +1,65 @@
+/* The footer of the Zulip server's own pages: quiet text on the
+   wash. */
+
+/* The names below are Zulip's. */
+/* stylelint-disable selector-class-pattern, no-descending-specificity */
+
+/* As in server_pages.css, the ID that matches nothing makes these win
+   over Zulip's styles. */
+:is(#footer, #server-pages#server-pages) {
+    font-size: calc(var(--base-font-size-px) - 2px);
+    color: var(--color-text-muted);
+    background: none;
+    border-top: 1px solid var(--color-line);
+
+    .footer__container {
+        padding: 2em 24px 0;
+    }
+
+    .footer__section-title {
+        font-size: inherit;
+        font-weight: 600;
+        letter-spacing: 0;
+        color: var(--color-text-default);
+        text-transform: none;
+        opacity: 1;
+    }
+
+    .footer__section ul {
+        margin: 0.6em 0 1.5em;
+    }
+
+    .copyright {
+        color: inherit;
+        opacity: 1;
+    }
+
+    & li {
+        margin-bottom: 0.4em;
+        font-size: inherit;
+        line-height: var(--base-line-height-unitless);
+        border: 0;
+    }
+
+    & a {
+        font-size: inherit;
+        color: var(--color-text-muted);
+        border: 0;
+
+        &:hover {
+            color: var(--color-text-default);
+            text-decoration: underline;
+            border: 0;
+        }
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+        }
+    }
+
+    .footer__legal {
+        margin: 0;
+        padding: 0 24px;
+        border-top: 1px solid var(--color-line);
+    }
+}

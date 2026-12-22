@@ -1189,6 +1189,25 @@ describe("load_channel_topics", () => {
         actions.load_channel_topics(10);
         expect(fetch_mock).toHaveBeenCalledTimes(2);
     });
+
+    it("tries again by itself while the server is down", async () => {
+        vi.useFakeTimers();
+        const fetch_mock = stub_fetch_sequence([
+            error_reply("BAD_REQUEST", 502),
+            error_reply("BAD_REQUEST", 502),
+            error_reply("BAD_REQUEST", 502),
+            success({topics: [{name: "dinner", max_id: 20}]}),
+        ]);
+        const {state, actions} = setup();
+        actions.load_channel_topics(10);
+        await vi.advanceTimersByTimeAsync(0);
+        // The user comes back to the channel meanwhile.
+        actions.load_channel_topics(10);
+        await vi.advanceTimersByTimeAsync(100_000);
+        vi.useRealTimers();
+        expect(state.topics[10]).toEqual([{topic: "dinner", max_message_id: 20}]);
+        expect(fetch_mock).toHaveBeenCalledTimes(4);
+    });
 });
 
 describe("fetch_channel_topics", () => {
@@ -1803,7 +1822,9 @@ describe("load_channel_subscribers", () => {
             {id: 1, type: "subscription", op: "peer_remove", stream_ids: [9], user_ids: [12]},
             {id: 2, type: "subscription", op: "peer_add", stream_ids: [9], user_ids: [20]},
         ]);
+        // Whoever asks meanwhile waits for the same request.
         await actions.load_channel_subscribers(9);
+        expect(state.channel_subscribers[9]?.status).toBe("loaded");
         await loading;
         expect(state.channel_subscribers[9]).toEqual({
             status: "loaded",
@@ -1822,6 +1843,25 @@ describe("load_channel_subscribers", () => {
         expect(state.channel_subscribers[9]?.status).toBe("failed");
         await actions.load_channel_subscribers(9);
         expect(state.channel_subscribers[9]).toEqual({status: "loaded", subscribed: {8: true}});
+    });
+
+    it("tries again by itself while the server is down", async () => {
+        vi.useFakeTimers();
+        const fetch_mock = stub_fetch_sequence([
+            error_reply("BAD_REQUEST", 502),
+            error_reply("BAD_REQUEST", 502),
+            error_reply("BAD_REQUEST", 502),
+            success({subscribers: [8]}),
+        ]);
+        const {state, actions} = setup();
+        await expect(actions.load_channel_subscribers(9)).rejects.toThrow();
+        // The user tries again meanwhile.
+        await expect(actions.load_channel_subscribers(9)).rejects.toThrow();
+        expect(state.channel_subscribers[9]?.status).toBe("failed");
+        await vi.advanceTimersByTimeAsync(100_000);
+        vi.useRealTimers();
+        expect(state.channel_subscribers[9]).toEqual({status: "loaded", subscribed: {8: true}});
+        expect(fetch_mock).toHaveBeenCalledTimes(4);
     });
 
     it("drops a response that comes after the state was replaced", async () => {
@@ -1872,16 +1912,25 @@ describe("channel subscriptions", () => {
     });
 
     it("subscribes other users to a channel", async () => {
-        const fetch_mock = stub_fetch_sequence([success()]);
-        const {actions} = setup();
+        const fetch_mock = stub_fetch_sequence([success(), success()]);
+        const {actions} = setup(
+            make_app_state({
+                unsubscribed_channels: {11: make_channel_info({stream_id: 11, name: "Scotland"})},
+            }),
+        );
         await actions.subscribe_users_to_channel(9, [8, 12]);
-        // Only to channels the user is subscribed to.
+        // Also to channels they are not subscribed to themselves.
         await actions.subscribe_users_to_channel(11, [8]);
         expect(requests_of(fetch_mock)).toEqual([
             {
                 method: "POST",
                 path: "/users/me/subscriptions",
                 params: {subscriptions: '[{"name":"Denmark"}]', principals: "[8,12]"},
+            },
+            {
+                method: "POST",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '[{"name":"Scotland"}]', principals: "[8]"},
             },
         ]);
     });
@@ -3164,16 +3213,21 @@ describe("message edits, moves and deletes", () => {
             "Done! 20 messages marked as read.",
         ]);
 
-        // A failure takes the notice away.
+        // A failure takes the notice away, and may have left older
+        // messages unread.
+        state.old_unreads_missing = true;
         stub_fetch_sequence([batch(false), [400, {result: "error", msg: "", code: "BAD_REQUEST"}]]);
         await expect(actions.mark_all_as_read("all_messages")).rejects.toThrow();
         flush();
         expect(feedback.current()).toBeUndefined();
+        expect(state.old_unreads_missing).toBe(true);
 
         // A single batch needs none.
         shown.mockClear();
         stub_fetch_sequence([batch(true)]);
         await actions.mark_all_as_read("all_messages");
+        flush();
+        expect(state.old_unreads_missing).toBe(false);
         expect(shown).not.toHaveBeenCalled();
     });
 

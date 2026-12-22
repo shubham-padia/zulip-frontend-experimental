@@ -7,6 +7,7 @@
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
+import {home_view_label} from "../routing/home_view.ts";
 import {is_record} from "../util.ts";
 
 import type {SettingsData} from "./settings_data.ts";
@@ -106,9 +107,9 @@ export function web_stream_unreads_count_display_policy_options(): SettingOption
 
 export function web_home_view_options(): SettingOption[] {
     return [
-        {value: "inbox", label: $t({defaultMessage: "Inbox"})},
-        {value: "recent", label: $t({defaultMessage: "Recent conversations"})},
-        {value: "all_messages", label: $t({defaultMessage: "Combined feed"})},
+        {value: "inbox", label: home_view_label("inbox")},
+        {value: "recent", label: home_view_label("recent_topics")},
+        {value: "all_messages", label: home_view_label("all_messages")},
     ];
 }
 
@@ -174,13 +175,16 @@ const line_height_steps = [122, 131, 140, 149, 158];
 
 // The value after a press of the + or − button: one step on, or the
 // nearest offered value for one the buttons do not offer, within the
-// limits.
+// limits. A value already past a limit goes no further, nor back.
 export function next_information_density_value(
     setting: InformationDensitySetting,
     current: number,
     direction: "increase" | "decrease",
 ): number {
     const values = information_density_values[setting];
+    if (direction === "increase" ? current >= values.maximum : current <= values.minimum) {
+        return current;
+    }
     let next = direction === "increase" ? current + values.step : current - values.step;
     if (setting === "web_line_height_percent" && !line_height_steps.includes(current)) {
         next =

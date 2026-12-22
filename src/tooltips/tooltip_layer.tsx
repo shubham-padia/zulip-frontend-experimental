@@ -6,8 +6,11 @@
 //     <button aria-label="Reply" data-tooltip="Reply" data-tooltip-hotkey="R">
 //
 // data-tooltip-hotkey lists the keys of the hint, separated by spaces,
-// as "Ctrl Enter". data-tooltip-note is a second line, in italics. The text is read from the element while the tooltip
-// shows, so a control that changes its label updates its tooltip.
+// as "Ctrl Enter". data-tooltip-note is a second line, in italics.
+// data-tooltip-emoji shows the emoji image that the element is or
+// holds, enlarged above the text, after a longer delay. The text is
+// read from the element while the tooltip shows, so a control that
+// changes its label updates its tooltip.
 //
 // On a touch screen, which has no hover, a long press shows it until
 // the finger lifts, as in the web app.
@@ -18,6 +21,7 @@ import {Show, createSignal, onCleanup, onSettled} from "solid-js";
 import {watch_long_press} from "../long_press.ts";
 
 import {
+    LONG_HOVER_DELAY_MS,
     TOOLTIP_DELAY_MS,
     TooltipHotkeys,
     TooltipNote,
@@ -52,10 +56,19 @@ export function tooltip_hotkeys(anchor: HTMLElement): string[] {
     return (anchor.dataset["tooltipHotkey"] ?? "").split(" ").filter((key) => key !== "");
 }
 
+function tooltip_emoji_url(anchor: HTMLElement): string | undefined {
+    if (anchor.dataset["tooltipEmoji"] === undefined) {
+        return undefined;
+    }
+    const image = anchor instanceof HTMLImageElement ? anchor : anchor.querySelector("img");
+    return image?.src;
+}
+
 export function TooltipLayer(): JSX.Element {
     const tooltip = create_tooltip({placement: "bottom"});
     const [label, set_label] = createSignal("");
     const [note, set_note] = createSignal("");
+    const [emoji_url, set_emoji_url] = createSignal<string | undefined>(undefined);
     const [hotkeys, set_hotkeys] = createSignal<string[]>([]);
     // The element under the pointer, whose tooltip shows or waits.
     let hovered: HTMLElement | undefined;
@@ -67,6 +80,7 @@ export function TooltipLayer(): JSX.Element {
     function read(anchor: HTMLElement): void {
         set_label(anchor.dataset["tooltip"] ?? "");
         set_note(anchor.dataset["tooltipNote"] ?? "");
+        set_emoji_url(tooltip_emoji_url(anchor));
         set_hotkeys(tooltip_hotkeys(anchor));
     }
 
@@ -121,9 +135,14 @@ export function TooltipLayer(): JSX.Element {
         hovered = anchor;
         hide();
         if (anchor !== undefined) {
-            timer = setTimeout(() => {
-                show(anchor);
-            }, TOOLTIP_DELAY_MS);
+            timer = setTimeout(
+                () => {
+                    show(anchor);
+                },
+                anchor.dataset["tooltipEmoji"] === undefined
+                    ? TOOLTIP_DELAY_MS
+                    : LONG_HOVER_DELAY_MS,
+            );
         }
     }
 
@@ -211,6 +230,9 @@ export function TooltipLayer(): JSX.Element {
         <tooltip.Tooltip>
             {() => (
                 <>
+                    <Show when={emoji_url()}>
+                        {(url) => <img class="tooltip-emoji" src={url()} alt="" />}
+                    </Show>
                     {label()}
                     <Show when={hotkeys().length > 0}>
                         <TooltipHotkeys keys={hotkeys()} />

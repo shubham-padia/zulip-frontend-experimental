@@ -20,6 +20,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    .settings-user-pill:hover & {
+        text-decoration: underline;
+    }
 }
 
 .settings-user-pill-you {
@@ -28,6 +32,7 @@
     color: var(--color-text-settings-muted);
 }
 
+.settings-user-pill-bot,
 .settings-user-pill-deactivated {
     display: inline-flex;
     flex-shrink: 0;
@@ -35,7 +40,7 @@
     color: var(--color-text-settings-muted);
 }
 
-.settings-user-pill-deactivated-icon {
+.settings-user-pill-mark-icon {
     width: 14px;
     height: 14px;
 }

@@ -12,7 +12,8 @@ import * as z from "zod/mini";
 import {update_channel} from "../api/channels.ts";
 import type {Params} from "../api/client.ts";
 import {ApiError} from "../api/client.ts";
-import {error_text} from "../api/error_text.ts";
+import {UserError, error_text} from "../api/error_text.ts";
+import {group_setting_value_schema} from "../api/register.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
@@ -32,6 +33,7 @@ import {
     SettingsFilterInput,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
+import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
@@ -52,6 +54,7 @@ import {
     get_tab_groups,
     same_setting_value,
 } from "./browse_groups.ts";
+import {EditGroupDialog} from "./edit_group_dialog.tsx";
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
 import {GroupPermissionFields, group_setting_label} from "./group_permission_fields.tsx";
 import {
@@ -65,9 +68,6 @@ import {
 import type {GroupSettingsTab} from "./groups_route.ts";
 import {group_edit_hash} from "./groups_route.ts";
 import {AddMembersHint, MemberPillInput} from "./member_pill_input.tsx";
-
-// As the web app's max_user_group_name_length.
-export const max_user_group_name_length = 100;
 
 // Runs a request, keeping its error to show, and whether it runs.
 function create_request(): {
@@ -119,17 +119,6 @@ function associated_subgroup_names(state: AppState, group: UserGroup): string {
     );
 }
 
-function group_values(group: UserGroup): GroupPermissionValues {
-    return {
-        can_manage_group: group.can_manage_group,
-        can_mention_group: group.can_mention_group,
-        can_add_members_group: group.can_add_members_group,
-        can_remove_members_group: group.can_remove_members_group,
-        can_join_group: group.can_join_group,
-        can_leave_group: group.can_leave_group,
-    };
-}
-
 const group_in_use_schema = z.object({
     objections: z.array(
         z.object({type: z.string(), supergroup_ids: z.optional(z.array(z.number()))}),
@@ -157,14 +146,18 @@ function group_in_use(error: unknown): GroupInUse | undefined {
 }
 
 // As the web app's cannot_deactivate_group_banner.hbs.
-function GroupInUseBanner(props: {group: UserGroup; in_use: GroupInUse}): JSX.Element {
+function GroupInUseText(props: {
+    group: UserGroup;
+    in_use: GroupInUse;
+    on_follow: () => void;
+}): JSX.Element {
     const {state} = use_app();
     const supergroups = (): UserGroup[] =>
         (props.in_use.supergroup_ids ?? [])
             .map((group_id) => state.user_groups[group_id])
             .filter((group) => group !== undefined);
     return (
-        <div class="channels-overlay-error group-settings-in-use" role="alert">
+        <div class="group-settings-in-use" role="alert">
             <Show
                 when={supergroups().length > 0}
                 fallback={
@@ -175,7 +168,12 @@ function GroupInUseBanner(props: {group: UserGroup; in_use: GroupInUse}): JSX.El
                                     "To deactivate this group, you must first remove all permissions assigned to it.",
                             })}
                         </p>
-                        <a href={group_edit_hash(props.group, "permissions")}>
+                        <a
+                            href={group_edit_hash(props.group, "permissions")}
+                            onClick={() => {
+                                props.on_follow();
+                            }}
+                        >
                             {$t({defaultMessage: "View permissions"})}
                         </a>
                     </>
@@ -193,7 +191,12 @@ function GroupInUseBanner(props: {group: UserGroup; in_use: GroupInUse}): JSX.El
                                     {(supergroup, index) => (
                                         <>
                                             {index() > 0 && ", "}
-                                            <a href={group_edit_hash(supergroup, "members")}>
+                                            <a
+                                                href={group_edit_hash(supergroup, "members")}
+                                                onClick={() => {
+                                                    props.on_follow();
+                                                }}
+                                            >
                                                 {get_display_group_name(supergroup.name)}
                                             </a>
                                         </>
@@ -237,12 +240,52 @@ function JoinGroupDialog(props: {
     );
 }
 
+function DeactivateGroupDialog(props: {group: UserGroup; on_close: () => void}): JSX.Element {
+    const {actions} = use_app();
+    const [in_use, set_in_use] = createSignal<GroupInUse>();
+    return (
+        <SettingsDialog
+            title={$t(
+                {defaultMessage: "Deactivate {group_name}?"},
+                {group_name: get_display_group_name(props.group.name)},
+            )}
+            submit_label={$t({defaultMessage: "Confirm"})}
+            submit_variant="danger"
+            submit_disabled={in_use() !== undefined}
+            on_submit={async () => {
+                try {
+                    await actions.deactivate_user_group(props.group.id);
+                } catch (error) {
+                    const objection = group_in_use(error);
+                    if (objection === undefined) {
+                        throw error;
+                    }
+                    set_in_use(objection);
+                    throw new UserError("");
+                }
+            }}
+            on_close={props.on_close}
+        >
+            <p>{$t({defaultMessage: "You can always reactivate this group later."})}</p>
+            <Show when={in_use()}>
+                {(objection) => (
+                    <GroupInUseText
+                        group={props.group}
+                        in_use={objection()}
+                        on_follow={props.on_close}
+                    />
+                )}
+            </Show>
+        </SettingsDialog>
+    );
+}
+
 function GroupTitle(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
     const request = create_request();
     const [confirming_deactivation, set_confirming_deactivation] = createSignal(false);
     const [confirming_join, set_confirming_join] = createSignal(false);
-    const [in_use, set_in_use] = createSignal<GroupInUse>();
+    const [editing, set_editing] = createSignal(false);
     const can_manage = (): boolean => can_manage_user_group(state, props.group);
     const is_direct_member = (): boolean => props.group.members.includes(state.current_user_id);
     const can_join_or_leave = (): boolean =>
@@ -255,7 +298,7 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
         () => {
             set_confirming_deactivation(false);
             set_confirming_join(false);
-            set_in_use(undefined);
+            set_editing(false);
             request.set_error(undefined);
         },
     );
@@ -277,23 +320,15 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
         void request.run(update_membership);
     }
 
-    async function deactivate(): Promise<void> {
-        let objection: GroupInUse | undefined;
-        const ok = await request.run(async () => {
-            try {
-                await actions.deactivate_user_group(props.group.id);
-            } catch (error) {
-                objection = group_in_use(error);
-                if (objection === undefined) {
-                    throw error;
-                }
-            }
-        });
-        if (ok) {
-            set_confirming_deactivation(false);
-            set_in_use(objection);
+    // As the web app's tooltip, only while the button does nothing.
+    const membership_hint = (): string | undefined => {
+        if (props.group.deactivated || can_join_or_leave()) {
+            return undefined;
         }
-    }
+        return is_direct_member()
+            ? $t({defaultMessage: "You do not have permission to leave this group."})
+            : $t({defaultMessage: "You do not have permission to join this group."});
+    };
 
     return (
         <>
@@ -310,20 +345,35 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                 </h3>
                 <Show when={!props.group.is_system_group}>
                     <div class="group-settings-buttons">
-                        <Button
-                            variant={is_direct_member() ? "secondary" : "primary"}
-                            size="small"
-                            class="group-settings-join"
-                            disabled={!can_join_or_leave() || request.pending()}
-                            aria-busy={request.pending() ? "true" : undefined}
-                            onClick={() => {
-                                join_or_leave();
-                            }}
-                        >
-                            {is_direct_member()
-                                ? $t({defaultMessage: "Leave group"})
-                                : $t({defaultMessage: "Join group"})}
-                        </Button>
+                        <Show when={can_manage()}>
+                            <button
+                                type="button"
+                                class="settings-icon-button group-settings-edit-info"
+                                aria-label={$t({defaultMessage: "Change group info"})}
+                                data-tooltip={$t({defaultMessage: "Change group info"})}
+                                onClick={() => {
+                                    set_editing(true);
+                                }}
+                            >
+                                <EditIcon class="group-settings-edit-icon" />
+                            </button>
+                        </Show>
+                        <span data-tooltip={membership_hint()}>
+                            <Button
+                                variant={is_direct_member() ? "secondary" : "primary"}
+                                size="small"
+                                class="group-settings-join"
+                                disabled={!can_join_or_leave() || request.pending()}
+                                aria-busy={request.pending() ? "true" : undefined}
+                                onClick={() => {
+                                    join_or_leave();
+                                }}
+                            >
+                                {is_direct_member()
+                                    ? $t({defaultMessage: "Leave group"})
+                                    : $t({defaultMessage: "Join group"})}
+                            </Button>
+                        </span>
                         <Show when={can_manage()}>
                             <Show
                                 when={props.group.deactivated}
@@ -333,7 +383,6 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                                         size="small"
                                         class="group-settings-deactivate"
                                         onClick={() => {
-                                            set_in_use(undefined);
                                             set_confirming_deactivation(true);
                                         }}
                                     >
@@ -361,38 +410,22 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                     </div>
                 </Show>
             </div>
+            <Show when={editing()}>
+                <EditGroupDialog
+                    group={props.group}
+                    focus="name"
+                    on_close={() => {
+                        set_editing(false);
+                    }}
+                />
+            </Show>
             <Show when={confirming_deactivation() && !props.group.deactivated}>
-                <div class="group-settings-confirm" role="alertdialog" aria-live="polite">
-                    <div class="group-settings-confirm-text">
-                        <strong>
-                            {$t(
-                                {defaultMessage: "Deactivate {group_name}?"},
-                                {group_name: get_display_group_name(props.group.name)},
-                            )}
-                        </strong>
-                        <span>
-                            {$t({defaultMessage: "You can always reactivate this group later."})}
-                        </span>
-                    </div>
-                    <Button
-                        variant="quiet"
-                        onClick={() => {
-                            set_confirming_deactivation(false);
-                        }}
-                    >
-                        {$t({defaultMessage: "Cancel"})}
-                    </Button>
-                    <Button
-                        variant="danger"
-                        class="group-settings-confirm-deactivate"
-                        disabled={request.pending()}
-                        onClick={() => {
-                            void deactivate();
-                        }}
-                    >
-                        {$t({defaultMessage: "Deactivate"})}
-                    </Button>
-                </div>
+                <DeactivateGroupDialog
+                    group={props.group}
+                    on_close={() => {
+                        set_confirming_deactivation(false);
+                    }}
+                />
             </Show>
             <Show when={confirming_join()}>
                 <JoinGroupDialog
@@ -403,87 +436,8 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                     }}
                 />
             </Show>
-            <Show when={props.group.deactivated ? undefined : in_use()}>
-                {(objection) => <GroupInUseBanner group={props.group} in_use={objection()} />}
-            </Show>
             <RequestError error={request.error()} />
         </>
-    );
-}
-
-function GroupInfoForm(props: {group: UserGroup; on_done: () => void}): JSX.Element {
-    const {actions} = use_app();
-    const request = create_request();
-    const [name, set_name] = createSignal(untrack(() => props.group.name));
-    const [description, set_description] = createSignal(untrack(() => props.group.description));
-    return (
-        <form
-            class="group-info-form"
-            novalidate
-            onSubmit={(event) => {
-                event.preventDefault();
-                const new_name = name().trim();
-                const new_description = description().trim();
-                if (new_name === "") {
-                    request.set_error($t({defaultMessage: "Please enter a name for the group."}));
-                    return;
-                }
-                void (async () => {
-                    const ok = await request.run(async () => {
-                        await actions.update_user_group(props.group.id, {
-                            ...(new_name !== props.group.name && {name: new_name}),
-                            ...(new_description !== props.group.description && {
-                                description: new_description,
-                            }),
-                        });
-                    });
-                    if (ok) {
-                        props.on_done();
-                    }
-                })();
-            }}
-        >
-            <label class="create-channel-field">
-                <span class="create-channel-label">{$t({defaultMessage: "User group name"})}</span>
-                <input
-                    class="field-input group-info-name"
-                    type="text"
-                    autocomplete="off"
-                    maxlength={max_user_group_name_length}
-                    value={name()}
-                    onInput={(event) => {
-                        set_name(event.currentTarget.value);
-                    }}
-                />
-            </label>
-            <label class="create-channel-field">
-                <span class="create-channel-label">
-                    {$t({defaultMessage: "User group description"})}
-                </span>
-                <textarea
-                    class="field-input group-info-description"
-                    rows="3"
-                    value={description()}
-                    onInput={(event) => {
-                        set_description(event.currentTarget.value);
-                    }}
-                />
-            </label>
-            <RequestError error={request.error()} />
-            <div class="group-settings-actions">
-                <Button
-                    variant="quiet"
-                    onClick={() => {
-                        props.on_done();
-                    }}
-                >
-                    {$t({defaultMessage: "Cancel"})}
-                </Button>
-                <Button type="submit" variant="primary" disabled={request.pending()}>
-                    {$t({defaultMessage: "Save changes"})}
-                </Button>
-            </div>
-        </form>
     );
 }
 
@@ -491,37 +445,35 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
     const [editing, set_editing] = createSignal(false);
     const can_manage = (): boolean => can_manage_user_group(state, props.group);
-    // The settings as the user changed them, until saved.
-    const [changes, set_changes] = createSignal<Partial<GroupPermissionValues>>({});
+    const pending = create_pending_changes();
     const texts = create_picker_texts();
-    const request = create_request();
     createEffect(
         () => props.group.id,
         () => {
             set_editing(false);
-            set_changes({});
+            pending.discard();
         },
     );
-    const values = (): GroupPermissionValues => ({...group_values(props.group), ...changes()});
-    const changed_settings = (): GroupPermissionSetting[] =>
-        group_permission_settings.filter((setting) => {
-            const value = changes()[setting];
-            return value !== undefined && !same_setting_value(value, props.group[setting]);
-        });
+    const value_of = (setting: GroupPermissionSetting): GroupSettingValue =>
+        pending.value(setting, () => props.group[setting], group_setting_value_schema);
+    const values = (): GroupPermissionValues => ({
+        can_manage_group: value_of("can_manage_group"),
+        can_mention_group: value_of("can_mention_group"),
+        can_add_members_group: value_of("can_add_members_group"),
+        can_remove_members_group: value_of("can_remove_members_group"),
+        can_join_group: value_of("can_join_group"),
+        can_leave_group: value_of("can_leave_group"),
+    });
     async function save(): Promise<void> {
-        const group = props.group;
-        await request.run(async () => {
-            await actions.update_user_group(group.id, {
-                permissions: changed_settings().map((setting) => ({
+        await actions.update_user_group(props.group.id, {
+            permissions: group_permission_settings
+                .filter((setting) => !same_setting_value(value_of(setting), props.group[setting]))
+                .map((setting) => ({
                     setting,
-                    new_value: values()[setting],
-                    old_value: group[setting],
+                    new_value: value_of(setting),
+                    old_value: props.group[setting],
                 })),
-            });
         });
-        if (request.error() === undefined) {
-            set_changes({});
-        }
     }
 
     return (
@@ -534,39 +486,34 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                     })}
                 </p>
             </Show>
-            <Show
-                when={editing()}
-                fallback={
-                    <div class="group-settings-field">
-                        <div class="group-settings-label-row">
-                            <h4 class="create-channel-label">
-                                {$t({defaultMessage: "Description"})}
-                            </h4>
-                            <Show when={!props.group.is_system_group && can_manage()}>
-                                <button
-                                    type="button"
-                                    class="channels-overlay-close group-settings-edit"
-                                    aria-label={$t({defaultMessage: "Change group info"})}
-                                    data-tooltip={$t({defaultMessage: "Change group info"})}
-                                    onClick={() => {
-                                        set_editing(true);
-                                    }}
-                                >
-                                    <EditIcon class="group-settings-edit-icon" />
-                                </button>
-                            </Show>
-                        </div>
-                        <p class="group-settings-description">
-                            {props.group.description === ""
-                                ? $t({defaultMessage: "No description."})
-                                : props.group.description}
-                        </p>
-                    </div>
-                }
-            >
-                <GroupInfoForm
+            <div class="group-settings-field">
+                <div class="group-settings-label-row">
+                    <h4 class="create-channel-label">{$t({defaultMessage: "Description"})}</h4>
+                    <Show when={!props.group.is_system_group && can_manage()}>
+                        <button
+                            type="button"
+                            class="channels-overlay-close group-settings-edit"
+                            aria-label={$t({defaultMessage: "Change group info"})}
+                            data-tooltip={$t({defaultMessage: "Change group info"})}
+                            onClick={() => {
+                                set_editing(true);
+                            }}
+                        >
+                            <EditIcon class="group-settings-edit-icon" />
+                        </button>
+                    </Show>
+                </div>
+                <p class="group-settings-description">
+                    {props.group.description === ""
+                        ? $t({defaultMessage: "No description."})
+                        : props.group.description}
+                </p>
+            </div>
+            <Show when={editing()}>
+                <EditGroupDialog
                     group={props.group}
-                    on_done={() => {
+                    focus="description"
+                    on_close={() => {
                         set_editing(false);
                     }}
                 />
@@ -586,9 +533,16 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
             </p>
             <Show when={!props.group.is_system_group}>
                 <section class="group-settings-permissions">
-                    <h4 class="group-settings-subtitle">
-                        {$t({defaultMessage: "Group permissions"})}
-                    </h4>
+                    <div class="group-assigned-permission-header">
+                        <h4 class="group-settings-subtitle">
+                            {$t({defaultMessage: "Group permissions"})}
+                        </h4>
+                        <SaveDiscardButtons
+                            pending={pending}
+                            save_disabled={texts.any()}
+                            on_save={save}
+                        />
+                    </div>
                     <GroupPermissionFields
                         values={values()}
                         group_id={props.group.id}
@@ -597,35 +551,14 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                             texts.on_text_change(setting)(has_text);
                         }}
                         on_change={(setting, value) => {
-                            set_changes((current) => ({...current, [setting]: value}));
+                            const server_value = props.group[setting];
+                            pending.set(
+                                setting,
+                                same_setting_value(value, server_value) ? server_value : value,
+                                server_value,
+                            );
                         }}
                     />
-                    <RequestError error={request.error()} />
-                    <Show when={changed_settings().length > 0}>
-                        <div class="group-settings-actions">
-                            <Button
-                                variant="secondary"
-                                onClick={() => {
-                                    set_changes({});
-                                    request.set_error(undefined);
-                                }}
-                            >
-                                {$t({defaultMessage: "Discard"})}
-                            </Button>
-                            <Button
-                                variant="primary"
-                                class="group-settings-save"
-                                disabled={request.pending() || texts.any()}
-                                onClick={() => {
-                                    void save();
-                                }}
-                            >
-                                {request.pending()
-                                    ? $t({defaultMessage: "Saving…"})
-                                    : $t({defaultMessage: "Save changes"})}
-                            </Button>
-                        </div>
-                    </Show>
                 </section>
             </Show>
         </div>
@@ -810,15 +743,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
             }
         });
         if (failed_channel !== undefined) {
-            add_request.set_error(
-                $t(
-                    {
-                        defaultMessage:
-                            "Failed to fetch subscribers of #{channel_name}. Remove the channel and try again.",
-                    },
-                    {channel_name: failed_channel},
-                ),
-            );
+            add_request.set_error(subscriber_fetch_failure(failed_channel));
             return;
         }
         // The user may have opened another group meanwhile.
@@ -971,7 +896,6 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                 no_match_message={$t({
                     defaultMessage: "No group members match your current filter.",
                 })}
-                group_url={(group) => group_edit_hash(group, "members")}
                 remove_label={$t({defaultMessage: "Remove"})}
                 remove_member_label={(name) => $t({defaultMessage: "Remove {name}"}, {name})}
                 can_remove={can_remove}
@@ -1233,7 +1157,20 @@ function PermissionsTab(props: {group: UserGroup}): JSX.Element {
     );
 }
 
+// The tab a group row opens: the last one the user chose, as the web
+// app's select_tab.
+const [remembered_tab, set_remembered_tab] = createSignal<GroupSettingsTab>("general");
+export {remembered_tab};
+
+export function remember_group_settings_tab(tab: GroupSettingsTab): void {
+    set_remembered_tab(tab);
+}
+
 export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}): JSX.Element {
+    // A deactivated group has no permissions.
+    const is_disabled = (tab: GroupSettingsTab): boolean =>
+        tab === "permissions" && props.group.deactivated;
+    const shown_tab = (): GroupSettingsTab => (is_disabled(props.tab) ? "general" : props.tab);
     const tabs = (): {tab: GroupSettingsTab; label: string}[] => [
         {tab: "general", label: $t({defaultMessage: "General"})},
         {tab: "members", label: $t({defaultMessage: "Members"})},
@@ -1245,19 +1182,21 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
             <SegmentedLinks
                 class="group-settings-tabs"
                 label={$t({defaultMessage: "Group settings"})}
-                value={props.tab}
+                value={shown_tab()}
                 tabs={tabs().map(({tab, label}) => ({
                     key: tab,
                     label,
                     href: group_edit_hash(props.group, tab),
+                    disabled: is_disabled(tab),
                 }))}
+                on_click={remember_group_settings_tab}
             />
             <div class="group-settings-body">
                 <Switch>
-                    <Match when={props.tab === "members"}>
+                    <Match when={shown_tab() === "members"}>
                         <MembersTab group={props.group} />
                     </Match>
-                    <Match when={props.tab === "permissions"}>
+                    <Match when={shown_tab() === "permissions"}>
                         <PermissionsTab group={props.group} />
                     </Match>
                     <Match when={true}>

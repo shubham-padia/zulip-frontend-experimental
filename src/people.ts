@@ -47,21 +47,33 @@ export function get_display_full_name(
         : user.full_name;
 }
 
-// As people.get_recipients: the names of the other participants,
-// sorted, or the current user's own name in a conversation with
-// themselves. Format them with intl.formatList, as Zulip's
-// people.format_recipients does. Muted users are "Muted user",
-// except where the user picks recipients, such as in compose.
+export type Recipient = {user_id: number; name: string};
+
+// As people.get_recipients: the other participants, sorted by name,
+// or the current user in a conversation with themselves. Muted users
+// are "Muted user", except where the user picks recipients, such as
+// in compose.
+export function get_recipients(
+    user_ids: readonly number[],
+    state: PeopleState,
+    options: {show_muted_names?: boolean} = {},
+): Recipient[] {
+    const others = user_ids.filter((user_id) => user_id !== state.current_user_id);
+    const ids = others.length > 0 ? others : [state.current_user_id];
+    const collator = new Intl.Collator(intl.locale);
+    return ids
+        .map((user_id) => ({user_id, name: get_display_full_name(user_id, state, options)}))
+        .toSorted((a, b) => collator.compare(a.name, b.name));
+}
+
+// Only their names. Format them with intl.formatList, as Zulip's
+// people.format_recipients does.
 export function get_recipient_names(
     user_ids: readonly number[],
     state: PeopleState,
     options: {show_muted_names?: boolean} = {},
 ): string[] {
-    const others = user_ids.filter((user_id) => user_id !== state.current_user_id);
-    const ids = others.length > 0 ? others : [state.current_user_id];
-    return ids
-        .map((user_id) => get_display_full_name(user_id, state, options))
-        .toSorted(new Intl.Collator(intl.locale).compare);
+    return get_recipients(user_ids, state, options).map((recipient) => recipient.name);
 }
 
 // As people.dm_matches_search_string: whether a direct message

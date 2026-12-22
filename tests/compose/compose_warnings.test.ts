@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    can_subscribe_others,
     channels_needing_subscribers,
     compose_warnings,
     find_channel_links,
@@ -121,32 +120,6 @@ describe("is_user_subscribed", () => {
 });
 
 describe("permissions", () => {
-    it("lets administrators and permitted users subscribe others", () => {
-        const state = make_state();
-        const denmark_channel = state.channels[9]!;
-        expect(can_subscribe_others(state, denmark_channel)).toBe(true);
-        state.realm.realm_can_add_subscribers_group = {direct_members: [], direct_subgroups: []};
-        expect(can_subscribe_others(state, denmark_channel)).toBe(false);
-        expect(
-            can_subscribe_others(state, {
-                ...denmark_channel,
-                can_add_subscribers_group: {direct_members: [11], direct_subgroups: []},
-            }),
-        ).toBe(true);
-        expect(
-            can_subscribe_others(state, {
-                ...denmark_channel,
-                can_administer_channel_group: {direct_members: [11], direct_subgroups: []},
-            }),
-        ).toBe(true);
-        state.users[11] = make_user({user_id: 11, full_name: "Iago", role: 200});
-        expect(can_subscribe_others(state, denmark_channel)).toBe(true);
-        // Without access to the channel's content, no one may.
-        expect(can_subscribe_others(state, state.unsubscribed_channels[12]!)).toBe(false);
-        state.users[11] = make_user({user_id: 11, full_name: "Iago", role: 600, is_guest: true});
-        expect(can_subscribe_others(state, {...denmark_channel, is_web_public: true})).toBe(false);
-    });
-
     it("checks who may mention many users", () => {
         const state = make_state();
         state.realm.realm_can_mention_many_users_group = 4;
@@ -229,6 +202,14 @@ describe("compose_warnings", () => {
             compose_warnings({kind: "channel", channel_id: 10, topic: "x"}, "#**Verona**", state),
         ).toEqual([]);
         state.channel_subscribers[10] = {status: "loaded", subscribed: {8: true, 11: true}};
+        expect(compose_warnings(denmark, "#**Verona**", state)).toEqual([]);
+        // An incoming webhook bot reads nothing, so it may be missing.
+        state.channel_subscribers[9] = {status: "loaded", subscribed: {8: true, 40: true}};
+        state.users[40] = make_user({user_id: 40, is_bot: true, bot_type: 1});
+        expect(compose_warnings(denmark, "#**Verona**", state)).toEqual([
+            {kind: "private_channel_link", channel_id: 9, linked_channel_id: 10},
+        ]);
+        state.users[40].bot_type = 2;
         expect(compose_warnings(denmark, "#**Verona**", state)).toEqual([]);
         state.channel_subscribers[12] = {status: "failed", subscribed: {}};
         expect(compose_warnings(denmark, "#**Rome**", state)).toEqual([

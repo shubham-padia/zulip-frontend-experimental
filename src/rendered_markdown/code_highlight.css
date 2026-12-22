@@ -2,9 +2,11 @@
    Pygments' short class names, as in zulip/zulip's
    web/styles/pygments.css (Apache-2.0); the colors are Frosted's:
    the accent blue, violet and pink of the wash, with green, amber
-   and teal for values. */
+   and teal for values. ".markdown" is the text of the server's own
+   documentation pages; the ID, which matches nothing, makes these win
+   over Zulip's colors there. */
 
-.rendered-markdown .codehilite {
+:is(.rendered-markdown, .markdown, #server-pages#server-pages) .codehilite {
     --color-code-comment: var(--color-text-faint);
     --color-code-keyword: light-dark(hsl(264deg 60% 50%), hsl(264deg 90% 80%));
     --color-code-string: light-dark(hsl(152deg 62% 30%), hsl(152deg 50% 66%));

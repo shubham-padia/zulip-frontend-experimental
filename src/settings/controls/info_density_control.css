@@ -39,17 +39,19 @@
     outline-offset: -2px;
 }
 
-.info-density-button:disabled {
+.info-density-button:disabled,
+.info-density-button[aria-disabled="true"] {
     color: var(--color-text-settings-muted);
     cursor: default;
     opacity: 0.6;
 }
 
-.info-density-default-button:disabled {
+.info-density-default-button:disabled,
+.info-density-default-button[aria-disabled="true"] {
     opacity: 1;
 }
 
-.info-density-button:hover:not(:disabled) {
+.info-density-button:hover:not(:disabled, [aria-disabled="true"]) {
     background-color: var(--color-background-settings-close-hover);
 }
 

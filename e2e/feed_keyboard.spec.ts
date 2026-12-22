@@ -113,20 +113,21 @@ test("the selected message keeps its place when going to its channel, back, and 
 }) => {
     test.setTimeout(90_000);
     const topic = unique_topic("keeps place");
+    // Far enough from the end of the feed to scroll both ways.
     const ids = await Array.fromAsync(
-        Array.from({length: 16}, (_, index) => `Message ${index + 1}.\n\nIts second line.`),
+        Array.from({length: 24}, (_, index) => `Message ${index + 1}.\n\nIts second line.`),
         async (content) => send_channel_message(othello, {channel: CHANNEL, topic}, content),
     );
     await mark_all_as_read(me);
     await open_topic(page, me, topic);
     const selected = page.locator(".message-feed .message-row-selected");
     await expect(selected).toHaveAttribute("data-message-id", String(ids.at(-1)));
-    const earlier_ids = ids.slice(-7, -1).toReversed();
+    const earlier_ids = ids.slice(-13, -1).toReversed();
     for (const id of earlier_ids) {
         await page.keyboard.press("k");
         await expect(selected).toHaveAttribute("data-message-id", String(id));
     }
-    const message_id = String(ids.at(-7));
+    const message_id = String(ids.at(-13));
     const top = async (): Promise<number> => Math.round((await selected.boundingBox())!.y);
     const topic_top = await top();
 
@@ -140,7 +141,49 @@ test("the selected message keeps its place when going to its channel, back, and 
     await expect(selected).toHaveAttribute("data-message-id", message_id);
     await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
 
+    // Drafts close as Zulip's overlay does.
+    await page.keyboard.press("d");
+    await expect(page.locator(".narrow-title-name")).toHaveText("Drafts");
+    await page.keyboard.press("Escape");
+    await expect(selected).toHaveAttribute("data-message-id", message_id);
+    await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
+
     await page.reload();
     await expect(selected).toHaveAttribute("data-message-id", message_id);
     await expect.poll(async () => Math.abs((await top()) - topic_top)).toBeLessThan(3);
+});
+
+test("hiding a sidebar keeps the message being read in its place", async ({page, me, othello}) => {
+    test.setTimeout(90_000);
+    const topic = unique_topic("sidebar place");
+    // Long enough to wrap differently at another width.
+    const text = "Some words that wrap when the feed gets wider. ".repeat(12);
+    await Array.fromAsync(Array.from({length: 16}).keys(), async (index) =>
+        send_channel_message(
+            index % 2 === 0 ? othello : me,
+            {channel: CHANNEL, topic},
+            `Message ${index}. ${text}`,
+        ),
+    );
+    await mark_all_as_read(me);
+    await open_topic(page, me, topic);
+    const selected = page.locator(".message-feed .message-row-selected");
+    const newest_id = await selected.getAttribute("data-message-id");
+    await page.locator(".message-feed-list").hover();
+    await page.mouse.wheel(0, -900);
+    // The selection comes along.
+    await expect(selected).not.toHaveAttribute("data-message-id", newest_id!);
+    await expect(selected).toBeInViewport();
+    const message_id = await selected.getAttribute("data-message-id");
+    const top = async (): Promise<number> =>
+        selected.evaluate((element) => element.getBoundingClientRect().top);
+    const before = await top();
+    const toggle = page.locator(".app-navbar button[aria-expanded]").first();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(2);
+    await expect(selected).toHaveAttribute("data-message-id", message_id!);
 });

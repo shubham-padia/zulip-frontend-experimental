@@ -73,6 +73,7 @@ function AddDefaultChannelsDialog(props: {on_close: () => void}): JSX.Element {
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Add default channels"})}
+            help_url="/help/set-default-channels-for-new-users"
             submit_label={$t({defaultMessage: "Add"})}
             submit_disabled={chosen().length === 0}
             on_submit={submit}

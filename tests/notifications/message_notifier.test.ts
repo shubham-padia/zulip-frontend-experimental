@@ -3,7 +3,10 @@ import {type Mock, describe, expect, it, vi} from "vitest";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {create_desktop_notifications} from "../../src/notifications/desktop_notifications.ts";
 import type {MessageNotifier} from "../../src/notifications/message_notifier.ts";
-import {create_message_notifier} from "../../src/notifications/message_notifier.ts";
+import {
+    READ_IN_VIEW_MS,
+    create_message_notifier,
+} from "../../src/notifications/message_notifier.ts";
 import type {AppState, Message} from "../../src/state/types.ts";
 import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
 import {type FakeNotificationApi, make_fake_notification_api} from "../fixtures/notifications.ts";
@@ -105,16 +108,52 @@ describe("create_message_notifier", () => {
         expect(api.notifications).toHaveLength(1);
     });
 
-    it("skips a message the user sees in the focused window", () => {
+    it("skips a message that the view the user looks at marks as read", () => {
+        vi.useFakeTimers();
         const dm = make_direct_message({id: 1});
         for (const narrow of [
             {kind: "dm", user_ids: [8]},
             {kind: "combined_feed"},
         ] satisfies Narrow[]) {
-            const {api, notifier} = setup([dm], {narrow, focused: true});
+            const {api, notifier, state} = setup([dm], {narrow, focused: true});
             notifier.received([1]);
+            Reflect.deleteProperty(state.unread_message_ids, 1);
+            vi.advanceTimersByTime(READ_IN_VIEW_MS);
             expect(api.notifications).toEqual([]);
         }
+        vi.useRealTimers();
+    });
+
+    it("notifies about a message that stays unread in the view", () => {
+        vi.useFakeTimers();
+        const {api, notifier} = setup([make_direct_message({id: 1})], {
+            narrow: {kind: "dm", user_ids: [8]},
+            focused: true,
+        });
+        // An edit in the meantime does not make it notify twice.
+        notifier.received([1]);
+        notifier.received([1]);
+        expect(api.notifications).toEqual([]);
+        vi.advanceTimersByTime(READ_IN_VIEW_MS);
+        expect(api.notifications).toHaveLength(1);
+        vi.useRealTimers();
+    });
+
+    it("does not notify after it is disposed of", () => {
+        vi.useFakeTimers();
+        const {api, notifier} = setup([make_direct_message({id: 1})], {
+            narrow: {kind: "dm", user_ids: [8]},
+            focused: true,
+        });
+        notifier.received([1]);
+        notifier.dispose();
+        vi.advanceTimersByTime(READ_IN_VIEW_MS);
+        expect(api.notifications).toEqual([]);
+        vi.useRealTimers();
+    });
+
+    it("notifies at once where the user does not see the message", () => {
+        const dm = make_direct_message({id: 1});
         for (const options of [
             {narrow: {kind: "dm", user_ids: [8]}, focused: false},
             {narrow: {kind: "dm", user_ids: [12]}, focused: true},

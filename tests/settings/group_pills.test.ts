@@ -1,11 +1,12 @@
 import {describe, expect, it} from "vitest";
 
 import {
+    load_subscribers_of_channels,
     pill_of_suggestion,
     subscriber_suggestions,
     user_ids_of_pills,
 } from "../../src/settings/group_pills.ts";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
 
 function make_state(): ReturnType<typeof make_app_state> {
     return make_app_state({
@@ -70,5 +71,27 @@ describe("subscriber pills", () => {
                 state,
             ),
         ).toEqual({active: [11, 8], deactivated: [12]});
+    });
+});
+
+describe("load_subscribers_of_channels", () => {
+    it("names a channel whose subscribers could not be loaded", async () => {
+        const state = make_app_state({
+            channels: {
+                9: make_channel({stream_id: 9, name: "Denmark"}),
+                10: make_channel({stream_id: 10, name: "Verona"}),
+            },
+            channel_subscribers: {9: {status: "loaded", subscribed: {}}},
+        });
+        const failed = await load_subscribers_of_channels([9, 10], state, {
+            async load_channel_subscribers(channel_id) {
+                await Promise.resolve();
+                if (channel_id === 10) {
+                    state.channel_subscribers[10] = {status: "failed", subscribed: {}};
+                    throw new TypeError("Failed to fetch");
+                }
+            },
+        });
+        expect(failed).toBe("Verona");
     });
 });

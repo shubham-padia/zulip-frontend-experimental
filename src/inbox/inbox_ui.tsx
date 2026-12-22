@@ -10,7 +10,7 @@ import * as z from "zod/mini";
 import {vivid_channel_color} from "../channel_color.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
-import {$t, $t_parts, intl} from "../i18n.ts";
+import {$t, $t_parts} from "../i18n.ts";
 import {
     BellOffIcon,
     ChannelIcon,
@@ -24,7 +24,6 @@ import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_permalink_hash, narrow_to_hash} from "../narrow_url.ts";
-import {get_recipient_names} from "../people.ts";
 import {InboxChannelMenuButton} from "../popovers/inbox_channel_menu_button.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -32,6 +31,7 @@ import type {User} from "../state/types.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
@@ -380,8 +380,6 @@ export function InboxView(): JSX.Element {
     }
 
     function DirectMessageRow(row_props: {row: InboxDirectMessageRow}): JSX.Element {
-        const names = (): string =>
-            intl.formatList(get_recipient_names(row_props.row.user_ids, state));
         return (
             <div
                 class="inbox-row"
@@ -399,7 +397,7 @@ export function InboxView(): JSX.Element {
                 >
                     <DirectMessageAvatar user_ids={row_props.row.user_ids} />
                     <span dir="auto" class="inbox-row-name">
-                        {names()}
+                        <RecipientNames user_ids={row_props.row.user_ids} />
                     </span>
                 </a>
                 <UnreadMentionMarker show={row_props.row.has_unread_mention} />

@@ -1,0 +1,947 @@
+/* The Frosted look for the pages around the app that the Zulip server
+   renders itself, such as registration and email confirmation. They
+   hold the server's forms and one-time links, so the server keeps
+   serving them, and its nginx adds this stylesheet after Zulip's own;
+   see tools/nginx/zulip-frontend.conf. The class names are Zulip's,
+   from its templates/zerver/. */
+
+@import url("@fontsource-variable/inter");
+@import url("../styles/app_variables.css");
+@import url("../rendered_markdown/code_highlight.css");
+@import url("./page_header.css");
+@import url("./page_footer.css");
+@import url("./docs_pages.css");
+@import url("./stats_page.css");
+@import url("./two_factor_pages.css");
+
+/* The names below are Zulip's, and in the order of its pages. */
+/* stylelint-disable selector-class-pattern, selector-id-pattern, no-descending-specificity */
+
+/* Zulip's marketing pages keep its look. */
+body:is(
+    :has(
+        > .portico-container
+            :is(.new-style, .error_page, .portico-landing.integrations)
+    ),
+    :has(> .new-style),
+    :has(> .portico-container.help),
+    :has(> .digest-container),
+    :has(> .stats-page),
+    :has(> .alert-success > p.container)
+) {
+    --height-footer: 0px;
+
+    font-family: "Inter Variable", sans-serif !important;
+    font-feature-settings: "cv11", "ss01";
+    font-size: var(--base-font-size-px);
+    font-weight: 400;
+    line-height: var(--base-line-height-unitless);
+    color: var(--color-text-default);
+    background-color: var(--color-background-canvas);
+    background-image: var(--background-image-canvas);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Zulip's selectors have up to one ID. The two that match nothing
+   make every selector below win over those, without !important. The
+   page that hands a login to the desktop app has no container. */
+:is(.portico-container, body:has(> .new-style), #server-pages#server-pages):has(
+    :is(.new-style, .error_page)
+) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+
+    .portico-wrap {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    .portico-page,
+    .portico-page-container {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        background: none;
+    }
+
+    .portico-wrap > .portico-page {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+        justify-content: center;
+        width: auto;
+    }
+
+    .flex {
+        box-sizing: border-box;
+        min-height: 0;
+        padding: 2.5em 16px;
+    }
+
+    /* Titles above the card. */
+    .get-started,
+    .get-started h1,
+    .desktop-redirect-box h1,
+    .pitch h1,
+    .registration-lead-title {
+        margin: 0 0 0.6em;
+        font-family: inherit;
+        font-size: calc(var(--base-font-size-px) * 1.6);
+        font-weight: 600;
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+        color: var(--color-text-default);
+        text-align: center;
+    }
+
+    .get-started:has(h1) {
+        margin: 0;
+    }
+
+    .pitch,
+    .registration-lead-section {
+        width: auto;
+        margin: 0 0 1em;
+
+        & h1 {
+            margin-bottom: 0.25em;
+        }
+
+        & p {
+            margin: 0;
+            font-size: inherit;
+            font-weight: 400;
+            color: var(--color-text-muted);
+        }
+    }
+
+    /* The card. */
+    .white-box {
+        box-sizing: border-box;
+        padding: 1.75em;
+        font-size: inherit;
+        color: var(--color-text-default);
+        background-color: var(--color-background-sheet);
+        border: 1px solid var(--color-border-sheet);
+        border-radius: var(--border-radius-sheet);
+        box-shadow: var(--box-shadow-sheet);
+
+        & p {
+            margin: 0 0 0.75em;
+            line-height: inherit;
+            color: inherit;
+
+            &:last-child {
+                margin-bottom: 0;
+            }
+        }
+    }
+
+    .account-creation .white-box,
+    .app-main.find-account-page-container,
+    .app-main.goto-account-page-container,
+    .app-main.forgot-password-container,
+    .app-main.confirm-continue-page-container {
+        width: min(32em, 100vw - 32px);
+    }
+
+    .account-creation .white-box {
+        margin-inline: auto;
+    }
+
+    #cancel-slack-import,
+    .pitch h1 a {
+        color: var(--color-accent-text);
+    }
+
+    .new-style {
+        max-width: 100%;
+        font-weight: 400;
+        color: var(--color-text-default);
+    }
+
+    /* Text that was made smaller or bigger than the rest. */
+    .bottom-text,
+    .bottom-text-large,
+    .registration-form-hint,
+    .find-account-form-tip,
+    .help-text,
+    .contact-admin p.invite-hint,
+    .back-to-login,
+    .actions a,
+    .register-form-login-redirect,
+    .register-form-login-redirect .register-link {
+        font-size: calc(var(--base-font-size-px) - 1.5px);
+        font-weight: 400;
+        line-height: var(--base-line-height-unitless);
+        color: var(--color-text-muted);
+    }
+
+    .bottom-text,
+    .bottom-text-large {
+        margin-top: 1.25em;
+
+        & p {
+            margin: 0 0 0.4em;
+        }
+    }
+
+    :is(
+            .white-box,
+            .bottom-text,
+            .bottom-text-large,
+            .registration-lead-subtitle,
+            .errorcontent
+        )
+        a:not(.button) {
+        font-weight: 500;
+        color: var(--color-accent-text);
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    & code,
+    & pre {
+        font-family: var(--font-family-mono);
+        color: inherit;
+        background: none;
+    }
+
+    .white-box form {
+        margin: 0;
+
+        & > .input-box:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    /* Fields: the label above, in the flow, where Zulip places it over
+       the field and moves it. */
+    .input-box,
+    .input-box > .inline-block.relative {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
+        margin: 0;
+        text-align: start;
+    }
+
+    .input-box {
+        margin: 0 0 1em;
+    }
+
+    .input-box label:not(.altcha-label, .checkbox, .realm_subdomain_label) {
+        position: static;
+        order: -1;
+        margin: 0 0 6px;
+        font-size: calc(var(--base-font-size-px) - 2px);
+        font-weight: 600;
+        line-height: var(--base-line-height-unitless);
+        color: var(--color-text-muted);
+        transform: none;
+        transition: none;
+        pointer-events: auto;
+    }
+
+    /* An error that Zulip's script adds goes below its field. */
+    .input-box label.text-error:not(.altcha-label) {
+        order: 0;
+        color: var(--color-danger);
+    }
+
+    .input-box
+        :is(
+            input[type="text"],
+            input[type="email"],
+            input[type="password"],
+            input[type="number"],
+            input[type="url"],
+            textarea,
+            select
+        ) {
+        box-sizing: border-box;
+        width: 100%;
+        height: auto;
+        min-height: 38px;
+        margin: 0;
+        padding: 0 10px;
+        font-family: inherit;
+        font-size: calc(var(--base-font-size-px) - 0.5px);
+        color: var(--color-text-default);
+        background-color: var(--color-background-input);
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--border-radius-button);
+        box-shadow: none;
+        outline: 0;
+
+        &:focus {
+            color: var(--color-text-default);
+            border-color: var(--color-border-input-focus);
+            box-shadow: var(--box-shadow-input-focus);
+        }
+
+        &:disabled {
+            opacity: 0.55;
+        }
+
+        &::placeholder {
+            color: var(--color-text-faint);
+        }
+    }
+
+    .password-div input {
+        padding-inline-end: 36px;
+    }
+
+    .password_visibility_toggle {
+        inset-inline: auto 11px;
+        /* The label and half of the field, less half of the icon. */
+        top: calc(
+            (var(--base-font-size-px) - 2px) *
+                var(--base-line-height-unitless) + 6px + 19px - 0.5em
+        );
+        line-height: 1;
+        color: var(--color-text-default);
+    }
+
+    .input-box .realm_subdomain_label {
+        position: static;
+        margin: 0;
+        font-size: inherit;
+        font-weight: 400;
+        color: var(--color-text-muted);
+        transform: none;
+    }
+
+    /* The organization's name, with the server's address after it. */
+    #subdomain_section .inline-block,
+    .goto-account-page .input-box > .inline-block.relative {
+        display: flex;
+        flex-flow: row wrap;
+        align-items: center;
+        gap: 4px 8px;
+
+        & input {
+            flex: 1 1 6em;
+            width: auto;
+        }
+
+        & p {
+            flex: 1 0 100%;
+        }
+    }
+
+    #realm_redirect_description,
+    #realm_redirect_external_host {
+        position: static;
+        margin: 0;
+        font-size: inherit;
+        color: var(--color-text-muted);
+    }
+
+    #realm_redirect_description {
+        margin: 0 0 6px;
+        font-size: calc(var(--base-font-size-px) - 2px);
+        font-weight: 600;
+    }
+
+    #id_email:not(input),
+    .not-editable-realm-field {
+        margin: 0;
+        padding: 0;
+        font-weight: 400;
+        text-align: start;
+        overflow-wrap: anywhere;
+    }
+
+    .white-box
+        :is(
+            .registration-form-hint,
+            .find-account-form-tip,
+            .help-text,
+            .help-inline,
+            .left-text,
+            .extra-info-realm-creation-import-from
+        ) {
+        color: var(--color-text-muted);
+        margin: 6px 0 0;
+        padding: 0;
+        text-align: start;
+    }
+
+    .change_email_address_visibility {
+        white-space: nowrap;
+    }
+
+    /* Errors. */
+    .alert.alert-error,
+    .text-error {
+        margin: 6px 0 0;
+        padding: 0;
+        font-size: calc(var(--base-font-size-px) - 1.5px);
+        font-weight: 500;
+        line-height: var(--base-line-height-unitless);
+        color: var(--color-danger);
+        text-align: start;
+        text-shadow: none;
+        background: none;
+        border: 0;
+
+        &:empty {
+            margin: 0;
+        }
+    }
+
+    .alert:empty {
+        display: none;
+    }
+
+    /* Plans and billing, on Zulip Cloud. */
+    :is(#upgrade-page, #billing-page, .sponsorship-page) .white-box {
+        width: min(36em, 100vw - 32px);
+        margin: 0;
+    }
+
+    #upgrade-page-details,
+    #billing-page-details,
+    #sponsorship-form,
+    #sponsorship-discount-details {
+        width: auto;
+        margin: 0;
+    }
+
+    /* On phones Zulip shrinks these pages; here they fit. */
+    :is(
+        #upgrade-page,
+        #billing-page,
+        #server-login-page,
+        .sponsorship-page,
+        .sponsorship-status-page
+    ) {
+        margin: 0;
+        transform: none;
+    }
+
+    .alert:not(.alert-error) {
+        max-width: none;
+        margin: 0 0 1em;
+        padding: 0.6em 0.85em;
+        font-size: inherit;
+        font-weight: 400;
+        line-height: var(--base-line-height-unitless);
+        color: var(--color-text-default);
+        text-shadow: none;
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 10%,
+            transparent
+        );
+        border: 0;
+        border-radius: var(--border-radius-button);
+    }
+
+    /* Buttons, as the app's primary button. */
+    .new-style button,
+    .new-style .button {
+        box-sizing: border-box;
+        min-height: 38px;
+        height: auto;
+        margin: 0;
+        padding: 0 1.1em;
+        font-family: inherit;
+        font-size: calc(var(--base-font-size-px) - 0.5px);
+        font-weight: 600;
+        line-height: var(--base-line-height-unitless);
+        color: var(--color-on-accent);
+        background-color: var(--color-accent);
+        border: 1px solid transparent;
+        border-radius: var(--border-radius-button);
+        box-shadow: var(--box-shadow-send-button);
+        clip-path: none;
+        transition:
+            background-color 150ms,
+            border-color 150ms;
+
+        &:hover {
+            background-color: var(--color-accent-hover);
+        }
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: var(--focus-ring-outline-offset);
+        }
+
+        &:disabled {
+            color: light-dark(
+                var(--color-on-accent),
+                var(--color-text-default)
+            );
+            box-shadow: none;
+            opacity: 0.45;
+        }
+    }
+
+    .actions.forgot-password-container {
+        width: auto;
+    }
+
+    .register-button-box,
+    .register-button,
+    .password-reset-button,
+    .full-width {
+        width: 100%;
+    }
+
+    .new-style .full-width,
+    .new-style button[type="submit"] {
+        margin-top: 0.5em;
+    }
+
+    .new-style button:is(.login-social-button, .anonymous-access-button) {
+        width: 100%;
+        color: var(--color-text-default);
+        background-color: var(--color-background-control);
+        border-color: var(--color-line-strong);
+        box-shadow: none;
+
+        &:hover {
+            background-color: var(--color-background-control);
+            border-color: color-mix(
+                in srgb,
+                var(--color-accent) 45%,
+                transparent
+            );
+        }
+    }
+
+    /* The service's logo is the button's background. The logos are made
+       for a white button, and some are black. */
+    .new-style button.login-social-button {
+        color: hsl(222deg 47% 11%);
+        background-color: light-dark(hsl(0deg 0% 100%), hsl(222deg 20% 88%));
+        margin-top: 0;
+        padding-inline: 44px;
+        background-size: 18px 18px;
+        background-position: 13px 50%;
+    }
+
+    .login-social {
+        margin-bottom: 8px;
+
+        & form {
+            width: 100%;
+            margin: 0;
+        }
+    }
+
+    /* The page that hands a login to the desktop app. */
+    & > .new-style {
+        display: flex;
+        flex: 1 0 auto;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .desktop-redirect-box .input-box {
+        margin-bottom: 0.75em;
+    }
+
+    .desktop-redirect-box #desktop-data {
+        font-family: var(--font-family-mono);
+    }
+
+    /* A field with its button beside it. */
+    .input-box.horizontal:has(> .inline-block + button) {
+        flex-flow: row wrap;
+        align-items: end;
+        gap: 8px;
+
+        & > .inline-block {
+            flex: 1 1 14em;
+            width: auto;
+        }
+
+        & > button {
+            margin: 0;
+        }
+    }
+
+    .or {
+        display: flex;
+        align-items: center;
+        gap: 0.75em;
+        margin: 1em 0;
+        font-size: calc(var(--base-font-size-px) - 2px);
+        font-weight: 400;
+        color: var(--color-text-muted);
+
+        &::before,
+        &::after {
+            content: "";
+            position: static;
+            flex: 1;
+            width: auto;
+            border: 0;
+            border-top: 1px solid var(--color-line-strong);
+        }
+
+        & span {
+            padding: 0;
+            background: none;
+        }
+    }
+
+    /* Only for a server that offers its own address too. */
+    .static.org-url + #subdomain_section .or {
+        display: none;
+    }
+
+    & hr {
+        margin: 1.25em 0;
+        border: 0;
+        border-top: 1px solid var(--color-line);
+    }
+
+    /* Checkboxes: Zulip hides the input and draws this. */
+    .checkbox {
+        position: static;
+        margin: 0 0 0.6em;
+        font-size: inherit;
+        font-weight: 400;
+        line-height: var(--base-line-height-unitless);
+        color: var(--color-text-default);
+        text-align: start;
+    }
+
+    /* Lines after the first line up with the text. */
+    .checkbox.marketing_emails_checkbox {
+        margin-inline-start: 22px;
+        text-indent: -22px;
+    }
+
+    .rendered-checkbox {
+        box-sizing: border-box;
+        top: -1px;
+        width: 16px;
+        height: 16px;
+        margin-inline-end: 6px;
+        background-color: var(--color-background-input);
+        border: 1px solid var(--color-line-strong);
+        border-radius: 5px;
+    }
+
+    input:checked ~ .rendered-checkbox {
+        background-color: var(--color-accent);
+        /* A check mark, white and dark for the two accents. */
+        background-image: light-dark(
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E"),
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230d1021' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E")
+        );
+        background-size: 100%;
+        border-color: var(--color-accent);
+    }
+
+    /* The password's strength. */
+    #pw_strength {
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+        height: 5px;
+        margin: 8px 0 1em;
+        overflow: hidden;
+        background: var(--color-line-strong);
+        border-radius: 3px;
+        box-shadow: none;
+
+        .bar {
+            height: 100%;
+            background-image: none;
+            box-shadow: none;
+        }
+    }
+
+    /* Signing in and up: the organization beside the form. */
+    .split-view {
+        .white-box {
+            display: flex;
+            flex-wrap: wrap;
+            width: min(54em, 100vw - 32px);
+            text-align: start;
+        }
+
+        .register-form {
+            display: flex;
+            flex: 1;
+            flex-wrap: wrap;
+            max-width: 100%;
+        }
+
+        .white-box,
+        .register-form {
+            gap: 1.75em;
+        }
+
+        .left-side,
+        .right-side {
+            position: static;
+            box-sizing: border-box;
+            flex: 1 1 18em;
+            width: auto;
+            min-width: 0;
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+            border: 0;
+        }
+
+        .left-side .description {
+            margin: 1em 0 0;
+            color: var(--color-text-muted);
+        }
+
+        .right-side .form-inline,
+        .right-side .login-form,
+        .right-side .full-width {
+            width: 100%;
+        }
+    }
+
+    .org-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75em;
+        text-align: start;
+    }
+
+    .org-header .avatar,
+    #registration .avatar {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        border-radius: var(--border-radius-button);
+    }
+
+    .org-header .info-box,
+    #registration .info-box {
+        width: auto;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .info-box .organization-name {
+        max-width: 100%;
+        font-size: 1.125em;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    .info-box .organization-path {
+        margin: 0;
+        font-size: calc(var(--base-font-size-px) - 2px);
+        color: var(--color-text-muted);
+    }
+
+    .invite-required {
+        font-weight: 400;
+        color: var(--color-text-muted);
+    }
+
+    .register-form-login-redirect {
+        float: none;
+        margin-top: 1em;
+        text-align: center;
+    }
+
+    /* Creating an account or organization, and a new password. */
+    #create-account,
+    #new-realm-creation,
+    #demo-realm-creation,
+    #password-reset-confirm,
+    #realm-import-post-process,
+    #realm-creation-form-slack-import {
+        box-sizing: border-box;
+        width: min(30em, 100vw - 32px);
+        margin: 0;
+        padding: 0;
+        transform: none;
+    }
+
+    #password-reset-confirm .white-box,
+    #new-realm-creation .white-box {
+        display: block;
+        width: 100%;
+    }
+
+    #registration {
+        width: 100%;
+        margin: 0;
+        padding: 1.75em;
+
+        & fieldset {
+            margin: 0;
+            padding: 0;
+        }
+
+        & legend {
+            margin: 0 0 1em;
+            font-size: 1.05em;
+            font-weight: 600;
+            line-height: var(--base-line-height-unitless);
+            color: var(--color-text-default);
+            border-bottom: 1px solid var(--color-line);
+            padding-bottom: 0.4em;
+        }
+
+        .org-registration:has(legend) {
+            margin-bottom: 1.5em;
+        }
+
+        /* The organization's icon and name. */
+        .user-registration:has(> .avatar) {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 0 0.75em;
+            align-items: center;
+
+            & > .input-box {
+                grid-column: 1 / -1;
+
+                &:first-of-type {
+                    margin-top: 1.25em;
+                }
+            }
+
+            & > .info-box + .input-box {
+                margin-top: 1.25em;
+            }
+        }
+
+        #how-realm-creator-found-zulip {
+            margin-bottom: 1em;
+        }
+
+        .input-group,
+        .terms-of-service,
+        .marketing-emails,
+        .default-stream-groups :is(.input-group, p) {
+            width: 100%;
+            margin: 0;
+        }
+    }
+
+    .account-accept-terms-page #registration {
+        padding: 0;
+    }
+
+    .altcha {
+        margin: 0.5em 0 0;
+        color: var(--color-text-muted);
+    }
+
+    #altcha-submit-button-container {
+        margin: 0;
+    }
+
+    /* Choosing between the addresses of a GitHub account. */
+    #choose_email {
+        .white-box {
+            width: min(28em, 100vw - 32px);
+            min-width: 0;
+            padding: 6px;
+        }
+
+        .choose-email-box {
+            margin: 0;
+            padding: 0.6em 0.75em;
+            border: 0;
+        }
+
+        .select-email-form {
+            border-radius: var(--border-radius-row);
+
+            &:hover {
+                background-color: var(--color-background-hover-popover-menu);
+            }
+        }
+
+        .choose-email-box p {
+            margin: 0;
+            font-size: calc(var(--base-font-size-px) - 1.5px);
+        }
+    }
+
+    /* Error pages, with Zulip's drawing above the card. */
+    .error_page {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        box-sizing: border-box;
+        height: auto;
+        min-height: 0;
+        padding: 2.5em 16px;
+        font-family: inherit;
+        background: none;
+
+        & img {
+            width: 100%;
+            max-width: 26em;
+        }
+
+        .errorbox {
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 32em;
+            margin: 0;
+            font-size: inherit;
+            background-color: var(--color-background-sheet);
+            border: 1px solid var(--color-border-sheet);
+            border-radius: var(--border-radius-sheet);
+            box-shadow: var(--box-shadow-sheet);
+        }
+
+        .errorcontent {
+            padding: 1.75em;
+        }
+
+        .lead {
+            margin: 0 0 0.5em;
+            font-size: 1.35em;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--color-text-default);
+        }
+
+        & p {
+            margin: 0 0 0.75em;
+            color: var(--color-text-default);
+
+            &:last-child {
+                margin-bottom: 0;
+            }
+        }
+    }
+
+    /* The dialog for who can see the email address. */
+    .modal__overlay {
+        background-color: var(--color-background-dialog-scrim);
+    }
+
+    .modal__container {
+        color: var(--color-text-default);
+        background-color: var(--color-background-panel);
+        border: 1px solid var(--color-border-sheet);
+        border-radius: var(--border-radius-sheet);
+        box-shadow: var(--box-shadow-panel);
+    }
+}

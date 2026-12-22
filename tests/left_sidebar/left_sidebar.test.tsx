@@ -3,7 +3,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest
 
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
-import {DM_SECTION_COLLAPSED_KEY, LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
+import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState, WebChannelDefaultView} from "../../src/state/types.ts";
@@ -482,6 +482,7 @@ it("shows the status emoji of direct message partners, live", () => {
     expect(emoji).toHaveLength(1);
     expect(emoji[0]?.closest(".dm-row")?.getAttribute("href")).toBe("#narrow/dm/8-King-Hamlet");
     expect(text_with_emoji(emoji[0]!)).toBe("🙂");
+    expect(emoji[0]?.closest("[data-tooltip-emoji]")?.getAttribute("data-tooltip")).toBe(":smile:");
     set_state((draft) => {
         set_user_status(draft, 8, {emoji_name: ""});
     });
@@ -707,19 +708,85 @@ it("shows the conversations when the filter matches the heading", () => {
     ]);
 });
 
-it("remembers whether the direct messages are collapsed", () => {
+it("remembers which sections are collapsed", () => {
+    const titles = ["Views", "Direct messages", "Pinned channels"];
+    const expanded = (container: HTMLElement): (string | null)[] =>
+        titles.map((title) => section_toggle(container, title).getAttribute("aria-expanded"));
+    const toggle_all = (container: HTMLElement): void => {
+        for (const title of titles) {
+            section_toggle(container, title).click();
+        }
+        flush();
+    };
     const first = render_sidebar(undefined);
-    section_toggle(first.container, "Direct messages").click();
-    flush();
-    expect(localStorage.getItem(DM_SECTION_COLLAPSED_KEY)).toBe("true");
+    expect(expanded(first.container)).toEqual(["true", "true", "true"]);
+    toggle_all(first.container);
     dispose?.();
     const second = render_sidebar(undefined);
-    expect(section_toggle(second.container, "Direct messages").getAttribute("aria-expanded")).toBe(
-        "false",
-    );
-    section_toggle(second.container, "Direct messages").click();
+    expect(expanded(second.container)).toEqual(["false", "false", "false"]);
+    toggle_all(second.container);
+    dispose?.();
+    const third = render_sidebar(undefined);
+    expect(expanded(third.container)).toEqual(["true", "true", "true"]);
+});
+
+it("collapses a section left with only muted channels", () => {
+    const state = make_state();
+    state.channel_folders = {1: {id: 1, name: "Engineering", order: 1, is_archived: false}};
+    state.channels[11]!.folder_id = 1;
+    const {container, set_state} = render_sidebar(undefined, state);
+    const expanded = (): string | null =>
+        section_toggle(container, "Engineering").getAttribute("aria-expanded");
+    const shown_channels = (): number =>
+        section_toggle(container, "Engineering")
+            .closest(".left-sidebar-section")!
+            .querySelectorAll(":scope .channel-row").length;
+    expect(expanded()).toBe("true");
+    set_state((draft) => {
+        draft.channels[11]!.is_muted = true;
+    });
     flush();
-    expect(localStorage.getItem(DM_SECTION_COLLAPSED_KEY)).toBe("false");
+    expect(expanded()).toBe("false");
+    expect(shown_channels()).toBe(0);
+    // Opening it shows the muted channel.
+    section_toggle(container, "Engineering").click();
+    flush();
+    expect(expanded()).toBe("true");
+    expect(shown_channels()).toBe(1);
+});
+
+it("keeps channels collapsed when the user stops showing folders", () => {
+    const state = make_state();
+    state.channel_folders = {
+        1: {id: 1, name: "Engineering", order: 1, is_archived: false},
+        2: {id: 2, name: "Design", order: 2, is_archived: false},
+    };
+    state.channels[11]!.folder_id = 1;
+    const {container, set_state} = render_sidebar(undefined, state);
+    const show_folders = (value: boolean): void => {
+        set_state((draft) => {
+            draft.user_settings.web_left_sidebar_show_channel_folders = value;
+        });
+        flush();
+    };
+    const expanded = (title: string): string | null =>
+        section_toggle(container, title).getAttribute("aria-expanded");
+    section_toggle(container, "Other").click();
+    flush();
+    // A folder was open, so its channels stay in sight.
+    show_folders(false);
+    expect(expanded("Other")).toBe("true");
+    section_toggle(container, "Other").click();
+    flush();
+    show_folders(true);
+    expect(expanded("Other")).toBe("false");
+    expect(expanded("Engineering")).toBe("false");
+    show_folders(false);
+    expect(expanded("Other")).toBe("false");
+    section_toggle(container, "Other").click();
+    flush();
+    show_folders(true);
+    expect(expanded("Engineering")).toBe("true");
 });
 
 it("lists channels in sidebar order, with muted ones on request", () => {
@@ -731,11 +798,13 @@ it("lists channels in sidebar order, with muted ones on request", () => {
         {name: "Denmark", count: "2"},
     ]);
     const toggle = hidden_channels_toggle(container);
-    expect(toggle?.textContent).toBe("1 muted");
+    expect(toggle && row_text(toggle)).toEqual({name: "1 muted", count: "1"});
     expect(toggle?.getAttribute("aria-expanded")).toBe("false");
     toggle?.click();
     flush();
     expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+    // The channel's own row shows its count now.
+    expect(toggle && row_text(toggle).count).toBe("");
     expect(channel_rows(container).map((row) => row_text(row))).toContainEqual({
         name: "Verona",
         count: "1",
@@ -749,7 +818,9 @@ it("names the channels it keeps behind the toggle", () => {
     state.user_settings.demote_inactive_streams = "always";
     state.channels[12]!.is_recently_active = false;
     const {container, set_state} = render_sidebar(undefined, state);
-    expect(hidden_channels_toggle(container)?.textContent).toBe("2 inactive or muted");
+    expect(hidden_channels_toggle(container)?.querySelector(".row-name")?.textContent).toBe(
+        "2 inactive or muted",
+    );
     set_state((draft) => {
         draft.channels[10]!.is_muted = false;
         draft.channels[10]!.is_recently_active = true;
@@ -1076,6 +1147,30 @@ it("zooms in from a channel's search button", () => {
     window.location.hash = "";
 });
 
+it("marks channels and sections with unread mentions", () => {
+    const state = make_state();
+    const {container, set_state} = render_sidebar(undefined, state);
+    const marker_of = (element: Element | null | undefined): string | null | undefined =>
+        element?.querySelector(".unread-mention-marker")?.getAttribute("class");
+    const denmark = channel_rows(container).find((row) => row_text(row).name === "Denmark");
+    expect(marker_of(denmark)).toBeUndefined();
+    expect(marker_of(section_toggle(container, "Other"))).toBeUndefined();
+    set_state((draft) => {
+        const message_id = Object.entries(draft.unread_channel_messages).find(
+            ([, place]) => place.stream_id === 9,
+        )![0];
+        draft.unread_mention_ids[Number(message_id)] = true;
+    });
+    flush();
+    expect(marker_of(denmark)).toBe("unread-mention-marker");
+    expect(marker_of(section_toggle(container, "Other"))).toBe("unread-mention-marker");
+    set_state((draft) => {
+        draft.user_topics[9] = {lunch: "muted"};
+    });
+    flush();
+    expect(marker_of(denmark)).toContain("unread-mention-marker-muted");
+});
+
 it("marks mentioned, followed and muted topics, live", () => {
     const state = make_state();
     state.unread_mention_ids = unread(1);
@@ -1220,7 +1315,6 @@ it("collapses and expands sections", () => {
     // A collapsed channel section keeps the current channel, and
     // shows its unread count.
     const channels = section_toggle(container, "Other");
-    expect(channels.querySelector(".left-sidebar-section-count")).toBeNull();
     channels.click();
     flush();
     expect(channels.getAttribute("aria-expanded")).toBe("false");
@@ -1296,11 +1390,9 @@ it("expands and collapses all sections from its menu", () => {
     request.set_all_collapsed(true);
     flush();
     expect(expanded()).toEqual(["false", "false", "false", "false", "false"]);
-    expect(localStorage.getItem(DM_SECTION_COLLAPSED_KEY)).toBe("true");
     request.set_all_collapsed(false);
     flush();
     expect(expanded()).toEqual(["true", "true", "true", "true", "true"]);
-    expect(localStorage.getItem(DM_SECTION_COLLAPSED_KEY)).toBe("false");
 });
 
 it("has a menu for each channel folder", () => {
@@ -1312,7 +1404,11 @@ it("has a menu for each channel folder", () => {
         ...container.querySelectorAll<HTMLButtonElement>(".left-sidebar-folder-menu-button"),
     ];
     expect(
-        buttons.map((button) => button.closest(".left-sidebar-section-header")?.textContent),
+        buttons.map(
+            (button) =>
+                button.closest(".left-sidebar-section-header")?.querySelector(".left-sidebar-title")
+                    ?.textContent,
+        ),
     ).toEqual(["Engineering"]);
     buttons[0]!.click();
     flush();
@@ -1407,12 +1503,11 @@ it("shows collapsed sections while filtering", () => {
 it("renders no landmark of its own", () => {
     const {container} = render_sidebar({kind: "combined_feed"});
     expect(container.querySelector("nav, [role]")).toBeNull();
-    expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual([
-        "Views",
-        "Direct messages",
-        "Pinned channels",
-        "Other",
-    ]);
+    expect(
+        [...container.querySelectorAll(":scope h2 .left-sidebar-title")].map(
+            (title) => title.textContent,
+        ),
+    ).toEqual(["Views", "Direct messages", "Pinned channels", "Other"]);
 });
 
 it("updates counts live and pops changed counts", () => {

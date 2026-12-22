@@ -12,8 +12,8 @@ import {Show, createEffect, createMemo, createSignal, createUniqueId, untrack} f
 import {error_text} from "../api/error_text.ts";
 import type {MoveTimeLimit} from "../api/messages.ts";
 import {move_time_limit_of} from "../api/messages.ts";
+import {can_subscribe_others} from "../channels/channel_permissions.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
-import {can_subscribe_others} from "../compose/compose_warnings.ts";
 import {TopicInput} from "../compose/topic_input.tsx";
 import {$t, intl} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";

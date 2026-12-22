@@ -6,7 +6,16 @@
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onSettled,
+    untrack,
+} from "solid-js";
 import * as z from "zod/mini";
 
 import {ApiError} from "../api/client.ts";
@@ -18,21 +27,20 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {set_created_channel_id} from "../onboarding/first_channel.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {channel_ids_of_pills, load_subscribers_of_channels} from "../settings/group_pills.ts";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
+import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
-import {$t_jsx} from "../t_jsx.tsx";
 
 import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
+import {ChannelNameConflict, find_by_name, find_channel_by_name} from "./channel_name_conflict.tsx";
 import type {ChannelPrivacy} from "./channel_permissions.ts";
-import {
-    can_change_permissions_requiring_metadata_access,
-    creatable_channel_privacies,
-} from "./channel_permissions.ts";
+import {creatable_channel_privacies} from "./channel_permissions.ts";
 import {history_needs_topics_reason, retention_days_error} from "./channel_setting_fields.tsx";
 import {
     channel_code_language_feature_level,
@@ -45,7 +53,8 @@ import {
     CreateChannelPermissions,
     default_channel_permissions,
 } from "./create_channel_permissions.tsx";
-import {CreateChannelSubscribers} from "./create_channel_subscribers.tsx";
+import type {ChosenSubscribers} from "./create_channel_subscribers.tsx";
+import {CreateChannelSubscribers, chosen_subscriber_ids} from "./create_channel_subscribers.tsx";
 import {set_unsubscribed_created_channel_id} from "./created_channel.ts";
 import {DefaultPushNotificationsField} from "./default_push_notifications_field.tsx";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
@@ -54,23 +63,6 @@ type Step = "settings" | "subscribers";
 
 // How many subscribers the web app asks to confirm.
 const large_subscriber_count = 50;
-
-// Channel names are unique regardless of case.
-function find_by_name(channels: ChannelInfo[], name: string): ChannelInfo | undefined {
-    const key = name.toLowerCase();
-    return channels.find((channel) => channel.name.toLowerCase() === key);
-}
-
-function find_channel_by_name(state: AppState, name: string): ChannelInfo | undefined {
-    return find_by_name(
-        [
-            ...Object.values(state.channels),
-            ...Object.values(state.unsubscribed_channels),
-            ...Object.values(state.archived_channels),
-        ],
-        name,
-    );
-}
 
 // Whether the server refused to create the channel because a channel
 // that the user cannot see has the name. The error has no code of its
@@ -117,46 +109,10 @@ function privacy_text(privacy: ChannelPrivacy): {label: string; description: str
     };
 }
 
-// As the web app's channel_name_conflict_error.hbs, with a link to the
-// channel that has the name.
-function NameConflict(props: {channel: ChannelInfo; on_rename: () => void}): JSX.Element {
-    const {state} = use_app();
-    const link = (chunks: JSX.Element[]): JSX.Element => (
-        <a href={channel_settings_hash(props.channel, "general")}>{chunks}</a>
-    );
-    return (
-        <Show
-            when={props.channel.is_archived}
-            fallback={$t_jsx(
-                {defaultMessage: "A <z-link>channel</z-link> with this name already exists."},
-                {"z-link": link},
-            )}
-        >
-            {$t_jsx(
-                {
-                    defaultMessage:
-                        "An <z-link>archived channel</z-link> with this name already exists.",
-                },
-                {"z-link": link},
-            )}{" "}
-            <Show when={can_change_permissions_requiring_metadata_access(state, props.channel)}>
-                <button
-                    type="button"
-                    class="create-channel-rename"
-                    onClick={() => {
-                        props.on_rename();
-                    }}
-                >
-                    {$t({defaultMessage: "Rename it"})}
-                </button>
-            </Show>
-        </Show>
-    );
-}
-
 export function CreateChannelForm(props: {
     // The folder to start with, from the URL.
     folder_id: number | undefined;
+    initial_name: string;
 }): JSX.Element {
     const {state, actions} = use_app();
     const name_id = createUniqueId();
@@ -165,7 +121,7 @@ export function CreateChannelForm(props: {
     const folder_field_id = createUniqueId();
     const code_language_id = createUniqueId();
     const privacies = createMemo(() => creatable_channel_privacies(state));
-    const [name, set_name] = createSignal("");
+    const [name, set_name] = createSignal(untrack(() => props.initial_name));
     const [description, set_description] = createSignal("");
     const [chosen_privacy, set_chosen_privacy] = createSignal<ChannelPrivacy>();
     // Public by default, as in the web app, if the user may create it.
@@ -226,9 +182,11 @@ export function CreateChannelForm(props: {
     const texts = create_picker_texts();
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
-    const [subscriber_ids, set_subscriber_ids] = create_form_value<number[]>(() => [
-        state.current_user_id,
-    ]);
+    const [subscribers, set_subscribers] = create_form_value<ChosenSubscribers>(() => ({
+        pills: [{type: "user", user_id: state.current_user_id}],
+        removed_ids: [],
+    }));
+    const subscriber_ids = createMemo(() => chosen_subscriber_ids(subscribers(), state));
     const [show_empty_error, set_show_empty_error] = createSignal(false);
     const [confirming_count, set_confirming_count] = createSignal(false);
     const [request_error, set_request_error] = createSignal<string>();
@@ -326,6 +284,25 @@ export function CreateChannelForm(props: {
         return true;
     }
 
+    const [is_loading_subscribers, set_is_loading_subscribers] = createSignal(false);
+    const is_busy = (): boolean => is_loading_subscribers() || creating_name() !== undefined;
+    let is_closed = false;
+    onSettled(() => () => {
+        is_closed = true;
+    });
+
+    // The channel must not be created without those that a channel's
+    // pill still stands for. Whether it may be created now.
+    async function load_subscribers(channel_ids: number[]): Promise<boolean> {
+        set_is_loading_subscribers(true);
+        const failed_channel = await load_subscribers_of_channels(channel_ids, state, actions);
+        set_is_loading_subscribers(false);
+        if (failed_channel !== undefined && !is_closed) {
+            set_request_error(subscriber_fetch_failure(failed_channel));
+        }
+        return failed_channel === undefined && !is_closed;
+    }
+
     async function submit(): Promise<void> {
         set_request_error(undefined);
         if (!check_settings()) {
@@ -338,6 +315,10 @@ export function CreateChannelForm(props: {
         }
         if (step() === "settings") {
             set_step("subscribers");
+            return;
+        }
+        const channel_ids = channel_ids_of_pills(subscribers().pills);
+        if (channel_ids.length > 0 && !(await load_subscribers(channel_ids))) {
             return;
         }
         if (subscriber_ids().length === 0) {
@@ -417,6 +398,7 @@ export function CreateChannelForm(props: {
                             autocomplete="off"
                             autofocus={true}
                             maxlength={state.realm.max_stream_name_length}
+                            value={name()}
                             aria-invalid={has_name_error() ? "true" : undefined}
                             aria-describedby={has_name_error() ? name_error_id : undefined}
                             onInput={(event) => {
@@ -441,7 +423,7 @@ export function CreateChannelForm(props: {
                                     }
                                 >
                                     {(channel) => (
-                                        <NameConflict
+                                        <ChannelNameConflict
                                             channel={channel()}
                                             on_rename={() => {
                                                 set_renaming(channel());
@@ -575,11 +557,11 @@ export function CreateChannelForm(props: {
                 <Show when={step() === "subscribers"}>
                     <div class="create-channel-fields">
                         <CreateChannelSubscribers
-                            subscriber_ids={subscriber_ids()}
+                            chosen={subscribers()}
                             on_text_change={texts.on_text_change("subscribers")}
-                            disabled={creating_name() !== undefined}
-                            on_change={(user_ids) => {
-                                set_subscriber_ids(user_ids);
+                            disabled={is_busy()}
+                            on_change={(chosen) => {
+                                set_subscribers(chosen);
                                 set_request_error(undefined);
                             }}
                         />
@@ -597,7 +579,7 @@ export function CreateChannelForm(props: {
                         <button
                             type="button"
                             class="create-channel-back"
-                            disabled={creating_name() !== undefined}
+                            disabled={is_busy()}
                             onClick={() => {
                                 set_step("settings");
                             }}
@@ -611,8 +593,8 @@ export function CreateChannelForm(props: {
                     <Button
                         type="submit"
                         variant="primary"
-                        disabled={creating_name() !== undefined}
-                        aria-busy={creating_name() === undefined ? undefined : "true"}
+                        disabled={is_busy()}
+                        aria-busy={is_busy() ? "true" : undefined}
                     >
                         {step() === "settings"
                             ? $t({defaultMessage: "Continue to add subscribers"})
@@ -650,6 +632,7 @@ export function CreateChannelForm(props: {
                 {(channel) => (
                     <EditChannelDialog
                         channel={channel()}
+                        focus="name"
                         on_close={() => {
                             set_renaming(undefined);
                         }}

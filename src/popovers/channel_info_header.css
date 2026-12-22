@@ -1,0 +1,41 @@
+/* A channel popover's title, with the channel's icon in its color. */
+
+.channel-popover-header {
+    color: var(--color-text-default);
+}
+
+.channel-popover-icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--color-popover-channel);
+}
+
+.channel-popover-name {
+    min-width: 0;
+}
+
+/* Its text lines up with the channel's name, after the icon. */
+.channel-popover-subscriber-count {
+    margin: 0;
+    padding-block-end: 4px;
+    padding-inline: 30px 10px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-style: italic;
+    color: var(--color-text-muted);
+}
+
+.channel-popover-description {
+    max-height: 200px;
+    overflow-y: auto;
+    padding-block-end: 4px;
+    padding-inline: 30px 10px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    overflow-wrap: anywhere;
+}
+
+.channel-popover-no-description {
+    margin: 0;
+    font-style: italic;
+    color: var(--color-text-muted);
+}

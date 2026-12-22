@@ -11,6 +11,15 @@ import {$t} from "../../i18n.ts";
 import {FormDialog} from "../../layout/dialog.tsx";
 import {HelpLink} from "../settings_controls.tsx";
 
+// For on_open: starts at the end of a text that the user chose to edit.
+export function focus_text_end(dialog: HTMLDialogElement, input_id: string): void {
+    const input = dialog.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+        `:scope #${CSS.escape(input_id)}`,
+    );
+    input?.focus();
+    input?.setSelectionRange(input.value.length, input.value.length);
+}
+
 export function SettingsDialog(props: {
     title: string;
     // The help center article, as a (?) beside the title.
@@ -33,6 +42,8 @@ export function SettingsDialog(props: {
     cancel_label?: string;
     // More buttons or links, before the cancel button.
     footer_extra?: JSX.Element;
+    // Instead of focusing the first field.
+    on_open?: (dialog: HTMLDialogElement) => void;
     on_close: () => void;
     // Only the submit button, for a dialog that has nothing to
     // cancel, such as one whose changes save at once.
@@ -59,6 +70,7 @@ export function SettingsDialog(props: {
                     event.stopPropagation();
                 }
             }}
+            {...(props.on_open !== undefined && {on_open: props.on_open})}
             on_close={props.on_close}
         >
             {props.children}

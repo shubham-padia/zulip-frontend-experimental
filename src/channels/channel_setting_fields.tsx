@@ -7,7 +7,12 @@ import {Show, createMemo} from "solid-js";
 
 import {channel_topics_policy_schema} from "../api/register.ts";
 import {$t} from "../i18n.ts";
-import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings/settings_controls.tsx";
+import {
+    SettingsField,
+    SettingsFieldError,
+    SettingsSelect,
+    SettingsTextInput,
+} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelTopicsPolicy} from "../state/types.ts";
 
@@ -203,7 +208,7 @@ export function MessageRetentionField(props: {
                         on_input={props.on_custom_days_change}
                     />
                     <Show when={is_invalid()}>
-                        <p class="channel-settings-field-error">{retention_days_error()}</p>
+                        <SettingsFieldError>{retention_days_error()}</SettingsFieldError>
                     </Show>
                 </SettingsField>
             </Show>

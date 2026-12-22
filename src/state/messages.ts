@@ -318,8 +318,13 @@ export function set_channel_topics(
     sort_topics(topics);
     // Keep each topic's object, so readers of unchanged topics do
     // not run again.
+    // A channel can have thousands of topics, too many to look for
+    // each of them in the whole list.
+    const current_by_name = new Map(
+        current.map((summary) => [summary.topic.toLowerCase(), summary]),
+    );
     const merged = topics.map((topic) => {
-        const existing = find_topic(current, topic.topic);
+        const existing = current_by_name.get(topic.topic.toLowerCase());
         if (existing === undefined) {
             return topic;
         }

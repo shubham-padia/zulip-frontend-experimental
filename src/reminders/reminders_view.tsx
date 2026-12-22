@@ -17,6 +17,8 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Reminder} from "../state/types.ts";
+import {scroll_to_rest_of_card} from "../views/card_list.ts";
+import {use_card_view_hotkeys} from "../views/card_view_hotkeys.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {
     focus_first_row,
@@ -141,6 +143,8 @@ export function RemindersView(): JSX.Element {
         void report_failure(state, actions.delete_reminder(reminder.reminder_id));
     }
 
+    use_card_view_hotkeys();
+
     // As in Inbox, an arrow key with nothing focused goes to the
     // first reminder.
     onSettled(() => {
@@ -168,9 +172,15 @@ export function RemindersView(): JSX.Element {
             }}
             class="view-page reminders-view"
             onKeyDown={(event) => {
-                if (view !== undefined) {
-                    handle_view_keydown(event, view);
+                if (view === undefined) {
+                    return;
                 }
+                const row = event.target.closest<HTMLElement>("[data-nav-row]");
+                if (row !== null && scroll_to_rest_of_card(row, grid_key_of(event))) {
+                    event.preventDefault();
+                    return;
+                }
+                handle_view_keydown(event, view);
             }}
         >
             <div class="view-page-content">

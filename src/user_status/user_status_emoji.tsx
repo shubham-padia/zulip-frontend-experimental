@@ -1,5 +1,6 @@
 // A user's status emoji, after their name, as zulip/zulip's
-// status_emoji.hbs (Apache-2.0). Its tooltip names the emoji.
+// status_emoji.hbs (Apache-2.0). Its tooltip enlarges and names the
+// emoji.
 
 import "./user_status_emoji.css";
 
@@ -20,8 +21,9 @@ export function UserStatusEmoji(props: {user_id: number; class?: string}): JSX.E
                 <span
                     class={["user-status-emoji", props.class]}
                     data-tooltip={`:${current().name}:`}
+                    data-tooltip-emoji=""
                 >
-                    <EmojiGlyph emoji={current()} />
+                    <EmojiGlyph emoji={current()} still />
                 </span>
             )}
         </Show>

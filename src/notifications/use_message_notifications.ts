@@ -78,6 +78,7 @@ export function use_message_notifications(options: {
         return () => {
             stop_listening();
             window.removeEventListener("focus", on_focus);
+            notifier.dispose();
             desktop.close_all();
         };
     });

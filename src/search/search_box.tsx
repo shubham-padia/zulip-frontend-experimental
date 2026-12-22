@@ -40,7 +40,7 @@ import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
 import {home_view_hash} from "../routing/home_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
+import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
@@ -543,7 +543,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                     {() => (
                         <>
                             {$t({defaultMessage: "Search"})}
-                            <kbd class="tooltip-hotkey">/</kbd>
+                            <TooltipHotkeys keys={["/"]} />
                         </>
                     )}
                 </open_tooltip.Tooltip>

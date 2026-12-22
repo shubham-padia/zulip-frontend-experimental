@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {UserProfileOverlay} from "../../src/user_profile/user_profile.tsx";
 import {open_user_profile} from "../../src/user_profile/user_profile_request.ts";
@@ -163,10 +164,18 @@ async function render_profile(
 ): Promise<RenderedApp> {
     window.location.hash = "#narrow/channel/9-Denmark";
     await next_task();
-    rendered = render_with_app(() => <UserProfileOverlay />, {
-        state: options.state ?? profile_state(),
-        ...(options.actions !== undefined && {actions: options.actions}),
-    });
+    rendered = render_with_app(
+        () => (
+            <>
+                <UserProfileOverlay />
+                <PopoverLayer />
+            </>
+        ),
+        {
+            state: options.state ?? profile_state(),
+            ...(options.actions !== undefined && {actions: options.actions}),
+        },
+    );
     await go_to(hash);
     return rendered;
 }
@@ -241,7 +250,6 @@ describe("UserProfileOverlay", () => {
         ]);
         expect(fields[1]?.querySelector("strong")?.textContent).toBe("be");
         expect(fields[2]?.querySelector("a")?.getAttribute("href")).toBe("https://zulip.com");
-        expect(fields[3]?.querySelector("a")?.getAttribute("href")).toBe("#user/12");
         expect(fields[3]?.textContent).toContain("Othello, the Moor of Venice");
         expect(fields[4]?.querySelector("dd")?.textContent).toBe("Jan 31, 2000");
         expect(fields[5]?.querySelector("a")?.getAttribute("href")).toBe(
@@ -268,12 +276,13 @@ describe("UserProfileOverlay", () => {
     });
 
     it("shows a bot's type and owner", async () => {
+        stub_popover_api();
         await render_profile("#user/30");
         expect(text_of(".user-profile-role-badge")).toBe("Bot (member)");
         expect(text_of(".user-profile-bot-type dd")).toBe("Generic bot");
-        expect(dialog()?.querySelector(":scope .user-profile-owner a")?.getAttribute("href")).toBe(
-            "#user/11",
-        );
+        dialog()!.querySelector<HTMLElement>(":scope .user-profile-owner button")!.click();
+        flush();
+        expect(text_of(".user-card-name")).toBe("Iago");
         // Iago owns the bot, so may manage it.
         expect(tab_labels()).toContain("Manage bot");
     });

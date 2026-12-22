@@ -9,7 +9,13 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {PillItem, PillList, UserPillImage, focus_last_pill} from "../../pills/pill_list.tsx";
+import {
+    PillItem,
+    PillList,
+    UserPillImage,
+    UserPillMarks,
+    focus_last_pill,
+} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {create_lazy_snapshot} from "../../typeahead/lazy_snapshot.ts";
 import type {UserItem} from "../../typeahead/people_ranking.ts";
@@ -105,10 +111,13 @@ export function SettingsUserPillInput(props: {
                             image={<UserPillImage user_id={user_id} />}
                             deactivated={state.users[user_id]?.is_active === false}
                             disabled={props.disabled}
+                            card={{kind: "user_card", user_id}}
                             on_remove={() => {
                                 remove(user_id);
                             }}
-                        />
+                        >
+                            <UserPillMarks user_id={user_id} />
+                        </PillItem>
                     )}
                 </For>
             </PillList>

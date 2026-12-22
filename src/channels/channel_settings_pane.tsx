@@ -60,7 +60,8 @@ export function remember_channel_settings_tab(tab: ChannelSettingsTab): void {
     set_remembered_tab(tab);
 }
 
-type Dialog = "edit" | "archive" | "unarchive" | "unsubscribe" | undefined;
+type Dialog =
+    "edit_name" | "edit_description" | "archive" | "unarchive" | "unsubscribe" | undefined;
 
 // The tab shown, and the tabs that are disabled: "Personal" for
 // channels the user is not subscribed to or that are archived, and
@@ -183,7 +184,7 @@ export function ChannelSettingsPane(props: {
                         aria-label={$t({defaultMessage: "Edit channel name and description"})}
                         data-tooltip={$t({defaultMessage: "Edit channel name and description"})}
                         onClick={() => {
-                            set_dialog("edit");
+                            set_dialog("edit_name");
                         }}
                     >
                         <EditIcon class="channel-settings-button-icon" />
@@ -275,7 +276,7 @@ export function ChannelSettingsPane(props: {
                         <ChannelGeneralTab
                             channel={props.channel}
                             on_edit={() => {
-                                set_dialog("edit");
+                                set_dialog("edit_description");
                             }}
                         />
                     </Match>
@@ -297,9 +298,10 @@ export function ChannelSettingsPane(props: {
                 </Switch>
             </div>
             <Switch>
-                <Match when={dialog() === "edit"}>
+                <Match when={dialog() === "edit_name" || dialog() === "edit_description"}>
                     <EditChannelDialog
                         channel={props.channel}
+                        focus={dialog() === "edit_name" ? "name" : "description"}
                         on_close={() => {
                             set_dialog(undefined);
                         }}
@@ -311,6 +313,7 @@ export function ChannelSettingsPane(props: {
                             {defaultMessage: "Archive #{channel_name}?"},
                             {channel_name: props.channel.name},
                         )}
+                        help_url="/help/archive-a-channel"
                         submit_label={$t({defaultMessage: "Confirm"})}
                         submit_variant="danger"
                         on_submit={async () => archive_channel(account, props.channel.stream_id)}

@@ -112,12 +112,6 @@
     color: var(--color-text-muted);
 }
 
-.user-card-status-emoji {
-    flex: none;
-    width: 14px;
-    text-align: center;
-}
-
 .user-card-no-status-text {
     color: var(--color-text-muted);
 }
@@ -221,6 +215,21 @@
 .user-card-copy-icon {
     width: 14px;
     height: 14px;
+}
+
+/* A long text field's item, with its copy button at the row's end. */
+.user-card-long-text-field {
+    display: flex;
+    align-items: center;
+
+    & .popover-menu-item {
+        flex: 1;
+        min-width: 0;
+    }
+
+    & .user-card-copy-button {
+        margin-inline-end: 8px;
+    }
 }
 
 /* Zulip's "Copied!" tooltip, as the prototype's tooltips. */

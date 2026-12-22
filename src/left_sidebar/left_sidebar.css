@@ -178,7 +178,26 @@
     text-overflow: ellipsis;
 }
 
-/* A collapsed section's unread count, on a faint pill. */
+/* A section's mentions and unread count show while it is collapsed, or
+   pointed at. */
+.left-sidebar-section-marks {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+}
+
+.left-sidebar-section:not(.left-sidebar-section-collapsed)
+    > .left-sidebar-section-header:not(
+        :hover,
+        :focus-within,
+        :has([data-row-cursor])
+    )
+    .left-sidebar-section-marks {
+    display: none;
+}
+
+/* A section's unread count, on a faint pill. */
 .left-sidebar-section-count {
     flex: none;
     min-width: 20px;
@@ -194,6 +213,11 @@
     line-height: max(18px, calc(var(--base-font-size-px) + 3px));
     letter-spacing: normal;
     text-align: center;
+}
+
+.left-sidebar-section-count-muted {
+    color: var(--color-text-muted);
+    font-weight: 500;
 }
 
 .left-sidebar-section-body:not([hidden]) {
@@ -341,7 +365,8 @@
 }
 
 /* A masked count is a dot, and its number on hover. */
-.left-sidebar-row:not(:hover, :focus-visible) > .unread-count-masked {
+.left-sidebar-row:not(:hover, :focus-visible) > .unread-count-masked,
+.left-sidebar-section-header:not(:hover, :focus-within) .unread-count-masked {
     font-size: 0;
 
     &::before {
@@ -368,6 +393,35 @@
 
     35% {
         transform: scale(1.35);
+    }
+}
+
+/* The row, or the section's heading, that a new unread message belongs
+   to lights up for as long as in Zulip, then fades. */
+[data-new-unread]:is(.left-sidebar-row, .left-sidebar-section-toggle) {
+    position: relative;
+
+    &::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        border-radius: var(--border-radius-row);
+        background-color: var(--color-background-selected-glass);
+        box-shadow: var(--box-shadow-selected-glass);
+        animation: new-unread-highlight 5s ease-in-out both;
+    }
+}
+
+@keyframes new-unread-highlight {
+    0%,
+    100% {
+        opacity: 0;
+    }
+
+    20%,
+    80% {
+        opacity: 1;
     }
 }
 
@@ -428,13 +482,12 @@
     .row-name,
     .topic-name,
     .topic-followed-marker,
-    .unread-count {
+    .unread-count-quiet {
         opacity: var(--opacity-left-sidebar-muted);
     }
 
-    .unread-count {
+    .unread-count-quiet {
         color: var(--color-unread-count-muted);
-        font-weight: 500;
     }
 
     &:hover {
@@ -442,7 +495,7 @@
         .row-name,
         .topic-name,
         .topic-followed-marker,
-        .unread-count {
+        .unread-count-quiet {
             opacity: var(--opacity-left-sidebar-muted-hover);
         }
     }

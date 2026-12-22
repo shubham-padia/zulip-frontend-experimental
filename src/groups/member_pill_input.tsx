@@ -11,7 +11,7 @@ import {ChannelIcon, UserGroupIcon} from "../icons.tsx";
 import {visible_email} from "../people.ts";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
-import {UserPillImage} from "../pills/pill_list.tsx";
+import {UserPillImage, UserPillMarks} from "../pills/pill_list.tsx";
 import type {ChannelItem} from "../settings/group_pills.ts";
 import {channel_suggestions} from "../settings/group_pills.ts";
 import {group_member_count} from "../settings/realm_settings_data.ts";
@@ -167,17 +167,20 @@ export function MemberPillInput(props: {
     }
 
     const pills = createMemo((): Pill[] => [
-        ...props.selection.user_ids.map((user_id) => ({
+        ...props.selection.user_ids.map((user_id): Pill => ({
             key: `user:${user_id}`,
             name: user_name(user_id),
             data: {"data-user-id": String(user_id)},
+            card: {kind: "user_card", user_id},
             image: () => <UserPillImage user_id={user_id} />,
+            marks: () => <UserPillMarks user_id={user_id} />,
         })),
-        ...props.selection.group_ids.map((group_id) => ({
+        ...props.selection.group_ids.map((group_id): Pill => ({
             key: `group:${group_id}`,
             name: group_name(group_id),
             text: get_display_group_name(state.user_groups[group_id]?.name ?? ""),
             data: {"data-group-id": String(group_id)},
+            card: {kind: "user_group", group_id},
             image: () => <UserGroupIcon class="pill-icon" />,
             expandable:
                 props.allow_expand === true && has_direct_members(state.user_groups[group_id]),
@@ -191,6 +194,7 @@ export function MemberPillInput(props: {
                           key: `channel:${channel_id}`,
                           name: channel.name,
                           data: {"data-channel-id": String(channel_id)},
+                          card: {kind: "channel_card", channel_id},
                           image: () => <ChannelIcon class="pill-icon" channel={channel} />,
                       },
                   ];

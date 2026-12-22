@@ -482,13 +482,13 @@ function process_times(content: DocumentFragment, twenty_four_hour_time: boolean
         wrapper.className = "timestamp-content-wrapper";
         wrapper.append(clock_icon(), format_markdown_time(date, twenty_four_hour_time));
         time.replaceChildren(wrapper);
-        time.title = [
-            $t({defaultMessage: "Everyone sees this in their own time zone."}),
-            $t(
-                {defaultMessage: "Your time zone: {time_zone}"},
-                {time_zone: time_zone_with_utc_offset(date)},
-            ),
-        ].join("\n");
+        time.dataset["tooltip"] = $t({
+            defaultMessage: "Everyone sees this in their own time zone.",
+        });
+        time.dataset["tooltipNote"] = $t(
+            {defaultMessage: "Your time zone: {time_zone}"},
+            {time_zone: time_zone_with_utc_offset(date)},
+        );
     }
 }
 
@@ -519,11 +519,14 @@ function process_emoji(content: DocumentFragment, emojiset: string): void {
         img.className = emoji.className;
         img.src = url;
         img.alt = emoji.textContent;
-        const title = emoji.getAttribute("title");
-        if (title !== null) {
-            img.title = title;
-        }
         emoji.replaceWith(img);
+    }
+    // As in Zulip, the tooltip enlarges the emoji and gives the name to
+    // type for it, in place of the browser's own tooltip.
+    for (const img of content.querySelectorAll<HTMLImageElement>("img.emoji[alt]")) {
+        img.removeAttribute("title");
+        img.dataset["tooltip"] = img.alt;
+        img.dataset["tooltipEmoji"] = "";
     }
 }
 

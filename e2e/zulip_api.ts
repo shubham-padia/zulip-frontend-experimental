@@ -951,3 +951,20 @@ export async function mark_onboarding_step_as_read(
         schema: success_schema,
     });
 }
+
+// The newest link that the server emailed to an address, as a path, or
+// undefined until the server's queue has sent the email. The
+// development server lists the emails it would have sent.
+export async function get_emailed_link(email: string, path: string): Promise<string | undefined> {
+    const response = await fetch(new URL("/emails/", zulip_server_url));
+    const log = await response.text();
+    const message = log.slice(log.indexOf(email));
+    const start = message.indexOf(path);
+    if (!log.includes(email) || start === -1) {
+        return undefined;
+    }
+    return message
+        .slice(start)
+        .split(/["\s<]/, 1)
+        .join("");
+}

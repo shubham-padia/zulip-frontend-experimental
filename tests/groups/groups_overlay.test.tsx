@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {remember_group_settings_tab} from "../../src/groups/group_settings.tsx";
 import {GroupsOverlay} from "../../src/groups/groups_overlay.tsx";
 import type {AppActions, AppState, UserGroup} from "../../src/state/types.ts";
 import {
@@ -126,6 +127,20 @@ function row(container: HTMLElement, group_id: number): HTMLElement {
     )!;
 }
 
+function save_button(container: HTMLElement): HTMLButtonElement | undefined {
+    return [...container.querySelectorAll("button")].find(
+        (button) => button.textContent === "Save changes",
+    );
+}
+
+async function submit_dialog(container: HTMLElement): Promise<void> {
+    container
+        .querySelector<HTMLButtonElement>(":scope .settings-dialog button[type='submit']")!
+        .click();
+    await next_task();
+    flush();
+}
+
 function type(input: HTMLInputElement, text: string): void {
     input.value = text;
     input.dispatchEvent(new InputEvent("input", {bubbles: true}));
@@ -201,6 +216,8 @@ describe("GroupsOverlay", () => {
             draft.user_groups[24]!.members.push(11);
         });
         expect(join.getAttribute("aria-pressed")).toBe("true");
+        // Joining a group opens it.
+        expect(window.location.hash).toBe("#groups/24/hamletcharacters/general");
         expect(join.dataset["tooltip"]).toBe("Leave group hamletcharacters");
     });
 
@@ -274,7 +291,7 @@ describe("GroupsOverlay", () => {
         const {container, actions} = await render_overlay("#groups/24/hamletcharacters/general", {
             state: admin_state(),
         });
-        expect(container.querySelector(".group-settings-save")).toBeNull();
+        expect(save_button(container)).toBeUndefined();
         const mention_field = container.querySelectorAll(".group-permission-field")[1]!;
         expect(mention_field.querySelector(".pill-name")?.textContent).toBe(
             "Everyone including guests (3)",
@@ -288,7 +305,7 @@ describe("GroupsOverlay", () => {
         const leave_field = container.querySelectorAll(".group-permission-field")[5]!;
         leave_field.querySelector<HTMLButtonElement>(".pill-remove")!.click();
         flush();
-        const save = container.querySelector<HTMLButtonElement>(".group-settings-save")!;
+        const save = save_button(container)!;
         // Text that is not a pill yet keeps the settings from being saved.
         const leave_input = leave_field.querySelector<HTMLInputElement>(".member-pill-input")!;
         type(leave_input, "oth");
@@ -308,6 +325,37 @@ describe("GroupsOverlay", () => {
                 },
             ],
         ]);
+    });
+
+    it("drops unsaved permissions once someone else changes them", async () => {
+        const {container, update} = await render_overlay("#groups/24/hamletcharacters/general", {
+            state: admin_state(),
+        });
+        container
+            .querySelectorAll(".group-permission-field")[5]!
+            .querySelector<HTMLButtonElement>(".pill-remove")!
+            .click();
+        flush();
+        expect(save_button(container)).toBeDefined();
+        update((draft) => {
+            draft.user_groups[24]!.can_leave_group = 12;
+        });
+        expect(save_button(container)).toBeUndefined();
+    });
+
+    it("tells why the user may not join or leave", async () => {
+        const state = groups_state();
+        state.user_groups[24]!.can_join_group = 9;
+        state.user_groups[24]!.can_leave_group = 9;
+        state.user_groups[24]!.can_manage_group = 9;
+        state.user_groups[24]!.can_add_members_group = 9;
+        state.user_groups[24]!.can_remove_members_group = 9;
+        const {container} = await render_overlay("#groups/24/hamletcharacters/general", {state});
+        const button = container.querySelector<HTMLButtonElement>(".group-settings-join")!;
+        expect(button.disabled).toBe(true);
+        expect(button.parentElement?.dataset["tooltip"]).toMatch(
+            /^You do not have permission to (join|leave) this group\.$/,
+        );
     });
 
     it("says who has a permission the user may not change", async () => {
@@ -332,23 +380,21 @@ describe("GroupsOverlay", () => {
         );
         container.querySelector<HTMLButtonElement>(".group-settings-edit")!.click();
         flush();
-        type(container.querySelector<HTMLInputElement>(".group-info-name")!, "Hamlet's people");
-        container
-            .querySelector<HTMLFormElement>(".group-info-form")!
-            .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
-        await next_task();
-        flush();
+        expect(document.activeElement).toBe(container.querySelector(":scope dialog textarea"));
+        type(
+            container.querySelector<HTMLInputElement>(":scope .settings-dialog input")!,
+            "Hamlet's people",
+        );
+        await submit_dialog(container);
         expect(actions.calls).toEqual([["update_user_group", 24, {name: "Hamlet's people"}]]);
-        expect(container.querySelector(".group-info-form")).toBeNull();
+        expect(container.querySelector(".settings-dialog")).toBeNull();
 
         container.querySelector<HTMLButtonElement>(".group-settings-deactivate")!.click();
         flush();
-        expect(container.querySelector(":scope .group-settings-confirm strong")?.textContent).toBe(
+        expect(container.querySelector(":scope .settings-dialog .dialog-title")?.textContent).toBe(
             "Deactivate hamletcharacters?",
         );
-        container.querySelector<HTMLButtonElement>(".group-settings-confirm-deactivate")!.click();
-        await next_task();
-        flush();
+        await submit_dialog(container);
         expect(actions.calls.at(-1)).toEqual(["deactivate_user_group", 24]);
         update((draft) => {
             draft.user_groups[24]!.deactivated = true;
@@ -377,9 +423,7 @@ describe("GroupsOverlay", () => {
         });
         container.querySelector<HTMLButtonElement>(".group-settings-deactivate")!.click();
         flush();
-        container.querySelector<HTMLButtonElement>(".group-settings-confirm-deactivate")!.click();
-        await next_task();
-        flush();
+        await submit_dialog(container);
         expect(container.querySelector("[role='alert']")?.textContent).toBe(
             "Cannot deactivate user group in use.",
         );
@@ -404,18 +448,13 @@ describe("GroupsOverlay", () => {
         const deactivate = async (): Promise<void> => {
             container.querySelector<HTMLButtonElement>(".group-settings-deactivate")!.click();
             flush();
-            container
-                .querySelector<HTMLButtonElement>(".group-settings-confirm-deactivate")!
-                .click();
-            await next_task();
-            flush();
+            await submit_dialog(container);
         };
         const links = (): (string | null)[] =>
             [...container.querySelectorAll(":scope .group-settings-in-use a")].map((link) =>
                 link.getAttribute("href"),
             );
         await deactivate();
-        expect(container.querySelector(".group-settings-confirm")).toBeNull();
         expect(container.querySelector(".group-settings-in-use")?.textContent).toBe(
             "To deactivate this group, you must first remove it from all other groups. This group is currently a subgroup of: hamletcharacters, Everyone including guests.",
         );
@@ -423,6 +462,9 @@ describe("GroupsOverlay", () => {
             "#groups/24/hamletcharacters/members",
             "#groups/15/role.3Aeveryone/members",
         ]);
+
+        container.querySelector<HTMLButtonElement>(".dialog-cancel")!.click();
+        flush();
 
         // A permission has to go first, even for a subgroup.
         objections = [{type: "realm", settings: ["can_create_groups"]}, ...objections];
@@ -432,8 +474,9 @@ describe("GroupsOverlay", () => {
         );
         expect(links()).toEqual(["#groups/25/leadership/permissions"]);
 
-        await go_to("#groups/24/hamletcharacters/general");
-        expect(container.querySelector(".group-settings-in-use")).toBeNull();
+        container.querySelector<HTMLAnchorElement>(":scope .group-settings-in-use a")!.click();
+        flush();
+        expect(container.querySelector(".settings-dialog")).toBeNull();
     });
 
     it("asks before joining a group the user is in through a subgroup", async () => {
@@ -608,7 +651,9 @@ describe("GroupsOverlay", () => {
                 (name) => name.textContent,
             );
         expect(names()).toEqual(["leadership", "Iago(you)"]);
-        container.querySelector<HTMLButtonElement>(".member-table-expand")!.click();
+        container
+            .querySelector<HTMLButtonElement>(":scope .create-group-form .pill-expand")!
+            .click();
         flush();
         expect(names()).toEqual(["Iago(you)", "Othello, the Moor of Venice"]);
     });
@@ -663,7 +708,7 @@ describe("GroupsOverlay", () => {
         const state = groups_state();
         state.channels = {9: make_channel({stream_id: 9, name: "Denmark"})};
         state.channel_subscribers = {9: {status: "loaded", subscribed: {8: true, 11: true}}};
-        const {container} = await render_overlay("#groups/new", {state});
+        const {container, actions} = await render_overlay("#groups/new", {state});
         type(container.querySelector<HTMLInputElement>(".field-input")!, "Gravediggers");
         container
             .querySelector<HTMLFormElement>(".create-group-form")!
@@ -677,13 +722,64 @@ describe("GroupsOverlay", () => {
         await next_task();
         flush();
         expect(names()).toEqual(["leadership", "Iago(you)", "King Hamlet"]);
-        expect(container.querySelector(".pill-name")).toBeNull();
+        // The pills stay, to take back what they add.
+        const pills = (): string[] =>
+            [...container.querySelectorAll(".pill-name")].map((name) => name.textContent);
+        expect(pills()).toEqual(["Iago", "leadership (1)", "Denmark"]);
 
-        container.querySelector<HTMLButtonElement>('[aria-label="Remove leadership"]')!.click();
+        container
+            .querySelector<HTMLButtonElement>(
+                '.member-table-remove[aria-label="Remove leadership"]',
+            )!
+            .click();
         flush();
-        container.querySelector<HTMLButtonElement>('[aria-label="Remove Iago"]')!.click();
+        container
+            .querySelector<HTMLButtonElement>('.member-table-remove[aria-label="Remove Iago"]')!
+            .click();
         flush();
-        expect(names()).toEqual(["King Hamlet"]);
+        // Those removed stay crossed out, to add back.
+        const removed = (): string[] =>
+            [
+                ...container.querySelectorAll(
+                    ":scope .member-table-row-removed .member-table-name",
+                ),
+            ].map((name) => name.textContent);
+        expect(names()).toEqual(["leadership", "Iago(you)", "King Hamlet"]);
+        expect(removed()).toEqual(["leadership", "Iago(you)"]);
+        container.querySelector<HTMLButtonElement>('[aria-label="Add Iago"]')!.click();
+        flush();
+        expect(removed()).toEqual(["leadership"]);
+        container
+            .querySelector<HTMLFormElement>(".create-group-form")!
+            .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
+        await next_task();
+        expect(actions.calls.at(-1)).toEqual([
+            "create_user_group",
+            expect.objectContaining({members: [11, 8], subgroups: []}),
+        ]);
+    });
+
+    it("does not create a group without the subscribers of a channel that failed to load", async () => {
+        const state = groups_state();
+        state.channels = {9: make_channel({stream_id: 9, name: "Denmark"})};
+        state.channel_subscribers = {9: {status: "failed", subscribed: {}}};
+        const {container, actions} = await render_overlay("#groups/new", {state});
+        type(container.querySelector<HTMLInputElement>(".field-input")!, "Gravediggers");
+        const submit = (): void => {
+            container
+                .querySelector<HTMLFormElement>(".create-group-form")!
+                .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
+            flush();
+        };
+        submit();
+        choose_suggestion(container.querySelector<HTMLInputElement>(".member-pill-input")!, "#den");
+        submit();
+        await next_task();
+        flush();
+        expect(container.querySelector(".create-channel-error")?.textContent).toBe(
+            "Failed to fetch subscribers of #Denmark. Remove the channel and try again.",
+        );
+        expect(actions.calls.map(([name]) => name)).not.toContain("create_user_group");
     });
 
     it("lists the permissions given to a group", async () => {
@@ -728,10 +824,32 @@ describe("GroupsOverlay", () => {
             "Who can create any botThis group has this permission because it's a subgroup of Everyone except guests.",
         );
 
+        rendered!.update((draft) => {
+            draft.user_groups[26]!.deactivated = false;
+        });
         await go_to("#groups/26/retired/permissions");
         expect(container.querySelector(".group-settings-empty")?.textContent).toBe(
             "This group has no assigned permissions.",
         );
+    });
+
+    it("opens rows on the last chosen tab, but no permissions of a deactivated group", async () => {
+        const {container} = await render_overlay("#groups/26/retired/permissions");
+        const selected = (): string | undefined =>
+            container.querySelector(":scope .group-settings-tabs [aria-current]")?.textContent;
+        expect(selected()).toBe("General");
+        await go_to("#groups/24/hamletcharacters/general");
+        [...container.querySelectorAll<HTMLElement>(":scope .group-settings-tabs a")]
+            .find((tab) => tab.textContent === "Members")!
+            .click();
+        await go_to("#groups/24/hamletcharacters/members");
+        expect(selected()).toBe("Members");
+        const link = (): string | null | undefined =>
+            row(container, 24).querySelector(".groups-overlay-row-link")?.getAttribute("href");
+        expect(link()).toBe("#groups/24/hamletcharacters/members");
+        remember_group_settings_tab("general");
+        flush();
+        expect(link()).toBe("#groups/24/hamletcharacters/general");
     });
 
     describe("removing permissions from a group", () => {
@@ -921,7 +1039,7 @@ describe("GroupsOverlay", () => {
         };
         submit();
         expect(container.querySelector(".create-channel-error")?.textContent).toBe(
-            "Please enter a name for the group.",
+            "Choose a name for the new user group.",
         );
         type(name, "Hamletcharacters");
         expect(container.querySelector(".create-channel-error")?.textContent).toBe(

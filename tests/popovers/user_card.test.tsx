@@ -15,6 +15,7 @@ import {
 } from "../../src/popovers/user_card_data.ts";
 import {RightSidebar} from "../../src/right_sidebar/right_sidebar.tsx";
 import type {CustomProfileField} from "../../src/state/types.ts";
+import {modal_request, set_modal_request} from "../../src/user_profile/user_profile_request.ts";
 import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
 import {
     make_app_state,
@@ -282,6 +283,12 @@ function open_card(
     return {app, card: () => app.container.querySelector(".user-card")};
 }
 
+function menu_item(card: HTMLElement, label: string): HTMLElement {
+    return [...card.querySelectorAll<HTMLElement>(".popover-menu-item")].find(
+        (item) => item.querySelector(".popover-menu-item-label")!.textContent === label,
+    )!;
+}
+
 function text_of(card: HTMLElement, selector: string): string | undefined {
     return card.querySelector(selector)?.textContent ?? undefined;
 }
@@ -321,7 +328,10 @@ describe("UserCard", () => {
         expect(element.querySelector("img")!.getAttribute("src")).toBe("/user_avatars/hamlet.png");
         expect(text_of(element, ".user-card-name")).toBe("King Hamlet");
         expect(text_of(element, ".user-card-role")).toBe("Administrator");
-        expect(text_of(element, ".user-card-status")).toBe("📆In a meeting");
+        expect(text_of(element, ".user-card-status")).toBe("In a meeting");
+        expect(
+            element.querySelector(":scope .user-card-status img")!.getAttribute("src"),
+        ).toContain("1f4c6");
         expect(text_of(element, ".user-card-last-seen")).toBe("Active now");
         expect(element.querySelector(".user-card-presence-dot-active")).not.toBeNull();
         expect(text_of(element, ".user-card-local-time")).toBe("4:30 PM local time");
@@ -502,6 +512,37 @@ describe("UserCard", () => {
         expect(window.location.hash).toBe("");
     });
 
+    it("leaves an overlay to send a direct message", async () => {
+        window.location.hash = "#settings/profile";
+        const {app, card} = open_card(8);
+        const requests: string[] = [];
+        const stop = compose_controller(app.state).handle_requests((request) => {
+            requests.push(request.kind);
+        });
+        menu_item(card()!, "Send direct message").click();
+        expect(window.location.hash).toBe("");
+        // The overlay is still there, and with it nothing else can
+        // take the focus.
+        expect(requests).toEqual([]);
+        await vi.waitFor(() => {
+            expect(requests).toEqual(["start"]);
+        });
+        stop();
+    });
+
+    it("opens the profile over an overlay, whose URL stays", () => {
+        window.location.hash = "#groups/15/members";
+        const {card} = open_card(8);
+        const item = menu_item(card()!, "View profile");
+        expect(item.getAttribute("href")).toBeNull();
+        item.click();
+        flush();
+        expect(modal_request()).toEqual({user_id: 8, tab: "profile"});
+        expect(window.location.hash).toBe("#groups/15/members");
+        set_modal_request(undefined);
+        window.location.hash = "";
+    });
+
     it("leaves out sending a direct message where the organization does not allow it", () => {
         const state = make_app_state();
         state.user_groups[15] = make_user_group({id: 15, name: "role:everyone", members: [12]});
@@ -537,6 +578,96 @@ describe("UserCard", () => {
         expect(first.textContent).toBe("Biography");
         expect(first.getAttribute("href")).toBe("#user/8");
         expect(card()!.querySelector(".user-card-profile-field")).toBeNull();
+    });
+
+    it("copies a long text field, without opening the profile", async () => {
+        const write_text = vi.fn(async () => {
+            await Promise.resolve();
+        });
+        vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+        const state = make_app_state({
+            custom_profile_fields: [field({id: 2, type: 2, name: "Biography"})],
+        });
+        state.users[8]!.profile_data = {
+            2: {value: "A *prince*", rendered_value: "<p>A <em>prince</em></p>"},
+        };
+        const {card} = open_card(8, {state});
+        card()!
+            .querySelector<HTMLElement>(":scope .user-card-long-text-field .user-card-copy-button")!
+            .click();
+        await vi.waitFor(() => {
+            expect(write_text).toHaveBeenCalledWith("A *prince*");
+        });
+        expect(card()).not.toBeNull();
+    });
+
+    it("shows a status with a custom emoji and no text", () => {
+        const state = make_app_state({
+            realm_emoji: {
+                3: {
+                    id: "3",
+                    name: "party",
+                    source_url: "/user_avatars/2/emoji/party.gif",
+                    still_url: null,
+                    deactivated: false,
+                    author_id: 8,
+                },
+            },
+            user_status_emoji: {
+                8: {emoji_name: "party", emoji_code: "3", reaction_type: "realm_emoji"},
+            },
+        });
+        const {card} = open_card(8, {state});
+        expect(card()!.querySelector(":scope .user-card-status img")!.getAttribute("src")).toBe(
+            "/user_avatars/2/emoji/party.gif",
+        );
+        expect(text_of(card()!, ".user-card-status")).toBe("No status text");
+    });
+
+    it("copies an account on a site without a page to link to", async () => {
+        const write_text = vi.fn(async () => {
+            await Promise.resolve();
+        });
+        vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
+        const state = make_app_state({
+            custom_profile_fields: [field({id: 1, type: 7, field_data: '{"subtype":"discord"}'})],
+        });
+        state.users[8]!.profile_data = {1: {value: "hamlet#1", rendered_value: null}};
+        const {card} = open_card(8, {state});
+        const button = card()!.querySelector<HTMLElement>(
+            ":scope .user-card-profile-field .user-card-copy-button",
+        )!;
+        expect(button.getAttribute("aria-label")).toBe("Copy value");
+        button.click();
+        await vi.waitFor(() => {
+            expect(write_text).toHaveBeenCalledWith("hamlet#1");
+        });
+    });
+
+    it("formats short text fields, and shows the icons of the sites it knows", () => {
+        const account = (id: number, subtype: string): CustomProfileField =>
+            field({
+                id,
+                type: 7,
+                field_data: JSON.stringify({
+                    subtype,
+                    url_pattern: "https://example.com/%(username)s",
+                }),
+            });
+        const state = make_app_state({
+            custom_profile_fields: [field({id: 1}), account(2, "github"), account(3, "custom")],
+        });
+        state.users[8]!.profile_data = {
+            1: {value: "A *prince*", rendered_value: "<p>A <em>prince</em></p>"},
+            2: {value: "hamlet", rendered_value: null},
+            3: {value: "hamlet", rendered_value: null},
+        };
+        const {card} = open_card(8, {state});
+        const fields = [...card()!.querySelectorAll(".user-card-profile-field")];
+        expect(fields[0]!.querySelector("em")!.textContent).toBe("prince");
+        expect(
+            fields.map((element) => element.querySelector(".external-account-icon") !== null),
+        ).toEqual([false, true, false]);
     });
 
     it("copies the user's mention syntax", async () => {

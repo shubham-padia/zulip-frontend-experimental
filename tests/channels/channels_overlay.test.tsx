@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {remember_channel_settings_tab} from "../../src/channels/channel_settings_pane.tsx";
 import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
 import {request_folder_filter} from "../../src/channels/channels_route.ts";
 import {hotkey_priority, register_hotkeys} from "../../src/hotkeys/hotkey_dispatcher.ts";
@@ -226,6 +227,27 @@ describe("ChannelsOverlay", () => {
         expect(row(container, 11).textContent).toContain("New");
     });
 
+    it("opens the subscribers from their count", async () => {
+        const {container} = await render_overlay("#channels/all");
+        row(container, 9).querySelector<HTMLElement>(".channels-overlay-row-count")!.click();
+        expect(window.location.hash).toBe("#channels/9/Denmark/subscribers");
+        remember_channel_settings_tab("personal");
+    });
+
+    it("names a new channel after the search", async () => {
+        const state = overlay_state();
+        state.user_groups[14] = make_user_group({id: 14, name: "role:members", members: [11]});
+        const {container} = await render_overlay("#channels/all", {state});
+        const search = container.querySelector<HTMLInputElement>(":scope .settings-filter-input")!;
+        search.value = " Elsinore ";
+        search.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        flush();
+        await go_to("#channels/new");
+        expect(
+            container.querySelector<HTMLInputElement>(":scope .create-channel-form input")?.value,
+        ).toBe("Elsinore");
+    });
+
     it("subscribes at once, and settles with the server's event", async () => {
         const {container, actions, update} = await render_overlay("#channels/available");
         button(container, 11).click();
@@ -241,6 +263,8 @@ describe("ChannelsOverlay", () => {
         });
         // The row stays in the tab until the user leaves it.
         expect(rows(container)).toEqual(["Scotland"]);
+        // Subscribing opens the channel.
+        expect(window.location.hash).toBe("#channels/11/Scotland/personal");
         expect(button(container, 11).textContent).toBe("Unsubscribe");
         expect(button(container, 11).disabled).toBe(false);
         expect(button(container, 11).hasAttribute("aria-busy")).toBe(false);
@@ -1059,6 +1083,14 @@ describe("ChannelsOverlay", () => {
             await next_task();
             flush();
             expect(container.querySelectorAll(".member-table-row")).toHaveLength(50);
+            // Another pill that stands for a removed user does not
+            // bring them back.
+            expect(container.querySelector(".member-table-row-removed")?.textContent).toContain(
+                "Iago",
+            );
+            container.querySelector<HTMLButtonElement>('[aria-label="Add Iago"]')!.click();
+            flush();
+            expect(container.querySelector(".member-table-row-removed")).toBeNull();
             expect(alert()).toBeUndefined();
             submit(container);
             expect(actions.calls).toEqual([]);
@@ -1118,14 +1150,14 @@ describe("ChannelsOverlay", () => {
                 error()?.querySelector("a")?.getAttribute("href");
             type(name!, "scotland");
             expect(link()).toBe("#channels/11/Scotland/general");
-            expect(container.querySelector(".create-channel-rename")).toBeNull();
+            expect(container.querySelector(".channel-name-conflict-rename")).toBeNull();
 
             type(name!, "old plans");
             expect(error()?.textContent).toBe(
                 "An archived channel with this name already exists. Rename it",
             );
             expect(link()).toBe("#channels/12/Old.20plans/general");
-            container.querySelector<HTMLButtonElement>(".create-channel-rename")!.click();
+            container.querySelector<HTMLButtonElement>(".channel-name-conflict-rename")!.click();
             flush();
             const dialog = container.querySelector(".settings-dialog")!;
             expect(dialog.querySelector(".dialog-title")?.textContent).toBe(
@@ -1291,8 +1323,13 @@ describe("the Channels overlay's archived filter", () => {
         ]);
         expect(select.value).toBe("non_archived");
         expect(rows(container)).toEqual(["Denmark", "Rome", "Scotland"]);
+        await go_to("#channels/9/Denmark/general");
         choose(container, "archived");
         expect(rows(container)).toEqual(["Athens", "Troy"]);
+        // The open channel is not in the list any more.
+        expect(window.location.hash).toBe("#channels/all");
+        await next_task();
+        flush();
         expect(row(container, 20).querySelector(".zulip-icon-archive")).not.toBeNull();
         expect(button(container, 20).textContent).toBe("Unsubscribe");
         choose(container, "all");

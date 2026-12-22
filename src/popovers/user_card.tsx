@@ -11,6 +11,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, onSettled, untrack} 
 import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
@@ -33,24 +34,28 @@ import {
     WrenchIcon,
 } from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
+import {close_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {Message, User} from "../state/types.ts";
+import {LargeAvatar} from "../user_profile/large_avatar.tsx";
+import {RenderedFieldValue} from "../user_profile/rendered_field_value.tsx";
 import {date_joined_text, reactivation_text} from "../user_profile/user_profile_data.ts";
-import {open_user_profile} from "../user_profile/user_profile_request.ts";
+import {is_overlay_hash, open_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
+import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
+import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import {PopoverConfirm} from "./popover_confirm.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
-import {replace_popover} from "./popover_state.ts";
 import {UserCardCopyButton} from "./user_card_copy_button.tsx";
+import type {ProfileFieldValue} from "./user_card_data.ts";
 import {
     can_direct_message,
     last_seen_status,
@@ -108,6 +113,54 @@ function UserCardEmail(props: {email: string}): JSX.Element {
                 <UserCardCopyButton text={props.email} label={$t({defaultMessage: "Copy email"})} />
             </Show>
         </div>
+    );
+}
+
+// The value of a custom profile field, as
+// user_card_popover_custom_fields.hbs.
+function UserCardFieldValue(props: {field: ProfileFieldValue}): JSX.Element {
+    return (
+        <Show
+            when={props.field.url}
+            fallback={
+                <Show
+                    when={props.field.rendered_value}
+                    fallback={
+                        <>
+                            <span class="user-card-meta-text">
+                                <ExternalAccountIcon subtype={props.field.site} />
+                                {props.field.text}
+                            </span>
+                            <Show when={props.field.type === profile_field_types.external_account}>
+                                <UserCardCopyButton
+                                    text={props.field.text}
+                                    label={$t({defaultMessage: "Copy value"})}
+                                />
+                            </Show>
+                        </>
+                    }
+                >
+                    {(html) => <RenderedFieldValue html={html()} class="user-card-meta-text" />}
+                </Show>
+            }
+        >
+            {(url) => (
+                <>
+                    <a
+                        class="user-card-meta-text user-card-profile-link"
+                        href={url()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <ExternalAccountIcon subtype={props.field.site} />
+                        {props.field.text}
+                    </a>
+                    <Show when={props.field.type === profile_field_types.url}>
+                        <UserCardCopyButton text={url()} label={$t({defaultMessage: "Copy URL"})} />
+                    </Show>
+                </>
+            )}
+        </Show>
     );
 }
 
@@ -200,6 +253,8 @@ export function UserCard(props: {
     message_id?: number | undefined;
     anchor: PopoverAnchor;
     placement: PopoverPlacement;
+    // Shows another user's card in place of this one.
+    on_show_user: (user_id: number) => void;
     on_close: (reason: PopoverCloseReason) => void;
 }): JSX.Element {
     const {state, actions} = use_app();
@@ -265,12 +320,6 @@ export function UserCard(props: {
         is_organization_admin(state) && !is_me() && user()?.is_system_bot === false;
     const status = createMemo(() => presence_status(state, props.user_id));
     const status_text = (): string | undefined => state.user_status_texts[props.user_id];
-    const status_emoji = (): string | undefined => {
-        const emoji = state.user_status_emoji[props.user_id];
-        return emoji?.reaction_type === "unicode_emoji"
-            ? emoji_code_to_text(emoji.emoji_code)
-            : undefined;
-    };
     const dm_hash = (): string =>
         narrow_to_hash({kind: "dm", user_ids: [props.user_id]}, url_context);
     // Zulip's sender narrow, whose slug is the DM narrow's.
@@ -284,7 +333,7 @@ export function UserCard(props: {
     }
 
     const has_status = (): boolean =>
-        status_text() !== undefined || state.user_status_emoji[props.user_id] !== undefined;
+        status_text() !== undefined || get_status_emoji(state, props.user_id) !== undefined;
     async function clear_status(): Promise<void> {
         await report_failure(state, actions.update_user_status(cleared_status));
     }
@@ -294,16 +343,33 @@ export function UserCard(props: {
         await report_failure(state, actions.set_presence_enabled(invisible()));
     }
 
+    // The profile has a URL of its own, but opens over an overlay as a
+    // modal, which keeps the overlay's.
+    const over_overlay = is_overlay_hash(window.location.hash);
+    const profile_href = (): string | undefined =>
+        over_overlay ? undefined : user_profile_hash(props.user_id);
+    function show_profile_over_overlay(): void {
+        if (over_overlay) {
+            open_user_profile(props.user_id);
+        }
+    }
+
     // As the web app, the compose box opens to the user, without
     // leaving the view. A view without the box goes to the
     // conversation, whose box opens.
-    function start_direct_message(): void {
+    async function start_direct_message(): Promise<void> {
+        const user_id = props.user_id;
+        const hash = dm_hash();
+        const overlay_closed = close_overlay();
+        if (overlay_closed !== undefined) {
+            await overlay_closed;
+        }
         const started = compose_controller(state).request({
             kind: "start",
-            options: {message_type: "dm", trigger: "user_card", user_ids: [props.user_id]},
+            options: {message_type: "dm", trigger: "user_card", user_ids: [user_id]},
         });
         if (!started) {
-            window.location.hash = dm_hash();
+            window.location.hash = hash;
         }
     }
 
@@ -360,13 +426,12 @@ export function UserCard(props: {
                 >
                     <div class="user-card-header">
                         <span class="user-card-avatar-container">
-                            <img
+                            <LargeAvatar
+                                user={shown_user()}
                                 class={[
                                     "user-card-avatar",
                                     {"user-card-avatar-guest": shown_user().is_guest},
                                 ]}
-                                src={shown_user().avatar_url ?? `/avatar/${props.user_id}`}
-                                alt=""
                             />
                         </span>
                         <div class="user-card-header-text">
@@ -408,25 +473,15 @@ export function UserCard(props: {
                                 </Show>
                             }
                         >
-                            <Show
-                                when={status_text() !== undefined || status_emoji() !== undefined}
-                            >
+                            <Show when={has_status()}>
                                 <div class="user-card-meta-row user-card-status">
-                                    <Show when={status_emoji()}>
-                                        {(emoji) => (
-                                            <span class="user-card-status-emoji" aria-hidden="true">
-                                                {emoji()}
-                                            </span>
-                                        )}
-                                    </Show>
+                                    <UserStatusEmoji user_id={props.user_id} />
                                     <Show
                                         when={status_text()}
                                         fallback={
-                                            <Show when={is_me()}>
-                                                <i class="user-card-meta-text user-card-no-status-text">
-                                                    {$t({defaultMessage: "No status text"})}
-                                                </i>
-                                            </Show>
+                                            <i class="user-card-meta-text user-card-no-status-text">
+                                                {$t({defaultMessage: "No status text"})}
+                                            </i>
                                         }
                                     >
                                         {(text) => (
@@ -519,12 +574,7 @@ export function UserCard(props: {
                                             type="button"
                                             class="user-card-user-chip"
                                             onClick={() => {
-                                                replace_popover({
-                                                    kind: "user_card",
-                                                    user_id: owner().user_id,
-                                                    anchor: props.anchor,
-                                                    placement: props.placement,
-                                                });
+                                                props.on_show_user(owner().user_id);
                                             }}
                                         >
                                             <img
@@ -549,31 +599,7 @@ export function UserCard(props: {
                                     <span dir="auto" class="user-card-profile-field-name">
                                         {field.name}
                                     </span>
-                                    <Show
-                                        when={field.url}
-                                        fallback={
-                                            <span class="user-card-meta-text">{field.text}</span>
-                                        }
-                                    >
-                                        {(url) => (
-                                            <>
-                                                <a
-                                                    class="user-card-meta-text user-card-profile-link"
-                                                    href={url()}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                >
-                                                    {field.text}
-                                                </a>
-                                                <Show when={field.type === profile_field_types.url}>
-                                                    <UserCardCopyButton
-                                                        text={url()}
-                                                        label={$t({defaultMessage: "Copy URL"})}
-                                                    />
-                                                </Show>
-                                            </>
-                                        )}
-                                    </Show>
+                                    <UserCardFieldValue field={field} />
                                 </div>
                             )}
                         </For>
@@ -593,11 +619,18 @@ export function UserCard(props: {
                                     open the full profile. */}
                                 <For each={profile_long_text_fields(state, shown_user())}>
                                     {(field) => (
-                                        <PopoverMenuItem
-                                            icon={<IdCardIcon class="popover-menu-item-icon" />}
-                                            label={field.name}
-                                            href={user_profile_hash(props.user_id)}
-                                        />
+                                        <div class="user-card-long-text-field" role="none">
+                                            <PopoverMenuItem
+                                                icon={<IdCardIcon class="popover-menu-item-icon" />}
+                                                label={field.name}
+                                                href={profile_href()}
+                                                on_click={show_profile_over_overlay}
+                                            />
+                                            <UserCardCopyButton
+                                                text={field.text}
+                                                label={$t({defaultMessage: "Copy"})}
+                                            />
+                                        </div>
                                     )}
                                 </For>
                                 <Show when={!state.is_spectator}>
@@ -608,7 +641,8 @@ export function UserCard(props: {
                                                 ? $t({defaultMessage: "View your profile"})
                                                 : $t({defaultMessage: "View profile"})
                                         }
-                                        href={user_profile_hash(props.user_id)}
+                                        href={profile_href()}
+                                        on_click={show_profile_over_overlay}
                                     />
                                     <Show
                                         when={
@@ -623,7 +657,9 @@ export function UserCard(props: {
                                             }
                                             label={$t({defaultMessage: "Send direct message"})}
                                             hotkey={is_sender_card() ? "Shift R" : undefined}
-                                            on_click={start_direct_message}
+                                            on_click={() => {
+                                                void start_direct_message();
+                                            }}
                                         />
                                     </Show>
                                     <Show when={!is_me()}>

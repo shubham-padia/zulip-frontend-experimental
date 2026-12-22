@@ -18,6 +18,8 @@ export type RenderedApp = {
     // Changes the state, as the data layer would, and flushes the
     // update to the DOM.
     update: (change: (draft: AppState) => void) => void;
+    // Tells the listeners that these messages came.
+    receive: (message_ids: number[]) => void;
     actions: ReturnType<typeof make_fake_actions>;
     connection: FakeConnection;
     dispose: () => void;
@@ -33,6 +35,7 @@ export function render_with_app(
     const [state, set_state] = createStore(options.state ?? make_app_state());
     const actions = {...make_fake_actions(), ...options.actions};
     const connection = make_fake_connection();
+    const received_messages_listeners = new Set<(message_ids: number[]) => void>();
     const container = document.createElement("div");
     document.body.append(container);
     const dispose_render = render(
@@ -42,7 +45,12 @@ export function render_with_app(
                     state,
                     actions,
                     account: test_account,
-                    on_received_messages: () => () => undefined,
+                    on_received_messages(listener) {
+                        received_messages_listeners.add(listener);
+                        return () => {
+                            received_messages_listeners.delete(listener);
+                        };
+                    },
                     connection,
                 }}
             >
@@ -59,6 +67,12 @@ export function render_with_app(
             set_state((draft) => {
                 change(draft);
             });
+            flush();
+        },
+        receive(message_ids) {
+            for (const listener of received_messages_listeners) {
+                listener(message_ids);
+            }
             flush();
         },
         actions,

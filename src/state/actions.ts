@@ -102,7 +102,7 @@ import {
 import {narrow_key} from "./narrow_key.ts";
 import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
-import {is_transient_error, wait_to_retry} from "./retry.ts";
+import {is_transient_error, retry_in_background, wait_to_retry} from "./retry.ts";
 import {apply_spectator_setting} from "./spectator_settings.ts";
 import type {
     AppActions,
@@ -642,6 +642,80 @@ export function create_actions(context: ActionContext): DataActions {
         );
     }
 
+    // The requests for channels' subscribers under way, by channel
+    // id, for whoever asks meanwhile to wait for too.
+    const subscriber_loads = new Map<number, Promise<void>>();
+
+    async function fetch_channel_subscribers(channel_id: number): Promise<void> {
+        update((draft) => {
+            draft.channel_subscribers[channel_id] = {status: "loading", subscribed: {}};
+        });
+        try {
+            const user_ids = await get_channel_subscribers(account, channel_id, signal);
+            update((draft) => {
+                // Gone if a new register replaced the state.
+                const subscribers = draft.channel_subscribers[channel_id];
+                if (subscribers !== undefined) {
+                    set_channel_subscribers(subscribers, user_ids);
+                }
+            });
+        } catch (error) {
+            update((draft) => {
+                const subscribers = draft.channel_subscribers[channel_id];
+                if (subscribers !== undefined) {
+                    subscribers.status = "failed";
+                }
+            });
+            throw error;
+        }
+    }
+
+    async function load_channel_subscribers(channel_id: number): Promise<void> {
+        // Callers start this from an effect; the check is not a
+        // dependency of theirs.
+        const existing = untrack(() => state.channel_subscribers[channel_id]);
+        if (existing?.status === "loaded") {
+            return;
+        }
+        // None is of use if a new register replaced the state.
+        const loading = existing === undefined ? undefined : subscriber_loads.get(channel_id);
+        const load = loading ?? fetch_channel_subscribers(channel_id);
+        subscriber_loads.set(channel_id, load);
+        try {
+            await load;
+        } finally {
+            if (subscriber_loads.get(channel_id) === load) {
+                subscriber_loads.delete(channel_id);
+            }
+        }
+    }
+
+    // The channels whose subscribers are asked for again until they
+    // load.
+    const subscriber_retries = new Set<number>();
+
+    // As the web app's peer_data.ts, which goes on asking for a
+    // channel's subscribers. What shows them tells meanwhile that
+    // they failed to load.
+    async function retry_channel_subscribers(
+        first_error: unknown,
+        channel_id: number,
+    ): Promise<void> {
+        if (subscriber_retries.has(channel_id)) {
+            return;
+        }
+        subscriber_retries.add(channel_id);
+        await retry_in_background({
+            first_error,
+            async request() {
+                await load_channel_subscribers(channel_id);
+            },
+            is_wanted: () => state.channel_subscribers[channel_id]?.status === "failed",
+            signal,
+        });
+        subscriber_retries.delete(channel_id);
+    }
+
     // Changes settings of the user. The server takes some as codes.
     async function echo_settings(
         settings: Partial<UserSettings>,
@@ -708,12 +782,26 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
+    // The channels whose topics are asked for again until they load.
+    const topic_retries = new Set<number>();
+
     async function refresh_topics_in_background(channel_id: number): Promise<void> {
         try {
             await refresh_topics(channel_id);
-        } catch {
-            // A later narrow of the channel, or topic suggestion,
-            // tries again.
+        } catch (error) {
+            if (topic_retries.has(channel_id)) {
+                return;
+            }
+            topic_retries.add(channel_id);
+            await retry_in_background({
+                first_error: error,
+                async request() {
+                    await fetch_channel_topics(channel_id);
+                },
+                is_wanted: () => state.fetched_topics[channel_id] === undefined,
+                signal,
+            });
+            topic_retries.delete(channel_id);
         }
     }
 
@@ -1146,23 +1234,14 @@ export function create_actions(context: ActionContext): DataActions {
         anchor_message_id: number | undefined,
         is_wanted: () => boolean,
     ): Promise<void> {
-        let error = first_error;
-        for (let failures = 0; is_transient_error(error); failures += 1) {
-            await wait_to_retry(error, failures, signal);
-            if (
-                signal.aborted ||
-                !is_wanted() ||
-                state.narrows[narrow_key(narrow)]?.failed !== true
-            ) {
-                return;
-            }
-            try {
+        await retry_in_background({
+            first_error,
+            async request() {
                 await start_narrow_load(narrow, anchor_message_id);
-                return;
-            } catch (new_error) {
-                error = new_error;
-            }
-        }
+            },
+            is_wanted: () => is_wanted() && state.narrows[narrow_key(narrow)]?.failed === true,
+            signal,
+        });
     }
 
     async function start_narrow_load(narrow: Narrow, anchor_message_id?: number): Promise<void> {
@@ -2059,31 +2138,10 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async load_channel_subscribers(channel_id) {
-            // Callers start this from an effect; the check is not a
-            // dependency of theirs.
-            const existing = untrack(() => state.channel_subscribers[channel_id]);
-            if (existing !== undefined && existing.status !== "failed") {
-                return;
-            }
-            update((draft) => {
-                draft.channel_subscribers[channel_id] = {status: "loading", subscribed: {}};
-            });
             try {
-                const user_ids = await get_channel_subscribers(account, channel_id, signal);
-                update((draft) => {
-                    // Gone if a new register replaced the state.
-                    const subscribers = draft.channel_subscribers[channel_id];
-                    if (subscribers !== undefined) {
-                        set_channel_subscribers(subscribers, user_ids);
-                    }
-                });
+                await load_channel_subscribers(channel_id);
             } catch (error) {
-                update((draft) => {
-                    const subscribers = draft.channel_subscribers[channel_id];
-                    if (subscribers !== undefined) {
-                        subscribers.status = "failed";
-                    }
-                });
+                void retry_channel_subscribers(error, channel_id);
                 throw error;
             }
         },
@@ -2099,7 +2157,7 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async subscribe_users_to_channel(channel_id, user_ids) {
-            const channel = state.channels[channel_id];
+            const channel = get_channel_info(state, channel_id);
             if (channel !== undefined) {
                 await subscribe_to_channel(account, channel.name, signal, user_ids);
             }
@@ -2620,6 +2678,12 @@ export function create_actions(context: ActionContext): DataActions {
         async mark_all_as_read(scope) {
             const narrow: Narrow = {kind: "filter", terms: mark_all_as_read_terms[scope]};
             await read_narrow_at_once(narrow, narrow_terms(narrow, state.current_user_id));
+            if (scope === "all_messages") {
+                // Including those too old for the client to know of.
+                update((draft) => {
+                    draft.old_unreads_missing = false;
+                });
+            }
         },
 
         // As the web app's message_flags.unstar_all_messages, but at

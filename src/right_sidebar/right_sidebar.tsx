@@ -37,6 +37,7 @@ import type {TooltipController} from "../tooltips/tooltip.tsx";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
+import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
 import type {BuddyListData} from "./buddy_data.ts";
 import {can_invite_to_organization, get_buddy_list_data} from "./buddy_data.ts";
@@ -74,7 +75,11 @@ function presence_label(status: PresenceStatus): string {
 // As the web app's status_emoji partial: Unicode, Zulip and custom
 // emoji alike. As in the web app, hovering it swaps the row's tooltip
 // for one naming the emoji.
-function StatusEmoji(props: {user_id: number; row_tooltip: TooltipController}): JSX.Element {
+function StatusEmoji(props: {
+    user_id: number;
+    row_tooltip: TooltipController;
+    is_row_hovered: boolean;
+}): JSX.Element {
     const {state} = use_app();
     const tooltip = create_tooltip({placement: "top", delay_ms: LONG_HOVER_DELAY_MS});
     return (
@@ -94,7 +99,11 @@ function StatusEmoji(props: {user_id: number; row_tooltip: TooltipController}): 
                         }
                     }}
                 >
-                    <EmojiGlyph emoji={emoji()} class="buddy-status-emoji" />
+                    <EmojiGlyph
+                        emoji={emoji()}
+                        class="buddy-status-emoji"
+                        still={!props.is_row_hovered}
+                    />
                     <tooltip.Tooltip class="status-emoji-tooltip">
                         {() => (
                             <>
@@ -135,6 +144,9 @@ function BuddyRow(props: {
     // As the web app's buddy list tooltips: at once, to the left of
     // the row.
     const tooltip = create_tooltip({placement: "left", delay_ms: 0});
+    // As in the web app, an animated status emoji plays while the
+    // mouse is on the row.
+    const [is_hovered, set_is_hovered] = createSignal(false);
     let status_text_element: HTMLElement | undefined;
     // As the web app, the tooltip repeats the status text only where
     // the row does not show all of it.
@@ -142,6 +154,27 @@ function BuddyRow(props: {
         status_text_element === undefined ||
         !status_text_element.isConnected ||
         status_text_element.scrollWidth > status_text_element.clientWidth;
+    // As the web app, a click on the avatar opens the user's card, and
+    // one on the current user's own status emoji the status dialog.
+    // With the keyboard, the card's button does both.
+    function open_part(target: Element): boolean {
+        const avatar = target.closest<HTMLElement>(".buddy-avatar-container");
+        if (avatar !== null) {
+            tooltip.hide();
+            toggle_popover({
+                kind: "user_card",
+                user_id: props.user_id,
+                anchor: avatar,
+                placement: "left-start",
+            });
+            return true;
+        }
+        if (is_current_user() && target.closest(".buddy-status-emoji-anchor") !== null) {
+            user_status_overlay(state).set_open(true);
+            return true;
+        }
+        return false;
+    }
     return (
         <li class="buddy-list-item">
             <a
@@ -157,7 +190,17 @@ function BuddyRow(props: {
                 aria-describedby={tooltip.described_by()}
                 data-user-id={props.user_id}
                 {...tooltip.anchor_props}
-                onClick={() => {
+                onMouseEnter={() => {
+                    set_is_hovered(true);
+                }}
+                onMouseLeave={() => {
+                    set_is_hovered(false);
+                }}
+                onClick={(event) => {
+                    if (open_part(event.target)) {
+                        event.preventDefault();
+                        return;
+                    }
                     props.on_open();
                 }}
             >
@@ -205,7 +248,11 @@ function BuddyRow(props: {
                         {" "}
                         <span class="buddy-name-note">{$t({defaultMessage: "(guest)"})}</span>
                     </Show>
-                    <StatusEmoji user_id={props.user_id} row_tooltip={tooltip} />
+                    <StatusEmoji
+                        user_id={props.user_id}
+                        row_tooltip={tooltip}
+                        is_row_hovered={is_hovered()}
+                    />
                     <span class="visually-hidden buddy-presence-label">
                         {is_deactivated()
                             ? $t({defaultMessage: "Deactivated"})

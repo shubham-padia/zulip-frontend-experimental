@@ -128,6 +128,7 @@ describe("build_initial_state", () => {
             full_name: "King Hamlet",
             email: "hamlet@zulip.com",
             avatar_url: "/avatar/8",
+            avatar_version: 1,
             is_bot: false,
             is_active: true,
             is_guest: false,

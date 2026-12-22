@@ -2,6 +2,7 @@
 // to a channel, as zulip/zulip's web/src/add_subscribers_pill.ts,
 // stream_pill.ts and pill_typeahead.ts (Apache-2.0).
 
+import type {CardTarget} from "../popovers/popover_state.ts";
 import type {AppActions, AppState, Channel, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
@@ -14,6 +15,16 @@ export type GroupPill =
     | {type: "user"; user_id: number}
     // Adds the channel's subscribers.
     | {type: "channel"; channel_id: number};
+
+// What a click on the pill shows.
+export function group_pill_card(pill: GroupPill): CardTarget {
+    if (pill.type === "user_group") {
+        return {kind: "user_group", group_id: pill.group_id};
+    }
+    return pill.type === "user"
+        ? {kind: "user_card", user_id: pill.user_id}
+        : {kind: "channel_card", channel_id: pill.channel_id};
+}
 
 export type ChannelItem = {type: "channel"; channel: Channel};
 
@@ -136,7 +147,8 @@ export async function load_subscribers_of_channels(
     state: Pick<AppState, "channels" | "channel_subscribers">,
     actions: Pick<AppActions, "load_channel_subscribers">,
 ): Promise<string | undefined> {
-    await Promise.all(
+    // A failure shows in the store.
+    await Promise.allSettled(
         channel_ids.map(async (channel_id) => {
             await actions.load_channel_subscribers(channel_id);
         }),

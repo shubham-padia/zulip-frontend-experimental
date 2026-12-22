@@ -170,6 +170,37 @@ describe("LinkifierSettings", () => {
         expect(params.get("example_input")).toBe("");
         expect(params.has("alternative_url_templates")).toBe(false);
         expect(rendered.container.querySelector("dialog")).toBeNull();
+        expect(rendered.container.textContent).toContain("Custom linkifier added!");
+    });
+
+    it("shows what is wrong with each field below it", async () => {
+        const errors: Record<string, string[]> = {
+            pattern: ["Bad regular expression: missing ): (", "Second problem"],
+            alternative_url_templates: ["Invalid URL template."],
+        };
+        stub_fetch_routes({
+            "/json/realm/filters": () =>
+                json_response(400, {
+                    result: "error",
+                    msg: "Bad regular expression: missing ): (",
+                    code: "BAD_REQUEST",
+                    errors,
+                }),
+        });
+        rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
+        button_with_text(rendered.container, "Add linkifier").click();
+        flush();
+        const dialog = rendered.container.querySelector("dialog")!;
+        const alerts = (): (string | null)[] =>
+            [...dialog.querySelectorAll("[role=alert]")].map((element) => element.textContent);
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(alerts()).toEqual(["Bad regular expression: missing ): (", "Invalid URL template."]);
+
+        errors["__all__"] = ["Linkifier pattern already exists."];
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(alerts().at(-1)).toBe("Linkifier pattern already exists.");
     });
 
     it("edits a linkifier, with its alternative URL templates, and shows errors", async () => {

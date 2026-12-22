@@ -67,7 +67,7 @@ export function parse_route(hash: string, context: NarrowUrlContext): NarrowRout
 
 // An overlay, such as #channels/all, #settings/profile or #user/8,
 // opens over the view before it, which stays.
-function is_overlay_hash(hash: string): boolean {
+export function is_overlay_hash(hash: string): boolean {
     return (
         parse_channels_hash(hash) !== undefined ||
         parse_settings_hash(hash) !== undefined ||
@@ -85,6 +85,25 @@ let last_view_hash = "";
 
 export function view_hash_behind_overlay(): string {
     return last_view_hash;
+}
+
+// Goes back to the view behind the open overlay. The promise resolves
+// once the overlay has closed, when the focus can move. Undefined
+// without an overlay.
+export function close_overlay(): Promise<void> | undefined {
+    if (!is_overlay_hash(window.location.hash)) {
+        return undefined;
+    }
+    return new Promise<void>((resolve) => {
+        window.addEventListener(
+            "hashchange",
+            () => {
+                setTimeout(resolve, 0);
+            },
+            {once: true},
+        );
+        window.location.hash = last_view_hash;
+    });
 }
 
 function read_location_hash(): string {

@@ -12,12 +12,18 @@ import "./emoji_glyph.css";
 // user's emoji set, or Google's with the "text" emoji set. An image
 // that fails to load shows the emoji's name. Decorative: the control
 // that holds it carries the emoji's name.
-export function EmojiGlyph(props: {emoji: EmojiDict; class?: string}): JSX.Element {
+export function EmojiGlyph(props: {
+    emoji: EmojiDict;
+    class?: string;
+    // Shows an animated emoji as a still image, as in a status, which
+    // would otherwise distract from what is being read.
+    still?: boolean;
+}): JSX.Element {
     const {state} = use_app();
     const [failed_url, set_failed_url] = createSignal<string>();
     const url = (): string | undefined =>
         props.emoji.is_realm_emoji
-            ? props.emoji.url
+            ? ((props.still === true ? props.emoji.still_url : undefined) ?? props.emoji.url)
             : unicode_emoji_url(
                   props.emoji.emoji_code,
                   image_emojiset(state.user_settings.emojiset),

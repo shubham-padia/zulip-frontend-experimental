@@ -535,6 +535,65 @@ describe("ChannelSettingsPane", () => {
         expect(settings_dialog()).toBeNull();
     });
 
+    it("starts at the field the user chose to edit", async () => {
+        const {container} = await render_pane("#channels/9/Denmark/general");
+        button_with_text(pane(container), "Edit").click();
+        flush();
+        expect(document.activeElement?.id).toBe("change_stream_description");
+        button_with_text(settings_dialog(), "Cancel").click();
+        flush();
+        pane(container).querySelector<HTMLButtonElement>(".channel-settings-edit-button")!.click();
+        flush();
+        expect(document.activeElement?.id).toBe("change_stream_name");
+    });
+
+    it("links to the channel that has the name, and renames an archived one", async () => {
+        const taken: [number, unknown] = [
+            400,
+            {result: "error", msg: "Channel exists", code: "CHANNEL_ALREADY_EXISTS"},
+        ];
+        const fetch_mock = stub_fetch_sequence([taken, taken, success()]);
+        const {container} = await render_pane("#channels/9/Denmark/general");
+        const type_name = (value: string): void => {
+            const name = settings_dialog().querySelector<HTMLInputElement>("#change_stream_name")!;
+            name.value = value;
+            name.dispatchEvent(new Event("input", {bubbles: true}));
+            flush();
+        };
+        const error = (): Element | null =>
+            settings_dialog().querySelector(".settings-field-error");
+
+        pane(container).querySelector<HTMLButtonElement>(".channel-settings-edit-button")!.click();
+        flush();
+        type_name("scotland");
+        submit_dialog();
+        await settle();
+        expect(error()?.textContent).toBe("A channel with this name already exists.");
+        expect(error()?.querySelector("a")?.getAttribute("href")).toBe(
+            "#channels/11/Scotland/general",
+        );
+        expect(settings_dialog().textContent).not.toContain("Channel exists");
+
+        type_name("old");
+        submit_dialog();
+        await settle();
+        expect(error()?.textContent).toBe(
+            "An archived channel with this name already exists. Rename it",
+        );
+        button_with_text(settings_dialog(), "Rename it").click();
+        flush();
+        expect(settings_dialog().textContent).toContain("Edit #Old (archived)");
+        type_name("Older");
+        submit_dialog();
+        await settle();
+        expect(requests_of(fetch_mock).at(-1)).toEqual({
+            method: "PATCH",
+            path: "/streams/12",
+            params: {new_name: "Older"},
+        });
+        expect(settings_dialog()).toBeNull();
+    });
+
     it("archives and unarchives after asking", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const state = admin_state();
@@ -770,6 +829,34 @@ describe("ChannelSettingsPane", () => {
                 (line) => line.textContent,
             ),
         ).toEqual(text);
+    });
+
+    it("asks the server nothing for a pill that holds only the user", async () => {
+        const fetch_mock = stub_fetch_sequence([]);
+        const state = admin_state({
+            channel_subscribers: {9: {status: "loaded", subscribed: {11: true}}},
+        });
+        state.user_groups[20] = make_user_group({id: 20, name: "lone wolves", members: [11]});
+        const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
+        const input = pane(container).querySelector<HTMLInputElement>(
+            ".settings-user-pill-input-text",
+        )!;
+        input.focus();
+        input.value = "lone wolves";
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        input.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+        );
+        flush();
+        expect(pane(container).querySelectorAll(".pill")).toHaveLength(1);
+        button_with_text(pane(container), "Add").click();
+        await settle();
+        expect(pane(container).querySelector(".settings-banner")?.textContent).toBe(
+            "All users were already subscribed.",
+        );
+        expect(pane(container).querySelectorAll(".pill")).toHaveLength(0);
+        expect(fetch_mock).not.toHaveBeenCalled();
     });
 
     it("asks before unsubscribing a private channel's last subscriber", async () => {
@@ -1030,6 +1117,38 @@ describe("ChannelSettingsPane", () => {
         choose("disable_empty_topic");
         expect(section.querySelector(".settings-banner")).toBeNull();
         expect(button_with_text(section, "Save changes").disabled).toBe(false);
+    });
+
+    it("goes between the filter and the channels with the keyboard", async () => {
+        const {container} = await render_pane("#channels/all");
+        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        filter.focus();
+        key("ArrowDown");
+        await settle();
+        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
+        expect(document.activeElement).not.toBe(filter);
+        key("ArrowUp");
+        await settle();
+        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
+        expect(document.activeElement).toBe(filter);
+        key("ArrowDown");
+        await settle();
+        expect(window.location.hash).toBe("#channels/9/Denmark/personal");
+        expect(document.activeElement).not.toBe(filter);
+    });
+
+    it("starts a new channel with the filter's text on Enter", async () => {
+        const {container} = await render_pane("#channels/all");
+        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        filter.value = "brand new";
+        filter.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        filter.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+        await settle();
+        expect(window.location.hash).toBe("#channels/new");
+        expect(
+            container.querySelector<HTMLInputElement>(":scope .create-channel-form input")!.value,
+        ).toBe("brand new");
     });
 
     it("goes through channels and tabs with the keyboard", async () => {

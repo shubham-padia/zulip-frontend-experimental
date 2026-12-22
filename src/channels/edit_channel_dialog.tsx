@@ -9,21 +9,67 @@ import {Show, createSignal} from "solid-js";
 
 import {update_channel} from "../api/channels.ts";
 import {ApiError} from "../api/client.ts";
+import {UserError} from "../api/error_text.ts";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {SettingsField} from "../settings/settings_controls.tsx";
+import {SettingsDialog, focus_text_end} from "../settings/controls/settings_dialog.tsx";
+import {SettingsField, SettingsFieldError} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
+import {ChannelNameConflict, find_channel_by_name} from "./channel_name_conflict.tsx";
+
+type EditChannelField = "name" | "description";
+
+const field_ids: Record<EditChannelField, string> = {
+    name: "change_stream_name",
+    description: "change_stream_description",
+};
+
 export function EditChannelDialog(props: {
     channel: ChannelInfo;
+    focus: EditChannelField;
+    on_close: () => void;
+}): JSX.Element {
+    // The archived channel to rename first, to free the name chosen
+    // for this one.
+    const [renaming, set_renaming] = createSignal<ChannelInfo>();
+    return (
+        <Show
+            when={renaming()}
+            keyed
+            fallback={
+                <EditChannelForm
+                    channel={props.channel}
+                    focus={props.focus}
+                    on_rename={set_renaming}
+                    on_close={props.on_close}
+                />
+            }
+        >
+            {(channel) => (
+                <EditChannelForm
+                    channel={channel}
+                    focus="name"
+                    on_rename={set_renaming}
+                    on_close={props.on_close}
+                />
+            )}
+        </Show>
+    );
+}
+
+function EditChannelForm(props: {
+    channel: ChannelInfo;
+    focus: EditChannelField;
+    on_rename: (channel: ChannelInfo) => void;
     on_close: () => void;
 }): JSX.Element {
     const {state, account} = use_app();
     const [name, set_name] = create_form_value(() => props.channel.name);
     const [description, set_description] = create_form_value(() => props.channel.description);
-    const [name_error, set_name_error] = createSignal<string>();
+    // The name that the server refused because another channel has it.
+    const [taken_name, set_taken_name] = createSignal<string>();
     const changes = (): Record<string, string> => ({
         ...(name().trim() !== props.channel.name && {new_name: name().trim()}),
         ...(description().trim() !== props.channel.description && {
@@ -43,7 +89,7 @@ export function EditChannelDialog(props: {
             submit_label={$t({defaultMessage: "Save changes"})}
             submit_disabled={Object.keys(changes()).length === 0 || name().trim() === ""}
             on_submit={async () => {
-                set_name_error(undefined);
+                set_taken_name(undefined);
                 try {
                     await update_channel(account, props.channel.stream_id, changes());
                 } catch (request_error) {
@@ -51,12 +97,15 @@ export function EditChannelDialog(props: {
                         request_error instanceof ApiError &&
                         request_error.code === "CHANNEL_ALREADY_EXISTS"
                     ) {
-                        set_name_error(
-                            $t({defaultMessage: "A channel with this name already exists."}),
-                        );
+                        set_taken_name(name().trim());
+                        // The name's field shows it.
+                        throw new UserError("");
                     }
                     throw request_error;
                 }
+            }}
+            on_open={(dialog) => {
+                focus_text_end(dialog, field_ids[props.focus]);
             }}
             on_close={props.on_close}
         >
@@ -71,8 +120,27 @@ export function EditChannelDialog(props: {
                         set_name(event.currentTarget.value);
                     }}
                 />
-                <Show when={name_error()}>
-                    {(message) => <p class="channel-settings-field-error">{message()}</p>}
+                <Show when={taken_name()}>
+                    {(taken) => (
+                        <SettingsFieldError>
+                            <Show
+                                when={find_channel_by_name(state, taken())}
+                                fallback={$t({
+                                    defaultMessage: "A channel with this name already exists.",
+                                })}
+                            >
+                                {(channel) => (
+                                    <ChannelNameConflict
+                                        channel={channel()}
+                                        on_follow={props.on_close}
+                                        on_rename={() => {
+                                            props.on_rename(channel());
+                                        }}
+                                    />
+                                )}
+                            </Show>
+                        </SettingsFieldError>
+                    )}
                 </Show>
             </SettingsField>
             <SettingsField

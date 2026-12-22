@@ -281,10 +281,10 @@ describe("the edit form's compose tools", () => {
 
 describe("the edit time limit", () => {
     it("words the time left as Zulip does", () => {
-        expect(edit_timer_text(2 * 86_400 + 3 * 3600)).toBe("2 days and 3 hr to edit");
-        expect(edit_timer_text(86_400 + 59)).toBe("1 day to edit");
-        expect(edit_timer_text(7200)).toBe("2 hr to edit");
-        expect(edit_timer_text(3660)).toBe("1 hr and 1 min to edit");
+        expect(edit_timer_text(2 * 86400 + 3 * 3600 + 59)).toBe("2 days and 3 hr to edit");
+        expect(edit_timer_text(86400)).toBe("1 day to edit");
+        expect(edit_timer_text(2 * 3600 + 5 * 60)).toBe("2 hr and 5 min to edit");
+        expect(edit_timer_text(3600)).toBe("1 hr to edit");
         expect(edit_timer_text(600)).toBe("10 min to edit");
         expect(edit_timer_text(60)).toBe("1 min to edit");
         expect(edit_timer_text(59)).toBe("55 sec to edit");
@@ -293,11 +293,14 @@ describe("the edit time limit", () => {
         expect(edit_timer_text(0)).toBe("Time's up!");
     });
 
-    it("tells the limit in its largest unit", () => {
-        const limits = [30, 600, 7200, 3 * 86_400].map(
-            (seconds) => /to (\d+ \w+) after/.exec(edit_limit_tooltip(seconds))?.[1],
-        );
-        expect(limits).toEqual(["30 seconds", "10 minutes", "2 hours", "3 days"]);
+    it("names the limit in its largest exact unit", () => {
+        const limit = (seconds: number): string | undefined =>
+            /content to (.+) after/.exec(edit_limit_tooltip(seconds))?.[1];
+        expect(limit(30)).toBe("30 seconds");
+        expect(limit(60)).toBe("1 minute");
+        expect(limit(90 * 60)).toBe("90 minutes");
+        expect(limit(2 * 3600)).toBe("2 hours");
+        expect(limit(86400)).toBe("1 day");
     });
 
     it("gives at least ten seconds, and nothing without a limit", () => {

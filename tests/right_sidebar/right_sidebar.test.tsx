@@ -6,6 +6,7 @@ import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import {RightSidebar, buddy_list_chunk_size} from "../../src/right_sidebar/right_sidebar.tsx";
 import type {AppActions, AppState, UserPresence} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
+import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
 import {
     make_app_state,
     make_channel_message,
@@ -107,6 +108,37 @@ function type_filter(filter: HTMLInputElement, text: string): void {
 }
 
 describe("RightSidebar", () => {
+    it("opens the card from an avatar, and the status dialog from one's own emoji", () => {
+        const state = make_state({
+            user_status_emoji: {
+                8: {emoji_name: "calendar", emoji_code: "1f4c5", reaction_type: "unicode_emoji"},
+                11: {emoji_name: "calendar", emoji_code: "1f4c5", reaction_type: "unicode_emoji"},
+            },
+        });
+        state.user_settings.user_list_style = "with_avatar";
+        const app = render_sidebar(undefined, {state});
+        function click(user_id: number, selector: string): MouseEvent {
+            const event = new MouseEvent("click", {bubbles: true, cancelable: true});
+            app.container
+                .querySelector(
+                    `:scope .buddy-row[data-user-id="${CSS.escape(String(user_id))}"] ${selector}`,
+                )!
+                .dispatchEvent(event);
+            flush();
+            return event;
+        }
+        expect(click(8, ".buddy-avatar").defaultPrevented).toBe(true);
+        expect(open_popover()).toMatchObject({kind: "user_card", user_id: 8});
+        click(8, ".buddy-avatar");
+        expect(open_popover()).toBeUndefined();
+
+        const overlay = user_status_overlay(app.state);
+        expect(click(8, ".buddy-status-emoji-anchor").defaultPrevented).toBe(false);
+        expect(overlay.is_open()).toBe(false);
+        expect(click(11, ".buddy-status-emoji-anchor").defaultPrevented).toBe(true);
+        expect(overlay.is_open()).toBe(true);
+    });
+
     it("lists users with their presence, without headers in a view without sections", () => {
         const {container, filter} = render_sidebar({kind: "combined_feed"});
         expect(filter.placeholder).toBe("Filter users");
@@ -180,6 +212,19 @@ describe("RightSidebar", () => {
         expect(hamlet.querySelector("img.buddy-status-emoji")?.getAttribute("src")).toBe(
             "/user_avatars/2/emoji/parrot.gif",
         );
+        // An animated emoji plays only while the mouse is on the row.
+        update((draft) => {
+            draft.realm_emoji["7"]!.still_url = "/user_avatars/2/emoji/parrot-still.png";
+        });
+        const src = (): string | null | undefined =>
+            hamlet.querySelector("img.buddy-status-emoji")?.getAttribute("src");
+        expect(src()).toBe("/user_avatars/2/emoji/parrot-still.png");
+        hamlet.dispatchEvent(new MouseEvent("mouseenter"));
+        flush();
+        expect(src()).toBe("/user_avatars/2/emoji/parrot.gif");
+        hamlet.dispatchEvent(new MouseEvent("mouseleave"));
+        flush();
+        expect(src()).toBe("/user_avatars/2/emoji/parrot-still.png");
         expect(rows(container)).toContain("PoloniusOffline");
         expect(tooltip_lines(container.querySelector('.buddy-row[data-user-id="13"]')!)).toEqual([
             "Polonius",

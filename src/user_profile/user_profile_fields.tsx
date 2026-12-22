@@ -5,57 +5,24 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CopyIcon, LinkIcon} from "../icons.tsx";
+import {CardButton} from "../popovers/card_button.tsx";
 import {
     profile_field_types,
     profile_field_values,
     user_local_time,
 } from "../popovers/user_card_data.ts";
 import type {ProfileFieldValue} from "../popovers/user_card_data.ts";
-import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
-import {
-    content_show_guest_indicator,
-    content_user_group,
-} from "../rendered_markdown/rendered_content.tsx";
-import {image_preview_settings} from "../rendered_markdown/thumbnail.ts";
 import {use_app} from "../state/app_context.ts";
-import {get_channel_info} from "../state/channel_info.ts";
 import type {User} from "../state/types.ts";
 
+import {RenderedFieldValue} from "./rendered_field_value.tsx";
 import {bot_type_text, date_joined_text, profile_role_text} from "./user_profile_data.ts";
-import {user_profile_hash} from "./user_profile_route.ts";
 
 // How long a copy button shows that it copied.
 const COPIED_MS = 1500;
-
-// The server's HTML of a text field, through the same
-// post-processing as message content.
-function RenderedValue(props: {html: string}): JSX.Element {
-    const {state} = use_app();
-    const element = createMemo(() => {
-        const {fragment} = postprocess_content(props.html, {
-            current_user_id: state.current_user_id,
-            is_stream_wildcard_mentioned: false,
-            is_topic_wildcard_mentioned: false,
-            user_full_name: (user_id) => state.users[user_id]?.full_name,
-            show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
-            user_group: (group_id) => content_user_group(group_id, state),
-            channel_name: (channel_id) => get_channel_info(state, channel_id)?.name,
-            channel_color: (channel_id) => vivid_channel_color(state.channels[channel_id]?.color),
-            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
-            twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
-            image_previews: image_preview_settings(state.settings_data),
-            emojiset: state.user_settings.emojiset,
-        });
-        const value = document.createElement("div");
-        value.className = "user-profile-field-value rendered-markdown";
-        value.append(fragment);
-        return value;
-    });
-    return <>{element()}</>;
-}
 
 // Copies a value, or with is_link, a link, as the web app's icons
 // for them.
@@ -97,14 +64,14 @@ export function CopyButton(props: {text: string; label: string; is_link?: boolea
     );
 }
 
-// Users, as chips that open their profiles.
+// Users, as chips that open their cards.
 function UserChips(props: {user_ids: number[]}): JSX.Element {
     const {state} = use_app();
     return (
         <span class="user-profile-user-chips">
             <For each={props.user_ids}>
                 {(user_id) => (
-                    <a class="user-profile-user-chip" href={user_profile_hash(user_id)}>
+                    <CardButton card={{kind: "user_card", user_id}} class="user-profile-user-chip">
                         <img
                             class="user-profile-user-chip-avatar"
                             src={state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`}
@@ -114,7 +81,7 @@ function UserChips(props: {user_ids: number[]}): JSX.Element {
                             {state.users[user_id]?.full_name ??
                                 $t({defaultMessage: "Unknown user"})}
                         </span>
-                    </a>
+                    </CardButton>
                 )}
             </For>
         </span>
@@ -127,6 +94,7 @@ function FieldValue(props: {field: ProfileFieldValue}): JSX.Element {
         <Switch
             fallback={
                 <span class="user-profile-field-value user-profile-field-text">
+                    <ExternalAccountIcon subtype={field().site} />
                     {field().text}
                     <Show when={field().type === profile_field_types.external_account}>
                         <CopyButton
@@ -149,6 +117,7 @@ function FieldValue(props: {field: ProfileFieldValue}): JSX.Element {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
+                            <ExternalAccountIcon subtype={field().site} />
                             {field().text}
                         </a>
                         <Show when={field().type === profile_field_types.url}>
@@ -157,7 +126,9 @@ function FieldValue(props: {field: ProfileFieldValue}): JSX.Element {
                     </span>
                 )}
             </Match>
-            <Match when={field().rendered_value}>{(html) => <RenderedValue html={html()} />}</Match>
+            <Match when={field().rendered_value}>
+                {(html) => <RenderedFieldValue html={html()} class="user-profile-field-value" />}
+            </Match>
         </Switch>
     );
 }

@@ -320,6 +320,15 @@ export function SettingsField(props: {
     );
 }
 
+// What is wrong with the field above it.
+export function SettingsFieldError(props: {children: JSX.Element}): JSX.Element {
+    return (
+        <p class="settings-field-error" role="alert">
+            {props.children}
+        </p>
+    );
+}
+
 export type SelectOption = {value: string; label: string};
 
 export function SettingsSelect(props: {
@@ -663,6 +672,7 @@ export function SettingsBanner(props: {
 export function SettingsFilterInput(props: {
     value: string;
     on_input: (value: string) => void;
+    on_enter?: () => void;
     placeholder?: string;
     // For screen readers, if the placeholder does not say enough.
     label?: string;
@@ -683,6 +693,12 @@ export function SettingsFilterInput(props: {
             autocomplete="off"
             onInput={(event) => {
                 props.on_input(event.currentTarget.value);
+            }}
+            onKeyDown={(event) => {
+                if (props.on_enter !== undefined && event.key === "Enter" && !event.isComposing) {
+                    event.preventDefault();
+                    props.on_enter();
+                }
             }}
         />
     );

@@ -19,19 +19,22 @@ import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {AppState, RealmEmoji} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
-import {user_avatar_url} from "../../typeahead/person_typeahead_item.tsx";
 import {ROLE_GUEST} from "../../user_roles.ts";
 import {
     custom_emoji_display_name,
-    custom_emoji_image_types,
     deactivate_custom_emoji,
-    max_custom_emoji_file_size_mib,
     upload_custom_emoji,
 } from "../api/custom_emoji.ts";
+import {
+    DEFAULT_MAX_IMAGE_SIZE_MIB,
+    SUPPORTED_IMAGE_TYPES,
+    image_file_error,
+} from "../controls/image_file.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, TaggedText, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {
     SettingsBanner,
     SettingsButton,
@@ -125,17 +128,9 @@ function AddEmojiDialog(props: {
         if (chosen === undefined) {
             return;
         }
-        if (!custom_emoji_image_types.includes(chosen.type)) {
-            set_file_error($t({defaultMessage: "File type is not supported."}));
-            return;
-        }
-        if (chosen.size > max_custom_emoji_file_size_mib * 1024 * 1024) {
-            set_file_error(
-                $t(
-                    {defaultMessage: "File size must be at most {max_file_size} MiB."},
-                    {max_file_size: max_custom_emoji_file_size_mib},
-                ),
-            );
+        const error = image_file_error(chosen, DEFAULT_MAX_IMAGE_SIZE_MIB);
+        if (error !== undefined) {
+            set_file_error(error);
             return;
         }
         set_file(chosen);
@@ -196,7 +191,7 @@ function AddEmojiDialog(props: {
                     }}
                     type="file"
                     class="emoji-upload-file-input"
-                    accept={custom_emoji_image_types.join(",")}
+                    accept={SUPPORTED_IMAGE_TYPES.join(",")}
                     aria-label={$t({defaultMessage: "Upload image or GIF"})}
                     onChange={(event) => {
                         choose_file(event.currentTarget.files?.[0]);
@@ -276,14 +271,7 @@ function EmojiAuthor(props: {author_id: number | null}): JSX.Element {
                 </span>
             }
         >
-            {(user) => (
-                <span class="org-list-user">
-                    <img class="org-list-user-avatar" src={user_avatar_url(user())} alt="" />
-                    <span dir="auto" class="org-list-user-name">
-                        {user().full_name}
-                    </span>
-                </span>
-            )}
+            {(user) => <SettingsUserPill user_id={user().user_id} />}
         </Show>
     );
 }

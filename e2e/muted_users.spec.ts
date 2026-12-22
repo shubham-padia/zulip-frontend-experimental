@@ -60,8 +60,9 @@ test("muting a user from another client hides their messages live", async ({page
         await expect(row).not.toContainText("A message from Cordelia.");
 
         // Direct messages with only muted users are left out of the
-        // combined feed.
-        await page.goto("/#feed");
+        // combined feed. It stays at the message while other tests
+        // send theirs.
+        await page.goto(`/#narrow/near/${message_id}`);
         const feed = page.locator(".message-feed");
         await expect(feed.locator(`.message-row[data-message-id="${message_id}"]`)).toContainText(
             "Message from a muted user.",

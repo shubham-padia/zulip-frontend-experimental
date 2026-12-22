@@ -4,6 +4,8 @@ import solid from "@solidjs/vite-plugin";
 import type {HttpProxy, Plugin, ProxyOptions} from "vite";
 import {defineConfig} from "vitest/config";
 
+import {server_pages} from "./tools/server_pages_plugin.ts";
+
 // The Zulip server that the dev server forwards API and media
 // requests to. Defaults to the local development server started by
 // tools/dev-server.
@@ -13,8 +15,28 @@ const zulip_server_url = process.env["ZULIP_SERVER_URL"] ?? "http://localhost:99
 // Forwarding them keeps the client and the server on one origin, as
 // they will be in production, so no CORS is needed.
 const zulip_server_paths = [
-    // Signing in and out.
+    // Pages for accounts and organizations.
+    "/account/two_factor/",
     "/accounts/",
+    "/complete/",
+    "/digest/",
+    "/join/",
+    "/login/",
+    "/new/",
+    "/reactivate/",
+    "/realm/",
+    "/register/",
+    // Other pages that the app links to.
+    "/activity",
+    "/billing/",
+    "/config-error/",
+    "/help/",
+    "/integrations/",
+    "/plans/",
+    "/policies/",
+    "/self-hosted-billing/",
+    "/stats",
+    "/upgrade/",
     "/api/",
     "/avatar/",
     // The OAuth flows of call providers, which open in a popup.
@@ -97,7 +119,7 @@ const zulip_server_proxy: ProxyOptions = {
 };
 
 export default defineConfig({
-    plugins: [solid(), preload_app()],
+    plugins: [solid(), preload_app(), server_pages()],
     build: {
         // One stylesheet, so that rules keep their order, which code
         // loaded later would change.

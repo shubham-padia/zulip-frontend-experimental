@@ -11,7 +11,13 @@ import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "so
 
 import {$t} from "../../i18n.ts";
 import {ChannelIcon, UserGroupIcon} from "../../icons.tsx";
-import {PillItem, PillList, UserPillImage, focus_last_pill} from "../../pills/pill_list.tsx";
+import {
+    PillItem,
+    PillList,
+    UserPillImage,
+    UserPillMarks,
+    focus_last_pill,
+} from "../../pills/pill_list.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {get_recursive_group_members} from "../../state/user_groups.ts";
 import {get_display_group_name} from "../../typeahead/people_ranking.ts";
@@ -22,7 +28,7 @@ import {
     typeahead_option_id,
 } from "../../typeahead/typeahead_list.tsx";
 import type {GroupPill, GroupPillSuggestion} from "../group_pills.ts";
-import {pill_of_suggestion} from "../group_pills.ts";
+import {group_pill_card, pill_of_suggestion} from "../group_pills.ts";
 
 export function SettingsGroupPillInput(props: {
     id?: string;
@@ -148,10 +154,13 @@ export function SettingsGroupPillInput(props: {
                                 state.users[pill.user_id]?.is_active === false
                             }
                             disabled={props.disabled}
+                            card={group_pill_card(pill)}
                             on_remove={() => {
                                 remove(index());
                             }}
-                        />
+                        >
+                            {pill.type === "user" && <UserPillMarks user_id={pill.user_id} />}
+                        </PillItem>
                     )}
                 </For>
             </PillList>

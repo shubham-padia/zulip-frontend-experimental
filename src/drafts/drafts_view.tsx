@@ -9,7 +9,7 @@ import "../message_feed/recipient_header.css";
 import "../popovers/user_card.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, onSettled} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import type {Draft} from "../compose/compose_drafts.ts";
@@ -37,11 +37,14 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {UserCardCopyButton} from "../popovers/user_card_copy_button.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
+import {leave_card_view} from "../routing/history_depth.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import {topic_display_name} from "../topics.ts";
+import {is_click_in_message, move_card_focus} from "../views/card_list.ts";
+import {use_card_view_hotkeys} from "../views/card_view_hotkeys.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 
 import {render_draft_preview} from "./draft_preview.ts";
@@ -280,10 +283,9 @@ function DraftCard(props: {
             <div
                 class="draft-card-restore-area"
                 onClick={(event) => {
-                    if (event.target instanceof Element && event.target.closest("a") !== null) {
-                        return;
+                    if (!is_click_in_message(event)) {
+                        props.on_restore();
                     }
-                    props.on_restore();
                 }}
             >
                 <DraftHeader draft={props.entry.draft} />
@@ -414,10 +416,6 @@ export function DraftsView(props: {
         set_deleted({});
     }
 
-    function exit_hash(narrow: Narrow | undefined): string {
-        return narrow === undefined ? "#" : narrow_to_hash(narrow, make_narrow_url_context(state));
-    }
-
     // As Zulip's restore_draft: goes to the draft's conversation and
     // opens the compose box with it.
     function restore(draft_id: string): void {
@@ -439,18 +437,37 @@ export function DraftsView(props: {
         if (field !== undefined) {
             compose.request_focus(field);
         }
-        window.location.hash = exit_hash(narrow);
+        if (narrow === undefined) {
+            leave_card_view();
+        } else {
+            window.location.hash = narrow_to_hash(narrow, make_narrow_url_context(state));
+        }
+    }
+
+    function is_in_list(target: EventTarget | null): boolean {
+        return target instanceof Node && list_element?.contains(target) === true;
     }
 
     function cards(): HTMLElement[] {
         return [...(list_element?.querySelectorAll<HTMLElement>(".draft-card") ?? [])];
     }
 
-    // As Zulip's messages_overlay_ui: on a focused draft, arrows
-    // move between drafts, Enter restores it, and Backspace or Delete
-    // deletes it.
+    // As Zulip's messages_overlay_ui: arrows move between drafts, also
+    // with nothing focused, and on a focused draft, Enter restores
+    // it, and Backspace or Delete deletes it.
     use_hotkeys({
-        keys: ["ArrowDown", "ArrowUp", "Enter", "Backspace", "Delete"],
+        keys: ["ArrowDown", "ArrowUp", "J", "K"],
+        priority: hotkey_priority.overlay,
+        run(key, event) {
+            if (event.target !== document.body && !is_in_list(event.target)) {
+                return false;
+            }
+            move_card_focus(cards(), key === "ArrowUp" || key === "K" ? "up" : "down");
+            return true;
+        },
+    });
+    use_hotkeys({
+        keys: ["Enter", "Backspace", "Delete"],
         priority: hotkey_priority.overlay,
         overlay: () => list_element,
         run(key, event) {
@@ -462,37 +479,21 @@ export function DraftsView(props: {
             if (draft_id === undefined) {
                 return false;
             }
+            if (key === "Enter") {
+                restore(draft_id);
+                return true;
+            }
             const all = cards();
             const index = all.indexOf(card);
-            switch (key) {
-                case "ArrowDown":
-                case "ArrowUp":
-                    all[index + (key === "ArrowDown" ? 1 : -1)]?.focus();
-                    return true;
-                case "Enter":
-                    restore(draft_id);
-                    return true;
-                default: {
-                    const sibling = all[index + 1] ?? all[index - 1];
-                    delete_drafts([draft_id]);
-                    sibling?.focus();
-                    return true;
-                }
-            }
-        },
-    });
-
-    // Esc, or D again, closes the drafts, as Zulip's overlay, back
-    // to the view before them, before the compose box or the home
-    // view sees the key.
-    use_hotkeys({
-        keys: ["Escape", "D"],
-        priority: hotkey_priority.overlay,
-        run() {
-            window.location.hash = exit_hash(untrack(() => props.previous_narrow));
+            const sibling = all[index + 1] ?? all[index - 1];
+            delete_drafts([draft_id]);
+            sibling?.focus();
             return true;
         },
     });
+
+    // D again also closes the drafts.
+    use_card_view_hotkeys(["D"]);
 
     onSettled(() => {
         // As Zulip, the first draft has focus, for the keyboard.

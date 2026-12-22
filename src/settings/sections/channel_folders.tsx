@@ -15,6 +15,7 @@ import {UserError} from "../../api/error_text.ts";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
+import {CardButton} from "../../popovers/card_button.tsx";
 import {RenderedContent} from "../../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
@@ -262,13 +263,21 @@ export function ManageFolderDialog(props: {
                 >
                     {(channel) => (
                         <li class="channel-folder-channel" data-stream-id={channel.stream_id}>
-                            <ChannelPrivacyIcon channel={channel} class="org-list-channel-icon" />
-                            <span dir="auto" class="channel-folder-channel-name">
-                                {channel.name}
-                            </span>
+                            <CardButton
+                                class="channel-folder-channel-name"
+                                card={{kind: "channel_card", channel_id: channel.stream_id}}
+                            >
+                                <ChannelPrivacyIcon
+                                    channel={channel}
+                                    class="org-list-channel-icon"
+                                />
+                                <span dir="auto" class="channel-folder-channel-name-text">
+                                    {channel.name}
+                                </span>
+                            </CardButton>
                             <Show when={can_manage()}>
                                 <SettingsIconButton
-                                    label={$t({defaultMessage: "Remove"})}
+                                    label={$t({defaultMessage: "Remove channel"})}
                                     icon={CloseIcon}
                                     intent="danger"
                                     disabled={busy_channel() === channel.stream_id}

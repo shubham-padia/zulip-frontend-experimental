@@ -331,9 +331,11 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
     // Keeps the selection on screen after a scroll, once a frame.
     let scroll_frame: number | undefined;
     function on_scroll(): void {
-        scroll_frame ??= requestAnimationFrame(keep_selection_in_view);
+        scroll_frame ??= requestAnimationFrame(() => {
+            keep_selection_in_view(10);
+        });
     }
-    function keep_selection_in_view(): void {
+    function keep_selection_in_view(frames_left: number): void {
         scroll_frame = undefined;
         if (options.is_following_end()) {
             on_scroll();
@@ -357,6 +359,14 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         });
         if (new_id !== undefined) {
             move_selection(new_id);
+            // After a jump, such as with a dragged scroll bar, the
+            // rows on screen are drawn now, and get their real
+            // heights only once the list measured them.
+            if (frames_left > 0) {
+                scroll_frame = requestAnimationFrame(() => {
+                    keep_selection_in_view(frames_left - 1);
+                });
+            }
         }
         process_visible();
     }
