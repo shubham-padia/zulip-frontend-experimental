@@ -2,8 +2,9 @@ import {createRoot, flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {$t} from "../../src/i18n.ts";
+import {TrashIcon} from "../../src/icons.tsx";
+import {SettingsIconButton} from "../../src/settings/controls/settings_icon_button.tsx";
 import {
-    SettingsIconButton,
     SettingsListHeader,
     SettingsListIntro,
     TaggedText,
@@ -12,7 +13,6 @@ import {
     move_id,
     tag_marker,
 } from "../../src/settings/controls/settings_list.tsx";
-import {TrashIcon} from "../../src/settings/controls/settings_list_icons.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -79,7 +79,7 @@ describe("settings list parts", () => {
                     <SettingsIconButton
                         label="Delete"
                         icon={TrashIcon}
-                        variant="danger"
+                        intent="danger"
                         on_click={on_click}
                     />
                 </SettingsListHeader>

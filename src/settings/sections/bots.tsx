@@ -11,12 +11,13 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {DownloadIcon, LinkIcon, UserCogIcon, UserPlusIcon, UserXIcon} from "../../icons.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {get_bot_api_key} from "../api/users.ts";
-import {SettingsIconButton} from "../controls/settings_action_icons.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
@@ -274,7 +275,7 @@ export function BotsSection(): JSX.Element {
                                                 }
                                             >
                                                 <SettingsIconButton
-                                                    icon="download"
+                                                    icon={DownloadIcon}
                                                     label={$t({defaultMessage: "Download zuliprc"})}
                                                     on_click={() => {
                                                         void download_zuliprc(bot);
@@ -283,7 +284,7 @@ export function BotsSection(): JSX.Element {
                                             </Show>
                                             <Show when={can_generate_integration_url(state, bot)}>
                                                 <SettingsIconButton
-                                                    icon="link"
+                                                    icon={LinkIcon}
                                                     label={$t({
                                                         defaultMessage:
                                                             "Generate URL for integration",
@@ -295,9 +296,9 @@ export function BotsSection(): JSX.Element {
                                             </Show>
                                             <Show when={can_manage(bot)}>
                                                 <SettingsIconButton
-                                                    icon="user-cog"
+                                                    icon={UserCogIcon}
                                                     label={$t({defaultMessage: "Manage bot"})}
-                                                    title={
+                                                    tooltip={
                                                         is_system_bot()
                                                             ? $t({
                                                                   defaultMessage:
@@ -314,7 +315,7 @@ export function BotsSection(): JSX.Element {
                                                     when={bot.is_active}
                                                     fallback={
                                                         <SettingsIconButton
-                                                            icon="user-plus"
+                                                            icon={UserPlusIcon}
                                                             intent="success"
                                                             label={$t({
                                                                 defaultMessage: "Reactivate",
@@ -329,10 +330,10 @@ export function BotsSection(): JSX.Element {
                                                     }
                                                 >
                                                     <SettingsIconButton
-                                                        icon="user-x"
+                                                        icon={UserXIcon}
                                                         intent="danger"
                                                         label={$t({defaultMessage: "Deactivate"})}
-                                                        title={
+                                                        tooltip={
                                                             is_system_bot()
                                                                 ? $t({
                                                                       defaultMessage:

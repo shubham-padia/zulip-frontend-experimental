@@ -11,18 +11,19 @@ import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {DownloadIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {ServerAttachment} from "../api/attachments.ts";
 import {delete_attachment, get_attachments} from "../api/attachments.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
-import {SettingsIconButton, SettingsListHeader} from "../controls/settings_list.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
+import {SettingsListHeader} from "../controls/settings_list.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {SettingsBanner, SettingsFilterInput, error_message} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {is_organization_admin} from "../settings_permissions.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {DownloadIcon, TrashIcon} from "./personal_list_icons.tsx";
 import {format_settings_date} from "./settings_date.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 import type {Attachment} from "./uploaded_files_data.ts";
@@ -270,7 +271,6 @@ export function UploadedFilesSection(): JSX.Element {
                                                 <SettingsIconButton
                                                     label={$t({defaultMessage: "Download"})}
                                                     icon={DownloadIcon}
-                                                    class="settings-icon-button-brand"
                                                     on_click={() => {
                                                         void open_file(attachment, true);
                                                     }}
@@ -278,7 +278,7 @@ export function UploadedFilesSection(): JSX.Element {
                                                 <SettingsIconButton
                                                     label={$t({defaultMessage: "Delete"})}
                                                     icon={TrashIcon}
-                                                    variant="danger"
+                                                    intent="danger"
                                                     on_click={() => {
                                                         set_deleting(attachment);
                                                     }}

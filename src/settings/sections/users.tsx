@@ -12,6 +12,14 @@ import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "
 
 import {group_setting_value_schema} from "../../api/register.ts";
 import {$t, intl} from "../../i18n.ts";
+import {
+    CheckIcon,
+    SendIcon,
+    TrashIcon,
+    UserCogIcon,
+    UserPlusIcon,
+    UserXIcon,
+} from "../../icons.tsx";
 import {can_invite_users} from "../../invite/invite_form.ts";
 import {open_invite_dialog} from "../../invite/invite_state.ts";
 import {create_location_hash} from "../../routing/narrow_route.ts";
@@ -20,8 +28,8 @@ import type {User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import type {Invite} from "../api/users.ts";
 import {get_invites, resend_invite, revoke_invite} from "../api/users.ts";
-import {SettingsActionIcon, SettingsIconButton} from "../controls/settings_action_icons.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
@@ -239,7 +247,7 @@ function UserList(props: {
                                 <td class="settings-table-cell settings-actions-column">
                                     <span class="settings-row-actions">
                                         <SettingsIconButton
-                                            icon="user-cog"
+                                            icon={UserCogIcon}
                                             label={$t({defaultMessage: "Manage user"})}
                                             on_click={() => {
                                                 if (user.user_id === state.current_user_id) {
@@ -256,7 +264,7 @@ function UserList(props: {
                                             when={user.is_active}
                                             fallback={
                                                 <SettingsIconButton
-                                                    icon="user-plus"
+                                                    icon={UserPlusIcon}
                                                     intent="success"
                                                     label={$t({defaultMessage: "Reactivate"})}
                                                     on_click={() => {
@@ -269,10 +277,10 @@ function UserList(props: {
                                             }
                                         >
                                             <SettingsIconButton
-                                                icon="user-x"
+                                                icon={UserXIcon}
                                                 intent="danger"
                                                 label={$t({defaultMessage: "Deactivate"})}
-                                                title={
+                                                tooltip={
                                                     cannot_deactivate(user)
                                                         ? $t({
                                                               defaultMessage:
@@ -484,7 +492,7 @@ function InvitationList(): JSX.Element {
                             <td class="settings-table-cell settings-actions-column">
                                 <span class="settings-row-actions">
                                     <SettingsIconButton
-                                        icon="trash"
+                                        icon={TrashIcon}
                                         intent="danger"
                                         label={$t({defaultMessage: "Revoke"})}
                                         disabled={buttons_disabled(invite)}
@@ -501,12 +509,12 @@ function InvitationList(): JSX.Element {
                                                     role="img"
                                                     aria-label={$t({defaultMessage: "Sent"})}
                                                 >
-                                                    <SettingsActionIcon name="check" />
+                                                    <CheckIcon class="settings-icon-button-icon" />
                                                 </span>
                                             }
                                         >
                                             <SettingsIconButton
-                                                icon="send"
+                                                icon={SendIcon}
                                                 label={$t({defaultMessage: "Resend"})}
                                                 disabled={buttons_disabled(invite)}
                                                 on_click={() => {

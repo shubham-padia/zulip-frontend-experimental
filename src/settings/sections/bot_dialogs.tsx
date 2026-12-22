@@ -12,6 +12,7 @@ import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
 import {$t} from "../../i18n.ts";
+import {CheckIcon, CopyIcon, RetryIcon, UploadIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {AppState, User} from "../../state/types.ts";
 import {
@@ -23,7 +24,7 @@ import {
     regenerate_bot_api_key,
 } from "../api/bots.ts";
 import {DialogError, SettingsDialog} from "../controls/settings_dialog.tsx";
-import {SettingsIconButton} from "../controls/settings_list.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {
     SettingsBanner,
@@ -42,7 +43,6 @@ import {
     realm_bot,
     zuliprc_content,
 } from "./bots_data.ts";
-import {CheckIcon, CopyIcon, RefreshIcon, UploadIcon} from "./personal_list_icons.tsx";
 
 // From feature level 447, PATCH /bots/{bot_id} takes a short_name.
 export const bot_short_name_feature_level = 447;
@@ -335,7 +335,7 @@ export function CopyButton(props: {
         <SettingsIconButton
             label={copied() ? $t({defaultMessage: "Copied!"}) : props.label}
             icon={copied() ? CheckIcon : CopyIcon}
-            class="settings-icon-button-success"
+            intent="success"
             on_click={() => {
                 void (async () => {
                     try {
@@ -414,8 +414,7 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                     />
                     <SettingsIconButton
                         label={$t({defaultMessage: "Generate new API key"})}
-                        icon={RefreshIcon}
-                        class="settings-icon-button-brand"
+                        icon={RetryIcon}
                         disabled={api_key() === undefined || confirming() || regenerating()}
                         on_click={() => {
                             set_confirming(true);

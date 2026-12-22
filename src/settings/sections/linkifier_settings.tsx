@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {EditIcon, LinkIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {Linkifier, LinkifierFields} from "../api/linkifiers.ts";
 import {
@@ -23,14 +24,13 @@ import {
     update_linkifier,
 } from "../api/linkifiers.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {
-    SettingsIconButton,
     SettingsListHeader,
     SettingsListIntro,
     create_row_reorder,
     tag_marker,
 } from "../controls/settings_list.tsx";
-import {EditIcon, LinkIcon, TrashIcon} from "../controls/settings_list_icons.tsx";
 import {
     SaveStatusIndicator,
     SettingsButton,
@@ -172,7 +172,7 @@ function LinkifierFormFields(props: {
                                 <SettingsIconButton
                                     label={$t({defaultMessage: "Delete"})}
                                     icon={TrashIcon}
-                                    variant="danger"
+                                    intent="danger"
                                     disabled={
                                         index >= props.fields.alternative_url_templates.length
                                     }
@@ -481,7 +481,7 @@ export function LinkifierSettings(): JSX.Element {
                                         <SettingsIconButton
                                             label={$t({defaultMessage: "Delete"})}
                                             icon={TrashIcon}
-                                            variant="danger"
+                                            intent="danger"
                                             on_click={() => {
                                                 set_dialog({kind: "delete", linkifier});
                                             }}

@@ -10,20 +10,20 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import pygments_data from "../../typeahead/pygments_data.json";
 import {get_language_names} from "../../typeahead/typeahead_helper.ts";
 import type {Playground} from "../api/playgrounds.ts";
 import {add_playground, delete_playground, read_playgrounds} from "../api/playgrounds.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {
-    SettingsIconButton,
     SettingsListHeader,
     SettingsListIntro,
     create_table_sort,
     tag_marker,
 } from "../controls/settings_list.tsx";
-import {TrashIcon} from "../controls/settings_list_icons.tsx";
 import {
     HelpLink,
     SettingsButton,
@@ -311,7 +311,7 @@ export function PlaygroundSettings(): JSX.Element {
                                         <SettingsIconButton
                                             label={$t({defaultMessage: "Delete"})}
                                             icon={TrashIcon}
-                                            variant="danger"
+                                            intent="danger"
                                             on_click={() => {
                                                 set_deleting(playground);
                                             }}

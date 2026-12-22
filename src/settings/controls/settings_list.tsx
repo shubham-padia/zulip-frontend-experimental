@@ -10,9 +10,8 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {GripIcon} from "../../icons.tsx";
 import type {SettingsTableColumn} from "../settings_table.tsx";
-
-import {GripIcon} from "./settings_list_icons.tsx";
 
 // A paragraph of a section's intro. Adjacent ones draw one box.
 export function SettingsListIntro(props: {children: JSX.Element; class?: string}): JSX.Element {
@@ -28,35 +27,6 @@ export function SettingsListHeader(props: {title: string; children?: JSX.Element
                 <div class="settings-list-header-controls">{props.children}</div>
             </Show>
         </div>
-    );
-}
-
-// A square button with an icon, such as a row's delete button.
-export function SettingsIconButton(props: {
-    label: string;
-    icon: (props: {class: string}) => JSX.Element;
-    variant?: "neutral" | "danger";
-    disabled?: boolean;
-    class?: string;
-    on_click: () => void;
-}): JSX.Element {
-    return (
-        <button
-            type="button"
-            class={[
-                "settings-icon-button",
-                {"settings-icon-button-danger": props.variant === "danger"},
-                props.class,
-            ]}
-            aria-label={props.label}
-            data-tooltip={props.label}
-            disabled={props.disabled}
-            onClick={() => {
-                props.on_click();
-            }}
-        >
-            {props.icon({class: "settings-icon-button-icon"})}
-        </button>
     );
 }
 
