@@ -241,17 +241,22 @@ export function notifiable_unread_count(
     return setting === "dm_mention" ? dm_mention_count : 0;
 }
 
+function count_prefix(count: number): string {
+    return count > 0 ? `(${count}) ` : "";
+}
+
 // The "(3) " that starts the browser tab's title, or "" for none.
 export function tab_title_unread_prefix(
     state: CountsState &
         Pick<AppState, "unread_mention_ids" | "unread_channel_messages" | "user_settings">,
 ): string {
-    const count = notifiable_unread_count(
-        get_unread_counts(state),
-        get_mention_counts(state),
-        state.user_settings.desktop_icon_count_display,
+    return count_prefix(
+        notifiable_unread_count(
+            get_unread_counts(state),
+            get_mention_counts(state),
+            state.user_settings.desktop_icon_count_display,
+        ),
     );
-    return count > 0 ? `(${count}) ` : "";
 }
 
 // A store's counts, memoized once for all their readers: the left
@@ -261,6 +266,8 @@ export function tab_title_unread_prefix(
 export type SharedUnreadCounts = {
     counts: Accessor<UnreadCounts>;
     mentions: Accessor<MentionCounts>;
+    // As notifiable_unread_count.
+    notifiable_count: Accessor<number>;
     // As tab_title_unread_prefix.
     tab_title_prefix: Accessor<string>;
 };
@@ -276,15 +283,15 @@ export function shared_unread_counts(state: AppState): SharedUnreadCounts {
             createRoot(() => {
                 const counts = createMemo(() => get_unread_counts(state));
                 const mentions = createMemo(() => get_mention_counts(state));
-                const tab_title_prefix = createMemo(() => {
-                    const count = notifiable_unread_count(
+                const notifiable_count = createMemo(() =>
+                    notifiable_unread_count(
                         counts(),
                         mentions(),
                         state.user_settings.desktop_icon_count_display,
-                    );
-                    return count > 0 ? `(${count}) ` : "";
-                });
-                return {counts, mentions, tab_title_prefix};
+                    ),
+                );
+                const tab_title_prefix = createMemo(() => count_prefix(notifiable_count()));
+                return {counts, mentions, notifiable_count, tab_title_prefix};
             }),
         );
         shared_counts.set(state, shared);
