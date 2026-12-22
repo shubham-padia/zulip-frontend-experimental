@@ -185,6 +185,10 @@ test("two fingers zoom an image in the media viewer", async ({page, me, othello}
     await page.locator(".message-media-preview-image img").first().tap();
     const image = page.locator(".lightbox-image");
     await expect(image).toBeVisible();
+    // The image has its size once it loaded.
+    await image.evaluate(async (element: HTMLImageElement) => element.decode());
+    // All of it shows.
+    await expect(image).toBeInViewport({ratio: 1});
     const before = await image.boundingBox();
     expect(before).not.toBeNull();
 
