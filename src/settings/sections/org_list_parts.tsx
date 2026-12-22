@@ -5,7 +5,7 @@ import {For, Match, Show, Switch} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {GlobeIcon, HashtagIcon, LockIcon} from "../../icons.tsx";
-import {use_app} from "../../state/app_context.ts";
+import {use_server_page_url} from "../../routing/server_page_url.ts";
 import type {SettingsChannel} from "../api/channels.ts";
 import {TaggedText} from "../controls/settings_list.tsx";
 
@@ -39,23 +39,17 @@ export function ExampleCard(props: {
     );
 }
 
-// A help center page of the organization's server, such as
-// "/help/add-a-custom-linkifier".
-export function help_center_url(realm_url: string, path: string): string {
-    return new URL(path, realm_url).href;
-}
-
 // Translated text with one <z-link> tag, linking to a help center
 // page.
 export function HelpCenterText(props: {text: string; path: string}): JSX.Element {
-    const {state} = use_app();
+    const server_page_url = use_server_page_url();
     return (
         <TaggedText
             text={props.text}
             render={(chunk) => (
                 <a
                     class="org-list-help-link"
-                    href={help_center_url(state.realm.realm_url, props.path)}
+                    href={server_page_url(props.path)}
                     target="_blank"
                     rel="noopener noreferrer"
                 >

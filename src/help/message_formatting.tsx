@@ -13,6 +13,7 @@ import {ShortcutKeys} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {plain_text_local_echo} from "../markdown/local_echo.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
+import {use_server_page_url} from "../routing/server_page_url.ts";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
 
@@ -190,10 +191,8 @@ function Output(props: {row: FormattingRow}): JSX.Element {
 }
 
 export function MessageFormattingHelp(): JSX.Element {
-    const {state} = use_app();
     const is_mac = has_mac_keyboard();
-    const docs_url = new URL("/help/format-your-message-using-markdown", state.realm.realm_url)
-        .href;
+    const server_page_url = use_server_page_url();
     return (
         <div class="message-formatting">
             <table class="info-overlay-table">
@@ -247,7 +246,7 @@ export function MessageFormattingHelp(): JSX.Element {
             </table>
             <a
                 class="info-overlay-docs-link"
-                href={docs_url}
+                href={server_page_url("/help/format-your-message-using-markdown")}
                 target="_blank"
                 rel="noopener noreferrer"
             >

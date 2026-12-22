@@ -11,6 +11,7 @@ import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {AtSignIcon, DirectMessageIcon, StarIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
+import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 
@@ -18,11 +19,11 @@ import type {BannerPart, EmptyNarrowBanner} from "./empty_narrow.ts";
 import {empty_narrow_banner} from "./empty_narrow.ts";
 
 function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
-    const {state} = use_app();
+    const server_page_url = use_server_page_url();
     return (
         <a
             class="empty-state-link"
-            href={new URL(props.path, state.realm.realm_url).href}
+            href={server_page_url(props.path)}
             target="_blank"
             rel="noopener noreferrer"
         >
