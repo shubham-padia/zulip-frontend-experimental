@@ -255,12 +255,12 @@ export function MessageEditForm(props: {
         message_actions.return_focus(button);
     }
 
+    // An empty message can be saved, to delete its content.
     const can_save = (): boolean =>
         !read_only() &&
         !saving() &&
         !time_is_up() &&
         original() !== undefined &&
-        content().trim() !== "" &&
         uploads.uploads().length === 0 &&
         message_length_status(content(), state.realm.max_message_length).level !== "over";
 
