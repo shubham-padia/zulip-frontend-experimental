@@ -9,6 +9,7 @@ import {
     parse_channel_topic_list_hash,
     parse_narrow_hash,
     parse_narrow_location,
+    parse_narrow_terms,
     sorted_other_user_ids,
 } from "../src/narrow_url.ts";
 import type {NarrowUrlContext} from "../src/narrow_url.ts";
@@ -139,7 +140,10 @@ describe("parse_narrow_hash", () => {
             kind: "channel",
             channel_id: 404,
         });
-        expect(parse_narrow_hash("#narrow/channel/no-such-name", context)).toBeUndefined();
+        expect(parse_narrow_hash("#narrow/channel/no-such-name", context)).toEqual({
+            kind: "channel",
+            channel_id: -1,
+        });
     });
 
     it("parses DM narrows", () => {
@@ -152,8 +156,20 @@ describe("parse_narrow_hash", () => {
             user_ids: [8, 12],
         });
         expect(parse_narrow_hash("#narrow/dm/me", context)).toEqual({kind: "dm", user_ids: [11]});
-        expect(parse_narrow_hash("#narrow/dm/abc", context)).toBeUndefined();
-        expect(parse_narrow_hash("#narrow/dm/99999999999999999999", context)).toBeUndefined();
+    });
+
+    it("keeps a user it cannot identify as an unknown one", () => {
+        for (const slug of ["abc", "8x", "99999999999999999999"]) {
+            expect(parse_narrow_hash(`#narrow/dm/${slug}`, context)).toEqual({
+                kind: "dm",
+                user_ids: [-1],
+            });
+        }
+        for (const slug of ["user8", "8,12"]) {
+            expect(parse_narrow_terms(`#narrow/sender/${slug}`, context)).toEqual([
+                {operator: "sender", operand: -1, negated: false},
+            ]);
+        }
     });
 
     it("parses the mentions, starred and reactions views", () => {
@@ -174,12 +190,9 @@ describe("parse_narrow_hash", () => {
             "#settings/profile",
             "#narrow/channel",
             "#narrow/channel/.E0",
-            "#narrow/channel/Nowhere",
             "#narrow/bogus/x",
             "#narrow/is/bogus",
             "#narrow/sender/",
-            "#narrow/sender/8,12",
-            "#narrow/dm/8x",
             "#narrow/",
         ]) {
             expect(parse_narrow_hash(hash, context)).toBeUndefined();
