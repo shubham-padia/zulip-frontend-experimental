@@ -1,10 +1,12 @@
 import {flush} from "solid-js";
-import {afterEach, beforeEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {PersonalMenu} from "../../src/layout/personal_menu.tsx";
 import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {text_with_emoji} from "../fixtures/emoji_text.ts";
+import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -19,6 +21,7 @@ beforeEach(() => {
 afterEach(() => {
     rendered?.dispose();
     rendered = undefined;
+    vi.unstubAllGlobals();
 });
 
 function open_menu(app: RenderedApp): HTMLElement {
@@ -38,7 +41,7 @@ function labels(menu: HTMLElement): string[] {
 
 describe("PersonalMenu", () => {
     it("shows the current user's avatar and presence in the navbar", () => {
-        rendered = render_with_app(() => <PersonalMenu />);
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const button =
             rendered.container.querySelector<HTMLButtonElement>(".personal-menu-button")!;
         expect(button.getAttribute("aria-label")).toBe("Personal menu");
@@ -55,7 +58,7 @@ describe("PersonalMenu", () => {
     });
 
     it("names the user and their role", () => {
-        rendered = render_with_app(() => <PersonalMenu />);
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const menu = open_menu(rendered);
         expect(menu.querySelector(".personal-menu-name")!.textContent).toBe("Iago");
         expect(menu.querySelector(".personal-menu-role")!.textContent).toBe("Member");
@@ -66,7 +69,7 @@ describe("PersonalMenu", () => {
     });
 
     it("has the items this client supports, and focuses the first", () => {
-        rendered = render_with_app(() => <PersonalMenu />);
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const button = rendered.container.querySelector(".personal-menu-button")!;
         expect(button.getAttribute("aria-expanded")).toBe("false");
         const menu = open_menu(rendered);
@@ -95,7 +98,7 @@ describe("PersonalMenu", () => {
     });
 
     it("turns invisible mode on and off", () => {
-        rendered = render_with_app(() => <PersonalMenu />);
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const menu = open_menu(rendered);
         const invisible_item = (): HTMLElement =>
             menu.querySelectorAll<HTMLElement>(".navbar-menu-item")[1]!;
@@ -113,7 +116,7 @@ describe("PersonalMenu", () => {
     });
 
     it("opens the Set status dialog", () => {
-        rendered = render_with_app(() => <PersonalMenu />);
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const menu = open_menu(rendered);
         menu.querySelector<HTMLButtonElement>(".navbar-menu-item")!.click();
         flush();
@@ -123,7 +126,7 @@ describe("PersonalMenu", () => {
     });
 
     it("shows the user's status, live, and clears it", () => {
-        rendered = render_with_app(() => <PersonalMenu />);
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const menu = open_menu(rendered);
         expect(menu.querySelector(".personal-menu-status")).toBeNull();
 
@@ -161,15 +164,55 @@ describe("PersonalMenu", () => {
         expect(labels(menu)[0]).toBe("Set status");
     });
 
+    it("has the theme, font size and line spacing, and stays open", async () => {
+        const requests: Record<string, string>[] = [];
+        stub_fetch_routes({
+            "/json/settings"(init) {
+                requests.push(request_params(init));
+                return success_response({});
+            },
+        });
+        const state = make_app_state();
+        state.settings_data = {user_settings: {color_scheme: 1, web_font_size_px: 19}};
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={true} />, {
+            state,
+        });
+        const menu = open_menu(rendered);
+        const control = (label: string): HTMLElement =>
+            menu.querySelector<HTMLElement>(
+                `.navbar-menu-control[aria-label="${CSS.escape(label)}"]`,
+            )!;
+        await vi.waitFor(() => {
+            flush();
+            expect(control("Dark theme")).not.toBeNull();
+        });
+        expect(control("Automatic theme").getAttribute("aria-checked")).toBe("true");
+        control("Dark theme").click();
+        flush();
+        expect(control("Dark theme").getAttribute("aria-checked")).toBe("true");
+        const increase = control("Increase font size");
+        increase.focus();
+        increase.click();
+        flush();
+        // The largest size, where the button keeps the focus.
+        expect(increase.getAttribute("aria-disabled")).toBe("true");
+        increase.click();
+        expect(document.activeElement).toBe(increase);
+        increase.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+        expect(document.activeElement).toBe(control("Decrease line spacing"));
+        expect(is_popover_open(menu)).toBe(true);
+        expect(requests).toEqual([{color_scheme: "2"}, {web_font_size_px: "20"}]);
+    });
+
     it("logs out", () => {
-        rendered = render_with_app(() => <PersonalMenu />);
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const menu = open_menu(rendered);
         [...menu.querySelectorAll<HTMLElement>(".navbar-menu-item")].at(-1)!.click();
         expect(rendered.actions.calls).toEqual([["log_out"]]);
     });
 
     it("moves between the items with the arrow keys, and closes on Tab", () => {
-        rendered = render_with_app(() => <PersonalMenu />);
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const menu = open_menu(rendered);
         const items = [...menu.querySelectorAll<HTMLElement>(".navbar-menu-item")];
         const press = (key: string): KeyboardEvent => {
@@ -195,7 +238,7 @@ describe("PersonalMenu", () => {
     });
 
     it("opens under its button, at the button's right edge", () => {
-        rendered = render_with_app(() => <PersonalMenu />);
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const menu = open_menu(rendered);
         expect(menu.style.top).toBe("6px");
         expect(menu.style.right).toBe("8px");

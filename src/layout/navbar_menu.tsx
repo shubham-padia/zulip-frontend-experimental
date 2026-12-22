@@ -93,7 +93,7 @@ export function NavbarMenu(props: {
     });
 
     const items = (menu: HTMLElement): HTMLElement[] => [
-        ...menu.querySelectorAll<HTMLElement>(".navbar-menu-item"),
+        ...menu.querySelectorAll<HTMLElement>(".navbar-menu-item, .navbar-menu-control"),
     ];
 
     // The menu's right edge lines up with the button's.
@@ -208,7 +208,8 @@ export function NavbarMenu(props: {
                         }
                     });
                     // Choosing an item, such as a link, closes the
-                    // menu.
+                    // menu. Controls, such as for the font size,
+                    // leave it open.
                     element.addEventListener("click", (event) => {
                         if (
                             event.target instanceof Element &&

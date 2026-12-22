@@ -19,6 +19,7 @@ import {create_settings_binding} from "../controls/settings_binding.tsx";
 import type {SettingsBinding} from "../controls/settings_binding.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
+import {theme_options} from "../controls/theme_options.ts";
 import {language_options} from "../language_list.ts";
 import {
     SettingsButtonGroup,
@@ -62,23 +63,6 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
     // As the web app, a saved language asks for a reload, which the
     // translations need.
     const [language_saved, set_language_saved] = createSignal(false);
-    const theme_options = (): {value: string; label: string; icon: JSX.Element}[] => [
-        {
-            value: String(color_scheme_codes.automatic),
-            label: $t({defaultMessage: "Automatic theme"}),
-            icon: <PreferenceIcon name="monitor" class="preferences-theme-icon" />,
-        },
-        {
-            value: String(color_scheme_codes.light),
-            label: $t({defaultMessage: "Light theme"}),
-            icon: <PreferenceIcon name="sun" class="preferences-theme-icon" />,
-        },
-        {
-            value: String(color_scheme_codes.dark),
-            label: $t({defaultMessage: "Dark theme"}),
-            icon: <PreferenceIcon name="moon" class="preferences-theme-icon" />,
-        },
-    ];
     return (
         <SettingsSubsection
             title={$t({defaultMessage: "General"})}
@@ -147,7 +131,16 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
                     value={String(
                         binding.value("color_scheme", z.number(), color_scheme_codes.automatic),
                     )}
-                    options={theme_options()}
+                    options={theme_options().map((option) => ({
+                        value: String(option.code),
+                        label: option.label,
+                        icon: (
+                            <PreferenceIcon
+                                name={option.icon_name}
+                                class="preferences-theme-icon"
+                            />
+                        ),
+                    }))}
                     disabled={binding.read_only()}
                     on_change={(value) => {
                         void binding.set("color_scheme", Number(value));

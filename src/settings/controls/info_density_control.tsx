@@ -51,7 +51,7 @@ export function InfoDensityButton(props: {
     binding: SettingsBinding;
     setting: InformationDensitySetting;
     action: InfoDensityAction;
-    class?: string;
+    class: string;
     // In a menu, whose arrow keys must still work once the button has
     // nothing left to do, the button keeps the focus then.
     is_menu_item?: boolean;
@@ -77,11 +77,7 @@ export function InfoDensityButton(props: {
     return (
         <button
             type="button"
-            class={[
-                "info-density-button",
-                {"info-density-default-button": props.action === "default"},
-                props.class ?? "",
-            ]}
+            class={props.class}
             disabled={props.is_menu_item !== true && disabled()}
             {...(props.is_menu_item === true && {
                 role: "menuitem",
@@ -127,6 +123,7 @@ export function InfoDensityControl(props: {
                     binding={props.binding}
                     setting={props.setting}
                     action="default"
+                    class="info-density-button info-density-default-button"
                 />
                 <span class="info-density-value">
                     {is_font_size() ? String(value()) : line_height_display_value(value())}
@@ -135,11 +132,13 @@ export function InfoDensityControl(props: {
                     binding={props.binding}
                     setting={props.setting}
                     action="decrease"
+                    class="info-density-button"
                 />
                 <InfoDensityButton
                     binding={props.binding}
                     setting={props.setting}
                     action="increase"
+                    class="info-density-button"
                 />
             </div>
         </div>

@@ -8,6 +8,7 @@ import "./personal_menu.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
+import {deferred_component} from "../deferred_component.tsx";
 import {$t} from "../i18n.ts";
 import {
     DismissIcon,
@@ -52,7 +53,14 @@ function PersonalAvatar(props: {class: string}): JSX.Element {
     );
 }
 
-export function PersonalMenu(): JSX.Element {
+const AppearanceControls = deferred_component(
+    async () => (await import("./appearance_controls.tsx")).AppearanceControls,
+);
+
+export function PersonalMenu(props: {
+    // Whether to load the controls the menu shares with the settings.
+    loads_appearance_controls: boolean;
+}): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
     const user = createMemo(() => state.users[state.current_user_id]);
@@ -192,6 +200,9 @@ export function PersonalMenu(): JSX.Element {
                     icon={<GearIcon class="navbar-menu-item-icon" />}
                     label={$t({defaultMessage: "Settings"})}
                 />
+                <Show when={props.loads_appearance_controls}>
+                    <AppearanceControls />
+                </Show>
                 <NavbarMenuSeparator />
                 <NavbarMenuButton
                     icon={<LogOutIcon class="navbar-menu-item-icon" />}
