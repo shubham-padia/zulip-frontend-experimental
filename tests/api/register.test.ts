@@ -57,6 +57,7 @@ describe("register", () => {
             "realm_billing",
             "realm_bot",
             "realm_domains",
+            "realm_embedded_bots",
             "realm_playgrounds",
             "realm_user_settings_defaults",
             "stream",

@@ -50,6 +50,10 @@ export type NewBot = {
     // format or 2 for Slack's.
     payload_url?: string;
     interface_type?: number;
+    // For embedded bots: which of the server's bots to run, and its
+    // configuration.
+    service_name?: string;
+    config_data?: Record<string, string>;
     avatar?: File | undefined;
 };
 
@@ -65,6 +69,9 @@ export async function create_bot(account: Account, bot: NewBot): Promise<void> {
             short_name: bot.short_name,
             payload_url: is_outgoing ? JSON.stringify(bot.payload_url ?? "") : undefined,
             interface_type: is_outgoing ? String(bot.interface_type ?? 1) : undefined,
+            service_name: bot.service_name,
+            config_data:
+                bot.config_data === undefined ? undefined : JSON.stringify(bot.config_data),
         },
         bot.avatar,
     );

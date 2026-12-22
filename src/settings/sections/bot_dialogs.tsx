@@ -7,7 +7,7 @@
 import "./personal_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
@@ -21,6 +21,7 @@ import {download_file, text_file_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {AppState, User} from "../../state/types.ts";
 import {
+    EMBEDDED_BOT_TYPE,
     OUTGOING_WEBHOOK_BOT_TYPE,
     create_bot,
     deactivate_bot,
@@ -46,6 +47,7 @@ import {
     bot_type_label,
     botserver_bots,
     botserverrc_content,
+    embedded_services,
     is_valid_bot_short_name,
     outgoing_webhook_service,
     realm_bot,
@@ -161,6 +163,7 @@ export function AddBotDialog(props: {
         short_name: createUniqueId(),
         payload_url: createUniqueId(),
         interface_type: createUniqueId(),
+        service: createUniqueId(),
     };
     // As the web app, an incoming webhook is chosen at first, when
     // the user may create one.
@@ -173,6 +176,16 @@ export function AddBotDialog(props: {
     const [interface_type, set_interface_type] = createSignal("1");
     const [avatar, set_avatar] = createSignal<File | undefined>(undefined);
     const is_outgoing = (): boolean => bot_type() === OUTGOING_WEBHOOK_BOT_TYPE;
+    const is_embedded = (): boolean => bot_type() === EMBEDDED_BOT_TYPE;
+    const services = createMemo(() => embedded_services(state));
+    const [service_name, set_service_name] = create_form_value(() => services()[0]?.name ?? "");
+    const service = createMemo(() => services().find(({name}) => name === service_name()));
+    // What the user typed for the service's options.
+    const [config_values, set_config_values] = createSignal<Record<string, string>>({});
+    const config_data = (): Record<string, string> =>
+        Object.fromEntries(
+            Object.keys(service()?.config ?? {}).map((key) => [key, config_values()[key] ?? ""]),
+        );
 
     return (
         <SettingsDialog
@@ -199,6 +212,10 @@ export function AddBotDialog(props: {
                         payload_url: payload_url().trim(),
                         interface_type: Number(interface_type()),
                     }),
+                    ...(is_embedded() && {
+                        service_name: service_name(),
+                        config_data: config_data(),
+                    }),
                     avatar: avatar(),
                 });
             }}
@@ -222,6 +239,19 @@ export function AddBotDialog(props: {
                         }}
                     />
                 </SettingsField>
+                <Show when={is_embedded()}>
+                    <SettingsField label={$t({defaultMessage: "Bot"})} for_id={ids.service}>
+                        <SettingsSelect
+                            id={ids.service}
+                            value={service_name()}
+                            options={services().map(({name}) => ({value: name, label: name}))}
+                            on_change={(name) => {
+                                set_service_name(name);
+                                set_config_values({});
+                            }}
+                        />
+                    </SettingsField>
+                </Show>
                 <SettingsField label={$t({defaultMessage: "Name"})} for_id={ids.name}>
                     <SettingsTextInput
                         id={ids.name}
@@ -269,6 +299,26 @@ export function AddBotDialog(props: {
                             on_change={set_interface_type}
                         />
                     </SettingsField>
+                </Show>
+                <Show when={is_embedded()}>
+                    <For each={Object.entries(service()?.config ?? {})}>
+                        {([key, example]) => {
+                            const id = createUniqueId();
+                            return (
+                                <SettingsField label={key} for_id={id}>
+                                    <SettingsTextInput
+                                        id={id}
+                                        value={config_values()[key] ?? ""}
+                                        maxlength={1000}
+                                        placeholder={example}
+                                        on_input={(value) => {
+                                            set_config_values({...config_values(), [key]: value});
+                                        }}
+                                    />
+                                </SettingsField>
+                            );
+                        }}
+                    </For>
                 </Show>
                 <SettingsField label={$t({defaultMessage: "Avatar"})}>
                     <div class="settings-avatar-optional">
