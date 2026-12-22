@@ -1,10 +1,9 @@
 // Which alert shows above the navbar, as zulip/zulip's
 // web/src/navbar_alerts.ts (Apache-2.0) picks one: the first that
 // applies, in the web app's order. The desktop notifications alert
-// is NotificationsBanner, in the main column. Two are left out: only
-// the web app's page knows that the server cannot send email, and
-// that most messages are muted, which slows the web app down, does
-// not matter here, as this client does not load them all.
+// is NotificationsBanner, in the main column. One is left out: that
+// most messages are muted, which slows the web app down, does not
+// matter here, as this client does not load them all.
 
 import * as z from "zod/mini";
 
@@ -31,6 +30,7 @@ export type NavbarAlert =
     | {kind: "browser_unsupported"}
     | {kind: "time_zone_offer"; time_zone: string}
     | {kind: "server_needs_upgrade"}
+    | {kind: "outgoing_mail_unconfigured"}
     | {kind: "many_unreads"; many_unreads: ManyUnreads}
     | {kind: "organization_profile_incomplete"}
     | {kind: "profile_missing_required_fields"};
@@ -90,6 +90,9 @@ export function navbar_alert(
             now_ms > facts.upgrade_nag_dismissed_at + UPGRADE_NAG_DISMISSAL_MS)
     ) {
         return {kind: "server_needs_upgrade"};
+    }
+    if (state.page_params.warn_no_email && is_organization_admin(state)) {
+        return {kind: "outgoing_mail_unconfigured"};
     }
     if (facts.many_unreads !== undefined) {
         return {kind: "many_unreads", many_unreads: facts.many_unreads};
