@@ -202,8 +202,13 @@ it("selects drafts to delete many at once", () => {
     ]);
     const delete_selected = button(app.container, ".drafts-delete-selected-button");
     expect(delete_selected.disabled).toBe(true);
+    expect(delete_selected.dataset["tooltip"]).toBe("No drafts selected");
     button(app.container, ".draft-select-button", 0).click();
     flush();
+    expect(delete_selected.dataset["tooltip"]).toBe("Delete all selected drafts");
+    expect(button(app.container, ".draft-select-button", 0).dataset["tooltip"]).toBe(
+        "Deselect draft",
+    );
     expect(delete_selected.textContent).toBe("Delete 1 selected");
     const select_all = button(app.container, ".drafts-select-all-button");
     select_all.click();
