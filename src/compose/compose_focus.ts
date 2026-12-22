@@ -34,7 +34,7 @@ export function focus_in_empty_compose(
     if (focused.classList.contains("topic-input")) {
         return recipient.kind === "channel" && recipient.topic === "";
     }
-    if (focused.closest(".dm-recipient-pills") !== null) {
+    if (focused.closest(".dm-recipient-field") !== null) {
         return recipient.kind === "dm" && recipient.user_ids.length === 0;
     }
     if (focused.classList.contains("channel-picker-button")) {

@@ -41,7 +41,7 @@ describe("focus_in_empty_compose", () => {
         const picker = field(`<button class="channel-picker-button"></button>`);
         expect(focus_in_empty_compose(channel({}), picker)).toBe(true);
         expect(focus_in_empty_compose(channel({channel_id: 9}), picker)).toBe(false);
-        const dm_input = field(`<div class="dm-recipient-pills"><input></div>`).firstElementChild;
+        const dm_input = field(`<div class="dm-recipient-field"><input></div>`).firstElementChild;
         const dm = (user_ids: number[]): ComposeSnapshot => ({
             open: true,
             recipient: {kind: "dm", user_ids},
