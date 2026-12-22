@@ -137,6 +137,14 @@
     }
 }
 
+/* On a phone the icon of a view gives its room to the view's name.
+   A channel's stays, since it says whether the channel is private. */
+@container navbar-title (width < 180px) {
+    .narrow-title-icon:not(.narrow-title-channel-icon) {
+        display: none;
+    }
+}
+
 /* As in Zulip, the description is hidden at its sm breakpoint, and
    Frosted gives the name the whole width there. */
 @media (width <= 576px) {
