@@ -18,7 +18,7 @@
 }
 
 .linkifier-example-link {
-    color: var(--color-text-org-list-link);
+    color: var(--color-accent-settings);
 }
 
 .settings-table-header-cell.linkifier-convert-column,

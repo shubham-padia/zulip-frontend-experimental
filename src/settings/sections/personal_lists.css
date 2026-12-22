@@ -2,14 +2,6 @@
    topics and muted users, as the redesign's settings.css. */
 
 :root {
-    --color-text-settings-link: light-dark(
-        hsl(210deg 94% 42%),
-        hsl(210deg 94% 72%)
-    );
-    --color-text-settings-icon-brand: light-dark(
-        hsl(227deg 70% 46%),
-        hsl(227deg 90% 78%)
-    );
     --color-text-settings-icon-success: light-dark(
         hsl(142deg 64% 30%),
         hsl(142deg 50% 62%)
@@ -21,7 +13,7 @@
 }
 
 .settings-personal-list-link {
-    color: var(--color-text-settings-link);
+    color: var(--color-accent-settings);
     text-decoration: none;
 }
 
@@ -49,7 +41,7 @@
 }
 
 .settings-icon-button-brand {
-    color: var(--color-text-settings-icon-brand);
+    color: var(--color-text-settings-icon-button);
 }
 
 .settings-icon-button-success {

@@ -844,6 +844,10 @@
 .channels-overlay-settings-empty-text {
     margin: 0;
     color: var(--color-text-muted);
+
+    & a {
+        color: var(--color-accent-text);
+    }
 }
 
 .channels-overlay-back {
