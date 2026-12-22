@@ -8,13 +8,28 @@
 // data-tooltip-hotkey lists the keys of the hint, separated by spaces,
 // as "Ctrl Enter". The text is read from the element while the tooltip
 // shows, so a control that changes its label updates its tooltip.
+//
+// On a touch screen, which has no hover, a long press shows it until
+// the finger lifts, as in the web app.
 
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal, onCleanup, onSettled} from "solid-js";
 
-import {TOOLTIP_DELAY_MS, TooltipHotkeys, create_tooltip} from "./tooltip.tsx";
+import {watch_long_press} from "../long_press.ts";
+
+import {
+    TOOLTIP_DELAY_MS,
+    TooltipHotkeys,
+    create_tooltip,
+    show_pressed_tooltip,
+} from "./tooltip.tsx";
 
 const anchor_selector = "[data-tooltip]";
+// A long press on these does what the browser does with it, such as
+// to open a link in a new tab. On a message, it opens the message's
+// menu, except on the message's buttons.
+const no_long_press_selector =
+    "a, input, textarea, summary, img, video, .message-row :is([data-tooltip], [data-tooltip-anchor]):not(button)";
 
 export function tooltip_anchor(target: EventTarget | null): HTMLElement | undefined {
     if (!(target instanceof Element)) {
@@ -137,14 +152,44 @@ export function TooltipLayer(): JSX.Element {
         }
     }
 
+    let shown_by_touch = false;
+    function on_long_press(target: HTMLElement): void {
+        const anchor = tooltip_anchor(target);
+        if (anchor === target) {
+            shown_by_touch = true;
+            show(anchor);
+        } else {
+            // One made with create_tooltip, which hides by itself as
+            // the finger leaves.
+            show_pressed_tooltip(target);
+        }
+    }
+
+    function on_pointer_end(): void {
+        if (shown_by_touch) {
+            shown_by_touch = false;
+            hide();
+        }
+    }
+
     onSettled(() => {
+        document.addEventListener("pointerup", on_pointer_end, {capture: true});
+        document.addEventListener("pointercancel", on_pointer_end, {capture: true});
         document.addEventListener("pointerover", on_pointer_over, {capture: true});
         document.addEventListener("pointerout", on_pointer_out, {capture: true});
         document.addEventListener("pointerdown", on_pointer_down, {capture: true});
         document.addEventListener("focusin", on_focus_in);
         document.addEventListener("focusout", on_focus_out);
+        return watch_long_press(
+            document.documentElement,
+            `${anchor_selector}, [data-tooltip-anchor]`,
+            on_long_press,
+            no_long_press_selector,
+        );
     });
     onCleanup(() => {
+        document.removeEventListener("pointerup", on_pointer_end, true);
+        document.removeEventListener("pointercancel", on_pointer_end, true);
         document.removeEventListener("pointerover", on_pointer_over, true);
         document.removeEventListener("pointerout", on_pointer_out, true);
         document.removeEventListener("pointerdown", on_pointer_down, true);

@@ -1,7 +1,7 @@
 import {type Locator, type Page, devices} from "@playwright/test";
 
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {get_channel_id, send_channel_message} from "./zulip_api.ts";
+import {add_reaction, get_channel_id, send_channel_message} from "./zulip_api.ts";
 
 // A phone, in the installed Chrome rather than the device's own
 // browser, which a test file cannot switch.
@@ -16,8 +16,12 @@ test.use({
 });
 
 // Holds a finger on the element's middle, as Playwright has no long
-// press of its own.
-async function long_press(page: Page, element: Locator): Promise<void> {
+// press of its own, and checks while_held before it lifts.
+async function long_press(
+    page: Page,
+    element: Locator,
+    while_held?: () => Promise<void>,
+): Promise<void> {
     const box = await element.boundingBox();
     if (box === null) {
         throw new Error("The element is not visible.");
@@ -26,6 +30,7 @@ async function long_press(page: Page, element: Locator): Promise<void> {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [point]});
     await page.waitForTimeout(900);
+    await while_held?.();
     await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
     await cdp.detach();
 }
@@ -114,4 +119,23 @@ test("the navbar's back button goes back, or up from a first page", async ({page
     await back.tap();
     await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
     await expect(back).toBeVisible();
+});
+
+test("a long press on a reaction shows who reacted, without taking it back", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("long press reaction");
+    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "React.");
+    await add_reaction(me, message_id, "tada");
+    await open_topic(page, me, topic);
+    const reaction = page.locator(".message-reaction").first();
+    await expect(reaction).toBeVisible();
+    const tooltip = page.getByRole("tooltip");
+    await long_press(page, reaction, async () => {
+        await expect(tooltip).toBeVisible();
+    });
+    await expect(tooltip).toBeHidden();
+    await expect(reaction).toHaveAttribute("aria-pressed", "true");
 });
