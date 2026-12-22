@@ -289,6 +289,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         user_status_emoji: {},
         muted_user_ids: {},
         one_time_notices: {},
+        navigation_tour_video_url: null,
         realm_emoji: {},
         realm_linkifiers: [],
         saved_snippets: {},
@@ -302,6 +303,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             found_oldest: false,
         },
         typing_user_ids: {},
+        old_unreads_missing: false,
         ...fields,
     };
     const unread_direct_messages = state.unread_direct_messages ?? {};

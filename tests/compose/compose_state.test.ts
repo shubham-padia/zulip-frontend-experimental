@@ -618,3 +618,65 @@ describe("follow_move", () => {
         expect(snapshot().recipient).toMatchObject({topic: "lunch"});
     });
 });
+
+describe("the next session", () => {
+    afterEach(() => {
+        sessionStorage.clear();
+    });
+
+    it("opens the box with the message, however short", () => {
+        const {compose} = setup();
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("hi");
+        compose.save_for_next_session();
+
+        const next = setup();
+        next.compose.restore_from_last_session();
+        expect(next.snapshot()).toEqual({
+            open: true,
+            recipient: {kind: "channel", channel_id: 9, topic: "lunch"},
+            content: "hi",
+            is_unedited_restored_draft: false,
+        });
+        // Showing the view leaves the box as it is.
+        next.compose.on_narrow(denmark);
+        expect(next.snapshot().content).toBe("hi");
+        // The box goes on with the same draft.
+        next.compose.set_content("hi there");
+        expect(Object.values(next.drafts.get_all()).map(({content}) => content)).toEqual([
+            "hi there",
+        ]);
+
+        const later = setup();
+        later.compose.restore_from_last_session();
+        expect(later.snapshot().open).toBe(false);
+    });
+
+    it("opens the box with a message that was being sent", () => {
+        const {compose} = setup();
+        compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);
+        compose.set_content("Older");
+        compose.start_sending();
+        compose.set_content("On its way");
+        compose.start_sending();
+        compose.save_for_next_session();
+        const next = setup();
+        next.compose.restore_from_last_session();
+        expect(next.snapshot()).toMatchObject({
+            open: true,
+            recipient: {kind: "dm", user_ids: [8]},
+        });
+        expect(["Older", "On its way"]).toContain(next.snapshot().content);
+    });
+
+    it("leaves the box closed for another user, or with nothing to restore", () => {
+        const {compose} = setup();
+        compose.save_for_next_session();
+        compose.start({message_type: "dm", trigger: "reply_button"}, hamlet);
+        compose.set_content("Private");
+        compose.save_for_next_session();
+        const other = setup(make_app_state({current_user_id: 8}));
+        other.compose.restore_from_last_session();
+        expect(other.snapshot().open).toBe(false);
+    });
+});

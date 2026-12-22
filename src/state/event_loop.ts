@@ -7,6 +7,8 @@ import type {Account} from "../api/client.ts";
 import type {ServerEvent} from "../api/server_events.ts";
 import {get_events} from "../api/server_events.ts";
 
+import {retry_delay_seconds} from "./retry.ts";
+
 export type EventQueue = {
     queue_id: string;
     last_event_id: number;
@@ -45,30 +47,18 @@ export type EventLoop = {
     // Polls now, rather than at the end of the retry delay or of the
     // pending poll.
     retry_now: () => void;
+    // As retry_now, when the connection may have been cut off for a
+    // while: whatever request is pending may never get an answer.
+    wake: () => void;
     // Registers a new queue and replaces the state, as after the
     // server dropped the queue.
     reload: () => void;
+    // Stops polling until the next reload.
+    pause: () => void;
     stop: () => void;
     // Settles when the loop has stopped.
     done: Promise<void>;
 };
-
-// Like the web app's get_retry_backoff_seconds: an exponential
-// backoff with jitter, starting at 0.7 to 1.4 seconds and reaching
-// 45 to 90 seconds, but never sooner than a rate limit's retry-after.
-export function retry_delay_seconds(
-    error: unknown,
-    failures: number,
-    random: () => number,
-): number {
-    const backoff_scale = Math.min(2 ** ((failures + 1) / 2), 90);
-    const backoff_seconds = ((1 + random()) / 2) * backoff_scale;
-    if (error instanceof ApiError && error.http_status === 429 && error.retry_after !== undefined) {
-        // Jitter, as other clients may be waiting on the same limit.
-        return Math.max(backoff_seconds, error.retry_after + random() * 0.5);
-    }
-    return backoff_seconds;
-}
 
 // As the web app, which shows its connection error banner only
 // after this many failures in a row, so that a short outage passes
@@ -81,8 +71,9 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
     const random = options.random ?? Math.random;
     let queue = options.queue;
     // Why the user or the client cut short a poll or a retry delay.
-    let interruption: "retry" | "reload" | undefined;
+    let interruption: "retry" | "wake" | "reload" | undefined;
     let interrupt_wait: (() => void) | undefined;
+    let paused = false;
     let reported: ConnectionStatus["kind"] = "connected";
 
     function report(status: ConnectionStatus): void {
@@ -93,7 +84,7 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
         options.on_status?.(status);
     }
 
-    function interrupt(reason: "retry" | "reload"): void {
+    function interrupt(reason: "retry" | "wake" | "reload"): void {
         // A reload also polls at once.
         if (interruption !== "reload") {
             interruption = reason;
@@ -155,10 +146,49 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
         }
     }
 
+    // Registers a new queue. Only a wake cuts this short, to try
+    // again on a new connection.
+    async function register_queue(): Promise<EventQueue> {
+        const register_controller = new AbortController();
+        const stop_register = (): void => {
+            register_controller.abort();
+        };
+        signal.addEventListener("abort", stop_register);
+        interrupt_wait = () => {
+            if (interruption === "wake") {
+                stop_register();
+            }
+        };
+        try {
+            return await options.on_queue_lost(register_controller.signal);
+        } finally {
+            signal.removeEventListener("abort", stop_register);
+            interrupt_wait = undefined;
+        }
+    }
+
+    async function wait_while_paused(): Promise<void> {
+        while (paused && !signal.aborted) {
+            const {promise, resolve} = Promise.withResolvers<undefined>();
+            interrupt_wait = () => {
+                resolve(undefined);
+            };
+            signal.addEventListener("abort", interrupt_wait);
+            await promise;
+            signal.removeEventListener("abort", interrupt_wait);
+            interrupt_wait = undefined;
+        }
+    }
+
     async function run(): Promise<void> {
         let failures = 0;
         let queue_lost = false;
         while (!signal.aborted) {
+            await wait_while_paused();
+            const woke = interruption === "wake";
+            if (woke) {
+                failures = 0;
+            }
             if (interruption === "reload") {
                 queue_lost = true;
             }
@@ -166,16 +196,17 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
             try {
                 if (queue_lost) {
                     report({kind: "reloading"});
-                    queue = await options.on_queue_lost(signal);
+                    queue = await register_queue();
                     queue_lost = false;
                     // A reload asked for meanwhile has happened.
                     interruption = undefined;
                     failures = 0;
                     report({kind: "connected"});
                 }
-                // After a failure, ask for an immediate answer, to
-                // learn quickly whether the connection is back.
-                const result = await poll(failures > 0);
+                // After a failure or a wake, ask for an immediate
+                // answer, to learn quickly whether the connection is
+                // back.
+                const result = await poll(failures > 0 || woke);
                 if (result !== "timeout") {
                     failures = 0;
                     report({kind: "connected"});
@@ -210,8 +241,16 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
         retry_now() {
             interrupt("retry");
         },
+        wake() {
+            interrupt("wake");
+        },
         reload() {
+            paused = false;
             interrupt("reload");
+        },
+        pause() {
+            paused = true;
+            interrupt("retry");
         },
         stop() {
             controller.abort();

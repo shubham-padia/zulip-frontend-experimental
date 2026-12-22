@@ -1003,9 +1003,13 @@ it("filters the zoomed-in topics, and goes back to the channels", () => {
 
     show_all_topics_row(container)?.click();
     flush();
-    container.querySelector<HTMLButtonElement>(".left-sidebar-topics-back")?.click();
+    const back = container.querySelector<HTMLButtonElement>(".left-sidebar-topics-back")!;
+    back.focus();
+    back.click();
     flush();
     expect(container.querySelector(".left-sidebar-topics-zoomed")).toBeNull();
+    // The focus does not get lost with the button.
+    expect(document.activeElement).toBe(container.querySelector('[data-channel-id="9"]'));
 });
 
 it("filters the zoomed-in topics by whether they are resolved", () => {
@@ -1281,7 +1285,9 @@ it("has a menu for each channel folder", () => {
     const buttons = [
         ...container.querySelectorAll<HTMLButtonElement>(".left-sidebar-folder-menu-button"),
     ];
-    expect(buttons.map((button) => button.closest("h2")?.textContent)).toEqual(["Engineering"]);
+    expect(
+        buttons.map((button) => button.closest(".left-sidebar-section-header")?.textContent),
+    ).toEqual(["Engineering"]);
     buttons[0]!.click();
     flush();
     expect(open_popover()).toMatchObject({kind: "channel_folder", folder_id: 1});
@@ -1417,7 +1423,9 @@ it("leads to the Channels overlay", () => {
     const {container, set_state} = render_sidebar({kind: "combined_feed"}, state);
     const button_headings = (): (string | undefined)[] =>
         [...container.querySelectorAll(".browse-channels-button")].map(
-            (button) => button.closest("h2")?.querySelector(".left-sidebar-title")?.textContent,
+            (button) =>
+                button.closest(".left-sidebar-section-header")?.querySelector(".left-sidebar-title")
+                    ?.textContent,
         );
     // Beside the last channels heading only.
     expect(button_headings()).toEqual(["Other"]);

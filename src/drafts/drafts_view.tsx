@@ -14,8 +14,7 @@ import {For, Show, createEffect, createMemo, createSignal, onSettled, untrack} f
 import {vivid_channel_color} from "../channel_color.ts";
 import type {Draft} from "../compose/compose_drafts.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
-import type {ComposeStartOptions} from "../compose/compose_state.ts";
-import {compose_controller} from "../compose/compose_state.ts";
+import {compose_controller, draft_compose_options} from "../compose/compose_state.ts";
 import {can_use_empty_topic} from "../compose/compose_validate.ts";
 import {calendar_days_between} from "../dates.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -412,23 +411,12 @@ export function DraftsView(props: {
             restore_narrow(draft, (channel_id) =>
                 can_use_empty_topic(state.channels[channel_id], state.realm),
             ) ?? props.previous_narrow;
-        const options: ComposeStartOptions =
+        const options = draft_compose_options(
+            draft_id,
             draft.kind === "channel"
-                ? {
-                      message_type: "channel",
-                      trigger: "restore_draft",
-                      channel_id: draft.channel_id,
-                      topic: draft.topic,
-                      content: draft.content,
-                      draft_id,
-                  }
-                : {
-                      message_type: "dm",
-                      trigger: "restore_draft",
-                      user_ids: restorable_user_ids(draft.user_ids, state),
-                      content: draft.content,
-                      draft_id,
-                  };
+                ? draft
+                : {...draft, user_ids: restorable_user_ids(draft.user_ids, state)},
+        );
         const field = compose.start(options, narrow);
         if (field !== undefined) {
             compose.request_focus(field);

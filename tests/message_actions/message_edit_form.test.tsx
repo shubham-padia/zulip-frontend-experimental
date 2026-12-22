@@ -6,6 +6,7 @@ import {plain_text_local_echo} from "../../src/markdown/local_echo.ts";
 import {edit_seconds_left, edit_timer_text} from "../../src/message_actions/message_edit_timer.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {echo_edit, end_pending_edit} from "../../src/state/messages.ts";
+import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {
     clean_up_feed_environment,
@@ -405,6 +406,56 @@ describe("local echo of an edit", () => {
         flush();
         expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
         expect(row(app, 2).querySelector(".message-body")!.textContent).toBe("Me");
+        app.dispose();
+    });
+});
+
+describe("an unfinished edit", () => {
+    function show_messages(app: RenderedApp, message_ids: number[]): void {
+        app.update((draft) => {
+            draft.narrows[narrow_key(narrow)]!.message_ids = message_ids;
+        });
+        flush();
+    }
+
+    it("is there when its message comes back, without taking the focus", async () => {
+        const {app, field} = await open_editor();
+        expect(document.activeElement).toBe(field);
+        type(field, "Half written");
+        show_messages(app, [1]);
+        expect(document.querySelector(".message-edit-form")).toBeNull();
+        show_messages(app, [1, 2]);
+        await settle();
+        const field_again = row(app, 2).querySelector<HTMLTextAreaElement>(
+            ".message-edit-textarea",
+        )!;
+        expect(field_again).not.toBe(field);
+        expect(field_again.value).toBe("Half written");
+        expect(document.activeElement).not.toBe(field_again);
+        app.dispose();
+    });
+
+    it("keeps its text while another message is edited, and forgets it on cancel", async () => {
+        const {app, field} = await open_editor((state) => {
+            state.messages[1]!.sender_id = state.current_user_id;
+        });
+        type(field, "Half written");
+        control(app, 1, "edit").click();
+        await settle();
+        expect(row(app, 2).querySelector(".message-edit-form")).toBeNull();
+        control(app, 2, "edit").click();
+        await settle();
+        const field_again = row(app, 2).querySelector<HTMLTextAreaElement>(
+            ".message-edit-textarea",
+        )!;
+        expect(field_again.value).toBe("Half written");
+        expect(document.activeElement).toBe(field_again);
+        press("Escape", {}, field_again);
+        control(app, 2, "edit").click();
+        await settle();
+        expect(
+            row(app, 2).querySelector<HTMLTextAreaElement>(".message-edit-textarea")!.value,
+        ).not.toBe("Half written");
         app.dispose();
     });
 });

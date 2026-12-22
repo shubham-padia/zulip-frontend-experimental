@@ -89,6 +89,7 @@
     "Close": "Sulge",
     "Compose settings": "Koostamise seadistused",
     "Confirm": "Kinnita",
+    "Continue": "Jätka",
     "Dark theme": "Tume kujundus",
     "Dark theme logo": "Tumeda kujunduse logo",
     "Delete profile picture": "Kustuta profiilipilt",
@@ -172,6 +173,7 @@
     "Topic actions": "Teema toimingud",
     "Upgrade": "Uuenda",
     "Users": "Kasutajad",
+    "Welcome to Zulip!": "Tere tulemast, see on Zulip!",
     "Which messages do you want to mark as read? This action cannot be undone.": "Mis sõnumeid tahaksid loetuks märkida? Seda tegevust ei saa tagasi pöörata.",
     "Who can access your email address": "Kellel on ligipääs sinu e-posti aadressile",
     "Your password": "Sinu salasõna"

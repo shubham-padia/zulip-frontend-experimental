@@ -12,13 +12,18 @@ import {InfoOverlayDialog} from "../help/info_overlay.tsx";
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {InviteDialog} from "../invite/invite_dialog.tsx";
 import {MessageEditHistory} from "../message_edit_history/message_edit_history.tsx";
+import {OnboardingDialogs} from "../onboarding/onboarding_dialogs.tsx";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {SettingsOverlay} from "../settings/settings_overlay.tsx";
 import type {SettingsRouteState} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {UserProfileOverlay} from "../user_profile/user_profile.tsx";
+import type {ViewKind} from "../views/view_title.tsx";
 
-export function OverlayLayer(props: {settings: SettingsRouteState}): JSX.Element {
+export function OverlayLayer(props: {
+    settings: SettingsRouteState;
+    view: ViewKind | undefined;
+}): JSX.Element {
     const {state} = use_app();
     return (
         <>
@@ -29,6 +34,7 @@ export function OverlayLayer(props: {settings: SettingsRouteState}): JSX.Element
             <InviteDialog />
             <ConvertDemoOrganizationDialog />
             <PopoverLayer />
+            <OnboardingDialogs view={props.view} />
             <InfoOverlayDialog overlay={info_overlay(state)} />
             <Show when={props.settings.route()}>
                 {(settings_route) => (

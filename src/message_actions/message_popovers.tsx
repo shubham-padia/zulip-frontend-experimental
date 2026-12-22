@@ -9,13 +9,14 @@ import "./message_actions.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, onCleanup, onSettled, untrack} from "solid-js";
+import {For, Match, Show, Switch, createMemo, flush, onCleanup, onSettled, untrack} from "solid-js";
 
 import {paste_context} from "../compose/compose_paste.ts";
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import type {EmojiData, EmojiDict} from "../emoji/emoji_data.ts";
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
+import {trap_tab} from "../focus_trap.ts";
 import {$t} from "../i18n.ts";
 import {
     AlarmClockIcon,
@@ -401,7 +402,6 @@ function MenuContent(props: {
                                         <button
                                             type="button"
                                             role="menuitem"
-                                            tabindex="-1"
                                             class={[
                                                 "message-menu-item",
                                                 `message-menu-${item().key}`,
@@ -573,18 +573,15 @@ function MessageMenu(props: {
             close(true);
             return;
         }
-        // The reminder page's fields take their own keys, and Tab
-        // moves between them.
+        if (event.key === "Tab") {
+            trap_tab(popover, event);
+            return;
+        }
+        // The reminder page's fields take their own keys.
         if (
             event.target instanceof HTMLTextAreaElement ||
             event.target instanceof HTMLInputElement
         ) {
-            return;
-        }
-        if (event.key === "Tab") {
-            if (props.view.kind !== "remind") {
-                close(false);
-            }
             return;
         }
         const buttons = menu_buttons(popover);
@@ -610,6 +607,21 @@ function MessageMenu(props: {
         }
     }
 
+    // An item chosen from the keyboard, which clicks without a press,
+    // gives the focus back, unless it moved the focus itself, such as
+    // to a dialog.
+    function return_focus(event: MouseEvent): void {
+        const anchor = props.anchor;
+        flush();
+        if (
+            event.detail === 0 &&
+            anchor.isConnected &&
+            (document.activeElement === null || document.activeElement === document.body)
+        ) {
+            anchor.focus();
+        }
+    }
+
     return (
         <Portal>
             <div
@@ -619,6 +631,7 @@ function MessageMenu(props: {
                 class="message-menu"
                 data-message-id={props.message.id}
                 onKeyDown={on_keydown}
+                onClick={return_focus}
             >
                 {/* A new view, such as a question, places and
                     focuses itself again. */}

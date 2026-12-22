@@ -4,7 +4,7 @@
 import "./navbar_alerts.css";
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createMemo, createSignal} from "solid-js";
+import {Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
 import {
     DEMO_ORGANIZATIONS_HELP_URL,
@@ -24,17 +24,84 @@ import {
     save_upgrade_nag_dismissal_time,
 } from "../storage/upgrade_nag_storage.ts";
 
+import type {ManyUnreads} from "./many_unreads.ts";
+import {find_many_unreads} from "./many_unreads.ts";
 import type {NavbarAlert} from "./navbar_alerts.ts";
 import {navbar_alert} from "./navbar_alerts.ts";
+import {is_browser_unsupported, is_desktop_app_insecure} from "./outdated_app.ts";
 
 const UPGRADE_NAG_HELP_URL =
     "https://zulip.readthedocs.io/en/latest/overview/release-lifecycle.html#upgrade-nag";
+
+const SUPPORTED_BROWSERS_HELP_URL = "https://zulip.com/help/supported-browsers";
+const APPS_URL = "https://zulip.com/apps/";
 
 function LearnMoreLink(props: {href: string}): JSX.Element {
     return (
         <a class="navbar-alert-button" href={props.href} target="_blank" rel="noopener noreferrer">
             {$t({defaultMessage: "Learn more"})}
         </a>
+    );
+}
+
+// Offers to mark everything as read. The web app's text differs when
+// the server left out older unread messages.
+function ManyUnreadsAlert(props: {many_unreads: ManyUnreads; on_close: () => void}): JSX.Element {
+    const {actions} = use_app();
+    const [marking, set_marking] = createSignal(false);
+
+    async function mark_all_as_read(): Promise<void> {
+        set_marking(true);
+        try {
+            await actions.mark_all_as_read("all_messages");
+            props.on_close();
+        } catch {
+            // The alert stays, to try again.
+            set_marking(false);
+        }
+    }
+
+    return (
+        <>
+            <span class="navbar-alert-label">
+                {props.many_unreads.is_at_least
+                    ? $t(
+                          {
+                              defaultMessage:
+                                  "Welcome back! You have at least {unread_msgs_count} unread messages. Do you want to mark them all as read?",
+                          },
+                          {unread_msgs_count: props.many_unreads.count},
+                      )
+                    : $t(
+                          {
+                              defaultMessage:
+                                  "Welcome back! You have {unread_msgs_count} unread messages. Do you want to mark them all as read?",
+                          },
+                          {unread_msgs_count: props.many_unreads.count},
+                      )}
+            </span>
+            <span class="navbar-alert-buttons">
+                <button
+                    type="button"
+                    class="navbar-alert-button"
+                    disabled={marking()}
+                    onClick={() => {
+                        void mark_all_as_read();
+                    }}
+                >
+                    {$t({defaultMessage: "Yes, please!"})}
+                </button>
+                <button
+                    type="button"
+                    class="navbar-alert-button navbar-alert-button-quiet"
+                    onClick={() => {
+                        props.on_close();
+                    }}
+                >
+                    {$t({defaultMessage: "No, I'll catch up."})}
+                </button>
+            </span>
+        </>
     );
 }
 
@@ -142,14 +209,36 @@ function SettingsAlert(props: {label: string; link_text: string; href: string}):
 }
 
 export function NavbarAlerts(): JSX.Element {
-    const {state} = use_app();
+    const {state, account} = use_app();
     const [dismissed_at, set_dismissed_at] = createSignal(load_upgrade_nag_dismissal_time());
     // As in the web app, closing an alert hides it until the next
     // page load.
     const [closed, set_closed] = createSignal(false);
+    const outdated_app = {
+        is_desktop_app_insecure: is_desktop_app_insecure(navigator.userAgent),
+        is_browser_unsupported: is_browser_unsupported(navigator.userAgent),
+    };
+    const [many_unreads, set_many_unreads] = createSignal<ManyUnreads | undefined>(undefined);
     const alert = createMemo(() =>
-        closed() ? undefined : navbar_alert(state, Date.now(), dismissed_at()),
+        closed()
+            ? undefined
+            : navbar_alert(state, Date.now(), {
+                  ...outdated_app,
+                  upgrade_nag_dismissed_at: dismissed_at(),
+                  many_unreads: many_unreads(),
+              }),
     );
+    // As in the web app, only a page load offers to mark everything as
+    // read, so that catching up does not bring the alert back.
+    onSettled(() => {
+        void (async () => {
+            try {
+                set_many_unreads(await find_many_unreads(account, state, Date.now()));
+            } catch {
+                // The offer is not worth reporting an error for.
+            }
+        })();
+    });
     return (
         <div class="navbar-alerts">
             <Show when={alert()}>
@@ -181,6 +270,45 @@ export function NavbarAlerts(): JSX.Element {
                                                 </Show>
                                             </span>
                                         </>
+                                    )}
+                                </Match>
+                                <Match when={current().kind === "desktop_app_insecure"}>
+                                    <span class="navbar-alert-label">
+                                        {$t({
+                                            defaultMessage:
+                                                "Zulip Desktop is not updating automatically. Please upgrade for security updates and other improvements.",
+                                        })}
+                                    </span>
+                                    <span class="navbar-alert-buttons">
+                                        <a
+                                            class="navbar-alert-button"
+                                            href={APPS_URL}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            {$t({defaultMessage: "Download the latest version"})}
+                                        </a>
+                                    </span>
+                                </Match>
+                                <Match when={current().kind === "browser_unsupported"}>
+                                    <span class="navbar-alert-label">
+                                        {$t({
+                                            defaultMessage:
+                                                "Because you're using an unsupported or very old browser, Zulip may not work as expected.",
+                                        })}
+                                    </span>
+                                    <span class="navbar-alert-buttons">
+                                        <LearnMoreLink href={SUPPORTED_BROWSERS_HELP_URL} />
+                                    </span>
+                                </Match>
+                                <Match when={many_unreads_offer(current())}>
+                                    {(offer) => (
+                                        <ManyUnreadsAlert
+                                            many_unreads={offer().many_unreads}
+                                            on_close={() => {
+                                                set_closed(true);
+                                            }}
+                                        />
                                     )}
                                 </Match>
                                 <Match when={time_zone_offer(current())}>
@@ -253,6 +381,12 @@ function demo_deadline(
     return alert.kind === "demo_organization_deadline" ? alert : undefined;
 }
 
+function many_unreads_offer(
+    alert: NavbarAlert,
+): Extract<NavbarAlert, {kind: "many_unreads"}> | undefined {
+    return alert.kind === "many_unreads" ? alert : undefined;
+}
+
 function time_zone_offer(
     alert: NavbarAlert,
 ): Extract<NavbarAlert, {kind: "time_zone_offer"}> | undefined {
@@ -265,6 +399,8 @@ function alert_intent(alert: NavbarAlert): "danger" | "warning" | "info" {
             return demo_deadline_intent(alert.days_remaining);
         case "server_needs_upgrade":
             return "danger";
+        case "desktop_app_insecure":
+        case "browser_unsupported":
         case "profile_missing_required_fields":
             return "warning";
         default:

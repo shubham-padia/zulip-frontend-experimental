@@ -438,8 +438,8 @@ describe("sending", () => {
         const actions = make_fake_actions();
         const resent: (() => void)[] = [];
         actions.send_message = async (_to, _content, options) => {
-            if (options?.on_resent !== undefined) {
-                resent.push(options.on_resent);
+            if (options?.on_delivered_late !== undefined) {
+                resent.push(options.on_delivered_late);
             }
             await Promise.resolve();
             throw new TypeError("Failed to fetch");

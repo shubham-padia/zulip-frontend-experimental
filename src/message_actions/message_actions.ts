@@ -23,6 +23,8 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState, Message, Reaction} from "../state/types.ts";
 
 import {suggest_delete_uploads} from "./detached_uploads_dialog.tsx";
+import type {EditingMessage} from "./message_edits.ts";
+import {message_edits} from "./message_edits.ts";
 
 // The thumbs up emoji of the + shortcut.
 const thumbs_up = {
@@ -36,16 +38,6 @@ const thumbs_up = {
 const MIN_MARK_AS_UNREAD_COUNT_KNOWN = 50;
 const MIN_MARK_AS_UNREAD_COUNT_LOWER_BOUND = 10;
 const UNREAD_COUNT_STEP_SIZE = 25;
-
-export type EditMode = "edit" | "source";
-
-export type EditingMessage = {
-    message_id: number;
-    mode: EditMode;
-    // An edit that failed after the editor closed: the text to edit
-    // again, and why it failed.
-    failed_edit?: {content: string; error: string};
-};
 
 // What the message actions menu shows: its items, a question to
 // confirm before deleting the message or marking many messages as
@@ -68,6 +60,7 @@ export type MessageActions = {
     // A tap on a message shows its controls, and hides them again.
     toggle_touch_controls: (message_id: number) => void;
 
+    // The message being edited, if this feed has it.
     editing: Accessor<EditingMessage | undefined>;
     // Opens the message's editor, or its source where the user may
     // not edit it.
@@ -217,7 +210,13 @@ export function create_message_actions(options: {
 }): MessageActions {
     const {narrow, state, actions} = options;
     const {selection} = options;
-    const [editing, set_editing] = createSignal<EditingMessage | undefined>(undefined);
+    const edits = message_edits(state);
+    const is_in_feed = (message_id: number): boolean =>
+        state.narrows[narrow_key(narrow)]?.message_ids.includes(message_id) === true;
+    const editing = (): EditingMessage | undefined => {
+        const current = edits.editing();
+        return current !== undefined && is_in_feed(current.message_id) ? current : undefined;
+    };
     const [menu, set_menu] = createSignal<
         {message_id: number; view: MenuView; anchor: HTMLElement | undefined} | undefined
     >(undefined);
@@ -312,13 +311,18 @@ export function create_message_actions(options: {
                 return;
             }
             selection.set_selected_id(message_id);
-            set_editing({
+            edits.start({
                 message_id,
-                mode: is_content_editable(state, message) ? "edit" : "source",
+                // An edit that could not be saved in time still shows
+                // what the user typed.
+                mode:
+                    is_content_editable(state, message) || edits.typed(message_id) !== undefined
+                        ? "edit"
+                        : "source",
             });
         },
         stop_edit() {
-            set_editing(undefined);
+            edits.stop();
         },
         async save_edit(message_id, content, prev_content) {
             let echoed = false;
@@ -337,14 +341,21 @@ export function create_message_actions(options: {
                     suggest_delete_uploads(await saved);
                 } catch (error) {
                     const text = edit_error_text(error);
-                    // The user may be editing another message by now.
-                    if (editing() === undefined) {
+                    edits.keep_typed(message_id, {
+                        content,
+                        original: prev_content,
+                        error: text,
+                    });
+                    // The user may be editing another message, or be in
+                    // another view, by now. The text is there when they
+                    // edit this message again.
+                    if (edits.editing() !== undefined) {
+                        show_notice(text);
+                        return;
+                    }
+                    edits.start({message_id, mode: "edit"});
+                    if (is_in_feed(message_id)) {
                         selection.set_selected_id(message_id);
-                        set_editing({
-                            message_id,
-                            mode: "edit",
-                            failed_edit: {content, error: text},
-                        });
                     } else {
                         show_notice(text);
                     }
@@ -400,17 +411,20 @@ export function create_message_actions(options: {
 
         read_receipts,
         toggle_read_receipts(message_id) {
-            set_menu(undefined);
-            set_reaction_picker(undefined);
             if (read_receipts() === message_id) {
                 set_read_receipts(undefined);
+                restore_focus();
                 return;
             }
+            remember_focus(message_id);
+            set_menu(undefined);
+            set_reaction_picker(undefined);
             selection.set_selected_id(message_id);
             set_read_receipts(message_id);
         },
         close_read_receipts() {
             set_read_receipts(undefined);
+            restore_focus();
         },
 
         reporting,

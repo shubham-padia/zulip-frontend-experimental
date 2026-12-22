@@ -10,6 +10,7 @@ import {delete_queue} from "../api/server_events.ts";
 import {compose_drafts, drafts_storage_key} from "../compose/compose_drafts.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {start_draft_sync} from "../drafts/draft_sync.ts";
+import {feed_selection} from "../message_feed/message_selection.ts";
 import {apply_settings_events} from "../settings/settings_data.ts";
 
 import {create_actions} from "./actions.ts";
@@ -22,6 +23,7 @@ import {build_initial_state} from "./initial_state.ts";
 import {moves_of, notify_messages_moved} from "./message_moves.ts";
 import type {AppState} from "./types.ts";
 import {create_typing_expiry} from "./typing.ts";
+import {watch_for_wake} from "./wake_detector.ts";
 
 export type Session = {
     context: AppContextValue;
@@ -105,11 +107,9 @@ export async function start_session(
 
     async function free_queue(): Promise<void> {
         try {
-            await delete_queue(
-                account,
-                loop.queue_id(),
-                AbortSignal.timeout(DELETE_QUEUE_TIMEOUT_MS),
-            );
+            await delete_queue(account, loop.queue_id(), {
+                signal: AbortSignal.timeout(DELETE_QUEUE_TIMEOUT_MS),
+            });
         } catch {
             // The queue expires on its own.
         }
@@ -119,11 +119,15 @@ export async function start_session(
     // queue. Safe to call in any state, more than once, and after
     // on_end.
     let stopping: Promise<void> | undefined;
+    let logging_out = false;
     async function stop(): Promise<void> {
         stopping ??= stop_all();
         await stopping;
     }
     async function stop_all(): Promise<void> {
+        if (!logging_out) {
+            compose_controller(state).save_for_next_session();
+        }
         loop.stop();
         draft_sync.stop();
         controller.abort();
@@ -140,6 +144,7 @@ export async function start_session(
         queue_id: () => loop.queue_id(),
         max_message_id: () => max_message_id,
         on_log_out() {
+            logging_out = true;
             void stop();
             options.on_end("log_out");
         },
@@ -173,6 +178,7 @@ export async function start_session(
         lock_name: `${drafts_storage_key(state.current_user_id)}.sync`,
     });
     draft_sync.on_register(response.user_settings.enable_drafts_synchronization, response.drafts);
+    compose_controller(state).restore_from_last_session();
 
     const [connection_status, set_connection_status] = createSignal<ConnectionStatus>({
         kind: "connected",
@@ -206,6 +212,14 @@ export async function start_session(
             }
             // Each poll is applied as one batch, readable at once.
             flush();
+            for (const event of events) {
+                if (event.type === "message" && event.local_message_id !== undefined) {
+                    actions.note_delivered(
+                        Number.parseFloat(event.local_message_id),
+                        event.message.id,
+                    );
+                }
+            }
             typing_expiry.note_events(
                 events.filter(
                     (event) => event.type === "typing" || event.type === "typing_edit_message",
@@ -236,26 +250,12 @@ export async function start_session(
             }
             set_reload_pending(false);
             max_message_id = new_response.max_message_id;
-            // Events may have been missed, so the loaded messages are
-            // replaced, and the loaded narrows fetched again.
-            const loaded_keys = Object.keys(state.narrows);
+            // Events may have been missed, so the state is replaced.
+            // Like the web app, which reloads the page, the client
+            // fetches again only the narrow on screen, around the
+            // message being read, and other narrows when they open.
             const new_state = build_initial_state(new_response);
-            // A failed send exists only here, so it stays to be
-            // resent or dismissed.
-            for (const message of Object.values(state.messages)) {
-                if (message.failed_request === true) {
-                    new_state.messages[message.id] = message;
-                }
-            }
-            for (const key of loaded_keys) {
-                new_state.narrows[key] = {
-                    message_ids: [],
-                    found_oldest: false,
-                    found_newest: false,
-                    loading: true,
-                    failed: false,
-                };
-            }
+            actions.carry_over(new_state);
             update((draft) => {
                 reconcile(new_state, null)(draft);
             });
@@ -263,7 +263,7 @@ export async function start_session(
             typing_expiry.stop();
             run_in_background(async () => {
                 try {
-                    await actions.reload_narrows(loaded_keys);
+                    await actions.refresh_shown_narrow(feed_selection(state).current_id());
                 } finally {
                     await actions.preload_messages();
                 }
@@ -276,6 +276,33 @@ export async function start_session(
         },
         on_status: set_connection_status,
     });
+
+    watch_for_wake(loop.wake, controller.signal);
+
+    // As the web app, frees the queue when the user leaves the page.
+    // While the queue exists, the server takes the user to be here,
+    // and holds back email and mobile notifications.
+    window.addEventListener(
+        "pagehide",
+        () => {
+            loop.pause();
+            run_in_background(async () =>
+                delete_queue(account, loop.queue_id(), {keepalive: true}),
+            );
+        },
+        {signal: controller.signal},
+    );
+    // The browser may show the page again as it was, with its Back
+    // button.
+    window.addEventListener(
+        "pageshow",
+        (event) => {
+            if (event.persisted) {
+                loop.reload();
+            }
+        },
+        {signal: controller.signal},
+    );
 
     // Another client, such as the web app, may have signed in as
     // someone else in this browser since the user last looked.

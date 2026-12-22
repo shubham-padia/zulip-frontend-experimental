@@ -126,6 +126,11 @@
 .left-sidebar-section-header {
     display: flex;
     align-items: center;
+}
+
+.left-sidebar-section-heading {
+    flex: 1 1 auto;
+    min-width: 0;
     margin: 0;
     font-size: inherit;
 }
