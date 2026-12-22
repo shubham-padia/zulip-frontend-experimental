@@ -11,6 +11,7 @@ import {ApiError} from "../api/client.ts";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
+import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -31,6 +32,9 @@ import {CreateChannelSubscribers} from "./create_channel_subscribers.tsx";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
 
 type Step = "settings" | "subscribers";
+
+// How many subscribers the web app asks to confirm.
+const large_subscriber_count = 50;
 
 // Channel names are unique regardless of case.
 function find_by_name(channels: ChannelInfo[], name: string): ChannelInfo | undefined {
@@ -163,6 +167,7 @@ export function CreateChannelForm(): JSX.Element {
     // The creator to start with, as in the web app.
     const [subscriber_ids, set_subscriber_ids] = createSignal<number[]>([state.current_user_id]);
     const [show_empty_error, set_show_empty_error] = createSignal(false);
+    const [confirming_count, set_confirming_count] = createSignal(false);
     const [request_error, set_request_error] = createSignal<string>();
     // The name of the channel being created, until the server's
     // subscription event adds it.
@@ -235,6 +240,20 @@ export function CreateChannelForm(): JSX.Element {
             set_step("subscribers");
             return;
         }
+        if (subscriber_ids().length === 0) {
+            set_request_error(
+                $t({defaultMessage: "You cannot create a channel with no subscribers."}),
+            );
+            return;
+        }
+        if (subscriber_ids().length >= large_subscriber_count) {
+            set_confirming_count(true);
+            return;
+        }
+        await create();
+    }
+
+    async function create(): Promise<void> {
         const trimmed = name().trim();
         const chosen = privacy();
         if (chosen === undefined) {
@@ -391,7 +410,10 @@ export function CreateChannelForm(): JSX.Element {
                     <div class="create-channel-fields">
                         <CreateChannelSubscribers
                             subscriber_ids={subscriber_ids()}
-                            on_change={set_subscriber_ids}
+                            on_change={(user_ids) => {
+                                set_subscriber_ids(user_ids);
+                                set_request_error(undefined);
+                            }}
                         />
                     </div>
                 </Show>
@@ -432,7 +454,30 @@ export function CreateChannelForm(): JSX.Element {
                     </button>
                 </div>
             </form>
-            {/* Outside the form, for its own form not to submit this one. */}
+            {/* Outside the form, for their own forms not to submit this one. */}
+            <Show when={confirming_count()}>
+                <SettingsDialog
+                    title={$t({defaultMessage: "Large number of subscribers"})}
+                    submit_label={$t({defaultMessage: "Confirm"})}
+                    on_submit={async () => {
+                        set_confirming_count(false);
+                        await create();
+                    }}
+                    on_close={() => {
+                        set_confirming_count(false);
+                    }}
+                >
+                    <p>
+                        {$t(
+                            {
+                                defaultMessage:
+                                    'Are you sure you want to create channel "{channel_name}" and subscribe {count} users to it?',
+                            },
+                            {channel_name: name().trim(), count: subscriber_ids().length},
+                        )}
+                    </p>
+                </SettingsDialog>
+            </Show>
             <Show when={renaming()}>
                 {(channel) => (
                     <EditChannelDialog

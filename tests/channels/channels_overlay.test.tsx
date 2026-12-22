@@ -682,6 +682,54 @@ describe("ChannelsOverlay", () => {
             ]);
         });
 
+        it("needs a subscriber, and asks before subscribing many", async () => {
+            stub_dialog_api();
+            const state = creator_state();
+            state.user_groups[14]!.members = [11];
+            for (let user_id = 101; user_id <= 149; user_id += 1) {
+                state.users[user_id] = make_user({user_id, full_name: `Extra ${user_id}`});
+                state.user_groups[14]!.members.push(user_id);
+            }
+            const {container, actions} = await render_overlay("#channels/new", {state});
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            container
+                .querySelector<HTMLButtonElement>(".create-channel-subscriber-remove")!
+                .click();
+            flush();
+            submit(container);
+            const alert = (): string | undefined =>
+                container.querySelector("[role='alert']")?.textContent;
+            expect(alert()).toBe("You cannot create a channel with no subscribers.");
+
+            const input = container.querySelector<HTMLInputElement>(
+                ".settings-user-pill-input-text",
+            )!;
+            input.focus();
+            type(input, "everyone except");
+            input.dispatchEvent(
+                new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+            );
+            await next_task();
+            flush();
+            expect(container.querySelectorAll(".create-channel-subscriber")).toHaveLength(50);
+            expect(alert()).toBeUndefined();
+            submit(container);
+            expect(actions.calls).toEqual([]);
+            expect(container.querySelector(":scope .settings-dialog p")?.textContent).toBe(
+                'Are you sure you want to create channel "Elsinore" and subscribe 50 users to it?',
+            );
+            container
+                .querySelector<HTMLButtonElement>(":scope .settings-dialog button[type='submit']")!
+                .click();
+            await next_task();
+            flush();
+            expect(actions.calls).toEqual([
+                ["create_channel", expect.objectContaining({name: "Elsinore"})],
+            ]);
+            expect(container.querySelector(".settings-dialog")).toBeNull();
+        });
+
         it("checks the name before asking the server", async () => {
             const {container, actions} = await render_overlay("#channels/new", {
                 state: creator_state(),
