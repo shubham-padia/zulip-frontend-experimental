@@ -490,6 +490,14 @@ describe("postprocess_content", () => {
         expect(emoji("twitter")[0]![1]).toBe("/static/generated/emoji/images-twitter-64/1f604.png");
     });
 
+    it("leaves room for the longest number of a numbered list", () => {
+        const number_length = (html: string): string =>
+            process(html).root.querySelector("ol")!.style.getPropertyValue("--list-number-length");
+        expect(number_length("<ol><li>a</li><li>b</li></ol>")).toBe("1");
+        expect(number_length('<ol start="98"><li>a</li><li>b</li></ol>')).toBe("2");
+        expect(number_length('<ol start="99"><li>a</li><li>b</li></ol>')).toBe("3");
+    });
+
     it("marks messages of nothing but emoji, to show them larger", () => {
         const smile = '<span class="emoji emoji-1f604" title="smile">:smile:</span>';
         const custom = '<img class="emoji" src="/user_avatars/2/emoji/images/1.png">';

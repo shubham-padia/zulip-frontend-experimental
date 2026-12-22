@@ -36,6 +36,11 @@
         padding-inline-start: 2.1ch;
     }
 
+    & ol {
+        /* The numbers, a period and a gap. */
+        padding-inline-start: calc((var(--list-number-length, 1) + 1.1) * 1ch);
+    }
+
     & ul {
         list-style-type: "•";
 
