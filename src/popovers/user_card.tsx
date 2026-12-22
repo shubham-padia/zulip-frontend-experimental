@@ -33,7 +33,6 @@ import {
     WrenchIcon,
 } from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
@@ -43,8 +42,10 @@ import {LargeAvatar} from "../user_profile/large_avatar.tsx";
 import {date_joined_text, reactivation_text} from "../user_profile/user_profile_data.ts";
 import {open_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
+import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
+import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
@@ -266,12 +267,6 @@ export function UserCard(props: {
         is_organization_admin(state) && !is_me() && user()?.is_system_bot === false;
     const status = createMemo(() => presence_status(state, props.user_id));
     const status_text = (): string | undefined => state.user_status_texts[props.user_id];
-    const status_emoji = (): string | undefined => {
-        const emoji = state.user_status_emoji[props.user_id];
-        return emoji?.reaction_type === "unicode_emoji"
-            ? emoji_code_to_text(emoji.emoji_code)
-            : undefined;
-    };
     const dm_hash = (): string =>
         narrow_to_hash({kind: "dm", user_ids: [props.user_id]}, url_context);
     // Zulip's sender narrow, whose slug is the DM narrow's.
@@ -285,7 +280,7 @@ export function UserCard(props: {
     }
 
     const has_status = (): boolean =>
-        status_text() !== undefined || state.user_status_emoji[props.user_id] !== undefined;
+        status_text() !== undefined || get_status_emoji(state, props.user_id) !== undefined;
     async function clear_status(): Promise<void> {
         await report_failure(state, actions.update_user_status(cleared_status));
     }
@@ -408,25 +403,15 @@ export function UserCard(props: {
                                 </Show>
                             }
                         >
-                            <Show
-                                when={status_text() !== undefined || status_emoji() !== undefined}
-                            >
+                            <Show when={has_status()}>
                                 <div class="user-card-meta-row user-card-status">
-                                    <Show when={status_emoji()}>
-                                        {(emoji) => (
-                                            <span class="user-card-status-emoji" aria-hidden="true">
-                                                {emoji()}
-                                            </span>
-                                        )}
-                                    </Show>
+                                    <UserStatusEmoji user_id={props.user_id} />
                                     <Show
                                         when={status_text()}
                                         fallback={
-                                            <Show when={is_me()}>
-                                                <i class="user-card-meta-text user-card-no-status-text">
-                                                    {$t({defaultMessage: "No status text"})}
-                                                </i>
-                                            </Show>
+                                            <i class="user-card-meta-text user-card-no-status-text">
+                                                {$t({defaultMessage: "No status text"})}
+                                            </i>
                                         }
                                     >
                                         {(text) => (
