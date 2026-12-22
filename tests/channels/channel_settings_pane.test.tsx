@@ -11,14 +11,23 @@ import {
     make_user_group,
 } from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
+import {
+    choose_dropdown_option,
+    close_dropdown,
+    dropdown_button,
+    dropdown_option_names,
+    open_dropdown,
+} from "../fixtures/settings_dropdown.ts";
 
 let rendered: RenderedApp | undefined;
 
 beforeEach(() => {
     stub_dialog_api();
+    stub_popover_api();
 });
 
 afterEach(async () => {
@@ -233,14 +242,11 @@ describe("ChannelSettingsPane", () => {
         expect(pane(container).querySelector(".channel-settings-creation")?.textContent).toBe(
             "Created by King Hamlet on Nov 14, 2023. Channel ID: 9.",
         );
-        const select = pane(container).querySelector<HTMLSelectElement>("#channel_folder_id")!;
-        expect([...select.options].map((option) => option.textContent)).toEqual([
-            "None",
-            "Countries",
-        ]);
-        select.value = "1";
-        select.dispatchEvent(new Event("change", {bubbles: true}));
-        flush();
+        const button = dropdown_button(pane(container), "channel_folder_id");
+        open_dropdown(button);
+        expect(dropdown_option_names(button)).toEqual(["None", "Countries"]);
+        close_dropdown(button);
+        choose_dropdown_option(button, "Countries");
         button_with_text(pane(container), "Save changes").click();
         await settle();
         expect(requests_of(fetch_mock)).toEqual([
@@ -273,6 +279,83 @@ describe("ChannelSettingsPane", () => {
             },
             {method: "PATCH", path: "/streams/9", params: {folder_id: "7"}},
         ]);
+    });
+
+    // Two folders, with Denmark in the first.
+    function folders_state(): AppState {
+        const folder = (id: number, name: string): Record<string, unknown> => ({
+            id,
+            name,
+            description: "",
+            rendered_description: "",
+            order: id,
+            is_archived: false,
+            creator_id: 11,
+            date_created: 1,
+        });
+        const state = admin_state({
+            channel_folders: {
+                1: {id: 1, name: "Countries", order: 1, is_archived: false},
+                2: {id: 2, name: "Plays", order: 2, is_archived: false},
+            },
+            settings_data: {channel_folders: [folder(1, "Countries"), folder(2, "Plays")]},
+        });
+        state.channels[9]!.folder_id = 1;
+        return state;
+    }
+
+    function folder_action(container: HTMLElement, name: string, label: string): HTMLElement {
+        const dropdown = open_dropdown(dropdown_button(pane(container), "channel_folder_id"));
+        const option = [
+            ...dropdown.querySelectorAll<HTMLElement>(".settings-dropdown-option"),
+        ].find((element) => element.textContent === name)!;
+        return option.querySelector<HTMLElement>(
+            `:scope button[aria-label="${CSS.escape(label)}"]`,
+        )!;
+    }
+
+    it("manages and deletes folders from the list, without choosing them", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {container} = await render_pane("#channels/9/Denmark/general", folders_state());
+        const button = dropdown_button(pane(container), "channel_folder_id");
+        choose_dropdown_option(button, "Plays");
+        expect(button.textContent).toBe("Plays");
+
+        folder_action(container, "Countries", "Manage folder").click();
+        flush();
+        expect(button.getAttribute("aria-expanded")).toBe("false");
+        expect(settings_dialog().textContent).toContain("Manage channel folder");
+        expect(settings_dialog().querySelector<HTMLInputElement>("input")!.value).toBe("Countries");
+        button_with_text(settings_dialog(), "Cancel").click();
+        flush();
+        expect(button.textContent).toBe("Plays");
+
+        // The channel's own folder stays instead of the deleted one.
+        folder_action(container, "Plays", "Delete folder").click();
+        flush();
+        expect(settings_dialog().textContent).toContain("Delete channel folder?");
+        submit_dialog();
+        await settle();
+        expect(settings_dialog()).toBeNull();
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "PATCH", path: "/channel_folders/2", params: {is_archived: "true"}},
+        ]);
+        expect(button.textContent).toBe("Countries");
+    });
+
+    it("previews folders for users who cannot manage them", async () => {
+        const state = folders_state();
+        state.users[11]!.role = 400;
+        state.channels[9]!.can_administer_channel_group = {
+            direct_members: [11],
+            direct_subgroups: [],
+        };
+        const {container} = await render_pane("#channels/9/Denmark/general", state);
+        const preview = folder_action(container, "Plays", "Preview folder");
+        expect(preview.closest("li")!.querySelectorAll("button")).toHaveLength(1);
+        preview.click();
+        flush();
+        expect(settings_dialog().textContent).toContain("Channel folder details");
     });
 
     it("offers to create folders only to administrators", async () => {
