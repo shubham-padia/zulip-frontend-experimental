@@ -39,12 +39,14 @@ import {
     AddBotDialog,
     DeactivateBotDialog,
     ReactivateBotDialog,
+    download_botserverrc,
     download_zuliprc,
     fetch_api_key,
 } from "./bot_dialogs.tsx";
 import {
     allowed_bot_types,
     bot_type_label,
+    botserver_bots,
     can_download_zuliprc,
     can_generate_integration_url,
     can_manage_bot,
@@ -69,6 +71,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
     const [active, set_active] = createSignal(true);
     const [filter, set_filter] = createSignal("");
     const [dialog, set_dialog] = createSignal<Dialog | undefined>(undefined);
+    const [downloading_config, set_downloading_config] = createSignal(false);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
     const sort = create_table_sort<"full_name" | "email" | "role" | "owner" | "bot_type">(
         "full_name",
@@ -172,6 +175,31 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                     </SettingsButton>
                 </Show>
             </div>
+            <Show when={tab() === "your-bots" && botserver_bots(state).length > 0}>
+                <div class="settings-botserver-config">
+                    <span>
+                        {$t({
+                            defaultMessage:
+                                "Download config of all active outgoing webhook bots in Zulip Botserver format.",
+                        })}
+                    </span>
+                    <SettingsIconButton
+                        label={$t({defaultMessage: "Download botserverrc"})}
+                        icon={DownloadIcon}
+                        disabled={downloading_config()}
+                        on_click={() => {
+                            run(async () => {
+                                set_downloading_config(true);
+                                try {
+                                    await download_botserverrc(state, account);
+                                } finally {
+                                    set_downloading_config(false);
+                                }
+                            });
+                        }}
+                    />
+                </div>
+            </Show>
             <SettingsListHeader title={title()}>
                 <SettingsSelect
                     class="settings-bots-status-select"

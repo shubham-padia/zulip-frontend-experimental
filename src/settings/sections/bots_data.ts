@@ -129,16 +129,18 @@ export function outgoing_webhook_service(
     return realm_bot(state, user_id)?.services?.[0];
 }
 
-// As bot_helper.generate_zuliprc_content: the [api] section of a
-// zuliprc, with an outgoing webhook's token for the Botserver.
-export function zuliprc_content(options: {
+export type BotConfig = {
     email: string;
     api_key: string;
     site: string;
+    // An outgoing webhook's, for the Botserver.
     token?: string | undefined;
-}): string {
+};
+
+// As bot_helper.generate_bot_config_file_content.
+function config_section(heading: string, options: BotConfig): string {
     const lines = [
-        "[api]",
+        heading,
         `email=${options.email}`,
         `key=${options.api_key}`,
         `site=${options.site}`,
@@ -146,6 +148,23 @@ export function zuliprc_content(options: {
     ];
     // Some tools need a newline at the end of the file.
     return `${lines.join("\n")}\n`;
+}
+
+export function zuliprc_content(bot: BotConfig): string {
+    return config_section("[api]", bot);
+}
+
+// The configuration of a Zulip Botserver that runs the bots. Whoever
+// sets it up fills in the name of each bot's code as its heading.
+export function botserverrc_content(bots: readonly BotConfig[]): string {
+    return bots.map((bot) => config_section("[]", bot)).join("");
+}
+
+// The bots that the user can run on a Zulip Botserver.
+export function botserver_bots(state: BotsState): User[] {
+    return list_bots(state, "your-bots", true).filter(
+        (bot) => bot.bot_type === OUTGOING_WEBHOOK_BOT_TYPE,
+    );
 }
 
 // As user_profile.show_edit_bot_info_modal: the part of a bot's email

@@ -352,6 +352,31 @@ describe("PersonalBotsSection", () => {
         expect(dialog().querySelector("[role=alert]")!.textContent).toBe("No key");
     });
 
+    it("downloads the Botserver config of the user's outgoing webhooks", async () => {
+        stub_fetch_routes({
+            "/api/v1/bots/31/api_key": () => success_response({api_key: "hook-key"}),
+        });
+        const links = capture_link_clicks();
+        const {container, update} = render_section();
+        const download = (): HTMLButtonElement | null =>
+            container.querySelector("button[aria-label='Download botserverrc']");
+        click(download()!);
+        await settle();
+        expect(links[0]!.download).toBe("botserverrc");
+        expect(decodeURIComponent(links[0]!.href.split(",", 2)[1]!)).toBe(
+            "[]\nemail=alpha-bot@zulip.com\nkey=hook-key\nsite=http://localhost:9991\ntoken=tok\n",
+        );
+
+        await choose_tab(container, "All bots");
+        expect(download()).toBeNull();
+        await choose_tab(container, "Your bots");
+        expect(download()!.disabled).toBe(false);
+        update((draft) => {
+            draft.users[31]!.is_active = false;
+        });
+        expect(download()).toBeNull();
+    });
+
     it("downloads a zuliprc, from realm_bots on old servers", async () => {
         const links = capture_link_clicks();
         const {container} = render_section({
