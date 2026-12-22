@@ -80,6 +80,7 @@ export function SettingsUserPillInput(props: {
 
     function remove(user_id: number): void {
         props.on_change(props.user_ids.filter((id) => id !== user_id));
+        input?.focus();
     }
 
     return (
