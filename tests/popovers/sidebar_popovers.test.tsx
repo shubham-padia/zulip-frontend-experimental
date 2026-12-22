@@ -216,6 +216,17 @@ describe("ChannelPopover", () => {
         expect(element.querySelector(".popover-menu-confirm-question")!.textContent).toBe(
             "Unsubscribe from #Denmark? Once you leave this channel, you might not be able to rejoin.",
         );
+        expect(element.querySelector(".popover-menu-confirm-detail")).toBeNull();
+        app.update((draft) => {
+            Object.assign(draft.channels[9]!, {
+                subscriber_count: 1,
+                can_subscribe_group: {direct_members: [], direct_subgroups: []},
+                can_add_subscribers_group: {direct_members: [], direct_subgroups: []},
+            });
+        });
+        expect(element.querySelector(".popover-menu-confirm-detail")!.textContent).toBe(
+            "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.",
+        );
         await vi.waitFor(() => {
             expect(document.activeElement?.textContent).toBe("Cancel");
         });

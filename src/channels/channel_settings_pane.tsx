@@ -32,8 +32,8 @@ import {
     can_change_permissions_requiring_metadata_access,
     can_preview_channel,
     can_toggle_subscription,
-    has_content_access,
     has_metadata_access,
+    would_lose_access,
 } from "./channel_permissions.ts";
 import {ChannelPermissionsTab} from "./channel_permissions_tab.tsx";
 import {ChannelPersonalTab} from "./channel_personal_tab.tsx";
@@ -42,6 +42,7 @@ import {ChannelSubscribersTab} from "./channel_subscribers_tab.tsx";
 import type {ChannelSettingsTab} from "./channels_route.ts";
 import {channel_settings_hash} from "./channels_route.ts";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
+import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
 // The tab a channel row opens: the last one the user chose, which
 // starts as "Personal", as the web app's stream_edit_toggler.
@@ -116,14 +117,10 @@ export function ChannelSettingsPane(props: {
         }
     }
 
-    // As the web app's sub_or_unsub, leaving a private channel asks
-    // first, unless the user may subscribe again.
+    // As the web app's sub_or_unsub, unsubscribing asks first when the
+    // user could not subscribe again.
     function on_subscription_button(): void {
-        if (
-            subscribed() &&
-            props.channel.invite_only &&
-            !has_content_access(state, {...props.channel, invite_only: true})
-        ) {
+        if (subscribed() && would_lose_access(state, props.channel)) {
             set_dialog("unsubscribe");
             return;
         }
@@ -340,27 +337,15 @@ export function ChannelSettingsPane(props: {
                     </SettingsDialog>
                 </Match>
                 <Match when={dialog() === "unsubscribe"}>
-                    <SettingsDialog
-                        title={$t(
-                            {defaultMessage: "Unsubscribe from #{channel_name}?"},
-                            {channel_name: props.channel.name},
-                        )}
-                        submit_label={$t({defaultMessage: "Unsubscribe"})}
-                        submit_variant="danger"
-                        on_submit={async () => {
-                            await actions.unsubscribe_from_channel(props.channel.stream_id);
-                        }}
+                    <UnsubscribeDialog
+                        channel={props.channel}
+                        on_submit={async () =>
+                            actions.unsubscribe_from_channel(props.channel.stream_id)
+                        }
                         on_close={() => {
                             set_dialog(undefined);
                         }}
-                    >
-                        <p>
-                            {$t({
-                                defaultMessage:
-                                    "Once you leave this channel, you will not be able to rejoin.",
-                            })}
-                        </p>
-                    </SettingsDialog>
+                    />
                 </Match>
             </Switch>
         </div>

@@ -61,6 +61,33 @@ export function can_toggle_subscription(state: PermissionState, channel: Channel
     return state.channels[channel.stream_id] !== undefined || has_content_access(state, channel);
 }
 
+// Whether the user could not subscribe again after unsubscribing, as
+// the web app's sub_or_unsub decides to ask first.
+export function would_lose_access(state: PermissionState, channel: ChannelInfo): boolean {
+    return (
+        is_guest(state) ||
+        (channel.invite_only && !has_content_access_via_group_permissions(state, channel))
+    );
+}
+
+// Whether unsubscribing the channel's last subscriber would leave
+// nobody who can read it or subscribe to it.
+export function organization_would_lose_access(
+    state: Pick<PermissionState, "user_groups">,
+    channel: ChannelInfo,
+): boolean {
+    const is_nobody = (value: GroupSettingValue): boolean =>
+        typeof value === "number"
+            ? state.user_groups[value]?.name === "role:nobody"
+            : value.direct_members.length === 0 && value.direct_subgroups.length === 0;
+    return (
+        channel.invite_only &&
+        channel.subscriber_count === 1 &&
+        is_nobody(channel.can_subscribe_group) &&
+        is_nobody(channel.can_add_subscribers_group)
+    );
+}
+
 // Whether the user may subscribe other users to the channel, as when
 // inviting them: a subscriber or anyone who may read it, with the
 // organization's permission, the channel's own, or as one of its
