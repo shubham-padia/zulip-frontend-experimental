@@ -101,7 +101,7 @@
     white-space: nowrap;
 }
 
-.member-pill-remove {
+.member-pill-button {
     display: grid;
     place-items: center;
     flex: none;
@@ -121,7 +121,7 @@
     }
 }
 
-.member-pill-remove-icon {
+.member-pill-button-icon {
     width: 12px;
     height: 12px;
 }

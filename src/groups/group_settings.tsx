@@ -900,6 +900,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                             on_change={set_to_add}
                             groups={subgroup_candidates()}
                             allow_channels
+                            allow_expand
                             placeholder={$t({
                                 defaultMessage:
                                     "Add users or groups. Use #channelname to add all subscribers.",
