@@ -194,8 +194,10 @@ function UserList(props: {
                 columns={columns()}
                 has_rows={rows().length > 0}
                 empty_message={
-                    users().length === 0 && props.kind === "deactivated"
-                        ? $t({defaultMessage: "There are no deactivated users."})
+                    props.kind === "deactivated"
+                        ? users().length === 0
+                            ? $t({defaultMessage: "There are no deactivated users."})
+                            : $t({defaultMessage: "No deactivated users match your filters."})
                         : $t({defaultMessage: "No users match your filters."})
                 }
             >

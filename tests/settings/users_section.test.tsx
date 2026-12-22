@@ -154,6 +154,17 @@ describe("UsersSection", () => {
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
         expect(names(rendered.container)).toEqual(["Old Timer"]);
         expect(rendered.container.textContent).not.toContain("Last active");
+        const filter = rendered.container.querySelector<HTMLInputElement>("input[type=search]")!;
+        const filter_by = (text: string): void => {
+            filter.value = text;
+            filter.dispatchEvent(new InputEvent("input", {bubbles: true}));
+            flush();
+        };
+        filter_by("nobody");
+        expect(rendered.container.querySelector(".settings-empty-state")!.textContent).toBe(
+            "No deactivated users match your filters.",
+        );
+        filter_by("");
         rendered.container
             .querySelector<HTMLButtonElement>("[aria-label='Reactivate user']")!
             .click();
@@ -203,6 +214,9 @@ describe("UsersSection", () => {
         state.users[10]!.is_deleted = true;
         rendered = render_with_app(() => <UsersSection />, {state});
         expect(names(rendered.container)).toEqual([]);
+        const empty_message = (): string | undefined =>
+            rendered!.container.querySelector(".settings-empty-state")?.textContent;
+        expect(empty_message()).toBe("There are no deactivated users.");
     });
 
     it("shows the imported tab when stub users exist", () => {
