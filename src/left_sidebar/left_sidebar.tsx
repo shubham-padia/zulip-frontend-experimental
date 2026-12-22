@@ -43,6 +43,10 @@ import {
 } from "../popovers/sidebar_popover_buttons.tsx";
 import {has_view_menu} from "../popovers/view_popover_data.ts";
 import {is_resolved} from "../resolved_topic.ts";
+import {
+    history_entry_shows_all_topics,
+    set_history_entry_shows_all_topics,
+} from "../routing/history_entry.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -243,12 +247,24 @@ export function LeftSidebar(props: {
         return channel_id === undefined ? undefined : state.channels[channel_id];
     });
     // As in Zulip, going to another channel, or out of the channels,
-    // zooms out; going to another topic of the channel does not.
-    createEffect(current_channel_id, (channel_id) => {
-        if (channel_id !== untrack(zoomed_channel_id)) {
-            set_zoomed_channel_id(undefined);
-        }
-    });
+    // zooms out; going to another topic of the channel does not. Going
+    // back to where the sidebar was zoomed in zooms in again.
+    createEffect(
+        () => ({channel_id: current_channel_id(), narrow: props.narrow}),
+        ({channel_id}) => {
+            if (channel_id !== undefined && channel_id === untrack(zoomed_channel_id)) {
+                set_history_entry_shows_all_topics(true);
+                return;
+            }
+            const zooms_in = channel_id !== undefined && history_entry_shows_all_topics();
+            if (zooms_in) {
+                set_dms_zoomed(false);
+                set_topic_search_text("");
+                set_topic_state_filter(undefined);
+            }
+            set_zoomed_channel_id(zooms_in ? channel_id : undefined);
+        },
+    );
     const current_view = createMemo((): BuiltInView | undefined => {
         const narrow = props.narrow;
         if (narrow === undefined) {
@@ -320,6 +336,7 @@ export function LeftSidebar(props: {
         set_topic_search_text("");
         set_topic_state_filter(undefined);
         set_zoomed_channel_id(channel_id);
+        set_history_entry_shows_all_topics(true);
         // As in Zulip, the topic filter takes focus.
         requestAnimationFrame(() => {
             topic_filter_input?.focus();
@@ -333,6 +350,7 @@ export function LeftSidebar(props: {
         const moves_focus =
             document.activeElement?.closest(".left-sidebar-topics-zoomed") instanceof Element;
         set_zoomed_channel_id(undefined);
+        set_history_entry_shows_all_topics(false);
         set_topic_search_text("");
         set_topic_state_filter(undefined);
         if (moves_focus && channel_id !== undefined) {
