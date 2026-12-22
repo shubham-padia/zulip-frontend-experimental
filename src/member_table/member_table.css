@@ -29,7 +29,7 @@
 
 /* As the user table of the organization settings, narrower windows
    leave out the emails, so that names and actions fit. */
-@media (width < 992px) {
+@container app (width < 66.133em) {
     .member-table-email {
         display: none;
     }

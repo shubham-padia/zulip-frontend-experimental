@@ -47,7 +47,7 @@
 
 /* A dropdown and a filter take a row of their own on a narrow
    screen. */
-@media (width < 600px) {
+@container app (width < 40em) {
     .settings-list-header-controls:has(.settings-select) {
         flex-basis: 100%;
     }

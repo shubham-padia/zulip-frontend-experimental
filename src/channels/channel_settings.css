@@ -17,7 +17,7 @@
     padding: 16px 24px 12px;
 
     /* The name takes a line of its own before it is cut short. */
-    @media (width < 480px) {
+    @container app (width < 32em) {
         flex-wrap: wrap;
     }
 }
@@ -88,12 +88,17 @@
 }
 
 .channel-settings-tabs {
+    flex: none;
     align-self: flex-start;
+    max-width: calc(100% - 48px);
     margin: 0 24px;
+    /* Larger text can need more than a phone's width. */
+    overflow-x: auto;
 }
 
-@media (width < 450px) {
+@container app (width < 30em) {
     .channel-settings-tabs {
+        max-width: calc(100% - 24px);
         margin: 0 12px;
     }
 }

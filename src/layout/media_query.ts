@@ -1,6 +1,10 @@
 import type {Accessor} from "solid-js";
 import {createEffect, createMemo, createSignal} from "solid-js";
 
+import type {SettingsData} from "../settings/settings_data.ts";
+
+import {min_width_query, user_font_size_px} from "./information_density.ts";
+
 // Whether the window matches a media query, such as
 // "(width >= 768px)", following changes of the window and the query.
 export function create_media_query(query: Accessor<string>): Accessor<boolean> {
@@ -36,8 +40,11 @@ export function is_touch_screen(): boolean {
 
 // Whether the channels and groups overlays have room for what is open
 // beside their list. Keep in sync with their style sheets.
-export function overlay_shows_both_panes(): boolean {
-    return typeof window.matchMedia !== "function" || window.matchMedia("(width >= 800px)").matches;
+export function overlay_shows_both_panes(settings_data: SettingsData): boolean {
+    return (
+        typeof window.matchMedia !== "function" ||
+        window.matchMedia(min_width_query(800, user_font_size_px(settings_data))).matches
+    );
 }
 
 // Whether to leave out animations.

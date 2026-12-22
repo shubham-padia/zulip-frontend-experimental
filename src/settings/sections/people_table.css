@@ -12,7 +12,7 @@
 /* As the web app, narrower windows leave out the users' emails, and
    then when they were last active, so that names, roles and actions
    fit. An invitation shows who can still use it, and until when. */
-@media (width < 992px) {
+@container app (width < 66.133em) {
     .settings-email-column,
     .invites-invited-by-column,
     .invites-invited-at-column {
@@ -20,7 +20,7 @@
     }
 }
 
-@media (width < 576px) {
+@container app (width < 38.4em) {
     .people-last-active-column {
         display: none;
     }
@@ -44,7 +44,7 @@
     min-width: calc(6.5em + 12px);
 }
 
-@media (width < 576px) {
+@container app (width < 38.4em) {
     .invites-list .settings-table-cell-wrap:first-child {
         min-width: calc(5em + 14px);
     }
