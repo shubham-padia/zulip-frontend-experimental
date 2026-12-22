@@ -65,6 +65,9 @@ a shared place once a second part of the app needs it.
 | A dialog that shows something                          | `Dialog` in `src/layout/dialog.tsx`                            |
 | A full-screen overlay                                  | `Modal` in `src/layout/modal.tsx`                              |
 | A menu or card beside a button                         | `Popover` in `src/popovers/popover.tsx`                        |
+| A question that a menu asks                            | `PopoverConfirm` in `src/popovers/popover_confirm.tsx`         |
+| A menu's choices, one of them checked                  | `PopoverChoices` in `src/popovers/popover_choices.tsx`         |
+| Tabs, with or without URLs                             | `SegmentedTabs`, `SegmentedLinks` in `src/layout/`             |
 | A tooltip                                              | the `data-tooltip` attribute, never `title`                    |
 | The settings overlay's controls and dialogs            | `src/settings/settings_controls.tsx`, `src/settings/controls/` |
 | The text of a failed request, and errors to show as is | `error_text` and `UserError` in `src/api/error_text.ts`        |
