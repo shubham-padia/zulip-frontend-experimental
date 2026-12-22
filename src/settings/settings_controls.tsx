@@ -672,6 +672,7 @@ export function SettingsBanner(props: {
 export function SettingsFilterInput(props: {
     value: string;
     on_input: (value: string) => void;
+    on_enter?: () => void;
     placeholder?: string;
     // For screen readers, if the placeholder does not say enough.
     label?: string;
@@ -692,6 +693,12 @@ export function SettingsFilterInput(props: {
             autocomplete="off"
             onInput={(event) => {
                 props.on_input(event.currentTarget.value);
+            }}
+            onKeyDown={(event) => {
+                if (props.on_enter !== undefined && event.key === "Enter" && !event.isComposing) {
+                    event.preventDefault();
+                    props.on_enter();
+                }
             }}
         />
     );
