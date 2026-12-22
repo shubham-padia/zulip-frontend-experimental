@@ -7,10 +7,9 @@
 // a mention or link in the typeahead; here they follow the message's
 // text, so that typed and pasted mentions count too.
 
-import {has_content_access} from "../channels/channel_permissions.ts";
-import {can_administer_channel, is_current_user_guest} from "../state/permissions.ts";
+import {can_subscribe_others, has_content_access} from "../channels/channel_permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
-import {get_recursive_group_members, is_user_in_setting_group} from "../state/user_groups.ts";
+import {get_recursive_group_members} from "../state/user_groups.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -163,20 +162,6 @@ function is_subscriber_subset(
     }
     return Object.keys(subscribers.subscribed).every(
         (user_id) => other_subscribers.subscribed[Number(user_id)] === true,
-    );
-}
-
-// As Zulip's stream_data.can_subscribe_others. Organization
-// administrators may administer every channel.
-export function can_subscribe_others(state: WarningState, channel: ChannelInfo): boolean {
-    if (!has_content_access(state, channel) || is_current_user_guest(state)) {
-        return false;
-    }
-    const user_id = state.current_user_id;
-    return (
-        can_administer_channel(state, channel) ||
-        is_user_in_setting_group(state.realm.realm_can_add_subscribers_group, user_id, state) ||
-        is_user_in_setting_group(channel.can_add_subscribers_group, user_id, state)
     );
 }
 
