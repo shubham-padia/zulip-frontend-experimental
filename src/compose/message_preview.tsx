@@ -8,9 +8,11 @@ import {Match, Show, Switch, createEffect, createMemo, createSignal, flush} from
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
 import {render_local_echo} from "../markdown/local_echo.ts";
+import {is_status_message} from "../markdown/markdown.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UrlEmbedPreview} from "../state/types.ts";
+import {escape_html} from "../util.ts";
 
 import {should_enter_send} from "./enter_sends.ts";
 import {loading_thumbnail_paths, wait_for_thumbnail} from "./thumbnail_polling.ts";
@@ -66,6 +68,17 @@ export function create_message_preview(options: {
             ? embeds.rendered_content
             : current?.rendered;
     });
+    // As Zulip's apply_server_preview_render, a /me message starts
+    // with the user's name.
+    function with_sender(html: string): string {
+        const prefix = "<p>/me";
+        const user = state.users[state.current_user_id];
+        return is_status_message(preview()?.content ?? "") &&
+            html.startsWith(prefix) &&
+            user !== undefined
+            ? `<p><strong>${escape_html(user.full_name)}</strong>${html.slice(prefix.length)}`
+            : html;
+    }
     createEffect(
         () => {
             const current = preview();
@@ -203,7 +216,7 @@ export function create_message_preview(options: {
                                 {(html) => (
                                     <RenderedContent
                                         message={{
-                                            content: html(),
+                                            content: with_sender(html()),
                                             is_stream_wildcard_mentioned: false,
                                             is_topic_wildcard_mentioned: false,
                                         }}
