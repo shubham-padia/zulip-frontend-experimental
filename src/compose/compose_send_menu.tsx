@@ -29,6 +29,8 @@ export type SendMenuSchedule = {
     // A time to offer "Schedule for {time}" at, such as that of a
     // message that is no longer scheduled.
     schedule_for?: number | undefined;
+    // Whether the message may be scheduled. If not, it shows why.
+    can_schedule: () => boolean;
     on_schedule: (choice: ScheduleChoice) => void;
 };
 
@@ -122,6 +124,16 @@ export function EnterSendsMenu(props: {
     function schedule(choice: ScheduleChoice): void {
         set_open(false);
         props.schedule?.on_schedule(choice);
+    }
+
+    // As the web app's open_schedule_message_menu, what is wrong with the
+    // message shows before the user chooses a time.
+    function choose_time(): void {
+        if (props.schedule?.can_schedule() === true) {
+            show_page("schedule");
+        } else {
+            set_open(false);
+        }
     }
 
     function schedule_for(timestamp: number): void {
@@ -276,19 +288,15 @@ export function EnterSendsMenu(props: {
                                             class="popover-menu-item"
                                             role="menuitem"
                                             tabindex={-1}
-                                            onClick={() => {
-                                                show_page("schedule");
-                                            }}
-                                            onKeyDown={activate(() => {
-                                                show_page("schedule");
-                                            })}
+                                            onClick={choose_time}
+                                            onKeyDown={activate(choose_time)}
                                         >
                                             <CalendarIcon class="popover-menu-item-icon" />
                                             {$t({defaultMessage: "Schedule message"})}
                                         </div>
                                         <Show when={schedule().schedule_for}>
                                             {(timestamp) => {
-                                                const choose_time = (): void => {
+                                                const choose_this_time = (): void => {
                                                     schedule_for(timestamp());
                                                 };
                                                 return (
@@ -296,8 +304,8 @@ export function EnterSendsMenu(props: {
                                                         class="popover-menu-item"
                                                         role="menuitem"
                                                         tabindex={-1}
-                                                        onClick={choose_time}
-                                                        onKeyDown={activate(choose_time)}
+                                                        onClick={choose_this_time}
+                                                        onKeyDown={activate(choose_this_time)}
                                                     >
                                                         <CalendarClockIcon class="popover-menu-item-icon" />
                                                         {$t(

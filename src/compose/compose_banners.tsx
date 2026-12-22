@@ -158,6 +158,8 @@ export function create_compose_banners(options: {
     clear_error: () => void;
     // Sends the message, as the user confirmed a wildcard mention.
     confirm_wildcard: () => void;
+    // Whether confirming it schedules the message.
+    is_scheduling: () => boolean;
     // Goes to the conversation that the box sends to.
     go_to_conversation: () => void;
     upload_file: (file: File) => void;
@@ -594,7 +596,9 @@ export function create_compose_banners(options: {
                 return (
                     <Show when={banner.banner.kind === "wildcard_warning"}>
                         <Button variant="primary" size="small" onClick={options.confirm_wildcard}>
-                            {$t({defaultMessage: "Yes, send"})}
+                            {options.is_scheduling()
+                                ? $t({defaultMessage: "Yes, schedule"})
+                                : $t({defaultMessage: "Yes, send"})}
                         </Button>
                     </Show>
                 );

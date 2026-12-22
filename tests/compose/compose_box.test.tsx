@@ -2305,9 +2305,39 @@ describe("scheduling", () => {
         expect(document.activeElement).toBe(textarea(container));
     });
 
+    it("schedules a message once its wildcard mention is confirmed", async () => {
+        const state = make_app_state();
+        state.channels[9]!.subscriber_count = 40;
+        state.realm.realm_can_mention_many_users_group = {
+            direct_members: [11],
+            direct_subgroups: [],
+        };
+        const {container, calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
+        type(textarea(container), "@**all** lunch is here");
+        schedule_tomorrow(container);
+        expect(calls).toEqual([]);
+        const button = container.querySelector(":scope .compose-banner-warning .action-button");
+        expect(button?.textContent).toBe("Yes, schedule");
+        click(container, ".compose-banner-warning .action-button");
+        await settle();
+        expect(calls).toEqual([
+            [
+                "schedule_message",
+                {kind: "channel", channel_id: 9, topic: "lunch"},
+                "@**all** lunch is here",
+                expect.any(Number),
+            ],
+        ]);
+        expect(container.querySelector(".compose-banner-warning")).toBeNull();
+    });
+
     it("checks the message as sending does", () => {
         const {container, calls} = mount(topic_narrow);
-        schedule_tomorrow(container);
+        click(container, ".compose-send-hint");
+        [...container.querySelectorAll<HTMLElement>(':scope [role="menuitem"]')]
+            .find((item) => item.textContent === "Schedule message")!
+            .click();
+        flush();
         expect(calls.filter((call) => call[0] === "schedule_message")).toEqual([]);
         expect(container.querySelector(".compose-field-hint")?.textContent).toBe(
             "Compose a message.",
