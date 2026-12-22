@@ -100,7 +100,7 @@ import {
 import {narrow_key} from "./narrow_key.ts";
 import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
-import {is_transient_error, wait_to_retry} from "./retry.ts";
+import {is_transient_error, retry_in_background, wait_to_retry} from "./retry.ts";
 import {apply_spectator_setting} from "./spectator_settings.ts";
 import type {
     AppActions,
@@ -1159,23 +1159,14 @@ export function create_actions(context: ActionContext): DataActions {
         anchor_message_id: number | undefined,
         is_wanted: () => boolean,
     ): Promise<void> {
-        let error = first_error;
-        for (let failures = 0; is_transient_error(error); failures += 1) {
-            await wait_to_retry(error, failures, signal);
-            if (
-                signal.aborted ||
-                !is_wanted() ||
-                state.narrows[narrow_key(narrow)]?.failed !== true
-            ) {
-                return;
-            }
-            try {
+        await retry_in_background({
+            first_error,
+            async request() {
                 await start_narrow_load(narrow, anchor_message_id);
-                return;
-            } catch (new_error) {
-                error = new_error;
-            }
-        }
+            },
+            is_wanted: () => is_wanted() && state.narrows[narrow_key(narrow)]?.failed === true,
+            signal,
+        });
     }
 
     async function start_narrow_load(narrow: Narrow, anchor_message_id?: number): Promise<void> {
