@@ -11,10 +11,6 @@
         hsl(240deg 10% 88%),
         hsl(0deg 0% 100% / 10%)
     );
-    --color-text-settings-link: light-dark(
-        hsl(217deg 64% 43%),
-        hsl(217deg 80% 72%)
-    );
 }
 
 .realm-settings-section > .settings-banner {
@@ -34,7 +30,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--color-text-settings-link);
+    color: var(--color-accent-settings);
     font: inherit;
     cursor: pointer;
 }
@@ -87,7 +83,7 @@
 }
 
 .realm-upgrade-banner a {
-    color: var(--color-text-settings-link);
+    color: var(--color-accent-settings);
 }
 
 .realm-description-input {

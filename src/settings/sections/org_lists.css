@@ -1,13 +1,6 @@
 /* Parts shared by the organization's list sections, such as custom
    emoji and linkifiers: their tables, dialogs and links. */
 
-:root {
-    --color-text-org-list-link: light-dark(
-        hsl(210deg 94% 42%),
-        hsl(210deg 100% 72%)
-    );
-}
-
 .settings-table-actions-column,
 .settings-table-header-cell.settings-table-actions-column {
     width: 1%;
@@ -68,7 +61,7 @@
 }
 
 .org-list-help-link {
-    color: var(--color-text-org-list-link);
+    color: var(--color-accent-settings);
     text-decoration: none;
 }
 
