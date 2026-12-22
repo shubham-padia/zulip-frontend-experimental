@@ -500,6 +500,19 @@ export function LeftSidebar(props: {
         }
         scroll_to_top();
     }
+    // Zoomed in to a channel's topics, the heading goes back to the
+    // direct messages, above the channels.
+    function zoom_out_to_dms(): void {
+        zoom_out();
+        if (is_collapsed("dms")) {
+            collapsed_sections.toggle("dms");
+        }
+        flush();
+        scroll_element
+            ?.querySelector<HTMLElement>(":scope .dm-section .left-sidebar-section-toggle")
+            ?.focus();
+        scroll_to_top();
+    }
     // As in Zulip, the feed of all direct messages shows the section.
     createEffect(
         () => is_dm_feed(props.narrow),
@@ -1229,6 +1242,34 @@ export function LeftSidebar(props: {
         };
     });
 
+    // The heading of the direct messages, with the rows given below it.
+    function DmSection(section_props: {
+        collapsed: boolean;
+        on_toggle: () => void;
+        children?: JSX.Element;
+        pinned_rows?: JSX.Element;
+    }): JSX.Element {
+        return (
+            <SidebarSection
+                title={$t({defaultMessage: "Direct messages"})}
+                kind="direct_messages"
+                class="dm-section"
+                action={<DmSectionActions narrow={props.narrow} />}
+                count={{
+                    count: counts().direct_messages,
+                    is_masked: false,
+                    is_muted: false,
+                    mention: "none",
+                }}
+                collapsed={section_props.collapsed}
+                on_toggle={section_props.on_toggle}
+                pinned_rows={section_props.pinned_rows}
+            >
+                {section_props.children}
+            </SidebarSection>
+        );
+    }
+
     return (
         <div
             class={["left-sidebar", {"left-sidebar-topics-zoomed": zoomed_channel() !== undefined}]}
@@ -1280,6 +1321,14 @@ export function LeftSidebar(props: {
                     <LeftSidebarMenuButton set_all_collapsed={collapsed_sections.set_all} />
                 </Show>
             </div>
+            {/* As in Zulip, the direct messages' heading, with their
+                unread count, stays while the sidebar shows a channel's
+                topics. */}
+            <Show when={zoomed_channel() !== undefined && !state.is_spectator}>
+                <div class="left-sidebar-zoomed-dms">
+                    <DmSection collapsed={true} on_toggle={zoom_out_to_dms} />
+                </div>
+            </Show>
             <Show when={zoomed_channel() !== undefined}>
                 <ZoomedTopicsHeader
                     search_text={topic_search_text()}
@@ -1402,17 +1451,7 @@ export function LeftSidebar(props: {
                                     </SidebarSection>
                                 </Show>
                                 <Show when={show_dm_section()}>
-                                    <SidebarSection
-                                        title={$t({defaultMessage: "Direct messages"})}
-                                        kind="direct_messages"
-                                        class="dm-section"
-                                        action={<DmSectionActions narrow={props.narrow} />}
-                                        count={{
-                                            count: counts().direct_messages,
-                                            is_masked: false,
-                                            is_muted: false,
-                                            mention: "none",
-                                        }}
+                                    <DmSection
                                         collapsed={is_collapsed("dms")}
                                         on_toggle={toggle_dm_section}
                                         pinned_rows={
@@ -1456,7 +1495,7 @@ export function LeftSidebar(props: {
                                                 </li>
                                             </Show>
                                         </ul>
-                                    </SidebarSection>
+                                    </DmSection>
                                 </Show>
                                 <Show when={sections().length > 0}>
                                     <hr class="left-sidebar-separator" />

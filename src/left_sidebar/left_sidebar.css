@@ -818,6 +818,13 @@
     }
 }
 
+/* The direct messages' heading, in line with where it is in the list,
+   above a zoomed-in channel's topics. */
+.left-sidebar-zoomed-dms {
+    flex: none;
+    padding: 8px 8px 0;
+}
+
 /* Zoomed in to a channel's topics, the top holds the way back and
    the topic filter. */
 .left-sidebar-top.left-sidebar-topics-zoomed-top {

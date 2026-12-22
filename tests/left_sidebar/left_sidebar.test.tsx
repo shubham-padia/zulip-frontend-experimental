@@ -1278,6 +1278,37 @@ it("zooms in again when going back to where it was zoomed in", () => {
     expect(zoomed()).toBeNull();
 });
 
+it("keeps the direct messages' heading while zoomed in to topics", () => {
+    const state = eight_topics();
+    state.unread_message_ids[90] = true;
+    state.unread_direct_messages[90] = "8";
+    state.unread_direct_message_counts = {8: 1};
+    const {container} = render_sidebar({kind: "channel", channel_id: 9}, state);
+    const headings = (): HTMLButtonElement[] => [
+        ...container.querySelectorAll<HTMLButtonElement>(
+            ":scope .dm-section .left-sidebar-section-toggle",
+        ),
+    ];
+    // Hide the conversations first.
+    headings()[0]!.click();
+    flush();
+    expect(headings()[0]!.getAttribute("aria-expanded")).toBe("false");
+    show_all_topics_row(container)?.click();
+    flush();
+
+    expect(headings()).toHaveLength(1);
+    expect(headings()[0]!.closest(".left-sidebar-zoomed-dms")).not.toBeNull();
+    expect(headings()[0]!.querySelector(".left-sidebar-section-count")?.textContent).toBe("1");
+
+    // It goes back, and shows the conversations.
+    headings()[0]!.click();
+    flush();
+    expect(container.querySelector(".left-sidebar-topics-zoomed")).toBeNull();
+    expect(headings()).toHaveLength(1);
+    expect(headings()[0]!.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(headings()[0]);
+});
+
 it("filters the zoomed-in topics, and goes back to the channels", () => {
     const {container} = render_sidebar({kind: "channel", channel_id: 9}, eight_topics());
     show_all_topics_row(container)?.click();
