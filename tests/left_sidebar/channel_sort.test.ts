@@ -197,6 +197,11 @@ it("keeps every channel of a section whose title matches", () => {
     expect(summarize(sort_channel_sections(state, "other"))).toEqual([
         ["normal: Other", "general", "lost"],
     ]);
+    // Several titles can be separated by commas.
+    expect(summarize(sort_channel_sections(state, "pinned, other"))).toEqual([
+        ["pinned: Pinned channels", "pinned"],
+        ["normal: Other", "general", "lost"],
+    ]);
     // "Channels" matches every channel, with other sections or not.
     expect(summarize(sort_channel_sections(state, "chan"))).toEqual(
         summarize(sort_channel_sections(state)),

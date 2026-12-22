@@ -75,7 +75,12 @@ import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
 
 import {channel_click_narrow} from "./channel_click.ts";
 import type {ChannelSection} from "./channel_sort.ts";
-import {folder_id_of, name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
+import {
+    folder_id_of,
+    name_matches_search_term,
+    sort_channel_sections,
+    title_matches_search_term,
+} from "./channel_sort.ts";
 import {create_collapsed_sections} from "./collapsed_sections.ts";
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
@@ -252,6 +257,8 @@ export function LeftSidebar(props: {
     const is_topic_search = (): boolean => topic_search_term() !== undefined;
     const name_matches_search = (name: string): boolean =>
         !is_topic_search() && name_matches_search_term(name, search_term());
+    const title_matches_search = (title: string): boolean =>
+        !is_topic_search() && title_matches_search_term(title, search_term());
     // As Zulip's pm_list zoom_in, "More conversations" zooms the
     // sidebar into all the conversations, with their own filter, in
     // place of everything else.
@@ -432,18 +439,28 @@ export function LeftSidebar(props: {
         },
     });
     // As Zulip, the filter also finds the current channel by its
-    // topics that are not muted, and a topic search finds any.
-    const has_matching_topic = (channel: Channel): boolean =>
-        (is_topic_search() || channel.stream_id === current_channel_id()) &&
-        (state.topics[channel.stream_id] ?? []).some(
+    // topics, and a topic search finds any channel. A muted topic, or
+    // one without messages, counts only while it is the current one.
+    const has_matching_topic = (channel: Channel): boolean => {
+        const matches = (topic: string): boolean =>
+            topic_matches_search_term(
+                topic,
+                topic_search_term() ?? search_term(),
+                state.realm.realm_empty_topic_display_name,
+            );
+        const topic = current_topic();
+        if (channel.stream_id === current_channel_id()) {
+            if (topic !== undefined && matches(topic)) {
+                return true;
+            }
+        } else if (!is_topic_search()) {
+            return false;
+        }
+        return (state.topics[channel.stream_id] ?? []).some(
             (summary) =>
-                !is_topic_muted(channel.stream_id, summary.topic) &&
-                topic_matches_search_term(
-                    summary.topic,
-                    topic_search_term() ?? search_term(),
-                    state.realm.realm_empty_topic_display_name,
-                ),
+                !is_topic_muted(channel.stream_id, summary.topic) && matches(summary.topic),
         );
+    };
     const sections = createMemo(() =>
         sort_channel_sections(state, search_term(), has_matching_topic, is_topic_search()),
     );
@@ -457,7 +474,7 @@ export function LeftSidebar(props: {
     // As in Zulip, a filter that matches the heading shows the
     // conversations as without one.
     const dm_search_term = createMemo(() =>
-        name_matches_search($t({defaultMessage: "Direct messages"})) ? "" : search_term(),
+        title_matches_search($t({defaultMessage: "Direct messages"})) ? "" : search_term(),
     );
     const dm_list = createMemo(() =>
         get_dm_list(state, {
@@ -563,14 +580,14 @@ export function LeftSidebar(props: {
     );
     // The views section's rows: the pinned views, and the current
     // view even if it is not pinned. A search looks through every
-    // view.
-    const views = createMemo((): SidebarView[] =>
-        all_views().filter((view) =>
-            search_term() === ""
-                ? view.is_pinned || view.id === current_view()
-                : name_matches_search(view.label),
-        ),
-    );
+    // view, and one that matches the heading finds them all.
+    const views = createMemo((): SidebarView[] => {
+        if (search_term() === "") {
+            return all_views().filter((view) => view.is_pinned || view.id === current_view());
+        }
+        const matches_heading = title_matches_search($t({defaultMessage: "Views"}));
+        return all_views().filter((view) => matches_heading || title_matches_search(view.label));
+    });
     const has_more_views = (): boolean =>
         search_term() === "" && all_views().some((view) => !view.is_pinned);
     const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));

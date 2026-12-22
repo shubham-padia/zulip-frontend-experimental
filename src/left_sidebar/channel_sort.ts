@@ -38,6 +38,13 @@ export function name_matches_search_term(name: string, search_term: string): boo
     return query_matches_string_in_any_order(normalize(search_term), normalize(name), " ");
 }
 
+// Whether the search term matches the title of a section, a folder or
+// a view, as the web app's util.prefix_match, which takes several
+// terms separated by commas.
+export function title_matches_search_term(title: string, search_term: string): boolean {
+    return search_term.split(",").some((term) => name_matches_search_term(title, term));
+}
+
 function by_name(a: Channel, b: Channel): number {
     return collator.compare(a.name, b.name);
 }
@@ -111,7 +118,7 @@ export function sort_channel_sections(
         normal.title = $t({defaultMessage: "Other"});
     }
     const title_matches = (title: string): boolean =>
-        search_term !== "" && name_matches_search_term(title, search_term);
+        search_term !== "" && title_matches_search_term(title, search_term);
     const matches = (channel: Channel): boolean => {
         if (is_topic_search) {
             return false;
