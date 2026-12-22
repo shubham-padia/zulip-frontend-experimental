@@ -13,6 +13,7 @@ import {
 import {VList} from "virtua/solid";
 import type {VListHandle} from "virtua/solid";
 
+import {create_selection_announcer} from "../a11y/selection_announcer.ts";
 import {deferred_component} from "../deferred_component.tsx";
 import {has_next_unread_topic, next_unread_direct_message} from "../hotkeys/next_unread.ts";
 import {
@@ -216,7 +217,11 @@ function BlockView(props: {
                     <div class="recipient-block-stuck-header">{header()}</div>
                 </Show>
             </Show>
-            <div class="recipient-block-messages">
+            <div
+                class="recipient-block-messages"
+                role="list"
+                aria-label={$t({defaultMessage: "Messages"})}
+            >
                 {/* Rows are keyed by message id, so regrouping keeps
                     the rows already on screen. */}
                 <For each={props.block.sender_runs} keyed={(run) => run.message_ids[0]}>
@@ -519,6 +524,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             );
             return index === -1 ? undefined : index;
         },
+        announce_selection: create_selection_announcer(state, selection.current_id),
         root: () => root,
         list: () => list,
         stop_positioning,
