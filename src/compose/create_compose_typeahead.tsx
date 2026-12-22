@@ -16,7 +16,7 @@ import {get_frequently_used_emojis} from "../emoji/emoji_frequency.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
-import {ChannelIcon, CornerDownRightIcon} from "../icons.tsx";
+import {ChannelIcon, ClockIcon, CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -33,8 +33,14 @@ import {
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
-import type {Completion, ComposeSuggestion, ComposeTypeaheadContext} from "./compose_typeahead.ts";
-import {apply_suggestion, get_candidates} from "./compose_typeahead.ts";
+import {TimePickerPopover, current_time_to_hour} from "./compose_time_picker.tsx";
+import type {
+    Completion,
+    ComposeSuggestion,
+    ComposeTypeaheadContext,
+    Insertion,
+} from "./compose_typeahead.ts";
+import {apply_suggestion, apply_time, get_candidates, typed_time} from "./compose_typeahead.ts";
 
 export type ComposeTypeaheadOptions = {
     get_textarea: () => HTMLTextAreaElement | undefined;
@@ -196,6 +202,19 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
     // the user's typing.
     let selecting = false;
 
+    function insert(textarea: HTMLTextAreaElement, insertion: Insertion): void {
+        selecting = true;
+        replace_text(textarea, insertion.text);
+        selecting = false;
+        textarea.setSelectionRange(insertion.selection_start, insertion.selection_end);
+        options.set_content(insertion.text);
+    }
+
+    // The time picker, while it is open for a "<time" in the textarea.
+    const [time_picker, set_time_picker] = createSignal<
+        {textarea: HTMLTextAreaElement; initial: Date | undefined} | undefined
+    >(undefined);
+
     function show(result: Completion | undefined): void {
         if (result === undefined) {
             frequently_used_emojis.clear();
@@ -253,6 +272,11 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             return;
         }
         const [before, after] = split_at_cursor(textarea);
+        if (item.type === "time_jump") {
+            hide();
+            set_time_picker({textarea, initial: typed_time(before)});
+            return;
+        }
         const insertion = apply_suggestion(
             before,
             after,
@@ -261,11 +285,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             make_context(),
             select_options,
         );
-        selecting = true;
-        replace_text(textarea, insertion.text);
-        selecting = false;
-        textarea.setSelectionRange(insertion.selection_start, insertion.selection_end);
-        options.set_content(insertion.text);
+        insert(textarea, insertion);
         if (
             (current.completing === "stream" || current.completing === "topic_jump") &&
             select_options.escape !== true
@@ -274,6 +294,13 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
             lookup();
         } else {
             hide();
+        }
+    }
+
+    function insert_time(syntax: string): void {
+        const textarea = options.get_textarea();
+        if (textarea !== undefined) {
+            insert(textarea, apply_time(...split_at_cursor(textarea), syntax));
         }
     }
 
@@ -430,6 +457,12 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
                 <Match when={item.type === "syntax" ? item.language : undefined}>
                     {(language) => <TypeaheadItem primary={language()} />}
                 </Match>
+                <Match when={item.type === "time_jump"}>
+                    <TypeaheadItem
+                        image={<ClockIcon class="typeahead-item-icon" />}
+                        primary={$t({defaultMessage: "Mention a time-zone-aware time"})}
+                    />
+                </Match>
                 <Match when={item.type === "topic_list" ? item : undefined}>
                     {(topic) => (
                         <Show
@@ -457,26 +490,44 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
         on_keydown,
         on_blur: hide,
         view: () => (
-            <TypeaheadList
-                id={list_id}
-                label={$t({defaultMessage: "Suggestions"})}
-                items={items()}
-                navigation={navigation}
-                on_select={(item) => {
-                    const current = completion();
-                    if (current !== undefined) {
-                        select(current, item, {});
+            <>
+                <Show when={time_picker()}>
+                    {(picker) => (
+                        <TimePickerPopover
+                            anchor={picker().textarea}
+                            initial={picker().initial ?? current_time_to_hour(new Date())}
+                            twenty_four_hour_time={state.user_settings.twenty_four_hour_time}
+                            on_close={() => {
+                                set_time_picker(undefined);
+                            }}
+                            on_pick={insert_time}
+                        />
+                    )}
+                </Show>
+                <TypeaheadList
+                    id={list_id}
+                    label={$t({defaultMessage: "Suggestions"})}
+                    items={items()}
+                    navigation={navigation}
+                    on_select={(item) => {
+                        const current = completion();
+                        if (current !== undefined) {
+                            select(current, item, {});
+                        }
+                    }}
+                    render_item={render_item}
+                    option_label={option_label}
+                    footer={
+                        completion()?.completing === "silent_mention"
+                            ? $t({
+                                  defaultMessage:
+                                      "This silent mention won't trigger notifications.",
+                              })
+                            : undefined
                     }
-                }}
-                render_item={render_item}
-                option_label={option_label}
-                footer={
-                    completion()?.completing === "silent_mention"
-                        ? $t({defaultMessage: "This silent mention won't trigger notifications."})
-                        : undefined
-                }
-                class="compose-typeahead"
-            />
+                    class="compose-typeahead"
+                />
+            </>
         ),
     };
 }
