@@ -137,6 +137,22 @@ export function narrow_near_hash(
     return `${base}/near/${encode_hash_component(String(message_id))}`;
 }
 
+// The hash of a conversation with one of its messages, which keeps
+// working after the conversation is moved or renamed, as the web
+// app's channel_topic_permalink_hash. Without a message, or with one
+// that is still being sent, which has a fraction for its id, it is the
+// plain link.
+export function narrow_permalink_hash(
+    narrow: Narrow,
+    message_id: number | undefined,
+    context: NarrowUrlContext,
+): string {
+    const hash = narrow_to_hash(narrow, context);
+    return message_id !== undefined && Number.isSafeInteger(message_id) && message_id > 0
+        ? `${hash}/with/${message_id}`
+        : hash;
+}
+
 // The URL of a channel's list of topics, Zulip's Inbox view of one
 // channel, as the web app's by_channel_topic_list_url.
 export function channel_topic_list_hash(channel_id: number, context: NarrowUrlContext): string {
@@ -347,9 +363,14 @@ export function parse_narrow_terms(
     return terms;
 }
 
-// A view, and the message it opens at for "near" and "with", as
-// links to a message have.
-export type NarrowLocation = {narrow: Narrow; anchor_message_id?: number};
+// A view, and the message its link names: with "near", the one to open
+// it at; with "with", one that the conversation of the link has, also
+// after it was moved.
+export type NarrowLocation = {
+    narrow: Narrow;
+    anchor_message_id?: number;
+    with_message_id?: number;
+};
 
 // Returns undefined for a hash that is not a narrow this client
 // supports yet.
@@ -371,9 +392,13 @@ export function parse_narrow_location(
         return undefined;
     }
     const narrow = narrow_from_terms(terms, context.current_user_id);
-    const anchor = terms.findLast((term) => term.operator === "near" || term.operator === "with");
-    return anchor?.operator === "near" || anchor?.operator === "with"
-        ? {narrow, anchor_message_id: anchor.operand}
+    const near = terms.findLast((term) => term.operator === "near");
+    if (near?.operator === "near") {
+        return {narrow, anchor_message_id: near.operand};
+    }
+    const conversation = terms.findLast((term) => term.operator === "with");
+    return conversation?.operator === "with"
+        ? {narrow, with_message_id: conversation.operand}
         : {narrow};
 }
 

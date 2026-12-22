@@ -10,7 +10,7 @@ import {For, Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ArrowDownLeftIcon, ArrowUpRightIcon, ChannelIcon, MessageSquareIcon} from "../icons.tsx";
-import {encode_hash_component, narrow_to_hash} from "../narrow_url.ts";
+import {type Narrow, narrow_near_hash, narrow_permalink_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {topic_display_name} from "../topics.ts";
@@ -37,15 +37,10 @@ export function TopicLinksPopover(props: {
     // and a topic link anchored on a message goes to the topic with
     // it.
     function link_hash(link: TopicLink): string {
-        const topic_hash = narrow_to_hash(
-            {kind: "topic", channel_id: link.channel_id, topic: link.topic},
-            url_context,
-        );
-        if (link.message_id === undefined) {
-            return topic_hash;
-        }
-        const operator = link.kind === "message" ? "near" : "with";
-        return `${topic_hash}/${operator}/${encode_hash_component(String(link.message_id))}`;
+        const narrow: Narrow = {kind: "topic", channel_id: link.channel_id, topic: link.topic};
+        return link.kind === "message" && link.message_id !== undefined
+            ? narrow_near_hash(narrow, link.message_id, url_context)
+            : narrow_permalink_hash(narrow, link.message_id, url_context);
     }
 
     function LinkList(list_props: {links: TopicLink[]}): JSX.Element {

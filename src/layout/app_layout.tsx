@@ -42,6 +42,7 @@ import {RemindersView} from "../reminders/reminders_view.tsx";
 import {media_preview_size_em} from "../rendered_markdown/thumbnail.ts";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_history_depth} from "../routing/history_depth.ts";
+import {follow_moved_links} from "../routing/moved_links.ts";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
 import {ScheduledMessagesView} from "../scheduled_messages/scheduled_messages_view.tsx";
@@ -78,8 +79,9 @@ type OpenOverlay = "left" | "right" | undefined;
 // sidebar, the message sheet with the compose box below it, and the
 // user list.
 export function AppLayout(): JSX.Element {
-    const {state} = use_app();
+    const {state, actions} = use_app();
     const route = create_narrow_route(state);
+    follow_moved_links({route, state, actions});
     const settings = create_settings_route();
     const history_depth = create_history_depth();
     const narrow = createMemo(() => {

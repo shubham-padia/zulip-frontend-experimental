@@ -21,6 +21,7 @@ import {
     delete_message,
     get_channel_topics,
     get_message_history,
+    get_message_location,
     get_messages,
     get_messages_matching_narrow,
     get_messages_summary,
@@ -2209,6 +2210,10 @@ export function create_actions(context: ActionContext): DataActions {
 
         async get_raw_content(message_id) {
             return get_raw_message_content(account, message_id, signal);
+        },
+
+        async get_message_location(message_id) {
+            return get_message_location(account, message_id, signal);
         },
 
         async get_raw_contents(message_ids) {

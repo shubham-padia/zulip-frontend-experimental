@@ -5,7 +5,7 @@
 
 import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
 import type {Invitation} from "../api/invites.ts";
-import type {DetachedUpload, MessageHistoryEntry} from "../api/messages.ts";
+import type {DetachedUpload, MessageHistoryEntry, MessageLocation} from "../api/messages.ts";
 import type {NavigationView} from "../api/navigation_views.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {PageParams} from "../api/server_page.ts";
@@ -1102,6 +1102,8 @@ export type AppActions = {
     set_collapsed: (message_id: number, collapsed: boolean) => Promise<void>;
     // The message's Markdown, as its sender wrote it.
     get_raw_content: (message_id: number) => Promise<string>;
+    // Where a message is now, and where it was before it was moved.
+    get_message_location: (message_id: number) => Promise<MessageLocation>;
     // The Markdown of several messages, by message id, without those
     // that the server does not send.
     get_raw_contents: (message_ids: readonly number[]) => Promise<ReadonlyMap<number, string>>;

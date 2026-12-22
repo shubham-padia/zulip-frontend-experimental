@@ -5,6 +5,7 @@ import {
     decode_hash_component,
     encode_hash_component,
     narrow_near_hash,
+    narrow_permalink_hash,
     narrow_to_hash,
     parse_channel_topic_list_hash,
     parse_narrow_hash,
@@ -278,13 +279,25 @@ describe("parse_narrow_hash", () => {
         });
     });
 
-    it("opens near and with links at their message", () => {
+    it("writes lasting links with a message that the server has", () => {
+        const narrow = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
+        const plain = "#narrow/channel/9-Denmark/topic/lunch";
+        expect(narrow_permalink_hash(narrow, 42, context)).toBe(`${plain}/with/42`);
+        expect(narrow_permalink_hash(narrow, 42.01, context)).toBe(plain);
+        expect(narrow_permalink_hash(narrow, undefined, context)).toBe(plain);
+        const general_chat = {...narrow, topic: ""};
+        expect(
+            parse_narrow_location(narrow_permalink_hash(general_chat, 42, context), context),
+        ).toEqual({narrow: general_chat, with_message_id: 42});
+    });
+
+    it("tells which message near and with links name", () => {
         expect(
             parse_narrow_location("#narrow/channel/9-Denmark/topic/lunch/near/42", context),
         ).toEqual({narrow: {kind: "topic", channel_id: 9, topic: "lunch"}, anchor_message_id: 42});
         expect(parse_narrow_location("#narrow/dm/8-King-Hamlet/with/7", context)).toEqual({
             narrow: {kind: "dm", user_ids: [8]},
-            anchor_message_id: 7,
+            with_message_id: 7,
         });
         expect(parse_narrow_location("#narrow/search/lunch/near/5", context)).toEqual({
             narrow: {

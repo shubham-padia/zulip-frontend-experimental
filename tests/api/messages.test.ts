@@ -5,6 +5,7 @@ import {
     delete_message,
     get_channel_topics,
     get_message_history,
+    get_message_location,
     get_messages,
     get_raw_message_content,
     move_time_limit_of,
@@ -236,6 +237,47 @@ describe("render_message", () => {
         expect(requests_of(fetch_mock)).toEqual([
             {method: "POST", path: "/messages/render", params: {content: "**hi**"}},
         ]);
+    });
+});
+
+describe("get_message_location", () => {
+    it("tells where a message is, and where it was", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({
+                message: {
+                    ...server_stream_message({id: 30}),
+                    stream_id: 10,
+                    subject: "dinner",
+                    edit_history: [
+                        {timestamp: 4, user_id: 8, prev_topic: "supper"},
+                        {timestamp: 3, user_id: 8, prev_content: "Hi"},
+                        {timestamp: 2, user_id: 8, prev_stream: 9, prev_topic: "lunch"},
+                    ],
+                },
+            }),
+        ]);
+        expect(await get_message_location(account, 30)).toEqual({
+            type: "stream",
+            stream_id: 10,
+            topic: "dinner",
+            past_places: [
+                {stream_id: 10, topic: "supper"},
+                {stream_id: 9, topic: "lunch"},
+            ],
+        });
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "GET", path: "/messages/30", params: {allow_empty_topic_name: "true"}},
+        ]);
+    });
+
+    it("tells who a direct message is between", async () => {
+        stub_fetch_sequence([
+            success({message: {type: "private", display_recipient: [{id: 8}, {id: 11}]}}),
+        ]);
+        expect(await get_message_location(account, 30)).toEqual({
+            type: "private",
+            user_ids: [8, 11],
+        });
     });
 });
 

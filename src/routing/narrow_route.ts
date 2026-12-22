@@ -8,7 +8,7 @@ import {parse_groups_hash} from "../groups/groups_route.ts";
 import {is_help_hash} from "../help/help_hash.ts";
 import {invite_hash} from "../invite/invite_state.ts";
 import {
-    type Narrow,
+    type NarrowLocation,
     type NarrowUrlContext,
     parse_channel_topic_list_hash,
     parse_narrow_location,
@@ -22,8 +22,8 @@ import {parse_user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {hash_or_home_view, home_view_hash} from "./home_view.ts";
 
 export type NarrowRoute =
-    // The view, and the message to open it at, if the link names one.
-    | {kind: "narrow"; narrow: Narrow; anchor_message_id?: number}
+    // The view, and the message that its link names.
+    | ({kind: "narrow"} & NarrowLocation)
     | {kind: "inbox"}
     | {kind: "recent"}
     // The Inbox view of one channel, its list of topics; the channel

@@ -22,6 +22,17 @@ export function find_channel(
     );
 }
 
+// The newest message of a topic that this client knows of.
+export function newest_known_message_id(
+    state: Pick<AppState, "topics">,
+    channel_id: number,
+    topic: string,
+): number | undefined {
+    return state.topics[channel_id]?.find(
+        (summary) => summary.topic.toLowerCase() === topic.toLowerCase(),
+    )?.max_message_id;
+}
+
 // The channels the user is subscribed to, archived ones included, as
 // the web app's stream_data.subscribed_subs.
 export function subscribed_channels(

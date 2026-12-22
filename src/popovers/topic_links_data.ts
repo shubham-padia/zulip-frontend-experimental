@@ -51,7 +51,7 @@ function parse_links(content: string, realm_url: string, context: NarrowUrlConte
         links.push({
             channel_id: location.narrow.channel_id,
             topic: location.narrow.topic,
-            message_id: location.anchor_message_id,
+            message_id: location.anchor_message_id ?? location.with_message_id,
             kind: operator === "near" ? "message" : "topic",
         });
     }
