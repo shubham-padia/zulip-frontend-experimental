@@ -231,6 +231,8 @@
     "Emoji theme": "Thema Emoji",
     "Enable notifications": "Galluogi hysbysiadau",
     "Endpoint URL": "URL Endpoint",
+    "Error creating channel": "Gwall wrth greu nant",
+    "Error listing invites": "Gwall wrth rhestru gwahoddiadau",
     "Error moving topic": "Gwall wrth symud pwnc",
     "Error: Cannot deactivate the only organization owner.": "Gwall: Ni all ddadactifadu unig berchennog y sefydliad.",
     "Error: Cannot deactivate the only user. You can deactivate the whole organization though in your organization profile settings.": "Gwall: Methu dadactifadu'r unig ddefnyddiwr. Gallwch chi ddadactifadu'r sefydliad cyfan er yn eich gosodiadau proffil sefydliad .",

@@ -230,6 +230,8 @@
     "Emoji theme": "Emoji téma",
     "Enable notifications": "Értesítések engedélyezése",
     "Endpoint URL": "Végpont URL",
+    "Error creating channel": "Üzenetfolyam létrehozási hiba",
+    "Error listing invites": "Meghívó listázási hiba",
     "Error moving topic": "Hiba a téma áthelyezése közben",
     "Error: Cannot deactivate the only organization owner.": "Hiba: a szervezet egyedüli tulajdonosa nem deaktiválható.",
     "Error: Cannot deactivate the only user. You can deactivate the whole organization though in your organization profile settings.": "Hiba: nem lehet deaktiválni az egyetlen felhasználót. Az egész szervezet deaktiválható a szervezeti profil beállításai között.",
