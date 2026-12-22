@@ -72,7 +72,7 @@ import {folder_id_of, name_matches_search_term, sort_channel_sections} from "./c
 import {create_collapsed_sections} from "./collapsed_sections.ts";
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
-import {DmSectionActions} from "./dm_section_actions.tsx";
+import {DmSectionActions, dm_feed_hash, is_dm_feed} from "./dm_section_actions.tsx";
 import {FilterClearButton} from "./filter_clear_button.tsx";
 import "./left_sidebar.css";
 import {
@@ -452,6 +452,19 @@ export function LeftSidebar(props: {
         }
         scroll_to_top();
     }
+    // As in Zulip, the feed of all direct messages shows the section.
+    createEffect(
+        () => is_dm_feed(props.narrow),
+        (in_dm_feed) => {
+            if (!in_dm_feed) {
+                return;
+            }
+            if (untrack(() => is_collapsed("dms"))) {
+                collapsed_sections.toggle("dms");
+            }
+            scroll_to_top();
+        },
+    );
 
     let more_dms_button: HTMLButtonElement | undefined;
     let dm_filter_input: HTMLInputElement | undefined;
@@ -1199,6 +1212,10 @@ export function LeftSidebar(props: {
                 class="left-sidebar-scroll"
                 data-lazy-scroller=""
                 hidden={dms_zoomed()}
+                // As in Zulip, a drag does not pick up a row's link.
+                onDragStart={(event) => {
+                    event.preventDefault();
+                }}
                 onKeyDown={(event) => {
                     move_focus_with_arrow_key(event, {
                         rows: shown_rows(
@@ -1436,9 +1453,9 @@ export function LeftSidebar(props: {
                         <CloseIcon class="left-sidebar-zoom-back-icon" />
                     </button>
                     <h2 class="left-sidebar-zoomed-header">
-                        <span class="left-sidebar-zoomed-title">
+                        <a class="left-sidebar-zoomed-title" href={dm_feed_hash}>
                             {$t({defaultMessage: "All direct messages"})}
-                        </span>
+                        </a>
                         <Show when={counts().direct_messages > 0}>
                             <span class="left-sidebar-section-count">
                                 {counts().direct_messages}
