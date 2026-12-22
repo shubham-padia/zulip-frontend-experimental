@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {focus_submit} from "../../layout/dialog.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {add_realm_domain, remove_realm_domain, update_realm_domain} from "../api/realm.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -49,6 +50,7 @@ export function RealmDomainsDialog(props: {on_close: () => void}): JSX.Element {
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Allowed domains"})}
+            on_open={focus_submit}
             submit_label={$t({defaultMessage: "Close"})}
             single_button
             on_submit={async () => {
