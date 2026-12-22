@@ -8,7 +8,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {FormDialog} from "../../layout/dialog.tsx";
+import {FormDialog, focus_form} from "../../layout/dialog.tsx";
 import {HelpLink} from "../settings_controls.tsx";
 
 // For on_open: starts at the end of a text that the user chose to edit.
@@ -42,7 +42,7 @@ export function SettingsDialog(props: {
     cancel_label?: string;
     // More buttons or links, before the cancel button.
     footer_extra?: JSX.Element;
-    // Instead of focusing the first field.
+    // Where the focus goes, if not to the first field.
     on_open?: (dialog: HTMLDialogElement) => void;
     on_close: () => void;
     // Only the submit button, for a dialog that has nothing to
@@ -70,7 +70,7 @@ export function SettingsDialog(props: {
                     event.stopPropagation();
                 }
             }}
-            {...(props.on_open !== undefined && {on_open: props.on_open})}
+            on_open={props.on_open ?? focus_form}
             on_close={props.on_close}
         >
             {props.children}

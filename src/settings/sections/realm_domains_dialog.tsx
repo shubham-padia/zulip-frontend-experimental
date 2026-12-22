@@ -4,9 +4,10 @@
 // realm_domains events update the list.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal} from "solid-js";
+import {For, Show, createSignal, onCleanup} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {focus_submit} from "../../layout/dialog.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {add_realm_domain, remove_realm_domain, update_realm_domain} from "../api/realm.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -14,21 +15,37 @@ import {SettingsButton, SettingsTextInput, error_message} from "../settings_cont
 import {read_setting, realm_domains_schema} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
+type Status = {kind: "success" | "error"; text: string};
+
+// As long as in the web app, so that each change's own status shows.
+const STATUS_SHOWN_MS = 3500;
+
 export function RealmDomainsDialog(props: {on_close: () => void}): JSX.Element {
     const {state, account} = use_app();
     const domains = (): {domain: string; allow_subdomains: boolean}[] =>
         read_setting(state.settings_data, "realm_domains", realm_domains_schema) ?? [];
     const [new_domain, set_new_domain] = createSignal("");
     const [new_allow_subdomains, set_new_allow_subdomains] = createSignal(false);
-    const [status, set_status] = createSignal<{kind: "success" | "error"; text: string}>();
+    const [status, set_status] = createSignal<Status>();
+    let status_timer: ReturnType<typeof setTimeout> | undefined;
+    const show_status = (next: Status): void => {
+        clearTimeout(status_timer);
+        set_status(next);
+        status_timer = setTimeout(() => {
+            set_status(undefined);
+        }, STATUS_SHOWN_MS);
+    };
+    onCleanup(() => {
+        clearTimeout(status_timer);
+    });
 
     const run = async (request: () => Promise<void>, success: string): Promise<boolean> => {
         try {
             await request();
-            set_status({kind: "success", text: success});
+            show_status({kind: "success", text: success});
             return true;
         } catch (error) {
-            set_status({kind: "error", text: error_message(error)});
+            show_status({kind: "error", text: error_message(error)});
             return false;
         }
     };
@@ -49,6 +66,7 @@ export function RealmDomainsDialog(props: {on_close: () => void}): JSX.Element {
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Allowed domains"})}
+            on_open={focus_submit}
             submit_label={$t({defaultMessage: "Close"})}
             single_button
             on_submit={async () => {

@@ -8,7 +8,16 @@ import "./people_table.css";
 import "./users.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
+import {
+    For,
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    createSignal,
+    onSettled,
+} from "solid-js";
 
 import {error_text} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
@@ -35,6 +44,7 @@ import type {User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
+import {LazyRows} from "../../views/lazy_rows.tsx";
 import type {Invite} from "../api/users.ts";
 import {get_invites, resend_invite, revoke_invite} from "../api/users.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
@@ -80,7 +90,7 @@ function UserList(props: {
     kind: "active" | "imported" | "deactivated";
     on_dialog: (dialog: UserDialog) => void;
 }): JSX.Element {
-    const {state} = use_app();
+    const {state, actions} = use_app();
     const is_admin = createMemo(() => is_organization_admin(state));
     const is_owner = createMemo(() => is_organization_owner(state));
     const details = createMemo(() => read_user_details(state.settings_data));
@@ -121,13 +131,24 @@ function UserList(props: {
             })),
         ];
     });
+    onSettled(() => {
+        if (props.kind === "active") {
+            void (async () => {
+                try {
+                    await actions.load_all_presences();
+                } catch {
+                    // The dates that are missing stay out.
+                }
+            })();
+        }
+    });
     const last_active = (user: User): number | undefined =>
         last_active_or_joined_timestamp(state, user.user_id);
     const compare: Record<UserSortKey, (a: User, b: User) => number> = {
         full_name: (a, b) => compare_text(a.full_name, b.full_name),
         email: compare_emails,
         role: (a, b) => compare_numbers(a.role, b.role),
-        last_active: (a, b) => compare_numbers(last_active(b) ?? 0, last_active(a) ?? 0),
+        last_active: (a, b) => compare_numbers(last_active(a) ?? 0, last_active(b) ?? 0),
     };
     const rows = createMemo(() => {
         const role = role_filter();
@@ -137,6 +158,11 @@ function UserList(props: {
         );
         return sort.sort(filtered, compare);
     });
+    // Whether the emails of deactivated users are visible depends on
+    // their settings, not only on the current user's role.
+    const can_sort_by_email = createMemo(
+        () => props.kind !== "deactivated" || users().some((user) => user.delivery_email !== null),
+    );
     const columns = createMemo(() => [
         {
             label: $t({defaultMessage: "Name"}),
@@ -145,7 +171,7 @@ function UserList(props: {
         },
         {
             label: $t({defaultMessage: "Email"}),
-            sort: sort.column("email"),
+            ...(can_sort_by_email() && {sort: sort.column("email")}),
             class: "settings-email-column",
         },
         {label: $t({defaultMessage: "Role"}), sort: sort.column("role")},
@@ -178,9 +204,25 @@ function UserList(props: {
         }
     };
 
+    const empty_message = (): string => {
+        if (props.kind !== "deactivated") {
+            return $t({defaultMessage: "No users match your filters."});
+        }
+        return users().length === 0
+            ? $t({defaultMessage: "There are no deactivated users."})
+            : $t({defaultMessage: "No deactivated users match your filters."});
+    };
+
     return (
         <div class="users-list">
-            <SettingsListHeader title={title()}>
+            <SettingsListHeader
+                title={title()}
+                help_url={
+                    props.kind === "deactivated"
+                        ? "/help/deactivate-or-reactivate-a-user"
+                        : undefined
+                }
+            >
                 <SettingsSelect
                     label={$t({defaultMessage: "Filter by role"})}
                     value={role_filter()}
@@ -192,28 +234,23 @@ function UserList(props: {
             <SettingsTable
                 label={title()}
                 columns={columns()}
+                filter={`${role_filter()}:${text()}`}
                 has_rows={rows().length > 0}
-                empty_message={
-                    props.kind === "deactivated"
-                        ? users().length === 0
-                            ? $t({defaultMessage: "There are no deactivated users."})
-                            : $t({defaultMessage: "No deactivated users match your filters."})
-                        : $t({defaultMessage: "No users match your filters."})
-                }
+                empty_message={empty_message()}
             >
-                <For each={rows()}>
+                <LazyRows as="tr" each={rows()} row_key={(user) => user.user_id}>
                     {(user) => (
                         <tr class="settings-table-row">
                             <td class="settings-table-cell people-name-column">
-                                <SettingsUserPill user_id={user.user_id} />
+                                <SettingsUserPill user_id={user().user_id} />
                             </td>
                             <td class="settings-table-cell settings-email-column">
-                                <UserEmail delivery_email={user.delivery_email} />
+                                <UserEmail delivery_email={user().delivery_email} />
                             </td>
-                            <td class="settings-table-cell">{role_name(user.role)}</td>
+                            <td class="settings-table-cell">{role_name(user().role)}</td>
                             <Show when={props.kind === "active"}>
                                 <td class="settings-table-cell people-last-active-column">
-                                    {format_last_active(last_active(user), now)}
+                                    {format_last_active(last_active(user()), now)}
                                 </td>
                             </Show>
                             <Show when={is_admin()}>
@@ -223,15 +260,15 @@ function UserList(props: {
                                             icon={UserCogIcon}
                                             label={$t({defaultMessage: "Manage user"})}
                                             on_click={() => {
-                                                if (user.user_id === state.current_user_id) {
+                                                if (user().user_id === state.current_user_id) {
                                                     window.location.hash = "#settings/profile";
                                                     return;
                                                 }
-                                                open_user_profile(user.user_id, "manage");
+                                                open_user_profile(user().user_id, "manage");
                                             }}
                                         />
                                         <Show
-                                            when={user.is_active}
+                                            when={user().is_active}
                                             fallback={
                                                 <SettingsIconButton
                                                     icon={UserPlusIcon}
@@ -240,7 +277,7 @@ function UserList(props: {
                                                     on_click={() => {
                                                         props.on_dialog({
                                                             kind: "reactivate",
-                                                            user_id: user.user_id,
+                                                            user_id: user().user_id,
                                                         });
                                                     }}
                                                 />
@@ -251,18 +288,18 @@ function UserList(props: {
                                                 intent="danger"
                                                 label={$t({defaultMessage: "Deactivate"})}
                                                 tooltip={
-                                                    cannot_deactivate(user)
+                                                    cannot_deactivate(user())
                                                         ? $t({
                                                               defaultMessage:
                                                                   "This user cannot be deactivated.",
                                                           })
                                                         : undefined
                                                 }
-                                                disabled={cannot_deactivate(user)}
+                                                disabled={cannot_deactivate(user())}
                                                 on_click={() => {
                                                     props.on_dialog({
                                                         kind: "deactivate",
-                                                        user_id: user.user_id,
+                                                        user_id: user().user_id,
                                                     });
                                                 }}
                                             />
@@ -272,7 +309,7 @@ function UserList(props: {
                             </Show>
                         </tr>
                     )}
-                </For>
+                </LazyRows>
             </SettingsTable>
         </div>
     );
@@ -324,7 +361,8 @@ function InvitationList(): JSX.Element {
     const referrer = (invite: Invite): string =>
         state.users[invite.invited_by_user_id]?.full_name ?? "";
     const compare: Record<InviteSortKey, (a: Invite, b: Invite) => number> = {
-        invitee: (a, b) => compare_text(invitee(a), invitee(b)),
+        // Invitation links, which have no email, come first.
+        invitee: (a, b) => compare_text(a.is_multiuse ? "" : a.email, b.is_multiuse ? "" : b.email),
         referrer: (a, b) => compare_text(referrer(a), referrer(b)),
         invited: (a, b) => compare_numbers(a.invited, b.invited),
         // Invitations that never expire come last.
@@ -338,10 +376,12 @@ function InvitationList(): JSX.Element {
     const all = (): Invite[] => invites() ?? [];
     const rows = createMemo(() => {
         const query = text().trim().toLowerCase();
-        const filtered = all().filter(
-            (invite) =>
-                invitee(invite).toLowerCase().includes(query) ||
-                referrer(invite).toLowerCase().includes(query),
+        const filtered = all().filter((invite) =>
+            [
+                invitee(invite),
+                referrer(invite),
+                state.users[invite.invited_by_user_id]?.email ?? "",
+            ].some((text_of_row) => text_of_row.toLowerCase().includes(query)),
         );
         return sort.sort(filtered, compare);
     });
@@ -403,6 +443,7 @@ function InvitationList(): JSX.Element {
                 <SettingsTable
                     label={$t({defaultMessage: "Invitations"})}
                     columns={columns()}
+                    filter={text()}
                     is_loading={invites() === undefined}
                     has_rows={rows().length > 0}
                     empty_message={

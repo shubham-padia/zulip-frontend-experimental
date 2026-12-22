@@ -51,6 +51,8 @@ import {
 const MAX_NAME_LENGTH = 40;
 const MAX_HINT_LENGTH = 80;
 const CUSTOM_SUBTYPE = "custom";
+// Accounts whose names say nothing about who has them.
+const subtypes_not_for_matching = new Set(["atlassian", "mastodon"]);
 
 // A choice in the editor. An existing choice is locked until its edit
 // button is pressed, since changing it changes the profiles of the
@@ -262,7 +264,8 @@ export function AddProfileFieldDialog(props: {on_close: () => void}): JSX.Elemen
         );
     });
     const [type, set_type] = createSignal(SHORT_TEXT);
-    const [subtype, set_subtype] = createSignal(CUSTOM_SUBTYPE);
+    // Empty until the user has chosen the type of account.
+    const [subtype, set_subtype] = createSignal("");
     const [name, set_name] = createSignal("");
     const [hint, set_hint] = createSignal("");
     const [url_pattern, set_url_pattern] = createSignal("");
@@ -279,25 +282,23 @@ export function AddProfileFieldDialog(props: {on_close: () => void}): JSX.Elemen
             : undefined,
     );
 
+    const needs_account_type = (): boolean => type() === EXTERNAL_ACCOUNT && subtype() === "";
+    const has_fixed_name = (): boolean => default_account() !== undefined || needs_account_type();
+
+    // As in the web app, each type starts with its own defaults.
     const choose_type = (value: number): void => {
-        const was_pronouns = type() === PRONOUNS;
+        const defaults = value === PRONOUNS ? pronouns_defaults() : {name: "", hint: ""};
         set_type(value);
-        const defaults = pronouns_defaults();
-        if (value === PRONOUNS) {
-            if (name() === "") {
-                set_name(defaults.name);
-            }
-            if (hint() === "") {
-                set_hint(defaults.hint);
-            }
-            set_display(!summary_full());
-        } else if (was_pronouns) {
-            if (name() === defaults.name) {
-                set_name("");
-            }
-            if (hint() === defaults.hint) {
-                set_hint("");
-            }
+        set_subtype("");
+        set_name(defaults.name);
+        set_hint(defaults.hint);
+        set_display(value === PRONOUNS && !summary_full());
+        set_matching(value === EXTERNAL_ACCOUNT);
+    };
+    const choose_subtype = (value: string): void => {
+        set_subtype(value);
+        if (value !== CUSTOM_SUBTYPE) {
+            set_matching(!subtypes_not_for_matching.has(value));
         }
     };
 
@@ -313,6 +314,9 @@ export function AddProfileFieldDialog(props: {on_close: () => void}): JSX.Elemen
             help_url="/help/custom-profile-fields#add-a-custom-profile-field"
             submit_label={$t({defaultMessage: "Add"})}
             on_submit={async () => {
+                if (needs_account_type()) {
+                    throw new UserError($t({defaultMessage: "Select an account type"}));
+                }
                 const params: ProfileFieldParams = {
                     name: default_account()?.name ?? name(),
                     hint: default_account()?.hint ?? hint(),
@@ -359,13 +363,21 @@ export function AddProfileFieldDialog(props: {on_close: () => void}): JSX.Elemen
                             id={subtype_id}
                             value={subtype()}
                             options={[
+                                ...(needs_account_type()
+                                    ? [
+                                          {
+                                              value: "",
+                                              label: $t({defaultMessage: "Select an account type"}),
+                                          },
+                                      ]
+                                    : []),
+                                {value: CUSTOM_SUBTYPE, label: $t({defaultMessage: "Custom"})},
                                 ...external_accounts().map((external) => ({
                                     value: external.key,
                                     label: external.text,
                                 })),
-                                {value: CUSTOM_SUBTYPE, label: $t({defaultMessage: "Custom"})},
                             ]}
-                            on_change={set_subtype}
+                            on_change={choose_subtype}
                         />
                     </SettingsField>
                 </Show>
@@ -374,7 +386,7 @@ export function AddProfileFieldDialog(props: {on_close: () => void}): JSX.Elemen
                         id={name_id}
                         value={default_account()?.name ?? name()}
                         maxlength={MAX_NAME_LENGTH}
-                        disabled={default_account() !== undefined}
+                        disabled={has_fixed_name()}
                         on_input={set_name}
                     />
                 </SettingsField>
@@ -386,7 +398,7 @@ export function AddProfileFieldDialog(props: {on_close: () => void}): JSX.Elemen
                         id={hint_id}
                         value={default_account()?.hint ?? hint()}
                         maxlength={MAX_HINT_LENGTH}
-                        disabled={default_account() !== undefined}
+                        disabled={has_fixed_name()}
                         on_input={set_hint}
                     />
                 </SettingsField>
@@ -460,6 +472,15 @@ export function EditProfileFieldDialog(props: {
         return current === undefined ? undefined : parse_external_account(current.field_data);
     });
     const type = (): number => field()?.type ?? SHORT_TEXT;
+    // A default account, such as GitHub, comes with its label and hint.
+    const has_fixed_name = (): boolean => {
+        const external = server_external();
+        return (
+            type() === EXTERNAL_ACCOUNT &&
+            external !== undefined &&
+            external.subtype !== CUSTOM_SUBTYPE
+        );
+    };
 
     const [name, set_name] = create_form_value(() => field()?.name ?? "");
     const [hint, set_hint] = create_form_value(() => field()?.hint ?? "");
@@ -523,6 +544,14 @@ export function EditProfileFieldDialog(props: {
         return result;
     };
 
+    const has_changes = (): boolean => {
+        const params = changes();
+        // A list of options needs at least one.
+        const has_no_options =
+            params.field_data !== undefined && Object.keys(params.field_data).length === 0;
+        return Object.keys(params).length > 0 && !has_no_options;
+    };
+
     const name_id = createUniqueId();
     const hint_id = createUniqueId();
     const subtype_id = createUniqueId();
@@ -533,12 +562,14 @@ export function EditProfileFieldDialog(props: {
             <SettingsDialog
                 title={$t({defaultMessage: "Edit custom profile field"})}
                 submit_label={$t({defaultMessage: "Save changes"})}
+                submit_disabled={!has_changes()}
                 on_submit={async () => {
                     const params = changes();
-                    if (Object.keys(params).length === 0) {
-                        return;
-                    }
-                    const kept = new Set(choices().map((choice) => choice.value));
+                    const kept = new Set(
+                        choices()
+                            .filter((choice) => choice.text.trim() !== "")
+                            .map((choice) => choice.value),
+                    );
                     const deleted = server_choices().filter((choice) => !kept.has(choice.value));
                     if (deleted.length > 0) {
                         await new Promise<void>((resolve, reject) => {
@@ -567,6 +598,7 @@ export function EditProfileFieldDialog(props: {
                             id={name_id}
                             value={name()}
                             maxlength={MAX_NAME_LENGTH}
+                            disabled={has_fixed_name()}
                             on_input={set_name}
                         />
                     </SettingsField>
@@ -575,6 +607,7 @@ export function EditProfileFieldDialog(props: {
                             id={hint_id}
                             value={hint()}
                             maxlength={MAX_HINT_LENGTH}
+                            disabled={has_fixed_name()}
                             on_input={set_hint}
                         />
                     </SettingsField>

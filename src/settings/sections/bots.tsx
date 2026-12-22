@@ -10,7 +10,7 @@ import "./personal_lists.css";
 import "./bots.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
+import {Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {DownloadIcon, LinkIcon, UserCogIcon, UserPlusIcon, UserXIcon} from "../../icons.tsx";
@@ -20,6 +20,7 @@ import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {role_name} from "../../user_roles.ts";
+import {LazyRows} from "../../views/lazy_rows.tsx";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -78,8 +79,9 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
     );
     const bot_types = createMemo(() => allowed_bot_types(state));
 
-    const owner_name = (bot: User): string | undefined =>
-        bot.bot_owner_id === null ? undefined : state.users[bot.bot_owner_id]?.full_name;
+    const owner_of = (bot: User): User | undefined =>
+        bot.bot_owner_id === null ? undefined : state.users[bot.bot_owner_id];
+    const owner_name = (bot: User): string | undefined => owner_of(bot)?.full_name;
 
     const bots = createMemo(() => list_bots(state, tab(), active()));
     const shown_bots = createMemo(() => {
@@ -117,7 +119,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
             ? $t({defaultMessage: "Your bots"})
             : $t({defaultMessage: "All bots"});
     const empty_message = (): string => {
-        if (bots().length > 0) {
+        if (filter().trim() !== "" || !active()) {
             return tab() === "all-bots"
                 ? $t({defaultMessage: "No bots match your current filter."})
                 : $t({defaultMessage: "None of your bots match your current filter."});
@@ -257,30 +259,28 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                               ]
                             : []),
                     ]}
+                    filter={filter()}
                     has_rows={shown_bots().length > 0}
                     empty_message={empty_message()}
                 >
-                    <For each={shown_bots()}>
+                    <LazyRows as="tr" each={shown_bots()} row_key={(bot) => bot.user_id}>
                         {(bot) => (
                             <tr
                                 class={[
                                     "settings-table-row",
-                                    {"settings-bot-row-inactive": !bot.is_active},
+                                    {"settings-bot-row-inactive": !bot().is_active},
                                 ]}
                             >
                                 <td class="settings-table-cell settings-table-cell-truncate settings-bots-name-column">
-                                    <SettingsUserPill user_id={bot.user_id} />
+                                    <SettingsUserPill user_id={bot().user_id} />
                                 </td>
                                 <td class="settings-table-cell settings-table-cell-truncate settings-table-cell-muted settings-bots-email-column">
-                                    {bot.email}
+                                    {bot().email}
                                 </td>
-                                <td class="settings-table-cell">{role_name(bot.role)}</td>
+                                <td class="settings-table-cell">{role_name(bot().role)}</td>
                                 <td class="settings-table-cell settings-table-cell-truncate settings-bots-owner-column">
                                     <Show
-                                        when={
-                                            bot.bot_owner_id !== null &&
-                                            state.users[bot.bot_owner_id]
-                                        }
+                                        when={owner_of(bot())}
                                         fallback={$t({defaultMessage: "No owner"})}
                                     >
                                         {(owner) => (
@@ -292,23 +292,23 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                                     </Show>
                                 </td>
                                 <td class="settings-table-cell settings-bots-type-column">
-                                    {bot_type_label(bot.bot_type)}
+                                    {bot_type_label(bot().bot_type)}
                                 </td>
                                 <Show when={show_actions()}>
                                     <td class="settings-table-cell settings-table-actions-cell">
                                         <div class="settings-table-actions">
-                                            <Show when={can_download_zuliprc(state, bot)}>
+                                            <Show when={can_download_zuliprc(state, bot())}>
                                                 <SettingsIconButton
                                                     label={$t({defaultMessage: "Download zuliprc"})}
                                                     icon={DownloadIcon}
                                                     on_click={() => {
                                                         run(async () =>
-                                                            download_zuliprc(state, account, bot),
+                                                            download_zuliprc(state, account, bot()),
                                                         );
                                                     }}
                                                 />
                                             </Show>
-                                            <Show when={can_generate_integration_url(state, bot)}>
+                                            <Show when={can_generate_integration_url(state, bot())}>
                                                 <SettingsIconButton
                                                     label={$t({
                                                         defaultMessage:
@@ -320,7 +320,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                                                             const api_key = await fetch_api_key(
                                                                 state,
                                                                 account,
-                                                                bot.user_id,
+                                                                bot().user_id,
                                                             );
                                                             set_dialog({
                                                                 kind: "integration_url",
@@ -330,49 +330,49 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                                                     }}
                                                 />
                                             </Show>
-                                            <Show when={can_manage_bot(state, bot)}>
+                                            <Show when={can_manage_bot(state, bot())}>
                                                 <SettingsIconButton
                                                     label={$t({defaultMessage: "Manage bot"})}
                                                     icon={UserCogIcon}
                                                     tooltip={
-                                                        bot.is_system_bot
+                                                        bot().is_system_bot
                                                             ? $t({
                                                                   defaultMessage:
                                                                       "This bot cannot be managed.",
                                                               })
                                                             : undefined
                                                     }
-                                                    disabled={bot.is_system_bot}
+                                                    disabled={bot().is_system_bot}
                                                     on_click={() => {
-                                                        open_user_profile(bot.user_id, "manage");
+                                                        open_user_profile(bot().user_id, "manage");
                                                     }}
                                                 />
                                                 <Switch>
-                                                    <Match when={bot.is_active}>
+                                                    <Match when={bot().is_active}>
                                                         <SettingsIconButton
                                                             label={$t({
                                                                 defaultMessage: "Deactivate bot",
                                                             })}
                                                             icon={UserXIcon}
                                                             tooltip={
-                                                                bot.is_system_bot
+                                                                bot().is_system_bot
                                                                     ? $t({
                                                                           defaultMessage:
                                                                               "This bot cannot be deactivated.",
                                                                       })
                                                                     : undefined
                                                             }
-                                                            disabled={bot.is_system_bot}
+                                                            disabled={bot().is_system_bot}
                                                             intent="danger"
                                                             on_click={() => {
                                                                 set_dialog({
                                                                     kind: "deactivate",
-                                                                    bot,
+                                                                    bot: bot(),
                                                                 });
                                                             }}
                                                         />
                                                     </Match>
-                                                    <Match when={!bot.is_active}>
+                                                    <Match when={!bot().is_active}>
                                                         <SettingsIconButton
                                                             label={$t({
                                                                 defaultMessage: "Reactivate bot",
@@ -382,7 +382,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                                                             on_click={() => {
                                                                 set_dialog({
                                                                     kind: "reactivate",
-                                                                    bot,
+                                                                    bot: bot(),
                                                                 });
                                                             }}
                                                         />
@@ -394,7 +394,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                                 </Show>
                             </tr>
                         )}
-                    </For>
+                    </LazyRows>
                 </SettingsTable>
             </div>
             <Show when={dialog()} keyed>

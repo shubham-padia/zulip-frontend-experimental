@@ -7,7 +7,16 @@
 import "./personal_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onCleanup,
+    onSettled,
+} from "solid-js";
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
@@ -458,6 +467,24 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
     const [api_key, set_api_key] = createSignal<string | undefined>(undefined);
     const [confirming, set_confirming] = createSignal(false);
     const [regenerating, set_regenerating] = createSignal(false);
+    // As the web app, asking puts the focus on Cancel, so that
+    // pressing Enter twice does not generate a new key, and it goes
+    // back to the button afterwards.
+    let key_row: HTMLDivElement | undefined;
+    createEffect(
+        confirming,
+        (is_confirming) => {
+            key_row
+                ?.closest("dialog")
+                ?.querySelector<HTMLButtonElement>(
+                    is_confirming
+                        ? ":scope .settings-api-key-cancel"
+                        : ":scope .settings-api-key-regenerate",
+                )
+                ?.focus();
+        },
+        {defer: true},
+    );
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
     async function load_api_key(): Promise<void> {
         try {
@@ -503,7 +530,12 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
             on_submit={close_api_key_dialog}
         >
             <SettingsField label={$t({defaultMessage: "API key"})} for_id={id}>
-                <div class="settings-api-key-row">
+                <div
+                    ref={(element) => {
+                        key_row = element;
+                    }}
+                    class="settings-api-key-row"
+                >
                     <input
                         id={id}
                         type="text"
@@ -512,6 +544,7 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                         readonly
                     />
                     <SettingsIconButton
+                        class="settings-api-key-regenerate"
                         label={$t({defaultMessage: "Generate new API key"})}
                         icon={RetryIcon}
                         disabled={api_key() === undefined || confirming() || regenerating()}
@@ -532,6 +565,7 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                     buttons={
                         <>
                             <SettingsButton
+                                class="settings-api-key-cancel"
                                 variant="neutral"
                                 size="compact"
                                 disabled={regenerating()}

@@ -51,8 +51,13 @@ export type SettingsBinding = {
 // The first feature level whose PATCH /settings takes target_users.
 const TARGET_USERS_FEATURE_LEVEL = 444;
 
-export function create_settings_binding(source: SettingsSource): SettingsBinding {
-    return source === "user" ? create_user_binding() : create_realm_default_binding();
+// The subsection's name keeps apart the unsaved changes of different
+// subsections.
+export function create_settings_binding(
+    source: SettingsSource,
+    subsection: string,
+): SettingsBinding {
+    return source === "user" ? create_user_binding() : create_realm_default_binding(subsection);
 }
 
 function create_user_binding(): SettingsBinding {
@@ -103,9 +108,9 @@ function create_user_binding(): SettingsBinding {
     };
 }
 
-function create_realm_default_binding(): SettingsBinding {
+function create_realm_default_binding(subsection: string): SettingsBinding {
     const {state, account} = use_app();
-    const pending = create_pending_changes();
+    const pending = create_pending_changes(`default_${subsection}`);
     const reset_status = create_save_status();
     const server_value = (name: string): unknown =>
         settings_object(state.settings_data, "realm_default")[name];

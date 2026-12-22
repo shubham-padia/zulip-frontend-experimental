@@ -135,7 +135,15 @@ describe("ProfileSection", () => {
         change(field_control(container, "Name"), "Iago the Great");
         await settle();
         expect(form_body(fetch_mock.mock.calls[0]![1])).toEqual({full_name: "Iago the Great"});
-        expect(container.querySelector(".settings-save-status")?.textContent).toBe("Saved");
+        const status = container.querySelector(".settings-save-status")!;
+        expect(status.textContent).toBe("Saved");
+        await vi.waitFor(
+            () => {
+                flush();
+                expect(status.textContent).toBe("");
+            },
+            {timeout: 3000},
+        );
 
         container.querySelector<HTMLInputElement>(":scope .profile-time-zone-offer input")!.click();
         await settle();
@@ -201,6 +209,28 @@ describe("ProfileSection", () => {
         );
         key("Escape");
         expect(time_zone.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("shows a custom field's error beside it", async () => {
+        stub_fetch_routes({
+            "/json/users/me/profile_data": () =>
+                Response.json(
+                    {result: "error", msg: "Phone number is too long", code: "BAD_REQUEST"},
+                    {status: 400},
+                ),
+        });
+        const {container} = render_profile();
+        const input = field_control(container, "Phone number");
+        change(input, "+1 555 0199");
+        await settle();
+        expect(
+            input.closest(".settings-field")!.querySelector(".settings-save-status")!.textContent,
+        ).toBe("Phone number is too long");
+        expect(
+            [...container.querySelectorAll(".settings-save-status")].filter(
+                (status) => status.textContent !== "",
+            ),
+        ).toHaveLength(1);
     });
 
     it("sets and clears custom profile fields", async () => {
@@ -276,7 +306,11 @@ describe("ProfileSection", () => {
             },
         });
         expect(field_control(container, "Name")).toHaveProperty("disabled", true);
-        expect(field_control(container, "Phone number")).toHaveProperty("disabled", true);
+        const phone = field_control(container, "Phone number");
+        expect(phone).toHaveProperty("disabled", true);
+        expect(phone.closest<HTMLElement>("[data-tooltip]")!.dataset["tooltip"]).toBe(
+            "You are not allowed to change this field. Contact an administrator to update it.",
+        );
         expect(container.querySelector(".settings-user-pill-input-text")).toBeNull();
         expect(container.querySelector(".image-upload-disabled")?.textContent).toBe(
             "Avatar changes are disabled in this organization.",
@@ -291,7 +325,10 @@ describe("ProfileSection", () => {
                 profile_data: {},
             },
         });
-        expect(container.querySelector(".profile-custom-field-empty-required")).not.toBeNull();
+        const field = container.querySelector(".profile-custom-field-empty-required")!;
+        expect(field.querySelector("label")!.dataset["tooltip"]).toBe(
+            "This profile field is required.",
+        );
     });
 
     it("uploads an avatar, and checks its size and type first", async () => {

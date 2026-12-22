@@ -131,6 +131,7 @@ describe("ProfileFieldsSection", () => {
         card.click();
         await settle();
         expect(params(fetch_mock)).toEqual({display_in_profile_summary: "true"});
+        expect(rendered.container.querySelector("[role=status]")!.textContent).toBe("Saved");
 
         rendered.update((draft) => {
             const fields = draft.settings_data["custom_profile_fields"];
@@ -232,7 +233,7 @@ describe("ProfileFieldsSection", () => {
         });
     });
 
-    it("fills in a default external account and pronouns", () => {
+    it("fills in a default external account and pronouns", async () => {
         rendered = render_with_app(() => <ProfileFieldsSection />, {state: fields_state()});
         [...rendered.container.querySelectorAll("button")]
             .find((button) => button.textContent === "Add a new profile field")!
@@ -250,11 +251,61 @@ describe("ProfileFieldsSection", () => {
         type.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
         expect(label().value).toBe("");
+        // The name depends on the type of account.
+        expect(label().disabled).toBe(true);
         const subtype = dialog.querySelectorAll("select")[1]!;
+        expect(subtype.selectedOptions[0]!.textContent).toBe("Select an account type");
+        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
+        await settle();
+        expect(dialog.querySelector("[role=alert]")!.textContent).toBe("Select an account type");
         subtype.value = "github";
         subtype.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
         expect(label().value).toBe("GitHub username");
+        expect(label().disabled).toBe(true);
+        subtype.value = "custom";
+        subtype.dispatchEvent(new Event("change", {bubbles: true}));
+        flush();
+        expect(label().value).toBe("");
+        expect(label().disabled).toBe(false);
+    });
+
+    it("saves an edited field only once something changed", () => {
+        const state = fields_state();
+        state.settings_data["custom_profile_fields"] = [
+            {id: 1, type: 1, order: 1, name: "Phone", hint: "", field_data: ""},
+            {
+                id: 4,
+                type: 7,
+                order: 4,
+                name: "GitHub username",
+                hint: "",
+                field_data: JSON.stringify({subtype: "github"}),
+            },
+        ];
+        rendered = render_with_app(() => <ProfileFieldsSection />, {state});
+        const edit = (name: string): HTMLDialogElement => {
+            row(rendered!.container, name)
+                .querySelector<HTMLButtonElement>("[aria-label=Edit]")!
+                .click();
+            flush();
+            return rendered!.container.querySelector("dialog")!;
+        };
+        let dialog = edit("Phone");
+        const submit = (): HTMLButtonElement =>
+            dialog.querySelector<HTMLButtonElement>("button[type=submit]")!;
+        const label = (): HTMLInputElement =>
+            dialog.querySelector<HTMLInputElement>("input[type=text]")!;
+        expect(submit().disabled).toBe(true);
+        label().value = "Telephone";
+        label().dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(submit().disabled).toBe(false);
+        dialog.querySelector<HTMLButtonElement>(".dialog-close")!.click();
+        flush();
+
+        // The organization cannot name a default account.
+        dialog = edit("GitHub username");
         expect(label().disabled).toBe(true);
     });
 

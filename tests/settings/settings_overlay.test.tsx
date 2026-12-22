@@ -105,8 +105,8 @@ describe("the settings overlay", () => {
             kind: "channel",
             channel_id: 10,
         });
-        expect(document.activeElement).toBe(overlay.querySelector(".settings-content"));
         const current = overlay.querySelector(".settings-nav-row-current")!;
+        expect(document.activeElement).toBe(current);
         expect(current.textContent).toBe("Preferences");
         expect(current.getAttribute("aria-current")).toBe("page");
 
@@ -137,7 +137,7 @@ describe("the settings overlay", () => {
         await go_to("#organization");
         const overlay = container.querySelector<HTMLElement>(".settings-overlay")!;
         overlay.querySelector<HTMLElement>(".settings-page")!.click();
-        expect(window.location.hash).toBe("#organization");
+        expect(window.location.hash).toBe("#organization/organization-profile");
         overlay.click();
         await next_task();
         flush();
@@ -158,7 +158,7 @@ describe("the settings overlay", () => {
         ];
         expect(tabs.map((tab) => [tab.textContent, tab.getAttribute("href")])).toEqual([
             ["Personal", "#settings/profile"],
-            ["Organization", "#organization/organization-profile"],
+            ["Organization", "#organization/users/active"],
         ]);
         expect(tabs[1]!.getAttribute("aria-current")).toBe("page");
 
@@ -270,9 +270,74 @@ describe("the settings overlay", () => {
         expect(bots_link()).toBe("#settings/bots/your-bots");
     });
 
+    it("goes through the sections with the keyboard", async () => {
+        const {container} = await render_at("#settings/profile");
+        const press = async (key: string): Promise<void> => {
+            document.activeElement!.dispatchEvent(
+                new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}),
+            );
+            // The link's address changes in one task, and what the app
+            // shows for it in the next.
+            await next_task();
+            await next_task();
+            flush();
+        };
+        await press("ArrowUp");
+        expect(window.location.hash).toBe("#settings/profile");
+        await press("ArrowDown");
+        expect(window.location.hash).toBe("#settings/account-and-privacy");
+        await press("j");
+        expect(text(container, ".settings-header-section")).toBe(" / Preferences");
+        await press("k");
+        expect(document.activeElement!.textContent).toBe("Account & privacy");
+        await press("ArrowRight");
+        expect(window.location.hash).toBe("#organization/organization-profile");
+        expect(document.activeElement!.textContent).toContain("Organization profile");
+        await press("h");
+        expect(window.location.hash).toBe("#settings/account-and-privacy");
+        await press("Enter");
+        expect(container.querySelector(".settings-content")!.contains(document.activeElement)).toBe(
+            true,
+        );
+    });
+
+    it("opens again at the section last shown", async () => {
+        const {container} = await render_at("#settings/preferences");
+        await go_to("#organization/bots/your-bots");
+        const tab_links = [
+            ...container.querySelectorAll<HTMLAnchorElement>(
+                ":scope .settings-tabs .segmented-tab",
+            ),
+        ];
+        expect(tab_links.map((tab) => tab.getAttribute("href"))).toEqual([
+            "#settings/preferences",
+            "#organization/bots/your-bots",
+        ]);
+        await go_to("#narrow/channel/10-Verona");
+        expect(container.querySelector(".settings-overlay")).toBeNull();
+        await go_to("#organization");
+        await settings_shown();
+        await next_task();
+        flush();
+        expect(text(container, ".settings-header-section")).toBe(" / Bots");
+        expect(window.location.hash).toBe("#organization/bots/your-bots");
+    });
+
+    it("shows another section in place of one the user may not see", async () => {
+        const {container, update} = await render_at("#settings/uploaded-files");
+        expect(text(container, ".settings-header-section")).toBe(" / Uploaded files");
+        update((draft) => {
+            draft.realm.max_file_upload_size_mib = 0;
+        });
+        await next_task();
+        flush();
+        expect(text(container, ".settings-header-section")).toBe(" / Profile");
+        expect(window.location.hash).toBe("#settings/profile");
+    });
+
     it("shows a placeholder for a section without a view", async () => {
         // Every section has a view now, so this removes one.
-        const key = "organization/data-exports-admin";
+        const key = "organization/auth-methods";
         const view = settings_section_views[key];
         settings_section_views[key] = undefined;
         try {

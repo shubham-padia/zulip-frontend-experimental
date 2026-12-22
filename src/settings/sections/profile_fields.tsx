@@ -22,7 +22,7 @@ import {
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {SettingsBanner, SettingsButton, error_message} from "../settings_controls.tsx";
+import {SaveStatusIndicator, SettingsButton, create_save_status} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {read_user_details} from "./people_data.ts";
@@ -55,7 +55,7 @@ export function ProfileFieldsSection(): JSX.Element {
         return pending.order.flatMap((id) => current.find((field) => field.id === id) ?? []);
     });
     const [dialog, set_dialog] = createSignal<FieldDialog | undefined>(undefined);
-    const [failure, set_failure] = createSignal<string | undefined>(undefined);
+    const save_status = create_save_status();
     let dragged: number | undefined;
 
     const summary_count = createMemo(
@@ -64,14 +64,6 @@ export function ProfileFieldsSection(): JSX.Element {
     const summary_is_full_for = (field: ProfileField): boolean =>
         !field.display_in_profile_summary &&
         summary_count() >= MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS;
-    const run = async (action: () => Promise<void>): Promise<void> => {
-        try {
-            await action();
-            set_failure(undefined);
-        } catch (error) {
-            set_failure(error_message(error));
-        }
-    };
     const move = (from: number, to: number): void => {
         const list = fields();
         if (to < 0 || to >= list.length || from === to) {
@@ -79,7 +71,7 @@ export function ProfileFieldsSection(): JSX.Element {
         }
         const order = move_item(list, from, to).map((field) => field.id);
         set_pending_order({order, fields: server_fields()});
-        void run(async () => {
+        void save_status.run(async () => {
             try {
                 await reorder_profile_fields(account, order);
             } catch (error) {
@@ -119,6 +111,7 @@ export function ProfileFieldsSection(): JSX.Element {
     return (
         <div class="profile-fields-section">
             <SettingsListHeader title={$t({defaultMessage: "Custom profile fields"})}>
+                <SaveStatusIndicator status={save_status.status()} />
                 <Show when={is_admin()}>
                     <SettingsButton
                         variant="quiet"
@@ -130,9 +123,6 @@ export function ProfileFieldsSection(): JSX.Element {
                     </SettingsButton>
                 </Show>
             </SettingsListHeader>
-            <Show when={failure()}>
-                {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
-            </Show>
             <SettingsTable
                 label={$t({defaultMessage: "Custom profile fields"})}
                 columns={columns()}
@@ -223,7 +213,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                                 disabled={summary_is_full_for(field)}
                                                 onChange={(event) => {
                                                     const checked = event.currentTarget.checked;
-                                                    void run(async () => {
+                                                    void save_status.run(async () => {
                                                         await update_profile_field(
                                                             account,
                                                             field.id,
@@ -248,7 +238,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                         checked={field.required}
                                         onChange={(event) => {
                                             const checked = event.currentTarget.checked;
-                                            void run(async () => {
+                                            void save_status.run(async () => {
                                                 await update_profile_field(account, field.id, {
                                                     required: checked,
                                                 });

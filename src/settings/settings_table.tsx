@@ -5,7 +5,7 @@
 import "./settings_table.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show} from "solid-js";
+import {For, Show, createEffect} from "solid-js";
 
 import {$t} from "../i18n.ts";
 
@@ -21,6 +21,9 @@ export type SettingsTableColumn = {
 export function SettingsTable(props: {
     label: string;
     columns: readonly SettingsTableColumn[];
+    // What the rows are filtered by. A new filter, like a new order,
+    // starts from the first row.
+    filter?: string;
     // Whether there are rows; without, the empty message shows.
     has_rows: boolean;
     empty_message?: string;
@@ -28,8 +31,22 @@ export function SettingsTable(props: {
     is_loading?: boolean;
     children: JSX.Element;
 }): JSX.Element {
+    let wrapper: HTMLDivElement | undefined;
+    const scroll_to_start = (): void => {
+        if (wrapper !== undefined) {
+            wrapper.scrollTop = 0;
+        }
+    };
+    createEffect(() => props.filter, scroll_to_start, {defer: true});
+
     return (
-        <div class="settings-table-wrapper">
+        <div
+            ref={(element) => {
+                wrapper = element;
+            }}
+            class="settings-table-wrapper"
+            data-lazy-scroller=""
+        >
             <table class="settings-table" aria-label={props.label}>
                 <thead>
                     <tr>
@@ -47,6 +64,7 @@ export function SettingsTable(props: {
                                                 class="settings-table-sort-button"
                                                 onClick={() => {
                                                     sort().on_sort();
+                                                    scroll_to_start();
                                                 }}
                                             >
                                                 {column.label}

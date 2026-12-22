@@ -19,11 +19,17 @@ import {
     Match,
     Show,
     Switch,
+    createContext,
     createEffect,
     createMemo,
     createSignal,
     createUniqueId,
+    getOwner,
+    onCleanup,
+    onSettled,
+    runWithOwner,
     untrack,
+    useContext,
 } from "solid-js";
 import type * as z from "zod/mini";
 
@@ -41,6 +47,9 @@ export function error_message(error: unknown): string {
     return error_text(error, $t({defaultMessage: "Could not save the change."}));
 }
 
+// How long "Saved" shows, about as in the web app.
+const SAVED_SHOWN_MS = 1000;
+
 // Runs a save and reports its status, for SaveStatusIndicator. A
 // newer save replaces the status of an older one still running.
 export function create_save_status(): {
@@ -49,9 +58,14 @@ export function create_save_status(): {
 } {
     const [status, set_status] = createSignal<SaveStatus>({kind: "idle"});
     let generation = 0;
+    let saved_timer: ReturnType<typeof setTimeout> | undefined;
+    onCleanup(() => {
+        clearTimeout(saved_timer);
+    });
     return {
         status,
         async run(save) {
+            clearTimeout(saved_timer);
             generation += 1;
             const current = generation;
             set_status({kind: "saving"});
@@ -59,6 +73,9 @@ export function create_save_status(): {
                 await save();
                 if (current === generation) {
                     set_status({kind: "saved"});
+                    saved_timer = setTimeout(() => {
+                        set_status({kind: "idle"});
+                    }, SAVED_SHOWN_MS);
                 }
                 return true;
             } catch (error) {
@@ -118,7 +135,36 @@ type PendingState = {
     server_values: Record<string, string>;
 };
 
-export function create_pending_changes(): PendingChanges {
+//
+// Changes with a key stay when the user goes to another section and
+// back, until the settings close: the web app hides sections it has
+// built rather than removing them.
+export function create_pending_changes(key?: string): PendingChanges {
+    const kept = useContext(KeptChangesContext);
+    return key === undefined || kept === null ? new_pending_changes() : kept(key);
+}
+
+// Gives the changes kept for a key.
+export type KeptChanges = (key: string) => PendingChanges;
+
+export const KeptChangesContext = createContext<KeptChanges | null>(null);
+
+// The changes live as long as the component that calls this.
+export function create_kept_changes(): KeptChanges {
+    const owner = getOwner();
+    const all = new Map<string, PendingChanges>();
+    return (key) => {
+        const existing = all.get(key);
+        if (existing !== undefined) {
+            return existing;
+        }
+        const pending = runWithOwner(owner, new_pending_changes);
+        all.set(key, pending);
+        return pending;
+    };
+}
+
+function new_pending_changes(): PendingChanges {
     const [pending, set_pending] = createSignal<PendingState>({changes: {}, server_values: {}});
     // The server's value of each field the subsection has shown.
     const servers = new Map<string, () => unknown>();
@@ -174,6 +220,10 @@ export function create_pending_changes(): PendingChanges {
     };
 }
 
+function is_typing(): boolean {
+    return document.activeElement?.matches("textarea, input[type='text']") ?? false;
+}
+
 // Save changes / Discard, beside a subsection title.
 export function SaveDiscardButtons(props: {
     pending: PendingChanges;
@@ -187,23 +237,50 @@ export function SaveDiscardButtons(props: {
     // confirmation first, to call save once they give it.
     confirm_save?: ((save: () => Promise<void>) => void) | undefined;
 }): JSX.Element {
-    const [saving, set_saving] = createSignal(false);
-    const [failure, set_failure] = createSignal<string | undefined>(undefined);
+    const [status, set_status] = createSignal<SaveStatus>({kind: "idle"});
+    const saving = (): boolean => status().kind === "saving";
+    const failure = (): string | undefined => {
+        const current = status();
+        return current.kind === "failed" ? current.message : undefined;
+    };
+    let saved_timer: ReturnType<typeof setTimeout> | undefined;
+    onCleanup(() => {
+        clearTimeout(saved_timer);
+    });
+    // The first change brings the buttons into view, so that the user
+    // does not miss them, unless they are typing.
+    let anchor: HTMLSpanElement | undefined;
+    createEffect(
+        () => props.pending.has_changes(),
+        (has_changes) => {
+            if (has_changes && !is_typing()) {
+                anchor?.scrollIntoView?.({block: "nearest"});
+            }
+        },
+        {defer: true},
+    );
     const save = async (): Promise<void> => {
-        set_saving(true);
-        set_failure(undefined);
+        clearTimeout(saved_timer);
+        set_status({kind: "saving"});
+        const changes = props.pending.changes();
         try {
-            await props.on_save(props.pending.changes());
-            props.pending.discard();
+            await props.on_save(changes);
         } catch (error) {
-            set_failure(error_message(error));
-        } finally {
-            set_saving(false);
+            set_status({kind: "failed", message: error_message(error)});
+            return;
         }
+        // Changes made since the save began are still to be saved.
+        if (JSON.stringify(props.pending.changes()) === JSON.stringify(changes)) {
+            props.pending.discard();
+        }
+        set_status({kind: "saved"});
+        saved_timer = setTimeout(() => {
+            set_status({kind: "idle"});
+        }, SAVED_SHOWN_MS);
     };
     return (
         <>
-            <Show when={props.pending.has_changes()}>
+            <Show when={props.pending.has_changes() || saving()}>
                 <div class="settings-save-discard">
                     <span
                         class="settings-save-button-wrapper"
@@ -226,19 +303,31 @@ export function SaveDiscardButtons(props: {
                                 : $t({defaultMessage: "Save changes"})}
                         </SettingsButton>
                     </span>
-                    <SettingsButton
-                        variant="neutral"
-                        size="compact"
-                        disabled={saving()}
-                        on_click={() => {
-                            set_failure(undefined);
-                            props.pending.discard();
-                        }}
-                    >
-                        {$t({defaultMessage: "Discard"})}
-                    </SettingsButton>
+                    <Show when={!saving()}>
+                        <SettingsButton
+                            variant="neutral"
+                            size="compact"
+                            on_click={() => {
+                                set_status({kind: "idle"});
+                                props.pending.discard();
+                            }}
+                        >
+                            {$t({defaultMessage: "Discard"})}
+                        </SettingsButton>
+                    </Show>
                 </div>
             </Show>
+            <span
+                ref={(element) => {
+                    anchor = element;
+                }}
+                class="settings-save-status"
+                role="status"
+            >
+                <Show when={status().kind === "saved" && !props.pending.has_changes()}>
+                    <span class="settings-save-status-saved">{$t({defaultMessage: "Saved"})}</span>
+                </Show>
+            </span>
             <Show when={failure()}>
                 {(message) => (
                     <span class="settings-save-status settings-save-status-failed" role="alert">
@@ -261,7 +350,29 @@ export function SettingsSubsection(props: {
     children: JSX.Element;
 }): JSX.Element {
     return (
-        <section class={["settings-subsection", props.class]}>
+        <section
+            class={["settings-subsection", props.class]}
+            onKeyDown={(event) => {
+                // Enter in a field saves the subsection's changes. A
+                // dialog opened from the subsection has its own.
+                if (
+                    event.key !== "Enter" ||
+                    event.isComposing ||
+                    event.defaultPrevented ||
+                    !(event.target instanceof HTMLInputElement) ||
+                    event.target.closest("dialog") !== event.currentTarget.closest("dialog")
+                ) {
+                    return;
+                }
+                const save_button = event.currentTarget.querySelector<HTMLButtonElement>(
+                    ":scope .settings-save-button-wrapper button",
+                );
+                if (save_button !== null) {
+                    event.preventDefault();
+                    save_button.click();
+                }
+            }}
+        >
             <Show when={props.title !== undefined || props.status !== undefined}>
                 <div class="settings-subsection-header">
                     <Show when={props.title}>
@@ -298,6 +409,7 @@ export function SettingsField(props: {
     for_id?: string;
     description?: string;
     help_url?: string;
+    label_tooltip?: string | undefined;
     // After the label and help link, such as a reset button.
     label_extra?: JSX.Element;
     class?: string;
@@ -306,7 +418,11 @@ export function SettingsField(props: {
     return (
         <div class={["settings-field", props.class]}>
             <div class="settings-field-label-row">
-                <label class="settings-field-label" for={props.for_id}>
+                <label
+                    class="settings-field-label"
+                    for={props.for_id}
+                    data-tooltip={props.label_tooltip}
+                >
                     {props.label}
                 </label>
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
@@ -480,6 +596,7 @@ export function SettingsTextInput(props: {
 }
 
 export function SettingsTextarea(props: {
+    ref?: (element: HTMLTextAreaElement) => void;
     id?: string;
     value: string;
     on_input: (value: string) => void;
@@ -487,20 +604,44 @@ export function SettingsTextarea(props: {
     maxlength?: number;
     disabled?: boolean;
     rows?: number;
-    class?: string;
+    // Shows this many rows, from rows on, if the text needs them when
+    // the field first shows or after it changed.
+    max_rows?: number;
+    class?: JSX.ClassValue;
 }): JSX.Element {
+    const min_rows = (): number => props.rows ?? 3;
+    let field: HTMLTextAreaElement | undefined;
+    const fit_text = (): void => {
+        if (field === undefined || props.max_rows === undefined) {
+            return;
+        }
+        field.rows = min_rows();
+        const {lineHeight, paddingTop, paddingBottom} = getComputedStyle(field);
+        const text_height =
+            field.scrollHeight - Number.parseFloat(paddingTop) - Number.parseFloat(paddingBottom);
+        const needed_rows = Math.ceil(text_height / Number.parseFloat(lineHeight));
+        if (needed_rows > min_rows()) {
+            field.rows = Math.min(needed_rows, props.max_rows);
+        }
+    };
+    onSettled(fit_text);
     return (
         <textarea
+            ref={(element) => {
+                field = element;
+                props.ref?.(element);
+            }}
             id={props.id}
             class={["settings-textarea", props.class]}
             value={props.value}
             maxlength={props.maxlength}
             disabled={props.disabled}
-            rows={props.rows ?? 3}
+            rows={min_rows()}
             onInput={(event) => {
                 props.on_input(event.currentTarget.value);
             }}
             onChange={(event) => {
+                fit_text();
                 props.on_change?.(event.currentTarget.value);
             }}
         />

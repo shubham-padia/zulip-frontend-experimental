@@ -19,6 +19,7 @@ import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin, is_organization_owner} from "../../state/permissions.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
+import {LazyRows} from "../../views/lazy_rows.tsx";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
 import {
     delete_export,
@@ -96,7 +97,11 @@ function StartExportDialog(props: {
                         )}
                     </SettingsBanner>
                 </Show>
-                <SettingsField label={$t({defaultMessage: "Data to export"})} for_id={select_id}>
+                <SettingsField
+                    label={$t({defaultMessage: "Data to export"})}
+                    for_id={select_id}
+                    help_url="/help/export-your-organization"
+                >
                     <SettingsSelect
                         id={select_id}
                         value={type()}
@@ -344,25 +349,30 @@ export function DataExportsSection(): JSX.Element {
                                         {label: $t({defaultMessage: "Export permission"})},
                                     ]}
                                     is_loading={exports() === undefined}
+                                    filter={`${consent_filter()}:${consent_text()}`}
                                     has_rows={consent_rows().length > 0}
                                     empty_message={$t({
                                         defaultMessage: "No users match your filters.",
                                     })}
                                 >
-                                    <For each={consent_rows()}>
+                                    <LazyRows
+                                        as="tr"
+                                        each={consent_rows()}
+                                        row_key={(consent) => consent.user_id}
+                                    >
                                         {(consent) => (
                                             <tr class="settings-table-row">
                                                 <td class="settings-table-cell people-name-column">
-                                                    <SettingsUserPill user_id={consent.user_id} />
+                                                    <SettingsUserPill user_id={consent().user_id} />
                                                 </td>
                                                 <td class="settings-table-cell">
-                                                    {consent.consented
+                                                    {consent().consented
                                                         ? $t({defaultMessage: "Granted"})
                                                         : $t({defaultMessage: "Not granted"})}
                                                 </td>
                                             </tr>
                                         )}
-                                    </For>
+                                    </LazyRows>
                                 </SettingsTable>
                             </>
                         }

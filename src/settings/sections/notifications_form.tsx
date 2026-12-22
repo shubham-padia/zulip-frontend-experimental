@@ -121,7 +121,7 @@ function column_label(column: NotificationColumn): string {
 }
 
 function NotificationTriggersSubsection(props: {source: SettingsSource}): JSX.Element {
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "triggers");
     const push_enabled = use_realm_flag("realm_push_notifications_enabled");
     const confirmation = create_confirmation();
     const id = createUniqueId();
@@ -555,7 +555,7 @@ function ChannelNotificationRows(props: {
 }
 
 function TopicNotificationsSubsection(props: {source: SettingsSource}): JSX.Element {
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "topic_notifications");
     const help_link = (url: string) => (chunks: JSX.Element[]) => (
         <a href={url} target="_blank" rel="noopener noreferrer">
             {chunks}
@@ -628,7 +628,7 @@ function play_sound(sound: string): void {
 
 function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.Element {
     const {state} = use_app();
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "desktop_notifications");
     const notification_api = browser_notification_api();
     const [permission, set_permission] = createSignal(notification_api?.permission());
     const [banner_closed, set_banner_closed] = createSignal(false);
@@ -774,7 +774,7 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
 }
 
 function MobileNotificationsSubsection(props: {source: SettingsSource}): JSX.Element {
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "mobile_notifications");
     const push_enabled = use_realm_flag("realm_push_notifications_enabled");
     return (
         <SettingsSubsection
@@ -875,7 +875,7 @@ function EmailBatchingField(props: {binding: SettingsBinding}): JSX.Element {
 }
 
 function EmailNotificationsSubsection(props: {source: SettingsSource}): JSX.Element {
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "email_notifications");
     const content_allowed = use_realm_flag("realm_message_content_allowed_in_email_notifications");
     return (
         <SettingsSubsection
@@ -911,7 +911,7 @@ function EmailNotificationsSubsection(props: {source: SettingsSource}): JSX.Elem
 
 function OtherEmailsSubsection(props: {source: SettingsSource}): JSX.Element {
     const {state} = use_app();
-    const binding = create_settings_binding(props.source);
+    const binding = create_settings_binding(props.source, "other_emails");
     const digest_enabled = use_realm_flag("realm_digest_emails_enabled");
     // The newsletter is Zulip Cloud's, and needs an email address:
     // an owner of a demo organization may have none yet.

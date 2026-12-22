@@ -29,6 +29,7 @@ import {
     SettingsSubsection,
     SettingsTextInput,
     SettingsTextarea,
+    create_pending_changes,
 } from "../settings_controls.tsx";
 import {UpgradeBanner} from "../upgrade_banner.tsx";
 
@@ -37,7 +38,6 @@ import {
     AdminOnlyBanner,
     RealmSubsection,
     create_realm_field,
-    new_pending_changes,
     request_from_changes,
     use_help_url,
     use_realm_permissions,
@@ -59,7 +59,7 @@ function ProfileSettings(): JSX.Element {
     const {state, account} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("organization_profile");
     const can_edit = (): boolean => permissions.is_admin();
     const name = create_realm_field(pending, "name", z.string(), "");
     const org_type = create_realm_field(pending, "org_type", z.number(), 0);
@@ -126,10 +126,17 @@ function ProfileSettings(): JSX.Element {
             >
                 <SettingsTextarea
                     id="id_realm_description"
-                    class="realm-description-input"
+                    class={[
+                        "realm-description-input",
+                        {
+                            "realm-description-missing":
+                                can_edit() && description.value().trim() === "",
+                        },
+                    ]}
                     value={description.value()}
                     maxlength={1000}
                     rows={2}
+                    max_rows={5}
                     disabled={!can_edit()}
                     on_input={description.set}
                 />

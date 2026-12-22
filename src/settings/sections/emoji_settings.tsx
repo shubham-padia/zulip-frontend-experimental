@@ -8,7 +8,7 @@ import "./emoji_settings.css";
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
-import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
+import {Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
@@ -20,6 +20,7 @@ import {is_organization_admin} from "../../state/permissions.ts";
 import type {AppState, RealmEmoji} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {ROLE_GUEST} from "../../user_roles.ts";
+import {LazyRows} from "../../views/lazy_rows.tsx";
 import {
     custom_emoji_display_name,
     deactivate_custom_emoji,
@@ -44,7 +45,7 @@ import {
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {compare_text, create_table_sort} from "./table_sort.ts";
+import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 
 // As the web app's settings_data.user_can_add_custom_emoji: guests
 // never may, whatever the setting says.
@@ -287,33 +288,31 @@ export function EmojiSettings(): JSX.Element {
     const author_name = (emoji: RealmEmoji): string | undefined =>
         emoji.author_id === null ? undefined : state.users[emoji.author_id]?.full_name;
 
+    // The user's own emoji come first, and those without a known
+    // author last.
+    const compare_authors = (a: RealmEmoji, b: RealmEmoji): number => {
+        const rank = (emoji: RealmEmoji): number => {
+            if (emoji.author_id === state.current_user_id) {
+                return 0;
+            }
+            return author_name(emoji) === undefined ? 2 : 1;
+        };
+        return (
+            compare_numbers(rank(a), rank(b)) ||
+            compare_text(author_name(a) ?? "", author_name(b) ?? "")
+        );
+    };
     const rows = createMemo(() => {
         const query = filter().trim().toLowerCase();
-        const key = sort.key();
-        const direction = sort.direction() === "ascending" ? 1 : -1;
-        return Object.values(state.realm_emoji)
-            .filter((emoji) => !emoji.deactivated && emoji.name.toLowerCase().includes(query))
-            .toSorted((a, b) => {
-                if (key === "name") {
-                    return direction * compare_text(a.name, b.name);
-                }
-                // Emoji without a known author go last, either way.
-                const author_a = author_name(a);
-                const author_b = author_name(b);
-                if (author_a === author_b) {
-                    return 0;
-                }
-                if (author_a === undefined || author_b === undefined) {
-                    return author_a === undefined ? 1 : -1;
-                }
-                // The user's own emoji go first.
-                const a_is_mine = a.author_id === state.current_user_id;
-                const b_is_mine = b.author_id === state.current_user_id;
-                if (a_is_mine !== b_is_mine) {
-                    return a_is_mine ? -direction : direction;
-                }
-                return direction * compare_text(author_a, author_b);
-            });
+        return sort.sort(
+            Object.values(state.realm_emoji).filter(
+                (emoji) => !emoji.deactivated && emoji.name.toLowerCase().includes(query),
+            ),
+            {
+                name: (a, b) => compare_text(a.name, b.name),
+                author: compare_authors,
+            },
+        );
     });
 
     const has_active_emoji = (): boolean =>
@@ -366,6 +365,7 @@ export function EmojiSettings(): JSX.Element {
                         class: "settings-table-actions-column",
                     },
                 ]}
+                filter={filter()}
                 has_rows={rows().length > 0}
                 empty_message={
                     has_active_emoji()
@@ -373,13 +373,13 @@ export function EmojiSettings(): JSX.Element {
                         : $t({defaultMessage: "There are no custom emoji."})
                 }
             >
-                <For each={rows()}>
+                <LazyRows as="tr" each={rows()} row_key={(emoji) => emoji.name}>
                     {(emoji) => (
-                        <tr class="settings-table-row" data-emoji-name={emoji.name}>
+                        <tr class="settings-table-row" data-emoji-name={emoji().name}>
                             <td class="settings-table-cell">
                                 <span class="emoji-settings-name">
-                                    {custom_emoji_display_name(emoji.name)}
-                                    <Show when={is_default_emoji(emoji.name)}>
+                                    {custom_emoji_display_name(emoji().name)}
+                                    <Show when={is_default_emoji(emoji().name)}>
                                         <span
                                             class="emoji-settings-override-warning"
                                             data-tooltip={$t({
@@ -400,19 +400,19 @@ export function EmojiSettings(): JSX.Element {
                             <td class="settings-table-cell">
                                 <a
                                     class="emoji-settings-image-link"
-                                    href={emoji.source_url}
+                                    href={emoji().source_url}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
                                     <img
                                         class="emoji-settings-image"
-                                        src={emoji.source_url}
-                                        alt={custom_emoji_display_name(emoji.name)}
+                                        src={emoji().source_url}
+                                        alt={custom_emoji_display_name(emoji().name)}
                                     />
                                 </a>
                             </td>
                             <td class="settings-table-cell">
-                                <EmojiAuthor author_id={emoji.author_id} />
+                                <EmojiAuthor author_id={emoji().author_id} />
                             </td>
                             <td class="settings-table-cell">
                                 <div class="settings-table-actions">
@@ -420,16 +420,16 @@ export function EmojiSettings(): JSX.Element {
                                         label={$t({defaultMessage: "Deactivate"})}
                                         icon={TrashIcon}
                                         intent="danger"
-                                        disabled={!can_deactivate_custom_emoji(state, emoji)}
+                                        disabled={!can_deactivate_custom_emoji(state, emoji())}
                                         on_click={() => {
-                                            set_dialog({kind: "deactivate", emoji});
+                                            set_dialog({kind: "deactivate", emoji: emoji()});
                                         }}
                                     />
                                 </div>
                             </td>
                         </tr>
                     )}
-                </For>
+                </LazyRows>
             </SettingsTable>
             <Switch>
                 <Match when={dialog()?.kind === "add"}>

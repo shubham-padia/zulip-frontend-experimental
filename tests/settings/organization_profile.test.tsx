@@ -90,6 +90,55 @@ describe("OrganizationProfile", () => {
         expect(has_button(profile, "Save changes")).toBe(false);
     });
 
+    it("saves with Enter in a field, and says so", async () => {
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
+        const {container} = render(IAGO);
+        const profile = subsection(container, "Organization profile");
+        const name = profile.querySelector<HTMLInputElement>("#id_realm_name")!;
+        const press_enter = (element: HTMLElement): void => {
+            element.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
+        };
+        press_enter(name);
+        type_into(name, "Zulip Test");
+        // In the description, Enter starts a new line.
+        press_enter(profile.querySelector<HTMLElement>("#id_realm_description")!);
+        expect(fetch_mock).not.toHaveBeenCalled();
+        press_enter(name);
+        flush();
+        expect(has_button(profile, "Discard")).toBe(false);
+        await settle();
+        expect(request_params(fetch_mock)).toEqual({name: "Zulip Test"});
+        expect(has_button(profile, "Save changes")).toBe(false);
+        expect(profile.querySelector("[role=status]")!.textContent).toBe("Saved");
+    });
+
+    it("keeps changes made while it saves", async () => {
+        stub_fetch_routes({"/json/realm": () => success_response({})});
+        const {container} = render(IAGO);
+        const profile = subsection(container, "Organization profile");
+        const name = profile.querySelector<HTMLInputElement>("#id_realm_name")!;
+        type_into(name, "Zulip Test");
+        button(profile, "Save changes").click();
+        flush();
+        type_into(name, "Zulip Tests");
+        await settle();
+        expect(name.value).toBe("Zulip Tests");
+        expect(has_button(profile, "Save changes")).toBe(true);
+        expect(profile.querySelector("[role=status]")!.textContent).toBe("");
+    });
+
+    it("marks an empty description for administrators", () => {
+        const app = render(IAGO, {realm_description: ""});
+        const description =
+            app.container.querySelector<HTMLTextAreaElement>("#id_realm_description")!;
+        expect(description.classList.contains("realm-description-missing")).toBe(true);
+        type_into(description, "New description");
+        expect(description.classList.contains("realm-description-missing")).toBe(false);
+        app.dispose();
+        const {container} = render(HAMLET, {realm_description: ""});
+        expect(container.querySelector(".realm-description-missing")).toBeNull();
+    });
+
     it("shows other clients' changes", () => {
         const app = render(IAGO);
         app.update((draft) => {

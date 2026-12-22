@@ -118,10 +118,12 @@ test("the user list menu changes the user list style", async ({page, me, othello
         menu.getByRole("menuitem", {name: "Invite users to organization"}),
     ).toHaveAttribute("href", "#invite");
 
+    const saved = page.waitForResponse("**/json/settings");
     await menu.getByRole("menuitemradio", {name: "Compact"}).click();
     await expect(menu).toBeHidden();
     await expect(my_row.locator(".buddy-avatar")).toBeHidden();
     await expect(my_row.locator(".buddy-presence-dot")).toBeVisible();
+    await saved;
 
     // A change from another client shows live.
     await set_user_list_style(me, "with_status");

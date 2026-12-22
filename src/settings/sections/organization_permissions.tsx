@@ -19,6 +19,12 @@ import type {GroupSettingValue} from "../../state/types.ts";
 import {is_setting_group_empty} from "../../state/user_groups.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
 import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
+import {
+    PLAN_TYPE_PLUS,
+    PLAN_TYPE_SELF_HOSTED,
+    has_billing_access,
+    realm_plan_type,
+} from "../realm_plan.ts";
 import type {OrgJoinRestriction, TimeLimitInput} from "../realm_settings_data.ts";
 import {
     get_realm_permission_config,
@@ -34,7 +40,12 @@ import {
     waiting_period_options,
 } from "../realm_settings_data.ts";
 import type {PendingChanges} from "../settings_controls.tsx";
-import {SettingsCheckbox, SettingsField, SettingsSelect} from "../settings_controls.tsx";
+import {
+    SettingsCheckbox,
+    SettingsField,
+    SettingsSelect,
+    create_pending_changes,
+} from "../settings_controls.tsx";
 import {read_setting, realm_domains_schema} from "../settings_data.ts";
 import {UpgradeBanner} from "../upgrade_banner.tsx";
 
@@ -53,7 +64,6 @@ import {
     create_realm_field,
     group_setting_param,
     italic_tag,
-    new_pending_changes,
     request_from_changes,
     time_limit_input_schema,
     use_help_url,
@@ -148,7 +158,7 @@ function JoinSettings(): JSX.Element {
     const {state} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("joining");
     const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_owner();
     const invite_required = create_realm_field(pending, "invite_required", z.boolean(), false);
@@ -334,7 +344,7 @@ function ChannelPermissions(): JSX.Element {
     const {state} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("channel_permissions");
     const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_admin();
     const groups = create_group_fields(pending, [
@@ -460,7 +470,7 @@ function ChannelPermissions(): JSX.Element {
 function GroupPermissions(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("group_permissions");
     const texts = create_picker_texts();
     const groups = create_group_fields(pending, ["can_manage_all_groups", "can_create_groups"]);
     const plan_is_not_limited = use_realm_setting("zulip_plan_is_not_limited", z.boolean(), true);
@@ -500,7 +510,7 @@ function DirectMessagePermissions(): JSX.Element {
     const {state} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("direct_message_permissions");
     const texts = create_picker_texts();
     const groups = create_group_fields(pending, [
         "direct_message_permission_group",
@@ -551,7 +561,7 @@ function LabelNote(props: {label: string; note: string}): JSX.Element {
 function MessageEditing(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("message_editing");
     const can_edit = (): boolean => permissions.is_admin();
     const allow_editing = create_realm_field(pending, "allow_message_editing", z.boolean(), true);
     const history_policy = create_realm_field(
@@ -621,7 +631,7 @@ function minutes_unit(input: TimeLimitInput): string {
 function MovingMessages(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("moving_messages");
     const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_admin();
     const groups = create_group_fields(pending, [
@@ -706,7 +716,7 @@ function MovingMessages(): JSX.Element {
 function MessageDeletion(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("message_deletion");
     const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_admin();
     const groups = create_group_fields(pending, [
@@ -766,7 +776,7 @@ function MessageDeletion(): JSX.Element {
 function UserIdentity(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("user_identity");
     const can_edit = (): boolean => permissions.is_admin();
     const unique_names = create_realm_field(pending, "require_unique_names", z.boolean(), false);
     const name_changes = create_realm_field(pending, "name_changes_disabled", z.boolean(), false);
@@ -828,7 +838,7 @@ function GuestSettings(): JSX.Element {
     const {state} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("guests");
     const can_edit = (): boolean => permissions.is_admin();
     const guest_indicator = create_realm_field(
         pending,
@@ -844,6 +854,21 @@ function GuestSettings(): JSX.Element {
     );
     const access_group = create_realm_field(pending, "can_access_all_users_group", z.number(), 0);
     const waiting_period = use_realm_setting("realm_waiting_period_threshold", z.number(), 0);
+    const plan_allows_access_setting = (): boolean => {
+        const plan_type = realm_plan_type(state.settings_data);
+        return plan_type === PLAN_TYPE_PLUS || plan_type === PLAN_TYPE_SELF_HOSTED;
+    };
+    const plan_note = (): string | undefined => {
+        if (!permissions.is_admin() || plan_allows_access_setting()) {
+            return undefined;
+        }
+        return has_billing_access(state)
+            ? $t({
+                  defaultMessage:
+                      "This feature is available on Zulip Cloud Plus. Upgrade to access.",
+              })
+            : $t({defaultMessage: "This feature is available on Zulip Cloud Plus."});
+    };
     const access_config = createMemo(() =>
         get_realm_permission_config(state.settings_data, "can_access_all_users_group"),
     );
@@ -884,15 +909,17 @@ function GuestSettings(): JSX.Element {
                             "guest-users#configure-whether-guests-can-see-all-other-users",
                         )}
                     >
-                        <SettingsSelect
-                            id="id_realm_can_access_all_users_group"
-                            value={String(access_group.value())}
-                            options={system_group_options(state, config(), waiting_period())}
-                            disabled={!can_edit()}
-                            on_change={(value) => {
-                                access_group.set(Number.parseInt(value, 10));
-                            }}
-                        />
+                        <div data-tooltip={plan_note()}>
+                            <SettingsSelect
+                                id="id_realm_can_access_all_users_group"
+                                value={String(access_group.value())}
+                                options={system_group_options(state, config(), waiting_period())}
+                                disabled={!can_edit() || !plan_allows_access_setting()}
+                                on_change={(value) => {
+                                    access_group.set(Number.parseInt(value, 10));
+                                }}
+                            />
+                        </div>
                     </SettingsField>
                 )}
             </Show>
@@ -902,7 +929,7 @@ function GuestSettings(): JSX.Element {
 
 function OtherPermissions(): JSX.Element {
     const permissions = use_realm_permissions();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("other_permissions");
     const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_admin();
     const groups = create_group_fields(pending, [

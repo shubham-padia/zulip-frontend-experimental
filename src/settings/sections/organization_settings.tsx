@@ -8,7 +8,7 @@
 import "./organization_settings.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, flush, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
@@ -16,6 +16,7 @@ import {narrow_near_hash} from "../../narrow_url.ts";
 import {find_welcome_bot} from "../../people.ts";
 import {use_app} from "../../state/app_context.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
+import type {AppState} from "../../state/types.ts";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
@@ -32,7 +33,6 @@ import {
     named_options_schema,
     topics_policy_options,
 } from "../realm_settings_data.ts";
-import type {PendingChanges} from "../settings_controls.tsx";
 import {
     HelpLink,
     SettingsButton,
@@ -41,6 +41,7 @@ import {
     SettingsRadioList,
     SettingsSelect,
     SettingsTextarea,
+    create_pending_changes,
     error_message,
 } from "../settings_controls.tsx";
 import {UpgradeBanner} from "../upgrade_banner.tsx";
@@ -59,7 +60,6 @@ import {
     create_realm_field,
     group_setting_param,
     italic_tag,
-    new_pending_changes,
     request_from_changes,
     time_limit_input_schema,
     use_help_url,
@@ -85,7 +85,7 @@ export function OrganizationSettings(): JSX.Element {
 function BillingSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("billing");
     const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_owner();
     const billing_group = create_group_field(pending, "can_manage_billing_group");
@@ -126,7 +126,7 @@ function AutomatedMessages(): JSX.Element {
     const {state} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("automated_messages");
     const can_edit = (): boolean => permissions.is_admin();
     const default_language = create_realm_field(pending, "default_language", z.string(), "en");
     const moderation_channel = create_realm_field(
@@ -262,11 +262,15 @@ function AutomatedMessages(): JSX.Element {
     );
 }
 
+// A welcome message that was not saved when the settings closed, which
+// shows again when they open, as in the web app.
+const unsaved_welcome_texts = new WeakMap<AppState, string>();
+
 function OnboardingSettings(): JSX.Element {
     const {state, account} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("onboarding");
     const can_edit = (): boolean => permissions.is_admin();
     const avatar_source = create_realm_field(pending, "default_avatar_source", z.string(), "J");
     const custom_text = create_realm_field(pending, "welcome_message_custom_text", z.string(), "");
@@ -280,6 +284,25 @@ function OnboardingSettings(): JSX.Element {
         (text) => text.length > 0,
         z.boolean(),
     );
+    onSettled(() => {
+        const unsaved = unsaved_welcome_texts.get(state);
+        if (unsaved !== undefined && !pending.has_changes()) {
+            custom_text_enabled.set(true);
+            custom_text.set(unsaved);
+        }
+    });
+    createEffect(
+        () => (custom_text.value() === custom_text.server() ? "" : custom_text.value().trim()),
+        (unsaved) => {
+            if (unsaved === "") {
+                unsaved_welcome_texts.delete(state);
+            } else {
+                unsaved_welcome_texts.set(state, unsaved);
+            }
+        },
+        {defer: true},
+    );
+    let custom_text_field: HTMLTextAreaElement | undefined;
     const [test_result, set_test_result] = createSignal<
         {kind: "sent"; message_id: number} | {kind: "error"; text: string}
     >();
@@ -354,7 +377,10 @@ function OnboardingSettings(): JSX.Element {
                     custom_text_enabled.set(checked);
                     if (!checked) {
                         custom_text.set("");
+                        return;
                     }
+                    flush();
+                    custom_text_field?.focus();
                 }}
             />
             <Show when={custom_text_enabled.input()}>
@@ -368,11 +394,15 @@ function OnboardingSettings(): JSX.Element {
                         </label>
                     </div>
                     <SettingsTextarea
+                        ref={(element) => {
+                            custom_text_field = element;
+                        }}
                         id="id_realm_welcome_message_custom_text"
                         class="realm-welcome-message-input"
                         value={custom_text.value()}
                         maxlength={8000}
-                        rows={4}
+                        rows={2}
+                        max_rows={5}
                         disabled={!can_edit()}
                         on_input={(text) => {
                             custom_text.set(text);
@@ -380,29 +410,37 @@ function OnboardingSettings(): JSX.Element {
                         }}
                     />
                     <div class="realm-welcome-message-buttons">
-                        <SettingsButton
-                            variant="neutral"
-                            size="compact"
-                            disabled={!can_edit() || custom_text.value().trim() === ""}
-                            on_click={() => {
-                                void (async () => {
-                                    try {
-                                        const message_id = await send_test_welcome_bot_message(
-                                            account,
-                                            custom_text.value().trim(),
-                                        );
-                                        set_test_result({kind: "sent", message_id});
-                                    } catch (error) {
-                                        set_test_result({
-                                            kind: "error",
-                                            text: error_message(error),
-                                        });
-                                    }
-                                })();
-                            }}
+                        <span
+                            data-tooltip={
+                                custom_text.value().trim() === ""
+                                    ? $t({defaultMessage: "Welcome Bot message text is required."})
+                                    : undefined
+                            }
                         >
-                            {$t({defaultMessage: "Send me a test message"})}
-                        </SettingsButton>
+                            <SettingsButton
+                                variant="neutral"
+                                size="compact"
+                                disabled={!can_edit() || custom_text.value().trim() === ""}
+                                on_click={() => {
+                                    void (async () => {
+                                        try {
+                                            const message_id = await send_test_welcome_bot_message(
+                                                account,
+                                                custom_text.value().trim(),
+                                            );
+                                            set_test_result({kind: "sent", message_id});
+                                        } catch (error) {
+                                            set_test_result({
+                                                kind: "error",
+                                                text: error_message(error),
+                                            });
+                                        }
+                                    })();
+                                }}
+                            >
+                                {$t({defaultMessage: "Send me a test message"})}
+                            </SettingsButton>
+                        </span>
                         <Show when={test_error()}>
                             {(text) => (
                                 <span class="realm-welcome-message-error" data-tooltip={text()}>
@@ -436,7 +474,7 @@ function OnboardingSettings(): JSX.Element {
 function NotificationsSecurity(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("notifications_security");
     const can_edit = (): boolean => permissions.is_admin();
     const e2ee = create_realm_field(pending, "require_e2ee_push_notifications", z.boolean(), false);
     const email_content = create_realm_field(
@@ -472,7 +510,7 @@ function NotificationsSecurity(): JSX.Element {
 function ComposeSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("compose");
     const can_edit = (): boolean => permissions.is_admin();
     const gif_policy = create_realm_field(pending, "gif_rating_policy", z.number(), 0);
     const gif_options = use_realm_setting("gif_rating_policy_options", named_options_schema, {});
@@ -535,7 +573,7 @@ function ComposeSettings(): JSX.Element {
 
 function MessageFeedSettings(): JSX.Element {
     const permissions = use_realm_permissions();
-    const pending = new_pending_changes();
+    const pending = create_pending_changes("message_feed");
     const help_url = use_help_url();
     const can_edit = (): boolean => permissions.is_admin();
     const code_language = create_realm_field(
@@ -621,7 +659,7 @@ function MessageFeedSettings(): JSX.Element {
 function MessageRetention(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
-    const pending: PendingChanges = new_pending_changes();
+    const pending = create_pending_changes("message_retention");
     const plan_is_not_limited = use_realm_setting("zulip_plan_is_not_limited", z.boolean(), true);
     const can_edit = (): boolean => permissions.is_owner() && plan_is_not_limited();
     const server_days = use_realm_setting("realm_message_retention_days", z.number(), -1);
