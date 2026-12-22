@@ -254,7 +254,7 @@ describe("read receipts dialog", () => {
         open_from_menu(app, 1);
         await settle();
         const person = dialog()!.querySelector<HTMLButtonElement>(
-            ".read-receipts-user[data-user-id='12']",
+            ":scope [data-user-id='12'] .read-receipts-user",
         )!;
         person.click();
         await settle();

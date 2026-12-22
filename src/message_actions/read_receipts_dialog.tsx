@@ -12,7 +12,7 @@ import {ApiError} from "../api/client.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {Dialog, DialogBody} from "../layout/dialog.tsx";
-import {UserCardTrigger} from "../popovers/user_card_trigger.tsx";
+import {CardButton} from "../popovers/card_button.tsx";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
@@ -194,10 +194,16 @@ function ReadReceiptsContent(props: {
                                 <ul class="read-receipts-list">
                                     <For each={users()} keyed={(user) => user.user_id}>
                                         {(user) => (
-                                            <li class="read-receipts-list-item">
-                                                <UserCardTrigger
+                                            <li
+                                                class="read-receipts-list-item"
+                                                data-user-id={user().user_id}
+                                            >
+                                                <CardButton
+                                                    card={{
+                                                        kind: "user_card",
+                                                        user_id: user().user_id,
+                                                    }}
                                                     class="read-receipts-user"
-                                                    user_id={user().user_id}
                                                 >
                                                     <img
                                                         class="read-receipts-avatar"
@@ -207,7 +213,7 @@ function ReadReceiptsContent(props: {
                                                     <span dir="auto" class="read-receipts-name">
                                                         {user().full_name}
                                                     </span>
-                                                </UserCardTrigger>
+                                                </CardButton>
                                             </li>
                                         )}
                                     </For>
