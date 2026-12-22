@@ -45,6 +45,7 @@ import {has_view_menu} from "../popovers/view_popover_data.ts";
 import {is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
+import {topics_with_local_echoes} from "../state/local_echoes.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {Channel} from "../state/types.ts";
@@ -317,7 +318,7 @@ export function LeftSidebar(props: {
         // Copied, since most topics have none: looking each topic up
         // in the store would track every topic of the channel.
         const unread_counts = {...state.unread_topic_counts[channel.stream_id]};
-        const list = get_topic_list(state.topics[channel.stream_id] ?? [], {
+        const list = get_topic_list(topics_with_local_echoes(state, channel.stream_id), {
             active_topic: channel.stream_id === current_channel_id() ? current_topic() : undefined,
             // Read from the store, rather than from counts(), so that
             // the list follows its own channel's unread messages, not
@@ -409,7 +410,7 @@ export function LeftSidebar(props: {
     // topics that are not muted, and a topic search finds any.
     const has_matching_topic = (channel: Channel): boolean =>
         (is_topic_search() || channel.stream_id === current_channel_id()) &&
-        (state.topics[channel.stream_id] ?? []).some(
+        topics_with_local_echoes(state, channel.stream_id).some(
             (summary) =>
                 !is_topic_muted(channel.stream_id, summary.topic) &&
                 topic_matches_search_term(

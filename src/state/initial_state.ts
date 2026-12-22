@@ -630,6 +630,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 })),
             }),
         ),
+        local_echo_ids: [],
         recent_dm_conversations: Object.fromEntries(
             response.recent_private_conversations.map(({user_ids, max_message_id}) => [
                 dm_conversation_key(user_ids, response.user_id),

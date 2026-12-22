@@ -315,6 +315,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             }),
         },
         recent_dm_conversations: {},
+        local_echo_ids: [],
         recent_view_history: {
             status: "not_loaded",
             oldest_message_id: undefined,

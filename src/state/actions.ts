@@ -76,6 +76,7 @@ import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.t
 import {echo_delete} from "./delete_echo.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
+import {add_local_echo, remove_local_echo} from "./local_echoes.ts";
 import {catch_up, move_places} from "./message_changes.ts";
 import type {TopicPlace} from "./message_moves.ts";
 import {notify_messages_moved} from "./message_moves.ts";
@@ -1671,8 +1672,7 @@ export function create_actions(context: ActionContext): DataActions {
             if (local_echo?.is_local_echo !== true) {
                 return;
             }
-            Reflect.deleteProperty(draft.messages, local_id);
-            remove_from_narrows(draft, new Set([local_id]));
+            remove_local_echo(draft, local_id);
             if (draft.messages[sent.message_id] === undefined) {
                 const confirmed = pending.make_echo(sent.message_id, false);
                 draft.messages[sent.message_id] = confirmed;
@@ -1804,6 +1804,7 @@ export function create_actions(context: ActionContext): DataActions {
             for (const message of Object.values(state.messages)) {
                 if (message.is_local_echo) {
                     new_state.messages[message.id] = message;
+                    new_state.local_echo_ids.push(message.id);
                 }
             }
             for (const id of read_queue.keys()) {
@@ -1873,8 +1874,7 @@ export function create_actions(context: ActionContext): DataActions {
             };
             const echo = make_echo(local_id, true);
             update((draft) => {
-                draft.messages[local_id] = echo;
-                add_to_narrows(draft, echo);
+                add_local_echo(draft, echo);
             });
             pending_sends.set(local_id, {
                 async transmit() {
@@ -1969,8 +1969,7 @@ export function create_actions(context: ActionContext): DataActions {
             }
             pending_sends.delete(message_id);
             update((draft) => {
-                Reflect.deleteProperty(draft.messages, message_id);
-                remove_from_narrows(draft, new Set([message_id]));
+                remove_local_echo(draft, message_id);
             });
         },
 

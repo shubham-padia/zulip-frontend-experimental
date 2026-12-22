@@ -26,6 +26,7 @@ import {
     convert_web_home_view,
     is_subscribed_channel,
 } from "./initial_state.ts";
+import {remove_local_echo} from "./local_echoes.ts";
 import {
     add_submessage,
     change_content,
@@ -115,8 +116,7 @@ function apply_message(draft: AppState, event: EventOf<"message">, effects: Even
         // echo, unless the send response already did.
         const local_id = Number.parseFloat(event.local_message_id);
         if (draft.messages[local_id]?.is_local_echo === true) {
-            Reflect.deleteProperty(draft.messages, local_id);
-            remove_from_narrows(draft, new Set([local_id]));
+            remove_local_echo(draft, local_id);
         }
     }
     const existing = draft.messages[message.id];

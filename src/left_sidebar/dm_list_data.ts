@@ -5,6 +5,7 @@ import type {EmojiDict} from "../emoji/emoji_data.ts";
 import {intl} from "../i18n.ts";
 import {all_others_muted} from "../muted_users.ts";
 import {dm_matches_search_string, get_recipient_names} from "../people.ts";
+import {dm_conversations_with_local_echoes} from "../state/local_echoes.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, User} from "../state/types.ts";
@@ -51,6 +52,8 @@ type DmListState = Pick<
     | "users"
     | "muted_user_ids"
     | "recent_dm_conversations"
+    | "local_echo_ids"
+    | "messages"
     | "unread_direct_message_counts"
     | "unread_direct_messages"
     | "unread_mention_ids"
@@ -85,9 +88,7 @@ export function get_dm_list(
     state: DmListState,
     options: {active_key: string | undefined; show_all: boolean; search_term: string},
 ): DmList {
-    const keys = Object.entries(state.recent_dm_conversations)
-        .toSorted(([, a], [, b]) => b - a)
-        .map(([key]) => key);
+    const keys = dm_conversations_with_local_echoes(state);
     if (options.active_key !== undefined && !keys.includes(options.active_key)) {
         keys.unshift(options.active_key);
     }

@@ -145,7 +145,10 @@ function matches_topic_state_filter(
 // The topic names to choose from, newest first, as Zulip's
 // get_filtered_topic_names: a current topic with no messages comes
 // first, and filters leave out topics that do not match.
-function get_filtered_topic_names(topics: TopicSummary[], options: TopicListOptions): string[] {
+function get_filtered_topic_names(
+    topics: readonly TopicSummary[],
+    options: TopicListOptions,
+): string[] {
     const active_key = options.active_topic?.toLowerCase();
     let topic_names = topics.map((summary) => summary.topic);
     if (
@@ -171,7 +174,10 @@ function get_filtered_topic_names(topics: TopicSummary[], options: TopicListOpti
 // Takes the channel's topics newest first. Unless zoomed in, muted
 // topics are left out, as are older read topics; in a muted channel,
 // the unmuted and followed topics come first.
-export function get_topic_list(topics: TopicSummary[], options: TopicListOptions): TopicList {
+export function get_topic_list(
+    topics: readonly TopicSummary[],
+    options: TopicListOptions,
+): TopicList {
     const active_key = options.active_topic?.toLowerCase();
     let topic_names = get_filtered_topic_names(topics, options);
     const is_unmuted_or_followed = (topic: string): boolean => {
