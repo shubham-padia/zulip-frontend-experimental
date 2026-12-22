@@ -166,10 +166,11 @@ export function MemberPillInput(props: {
     }
 
     const pills = createMemo((): Pill[] => [
-        ...props.selection.user_ids.map((user_id) => ({
+        ...props.selection.user_ids.map((user_id): Pill => ({
             key: `user:${user_id}`,
             name: user_name(user_id),
             data: {"data-user-id": String(user_id)},
+            card: {kind: "user_card", user_id},
             image: () => (
                 <img
                     class="member-pill-image"
@@ -182,12 +183,13 @@ export function MemberPillInput(props: {
                 />
             ),
         })),
-        ...props.selection.group_ids.map((group_id) => ({
+        ...props.selection.group_ids.map((group_id): Pill => ({
             key: `group:${group_id}`,
             name: group_name(group_id),
             text: get_display_group_name(state.user_groups[group_id]?.name ?? ""),
             class: "member-pill-group",
             data: {"data-group-id": String(group_id)},
+            card: {kind: "user_group", group_id},
             image: () => <UserGroupIcon class="member-pill-icon" />,
             expandable:
                 props.allow_expand === true && has_direct_members(state.user_groups[group_id]),
@@ -201,6 +203,7 @@ export function MemberPillInput(props: {
                           key: `channel:${channel_id}`,
                           name: channel.name,
                           data: {"data-channel-id": String(channel_id)},
+                          card: {kind: "channel_card", channel_id},
                           image: () => <ChannelIcon class="member-pill-icon" channel={channel} />,
                       },
                   ];

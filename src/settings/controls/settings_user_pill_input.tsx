@@ -104,6 +104,7 @@ export function SettingsUserPillInput(props: {
                         <PillItem
                             text={user_name(user_id)}
                             disabled={props.disabled}
+                            card={{kind: "user_card", user_id}}
                             class={[
                                 "settings-input-pill",
                                 {

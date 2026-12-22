@@ -11,6 +11,8 @@ import "./pill_list.css";
 import type {JSX} from "@solidjs/web";
 
 import {reading_order_key} from "../layout/page_direction.ts";
+import type {CardTarget} from "../popovers/popover_state.ts";
+import {toggle_card} from "../popovers/popover_state.ts";
 
 function pill_elements(list: HTMLElement): HTMLElement[] {
     return [...list.querySelectorAll<HTMLElement>(":scope > [data-pill-text]")];
@@ -105,8 +107,21 @@ export function PillItem(props: {
     class?: JSX.HTMLAttributes<HTMLSpanElement>["class"];
     data?: Record<string, string> | undefined;
     disabled?: boolean | undefined;
+    // What a click on the pill shows.
+    card?: CardTarget | undefined;
     children: JSX.Element;
 }): JSX.Element {
+    function toggle(event: Event & {currentTarget: HTMLElement}): void {
+        const {target, currentTarget} = event;
+        if (
+            props.card !== undefined &&
+            target instanceof Element &&
+            target.closest("button") === null
+        ) {
+            toggle_card(props.card, currentTarget);
+        }
+    }
+
     return (
         <span
             {...props.data}
@@ -114,6 +129,13 @@ export function PillItem(props: {
             class={props.class}
             role="listitem"
             tabindex={props.disabled === true ? undefined : 0}
+            onClick={toggle}
+            onKeyDown={(event) => {
+                if (event.key === "Enter" && props.card !== undefined) {
+                    event.preventDefault();
+                    toggle(event);
+                }
+            }}
         >
             {props.children}
         </span>
