@@ -12,15 +12,19 @@ export class UserError extends Error {
 }
 
 // What to tell the user when a request fails: the server's message,
-// which is already in the user's language, or else the fallback.
-// Over HTTP/2 a response has no status text, so an error page that
-// is not JSON gives an ApiError with an empty message.
-export function error_text(
-    error: unknown,
-    fallback = $t({defaultMessage: "Could not reach the Zulip server."}),
-): string {
+// which is already in the user's language, or else the fallback. As
+// the web app's channel.xhr_error_message, a message counts only if
+// the server refused the request. When the server itself fails, or
+// answers with a page that is not JSON, its text is a technical one,
+// such as "Internal Server Error".
+export function error_text(error: unknown, fallback?: string): string {
     if (error instanceof UserError) {
         return error.message;
     }
-    return error instanceof ApiError && error.message !== "" ? error.message : fallback;
+    if (!(error instanceof ApiError)) {
+        return fallback ?? $t({defaultMessage: "Could not reach the Zulip server."});
+    }
+    return error.http_status < 500 && error.code !== "BAD_RESPONSE" && error.message !== ""
+        ? error.message
+        : (fallback ?? $t({defaultMessage: "An unknown error occurred."}));
 }
