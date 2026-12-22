@@ -75,6 +75,9 @@ test("global shortcuts go to views, filters and menus", async ({page, me, othell
     await expect(page).not.toHaveTitle(new RegExp(CHANNEL));
     await page.keyboard.press("Shift+A");
     await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-${CHANNEL}$`));
+    // A change of view closes an empty compose box, so it must be
+    // over before c opens one below.
+    await expect(page).toHaveTitle(new RegExp(CHANNEL));
 
     // q and w focus the sidebars' filters; Esc leaves them.
     await page.keyboard.press("q");
