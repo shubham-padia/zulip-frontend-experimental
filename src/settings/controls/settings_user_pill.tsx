@@ -10,7 +10,7 @@ import {Show} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {BotIcon, DeactivatedIcon} from "../../icons.tsx";
-import {UserCardTrigger} from "../../popovers/user_card_trigger.tsx";
+import {CardButton} from "../../popovers/card_button.tsx";
 import {use_app} from "../../state/app_context.ts";
 
 export function SettingsUserPill(props: {
@@ -22,10 +22,7 @@ export function SettingsUserPill(props: {
     const {state} = use_app();
     const user = (): (typeof state.users)[number] | undefined => state.users[props.user_id];
     return (
-        <UserCardTrigger
-            class="settings-user-pill settings-user-pill-button"
-            user_id={props.user_id}
-        >
+        <CardButton card={{kind: "user_card", user_id: props.user_id}} class="settings-user-pill">
             <img
                 class="settings-user-pill-avatar"
                 src={user()?.avatar_url ?? `/avatar/${props.user_id}`}
@@ -57,6 +54,6 @@ export function SettingsUserPill(props: {
                     <DeactivatedIcon class="settings-user-pill-mark-icon" />
                 </span>
             </Show>
-        </UserCardTrigger>
+        </CardButton>
     );
 }

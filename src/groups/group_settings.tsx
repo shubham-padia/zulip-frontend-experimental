@@ -903,7 +903,6 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                 no_match_message={$t({
                     defaultMessage: "No group members match your current filter.",
                 })}
-                group_url={(group) => group_edit_hash(group, "members")}
                 remove_label={$t({defaultMessage: "Remove"})}
                 remove_member_label={(name) => $t({defaultMessage: "Remove {name}"}, {name})}
                 can_remove={can_remove}

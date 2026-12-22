@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, expect, it} from "vitest";
 
+import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {SettingsUserPill} from "../../src/settings/controls/settings_user_pill.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
@@ -19,7 +20,15 @@ afterEach(() => {
 });
 
 it("opens the user's card, and marks bots and deactivated users", () => {
-    app = render_with_app(() => <SettingsUserPill user_id={8} />, {state: make_app_state()});
+    app = render_with_app(
+        () => (
+            <>
+                <SettingsUserPill user_id={8} />
+                <PopoverLayer />
+            </>
+        ),
+        {state: make_app_state()},
+    );
     const {container} = app;
     expect(container.querySelector("[aria-label='Bot']")).toBeNull();
     expect(container.querySelector(".settings-user-pill-deactivated")).toBeNull();
