@@ -13,8 +13,8 @@ import {use_server_page_url} from "../routing/server_page_url.ts";
 
 // A key's label, or labels that differ on a Mac, where Zulip's
 // data-mac-key overrides the usual one, such as for Ctrl+[, which is
-// Ctrl there too.
-type ShortcutKey = string | {label: string; mac_label: string};
+// Ctrl there too. A key without a label is only pressed on a Mac.
+type ShortcutKey = string | {label?: string; mac_label: string};
 
 // A shortcut's ways to press it, each a list of keys pressed
 // together.
@@ -67,6 +67,14 @@ const sections: ShortcutSection[] = [
             reply,
             new_channel_message,
             new_direct_message,
+            {
+                description: () => $t({defaultMessage: "Paste formatted text"}),
+                keys: [["Ctrl", "V"]],
+            },
+            {
+                description: () => $t({defaultMessage: "Paste as plain text"}),
+                keys: [["Ctrl", {mac_label: "⌥"}, "Shift", "V"]],
+            },
             cancel_compose,
             {description: () => $t({defaultMessage: "View drafts"}), keys: [["D"]]},
             next_message,
@@ -180,13 +188,27 @@ const sections: ShortcutSection[] = [
             new_channel_message,
             new_direct_message,
             reply,
-            {description: () => $t({defaultMessage: "Quote message"}), keys: [[">"]]},
-            {description: () => $t({defaultMessage: "Forward message"}), keys: [["<"]]},
+            {description: () => $t({defaultMessage: "Quote message or selection"}), keys: [[">"]]},
+            {
+                description: () => $t({defaultMessage: "Forward message or selection"}),
+                keys: [["<"]],
+            },
             {
                 description: () => $t({defaultMessage: "Reply directly to sender"}),
                 keys: [["Shift", "R"]],
             },
             {description: () => $t({defaultMessage: "Reply @-mentioning sender"}), keys: [["@"]]},
+            {
+                description: () => $t({defaultMessage: "Send message"}),
+                keys: [
+                    ["Tab", "Enter"],
+                    ["Ctrl", "Enter"],
+                ],
+            },
+            {
+                description: () => $t({defaultMessage: "Insert new line"}),
+                keys: [["Shift", "Enter"]],
+            },
             {
                 description: () => $t({defaultMessage: "Use or create a saved snippet"}),
                 keys: [["Ctrl", "'"]],
@@ -308,7 +330,7 @@ const sections: ShortcutSection[] = [
 
 // As Zulip's adjust_mac_kbd_tags, a Mac keyboard names Alt ⌥, and
 // has ⌘ in place of Ctrl, unless the key says otherwise.
-function key_label(key: ShortcutKey, is_mac: boolean): string {
+function key_label(key: ShortcutKey, is_mac: boolean): string | undefined {
     if (typeof key !== "string") {
         return is_mac ? key.mac_label : key.label;
     }
@@ -328,12 +350,12 @@ export function ShortcutKeys(props: {keys: ShortcutKey[][]; is_mac: boolean}): J
                             <span class="keyboard-shortcuts-or">{$t({defaultMessage: "or"})}</span>
                         )}
                         <span class="keyboard-shortcuts-combination">
-                            <For each={combination}>
-                                {(key) => (
-                                    <kbd class="keyboard-shortcuts-key">
-                                        {key_label(key, props.is_mac)}
-                                    </kbd>
-                                )}
+                            <For
+                                each={combination
+                                    .map((key) => key_label(key, props.is_mac))
+                                    .filter((label) => label !== undefined)}
+                            >
+                                {(label) => <kbd class="keyboard-shortcuts-key">{label}</kbd>}
                             </For>
                         </span>
                     </>
