@@ -1,12 +1,14 @@
 // The "Call settings" of organization permissions, as zulip/zulip's
 // organization_permissions_admin.hbs and settings_org.ts
-// (Apache-2.0): the call provider and, for Jitsi, its server.
+// (Apache-2.0): the call provider, for Jitsi its server, and who may
+// create calls.
 
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
 import type {JitsiServerInput} from "../realm_settings_data.ts";
 import {
     jitsi_server_input,
@@ -17,10 +19,14 @@ import {
 import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings_controls.tsx";
 
 import {
+    GroupSettingField,
     NumberSelect,
     RealmSubsection,
+    create_group_field,
     create_input_field,
+    create_picker_texts,
     create_realm_field,
+    group_setting_param,
     new_pending_changes,
     request_from_changes,
     use_help_url,
@@ -37,6 +43,7 @@ export function CallSettings(): JSX.Element {
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
     const pending = new_pending_changes();
+    const texts = create_picker_texts();
     const can_edit = (): boolean => permissions.is_admin();
     const video_provider = create_realm_field(pending, "video_chat_provider", z.number(), 0);
     const providers = use_realm_setting(
@@ -62,6 +69,8 @@ export function CallSettings(): JSX.Element {
         jitsi_server_input,
         jitsi_input_schema,
     );
+    const calls_group = create_group_field(pending, "can_create_calls_group");
+    const calls_enabled = (): boolean => video_provider.value() !== providers()["disabled"]?.id;
     const shows_jitsi = (): boolean => video_provider.value() === jitsi_id();
     const jitsi_invalid = (): boolean =>
         shows_jitsi() && jitsi_server_param(jitsi.input()) === undefined;
@@ -75,10 +84,13 @@ export function CallSettings(): JSX.Element {
             invalid={() =>
                 jitsi_invalid()
                     ? $t({defaultMessage: "Cannot save invalid Jitsi server URL."})
-                    : false
+                    : texts.any()
             }
             build_request={() =>
                 request_from_changes(pending, {
+                    can_create_calls_group: () => ({
+                        can_create_calls_group: group_setting_param(calls_group),
+                    }),
                     jitsi_server_url() {
                         const param = jitsi_server_param(jitsi.input());
                         const unchanged =
@@ -107,6 +119,14 @@ export function CallSettings(): JSX.Element {
                     disabled={!can_edit()}
                 />
             </Show>
+            <GroupSettingField
+                name="can_create_calls_group"
+                label={labels.can_create_calls_group()}
+                label_text={labels.can_create_calls_group()}
+                field={calls_group}
+                can_edit={can_edit() && calls_enabled()}
+                on_text_change={texts.on_text_change("can_create_calls_group")}
+            />
         </RealmSubsection>
     );
 }

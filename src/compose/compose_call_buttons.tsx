@@ -138,7 +138,7 @@ export function ComposeCallButtons(props: {
 
     return (
         <>
-            <Show when={show_video_call_button(state.settings_data)}>
+            <Show when={show_video_call_button(state)}>
                 <button
                     type="button"
                     class="compose-toolbar-button compose-video-call-button"
@@ -152,7 +152,7 @@ export function ComposeCallButtons(props: {
                     <VideoCallIcon class="compose-toolbar-icon" />
                 </button>
             </Show>
-            <Show when={show_voice_call_button(state.settings_data)}>
+            <Show when={show_voice_call_button(state)}>
                 <button
                     type="button"
                     class="compose-toolbar-button compose-voice-call-button"

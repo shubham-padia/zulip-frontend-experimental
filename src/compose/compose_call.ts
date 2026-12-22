@@ -5,10 +5,12 @@
 import * as z from "zod/mini";
 
 import type {CallRequest} from "../api/calls.ts";
+import {group_setting_value_schema} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {get_display_full_name} from "../people.ts";
 import type {SettingsData} from "../settings/settings_data.ts";
 import {read_setting} from "../settings/settings_data.ts";
+import {has_group_permission} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 
@@ -88,7 +90,24 @@ export function jitsi_server_url(data: SettingsData, video_call_id?: string): UR
     return url;
 }
 
-export function show_video_call_button(data: SettingsData): boolean {
+type CallsState = Pick<AppState, "settings_data" | "users" | "user_groups" | "current_user_id">;
+
+// Everyone may create calls on servers without the setting, which is
+// new in feature level 533.
+function can_create_call_links(state: CallsState): boolean {
+    const group = read_setting(
+        state.settings_data,
+        "realm_can_create_calls_group",
+        group_setting_value_schema,
+    );
+    return group === undefined || has_group_permission(state, group, true);
+}
+
+export function show_video_call_button(state: CallsState): boolean {
+    const data = state.settings_data;
+    if (!can_create_call_links(state)) {
+        return false;
+    }
     const provider = current_call_provider(data);
     if (provider === "jitsi_meet") {
         return jitsi_server_url(data) !== undefined;
@@ -97,7 +116,11 @@ export function show_video_call_button(data: SettingsData): boolean {
 }
 
 // Only some providers let the creator ask for a call without video.
-export function show_voice_call_button(data: SettingsData): boolean {
+export function show_voice_call_button(state: CallsState): boolean {
+    const data = state.settings_data;
+    if (!can_create_call_links(state)) {
+        return false;
+    }
     switch (current_call_provider(data)) {
         case "jitsi_meet":
             return jitsi_server_url(data) !== undefined;
