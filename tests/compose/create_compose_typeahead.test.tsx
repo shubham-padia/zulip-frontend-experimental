@@ -328,6 +328,24 @@ describe("create_compose_typeahead", () => {
         app.dispose();
     });
 
+    it("offers languages at a fence the code button added", async () => {
+        const {app, textarea, typeahead} = await setup();
+        app.update((draft) => {
+            draft.realm.realm_default_code_block_language = "python";
+        });
+        type(textarea, "```\n\n```");
+        textarea.setSelectionRange(3, 3);
+        typeahead.on_input();
+        flush();
+        expect(options(app)).toEqual([]);
+        typeahead.offer_code_languages();
+        flush();
+        expect(options(app)[0]).toBe("python(default)");
+        press(textarea, "Enter");
+        expect(textarea.value.startsWith("```python")).toBe(true);
+        app.dispose();
+    });
+
     it("goes from a channel to its topics", async () => {
         const {app, textarea} = await setup();
         type(textarea, "see #des");

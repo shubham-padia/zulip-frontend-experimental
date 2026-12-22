@@ -18,6 +18,11 @@ export function textarea_selection(textarea: HTMLTextAreaElement): TextSelection
     };
 }
 
+// Where a code block's language goes: right after its fence.
+export function is_after_code_fence(textarea: HTMLTextAreaElement): boolean {
+    return /(?:^|\n)`{3,}$/.test(textarea.value.slice(0, textarea.selectionStart));
+}
+
 // The part of the text that an edit replaces: the text between the
 // longest common prefix and the longest common suffix.
 export function changed_range(
