@@ -97,6 +97,11 @@ function ProfileFieldInput(props: {
             label={props.field.name}
             for_id={id}
             {...(props.field.hint !== "" && {description: props.field.hint})}
+            label_tooltip={
+                props.field.required
+                    ? $t({defaultMessage: "This profile field is required."})
+                    : undefined
+            }
             label_extra={<SaveStatusIndicator status={save_status.status()} />}
             class={
                 is_empty_required()
@@ -104,81 +109,92 @@ function ProfileFieldInput(props: {
                     : "profile-custom-field"
             }
         >
-            <Switch fallback={text_input("text", 50)}>
-                <Match when={props.field.type === PROFILE_FIELD_PARAGRAPH}>
-                    <SettingsTextarea
-                        id={id}
-                        value={value()}
-                        maxlength={500}
-                        disabled={!editable()}
-                        on_input={() => undefined}
-                        on_change={save_text}
-                    />
-                </Match>
-                <Match when={props.field.type === PROFILE_FIELD_SELECT}>
-                    <SettingsSelect
-                        id={id}
-                        value={value()}
-                        options={[
-                            {value: "", label: ""},
-                            ...parse_choices(props.field.field_data).map((choice) => ({
-                                value: choice.value,
-                                label: choice.text,
-                            })),
-                        ]}
-                        disabled={!editable()}
-                        on_change={save_text}
-                    />
-                </Match>
-                <Match when={props.field.type === PROFILE_FIELD_DATE}>
-                    <span class="profile-date-field">
-                        <input
+            <div
+                data-tooltip={
+                    editable()
+                        ? undefined
+                        : $t({
+                              defaultMessage:
+                                  "You are not allowed to change this field. Contact an administrator to update it.",
+                          })
+                }
+            >
+                <Switch fallback={text_input("text", 50)}>
+                    <Match when={props.field.type === PROFILE_FIELD_PARAGRAPH}>
+                        <SettingsTextarea
                             id={id}
-                            type="date"
-                            class="settings-text-input profile-date-input"
                             value={value()}
+                            maxlength={500}
                             disabled={!editable()}
-                            onChange={(event) => {
-                                save_text(event.currentTarget.value);
+                            on_input={() => undefined}
+                            on_change={save_text}
+                        />
+                    </Match>
+                    <Match when={props.field.type === PROFILE_FIELD_SELECT}>
+                        <SettingsSelect
+                            id={id}
+                            value={value()}
+                            options={[
+                                {value: "", label: ""},
+                                ...parse_choices(props.field.field_data).map((choice) => ({
+                                    value: choice.value,
+                                    label: choice.text,
+                                })),
+                            ]}
+                            disabled={!editable()}
+                            on_change={save_text}
+                        />
+                    </Match>
+                    <Match when={props.field.type === PROFILE_FIELD_DATE}>
+                        <span class="profile-date-field">
+                            <input
+                                id={id}
+                                type="date"
+                                class="settings-text-input profile-date-input"
+                                value={value()}
+                                disabled={!editable()}
+                                onChange={(event) => {
+                                    save_text(event.currentTarget.value);
+                                }}
+                            />
+                            <Show when={editable() && value() !== ""}>
+                                <button
+                                    type="button"
+                                    class="profile-date-clear"
+                                    aria-label={$t({defaultMessage: "Clear date"})}
+                                    onClick={() => {
+                                        save(undefined);
+                                    }}
+                                >
+                                    <CloseIcon class="profile-date-clear-icon" />
+                                </button>
+                            </Show>
+                        </span>
+                    </Match>
+                    <Match when={props.field.type === PROFILE_FIELD_URL}>
+                        {text_input("url", 2048)}
+                    </Match>
+                    <Match when={props.field.type === PROFILE_FIELD_USER}>
+                        <SettingsUserPillInput
+                            id={id}
+                            label={props.field.name}
+                            user_ids={parse_user_ids(value())}
+                            disabled={!editable()}
+                            on_change={(user_ids) => {
+                                save(user_ids.length === 0 ? undefined : user_ids);
                             }}
                         />
-                        <Show when={editable() && value() !== ""}>
-                            <button
-                                type="button"
-                                class="profile-date-clear"
-                                aria-label={$t({defaultMessage: "Clear date"})}
-                                onClick={() => {
-                                    save(undefined);
-                                }}
-                            >
-                                <CloseIcon class="profile-date-clear-icon" />
-                            </button>
-                        </Show>
-                    </span>
-                </Match>
-                <Match when={props.field.type === PROFILE_FIELD_URL}>
-                    {text_input("url", 2048)}
-                </Match>
-                <Match when={props.field.type === PROFILE_FIELD_USER}>
-                    <SettingsUserPillInput
-                        id={id}
-                        label={props.field.name}
-                        user_ids={parse_user_ids(value())}
-                        disabled={!editable()}
-                        on_change={(user_ids) => {
-                            save(user_ids.length === 0 ? undefined : user_ids);
-                        }}
-                    />
-                </Match>
-                <Match when={props.field.type === PROFILE_FIELD_PRONOUNS}>
-                    {text_input("text", 50, `${id}-pronouns`)}
-                    <datalist id={`${id}-pronouns`}>
-                        <option value={$t({defaultMessage: "he/him"})} />
-                        <option value={$t({defaultMessage: "she/her"})} />
-                        <option value={$t({defaultMessage: "they/them"})} />
-                    </datalist>
-                </Match>
-            </Switch>
+                    </Match>
+                    <Match when={props.field.type === PROFILE_FIELD_PRONOUNS}>
+                        {text_input("text", 50, `${id}-pronouns`)}
+                        <datalist id={`${id}-pronouns`}>
+                            <option value={$t({defaultMessage: "he/him"})} />
+                            <option value={$t({defaultMessage: "she/her"})} />
+                            <option value={$t({defaultMessage: "they/them"})} />
+                        </datalist>
+                    </Match>
+                </Switch>
+            </div>
         </SettingsField>
     );
 }
