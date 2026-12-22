@@ -22,12 +22,27 @@
     white-space: nowrap;
 }
 
+.settings-user-pill-button {
+    padding: 0;
+    font: inherit;
+    text-align: start;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+
+    &:hover .settings-user-pill-name {
+        text-decoration: underline;
+    }
+}
+
 .settings-user-pill-you {
     flex-shrink: 0;
     margin-inline-start: -3px;
     color: var(--color-text-settings-muted);
 }
 
+.settings-user-pill-bot,
 .settings-user-pill-deactivated {
     display: inline-flex;
     flex-shrink: 0;
@@ -35,7 +50,7 @@
     color: var(--color-text-settings-muted);
 }
 
-.settings-user-pill-deactivated-icon {
+.settings-user-pill-mark-icon {
     width: 14px;
     height: 14px;
 }
