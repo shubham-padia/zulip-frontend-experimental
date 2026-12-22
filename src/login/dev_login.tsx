@@ -5,10 +5,9 @@ import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "sol
 
 import {$t} from "../i18n.ts";
 import {RealmIcon, is_generated_realm_icon_url} from "../layout/realm_icon.tsx";
-import type {Account} from "../state/types.ts";
 
 import type {DevLoginErrorKind, DevUsers} from "./dev_login_api.ts";
-import {dev_login_error_kind, fetch_dev_api_key, fetch_dev_users} from "./dev_login_api.ts";
+import {dev_log_in, dev_login_error_kind, fetch_dev_users} from "./dev_login_api.ts";
 
 type UsersState =
     | {kind: "loading"}
@@ -65,7 +64,7 @@ function UserGroup(props: {
 
 // The login screen for a Zulip development server: a list of its
 // users, each a button that logs in as that user.
-export function DevLogin(props: {on_login: (account: Account) => void}): JSX.Element {
+export function DevLogin(props: {on_login: () => void}): JSX.Element {
     const [users_state, set_users_state] = createSignal<UsersState>({kind: "loading"});
     const [logging_in_email, set_logging_in_email] = createSignal<string>();
     const [login_error, set_login_error] = createSignal<string>();
@@ -92,8 +91,8 @@ export function DevLogin(props: {on_login: (account: Account) => void}): JSX.Ele
         set_logging_in_email(email);
         set_login_error(undefined);
         try {
-            const account = await fetch_dev_api_key(email);
-            props.on_login(account);
+            await dev_log_in(email);
+            props.on_login();
         } catch (error) {
             set_login_error(
                 dev_login_error_kind(error) === "unreachable"

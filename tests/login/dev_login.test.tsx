@@ -2,10 +2,10 @@ import {render} from "@solidjs/web";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {DevLogin} from "../../src/login/dev_login.tsx";
-import type {Account} from "../../src/state/types.ts";
 import {
     dev_list_users_payload,
     json_response,
+    redirect_response,
     server_settings_payload,
     stub_fetch_routes,
     success_response,
@@ -19,20 +19,11 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-function render_login(): {container: HTMLElement; logins: Account[]} {
+function render_login(): {container: HTMLElement; on_login: ReturnType<typeof vi.fn>} {
     const container = document.createElement("div");
-    const logins: Account[] = [];
-    dispose = render(
-        () => (
-            <DevLogin
-                on_login={(account) => {
-                    logins.push(account);
-                }}
-            />
-        ),
-        container,
-    );
-    return {container, logins};
+    const on_login = vi.fn<() => void>();
+    dispose = render(() => <DevLogin on_login={on_login} />, container);
+    return {container, on_login};
 }
 
 function user_buttons(container: HTMLElement): HTMLButtonElement[] {
@@ -69,12 +60,12 @@ describe("DevLogin", () => {
     });
 
     it("logs in as the chosen user", async () => {
-        const api_key_response = Promise.withResolvers<Response>();
+        const login_response = Promise.withResolvers<Response>();
         stub_fetch_routes({
             ...users_routes,
-            "/api/v1/dev_fetch_api_key": async () => await api_key_response.promise,
+            "/accounts/login/local/": async () => await login_response.promise,
         });
-        const {container, logins} = render_login();
+        const {container, on_login} = render_login();
         await vi.waitFor(() => {
             expect(user_buttons(container)).toHaveLength(4);
         });
@@ -86,9 +77,9 @@ describe("DevLogin", () => {
         });
         expect(user_buttons(container).every((button) => button.disabled)).toBe(true);
 
-        api_key_response.resolve(success_response({api_key: "abcd1234", email: "iago@zulip.com"}));
+        login_response.resolve(redirect_response());
         await vi.waitFor(() => {
-            expect(logins).toEqual([{email: "iago@zulip.com", api_key: "abcd1234"}]);
+            expect(on_login).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -183,8 +174,8 @@ describe("DevLogin", () => {
             "Could not reach the Zulip server. Is it running?",
         ],
     ])("shows a failed login when %s", async (_name, route, message) => {
-        stub_fetch_routes({...users_routes, "/api/v1/dev_fetch_api_key": route});
-        const {container, logins} = render_login();
+        stub_fetch_routes({...users_routes, "/accounts/login/local/": route});
+        const {container, on_login} = render_login();
         await vi.waitFor(() => {
             expect(user_buttons(container)).toHaveLength(4);
         });
@@ -193,7 +184,7 @@ describe("DevLogin", () => {
         await vi.waitFor(() => {
             expect(container.querySelector("[role=alert]")?.textContent).toBe(message);
         });
-        expect(logins).toEqual([]);
+        expect(on_login).not.toHaveBeenCalled();
         expect(user_buttons(container).some((button) => button.disabled)).toBe(false);
     });
 });

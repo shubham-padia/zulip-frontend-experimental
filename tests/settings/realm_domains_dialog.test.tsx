@@ -47,7 +47,7 @@ function status(container: HTMLElement): string {
 describe("RealmDomainsDialog", () => {
     it("adds a domain, and follows the realm_domains events", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/domains": () => success_response({new_domain: [3, "acme.com"]}),
+            "/json/realm/domains": () => success_response({new_domain: [3, "acme.com"]}),
         });
         const app = render();
         const input = app.container.querySelector<HTMLInputElement>(".realm-domains-new-domain")!;
@@ -76,7 +76,7 @@ describe("RealmDomainsDialog", () => {
 
     it("changes subdomains and removes domains", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/domains/zulip.com": () => success_response({}),
+            "/json/realm/domains/zulip.com": () => success_response({}),
         });
         const {container} = render();
         container
@@ -101,7 +101,7 @@ describe("RealmDomainsDialog", () => {
 
     it("shows the server's error", async () => {
         stub_fetch_routes({
-            "/api/v1/realm/domains": () =>
+            "/json/realm/domains": () =>
                 json_response(400, {result: "error", msg: "Invalid domain", code: "BAD_REQUEST"}),
         });
         const {container} = render();

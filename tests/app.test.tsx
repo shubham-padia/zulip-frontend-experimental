@@ -2,17 +2,22 @@ import {render} from "@solidjs/web";
 import {createStore} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {SESSION_CHANNEL_NAME} from "../src/api/browser_session.ts";
 import {ApiError} from "../src/api/client.ts";
+import type {Account} from "../src/api/client.ts";
 import {App} from "../src/app.tsx";
 import type {AppContextValue} from "../src/state/app_context.ts";
 import {type Session, type SessionOptions, start_session} from "../src/state/session.ts";
-import type {Account} from "../src/state/types.ts";
-import {ACCOUNT_STORAGE_KEY, load_account, save_account} from "../src/storage/account_storage.ts";
+import {API_KEY_STORAGE_KEY} from "../src/storage/stored_api_key.ts";
 
 import {make_app_state, make_fake_actions} from "./fixtures/app_state.ts";
 import {make_fake_connection} from "./fixtures/connection.ts";
 import {
+    csrf_page_response,
     dev_list_users_payload,
+    json_response,
+    redirect_response,
+    request_params,
     server_settings_payload,
     stub_fetch_routes,
     success_response,
@@ -34,12 +39,12 @@ vi.mock("../src/layout/app_layout.tsx", async () => {
 });
 
 const start_session_mock = vi.mocked(start_session);
-const account: Account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account: Account = {csrf_token: "test-csrf-token"};
 
 type PendingSession = {
     account: Account;
     options: SessionOptions;
-    stop: ReturnType<typeof vi.fn>;
+    stop: ReturnType<typeof vi.fn<() => Promise<void>>>;
     resolve: () => void;
     reject: (error: unknown) => void;
 };
@@ -48,14 +53,29 @@ type PendingSession = {
 // it.
 let sessions: PendingSession[] = [];
 let dispose: (() => void) | undefined;
+// Whether the browser has the server's session cookie, and how the
+// server answers a request to log out.
+let signed_in = false;
+let log_out_reply: () => Response = redirect_response;
+let fetch_mock: ReturnType<typeof stub_fetch_routes>;
 
 beforeEach(() => {
     localStorage.clear();
     stub_media_queries(1440);
     sessions = [];
+    signed_in = false;
+    log_out_reply = () => {
+        signed_in = false;
+        return redirect_response();
+    };
     start_session_mock.mockImplementation(async (session_account, options) => {
+        if (!signed_in) {
+            throw new ApiError({msg: "", code: "UNAUTHORIZED", http_status: 401});
+        }
         const pending = Promise.withResolvers<Session>();
-        const stop = vi.fn();
+        const stop = vi.fn<() => Promise<void>>(async () => {
+            await Promise.resolve();
+        });
         const [state] = createStore(make_app_state());
         const context: AppContextValue = {
             state,
@@ -75,11 +95,19 @@ beforeEach(() => {
         });
         return await pending.promise;
     });
-    stub_fetch_routes({
+    fetch_mock = stub_fetch_routes({
         "/api/v1/server_settings": () => success_response(server_settings_payload),
         "/api/v1/dev_list_users": () => success_response(dev_list_users_payload),
-        "/api/v1/dev_fetch_api_key": () =>
-            success_response({api_key: "abcd1234", email: "iago@zulip.com"}),
+        "/accounts/password/reset/": csrf_page_response,
+        "/accounts/login/local/"() {
+            signed_in = true;
+            return redirect_response();
+        },
+        "/accounts/logout/": () => log_out_reply(),
+        "/json/users/me": () =>
+            signed_in
+                ? success_response({user_id: 11})
+                : json_response(401, {result: "error", msg: "", code: "UNAUTHORIZED"}),
     });
 });
 
@@ -114,15 +142,17 @@ async function wait_for_session(count = 1): Promise<PendingSession> {
 }
 
 describe("App", () => {
-    it("logs in, keeps the account, and starts a session", async () => {
+    it("logs in, and starts a session", async () => {
+        localStorage.setItem(API_KEY_STORAGE_KEY, "{}");
         const container = render_app();
         await wait_for_login(container);
-        expect(start_session_mock).not.toHaveBeenCalled();
+        expect(sessions).toHaveLength(0);
+        // The key that earlier versions stored.
+        expect(localStorage.getItem(API_KEY_STORAGE_KEY)).toBeNull();
 
         container.querySelector<HTMLButtonElement>(".dev-login-user-button")!.click();
         const session = await wait_for_session();
         expect(session.account).toEqual(account);
-        expect(load_account()).toEqual(account);
         await vi.waitFor(() => {
             expect(text(container, "[role=status]")).toBe("Loading…");
         });
@@ -131,42 +161,96 @@ describe("App", () => {
         await vi.waitFor(() => {
             expect(text(container, ".stub-app-layout")).toBe("Zulip Dev");
         });
+        expect(localStorage).toHaveLength(0);
     });
 
-    it("starts a session for a stored account without logging in", async () => {
-        save_account(account);
+    async function render_ready_app(): Promise<{container: HTMLElement; session: PendingSession}> {
+        signed_in = true;
         const container = render_app();
         const session = await wait_for_session();
-        expect(session.account).toEqual(account);
         session.resolve();
+        await vi.waitFor(() => {
+            expect(container.querySelector(".stub-app-layout")).not.toBeNull();
+        });
+        return {container, session};
+    }
+
+    it("logs out of the server before it shows the login", async () => {
+        const {container, session} = await render_ready_app();
+        session.options.on_end("log_out");
+        await wait_for_login(container);
+        expect(session.stop).toHaveBeenCalled();
+        const [, init] = fetch_mock.mock.calls.find(([url]) => url === "/accounts/logout/")!;
+        expect(request_params(init)).toEqual({csrfmiddlewaretoken: "test-csrf-token"});
+        expect(init?.redirect).toBe("manual");
+    });
+
+    it("says so when logging out fails, and tries again", async () => {
+        const {container, session} = await render_ready_app();
+        const log_out = log_out_reply;
+        log_out_reply = () => {
+            throw new TypeError("Failed to fetch");
+        };
+        session.options.on_end("log_out");
+        await vi.waitFor(() => {
+            expect(text(container, "[role=alert]")).toBe(
+                "Could not log out. You may still be logged in.",
+            );
+        });
+        log_out_reply = log_out;
+        container.querySelector<HTMLButtonElement>(".app-status-button-primary")!.click();
+        await wait_for_login(container);
+    });
+
+    it("sends the browser itself to log out when the session goes on", async () => {
+        const submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockReturnValue();
+        const {session} = await render_ready_app();
+        // As with SAML single logout.
+        log_out_reply = redirect_response;
+        session.options.on_end("log_out");
+        await vi.waitFor(() => {
+            expect(submit).toHaveBeenCalledTimes(1);
+        });
+        const form = document.querySelector<HTMLFormElement>("form")!;
+        expect(form.getAttribute("action")).toBe("/accounts/logout/");
+        expect(new FormData(form).get("csrfmiddlewaretoken")).toBe("test-csrf-token");
+        form.remove();
+        submit.mockRestore();
+    });
+
+    it("shows the login when the server's session has ended", async () => {
+        const {container, session} = await render_ready_app();
+        signed_in = false;
+        session.options.on_end("session_lost");
+        await wait_for_login(container);
+    });
+
+    it("loads again when the browser is signed in as someone else", async () => {
+        const {container, session} = await render_ready_app();
+        session.options.on_end("session_lost");
+        const next = await wait_for_session(2);
+        expect(session.stop).toHaveBeenCalled();
+        expect(container.querySelector(".stub-app-layout")).toBeNull();
+        next.resolve();
         await vi.waitFor(() => {
             expect(container.querySelector(".stub-app-layout")).not.toBeNull();
         });
     });
 
-    it.each(["log_out", "unauthorized"] as const)(
-        "returns to login when the session ends (%s)",
-        async (reason) => {
-            save_account(account);
-            const container = render_app();
-            const session = await wait_for_session();
-            session.resolve();
-            await vi.waitFor(() => {
-                expect(container.querySelector(".stub-app-layout")).not.toBeNull();
-            });
-
-            session.options.on_end(reason);
-            await wait_for_login(container);
-            expect(localStorage.getItem(ACCOUNT_STORAGE_KEY)).toBeNull();
-            expect(container.querySelector(".stub-app-layout")).toBeNull();
-            expect(session.stop).toHaveBeenCalled();
-        },
-    );
+    it("follows another tab that signs out", async () => {
+        const {container, session} = await render_ready_app();
+        signed_in = false;
+        const other_tab = new BroadcastChannel(SESSION_CHANNEL_NAME);
+        other_tab.postMessage("changed");
+        await wait_for_login(container);
+        other_tab.close();
+        expect(session.stop).toHaveBeenCalled();
+    });
 
     it("goes to the server's notice when the organization is deactivated", async () => {
         const assign = vi.fn();
         vi.stubGlobal("location", {...window.location, assign});
-        save_account(account);
+        signed_in = true;
         const container = render_app();
         const session = await wait_for_session();
         session.resolve();
@@ -176,11 +260,10 @@ describe("App", () => {
 
         session.options.on_end("realm_deactivated");
         expect(assign).toHaveBeenCalledWith("http://localhost:9991/accounts/deactivated/");
-        expect(localStorage.getItem(ACCOUNT_STORAGE_KEY)).toBeNull();
     });
 
     it("shows a failed start, and tries again", async () => {
-        save_account(account);
+        signed_in = true;
         const container = render_app();
         (await wait_for_session()).reject(new TypeError("Failed to fetch"));
         await vi.waitFor(() => {
@@ -203,7 +286,7 @@ describe("App", () => {
         [new ApiError({msg: "Oops", code: "BAD_REQUEST", http_status: 400}), "load"],
         [new Error("Invalid register response"), "load"],
     ])("explains a failed start: %s", async (error, verb) => {
-        save_account(account);
+        signed_in = true;
         const container = render_app();
         (await wait_for_session()).reject(error);
         await vi.waitFor(() => {
@@ -216,7 +299,7 @@ describe("App", () => {
     });
 
     it("logs out after a failed start", async () => {
-        save_account(account);
+        signed_in = true;
         const container = render_app();
         (await wait_for_session()).reject(new Error("Invalid register response"));
         await vi.waitFor(() => {
@@ -228,21 +311,10 @@ describe("App", () => {
         ].find((button) => button.textContent === "Log out")!;
         log_out.click();
         await wait_for_login(container);
-        expect(load_account()).toBeUndefined();
-    });
-
-    it("returns to login when the API key is refused", async () => {
-        save_account(account);
-        const container = render_app();
-        (await wait_for_session()).reject(
-            new ApiError({msg: "Invalid API key", code: "UNAUTHORIZED", http_status: 401}),
-        );
-        await wait_for_login(container);
-        expect(load_account()).toBeUndefined();
     });
 
     it("stops the session when the app goes away", async () => {
-        save_account(account);
+        signed_in = true;
         const container = render_app();
         const session = await wait_for_session();
         session.resolve();
@@ -256,13 +328,14 @@ describe("App", () => {
     });
 
     it("stops and ignores a session that starts after the app went away", async () => {
-        save_account(account);
+        signed_in = true;
         render_app();
         const session = await wait_for_session();
         dispose?.();
         dispose = undefined;
-        session.options.on_end("unauthorized");
-        expect(load_account()).toEqual(account);
+        session.options.on_end("session_lost");
+        await Promise.resolve();
+        expect(sessions).toHaveLength(1);
 
         session.resolve();
         await vi.waitFor(() => {
@@ -271,14 +344,14 @@ describe("App", () => {
     });
 
     it("ignores a failure after the app went away", async () => {
-        save_account(account);
-        render_app();
+        signed_in = true;
+        const container = render_app();
         const session = await wait_for_session();
         dispose?.();
         dispose = undefined;
         session.reject(new ApiError({msg: "", code: "UNAUTHORIZED", http_status: 401}));
         await Promise.resolve();
         await Promise.resolve();
-        expect(load_account()).toEqual(account);
+        expect(container.querySelector(".dev-login")).toBeNull();
     });
 });

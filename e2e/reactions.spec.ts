@@ -27,7 +27,7 @@ test("names who reacted, and toggles reactions from pills and hotkeys", async ({
 
     // A click adds the user's own vote, and hides the tooltip. The
     // pill ignores more presses until the server answers.
-    const answered = page.waitForResponse(`**/api/v1/messages/${message_id}/reactions`);
+    const answered = page.waitForResponse(`**/json/messages/${message_id}/reactions`);
     await pills.click();
     await answered;
     await expect(tooltip).toHaveCount(0);
@@ -42,7 +42,7 @@ test("names who reacted, and toggles reactions from pills and hotkeys", async ({
     // = toggles the first reaction and + a thumbs up, on the
     // selected message.
     await row.locator(".message-body").click();
-    const removed = page.waitForResponse(`**/api/v1/messages/${message_id}/reactions*`);
+    const removed = page.waitForResponse(`**/json/messages/${message_id}/reactions*`);
     await page.keyboard.press("=");
     await expect(pills).toHaveAttribute("aria-pressed", "false");
     await removed;
@@ -77,7 +77,7 @@ test("adds and removes reactions from the reaction picker", async ({page, me, ot
     await row.locator(".message-add-reaction").click();
     const picker = page.locator(".message-reaction-picker");
     await picker.getByRole("textbox").fill("octopus");
-    const answered = page.waitForResponse(`**/api/v1/messages/${message_id}/reactions`);
+    const answered = page.waitForResponse(`**/json/messages/${message_id}/reactions`);
     await picker.getByRole("button", {name: "octopus"}).click({modifiers: ["Shift"]});
     await expect(pills).toHaveCount(2);
     await answered;

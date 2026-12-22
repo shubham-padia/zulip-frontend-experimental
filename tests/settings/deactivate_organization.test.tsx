@@ -66,7 +66,7 @@ describe("DeactivateOrganization", () => {
 
     it("deactivates after the chosen delay, and waits for the event", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/deactivate": () => success_response({}),
+            "/json/realm/deactivate": () => success_response({}),
         });
         const {container, actions} = render(DESDEMONA);
         const dialog = open_dialog(container);
@@ -86,7 +86,7 @@ describe("DeactivateOrganization", () => {
         change_select(delay_select(dialog), String(30 * 24 * 60));
         submit_button(dialog).click();
         await settle();
-        expect(fetch_mock.mock.calls[0]![0]).toBe("/api/v1/realm/deactivate");
+        expect(fetch_mock.mock.calls[0]![0]).toBe("/json/realm/deactivate");
         expect(request_params(fetch_mock)).toEqual({deletion_delay_days: "30"});
         // The session ends on the server's event, not here.
         expect(actions.calls).toEqual([]);
@@ -96,7 +96,7 @@ describe("DeactivateOrganization", () => {
 
     it("can keep the data", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/deactivate": () => success_response({}),
+            "/json/realm/deactivate": () => success_response({}),
         });
         const {container} = render(DESDEMONA);
         const dialog = open_dialog(container);
@@ -109,7 +109,7 @@ describe("DeactivateOrganization", () => {
 
     it("validates a custom time", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/deactivate": () => success_response({}),
+            "/json/realm/deactivate": () => success_response({}),
         });
         const {container} = render(DESDEMONA);
         const dialog = open_dialog(container);
@@ -131,7 +131,7 @@ describe("DeactivateOrganization", () => {
 
     it("deletes a demo organization at once without the owner's email", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/realm/deactivate": () => success_response({}),
+            "/json/realm/deactivate": () => success_response({}),
         });
         const {container} = render(DESDEMONA, {
             demo_organization_scheduled_deletion_date: Date.now() / 1000 + 30 * 24 * 60 * 60,
@@ -147,7 +147,7 @@ describe("DeactivateOrganization", () => {
 
     it("shows the server's error", async () => {
         stub_fetch_routes({
-            "/api/v1/realm/deactivate": () =>
+            "/json/realm/deactivate": () =>
                 json_response(400, {result: "error", msg: "Invalid deletion_delay_days"}),
         });
         const {container, actions} = render(DESDEMONA);

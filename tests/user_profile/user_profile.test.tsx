@@ -599,7 +599,7 @@ describe("Manage bot tab", () => {
 
     it("saves the name, email and owner of a bot", async () => {
         stub_popover_api();
-        const fetch_mock = stub_fetch_routes({"/api/v1/bots/30": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/bots/30": () => success_response({})});
         await render_profile("#user/30", {state: bot_state(true)});
         tab("manage");
         expect(save().disabled).toBe(true);
@@ -640,7 +640,7 @@ describe("Manage bot tab", () => {
     });
 
     it("saves an outgoing webhook's service and avatar", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/bots/31": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/bots/31": () => success_response({})});
         await render_profile("#user/31", {state: bot_state(false)});
         tab("manage");
         // Only administrators change the owner.
@@ -674,7 +674,7 @@ describe("Manage bot tab", () => {
     });
 
     it("saves an embedded bot's configuration", async () => {
-        const fetch_mock = stub_fetch_routes({"/api/v1/bots/32": () => success_response({})});
+        const fetch_mock = stub_fetch_routes({"/json/bots/32": () => success_response({})});
         const state = bot_state(true);
         state.users[32] = make_user({
             user_id: 32,
@@ -706,7 +706,7 @@ describe("Manage bot tab", () => {
 
     it("downloads the zuliprc and opens the API key for its owner", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/30/api_key": () => success_response({api_key: "secret"}),
+            "/json/bots/30/api_key": () => success_response({api_key: "secret"}),
         });
         await render_profile("#user/30", {state: bot_state(false)});
         tab("manage");

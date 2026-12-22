@@ -167,7 +167,7 @@ describe("InboxChannelView", () => {
 
     it("fetches the topics of a channel the user is not subscribed to", async () => {
         stub_fetch_routes({
-            "/api/v1/users/me/20/topics": () =>
+            "/json/users/me/20/topics": () =>
                 success_response({topics: [{name: "forum", max_id: 30}]}),
         });
         const {container} = render_view(20);

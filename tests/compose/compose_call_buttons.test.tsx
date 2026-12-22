@@ -109,7 +109,7 @@ describe("ComposeCallButtons", () => {
 
     it("creates a Zoom call when the user has a token", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/calls/zoom/create": () => success_response({url: "https://zoom.us/j/1"}),
+            "/json/calls/zoom/create": () => success_response({url: "https://zoom.us/j/1"}),
         });
         const {inserted} = mount(3, {has_zoom_token: true});
         voice_button()!.click();
@@ -122,7 +122,7 @@ describe("ComposeCallButtons", () => {
         const open = vi.fn<typeof window.open>(() => null);
         vi.stubGlobal("open", open);
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/calls/zoom/create": () => success_response({url: "https://zoom.us/j/2"}),
+            "/json/calls/zoom/create": () => success_response({url: "https://zoom.us/j/2"}),
         });
         const {inserted} = mount(3, {has_zoom_token: false});
         video_button()!.click();
@@ -151,7 +151,7 @@ describe("ComposeCallButtons", () => {
 
     it("names the meeting for BigBlueButton", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/calls/bigbluebutton/create": () =>
+            "/json/calls/bigbluebutton/create": () =>
                 success_response({url: "/calls/bigbluebutton/join?bigbluebutton=a"}),
         });
         const {inserted} = mount(4);
@@ -166,7 +166,7 @@ describe("ComposeCallButtons", () => {
     it("shows the web app's errors", async () => {
         let code = "UNKNOWN_ZOOM_USER";
         stub_fetch_routes({
-            "/api/v1/calls/zoom/create": () => json_response(400, {result: "error", msg: "", code}),
+            "/json/calls/zoom/create": () => json_response(400, {result: "error", msg: "", code}),
         });
         const {inserted, errors} = mount(3, {has_zoom_token: true});
         video_button()!.click();
@@ -183,7 +183,7 @@ describe("ComposeCallButtons", () => {
 
     it("drops a call that finishes after the compose box is gone", async () => {
         const {promise, resolve} = Promise.withResolvers<Response>();
-        stub_fetch_routes({"/api/v1/calls/zoom/create": async () => promise});
+        stub_fetch_routes({"/json/calls/zoom/create": async () => promise});
         const {inserted, errors} = mount(3, {has_zoom_token: true});
         video_button()!.click();
         rendered!.dispose();

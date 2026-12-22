@@ -7,7 +7,7 @@ import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel_info, make_user} from "../fixtures/app_state.ts";
 import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 function setup(state: AppState = make_app_state()): {state: AppState; actions: DataActions} {
     const actions = create_actions({

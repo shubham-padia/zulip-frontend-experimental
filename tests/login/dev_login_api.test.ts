@@ -2,13 +2,11 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import * as z from "zod/mini";
 
 import {ApiError} from "../../src/api/client.ts";
-import {
-    dev_login_error_kind,
-    fetch_dev_api_key,
-    fetch_dev_users,
-} from "../../src/login/dev_login_api.ts";
+import {dev_log_in, dev_login_error_kind, fetch_dev_users} from "../../src/login/dev_login_api.ts";
 import {
     dev_list_users_payload,
+    redirect_response,
+    request_params,
     server_settings_payload,
     stub_fetch_routes,
     success_response,
@@ -43,23 +41,19 @@ describe("fetch_dev_users", () => {
     });
 });
 
-describe("fetch_dev_api_key", () => {
-    it("posts the username and returns the account", async () => {
-        const fetch_mock = stub_fetch_routes({
-            "/api/v1/dev_fetch_api_key": () =>
-                success_response({api_key: "abcd1234", email: "iago@zulip.com", user_id: 11}),
-        });
-        expect(await fetch_dev_api_key("iago@zulip.com")).toEqual({
-            email: "iago@zulip.com",
-            api_key: "abcd1234",
-        });
+describe("dev_log_in", () => {
+    it("posts the user's email", async () => {
+        const fetch_mock = stub_fetch_routes({"/accounts/login/local/": redirect_response});
+        await dev_log_in("iago@zulip.com");
         const init = fetch_mock.mock.calls[0]![1]!;
         expect(init.method).toBe("POST");
-        const body = init.body;
-        expect(body).toBeInstanceOf(URLSearchParams);
-        expect(body instanceof URLSearchParams && [...body]).toEqual([
-            ["username", "iago@zulip.com"],
-        ]);
+        expect(init.redirect).toBe("manual");
+        expect(request_params(init)).toEqual({direct_email: "iago@zulip.com"});
+    });
+
+    it("rejects when the server shows an error page", async () => {
+        stub_fetch_routes({"/accounts/login/local/": () => new Response("<p>Oops</p>")});
+        await expect(dev_log_in("iago@zulip.com")).rejects.toBeInstanceOf(ApiError);
     });
 });
 

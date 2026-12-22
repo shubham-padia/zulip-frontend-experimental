@@ -22,7 +22,7 @@ import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 beforeEach(setup_feed_environment);
 afterEach(clean_up_feed_environment);
 
-const report_url = "/api/v1/messages/1/report";
+const report_url = "/json/messages/1/report";
 
 async function render_with_moderation(): Promise<RenderedApp> {
     const app = await render_feed();

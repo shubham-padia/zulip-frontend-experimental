@@ -173,7 +173,7 @@ describe("UsersSection", () => {
     it("shows deactivated users and reactivates one", async () => {
         window.location.hash = "#organization/users/deactivated";
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/10/reactivate": () => success_response({}),
+            "/json/users/10/reactivate": () => success_response({}),
         });
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
         expect(names(rendered.container)).toEqual(["Old Timer"]);
@@ -185,7 +185,7 @@ describe("UsersSection", () => {
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         expect(fetch_mock).toHaveBeenCalledWith(
-            "/api/v1/users/10/reactivate",
+            "/json/users/10/reactivate",
             expect.objectContaining({method: "POST"}),
         );
         expect(rendered.container.querySelector("dialog")).toBeNull();
@@ -204,7 +204,7 @@ describe("UsersSection", () => {
 
     it("edits a user, sending only the changes", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/8": () => success_response({}),
+            "/json/users/8": () => success_response({}),
         });
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
         const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
@@ -258,8 +258,8 @@ describe("UsersSection", () => {
             },
         ];
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/invites": () => success_response({invites}),
-            "/api/v1/invites/1": () => success_response({}),
+            "/json/invites": () => success_response({invites}),
+            "/json/invites/1": () => success_response({}),
         });
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
         await settle();
@@ -280,7 +280,7 @@ describe("UsersSection", () => {
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         expect(fetch_mock).toHaveBeenCalledWith(
-            "/api/v1/invites/1",
+            "/json/invites/1",
             expect.objectContaining({method: "DELETE"}),
         );
         expect(rendered.container.textContent).not.toContain("new@zulip.com");
@@ -290,12 +290,12 @@ describe("UsersSection", () => {
             draft.settings_data["invites_changed_count"] = 1;
         });
         await settle();
-        expect(fetch_mock.mock.calls.filter(([url]) => url === "/api/v1/invites")).toHaveLength(2);
+        expect(fetch_mock.mock.calls.filter(([url]) => url === "/json/invites")).toHaveLength(2);
     });
 
     it("opens the invite dialog only for those who may invite", async () => {
         window.location.hash = "#organization/users/invitations";
-        stub_fetch_routes({"/api/v1/invites": () => success_response({invites: []})});
+        stub_fetch_routes({"/json/invites": () => success_response({invites: []})});
         const state = people_state();
         state.realm.realm_can_invite_users_group = {direct_members: [11], direct_subgroups: []};
         rendered = render_with_app(() => <UsersSection />, {state});

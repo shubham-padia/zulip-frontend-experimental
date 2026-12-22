@@ -1,26 +1,33 @@
-// The app's first request, which the page's first script sends while
+// The app's first requests, which the page's first script sends while
 // the rest of the app's code still loads.
 
+import {fetch_csrf_token} from "../api/browser_session.ts";
+import type {Account} from "../api/client.ts";
 import type {RegisterResponse} from "../api/register.ts";
 import {register} from "../api/register.ts";
 
-import type {Account} from "./types.ts";
+export type Registration = {account: Account; response: Promise<RegisterResponse>};
 
-let early: {account: Account; response: Promise<RegisterResponse>} | undefined;
+let early: Promise<Registration> | undefined;
 
-export function start_early_register(account: Account): void {
+async function start_register(): Promise<Registration> {
+    const account = {csrf_token: await fetch_csrf_token()};
     const response = register(account);
-    early = {account, response};
-    // Whoever takes the response handles its failure.
+    // Whoever takes the registration handles its failure.
     void Promise.allSettled([response]);
+    return {account, response};
 }
 
-// The response of the early request, once, if it is for this
-// account, and otherwise that of a new request.
-export async function take_early_register(account: Account): Promise<RegisterResponse> {
+export function start_early_register(): void {
+    early = start_register();
+    void Promise.allSettled([early]);
+}
+
+// The early registration, once, and otherwise a new one. Rejects when
+// the CSRF token could not be fetched; a failure of the register
+// request itself is in the response.
+export async function take_early_register(): Promise<Registration> {
     const taken = early;
     early = undefined;
-    return taken?.account.email === account.email && taken.account.api_key === account.api_key
-        ? taken.response
-        : register(account);
+    return taken ?? start_register();
 }
