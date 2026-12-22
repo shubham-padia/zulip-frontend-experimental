@@ -146,3 +146,18 @@ test("a code block's buttons are out of the way of a selection", async ({page, m
     await expect(copy_button).toBeVisible();
     await page.mouse.up();
 });
+
+test("a long spoiler header wraps its time on a phone", async ({page, me}) => {
+    await page.setViewportSize({width: 340, height: 700});
+    const topic = unique_topic("spoiler time");
+    const message_id = await send_channel_message(
+        me,
+        {channel: CHANNEL, topic},
+        "```spoiler Averylongword<time:2026-12-25T10:00:00Z>\nhidden\n```",
+    );
+    await open_topic(page, me, topic);
+
+    const header = page.locator(`.message-row[data-message-id="${message_id}"] .spoiler-header`);
+    const overflow = await header.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+});

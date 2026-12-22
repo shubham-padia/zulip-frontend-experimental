@@ -535,6 +535,13 @@
             .spoiler-header-text {
                 margin-bottom: 0;
                 flex: 1 1 auto;
+                min-width: 0;
+            }
+
+            /* On one line, a long time would push the arrow out of
+               the header. */
+            & time {
+                white-space: normal;
             }
         }
 
