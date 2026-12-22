@@ -84,8 +84,8 @@ function is_empty(section: ChannelSection): boolean {
 // search_term filters the channels by name. A channel whose name does
 // not match is kept when has_matching_topic says that one of its
 // shown topics matches, and every channel of a folder or section
-// whose name matches is kept. In a search of all topics, only the
-// topics count.
+// whose name matches is kept; "Channels" matches them all. In a
+// search of all topics, only the topics count.
 export function sort_channel_sections(
     state: SortState,
     search_term = "",
@@ -93,7 +93,8 @@ export function sort_channel_sections(
     is_topic_search = false,
 ): ChannelSection[] {
     const pinned = new_section("pinned", $t({defaultMessage: "Pinned channels"}));
-    const normal = new_section("normal", $t({defaultMessage: "Channels"}));
+    const channels_title = $t({defaultMessage: "Channels"});
+    const normal = new_section("normal", channels_title);
     const use_folders = state.user_settings.web_left_sidebar_show_channel_folders;
     const demote_inactive = should_demote_inactive(state);
     const folder_of = (channel: Channel): number | undefined =>
@@ -115,17 +116,21 @@ export function sort_channel_sections(
         if (is_topic_search) {
             return false;
         }
-        if (search_term === "" || name_matches_search_term(channel.name, search_term)) {
+        if (
+            search_term === "" ||
+            title_matches(channels_title) ||
+            name_matches_search_term(channel.name, search_term)
+        ) {
+            return true;
+        }
+        const folder_id = folder_of(channel);
+        if (folder_id !== undefined && title_matches(state.channel_folders[folder_id]!.name)) {
             return true;
         }
         if (channel.pin_to_top) {
             return title_matches(pinned.title);
         }
-        const folder_id = folder_of(channel);
-        if (folder_id !== undefined) {
-            return title_matches(state.channel_folders[folder_id]!.name);
-        }
-        return title_matches(normal.title);
+        return folder_id === undefined && title_matches(normal.title);
     };
 
     const folder_sections = new Map<number, ChannelSection>();
