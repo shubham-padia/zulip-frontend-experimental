@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
+import {vivid_channel_color} from "../../src/channel_color.ts";
 import type {Draft} from "../../src/compose/compose_drafts.ts";
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
@@ -98,6 +99,17 @@ it("lists the current conversation's drafts first, with their recipients", () =>
     expect(app.container.querySelector(".recipient-header-channel-label")?.textContent).toBe(
         "Denmark",
     );
+});
+
+it("tints a card's header as the message feed's", () => {
+    const {app} = mount([channel_draft(9, "lunch", "Soup?")]);
+    const color = app.state.channels[9]?.color;
+    expect(color).toBeDefined();
+    expect(
+        app.container
+            .querySelector<HTMLElement>(".draft-card-header")
+            ?.style.getPropertyValue("--color-recipient-channel"),
+    ).toBe(vivid_channel_color(color));
 });
 
 it("names direct message conversations in the heading", () => {

@@ -206,6 +206,7 @@
    border. */
 .recipient-header.draft-card-header {
     position: static;
+    padding-inline: 16px;
     backdrop-filter: none;
     border-top: 0;
 }

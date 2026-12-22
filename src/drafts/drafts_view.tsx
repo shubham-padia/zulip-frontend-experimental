@@ -11,6 +11,7 @@ import "../popovers/user_card.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import type {Draft} from "../compose/compose_drafts.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import type {ComposeStartOptions} from "../compose/compose_state.ts";
@@ -130,7 +131,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                 return (
                     <div
                         class="recipient-header recipient-header-channel draft-card-header"
-                        style={{"--color-recipient-channel": channel()?.color}}
+                        style={{"--color-recipient-channel": vivid_channel_color(channel()?.color)}}
                     >
                         <span class="recipient-header-channel-name">
                             <Show
