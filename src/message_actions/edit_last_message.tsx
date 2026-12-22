@@ -5,12 +5,13 @@
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
+import {Show, createSignal} from "solid-js";
 
 import {focus_in_empty_compose} from "../compose/compose_focus.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, $t_parts} from "../i18n.ts";
+import {FormDialog} from "../layout/dialog.tsx";
 import {is_content_editable} from "../state/message_permissions.ts";
 import type {AppState, Message} from "../state/types.ts";
 
@@ -80,74 +81,31 @@ function ConfirmEditDialog(props: {
     on_confirm: () => void;
     on_cancel: () => void;
 }): JSX.Element {
-    const title_id = createUniqueId();
-    let confirm: HTMLButtonElement | undefined;
-    onSettled(() => {
-        confirm?.focus();
-    });
     return (
         <Portal>
-            <div
-                class="message-move-scrim"
-                onClick={(event) => {
-                    if (event.target === event.currentTarget) {
-                        props.on_cancel();
-                    }
+            <FormDialog
+                class="edit-last-message-confirm"
+                title={$t({defaultMessage: "Edit your last message?"})}
+                submit_label={$t({defaultMessage: "Confirm"})}
+                on_submit={() => {
+                    props.on_confirm();
                 }}
+                keep_open
+                on_close={props.on_cancel}
             >
-                <div
-                    class="message-move-dialog edit-last-message-confirm"
-                    role="alertdialog"
-                    aria-modal="true"
-                    aria-labelledby={title_id}
-                    onKeyDown={(event) => {
-                        if (event.key === "Escape") {
-                            event.preventDefault();
-                            event.stopPropagation();
-                            props.on_cancel();
-                        }
-                    }}
-                >
-                    <h2 id={title_id} class="message-move-title">
-                        {$t({defaultMessage: "Edit your last message?"})}
-                    </h2>
-                    <p class="message-move-partial">
-                        {$t_parts<JSX.Element>(
-                            {
-                                defaultMessage:
-                                    "Scrolling to your last message will mark <b>{num_unread}</b> unread messages as read. Would you like to scroll to that message and edit it?",
-                            },
-                            {
-                                num_unread: props.unread_count,
-                                b: (chunks) => <b>{chunks}</b>,
-                            },
-                        )}
-                    </p>
-                    <div class="message-move-buttons">
-                        <button
-                            type="button"
-                            class="message-action-button message-action-button-plain"
-                            onClick={() => {
-                                props.on_cancel();
-                            }}
-                        >
-                            {$t({defaultMessage: "Cancel"})}
-                        </button>
-                        <button
-                            ref={(element) => {
-                                confirm = element;
-                            }}
-                            type="button"
-                            class="message-action-button message-action-button-primary message-move-confirm"
-                            onClick={() => {
-                                props.on_confirm();
-                            }}
-                        >
-                            {$t({defaultMessage: "Confirm"})}
-                        </button>
-                    </div>
-                </div>
-            </div>
+                <p>
+                    {$t_parts<JSX.Element>(
+                        {
+                            defaultMessage:
+                                "Scrolling to your last message will mark <b>{num_unread}</b> unread messages as read. Would you like to scroll to that message and edit it?",
+                        },
+                        {
+                            num_unread: props.unread_count,
+                            b: (chunks) => <b>{chunks}</b>,
+                        },
+                    )}
+                </p>
+            </FormDialog>
         </Portal>
     );
 }

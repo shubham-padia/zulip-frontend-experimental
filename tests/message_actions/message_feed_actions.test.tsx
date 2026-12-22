@@ -12,6 +12,7 @@ import {
     take_pending_selection,
 } from "../../src/message_feed/follow_moved_messages.ts";
 import {notify_messages_moved} from "../../src/state/message_moves.ts";
+import {press_esc_in_dialog} from "../fixtures/dialog.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 import {
     clean_up_feed_environment,
@@ -678,15 +679,15 @@ describe("moving", () => {
         await settle();
         document.querySelector<HTMLButtonElement>(".message-menu-move")!.click();
         await settle();
-        const dialog = document.querySelector<HTMLElement>("[role=dialog].message-move-dialog")!;
-        expect(dialog.querySelector(".message-move-title")!.textContent).toBe(
+        const dialog = document.querySelector<HTMLElement>("dialog.message-move-dialog")!;
+        expect(dialog.querySelector(".dialog-title")!.textContent).toBe(
             "Move messages from #Denmark › lunch",
         );
         // The first of the topic's messages moves the whole topic.
         expect(dialog.querySelector<HTMLSelectElement>(".message-move-select")!.value).toBe(
             "change_all",
         );
-        const confirm = dialog.querySelector<HTMLButtonElement>(".message-move-confirm")!;
+        const confirm = dialog.querySelector<HTMLButtonElement>(".dialog-submit")!;
         expect(confirm.disabled).toBe(true);
         const topic = dialog.querySelector<HTMLInputElement>(".topic-input")!;
         topic.value = "dinner";
@@ -720,9 +721,7 @@ describe("moving", () => {
         await settle();
         const dialog = document.querySelector<HTMLElement>(".message-move-dialog")!;
         expect(dialog.contains(document.activeElement)).toBe(true);
-        dialog.dispatchEvent(
-            new KeyboardEvent("keydown", {key: "Escape", bubbles: true, cancelable: true}),
-        );
+        press_esc_in_dialog(dialog);
         await settle();
         expect(document.querySelector(".message-move-dialog")).toBeNull();
         expect(document.activeElement).toBe(control(app, 1, "menu"));
@@ -785,7 +784,7 @@ describe("moving", () => {
         document.querySelector<HTMLButtonElement>(".message-menu-move")!.click();
         await settle();
         const dialog = document.querySelector<HTMLElement>(".message-move-dialog")!;
-        press("Escape", {}, dialog);
+        press_esc_in_dialog(dialog);
         expect(document.querySelector(".message-move-dialog")).toBeNull();
         app.dispose();
     });
