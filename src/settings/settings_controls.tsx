@@ -413,13 +413,15 @@ export function SettingsCheckbox(props: {
 export function SettingsTextInput(props: {
     id?: string;
     value: string;
-    on_input: (value: string) => void;
+    // Not needed for a readonly input.
+    on_input?: (value: string) => void;
     on_change?: (value: string) => void;
     on_keydown?: (event: KeyboardEvent) => void;
     type?: "text" | "email" | "url" | "number" | "password";
     placeholder?: string;
     maxlength?: number;
     disabled?: boolean;
+    readonly?: boolean;
     label?: string;
     class?: string;
     autocomplete?: string;
@@ -443,12 +445,13 @@ export function SettingsTextInput(props: {
             placeholder={props.placeholder}
             maxlength={props.maxlength}
             disabled={props.disabled}
+            readonly={props.readonly}
             autocomplete={props.autocomplete}
             inputmode={props.inputmode}
             required={props.required}
             aria-label={props.label}
             onInput={(event) => {
-                props.on_input(event.currentTarget.value);
+                props.on_input?.(event.currentTarget.value);
             }}
             onChange={(event) => {
                 props.on_change?.(event.currentTarget.value);

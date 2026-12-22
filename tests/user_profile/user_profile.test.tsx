@@ -461,7 +461,7 @@ describe("Manage tab", () => {
         )!;
         name.value = "Prince Hamlet ";
         name.dispatchEvent(new Event("input", {bubbles: true}));
-        const role = dialog()!.querySelector<HTMLSelectElement>(".user-profile-select")!;
+        const role = dialog()!.querySelector<HTMLSelectElement>(".settings-select")!;
         // Administrators who are not owners may not make owners.
         expect([...role.options].map((option) => option.textContent)).toEqual([
             "Guest",
@@ -542,9 +542,7 @@ describe("Manage tab", () => {
         state.users[8]!.role = 100;
         await render_profile("#user/8", {state});
         tab("manage");
-        expect(dialog()!.querySelector<HTMLSelectElement>(".user-profile-select")!.disabled).toBe(
-            true,
-        );
+        expect(dialog()!.querySelector<HTMLSelectElement>(".settings-select")!.disabled).toBe(true);
         expect(dialog()?.querySelector(".user-profile-deactivate")).toBeNull();
     });
 
@@ -554,9 +552,7 @@ describe("Manage tab", () => {
         await render_profile("#user/11", {state});
         expect(tab_labels()).toContain("Edit profile");
         tab("manage");
-        expect(dialog()!.querySelector<HTMLSelectElement>(".user-profile-select")!.disabled).toBe(
-            true,
-        );
+        expect(dialog()!.querySelector<HTMLSelectElement>(".settings-select")!.disabled).toBe(true);
         expect(text_of(".user-profile-manage-hint")).toBe(
             "Because you are the only organization owner, you cannot change your role.",
         );

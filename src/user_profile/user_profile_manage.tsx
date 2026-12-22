@@ -43,7 +43,13 @@ import {
     read_profile_fields,
 } from "../settings/sections/profile_field_data.ts";
 import {ProfileFieldInput} from "../settings/sections/profile_field_input.tsx";
-import {HelpLink, error_message} from "../settings/settings_controls.tsx";
+import type {SelectOption} from "../settings/settings_controls.tsx";
+import {
+    SettingsField,
+    SettingsSelect,
+    SettingsTextInput,
+    error_message,
+} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_only_owner, is_organization_admin, is_organization_owner} from "../state/permissions.ts";
@@ -300,8 +306,10 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
         only_owner() ||
         (user().role === ROLE_OWNER && !is_owner()) ||
         (user().is_bot && !is_organization_admin(state));
-    const role_options = (): number[] =>
-        role_values.filter((value) => value !== ROLE_OWNER || is_owner() || role() === ROLE_OWNER);
+    const role_options = (): SelectOption[] =>
+        role_values
+            .filter((value) => value !== ROLE_OWNER || is_owner() || role() === ROLE_OWNER)
+            .map((value) => ({value: String(value), label: role_name(value)}));
     // Administrators who are not owners may not deactivate owners.
     // Bot owners may deactivate their bots; only administrators
     // reactivate users.
@@ -372,129 +380,103 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                             </p>
                         )}
                     </Show>
-                    <div class="user-profile-manage-field">
-                        <label class="user-profile-manage-label" for={name_id}>
-                            {$t({defaultMessage: "Name"})}
-                        </label>
-                        <input
+                    <SettingsField label={$t({defaultMessage: "Name"})} for_id={name_id}>
+                        <SettingsTextInput
                             id={name_id}
-                            type="text"
-                            class="user-profile-input"
+                            value={full_name()}
                             autocomplete="off"
                             maxlength={MAX_USER_NAME_LENGTH}
-                            value={full_name()}
-                            aria-invalid={full_name().trim() === "" ? "true" : undefined}
-                            onInput={(event) => {
-                                set_full_name(event.currentTarget.value);
-                            }}
+                            on_input={set_full_name}
                         />
-                    </div>
+                    </SettingsField>
                     <Show when={user().is_bot}>
-                        <div class="user-profile-manage-field">
-                            <label class="user-profile-manage-label" for={email_id}>
-                                {$t({defaultMessage: "Bot email (a-z, 0-9, and dashes only)"})}
-                            </label>
+                        <SettingsField
+                            label={$t({defaultMessage: "Bot email (a-z, 0-9, and dashes only)"})}
+                            for_id={email_id}
+                        >
                             <ShortNameInput
                                 id={email_id}
                                 value={short_name()}
                                 disabled={feature_level() < bot_short_name_feature_level}
                                 on_input={set_short_name}
                             />
-                        </div>
+                        </SettingsField>
                     </Show>
                     <Show when={!user().is_bot && user().delivery_email}>
                         {(email) => (
-                            <div class="user-profile-manage-field">
-                                <label class="user-profile-manage-label" for={email_id}>
-                                    {$t({defaultMessage: "Email"})}
-                                </label>
-                                <input
-                                    id={email_id}
-                                    type="text"
-                                    class="user-profile-input"
-                                    value={email()}
-                                    readonly
-                                />
-                            </div>
+                            <SettingsField label={$t({defaultMessage: "Email"})} for_id={email_id}>
+                                <SettingsTextInput id={email_id} value={email()} readonly />
+                            </SettingsField>
                         )}
                     </Show>
-                    <div class="user-profile-manage-field">
-                        <label class="user-profile-manage-label" for={user_id_id}>
-                            {$t({defaultMessage: "User ID"})}
-                        </label>
-                        <input
+                    <SettingsField label={$t({defaultMessage: "User ID"})} for_id={user_id_id}>
+                        <SettingsTextInput
                             id={user_id_id}
-                            type="text"
-                            class="user-profile-input"
                             value={String(user().user_id)}
                             readonly
                         />
-                    </div>
-                    <div class="user-profile-manage-field">
-                        <label class="user-profile-manage-label" for={role_id}>
-                            {user().is_bot
+                    </SettingsField>
+                    <SettingsField
+                        label={
+                            user().is_bot
                                 ? $t({defaultMessage: "Bot role"})
-                                : $t({defaultMessage: "User role"})}
-                        </label>
-                        <select
+                                : $t({defaultMessage: "User role"})
+                        }
+                        for_id={role_id}
+                    >
+                        <SettingsSelect
                             id={role_id}
-                            class="user-profile-input user-profile-select"
                             value={String(role())}
+                            options={role_options()}
                             disabled={role_disabled()}
-                            onChange={(event) => {
-                                set_role(Number(event.currentTarget.value));
+                            on_change={(value) => {
+                                set_role(Number(value));
                             }}
-                        >
-                            <For each={role_options()}>
-                                {(value) => (
-                                    <option value={String(value)}>{role_name(value)}</option>
-                                )}
-                            </For>
-                        </select>
+                        />
                         <Show when={only_owner()}>
-                            <p class="user-profile-manage-hint">
+                            <p class="settings-field-description user-profile-manage-hint">
                                 {$t({
                                     defaultMessage:
                                         "Because you are the only organization owner, you cannot change your role.",
                                 })}
                             </p>
                         </Show>
-                    </div>
-                    <Show when={!user().is_bot}>
-                        <For each={profile_fields()}>
-                            {(field) => (
-                                <ProfileFieldInput
-                                    field={field}
-                                    value={
-                                        edited_fields()[field.id] ??
-                                        user().profile_data[field.id]?.value ??
-                                        ""
-                                    }
-                                    disabled={false}
-                                    on_change={(value) => {
-                                        set_edited_fields((all) => ({...all, [field.id]: value}));
-                                    }}
-                                />
-                            )}
-                        </For>
-                    </Show>
-                    <Show when={user().is_bot}>
-                        <div class="user-profile-manage-field">
-                            <label class="user-profile-manage-label" for={type_id}>
-                                {$t({defaultMessage: "Bot type"})}
-                            </label>
-                            <input
+                    </SettingsField>
+                    <Show
+                        when={user().is_bot}
+                        fallback={
+                            <For each={profile_fields()}>
+                                {(field) => (
+                                    <ProfileFieldInput
+                                        field={field}
+                                        value={
+                                            edited_fields()[field.id] ??
+                                            user().profile_data[field.id]?.value ??
+                                            ""
+                                        }
+                                        disabled={false}
+                                        on_change={(value) => {
+                                            set_edited_fields((all) => ({
+                                                ...all,
+                                                [field.id]: value,
+                                            }));
+                                        }}
+                                    />
+                                )}
+                            </For>
+                        }
+                    >
+                        <SettingsField label={$t({defaultMessage: "Bot type"})} for_id={type_id}>
+                            <SettingsTextInput
                                 id={type_id}
-                                type="text"
-                                class="user-profile-input"
                                 value={bot_type_label(user().bot_type)}
                                 readonly
                             />
-                        </div>
-                        <div class="user-profile-manage-field">
-                            <label class="user-profile-manage-label" for={owner_id_id}>
-                                {$t({defaultMessage: "Bot owner"})}
-                            </label>
+                        </SettingsField>
+                        <SettingsField
+                            label={$t({defaultMessage: "Bot owner"})}
+                            for_id={owner_id_id}
+                        >
                             <SettingsDropdown
                                 id={owner_id_id}
                                 value={owner_id() ?? undefined}
@@ -503,85 +485,74 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                 text_if_value_not_in_options={$t({defaultMessage: "No owner"})}
                                 on_change={set_owner_id}
                             />
-                        </div>
+                        </SettingsField>
                         <Show when={is_outgoing()}>
-                            <div class="user-profile-manage-field">
-                                <label class="user-profile-manage-label" for={payload_url_id}>
-                                    {$t({defaultMessage: "Endpoint URL"})}
-                                </label>
-                                <input
+                            <SettingsField
+                                label={$t({defaultMessage: "Endpoint URL"})}
+                                for_id={payload_url_id}
+                            >
+                                <SettingsTextInput
                                     id={payload_url_id}
                                     type="url"
-                                    class="user-profile-input"
                                     maxlength={2083}
                                     value={payload_url()}
-                                    onInput={(event) => {
-                                        set_payload_url(event.currentTarget.value);
+                                    on_input={set_payload_url}
+                                />
+                            </SettingsField>
+                            <SettingsField
+                                label={$t({defaultMessage: "Webhook format"})}
+                                for_id={interface_id}
+                            >
+                                <SettingsSelect
+                                    id={interface_id}
+                                    value={String(interface_type())}
+                                    options={[
+                                        {value: "1", label: "Zulip"},
+                                        {
+                                            value: "2",
+                                            label: $t({defaultMessage: "Slack-compatible"}),
+                                        },
+                                    ]}
+                                    on_change={(value) => {
+                                        set_interface_type(Number(value));
                                     }}
                                 />
-                            </div>
-                            <div class="user-profile-manage-field">
-                                <label class="user-profile-manage-label" for={interface_id}>
-                                    {$t({defaultMessage: "Webhook format"})}
-                                </label>
-                                <select
-                                    id={interface_id}
-                                    class="user-profile-input user-profile-select"
-                                    value={String(interface_type())}
-                                    onChange={(event) => {
-                                        set_interface_type(Number(event.currentTarget.value));
-                                    }}
-                                >
-                                    <option value="1">Zulip</option>
-                                    <option value="2">
-                                        {$t({defaultMessage: "Slack-compatible"})}
-                                    </option>
-                                </select>
-                            </div>
+                            </SettingsField>
                         </Show>
                         <Show when={user().bot_type === EMBEDDED_BOT_TYPE}>
                             <For each={Object.keys(server_bot().config_data)}>
                                 {(key) => {
                                     const id = createUniqueId();
                                     return (
-                                        <div class="user-profile-manage-field">
-                                            <label class="user-profile-manage-label" for={id}>
-                                                {key}
-                                            </label>
-                                            <input
+                                        <SettingsField label={key} for_id={id}>
+                                            <SettingsTextInput
                                                 id={id}
-                                                type="text"
-                                                class="user-profile-input"
                                                 value={config_data()[key] ?? ""}
-                                                onInput={(event) => {
+                                                on_input={(value) => {
                                                     set_config_data({
                                                         ...config_data(),
-                                                        [key]: event.currentTarget.value,
+                                                        [key]: value,
                                                     });
                                                 }}
                                             />
-                                        </div>
+                                        </SettingsField>
                                     );
                                 }}
                             </For>
                         </Show>
-                        <div class="user-profile-manage-field">
-                            <span class="user-profile-manage-label">
-                                {$t({defaultMessage: "Avatar"})}
-                            </span>
+                        <SettingsField label={$t({defaultMessage: "Avatar"})}>
                             <AvatarPicker
                                 file={avatar()}
                                 on_change={set_avatar}
                                 upload_label={$t({defaultMessage: "Change avatar"})}
                                 current_url={user().avatar_url ?? `/avatar/${user().user_id}`}
                             />
-                        </div>
+                        </SettingsField>
                         <Show when={user().is_active && is_bot_owner()}>
-                            <div class="user-profile-manage-field">
-                                <span class="user-profile-manage-label">
-                                    {$t({defaultMessage: "Zuliprc configuration"})}{" "}
-                                    <HelpLink url="/api/api-keys" />
-                                </span>
+                            <SettingsField
+                                label={$t({defaultMessage: "Zuliprc configuration"})}
+                                help_url="/api/api-keys"
+                            >
                                 <div class="user-profile-manage-bot-buttons">
                                     <SettingsIconButton
                                         label={$t({defaultMessage: "Download zuliprc"})}
@@ -611,7 +582,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                         {$t({defaultMessage: "API key"})}
                                     </Button>
                                 </div>
-                            </div>
+                            </SettingsField>
                         </Show>
                     </Show>
                     <Show when={show_active_button()}>

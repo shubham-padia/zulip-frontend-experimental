@@ -14,10 +14,6 @@
     width: 100%;
 }
 
-.edit-user-form .settings-text-input[readonly] {
-    color: var(--color-text-settings-muted);
-}
-
 .edit-user-active {
     display: flex;
 }

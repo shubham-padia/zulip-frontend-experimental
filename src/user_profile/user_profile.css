@@ -383,7 +383,6 @@
 }
 
 .user-profile-filter-input,
-.user-profile-input,
 .user-profile-add-select {
     box-sizing: border-box;
     width: 100%;
@@ -408,13 +407,8 @@
         box-shadow: var(--box-shadow-input-focus);
     }
 
-    &:disabled,
-    &[readonly] {
+    &:disabled {
         color: var(--color-text-muted);
-    }
-
-    &[aria-invalid="true"] {
-        border-color: var(--color-danger);
     }
 }
 
@@ -646,34 +640,22 @@
     display: flex;
     flex: 1;
     flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
     gap: 16px;
     padding: 16px 20px;
 }
 
-.user-profile-manage-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.user-profile-manage-label {
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    font-weight: 600;
-}
-
+/* Below the control. */
 .user-profile-manage-hint {
-    margin: 0;
-    color: var(--color-text-muted);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    margin: 6px 0 0;
 }
 
 .user-profile-manage-active {
     display: flex;
 }
 
-/* The settings controls that the custom profile fields and the bot
-   fields share fill the field, at the height of the profile's
-   inputs. */
+/* The settings controls fill the profile. */
 .user-profile-manage .settings-field {
     margin: 0;
 }
@@ -692,8 +674,7 @@
     max-width: none;
 }
 
-.user-profile-manage
-    :is(.settings-text-input, .settings-select, .settings-input-suffix) {
+.user-profile-manage .settings-input-suffix {
     box-sizing: border-box;
     height: 34px;
     font-size: calc(var(--base-font-size-px) - 1.5px);
@@ -706,15 +687,12 @@
 }
 
 .user-profile-manage-footer {
-    position: sticky;
-    bottom: 0;
     display: flex;
     justify-content: flex-end;
     align-items: center;
     gap: 8px;
     padding: 12px 20px 16px;
     border-top: 1px solid var(--color-line);
-    background: var(--color-background-popover-menu);
 }
 
 .user-profile-saved {
