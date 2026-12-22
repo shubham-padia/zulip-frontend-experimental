@@ -7,8 +7,10 @@
 
 @import url("@fontsource-variable/inter");
 @import url("../styles/app_variables.css");
+@import url("../rendered_markdown/code_highlight.css");
 @import url("./page_header.css");
 @import url("./page_footer.css");
+@import url("./docs_pages.css");
 @import url("./stats_page.css");
 
 /* The names below are Zulip's, and in the order of its pages. */
@@ -16,8 +18,13 @@
 
 /* Zulip's marketing pages keep its look. */
 body:is(
-    :has(> .portico-container :is(.new-style, .error_page)),
+    :has(
+        > .portico-container
+            :is(.new-style, .error_page, .portico-landing.integrations)
+    ),
     :has(> .new-style),
+    :has(> .portico-container.help),
+    :has(> .digest-container),
     :has(> .stats-page)
 ) {
     --height-footer: 0px;

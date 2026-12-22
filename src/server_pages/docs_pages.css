@@ -1,0 +1,394 @@
+/* The Zulip server's pages to read: the integrations, the API
+   documentation, the policies, and the digest of what a user
+   missed. */
+
+/* The names below are Zulip's. */
+/* stylelint-disable selector-class-pattern, selector-id-pattern, no-descending-specificity */
+
+/* As in server_pages.css, the ID that matches nothing makes these win
+   over Zulip's styles. */
+
+/* The integrations have the menu of Zulip's website instead. */
+:is(
+    .portico-wrap:has(.portico-landing.integrations) > .header,
+    #server-pages#server-pages
+) {
+    display: none;
+}
+
+/* A sheet on the wash, with the list of integrations or one of them. */
+:is(.portico-landing.integrations, #server-pages#server-pages) {
+    --color-integrations-category-text: var(--color-text-muted);
+
+    color: var(--color-text-default);
+    background: none;
+
+    .main {
+        color: var(--color-text-default);
+        background-color: var(--color-background-sheet);
+        border: 1px solid var(--color-border-sheet);
+        border-radius: var(--border-radius-sheet);
+        box-shadow: var(--box-shadow-sheet);
+    }
+
+    .portico-page-heading {
+        font-size: calc(var(--base-font-size-px) * 2);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--color-text-default);
+    }
+
+    .portico-page-subheading {
+        font-size: inherit;
+        color: var(--color-text-muted);
+    }
+
+    .portico-page-subheading a {
+        color: var(--color-accent-text);
+        text-decoration-color: transparent;
+
+        &:hover {
+            text-decoration-color: currentcolor;
+        }
+    }
+
+    #integration-search .search_input {
+        height: 40px;
+        color: var(--color-text-default);
+        background-color: var(--color-background-input);
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--border-radius-button);
+
+        &:focus {
+            border-color: var(--color-border-input-focus);
+            box-shadow: var(--box-shadow-input-focus);
+        }
+    }
+
+    #integration-search .zulip-icon-search {
+        top: 11px;
+        color: var(--color-text-muted);
+    }
+
+    .integration-categories-sidebar h3 {
+        font-size: calc(var(--base-font-size-px) - 2px);
+        font-weight: 600;
+        color: var(--color-text-muted);
+    }
+
+    :is(.integration-categories-sidebar, .dropdown-list) a {
+        font-size: calc(var(--base-font-size-px) - 1px);
+        color: var(--color-text-sidebar-row);
+        border-radius: var(--border-radius-row);
+
+        &:hover {
+            color: var(--color-text-default);
+            background-color: var(--color-background-view-row-hover);
+        }
+
+        &.selected {
+            color: var(--color-accent-text);
+            background-color: color-mix(
+                in srgb,
+                var(--color-accent) 10%,
+                transparent
+            );
+        }
+    }
+
+    .integration-toggle-categories-dropdown,
+    .dropdown-list {
+        color: var(--color-text-default);
+        background-color: var(--color-background-input);
+        border-color: var(--color-line-strong);
+    }
+
+    /* The logos are made for a white background, and some are black. */
+    .integration-lozenge {
+        color: var(--color-text-default);
+        background-color: light-dark(hsl(0deg 0% 100%), hsl(222deg 20% 88%));
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--border-radius-message);
+
+        &:hover {
+            border-color: color-mix(
+                in srgb,
+                var(--color-accent) 45%,
+                transparent
+            );
+        }
+
+        & :is(h3, h4, p),
+        .integration-name {
+            color: hsl(222deg 47% 11%);
+        }
+
+        .integration-category {
+            color: hsl(225deg 16% 41%);
+        }
+    }
+
+    .button {
+        color: var(--color-on-accent);
+        background-color: var(--color-accent);
+        border-radius: var(--border-radius-button);
+        box-shadow: var(--box-shadow-send-button);
+
+        &:hover {
+            background-color: var(--color-accent-hover);
+        }
+    }
+
+    .integration-request p {
+        color: var(--color-text-muted);
+    }
+
+    .categories .integration-category {
+        color: var(--color-accent-text);
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 10%,
+            transparent
+        );
+    }
+
+    #integration-list-link {
+        color: var(--color-text-muted);
+
+        &:hover {
+            color: var(--color-text-default);
+        }
+    }
+}
+
+/* The API documentation and the policies: a list of pages beside the
+   text. */
+:is(.portico-container.help, #server-pages#server-pages) {
+    .header {
+        position: sticky;
+        top: 0;
+    }
+
+    .logo {
+        display: flex;
+        align-items: center;
+    }
+
+    .logo .light,
+    .logo .light a {
+        font-size: var(--base-font-size-px);
+        color: var(--color-text-muted);
+        white-space: pre;
+    }
+
+    .app.help {
+        color: var(--color-text-default);
+        background: none;
+        box-shadow: none;
+    }
+
+    .sidebar {
+        top: var(--header-height);
+        height: calc(100vh - var(--header-height));
+        color: var(--color-text-sidebar-row);
+        background-color: var(--color-background-sidebar);
+        border-inline-end: 1px solid var(--color-border-sidebar);
+
+        & h1,
+        & h2 {
+            font-size: calc(var(--base-font-size-px) - 1px);
+            font-weight: 600;
+            color: var(--color-text-default);
+        }
+
+        & li {
+            font-size: calc(var(--base-font-size-px) - 1.5px);
+        }
+
+        & a:hover {
+            color: var(--color-text-default);
+            background-color: var(--color-background-hover-glass);
+        }
+
+        & a.highlighted {
+            color: var(--color-text-default);
+            background-color: var(--color-background-selected-glass);
+        }
+    }
+
+    .hamburger path {
+        fill: var(--color-text-default);
+    }
+
+    .markdown {
+        background-color: var(--color-background-sheet);
+    }
+}
+
+/* The text itself. */
+:is(
+    .portico-container.help .markdown,
+    .integration-instructions,
+    #server-pages#server-pages
+) {
+    font-size: var(--base-font-size-px);
+    color: var(--color-text-default);
+
+    .content {
+        color: inherit;
+        background: none;
+    }
+
+    & h1,
+    & h2,
+    & h3,
+    & h4 {
+        font-weight: 600;
+        color: inherit;
+    }
+
+    & h1 {
+        font-size: 1.6em;
+        border-bottom: 1px solid var(--color-line);
+    }
+
+    & h2 {
+        font-size: 1.25em;
+    }
+
+    & h3 {
+        font-size: 1.1em;
+    }
+
+    & a,
+    & a code {
+        color: var(--color-accent-text);
+        text-decoration-color: color-mix(
+            in srgb,
+            currentcolor 35%,
+            transparent
+        );
+    }
+
+    & hr {
+        border-top: 1px solid var(--color-line);
+    }
+
+    & code {
+        font-family: var(--font-family-mono);
+        color: inherit;
+        background-color: var(--color-background-section-count);
+        border-radius: 4px;
+    }
+
+    & a code {
+        color: var(--color-accent-text);
+    }
+
+    & pre {
+        font-family: var(--font-family-mono);
+        color: var(--color-text-default);
+        background-color: var(--color-background-message-hover);
+        border: 1px solid var(--color-line);
+        border-radius: var(--border-radius-button);
+    }
+
+    & pre code,
+    .codehilite {
+        background: none;
+    }
+
+    & ol > li::before {
+        color: var(--color-on-accent);
+        background-color: var(--color-accent);
+    }
+
+    & img {
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--border-radius-button);
+    }
+
+    .warn,
+    .tip,
+    .keyboard_tip {
+        color: inherit;
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 8%,
+            transparent
+        );
+        border: 1px solid
+            color-mix(in srgb, var(--color-accent) 20%, transparent);
+        border-radius: var(--border-radius-button);
+    }
+
+    .tabbed-section .nav .active {
+        color: var(--color-accent-text);
+        background: none;
+        border-color: var(--color-line-strong);
+        border-bottom-color: transparent;
+    }
+
+    .tabbed-section.has-tabs .blocks {
+        background: none;
+        border-color: var(--color-line-strong);
+    }
+
+    /* The parameters and return values of the API. */
+    .api-argument,
+    .api-argument-example-label,
+    .api-argument-hover-link {
+        color: inherit;
+        border-color: var(--color-line-strong);
+    }
+
+    & table,
+    & th,
+    & td {
+        color: inherit;
+        background: none;
+        border-color: var(--color-line-strong);
+    }
+}
+
+/* The digest: the server's email, which is made for a white page. */
+:is(.digest-container, #server-pages#server-pages) {
+    padding: 2em 16px;
+
+    .digest-page-title,
+    .digest-page-title h1 {
+        margin: 0 0 0.75em;
+        font-size: calc(var(--base-font-size-px) * 1.6);
+        font-weight: 600;
+        color: var(--color-text-default);
+    }
+
+    .digest-page-title:has(h1) {
+        margin: 0;
+        background: none;
+    }
+
+    .digest-email-html {
+        /* Emails can be wider than a phone. */
+        overflow-x: auto;
+        color: hsl(222deg 47% 11%);
+        color-scheme: light;
+        background-color: light-dark(hsl(0deg 0% 100%), hsl(222deg 20% 92%));
+        border-radius: var(--border-radius-sheet);
+        box-shadow: var(--box-shadow-sheet);
+    }
+
+    .digest-email-container > pre {
+        padding: 1.5em;
+        font-family: var(--font-family-mono);
+        color: var(--color-text-default);
+        background-color: var(--color-background-sheet);
+        border: 1px solid var(--color-border-sheet);
+        border-radius: var(--border-radius-sheet);
+        box-shadow: var(--box-shadow-sheet);
+    }
+
+    .digest-address-link {
+        color: var(--color-text-muted);
+    }
+}
