@@ -375,6 +375,24 @@
     font-size: calc(var(--base-font-size-px) - 2px);
 }
 
+.buddy-list-view-all-link {
+    display: block;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 2px);
+    text-decoration: none;
+
+    &:hover {
+        color: var(--color-text-default);
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+    }
+}
+
 /* As Frosted's .invite. */
 .buddy-list-invite-link {
     display: block;

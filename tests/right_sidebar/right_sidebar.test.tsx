@@ -248,6 +248,49 @@ describe("RightSidebar", () => {
         expect(rows(container)).toEqual(["OthelloActive now", "Polonius (guest)Offline"]);
     });
 
+    it("links to all users where it leaves out those long away", () => {
+        const user_ids = Array.from({length: 700}, (_, index) => index + 100);
+        const state = make_state({
+            users: Object.fromEntries(
+                [11, ...user_ids].map((user_id) => [
+                    user_id,
+                    make_user({user_id, full_name: `User ${user_id}`}),
+                ]),
+            ),
+            channel_subscribers: {
+                9: {
+                    status: "loaded",
+                    subscribed: Object.fromEntries(
+                        [11, ...user_ids.slice(0, 100)].map((user_id) => [user_id, true]),
+                    ),
+                },
+            },
+        });
+        const {container, filter, set_narrow} = render_sidebar(
+            {kind: "channel", channel_id: 9},
+            {state},
+        );
+        const links = (): string[] =>
+            [...container.querySelectorAll(".buddy-list-view-all-link")].map(
+                (link) => `${link.textContent} ${link.getAttribute("href")}`,
+            );
+        // The others' link goes with their collapsed section.
+        expect(links()).toEqual(["View all subscribers #channels/9/Denmark/subscribers"]);
+        container.querySelectorAll<HTMLButtonElement>(".buddy-list-section-toggle")[1]!.click();
+        flush();
+        expect(links()).toEqual([
+            "View all subscribers #channels/9/Denmark/subscribers",
+            "View all users #organization/users",
+        ]);
+        type_filter(filter, "User 1");
+        expect(links()).toEqual([]);
+        type_filter(filter, "");
+        set_narrow({kind: "combined_feed"});
+        expect(links()).toEqual(["View all users #organization/users"]);
+        set_narrow({kind: "dm", user_ids: [100]});
+        expect(links()).toEqual(["View all users #organization/users"]);
+    });
+
     it("says when a channel has no subscribers to show", () => {
         const state = make_state({
             channel_subscribers: {9: {status: "loaded", subscribed: {}}},
