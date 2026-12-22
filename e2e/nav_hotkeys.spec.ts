@@ -126,6 +126,10 @@ test("the Scroll to popover opens the feed at the oldest message or a date", asy
 
     const oldest = await channel_message_at(me, {anchor: "oldest"});
     const date_button = feed.locator(".recipient-header-date").last();
+    // The feed may open further up, and the menu closes when its
+    // button is scrolled out of view.
+    await page.keyboard.press("End");
+    await expect(date_button).toBeInViewport();
     const popover = page.getByRole("menu", {name: "Scroll to"});
     // Messages that other tests send to the channel can scroll the date
     // out of view, which closes the menu.
