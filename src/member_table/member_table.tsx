@@ -12,6 +12,7 @@ import {For, Show, createMemo} from "solid-js";
 import {has_direct_members} from "../groups/browse_groups.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon, ExpandDiagonalIcon, UserGroupIcon} from "../icons.tsx";
+import {CardButton} from "../popovers/card_button.tsx";
 import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {SettingsUserPill} from "../settings/controls/settings_user_pill.tsx";
 import {UserEmail} from "../settings/controls/user_email.tsx";
@@ -35,8 +36,6 @@ export function MemberTable(props: {
     filter: string;
     empty_message: string;
     no_match_message: string;
-    // Where a group's name leads, if anywhere.
-    group_url?: (group: UserGroup) => string;
     // Puts a group's members in its place, before it is added.
     on_expand?: (group_id: number) => void;
     remove_label: string;
@@ -127,10 +126,13 @@ export function MemberTable(props: {
                                 when={member().type === "group"}
                                 fallback={<SettingsUserPill user_id={member().id} />}
                             >
-                                <a class="member-table-group" href={group_href(member())}>
+                                <CardButton
+                                    class="member-table-group"
+                                    card={{kind: "user_group", group_id: member().id}}
+                                >
                                     <UserGroupIcon class="member-table-group-icon" />
                                     {name_of(member())}
-                                </a>
+                                </CardButton>
                             </Show>
                         </td>
                         <td class="settings-table-cell settings-table-cell-muted settings-table-cell-truncate member-table-email">
@@ -181,9 +183,5 @@ export function MemberTable(props: {
             member.type === "group" &&
             has_direct_members(member.group)
         );
-    }
-
-    function group_href(member: Member): string | undefined {
-        return member.type === "group" ? props.group_url?.(member.group) : undefined;
     }
 }
