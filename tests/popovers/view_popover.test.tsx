@@ -30,7 +30,7 @@ afterEach(() => {
     close_popover();
     flush();
     // Closes a dialog a test left open.
-    document.querySelector<HTMLElement>(".view-confirm-cancel")?.click();
+    document.querySelector<HTMLElement>(".view-confirm-dialog .dialog-cancel")?.click();
     flush();
     rendered?.dispose();
     rendered = undefined;
@@ -79,7 +79,7 @@ function dialog(): HTMLDialogElement | null {
 }
 
 function submit_dialog(): void {
-    dialog()!.querySelector<HTMLButtonElement>(".view-confirm-submit")!.click();
+    dialog()!.querySelector<HTMLButtonElement>(".dialog-submit")!.click();
     flush();
 }
 
@@ -118,7 +118,7 @@ describe("the home view's menu", () => {
         ]);
     });
 
-    it("asks which messages to mark as read", () => {
+    it("asks which messages to mark as read", async () => {
         const state = old_server_state();
         state.unread_message_ids = {5: true};
         const app = render_layer(state);
@@ -134,7 +134,9 @@ describe("the home view's menu", () => {
         );
         submit_dialog();
         expect(app.actions.calls).toEqual([["mark_all_as_read", "all_messages"]]);
-        expect(dialog()).toBeNull();
+        await vi.waitFor(() => {
+            expect(dialog()).toBeNull();
+        });
         expect(document.activeElement).toBe(anchor);
     });
 
@@ -143,7 +145,7 @@ describe("the home view's menu", () => {
         state.unread_message_ids = {5: true};
         const app = render_layer(state);
         click_item(open_view("inbox")!, "Mark messages as read");
-        dialog()!.querySelector<HTMLButtonElement>(".view-confirm-cancel")!.click();
+        dialog()!.querySelector<HTMLButtonElement>(".dialog-cancel")!.click();
         flush();
         expect(dialog()).toBeNull();
         expect(app.actions.calls).toEqual([]);
@@ -195,7 +197,7 @@ describe("the drafts' menu", () => {
         });
         flush();
         click_item(open_view("drafts")!, "Delete all drafts");
-        expect(dialog()!.querySelector(".view-confirm-submit")!.textContent).toBe("Delete");
+        expect(dialog()!.querySelector(".dialog-submit")!.textContent).toBe("Delete");
         submit_dialog();
         expect(drafts.count()).toBe(0);
     });
