@@ -1,13 +1,12 @@
 // The parts of a settings list, such as the linkifiers or custom
-// emoji, in the look of the "Tidy" settings redesign: the intro text,
-// the header row with the list's title, buttons and filter, the icon
-// buttons of a row, and rows that can be dragged into a new order,
-// as the web app's SortableJS lists.
+// emoji, in the look of the "Tidy" settings redesign: the intro text
+// and rows that can be dragged into a new order, as the web app's
+// SortableJS lists.
 
 import "./settings_list.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal} from "solid-js";
+import {For, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {GripIcon} from "../../icons.tsx";
@@ -16,18 +15,6 @@ import type {SettingsTableColumn} from "../settings_table.tsx";
 // A paragraph of a section's intro. Adjacent ones draw one box.
 export function SettingsListIntro(props: {children: JSX.Element; class?: string}): JSX.Element {
     return <p class={["settings-list-intro", props.class]}>{props.children}</p>;
-}
-
-// The title of a list, with its buttons and filter at the right.
-export function SettingsListHeader(props: {title: string; children?: JSX.Element}): JSX.Element {
-    return (
-        <div class="settings-list-header">
-            <h3 class="settings-list-title">{props.title}</h3>
-            <Show when={props.children}>
-                <div class="settings-list-header-controls">{props.children}</div>
-            </Show>
-        </div>
-    );
 }
 
 // The ids in their new order after moving one before or after

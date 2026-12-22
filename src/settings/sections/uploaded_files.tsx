@@ -17,7 +17,7 @@ import type {ServerAttachment} from "../api/attachments.ts";
 import {delete_attachment, get_attachments} from "../api/attachments.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListHeader} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
 import {SettingsBanner, SettingsFilterInput, error_message} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";

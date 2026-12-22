@@ -12,7 +12,7 @@ import {muted_users_schema} from "../../api/register.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {unmute_user} from "../api/personal_lists.ts";
-import {SettingsListHeader} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SettingsBanner,
     SettingsButton,

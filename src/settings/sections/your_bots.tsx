@@ -20,7 +20,7 @@ import type {User} from "../../state/types.ts";
 import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListHeader} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {IntegrationUrlDialog} from "../integration_url_dialog.tsx";
 import {
