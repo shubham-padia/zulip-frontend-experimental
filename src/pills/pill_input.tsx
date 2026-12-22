@@ -5,8 +5,8 @@
 // some, as the web app's channel pills do, and then Tab moves on
 // rather than picks.
 //
-// With create_pills_from_text, as the web app's email pills, Enter
-// and pasting make pills of the text itself. What cannot become a
+// With create_pills_from_text, as the web app's email pills, Enter, a
+// comma and pasting make pills of the text itself. What cannot become a
 // pill stays in the input, marked invalid until it is edited.
 
 import "./pill_input.css";
@@ -95,6 +95,24 @@ export function PillInput<T>(props: {
         set_shaking(rest !== "");
     }
 
+    // Whether a comma typed after the text made a pill of all of it. A
+    // comma may also be part of an email's name, so text that is not
+    // complete yet is left as it is, without a mark.
+    function create_on_comma(): boolean {
+        const text = input!.value;
+        if (
+            props.create_pills_from_text === undefined ||
+            text.trim() === "" ||
+            input!.selectionStart !== text.length ||
+            props.create_pills_from_text(text).trim() !== ""
+        ) {
+            return false;
+        }
+        set_query("");
+        input!.value = "";
+        return true;
+    }
+
     function on_paste(event: ClipboardEvent): void {
         const pasted = event.clipboardData?.getData("text/plain");
         if (props.create_pills_from_text === undefined || pasted === undefined) {
@@ -137,6 +155,10 @@ export function PillInput<T>(props: {
             if (!event.isComposing) {
                 create_from_text(input!.value);
             }
+            return;
+        }
+        if (event.key === "," && create_on_comma()) {
+            event.preventDefault();
             return;
         }
         focus_last_pill(event, pill_list);

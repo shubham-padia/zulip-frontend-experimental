@@ -198,6 +198,20 @@ describe("PillInput", () => {
         expect(chosen()).toEqual(["apple", "cherry", "banana"]);
         expect(input.value).toBe("");
         expect(input.getAttribute("aria-invalid")).toBeNull();
+        // So does a comma, but only once the text is complete.
+        set_chosen([]);
+        type(input, "app");
+        expect(key(input, ",").defaultPrevented).toBe(false);
+        expect(input.value).toBe("app");
+        expect(input.getAttribute("aria-invalid")).toBeNull();
+        type(input, "apple");
+        input.setSelectionRange(2, 2);
+        expect(key(input, ",").defaultPrevented).toBe(false);
+        input.setSelectionRange(5, 5);
+        expect(key(input, ",").defaultPrevented).toBe(true);
+        expect(chosen()).toEqual(["apple"]);
+        expect(input.value).toBe("");
+        expect(key(input, ",").defaultPrevented).toBe(false);
         // The form can clear the text.
         set_text("kiwi");
         flush();
