@@ -1,7 +1,5 @@
 // The Search filters overlay, as zulip/zulip's search_operators.hbs
-// (Apache-2.0): each search filter and what it does. It leaves out
-// Zulip's date: filter, which this client's search does not have
-// yet.
+// (Apache-2.0): each search filter and what it does.
 
 import "./search_filters.css";
 
@@ -86,6 +84,15 @@ function search_filters(is_guest: () => boolean): SearchFilter[] {
                             "Narrow to all direct messages that include <z-value></z-value>.",
                     },
                     value_tag("user"),
+                ),
+        },
+        {
+            operator: "date:",
+            value: "date",
+            description: () =>
+                $t_jsx(
+                    {defaultMessage: "Narrow to messages around <z-value></z-value>."},
+                    value_tag("date"),
                 ),
         },
         {
