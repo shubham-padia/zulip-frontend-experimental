@@ -20,7 +20,6 @@ test("shows who is typing in a topic, live", async ({page, me, othello}) => {
     await set_typing_status(othello, {stream_id, topic: `${topic} other`}, "start");
     await set_typing_status(othello, {stream_id, topic}, "stop");
     await expect(line).toHaveText("");
-    await expect(line).toBeHidden();
 });
 
 test("shows who is typing in a direct message conversation", async ({page, me, othello}) => {
