@@ -67,6 +67,7 @@ import {sha256_hash} from "../util.ts";
 import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
+import {echo_delete} from "./delete_echo.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {
@@ -1699,7 +1700,16 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async delete_message(message_id) {
-            await delete_message(account, message_id, signal);
+            let undo: ((draft: AppState) => void) | undefined;
+            await with_echo(
+                (draft) => {
+                    undo = echo_delete(draft, message_id);
+                },
+                (draft) => {
+                    undo?.(draft);
+                },
+                async () => delete_message(account, message_id, signal),
+            );
         },
 
         async get_topic_message_id(channel_id, topic) {

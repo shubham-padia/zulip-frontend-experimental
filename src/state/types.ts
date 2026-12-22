@@ -1063,6 +1063,8 @@ export type AppActions = {
     // The message's versions, oldest first, as far as the
     // organization lets the user see them.
     get_message_history: (message_id: number) => Promise<MessageHistoryEntry[]>;
+    // Removes the message at once. If the server refuses to delete
+    // it, it comes back.
     delete_message: (message_id: number) => Promise<void>;
     // The id of the newest message of a topic on the server, if it
     // has any, as the web app's message_edit.with_first_message_id.
