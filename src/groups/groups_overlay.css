@@ -188,6 +188,7 @@
     min-height: 0;
 
     & > .group-settings-name {
+        flex: none;
         padding: 16px 20px 12px;
     }
 }
