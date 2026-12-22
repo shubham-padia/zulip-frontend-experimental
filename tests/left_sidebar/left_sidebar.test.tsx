@@ -399,6 +399,24 @@ it("highlights the current view", () => {
     }
     set_narrow(undefined, "#settings");
     expect(current()).toEqual([]);
+
+    // A view stays marked while the user searches in it.
+    for (const [term, name] of [
+        [{operator: "is", operand: "starred", negated: false}, "Starred messages"],
+        [{operator: "is", operand: "mentioned", negated: false}, "Mentions"],
+        [{operator: "in", operand: "home", negated: false}, "Combined feed"],
+    ] as const) {
+        set_narrow({
+            kind: "filter",
+            terms: [term, {operator: "search", operand: "pizza", negated: false}],
+        });
+        expect(current()).toEqual([name]);
+    }
+    set_narrow({
+        kind: "filter",
+        terms: [{operator: "is", operand: "starred", negated: true}],
+    });
+    expect(current()).toEqual([]);
 });
 
 it("shows the reminders' count, while there are reminders", () => {
@@ -1074,6 +1092,39 @@ it("highlights the channel or topic of a filter narrow, as Zulip", () => {
     }
 });
 
+it("keeps the current channel in view when a channel is pinned", async () => {
+    const {set_state} = render_sidebar({kind: "channel", channel_id: 9});
+    const next_frame = async (): Promise<unknown> =>
+        new Promise((resolve) => {
+            requestAnimationFrame(resolve);
+        });
+    await next_frame();
+    const get_rect = vi
+        .spyOn(Element.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: Element) {
+            return this.matches(".left-sidebar-scroll")
+                ? new DOMRect(0, 0, 200, 100)
+                : new DOMRect(0, 500, 200, 20);
+        });
+    const scroll = vi.fn<(this: Element) => void>();
+    Element.prototype.scrollIntoView = scroll;
+    const set_pinned = async (pinned: boolean): Promise<void> => {
+        set_state((state) => {
+            state.channels[11]!.pin_to_top = pinned;
+        });
+        flush();
+        await next_frame();
+    };
+    await set_pinned(true);
+    expect(scroll.mock.contexts.map((row) => row.textContent)).toEqual([
+        expect.stringContaining("Denmark"),
+    ]);
+    // Unpinning may be meant to get a channel out of sight.
+    await set_pinned(false);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    get_rect.mockRestore();
+});
+
 it("shows a current topic with no messages", () => {
     const {container} = render_sidebar({kind: "topic", channel_id: 12, topic: "new topic"});
     const rows = [...container.querySelectorAll(".topic-row")];
@@ -1661,6 +1712,40 @@ it("filters views, conversations, channels and topics", () => {
     expect(shown_names()).toContain("Scotland");
 });
 
+it("finds several titles separated by commas", () => {
+    const {container} = render_sidebar(undefined);
+    filter(container, "starred, inbox");
+    const shown_names = (): string[] =>
+        [
+            ...container.querySelectorAll(
+                ".left-sidebar-row:not(.left-sidebar-topic-search-offer)",
+            ),
+        ].map((row) => row_text(row).name);
+    expect(shown_names()).toEqual(["Inbox", "Starred messages"]);
+
+    filter(container, "views");
+    expect(shown_names()).toEqual(expect.arrayContaining(["Inbox", "Drafts", "Reactions"]));
+
+    filter(container, "starred, direct");
+    expect(shown_names()).toEqual([
+        "Starred messages",
+        "King Hamlet",
+        "King Hamlet, Othello, the Moor of Venice",
+    ]);
+});
+
+it("finds the current topic, even without messages", () => {
+    const {container, set_narrow} = render_sidebar({
+        kind: "topic",
+        channel_id: 12,
+        topic: "new idea",
+    });
+    filter(container, "idea");
+    expect(container.querySelector(".topic-row")?.textContent).toBe("new idea");
+    set_narrow({kind: "channel", channel_id: 12});
+    expect(container.querySelector(".channel-row")).toBeNull();
+});
+
 it("searches the topics of every channel", () => {
     const {container} = render_sidebar({kind: "topic", channel_id: 9, topic: "lunch"});
     const shown_names = (): string[] =>
@@ -2168,6 +2253,20 @@ describe("the filter's arrow keys", () => {
         flush();
         expect(input.value).toBe("");
         expect(document.activeElement).not.toBe(input);
+    });
+
+    it("show the muted channels with Enter, and stay in the filter", () => {
+        const {container} = render_sidebar(undefined);
+        const input = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
+        input.focus();
+        flush();
+        const toggle = hidden_channels_toggle(container)!;
+        for (let i = 0; i < 50 && !toggle.hasAttribute("data-row-cursor"); i += 1) {
+            press(input, "ArrowDown");
+        }
+        press(input, "Enter");
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        expect(document.activeElement).toBe(input);
     });
 
     it("move through topics only in a search of all topics", () => {

@@ -1,0 +1,17 @@
+@layer shared {
+    .help-link {
+        display: inline-flex;
+        align-items: center;
+        /* The settings have their own grays. */
+        color: var(--color-text-settings-muted, var(--color-text-muted));
+    }
+
+    .help-link:hover {
+        color: var(--color-text-settings, var(--color-text-default));
+    }
+
+    .help-link-icon {
+        width: 14px;
+        height: 14px;
+    }
+}

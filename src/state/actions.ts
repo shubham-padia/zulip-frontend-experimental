@@ -73,7 +73,9 @@ import {sha256_hash} from "../util.ts";
 import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
+import type {DeleteEcho} from "./delete_echo.ts";
 import {echo_delete} from "./delete_echo.ts";
+import {dm_conversation_user_ids, note_dm_conversation} from "./dm_conversations.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {add_local_echo, remove_local_echo} from "./local_echoes.ts";
@@ -788,6 +790,29 @@ export function create_actions(context: ActionContext): DataActions {
         const url = URL.createObjectURL(blob);
         object_urls.push(url);
         return url;
+    }
+
+    async function newest_message_id(narrow: Narrow): Promise<number | undefined> {
+        const response = await get_messages({
+            account,
+            narrow: narrow_terms(narrow, state.current_user_id),
+            anchor: "newest",
+            num_before: 1,
+            num_after: 0,
+            include_anchor: true,
+            signal,
+        });
+        return response.messages[0]?.id;
+    }
+
+    async function find_dm_conversation(key: string): Promise<void> {
+        const user_ids = dm_conversation_user_ids(key, state.current_user_id);
+        const message_id = await newest_message_id({kind: "dm", user_ids});
+        if (message_id !== undefined) {
+            update((draft) => {
+                note_dm_conversation(draft, user_ids, message_id);
+            });
+        }
     }
 
     async function refresh_topics(channel_id: number): Promise<void> {
@@ -1782,6 +1807,7 @@ export function create_actions(context: ActionContext): DataActions {
         async load_narrow_updates(narrow) {
             await refresh_narrow(narrow_key(narrow));
         },
+        find_dm_conversation,
         load_channel_topics,
         fetch_channel_topics,
         refresh_topics,
@@ -2448,29 +2474,27 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async delete_message(message_id) {
-            let undo: ((draft: AppState) => void) | undefined;
+            let echo: DeleteEcho | undefined;
             await with_echo(
                 (draft) => {
-                    undo = echo_delete(draft, message_id);
+                    echo = echo_delete(draft, message_id);
                 },
                 (draft) => {
-                    undo?.(draft);
+                    echo?.undo(draft);
                 },
                 async () => delete_message(account, message_id, signal),
             );
+            if (echo?.emptied_dm_conversation !== undefined) {
+                try {
+                    await find_dm_conversation(echo.emptied_dm_conversation);
+                } catch {
+                    // The message is deleted, which is what counts.
+                }
+            }
         },
 
         async get_topic_message_id(channel_id, topic) {
-            const response = await get_messages({
-                account,
-                narrow: narrow_terms({kind: "topic", channel_id, topic}, state.current_user_id),
-                anchor: "newest",
-                num_before: 1,
-                num_after: 0,
-                include_anchor: true,
-                signal,
-            });
-            return response.messages[0]?.id;
+            return newest_message_id({kind: "topic", channel_id, topic});
         },
 
         async get_topic_placement(channel_id, topic, message_id) {

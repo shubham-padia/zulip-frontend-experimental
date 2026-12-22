@@ -928,6 +928,9 @@ export type AppActions = {
     // Fetches a loaded narrow's messages again, as for a channel the
     // user is not subscribed to, whose events they do not receive.
     load_narrow_updates: (narrow: Narrow) => Promise<void>;
+    // Lists a direct message conversation, by dm_conversation_key(),
+    // again if the server has messages of it.
+    find_dm_conversation: (key: string) => Promise<void>;
     // Fetches a channel's topic list from the server, once per
     // session, for topic suggestions. Failures are ignored; a later
     // call tries again.

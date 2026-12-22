@@ -373,6 +373,7 @@ export function TopicPopover(props: {
                                     defaultMessage:
                                         "Deleting a topic will immediately remove it and its messages for everyone. Other users may find this confusing, especially if they had received an email or push notification related to the deleted messages.",
                                 })}
+                                help_url="/help/delete-a-topic"
                                 confirm_label={$t({defaultMessage: "Delete"})}
                                 danger
                                 on_cancel={() => {

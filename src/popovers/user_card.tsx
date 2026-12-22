@@ -851,6 +851,7 @@ export function UserCard(props: {
                                         },
                                         {user_name: shown_user().full_name},
                                     )}
+                                    help_url="/help/mute-a-user"
                                     confirm_label={$t({defaultMessage: "Confirm"})}
                                     on_cancel={() => {
                                         show_view("menu");

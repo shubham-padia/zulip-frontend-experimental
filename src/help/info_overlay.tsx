@@ -13,6 +13,7 @@ import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {KeyboardShortcutsList} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 
@@ -129,12 +130,9 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
             onClose={() => {
                 props.overlay.close();
             }}
-            onClick={(event) => {
-                // A click on the backdrop, outside the dialog's box.
-                if (event.target === event.currentTarget) {
-                    props.overlay.close();
-                }
-            }}
+            {...create_backdrop_click(() => {
+                props.overlay.close();
+            })}
             onKeyDown={(event) => {
                 if (event.defaultPrevented) {
                     return;

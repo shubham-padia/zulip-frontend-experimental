@@ -5,6 +5,7 @@ import type {EmojiDict} from "../emoji/emoji_data.ts";
 import {intl} from "../i18n.ts";
 import {all_others_muted} from "../muted_users.ts";
 import {dm_matches_search_string, get_recipient_names} from "../people.ts";
+import {dm_conversation_user_ids} from "../state/dm_conversations.ts";
 import {dm_conversations_with_local_echoes} from "../state/local_echoes.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
@@ -64,10 +65,6 @@ type DmListState = Pick<
     | "realm_emoji"
 >;
 
-function user_ids_of(key: string, current_user_id: number): number[] {
-    return key === "" ? [current_user_id] : key.split(",").map(Number);
-}
-
 // The conversations, by unread count key, that have an unread message
 // mentioning the user. Unread mentions are few, so this reads them
 // rather than every unread direct message.
@@ -92,14 +89,13 @@ export function get_dm_list(
     if (options.active_key !== undefined && !keys.includes(options.active_key)) {
         keys.unshift(options.active_key);
     }
-    const show_all = options.show_all || options.search_term !== "";
     const mentioned = conversations_with_unread_mentions(state);
 
     const items: DmListItem[] = [];
     let more_unread_count = 0;
     let possible_count = 0;
     for (const key of keys) {
-        const user_ids = user_ids_of(key, state.current_user_id);
+        const user_ids = dm_conversation_user_ids(key, state.current_user_id);
         const is_active = key === options.active_key;
         // As pm_conversations.ts, conversations with only muted
         // users are hidden, except the one the user is in.
@@ -119,7 +115,7 @@ export function get_dm_list(
         const unread_count = state.unread_direct_message_counts[unread_key] ?? 0;
         const includes_deactivated = users.some((user) => !user.is_active);
         const should_show =
-            show_all ||
+            options.show_all ||
             is_active ||
             // Conversations with deactivated users are hidden unless
             // they have unread messages.

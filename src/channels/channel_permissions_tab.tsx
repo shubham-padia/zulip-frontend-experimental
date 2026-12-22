@@ -11,6 +11,7 @@ import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
 import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
+import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
 import type {PickerTexts} from "../settings/controls/picker_texts.ts";
@@ -19,7 +20,6 @@ import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
 import type {PendingChanges} from "../settings/settings_controls.tsx";
 import {
-    HelpLink,
     SaveDiscardButtons,
     SettingsBanner,
     SettingsButton,

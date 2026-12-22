@@ -36,8 +36,8 @@ import type * as z from "zod/mini";
 import {error_text} from "../api/error_text.ts";
 import type {ButtonVariant} from "../controls/button.tsx";
 import {Button} from "../controls/button.tsx";
+import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
-import {HelpIcon} from "../icons.tsx";
 
 // The status of the last change a subsection saved.
 export type SaveStatus =
@@ -384,21 +384,6 @@ export function SettingsSubsection(props: {
             </Show>
             {props.children}
         </section>
-    );
-}
-
-// The (?) icon that opens a help center article in a new tab.
-export function HelpLink(props: {url: string}): JSX.Element {
-    return (
-        <a
-            class="settings-help-link"
-            href={props.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={$t({defaultMessage: "Help"})}
-        >
-            <HelpIcon class="settings-help-icon" />
-        </a>
     );
 }
 

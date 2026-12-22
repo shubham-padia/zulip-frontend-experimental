@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 
 import "./popover_confirm.css";
@@ -15,6 +16,8 @@ export function PopoverConfirm(props: {
     question: string;
     // What the user should know before they answer, if anything.
     detail?: string | undefined;
+    // The article about it in the help center.
+    help_url?: string;
     confirm_label: string;
     // Whether the action destroys something.
     danger?: boolean;
@@ -23,7 +26,10 @@ export function PopoverConfirm(props: {
 }): JSX.Element {
     return (
         <div class="popover-confirm" role="group" aria-label={props.question}>
-            <p class="popover-confirm-question">{props.question}</p>
+            <p class="popover-confirm-question">
+                {props.question}
+                <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+            </p>
             <Show when={props.detail}>
                 {(detail) => <p class="popover-confirm-detail">{detail()}</p>}
             </Show>

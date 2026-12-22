@@ -9,7 +9,7 @@ import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/serve
 import {ROLE_GUEST} from "../user_roles.ts";
 
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
-import {note_dm_conversation} from "./dm_conversations.ts";
+import {dm_conversation_key, has_loaded_dm, note_dm_conversation} from "./dm_conversations.ts";
 import {
     channel_info_of,
     convert_channel,
@@ -79,6 +79,9 @@ export type EventEffects = {
     // Channels whose topic lists may be out of date, because the
     // newest message of one of their topics was deleted or moved.
     stale_topic_channel_ids: Set<number>;
+    // Direct message conversations, by dm_conversation_key(), whose
+    // known messages were all deleted. The server may have older ones.
+    emptied_dm_conversations: Set<string>;
     // Loaded narrows that now miss messages the client never
     // fetched, such as after those were moved into them, or their
     // channel was unmuted. They have to be fetched again.
@@ -237,12 +240,23 @@ function apply_delete_message(
     ) {
         effects.stale_topic_channel_ids.add(event.stream_id);
     }
+    const dm_conversations = new Set<string>();
     for (const message_id of event.message_ids) {
+        const message = draft.messages[message_id];
+        if (message?.type === "private") {
+            dm_conversations.add(dm_conversation_key(message.recipient_ids, draft.current_user_id));
+        }
         remove_unread(draft, message_id);
         set_starred(draft, message_id, false);
         Reflect.deleteProperty(draft.messages, message_id);
     }
     remove_from_narrows(draft, new Set(event.message_ids));
+    for (const key of dm_conversations) {
+        if (!has_loaded_dm(draft, key)) {
+            Reflect.deleteProperty(draft.recent_dm_conversations, key);
+            effects.emptied_dm_conversations.add(key);
+        }
+    }
 }
 
 function apply_reaction(draft: AppState, event: EventOf<"reaction">): void {
@@ -1436,6 +1450,7 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
 export function new_event_effects(): EventEffects {
     return {
         stale_topic_channel_ids: new Set(),
+        emptied_dm_conversations: new Set(),
         stale_narrow_keys: new Set(),
         narrow_match_checks: new Map(),
         received_message_ids: [],

@@ -5,11 +5,9 @@
 import "./settings_dialog.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {FormDialog, focus_form} from "../../layout/dialog.tsx";
-import {HelpLink} from "../settings_controls.tsx";
 
 // For on_open: starts at the end of a text that the user chose to edit.
 export function focus_text_end(dialog: HTMLDialogElement, input_id: string): void {
@@ -56,7 +54,7 @@ export function SettingsDialog(props: {
         <FormDialog
             class="settings-dialog"
             title={props.title}
-            title_extra={<Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>}
+            help_url={props.help_url}
             submit_label={props.hide_submit === true ? undefined : props.submit_label}
             submit_variant={props.submit_variant}
             submit_disabled={props.submit_disabled}

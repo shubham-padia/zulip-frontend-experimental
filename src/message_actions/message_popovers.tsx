@@ -490,6 +490,7 @@ function MenuContent(props: {
                     detail={$t({
                         defaultMessage: "Deleting a message permanently removes it for everyone.",
                     })}
+                    help_url="/help/delete-a-message#delete-a-message-completely"
                     confirm_label={$t({defaultMessage: "Delete"})}
                     danger
                     on_cancel={() => {

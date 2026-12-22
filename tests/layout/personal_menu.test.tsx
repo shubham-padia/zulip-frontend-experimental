@@ -57,6 +57,17 @@ describe("PersonalMenu", () => {
         expect(button.querySelector(".personal-avatar-circle-offline")).not.toBeNull();
     });
 
+    it("says what the presence circle in the menu means", () => {
+        rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
+        const circles = [
+            ...rendered.container.querySelectorAll<HTMLElement>(".personal-avatar-circle"),
+        ];
+        expect(circles.map((circle) => circle.dataset["tooltip"])).toEqual([
+            undefined,
+            "Active now",
+        ]);
+    });
+
     it("names the user and their role", () => {
         rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
         const menu = open_menu(rendered);

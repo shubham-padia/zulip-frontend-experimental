@@ -10,6 +10,11 @@
     color: var(--color-text-default);
 }
 
+.popover-confirm-question > .help-link {
+    margin-inline-start: 6px;
+    vertical-align: -2px;
+}
+
 .popover-confirm-detail {
     margin: 0 0 10px;
     color: var(--color-text-muted);

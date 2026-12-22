@@ -25,6 +25,7 @@ import {request_url} from "../fixtures/fetch.ts";
 import type {FetchMock} from "../fixtures/server_payloads.ts";
 import {
     requests_of,
+    server_private_message,
     server_stream_message,
     stub_fetch_sequence,
     success,
@@ -2834,6 +2835,39 @@ describe("message edits, moves and deletes", () => {
         expect(state.starred_message_count).toBe(0);
         await expect(deleting).rejects.toThrow();
         expect(state).toEqual(before);
+    });
+
+    it("lists a direct message conversation only while it has messages", async () => {
+        const make_state = (): AppState =>
+            make_app_state({
+                messages: {30: make_direct_message({id: 30})},
+                recent_dm_conversations: {"8": 30},
+            });
+        const older = {...server_private_message({id: 12}), flags: ["read"]};
+        const found = (messages: unknown[]): [number, unknown] =>
+            success({messages, found_oldest: false, found_newest: true});
+        let fetch_mock = stub_fetch_sequence([success(), found([older])]);
+        let {state, actions} = setup(make_state());
+        const deleting = actions.delete_message(30);
+        expect(state.recent_dm_conversations).toEqual({});
+        await deleting;
+        expect(state.recent_dm_conversations).toEqual({"8": 12});
+        expect(requests_of(fetch_mock)[1]).toMatchObject({
+            method: "GET",
+            path: "/messages",
+            params: {anchor: "newest", num_before: "1"},
+        });
+
+        fetch_mock = stub_fetch_sequence([success(), found([])]);
+        ({state, actions} = setup(make_state()));
+        await actions.delete_message(30);
+        expect(fetch_mock).toHaveBeenCalledTimes(2);
+        expect(state.recent_dm_conversations).toEqual({});
+
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        ({state, actions} = setup(make_state()));
+        await expect(actions.delete_message(30)).rejects.toThrow();
+        expect(state.recent_dm_conversations).toEqual({"8": 30});
     });
 
     it("never shows a one-time notice again once it is read", async () => {
