@@ -37,6 +37,7 @@ import {narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
+import {client_activity} from "../state/client_activity.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "../state/date_anchor.ts";
 import {on_messages_moved} from "../state/message_moves.ts";
 import {contains_no_partial_conversations, narrow_terms} from "../state/narrow_filter.ts";
@@ -411,6 +412,9 @@ function NarrowFeed(props: {
     }
     // True while the feed moves to the message a link names.
     let positioning = false;
+    // Where the feed was scrolled to before what was added below, which
+    // keep_at_bottom has yet to handle.
+    let rest_offset = 0;
     let scrolled_to_start = false;
     let auto_loaded_before: number | undefined;
 
@@ -609,7 +613,8 @@ function NarrowFeed(props: {
         announce_selection: create_selection_announcer(state, selection.current_id),
         root: () => root,
         list: () => list,
-        stop_positioning,
+        stop_positioning: note_user_move,
+        is_following_end: () => bottom_frame !== undefined,
         has_end: (direction) =>
             direction === 1 ? is_newest_loaded() : narrow_messages()?.found_oldest === true,
         async load_end(direction) {
@@ -620,6 +625,7 @@ function NarrowFeed(props: {
                 set_at_bottom(true);
                 scroll_to_bottom();
             } else {
+                set_at_bottom(false);
                 list.scrollToIndex(0, {align: "start"});
             }
         },
@@ -767,12 +773,20 @@ function NarrowFeed(props: {
         }
         return rests_at_bottom() ? next_conversation_mode() : undefined;
     };
+    // Whether by scrolling or with the keyboard.
+    let user_move_until = 0;
+    function note_user_move(): void {
+        user_move_until = performance.now() + USER_SCROLL_WINDOW_MS;
+        follows_new_messages = false;
+        leaves_new_messages_below = false;
+        stop_positioning();
+    }
     let user_scroll_until = 0;
     // The user's own scrolling also ends the move to a linked
     // message, which would undo it.
     function note_user_input(): void {
         user_scroll_until = performance.now() + USER_SCROLL_WINDOW_MS;
-        stop_positioning();
+        note_user_move();
     }
     // As in the web app, keyboard users scroll with keys, so any key
     // but a modifier combination hides the button.
@@ -822,12 +836,21 @@ function NarrowFeed(props: {
             return;
         }
         update_stuck_header();
+        if (bottom_frame === undefined) {
+            rest_offset = offset;
+        }
         // While the feed moves to a linked message, the list is still
         // measuring its blocks, and can seem to be at the bottom.
         if (!positioning) {
             navigation.on_scroll();
             place_keeper.place_changed();
-            set_at_bottom(offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX);
+            // The list itself moves while it measures what was added
+            // at the end, until keep_at_bottom scrolls there.
+            if (bottom_frame === undefined || performance.now() < user_move_until) {
+                set_at_bottom(
+                    offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX,
+                );
+            }
             const above_bottom = !at_bottom || !is_newest_loaded();
             if (performance.now() < user_scroll_until) {
                 scroll_button.note_user_scroll(above_bottom);
@@ -1069,8 +1092,14 @@ function NarrowFeed(props: {
                     // As in the web app, the user goes on from where
                     // they were, rather than past what they missed.
                     at_bottom = false;
-                } else {
+                } else if (untrack(() => sent_by_user_after(previous?.last))) {
+                    // As in the web app, the user sees what they sent.
+                    follows_new_messages = false;
                     scroll_to_bottom();
+                } else {
+                    follows_new_messages = true;
+                    leaves_new_messages_below = is_user_occupied();
+                    keep_at_bottom();
                 }
             }
             // A feed shorter than its viewport cannot be scrolled up
@@ -1091,6 +1120,55 @@ function NarrowFeed(props: {
     // layout the browser is still reporting, which it reports as a
     // "ResizeObserver loop" error.
     let bottom_frame: number | undefined;
+    // As in the web app, new messages do not move the feed while the
+    // user is away or in a menu.
+    let leaves_new_messages_below = false;
+    // Whether others' messages came since the user last moved in the
+    // feed. Until then, the feed just stays at its bottom, such as
+    // while the messages it opened with load their images.
+    let follows_new_messages = false;
+    function is_user_occupied(): boolean {
+        return (
+            !client_activity(state).is_active ||
+            document.querySelector(
+                ".popover-menu:popover-open, .message-menu, .app-left-column-open, .app-right-column-open",
+            ) !== null
+        );
+    }
+    function sent_by_user_after(message_id: number | undefined): boolean {
+        return message_ids().some(
+            (id) =>
+                (message_id === undefined || id > message_id) &&
+                state.messages[id]?.sender_id === state.current_user_id,
+        );
+    }
+    // Scrolls to the end, after new messages only as far as the
+    // selected message stays on screen.
+    function follow_end(): void {
+        if (!follows_new_messages) {
+            scroll_to_bottom();
+            return;
+        }
+        // The list has moved down already where what was added is in
+        // the block that fills the screen.
+        const moved = Math.max(0, list.scrollOffset - rest_offset);
+        const below = list.scrollSize - list.viewportSize - list.scrollOffset + moved;
+        if (below <= AT_BOTTOM_TOLERANCE_PX) {
+            // Such as before the list has measured what was added.
+            return;
+        }
+        const distance = leaves_new_messages_below
+            ? 0
+            : navigation.distance_to_follow({below, moved});
+        if (below - distance > AT_BOTTOM_TOLERANCE_PX) {
+            set_at_bottom(false);
+        }
+        // Not scrollToIndex, which would go on to follow what comes in
+        // the next moments, however much that is.
+        if (distance !== moved) {
+            list.scrollBy(distance - moved);
+        }
+    }
     // A row the user shows more or less of changes size where the
     // user is reading it. As in the web app, the feed then stays
     // still, rather than move to the bottom, and once the row has its
@@ -1111,7 +1189,10 @@ function NarrowFeed(props: {
                     );
                 }
             } else if (at_bottom && is_newest_loaded() && block_count > 0) {
-                scroll_to_bottom();
+                follow_end();
+            }
+            if (list !== undefined) {
+                rest_offset = list.scrollOffset;
             }
         });
     }

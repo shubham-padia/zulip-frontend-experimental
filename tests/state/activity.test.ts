@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {start_activity} from "../../src/state/activity.ts";
+import {client_activity} from "../../src/state/client_activity.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import type {FetchMock} from "../fixtures/server_payloads.ts";
@@ -49,6 +50,16 @@ const presence_reply = success({
 });
 
 describe("start_activity", () => {
+    it("tells the app whether the user is active", async () => {
+        stub_fetch_sequence([success(), success(), success(), success(), success(), success()]);
+        const state = start(false);
+        expect(client_activity(state).is_active).toBe(false);
+        window.dispatchEvent(new Event("mousemove"));
+        expect(client_activity(state).is_active).toBe(true);
+        await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+        expect(client_activity(state).is_active).toBe(false);
+    });
+
     it("reports the user at once, then fetches others' presence each interval", async () => {
         const fetch_mock = stub_fetch_sequence([success(), presence_reply, success()]);
         const state = start(true, make_app_state({presence_last_update_id: 42}));

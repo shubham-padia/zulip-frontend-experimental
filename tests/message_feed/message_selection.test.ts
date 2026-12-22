@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {
     adjacent_message_id,
+    autoscroll_distance,
     closest_message_id,
     feed_selection,
     is_long_message,
@@ -93,6 +94,16 @@ describe("recenter_scroll_delta", () => {
         // 600px fits only from 200px down.
         expect(recenter_scroll_delta({top: 900, height: 600}, area)).toBe(900 - 200);
         expect(recenter_scroll_delta({top: 900, height: 2000}, area)).toBe(900 - 100);
+    });
+});
+
+describe("autoscroll_distance", () => {
+    it("follows new messages until the selected one is at the top", () => {
+        expect(autoscroll_distance({below: 200, selected_top: 500, area})).toBe(200);
+        expect(autoscroll_distance({below: 900, selected_top: 500, area})).toBe(400);
+        expect(autoscroll_distance({below: 900, selected_top: 100, area})).toBe(0);
+        expect(autoscroll_distance({below: 900, selected_top: 40, area})).toBe(0);
+        expect(autoscroll_distance({below: 900, selected_top: undefined, area})).toBe(0);
     });
 });
 

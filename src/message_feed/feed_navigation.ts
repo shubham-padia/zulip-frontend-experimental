@@ -13,6 +13,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import type {FeedSelection, RenderedRow, VisibleArea} from "./message_selection.ts";
 import {
     adjacent_message_id,
+    autoscroll_distance,
     is_long_message,
     page_scroll_amount,
     passed_message_ids,
@@ -41,6 +42,9 @@ export type FeedNavigationOptions = {
     load_end: (direction: 1 | -1) => Promise<void>;
     // Scrolls the list to its end or its start.
     scroll_to_end: (direction: 1 | -1) => void;
+    // Whether the feed is about to scroll to what was added at its end,
+    // so that where it is now does not say what the user looks at.
+    is_following_end: () => boolean;
     // Marks messages as read, where the narrow allows it.
     mark_as_read: (message_ids: number[]) => Promise<void>;
     // Reads out the selected message, after a key moved in the feed.
@@ -54,6 +58,10 @@ export type FeedNavigation = {
     on_scroll: () => void;
     // Selects the last message and scrolls to the bottom, as End.
     to_bottom: () => void;
+    // How far to scroll to show what was added this far below the
+    // screen, keeping the selected message on it. moved: how much of
+    // it the list has scrolled already.
+    distance_to_follow: (options: {below: number; moved: number}) => number;
 };
 
 // Elements that Space and Enter activate.
@@ -322,8 +330,17 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
 
     // Keeps the selection on screen after a scroll, once a frame.
     let scroll_frame: number | undefined;
+    function on_scroll(): void {
+        scroll_frame ??= requestAnimationFrame(() => {
+            keep_selection_in_view(10);
+        });
+    }
     function keep_selection_in_view(frames_left: number): void {
         scroll_frame = undefined;
+        if (options.is_following_end()) {
+            on_scroll();
+            return;
+        }
         const list = options.list();
         const element = scroller();
         const selected_id = selection.current_id();
@@ -362,13 +379,22 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
 
     return {
         select,
-        on_scroll() {
-            scroll_frame ??= requestAnimationFrame(() => {
-                keep_selection_in_view(10);
-            });
-        },
+        on_scroll,
         to_bottom() {
             void to_end(1);
+        },
+        distance_to_follow({below, moved}) {
+            const element = scroller();
+            const selected_id = selection.current_id();
+            const row = selected_id === undefined ? undefined : row_element(selected_id);
+            const row_top = row?.getBoundingClientRect().top;
+            return element === undefined
+                ? 0
+                : autoscroll_distance({
+                      below,
+                      selected_top: row_top === undefined ? undefined : row_top + moved,
+                      area: visible_area(element),
+                  });
         },
     };
 }

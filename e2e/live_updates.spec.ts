@@ -5,6 +5,7 @@ import {
     dev_login,
     edit_message,
     get_message_flags,
+    mark_all_as_read,
     send_channel_message,
 } from "./zulip_api.ts";
 
@@ -113,4 +114,54 @@ test("a reaction that comes while a topic loads shows once it has", async ({page
     reacted.resolve(undefined);
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
     await expect(row.getByRole("group", {name: "Reactions"}).getByRole("button")).toHaveCount(1);
+});
+
+test("new messages scroll the feed only while the selected one stays on screen", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("autoscroll");
+    const send = async (content: string): Promise<number> =>
+        send_channel_message(othello, {channel: CHANNEL, topic}, content);
+    for (let index = 1; index <= 15; index += 1) {
+        await send(`Before ${index}.\n\nSecond line.`);
+    }
+    const selected_id = await send("The last one read.");
+    await mark_all_as_read(me);
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    const selected = feed.locator(".message-row-selected");
+    await expect(selected).toHaveAttribute("data-message-id", String(selected_id));
+
+    // A menu keeps the feed still.
+    await selected.hover();
+    await selected.getByRole("button", {name: "Message actions"}).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    const first_new = await send("While the menu is open.\n\nSecond line.\n\nThird.");
+    const new_row = feed.locator(`.message-row[data-message-id="${String(first_new)}"]`);
+    await expect(new_row).toBeAttached();
+    await page.waitForTimeout(300);
+    await expect(new_row).not.toBeInViewport({ratio: 0.9});
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("End");
+    await expect(new_row).toBeInViewport({ratio: 0.9});
+    await expect(selected).toHaveAttribute("data-message-id", String(first_new));
+
+    // One message is followed, and many only until the selected one
+    // is at the top.
+    const followed = await send("Followed.");
+    await expect(
+        feed.locator(`.message-row[data-message-id="${String(followed)}"]`),
+    ).toBeInViewport({ratio: 0.9});
+    for (let index = 1; index <= 20; index += 1) {
+        await send(`After ${index}.\n\nSecond line.`);
+    }
+    const last = await send("The very last.");
+    await page.waitForTimeout(500);
+    await expect(selected).toHaveAttribute("data-message-id", String(first_new));
+    await expect(selected).toBeInViewport({ratio: 0.9});
+    await expect(
+        feed.locator(`.message-row[data-message-id="${String(last)}"]`),
+    ).not.toBeInViewport();
 });

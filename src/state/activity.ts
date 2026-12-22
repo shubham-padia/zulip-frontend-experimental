@@ -8,6 +8,7 @@ import type {Account} from "../api/client.ts";
 import {fetch_presences, send_presence_ping} from "../api/presence.ts";
 import {get_electron_bridge} from "../desktop_app/electron_bridge.ts";
 
+import {client_activity} from "./client_activity.ts";
 import {set_presences} from "./presence.ts";
 import type {AppState} from "./types.ts";
 
@@ -35,7 +36,8 @@ export type ActivityOptions = {
 export function start_activity(options: ActivityOptions): void {
     const {account, state, update, signal} = options;
     // A window opened in the background starts idle.
-    let client_is_active = document.hasFocus();
+    const client = client_activity(state);
+    client.is_active = document.hasFocus();
     // Counts a new page load as user input, as the web app does.
     let new_user_input = true;
     let idle_timer: ReturnType<typeof setTimeout> | undefined;
@@ -46,12 +48,12 @@ export function start_activity(options: ActivityOptions): void {
         idle_timer = setTimeout(() => {
             // Not sent at once: the next periodic request reports it,
             // since this is not urgent.
-            client_is_active = false;
+            client.is_active = false;
         }, idle_timeout_ms);
     }
 
     function active_status(): "active" | "idle" {
-        const is_idle = get_electron_bridge()?.get_idle_on_system?.() ?? !client_is_active;
+        const is_idle = get_electron_bridge()?.get_idle_on_system?.() ?? !client.is_active;
         return is_idle ? "idle" : "active";
     }
 
@@ -84,8 +86,8 @@ export function start_activity(options: ActivityOptions): void {
     }
 
     function mark_client_active(): void {
-        if (!client_is_active) {
-            client_is_active = true;
+        if (!client.is_active) {
+            client.is_active = true;
             void report(false);
         }
         mark_client_idle_later();
@@ -122,7 +124,7 @@ export function start_activity(options: ActivityOptions): void {
         {once: true},
     );
 
-    if (client_is_active) {
+    if (client.is_active) {
         mark_client_idle_later();
     }
     schedule_fetch();
