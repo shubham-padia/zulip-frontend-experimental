@@ -13,6 +13,7 @@ import {
     make_user,
     make_user_group,
 } from "../fixtures/app_state.ts";
+import {make_feed_state} from "../fixtures/feed_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -662,6 +663,28 @@ describe("notices after sending", () => {
             "jump_to_conversation_banner",
         ]);
         window.location.hash = "";
+    });
+
+    it("explains once why messages fade", () => {
+        const state = make_feed_state(lunch, [make_channel_message({id: 1, topic: "lunch"})], {
+            state: make_state(),
+        });
+        state.one_time_notices = {
+            interleaved_view_messages_fading: true,
+            non_interleaved_view_messages_fading: true,
+        };
+        const app = mount(lunch, {state});
+        expect(banners(app)).toEqual([]);
+        type(app.container.querySelector<HTMLInputElement>(".topic-input")!, "dinner");
+        expect(banners(app)).toEqual([
+            "Messages in your view are faded to remind you that you are viewing a different conversation from the one you are composing to.",
+        ]);
+        click_button(app, "messages-faded", "Got it");
+        expect(banners(app)).toEqual([]);
+        expect(app.actions.calls).toContainEqual([
+            "mark_one_time_notice_as_read",
+            "non_interleaved_view_messages_fading",
+        ]);
     });
 
     it("shows no toast for a message in the view", async () => {
