@@ -254,10 +254,11 @@ export function can_unsubscribe_others(
 
 // Who may change the realm-limited channel settings: the message
 // deletion and topics policies need the realm's permission as well
-// as the channel's.
+// as the channel's. A new channel, undefined here, needs only the
+// realm's.
 export function can_set_realm_limited_setting(
     state: SettingsPermissionState,
-    channel: ChannelInfo,
+    channel: ChannelInfo | undefined,
     realm_setting:
         "realm_can_set_delete_message_policy_group" | "realm_can_set_topics_policy_group",
 ): boolean {
@@ -272,6 +273,6 @@ export function can_set_realm_limited_setting(
     return (
         realm_group !== undefined &&
         in_group_setting(state, realm_group, realm_setting.replace(/^realm_/, ""), "realm") &&
-        can_administer_channel(state, channel)
+        (channel === undefined || can_administer_channel(state, channel))
     );
 }

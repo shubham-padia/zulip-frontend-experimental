@@ -306,6 +306,17 @@ describe("channel settings permissions", () => {
                 "realm_can_set_topics_policy_group",
             ),
         ).toBe(false);
+        // A new channel has no permissions of its own yet.
+        expect(
+            can_set_realm_limited_setting(member, undefined, "realm_can_set_topics_policy_group"),
+        ).toBe(true);
+        expect(
+            can_set_realm_limited_setting(
+                member,
+                undefined,
+                "realm_can_set_delete_message_policy_group",
+            ),
+        ).toBe(false);
         expect(
             can_set_realm_limited_setting(
                 settings_state({role: 100}),
