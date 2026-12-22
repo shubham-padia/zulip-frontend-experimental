@@ -27,6 +27,7 @@ function empty_recency(): Recency {
         latest_dm_message_id: new Map(),
         channel_senders: new Map(),
         topic_senders: new Map(),
+        channel_topics: new Map(),
         message_user_ids: new Set(),
     };
 }

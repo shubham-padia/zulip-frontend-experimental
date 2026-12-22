@@ -16,7 +16,7 @@ import {default_code_block_language, get_channel_info} from "../state/channel_in
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
-import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
+import {MAX_ITEMS, known_topics} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {get_person_suggestions} from "../typeahead/person_suggestions.ts";
 import {sorter} from "../typeahead/typeahead.ts";
@@ -367,7 +367,7 @@ function get_topic_candidates(
         }
         return completion;
     }
-    const topics = (context.state.topics[channel.stream_id] ?? []).map((t) => t.topic);
+    const topics = known_topics(context.state, () => context.recency, channel.stream_id);
     const is_new_topic =
         token !== "" && topics.every((topic) => topic.toLowerCase() !== token.toLowerCase());
     if (is_new_topic) {

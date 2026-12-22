@@ -198,6 +198,28 @@ describe("get_search_suggestions", () => {
         expect(suggest("lunch")).toEqual(["lunch", "channel:9 topic:lunch"]);
     });
 
+    it("completes topics of loaded messages, before the channel's topics load", () => {
+        const without_topics = make_app_state({
+            topics: {},
+            channels: {9: make_channel({stream_id: 9, name: "Denmark"})},
+            messages: {
+                1: make_channel_message({id: 1, stream_id: 9, topic: "castle"}),
+                2: make_channel_message({id: 2, stream_id: 9, topic: "castle gate"}),
+            },
+        });
+        expect(
+            get_search_suggestions({
+                pill_terms: [],
+                text: "topic:cas",
+                narrow: undefined,
+                state: without_topics,
+                context: make_narrow_url_context(without_topics),
+                get_recency: () => build_recency(without_topics),
+                load_channel_topics,
+            }),
+        ).toEqual(["topic:cas", "channel:9 topic:castle+gate", "channel:9 topic:castle"]);
+    });
+
     it("adds to the pills, without one channel pill too many", () => {
         expect(suggest("lu", {pill_terms: [channel_9]})).toEqual([
             "channel:9 lu",

@@ -24,7 +24,7 @@ import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
-import {MAX_ITEMS, compare_users_for_dms} from "../typeahead/people_ranking.ts";
+import {MAX_ITEMS, compare_users_for_dms, known_topics} from "../typeahead/people_ranking.ts";
 import {contains_diacritics, sorter, strcmp, triage} from "../typeahead/typeahead.ts";
 import {remove_diacritics} from "../util.ts";
 
@@ -518,13 +518,14 @@ function without_resolved_prefix(entry: TopicEntry): string {
 // rank first.
 function gather_topic_entries(
     state: SearchSuggestionState,
+    get_recency: () => Recency,
     scoped_channel_id: number | undefined,
     include_other_channels: boolean,
     excluded: ReadonlySet<number>,
     load_channel_topics: (channel_id: number) => void,
 ): {scoped: TopicEntry[]; others: TopicEntry[]} {
     const entries = (id: number): TopicEntry[] =>
-        (state.topics[id] ?? []).map((summary) => ({channel_id: id, topic: summary.topic}));
+        known_topics(state, get_recency, id).map((topic) => ({channel_id: id, topic}));
     let scoped: TopicEntry[] = [];
     if (scoped_channel_id !== undefined && !excluded.has(scoped_channel_id)) {
         load_channel_topics(scoped_channel_id);
@@ -576,6 +577,7 @@ function topic_suggestion(entry: TopicEntry, negated: boolean, with_channel: boo
 
 function topic_suggestions(
     state: SearchSuggestionState,
+    get_recency: () => Recency,
     context: NarrowTermContext,
     current_channel_id: number | undefined,
     load_channel_topics: (channel_id: number) => void,
@@ -613,6 +615,7 @@ function topic_suggestions(
         }
         const {scoped, others} = gather_topic_entries(
             state,
+            get_recency,
             channel_id,
             other_channels,
             negated_channel_ids(terms),
@@ -742,7 +745,13 @@ function build_filterers(options: SearchSuggestionOptions, last: SearchTermSugge
             person_suggestions(people, "dm-including"),
             person_suggestions(people, "mentions"),
         ]),
-        topic_suggestions(state, context, current_channel_id, options.load_channel_topics),
+        topic_suggestions(
+            state,
+            options.get_recency,
+            context,
+            current_channel_id,
+            options.load_channel_topics,
+        ),
         has_filter_suggestions,
         date_suggestions,
     ];
@@ -814,6 +823,7 @@ function topic_multi_word_matches(
               : undefined;
     const {scoped, others} = gather_topic_entries(
         state,
+        options.get_recency,
         scoped_channel_id,
         channel_term === undefined,
         negated_channel_ids(terms),
