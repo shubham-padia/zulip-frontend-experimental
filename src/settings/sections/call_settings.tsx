@@ -8,6 +8,7 @@ import {Show} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {create_picker_texts} from "../controls/picker_texts.ts";
 import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
 import type {JitsiServerInput} from "../realm_settings_data.ts";
 import {
@@ -24,7 +25,6 @@ import {
     RealmSubsection,
     create_group_field,
     create_input_field,
-    create_picker_texts,
     create_realm_field,
     group_setting_param,
     new_pending_changes,
