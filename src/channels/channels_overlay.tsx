@@ -32,8 +32,8 @@ import {find_channel, is_subscribed_to, subscription_color} from "../state/chann
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
-import type {ArchivedFilter, ChannelSort} from "./browse_channels.ts";
-import {browse_channels, in_archived_filter} from "./browse_channels.ts";
+import type {ArchivedFilter, ChannelSort, ShownList} from "./browse_channels.ts";
+import {browse_channels, in_archived_filter, next_shown_list} from "./browse_channels.ts";
 import {ChannelDescription} from "./channel_description.tsx";
 import {
     can_create_channels,
@@ -345,34 +345,10 @@ function ChannelList(props: {
     const {state, actions} = use_app();
     const highlighted_id = (): number | undefined =>
         props.route.kind === "channel" ? props.route.channel_id : undefined;
-    // Channels the user subscribed to or left here stay in the list
-    // until the tab changes, so that rows do not move under the
-    // pointer.
-    const [toggled_ids, set_toggled_ids] = createSignal<ReadonlySet<number>>(new Set());
-    // A link to a channel's settings shows it among the subscribed
-    // channels, or among all channels, as the web app does.
-    const tab = createMemo((previous?: ChannelsTab): ChannelsTab => {
-        const route = props.route;
-        if (route.kind === "list") {
-            return route.tab;
-        }
-        // The web app shows the form only to users who may create
-        // channels, and the subscribed channels to the rest.
-        if (route.kind === "new") {
-            return "subscribed";
-        }
-        // Choosing a row keeps the list it is in.
-        const subscribed = is_subscribed_to(state, route.channel_id);
-        const listed = toggled_ids().has(route.channel_id);
-        if (
-            previous === "all" ||
-            (previous === "subscribed" && (subscribed || listed)) ||
-            (previous === "available" && (!subscribed || listed))
-        ) {
-            return previous;
-        }
-        return subscribed ? "subscribed" : "all";
-    });
+    const list = createMemo((previous?: ShownList) =>
+        next_shown_list(state, props.route, previous),
+    );
+    const tab = (): ChannelsTab => list().tab;
     const [filter, set_filter] = createSignal("");
     // As the web app, the list opens sorted by name.
     const [sort, set_sort] = createSignal<ChannelSort>("name");
@@ -420,16 +396,13 @@ function ChannelList(props: {
             filter_input?.focus();
         }
     });
-    createEffect(tab, () => {
-        set_toggled_ids(new Set<number>());
-    });
     const channels = createMemo(() =>
         browse_channels(state, {
             tab: tab(),
             filter: filter(),
             folder: folder(),
             archived: archived(),
-            always_show: toggled_ids(),
+            always_show: list().kept_ids,
             sort: sort(),
         }),
     );
@@ -475,7 +448,6 @@ function ChannelList(props: {
         const subscribe = !is_subscribed(channel_id);
         set_error(undefined);
         set_pending((current) => ({...current, [channel_id]: subscribe}));
-        set_toggled_ids((current) => new Set([...current, channel_id]));
         try {
             await (subscribe
                 ? actions.subscribe_to_channel(channel_id)
