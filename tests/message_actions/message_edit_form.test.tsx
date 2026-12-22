@@ -13,6 +13,7 @@ import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {echo_edit, end_pending_edit} from "../../src/state/messages.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
+import {request_url, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {
     clean_up_feed_environment,
     control,
@@ -257,6 +258,31 @@ describe("the edit form's compose tools", () => {
         expect(document.activeElement).not.toBe(field);
         app.dispose();
         expect(document.querySelector(".compose-emoji-picker")).toBeNull();
+    });
+
+    it("inserts a call named after the message's conversation", async () => {
+        const {app, field} = await open_editor((state) => {
+            Object.assign(state.settings_data, {
+                realm_video_chat_provider: 4,
+                realm_available_video_chat_providers: {
+                    big_blue_button: {name: "BigBlueButton", id: 4},
+                },
+            });
+        });
+        const fetch_mock = stub_fetch_routes({
+            "/json/calls/bigbluebutton/create": () =>
+                success_response({url: "/calls/bigbluebutton/join?id=7"}),
+        });
+        type(field, "Talk here:");
+        row(app, 2).querySelector<HTMLButtonElement>(".compose-video-call-button")!.click();
+        await settle();
+        const url = new URL(request_url(fetch_mock.mock.calls[0]![0]), "http://localhost");
+        expect(url.searchParams.get("meeting_name")).toBe("#Denmark > lunch meeting");
+        expect(field.value).toBe(
+            "Talk here:\n[Join video call.](/calls/bigbluebutton/join?id=7)\n",
+        );
+        app.dispose();
+        vi.unstubAllGlobals();
     });
 
     it("shows the characters left near the limit, and does not save past it", async () => {
