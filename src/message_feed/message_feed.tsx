@@ -108,6 +108,9 @@ const AT_BOTTOM_TOLERANCE_PX = 2;
 // Scrolling this soon after a wheel, touch or pointer event counts as
 // the user's own, rather than the keyboard's or the feed's.
 const USER_SCROLL_WINDOW_MS = 300;
+// For this long after the feed scrolls to its end, unless the user
+// moves, the list may still measure the blocks there and move them.
+const END_SETTLES_MS = 500;
 
 // The list's last item, after the blocks, whose keys are message
 // ids: the typing line, which scrolls with the messages, as in
@@ -417,6 +420,7 @@ function NarrowFeed(props: {
     // Where the feed was scrolled to before what was added below, which
     // keep_at_bottom has yet to handle.
     let rest_offset = 0;
+    let end_settles_until = 0;
     let scrolled_to_start = false;
     let auto_loaded_before: number | undefined;
 
@@ -779,6 +783,7 @@ function NarrowFeed(props: {
     let user_move_until = 0;
     function note_user_move(): void {
         user_move_until = performance.now() + USER_SCROLL_WINDOW_MS;
+        end_settles_until = 0;
         follows_new_messages = false;
         leaves_new_messages_below = false;
         stop_positioning();
@@ -850,9 +855,11 @@ function NarrowFeed(props: {
             // The list itself moves while it measures what was added
             // at the end, until keep_at_bottom scrolls there.
             if (bottom_frame === undefined || performance.now() < user_move_until) {
-                set_at_bottom(
-                    offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX,
-                );
+                const is_at_end =
+                    offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
+                if (is_at_end || performance.now() >= end_settles_until) {
+                    set_at_bottom(is_at_end);
+                }
             }
             const above_bottom = !at_bottom || !is_newest_loaded();
             if (performance.now() < user_scroll_until) {
@@ -870,6 +877,7 @@ function NarrowFeed(props: {
     // it is now, untracked, as no computation depends on them.
     function scroll_to_bottom(): void {
         if (list !== undefined) {
+            end_settles_until = performance.now() + END_SETTLES_MS;
             list.scrollToIndex(untrack(list_items).length - 1, {align: "end"});
         }
     }
@@ -1120,6 +1128,11 @@ function NarrowFeed(props: {
                     leaves_new_messages_below = is_user_occupied();
                     keep_at_bottom();
                 }
+            } else if (at_bottom && first !== previous?.first) {
+                // Older messages came. The list repeats its last scroll
+                // while it still measures blocks, to an index that
+                // would now be of a block in the middle of the feed.
+                scroll_to_bottom();
             }
             // A feed shorter than its viewport cannot be scrolled up
             // to load more. Try once for each oldest message, so a load

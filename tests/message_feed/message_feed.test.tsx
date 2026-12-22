@@ -642,7 +642,16 @@ it("stays at the bottom when the last rows grow, unless scrolled up", async () =
     await next_frame();
     expect(scroll_to).toHaveBeenCalled();
 
+    // The list moves its end while it measures the blocks there.
+    scroll_to.mockClear();
+    list.scrollTop = 0;
+    list.dispatchEvent(new Event("scroll"));
+    report_resize(last_block, 950);
+    await next_frame();
+    expect(scroll_to).toHaveBeenCalled();
+
     // Scrolled up, the feed stays where the user put it.
+    list.dispatchEvent(new WheelEvent("wheel", {bubbles: true, deltaY: -100}));
     list.scrollTop = 0;
     list.dispatchEvent(new Event("scroll"));
     await settle();
