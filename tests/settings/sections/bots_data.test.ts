@@ -58,19 +58,13 @@ describe("bot_type_label", () => {
 });
 
 describe("list_bots", () => {
-    it("lists the user's or every bot, active or not, without system bots", () => {
+    it("lists the user's or every bot, active or not", () => {
         const state = bots_state();
-        const ids = (scope: "your" | "all", active: boolean): number[] =>
-            list_bots(state, scope, active).map((bot) => bot.user_id);
-        expect(ids("your", true)).toEqual([30]);
-        expect(ids("your", false)).toEqual([31]);
-        expect(ids("all", true)).toEqual([30, 32]);
-    });
-
-    it("works without cross_realm_bots", () => {
-        const state = bots_state();
-        state.settings_data = {};
-        expect(list_bots(state, "all", true).map((bot) => bot.user_id)).toEqual([30, 32, 33]);
+        const ids = (tab: "all-bots" | "your-bots", active: boolean): number[] =>
+            list_bots(state, tab, active).map((bot) => bot.user_id);
+        expect(ids("your-bots", true)).toEqual([30]);
+        expect(ids("your-bots", false)).toEqual([31]);
+        expect(ids("all-bots", true)).toEqual([30, 32, 33]);
     });
 });
 

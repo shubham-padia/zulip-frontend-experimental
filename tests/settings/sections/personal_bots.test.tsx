@@ -1,7 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {YourBotsSection} from "../../../src/settings/sections/your_bots.tsx";
+import {PersonalBotsSection} from "../../../src/settings/sections/bots.tsx";
 import {UserProfileOverlay} from "../../../src/user_profile/user_profile.tsx";
 import {make_app_state, make_user} from "../../fixtures/app_state.ts";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
@@ -45,7 +45,7 @@ function render_section(
     rendered = render_with_app(
         () => (
             <>
-                <YourBotsSection />
+                <PersonalBotsSection />
                 <UserProfileOverlay />
             </>
         ),
@@ -124,10 +124,10 @@ function button(root: ParentNode, text: string): HTMLButtonElement {
 }
 
 // The tab is in the hash, which changes after a task.
-async function choose_scope(root: HTMLElement, value: "all" | "your"): Promise<void> {
+async function choose_tab(root: HTMLElement, name: string): Promise<void> {
     click(
-        root.querySelector<HTMLInputElement>(
-            `.settings-button-group-input[value=${CSS.escape(value)}]`,
+        [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")].find(
+            (tab) => tab.textContent === name,
         )!,
     );
     await new Promise((resolve) => {
@@ -158,7 +158,7 @@ function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: numbe
     return body instanceof FormData ? Object.fromEntries(body) : body;
 }
 
-describe("YourBotsSection", () => {
+describe("PersonalBotsSection", () => {
     it("lists the user's bots, or all, active or deactivated", async () => {
         const {container} = render_section();
         expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Zed bot"]);
@@ -166,7 +166,7 @@ describe("YourBotsSection", () => {
         expect(cell_texts(container, 5)).toEqual(["Outgoing webhook", "Generic bot"]);
         expect(container.querySelector(".settings-list-title")!.textContent).toBe("Your bots");
 
-        await choose_scope(container, "all");
+        await choose_tab(container, "All bots");
         expect(window.location.hash).toBe("#settings/bots/all-bots");
         expect(container.querySelector(".settings-list-title")!.textContent).toBe("All bots");
         expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Hamlet's bot", "Zed bot"]);
@@ -195,7 +195,7 @@ describe("YourBotsSection", () => {
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "No bots match your current filter.",
         );
-        await choose_scope(container, "your");
+        await choose_tab(container, "Your bots");
         expect(window.location.hash).toBe("#settings/bots/your-bots");
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "None of your bots match your current filter.",
@@ -417,12 +417,12 @@ describe("YourBotsSection", () => {
 
     it("offers the integration URL only to who may manage the bot", async () => {
         const {container} = render_section();
-        await choose_scope(container, "all");
+        await choose_tab(container, "All bots");
         const generate = "button[aria-label='Generate URL for integration']";
         expect(container.querySelector(generate)).toBeNull();
         rendered!.dispose();
         const admin = render_section({role: 200});
-        await choose_scope(admin.container, "all");
+        await choose_tab(admin.container, "All bots");
         expect(admin.container.querySelectorAll(generate)).toHaveLength(1);
     });
 });

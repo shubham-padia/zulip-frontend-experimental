@@ -12,13 +12,7 @@ import {group_setting_value_schema} from "../../api/register.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
-import {
-    deactivate_bot,
-    deactivate_own_user,
-    deactivate_user,
-    get_invites,
-    reactivate_user,
-} from "../api/users.ts";
+import {deactivate_own_user, deactivate_user, get_invites, reactivate_user} from "../api/users.ts";
 import {bold, rich_t} from "../controls/rich_message.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsCheckbox} from "../settings_controls.tsx";
@@ -268,43 +262,9 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
     );
 }
 
-export function DeactivateBotDialog(props: {bot_id: number; on_close: () => void}): JSX.Element {
-    const {state, account} = use_app();
-    return (
-        <SettingsDialog
-            title={$t(
-                {defaultMessage: "Deactivate {name}?"},
-                {name: state.users[props.bot_id]?.full_name ?? ""},
-            )}
-            submit_label={$t({defaultMessage: "Deactivate"})}
-            submit_variant="danger"
-            on_submit={async () => {
-                await deactivate_bot(account, props.bot_id);
-            }}
-            on_close={props.on_close}
-        >
-            <p>
-                {$t({
-                    defaultMessage:
-                        "A deactivated bot cannot send messages, access data, or take any other action.",
-                })}
-            </p>
-        </SettingsDialog>
-    );
-}
-
 export function ReactivateUserDialog(props: {user_id: number; on_close: () => void}): JSX.Element {
     const {state, account} = use_app();
-    const user = (): (typeof state.users)[number] | undefined => state.users[props.user_id];
-    const name = (): string => user()?.full_name ?? "";
-    // A bot whose owner is deactivated gets the reactivating user as
-    // its owner, and a new API key.
-    const deactivated_owner = (): string | undefined => {
-        const owner_id = user()?.bot_owner_id;
-        const owner =
-            owner_id === null || owner_id === undefined ? undefined : state.users[owner_id];
-        return owner !== undefined && !owner.is_active ? owner.full_name : undefined;
-    };
+    const name = (): string => state.users[props.user_id]?.full_name ?? "";
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Reactivate {name}"}, {name: name()})}
@@ -314,47 +274,15 @@ export function ReactivateUserDialog(props: {user_id: number; on_close: () => vo
             }}
             on_close={props.on_close}
         >
-            <Show
-                when={user()?.is_bot === true}
-                fallback={
-                    <p>
-                        {rich_t(
-                            {
-                                defaultMessage:
-                                    "<b>{name}</b> will have the same role, channel subscriptions, user group memberships, and other settings and permissions as they did prior to deactivation.",
-                            },
-                            {name: name(), b: bold},
-                        )}
-                    </p>
-                }
-            >
-                <p>
-                    {rich_t(
-                        {
-                            defaultMessage:
-                                "<b>{name}</b> will have the same properties as it did prior to deactivation, including role, owner and channel subscriptions.",
-                        },
-                        {name: name(), b: bold},
-                    )}
-                </p>
-                <Show when={deactivated_owner()}>
-                    {(owner) => (
-                        <p>
-                            {rich_t(
-                                {
-                                    defaultMessage:
-                                        "Because the original owner of this bot <b>{owner}</b> is deactivated, you will become the owner for this bot.",
-                                },
-                                {owner: owner(), b: bold},
-                            )}{" "}
-                            {$t({
-                                defaultMessage:
-                                    "The bot's API key will be regenerated, so any integrations using it will need to be updated with the new key.",
-                            })}
-                        </p>
-                    )}
-                </Show>
-            </Show>
+            <p>
+                {rich_t(
+                    {
+                        defaultMessage:
+                            "<b>{name}</b> will have the same role, channel subscriptions, user group memberships, and other settings and permissions as they did prior to deactivation.",
+                    },
+                    {name: name(), b: bold},
+                )}
+            </p>
         </SettingsDialog>
     );
 }

@@ -20,9 +20,9 @@ import {
     create_bot,
     deactivate_bot,
     get_bot_api_key,
-    reactivate_user,
     regenerate_bot_api_key,
 } from "../api/bots.ts";
+import {reactivate_user} from "../api/users.ts";
 import {DialogError, SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";

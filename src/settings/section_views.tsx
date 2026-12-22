@@ -7,7 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {AccountAndPrivacySection} from "./sections/account_and_privacy.tsx";
 import {AlertWordsSection} from "./sections/alert_words.tsx";
 import {AuthMethodsSection} from "./sections/auth_methods.tsx";
-import {BotsSection} from "./sections/bots.tsx";
+import {OrganizationBotsSection, PersonalBotsSection} from "./sections/bots.tsx";
 import {ChannelFoldersSection} from "./sections/channel_folders.tsx";
 import {DataExportsSection} from "./sections/data_exports.tsx";
 import {DefaultChannelsSettings} from "./sections/default_channels.tsx";
@@ -26,14 +26,13 @@ import {ProfileFieldsSection} from "./sections/profile_fields.tsx";
 import {TopicsSection} from "./sections/topics.tsx";
 import {UploadedFilesSection} from "./sections/uploaded_files.tsx";
 import {UsersSection} from "./sections/users.tsx";
-import {YourBotsSection} from "./sections/your_bots.tsx";
 
 export const settings_section_views: Record<string, (() => JSX.Element) | undefined> = {
     "settings/profile": ProfileSection,
     "settings/account-and-privacy": AccountAndPrivacySection,
     "organization/emoji-settings": EmojiSettings,
     "organization/users": UsersSection,
-    "organization/bots": BotsSection,
+    "organization/bots": OrganizationBotsSection,
     "organization/profile-field-settings": ProfileFieldsSection,
     "organization/auth-methods": AuthMethodsSection,
     "organization/data-exports-admin": DataExportsSection,
@@ -47,7 +46,7 @@ export const settings_section_views: Record<string, (() => JSX.Element) | undefi
     "organization/default-channels-list": DefaultChannelsSettings,
     "organization/linkifier-settings": LinkifierSettings,
     "organization/playground-settings": PlaygroundSettings,
-    "settings/bots": YourBotsSection,
+    "settings/bots": PersonalBotsSection,
     "settings/alert-words": AlertWordsSection,
     "settings/uploaded-files": UploadedFilesSection,
     "settings/topics": TopicsSection,
