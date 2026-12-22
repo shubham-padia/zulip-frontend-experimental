@@ -40,7 +40,7 @@
 
 /* A phone leaves out what only the edit dialog changes, so that the
    edit and delete buttons stay in view. */
-@media (width < 450px) {
+@container app (width < 30em) {
     .settings-table-header-cell.linkifier-convert-column,
     .linkifier-convert-cell.settings-table-cell {
         display: none;

@@ -62,7 +62,7 @@
 
 /* On a narrow screen the status, which one changes here, matters more
    than its date. */
-@media (width < 576px) {
+@container app (width < 38.4em) {
     .settings-user-topic-date {
         display: none;
     }

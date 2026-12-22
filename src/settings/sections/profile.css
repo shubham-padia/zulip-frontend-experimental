@@ -175,7 +175,7 @@
     overflow-wrap: anywhere;
 }
 
-@media (width < 768px) {
+@container app (width < 51.2em) {
     .profile-side-panel {
         width: 100%;
         margin-top: 0;

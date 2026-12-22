@@ -13,7 +13,7 @@
 
 /* Where there is room, short labels such as "Phone number" stay on
    one line, as the redesign; the hint wraps first. */
-@media (width >= 992px) {
+@container app (width >= 66.133em) {
     .profile-fields-label-column {
         min-width: 11em;
     }
@@ -21,7 +21,7 @@
 
 /* On a narrow screen the hint, which the edit dialog also shows,
    gives its room to the checkboxes and actions. */
-@media (width < 576px) {
+@container app (width < 38.4em) {
     .profile-fields-hint-column {
         display: none;
     }

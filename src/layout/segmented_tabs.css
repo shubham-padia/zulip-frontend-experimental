@@ -61,7 +61,7 @@
 
         /* Long names wrap to a second line where a phone has no room for
        them in one. */
-        @media (width < 450px) {
+        @container app (width < 30em) {
             padding: 2px 7px;
         }
     }

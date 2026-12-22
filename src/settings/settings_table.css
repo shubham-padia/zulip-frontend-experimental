@@ -98,7 +98,7 @@
 
 /* On a narrow screen, tighter cells keep the actions at the end of a
    row in view. */
-@media (width < 576px) {
+@container app (width < 38.4em) {
     .settings-table-header-cell,
     .settings-table-cell {
         padding-inline: 7px;

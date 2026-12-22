@@ -124,7 +124,7 @@ function GroupRow(props: {
                 joins ? {add: me, delete: []} : {add: [], delete: me},
             );
             // As the web app, joining a group opens it.
-            if (joins && !props.is_active && overlay_shows_both_panes()) {
+            if (joins && !props.is_active && overlay_shows_both_panes(state.settings_data)) {
                 window.location.hash = group_edit_hash(props.group, remembered_tab());
             }
         } catch (error) {
