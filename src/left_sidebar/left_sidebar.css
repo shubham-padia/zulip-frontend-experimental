@@ -210,6 +210,13 @@
 
 .left-sidebar-list,
 .topic-list {
+    /* A .topic-item: its button, or its text and padding. */
+    --lazy-row-height: max(
+        26px,
+        (var(--base-font-size-px) - 1.5px) * var(--base-line-height-unitless) +
+            6px
+    );
+
     margin: 0;
     padding: 0;
     list-style: none;
