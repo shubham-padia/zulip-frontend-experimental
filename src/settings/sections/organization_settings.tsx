@@ -17,6 +17,7 @@ import {find_welcome_bot} from "../../people.ts";
 import {use_app} from "../../state/app_context.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
+import {create_picker_texts} from "../controls/picker_texts.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {language_options} from "../language_list.ts";
 import {PLAN_TYPE_SELF_HOSTED} from "../realm_plan.ts";
@@ -55,7 +56,6 @@ import {
     UpgradeBanner,
     create_group_field,
     create_input_field,
-    create_picker_texts,
     create_realm_field,
     group_setting_param,
     italic_tag,

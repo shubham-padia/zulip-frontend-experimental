@@ -5,7 +5,7 @@
 // builds for time limits, group settings and plan limits.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
+import {For, Show, createMemo, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import type {Params} from "../../api/client.ts";
@@ -288,21 +288,6 @@ export function GroupSettingField(props: {
             )}
         </Show>
     );
-}
-
-// Tracks which group pickers of a subsection have text that is not a
-// pill yet: while any has, the subsection cannot be saved.
-export function create_picker_texts(): {
-    on_text_change: (name: string) => (has_text: boolean) => void;
-    any: () => boolean;
-} {
-    const [texts, set_texts] = createSignal<Record<string, boolean>>({});
-    return {
-        on_text_change: (name) => (has_text) => {
-            set_texts((all) => ({...all, [name]: has_text}));
-        },
-        any: () => Object.values(texts()).some(Boolean),
-    };
 }
 
 // A select of fixed choices with a custom number below it, as the

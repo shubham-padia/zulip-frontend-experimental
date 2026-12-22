@@ -17,6 +17,7 @@ import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
 import {is_setting_group_empty} from "../../state/user_groups.ts";
+import {create_picker_texts} from "../controls/picker_texts.ts";
 import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
 import type {OrgJoinRestriction, TimeLimitInput} from "../realm_settings_data.ts";
 import {
@@ -49,7 +50,6 @@ import {
     UpgradeBanner,
     create_group_field,
     create_input_field,
-    create_picker_texts,
     create_realm_field,
     group_setting_param,
     italic_tag,
