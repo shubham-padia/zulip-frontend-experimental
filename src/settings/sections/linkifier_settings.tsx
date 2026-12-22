@@ -9,18 +9,20 @@ import "./linkifier_settings.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {UserError} from "../../api/error_text.ts";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {EditIcon, LinkIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
-import type {Linkifier, LinkifierFields} from "../api/linkifiers.ts";
+import type {Linkifier, LinkifierErrors, LinkifierFields} from "../api/linkifiers.ts";
 import {
     add_linkifier,
     delete_linkifier,
     linkifier_alternative_templates_feature_level,
     linkifier_examples_feature_level,
     linkify_example,
+    read_linkifier_errors,
     read_linkifiers,
     reorder_linkifiers,
     update_linkifier,
@@ -32,6 +34,7 @@ import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SaveStatusIndicator,
     SettingsButton,
+    SettingsFieldError,
     SettingsFilterInput,
     SettingsTextInput,
     create_save_status,
@@ -85,6 +88,7 @@ function LinkifierExample(props: {linkifier: Linkifier}): JSX.Element {
 function LinkifierFormFields(props: {
     fields: LinkifierFields;
     on_change: (fields: LinkifierFields) => void;
+    errors: LinkifierErrors;
     show_placeholders: boolean;
 }): JSX.Element {
     const {state} = use_app();
@@ -118,6 +122,9 @@ function LinkifierFormFields(props: {
                     set({[key]: value});
                 }}
             />
+            <Show when={props.errors[key]}>
+                {(error) => <SettingsFieldError>{error()}</SettingsFieldError>}
+            </Show>
         </>
     );
 
@@ -186,6 +193,9 @@ function LinkifierFormFields(props: {
                         )}
                     </For>
                 </div>
+                <Show when={props.errors.alternative_url_templates}>
+                    {(error) => <SettingsFieldError>{error()}</SettingsFieldError>}
+                </Show>
             </Show>
         </>
     );
@@ -203,7 +213,11 @@ function trimmed_fields(fields: LinkifierFields): LinkifierFields {
     };
 }
 
-function LinkifierDialog(props: {linkifier?: Linkifier; on_close: () => void}): JSX.Element {
+function LinkifierDialog(props: {
+    linkifier?: Linkifier;
+    on_added?: () => void;
+    on_close: () => void;
+}): JSX.Element {
     const {state, account} = use_app();
     const [fields, set_fields] = create_form_value<LinkifierFields>(() => ({
         pattern: props.linkifier?.pattern ?? "",
@@ -212,6 +226,7 @@ function LinkifierDialog(props: {linkifier?: Linkifier; on_close: () => void}): 
         reverse_template: props.linkifier?.reverse_template ?? "",
         alternative_url_templates: props.linkifier?.alternative_url_templates ?? [],
     }));
+    const [errors, set_errors] = createSignal<LinkifierErrors>({});
     const is_edit = (): boolean => props.linkifier !== undefined;
     const has_examples = (): boolean =>
         state.realm.zulip_feature_level >= linkifier_examples_feature_level;
@@ -219,9 +234,21 @@ function LinkifierDialog(props: {linkifier?: Linkifier; on_close: () => void}): 
     const submit = async (): Promise<void> => {
         const values = trimmed_fields(fields());
         const feature_level = state.realm.zulip_feature_level;
-        await (props.linkifier === undefined
-            ? add_linkifier(account, values, feature_level)
-            : update_linkifier(account, props.linkifier.id, values, feature_level));
+        set_errors({});
+        try {
+            await (props.linkifier === undefined
+                ? add_linkifier(account, values, feature_level)
+                : update_linkifier(account, props.linkifier.id, values, feature_level));
+        } catch (error) {
+            const field_errors = read_linkifier_errors(error);
+            if (field_errors === undefined) {
+                throw error;
+            }
+            set_errors(field_errors);
+            // The fields show their own.
+            throw new UserError(field_errors.__all__ ?? "");
+        }
+        props.on_added?.();
     };
 
     return (
@@ -231,6 +258,7 @@ function LinkifierDialog(props: {linkifier?: Linkifier; on_close: () => void}): 
                     ? $t({defaultMessage: "Edit linkifier"})
                     : $t({defaultMessage: "Add a new linkifier"})
             }
+            help_url={help_path}
             submit_label={
                 is_edit() ? $t({defaultMessage: "Save changes"}) : $t({defaultMessage: "Add"})
             }
@@ -286,6 +314,7 @@ function LinkifierDialog(props: {linkifier?: Linkifier; on_close: () => void}): 
             <LinkifierFormFields
                 fields={fields()}
                 on_change={set_fields}
+                errors={errors()}
                 show_placeholders={!is_edit()}
             />
         </SettingsDialog>
@@ -300,6 +329,7 @@ export function LinkifierSettings(): JSX.Element {
     const [filter, set_filter] = createSignal("");
     const [dialog, set_dialog] = createSignal<DialogState | undefined>(undefined);
     const order_status = create_save_status();
+    const [added, set_added] = createSignal(false);
     const linkifiers = createMemo(() => read_linkifiers(state.settings_data));
     const is_admin = (): boolean => is_organization_admin(state);
     const has_examples = (): boolean =>
@@ -309,6 +339,7 @@ export function LinkifierSettings(): JSX.Element {
     const reorder = create_row_reorder({
         ids: () => linkifiers().map((linkifier) => linkifier.id),
         on_reorder(ids) {
+            set_added(false);
             void order_status.run(async () => {
                 await reorder_linkifiers(account, ids);
             });
@@ -388,7 +419,14 @@ export function LinkifierSettings(): JSX.Element {
                 </SettingsButton>
             </Show>
             <SettingsListHeader title={$t({defaultMessage: "Linkifiers"})}>
-                <SaveStatusIndicator status={order_status.status()} />
+                <Show
+                    when={added()}
+                    fallback={<SaveStatusIndicator status={order_status.status()} />}
+                >
+                    <span class="settings-save-status settings-save-status-saved" role="status">
+                        {$t({defaultMessage: "Custom linkifier added!"})}
+                    </span>
+                </Show>
                 <SettingsFilterInput
                     value={filter()}
                     on_input={set_filter}
@@ -493,6 +531,9 @@ export function LinkifierSettings(): JSX.Element {
             <Switch>
                 <Match when={dialog()?.kind === "add"}>
                     <LinkifierDialog
+                        on_added={() => {
+                            set_added(true);
+                        }}
                         on_close={() => {
                             set_dialog(undefined);
                         }}

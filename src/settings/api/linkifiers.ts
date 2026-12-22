@@ -4,7 +4,7 @@
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
-import {api_request} from "../../api/client.ts";
+import {ApiError, api_request} from "../../api/client.ts";
 import {expand_url_template} from "../../url_template.ts";
 import type {SettingsData} from "../settings_data.ts";
 import {read_setting} from "../settings_data.ts";
@@ -37,6 +37,25 @@ export type LinkifierFields = {
     reverse_template: string;
     alternative_url_templates: string[];
 };
+
+// The server refuses a linkifier as a Django form does: with the
+// problems of each field, and "__all__" for those of no single field.
+const linkifier_errors_schema = z.object({errors: z.record(z.string(), z.array(z.string()))});
+
+export type LinkifierErrors = Partial<Record<keyof LinkifierFields | "__all__", string>>;
+
+// The first problem of each field; undefined for other errors.
+export function read_linkifier_errors(error: unknown): LinkifierErrors | undefined {
+    if (!(error instanceof ApiError)) {
+        return undefined;
+    }
+    const parsed = linkifier_errors_schema.safeParse(error.body);
+    return parsed.success
+        ? Object.fromEntries(
+              Object.entries(parsed.data.errors).map(([field, [first]]) => [field, first]),
+          )
+        : undefined;
+}
 
 // The request parameters for the fields the server supports.
 function linkifier_params(
