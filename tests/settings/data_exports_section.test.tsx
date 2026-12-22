@@ -76,8 +76,8 @@ function exports_state(): AppState {
 describe("DataExportsSection", () => {
     it("lists exports and their status, live from events", async () => {
         stub_fetch_routes({
-            "/api/v1/export/realm": () => success_response({exports}),
-            "/api/v1/export/realm/consents": () => success_response({export_consents: consents}),
+            "/json/export/realm": () => success_response({exports}),
+            "/json/export/realm/consents": () => success_response({export_consents: consents}),
         });
         rendered = render_with_app(() => <DataExportsSection />, {state: exports_state()});
         await settle();
@@ -98,11 +98,11 @@ describe("DataExportsSection", () => {
 
     it("starts an export with the chosen type", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/export/realm": (init) =>
+            "/json/export/realm": (init) =>
                 init.method === "POST"
                     ? success_response({id: 5})
                     : success_response({exports: []}),
-            "/api/v1/export/realm/consents": () => success_response({export_consents: consents}),
+            "/json/export/realm/consents": () => success_response({export_consents: consents}),
         });
         rendered = render_with_app(() => <DataExportsSection />, {state: exports_state()});
         await settle();
@@ -127,8 +127,8 @@ describe("DataExportsSection", () => {
 
     it("filters export permissions", async () => {
         stub_fetch_routes({
-            "/api/v1/export/realm": () => success_response({exports: []}),
-            "/api/v1/export/realm/consents": () => success_response({export_consents: consents}),
+            "/json/export/realm": () => success_response({exports: []}),
+            "/json/export/realm/consents": () => success_response({export_consents: consents}),
         });
         rendered = render_with_app(() => <DataExportsSection />, {state: exports_state()});
         await settle();

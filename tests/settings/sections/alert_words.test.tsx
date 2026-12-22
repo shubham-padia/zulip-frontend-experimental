@@ -54,7 +54,7 @@ describe("AlertWordsSection", () => {
 
     it("adds a word, and rejects a duplicate", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/alert_words": () => success_response({alert_words: []}),
+            "/json/users/me/alert_words": () => success_response({alert_words: []}),
         });
         const {container} = render_section(["Apple"]);
         click(button(container, "Add alert word"));
@@ -84,7 +84,7 @@ describe("AlertWordsSection", () => {
     it("removes a word, and says whether it worked", async () => {
         let fail = false;
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/users/me/alert_words": () =>
+            "/json/users/me/alert_words": () =>
                 fail
                     ? json_response(400, {result: "error", msg: "Bad", code: "BAD_REQUEST"})
                     : success_response({alert_words: []}),

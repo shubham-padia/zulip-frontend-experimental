@@ -25,7 +25,7 @@ import {
     success,
 } from "../fixtures/server_payloads.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 function setup(state: AppState = make_app_state()): {
     state: AppState;
@@ -2160,7 +2160,7 @@ describe("message edits, moves and deletes", () => {
         expect(await actions.get_read_receipts(30)).toEqual([8, 12]);
         const input = fetch_mock.mock.calls[0]![0];
         const url = input instanceof Request ? input.url : input.toString();
-        expect(url).toContain("/api/v1/messages/30/read_receipts");
+        expect(url).toContain("/json/messages/30/read_receipts");
     });
 
     it("edits and deletes a message", async () => {

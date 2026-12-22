@@ -17,7 +17,7 @@ test("reacts to a message from its controls, and removes the reaction", async ({
     const picker = page.locator(".message-reaction-picker");
     await picker.getByRole("textbox").fill("octopus");
     // A pill ignores presses until the server answers.
-    const answered = page.waitForResponse(`**/api/v1/messages/${message_id}/reactions`);
+    const answered = page.waitForResponse(`**/json/messages/${message_id}/reactions`);
     await picker.getByRole("button", {name: "octopus"}).click();
     await expect(picker).toHaveCount(0);
     await answered;

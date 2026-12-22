@@ -167,7 +167,7 @@ describe("OrganizationBotsSection", () => {
 
     it("edits a bot's owner in the profile's Manage bot tab", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/bots/31": () => success_response({}),
+            "/json/bots/31": () => success_response({}),
         });
         rendered = render_with_app(
             () => (
@@ -195,7 +195,7 @@ describe("OrganizationBotsSection", () => {
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         const [url, init] = fetch_mock.mock.calls[0]!;
-        expect(url).toBe("/api/v1/bots/31");
+        expect(url).toBe("/json/bots/31");
         expect(init!.method).toBe("PATCH");
         const body = init!.body;
         expect(body instanceof FormData ? Object.fromEntries(body) : body).toEqual({
@@ -205,7 +205,7 @@ describe("OrganizationBotsSection", () => {
 
     it("deactivates a bot after a confirmation", async () => {
         const fetch_mock = stub_fetch_routes({
-            "/api/v1/bots/30": () => success_response({}),
+            "/json/bots/30": () => success_response({}),
         });
         rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
         row(rendered.container, "Commit Bot")
@@ -217,14 +217,14 @@ describe("OrganizationBotsSection", () => {
         dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
         await settle();
         expect(fetch_mock).toHaveBeenCalledWith(
-            "/api/v1/bots/30",
+            "/json/bots/30",
             expect.objectContaining({method: "DELETE"}),
         );
     });
 
     it("downloads a zuliprc with the bot's API key", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/30/api_key": () => success_response({api_key: "SECRET"}),
+            "/json/bots/30/api_key": () => success_response({api_key: "SECRET"}),
         });
         const links: HTMLAnchorElement[] = [];
         const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
@@ -245,7 +245,7 @@ describe("OrganizationBotsSection", () => {
     });
     it("generates an integration URL for an incoming webhook bot", async () => {
         stub_fetch_routes({
-            "/api/v1/bots/31/api_key": () => success_response({api_key: "HOOKKEY"}),
+            "/json/bots/31/api_key": () => success_response({api_key: "HOOKKEY"}),
         });
         rendered = render_with_app(() => <OrganizationBotsSection />, {
             state: bots_state({

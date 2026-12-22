@@ -1,12 +1,11 @@
-// Dev login, through the development-only endpoints that Zulip
-// documents for clients: GET /dev_list_users and
-// POST /dev_fetch_api_key. See zerver/views/development/dev_login.py
+// Dev login, through the development-only endpoints that list the
+// users and that the server's /devlogin/ page posts to. See zerver/views/development/dev_login.py
 // in zulip/zulip.
 
 import * as z from "zod/mini";
 
+import {is_redirect, post_form} from "../api/browser_session.ts";
 import {ApiError, api_request} from "../api/client.ts";
-import type {Account} from "../state/types.ts";
 
 const server_settings_schema = z.object({
     // Present when the request is for an organization's URL.
@@ -23,11 +22,6 @@ const dev_user_schema = z.object({
 const dev_list_users_schema = z.object({
     direct_admins: z.array(dev_user_schema),
     direct_users: z.array(dev_user_schema),
-});
-
-const api_key_schema = z.object({
-    api_key: z.string(),
-    email: z.string(),
 });
 
 export type DevUsers = {
@@ -69,15 +63,16 @@ export async function fetch_dev_users(): Promise<DevUsers> {
     };
 }
 
-export async function fetch_dev_api_key(email: string): Promise<Account> {
-    const response = await api_request({
-        account: undefined,
-        method: "POST",
-        path: "/dev_fetch_api_key",
-        params: {username: email},
-        schema: api_key_schema,
-    });
-    return {email: response.email, api_key: response.api_key};
+// Signs this browser in as a user, without a password.
+export async function dev_log_in(email: string): Promise<void> {
+    const response = await post_form("/accounts/login/local/", {direct_email: email});
+    if (!is_redirect(response)) {
+        throw new ApiError({
+            msg: response.statusText,
+            code: "BAD_RESPONSE",
+            http_status: response.status,
+        });
+    }
 }
 
 export type DevLoginErrorKind =

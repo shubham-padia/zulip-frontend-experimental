@@ -61,3 +61,16 @@ export function request_params(init: RequestInit | undefined): Record<string, st
     }
     return Object.fromEntries(body);
 }
+
+// A redirect that the request asked not to follow, as the browser
+// reports it, which the Response constructor cannot make.
+export function redirect_response(): Response {
+    return Object.defineProperty(new Response(null), "type", {value: "opaqueredirect"});
+}
+
+// A page of the server with the CSRF token that its forms need.
+export function csrf_page_response(): Response {
+    return new Response(
+        '<form><input type="hidden" name="csrfmiddlewaretoken" value="test-csrf-token"></form>',
+    );
+}

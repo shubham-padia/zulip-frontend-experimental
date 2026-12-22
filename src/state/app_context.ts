@@ -1,8 +1,10 @@
 import type {Accessor} from "solid-js";
 import {createContext, useContext} from "solid-js";
 
+import type {Account} from "../api/client.ts";
+
 import type {ConnectionStatus} from "./event_loop.ts";
-import type {Account, AppActions, AppState} from "./types.ts";
+import type {AppActions, AppState} from "./types.ts";
 
 // The session's link to the server's event queue.
 export type Connection = {

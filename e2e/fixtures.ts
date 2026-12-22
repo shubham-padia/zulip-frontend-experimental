@@ -1,8 +1,6 @@
 import {type Page, test as base} from "@playwright/test";
 
-import {ACCOUNT_STORAGE_KEY} from "../src/storage/account_storage.ts";
-
-import {type ZulipUser, dev_login, get_channel_id} from "./zulip_api.ts";
+import {type ZulipUser, dev_login, dev_login_cookies, get_channel_id} from "./zulip_api.ts";
 
 // The channel the tests post in. Every user the tests use is
 // subscribed to it in the development server's data.
@@ -30,23 +28,12 @@ export const test = base.extend<{
     async othello({}, use) {
         await use(await dev_login("othello@zulip.com"));
     },
-    async storageState({user_email, baseURL}, use) {
-        if (user_email === undefined || baseURL === undefined) {
+    async storageState({user_email}, use) {
+        if (user_email === undefined) {
             await use(undefined);
             return;
         }
-        const {email, api_key} = await dev_login(user_email);
-        await use({
-            cookies: [],
-            origins: [
-                {
-                    origin: baseURL,
-                    localStorage: [
-                        {name: ACCOUNT_STORAGE_KEY, value: JSON.stringify({email, api_key})},
-                    ],
-                },
-            ],
-        });
+        await use({cookies: await dev_login_cookies(user_email), origins: []});
     },
 });
 

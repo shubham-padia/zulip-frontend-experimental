@@ -2,28 +2,28 @@
 // "/user_uploads/2/4e/m2A3MSq/zulip.txt", and thumbnails, such as
 // "/user_uploads/thumbnail/2/4e/m2A3MSq/photo.png/840x560.webp".
 // zproject/urls.py serves both with override_api_url_scheme, so they
-// accept the API key's Basic auth, like the endpoints under /api/v1/.
+// accept the session cookie, like the endpoints under /json/.
 
 import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
-import {ApiError, authorization_header, parse_api_response} from "./client.ts";
+import {ApiError, parse_api_response, track_session} from "./client.ts";
 
 export async function get_upload(
     account: Account,
     path: string,
     signal?: AbortSignal,
 ): Promise<Blob> {
-    const response = await fetch(path, {
-        headers: {Authorization: authorization_header(account)},
-        signal: signal ?? null,
-    });
+    const on_error = track_session(account);
+    const response = await fetch(path, {signal: signal ?? null});
     if (!response.ok) {
-        throw new ApiError({
+        const error = new ApiError({
             msg: response.statusText,
             code: "BAD_RESPONSE",
             http_status: response.status,
         });
+        on_error(error);
+        throw error;
     }
     return response.blob();
 }
@@ -46,8 +46,9 @@ export async function upload_file(options: {
 }): Promise<UploadResult> {
     const {promise, resolve, reject} = Promise.withResolvers<UploadResult>();
     const request = new XMLHttpRequest();
-    request.open("POST", "/api/v1/user_uploads");
-    request.setRequestHeader("Authorization", authorization_header(options.account));
+    request.open("POST", "/json/user_uploads");
+    request.setRequestHeader("X-CSRFToken", options.account.csrf_token);
+    const on_error = track_session(options.account);
     request.upload.addEventListener("progress", (event) => {
         if (event.lengthComputable && event.total > 0) {
             options.on_progress?.(event.loaded / event.total);
@@ -63,6 +64,9 @@ export async function upload_file(options: {
         try {
             resolve(parse_api_response(request, data, upload_response_schema));
         } catch (error) {
+            if (error instanceof ApiError) {
+                on_error(error);
+            }
             reject(error);
         }
     });

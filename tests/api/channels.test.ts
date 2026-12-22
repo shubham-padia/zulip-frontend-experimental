@@ -11,7 +11,7 @@ import {
 } from "../../src/api/channels.ts";
 import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+const account = {csrf_token: "test-csrf-token"};
 
 afterEach(() => {
     vi.unstubAllGlobals();

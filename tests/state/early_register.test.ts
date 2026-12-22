@@ -1,38 +1,57 @@
 import {afterEach, expect, it, vi} from "vitest";
 
 import {start_early_register, take_early_register} from "../../src/state/early_register.ts";
-import {register_payload, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
+import {csrf_page_response, stub_fetch_routes} from "../fixtures/fetch.ts";
+import {register_payload} from "../fixtures/server_payloads.ts";
 
-const account = {email: "iago@zulip.com", api_key: "abcd1234"};
+function stub_server(
+    register_response: (attempt: number) => Response,
+    csrf_response: (attempt: number) => Response = csrf_page_response,
+): void {
+    let registers = 0;
+    let csrf_pages = 0;
+    stub_fetch_routes({
+        "/json/register"() {
+            registers += 1;
+            return register_response(registers);
+        },
+        "/accounts/password/reset/"() {
+            csrf_pages += 1;
+            return csrf_response(csrf_pages);
+        },
+    });
+}
 
 afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-it("gives the early response once", async () => {
-    const fetch_mock = stub_fetch_sequence([
-        success(register_payload({queue_id: "early"})),
-        success(register_payload({queue_id: "later"})),
-    ]);
-    start_early_register(account);
-    expect(fetch_mock).toHaveBeenCalledTimes(1);
-    expect((await take_early_register({...account})).queue_id).toBe("early");
-    expect(fetch_mock).toHaveBeenCalledTimes(1);
-    expect((await take_early_register(account)).queue_id).toBe("later");
-});
-
-it("registers again for another account", async () => {
-    stub_fetch_sequence([
-        success(register_payload({queue_id: "early"})),
-        success(register_payload({queue_id: "other"})),
-    ]);
-    start_early_register(account);
-    const other = {email: "hamlet@zulip.com", api_key: "efgh5678"};
-    expect((await take_early_register(other)).queue_id).toBe("other");
+it("gives the early registration once", async () => {
+    stub_server((attempt) => Response.json(register_payload({queue_id: `queue ${attempt}`})));
+    start_early_register();
+    const early = await take_early_register();
+    expect(early.account).toEqual({csrf_token: "test-csrf-token"});
+    expect((await early.response).queue_id).toBe("queue 1");
+    const later = await take_early_register();
+    expect((await later.response).queue_id).toBe("queue 2");
 });
 
 it("passes on the failure of the early request", async () => {
-    stub_fetch_sequence([[401, {result: "error", msg: "", code: "INVALID_API_KEY"}]]);
-    start_early_register(account);
-    await expect(take_early_register(account)).rejects.toMatchObject({http_status: 401});
+    stub_server(() =>
+        Response.json({result: "error", msg: "", code: "UNAUTHORIZED"}, {status: 401}),
+    );
+    start_early_register();
+    const {response} = await take_early_register();
+    await expect(response).rejects.toMatchObject({http_status: 401});
+});
+
+it("tries again after the page with the token could not be fetched", async () => {
+    stub_server(
+        () => Response.json(register_payload({queue_id: "queue"})),
+        (attempt) => (attempt === 1 ? new Response("", {status: 502}) : csrf_page_response()),
+    );
+    start_early_register();
+    await expect(take_early_register()).rejects.toMatchObject({http_status: 502});
+    const {response} = await take_early_register();
+    expect((await response).queue_id).toBe("queue");
 });

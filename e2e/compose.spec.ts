@@ -18,7 +18,7 @@ test.use({user_email: "AARON@zulip.com"});
 // that a fast server cannot replace the echo before the test sees it.
 async function hold_sends(page: Page): Promise<() => void> {
     const {promise: released, resolve} = Promise.withResolvers<undefined>();
-    await page.route("**/api/v1/messages", async (route) => {
+    await page.route("**/json/messages", async (route) => {
         if (route.request().method() === "POST") {
             await released;
         }
