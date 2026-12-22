@@ -47,6 +47,8 @@ function open(): {
                     route={current()}
                     section_hash={(section) => `#organization/${section.key}`}
                     tab_hash={(tab) => `#${tab}`}
+                    shows_minor_sections={false}
+                    on_show_minor_sections={() => undefined}
                     on_close={() => undefined}
                 />
             </Show>

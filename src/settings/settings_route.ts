@@ -4,7 +4,7 @@
 // As its settings_panel_menu.ts, a section with tabs opens again at
 // the tab last shown.
 
-import {type Accessor, createMemo} from "solid-js";
+import {type Accessor, createMemo, createSignal} from "solid-js";
 
 import {create_location_hash} from "../routing/narrow_route.ts";
 
@@ -24,6 +24,10 @@ export type SettingsRouteState = {
     // The hash of the section last shown of the personal or the
     // organization settings.
     tab_hash: (tab: SettingsTab) => string;
+    // Whether the user asked for the organization's less used
+    // sections, which stay listed when the settings open again.
+    shows_minor_sections: Accessor<boolean>;
+    set_shows_minor_sections: (show: boolean) => void;
     close: () => void;
 };
 
@@ -60,6 +64,7 @@ export function create_settings_route(): SettingsRouteState {
                 a?.section_tab === b?.section_tab,
         },
     );
+    const [shows_minor_sections, set_shows_minor_sections] = createSignal(false);
     const last_section_tabs = createMemo((previous?: ReadonlyMap<SettingsSection, string>) => {
         const current = route();
         if (current?.section_tab === undefined) {
@@ -72,6 +77,8 @@ export function create_settings_route(): SettingsRouteState {
     return {
         route,
         section_hash,
+        shows_minor_sections,
+        set_shows_minor_sections,
         tab_hash(tab) {
             const current = route();
             return section_hash(
