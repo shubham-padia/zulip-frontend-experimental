@@ -467,7 +467,7 @@ describe("GroupsOverlay", () => {
         });
         leave();
         expect(actions.calls).toHaveLength(1);
-        expect(container.querySelector(":scope .settings-dialog-content")?.textContent).toBe(
+        expect(container.querySelector(":scope .dialog-body")?.textContent).toBe(
             "Once you leave this group, you will not be able to rejoin.",
         );
         container
@@ -891,7 +891,7 @@ describe("GroupsOverlay", () => {
         container.querySelector<HTMLButtonElement>(".create-group-rename")!.click();
         flush();
         const dialog = container.querySelector(".settings-dialog")!;
-        expect(dialog.querySelector(".settings-dialog-title")?.textContent).toBe(
+        expect(dialog.querySelector(".dialog-title")?.textContent).toBe(
             "Rename retired (deactivated)",
         );
         type(dialog.querySelector("input")!, "retired 2025");

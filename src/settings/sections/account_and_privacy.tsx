@@ -11,6 +11,7 @@ import {Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-j
 import * as z from "zod/mini";
 
 import {ApiError} from "../../api/client.ts";
+import {ButtonLink} from "../../controls/button.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {CopyIcon, EditIcon} from "../../icons.tsx";
@@ -343,13 +344,15 @@ function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
             footer_extra={
                 <Show when={api_key()}>
                     {(key) => (
-                        <a
-                            class="settings-button settings-button-neutral account-download-zuliprc"
+                        <ButtonLink
+                            variant="secondary"
+                            size="small"
+                            class="account-download-zuliprc"
                             href={zuliprc_url(key())}
                             download="zuliprc"
                         >
                             {$t({defaultMessage: "Download zuliprc"})}
-                        </a>
+                        </ButtonLink>
                     )}
                 </Show>
             }

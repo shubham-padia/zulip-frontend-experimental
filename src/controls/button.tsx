@@ -1,6 +1,5 @@
-// The app's text buttons. The settings overlay has its own look, in
-// SettingsButton; icon buttons keep the styles of the bar or row
-// they are in.
+// The app's text buttons. Icon buttons keep the styles of the bar or
+// row they are in.
 
 import "./button.css";
 
@@ -9,8 +8,12 @@ import {merge, omit} from "solid-js";
 
 // "primary" for what the user came to do, at most one in a view;
 // "secondary" for other actions; "quiet" for Cancel and actions
-// inside a banner; "danger" for what destroys something.
-export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
+// inside a banner; "danger" to confirm what destroys something.
+// On a page with many actions, such as settings, "tinted" is for the
+// main action of a part of it, and "danger-outline" for one that
+// opens a dialog to confirm.
+export type ButtonVariant =
+    "primary" | "secondary" | "quiet" | "tinted" | "danger" | "danger-outline";
 export type ButtonSize = "normal" | "small";
 
 type ButtonLook = {variant: ButtonVariant; size?: ButtonSize};

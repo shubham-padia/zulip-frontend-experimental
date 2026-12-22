@@ -1,67 +1,12 @@
-/* Dialogs over the settings overlay, in the redesign's modal look. */
-
-:root {
-    --color-background-settings-dialog-backdrop: hsl(0deg 0% 0% / 35%);
-    --color-shadow-settings-dialog: hsl(0deg 0% 0% / 25%);
-}
+/* What the settings' dialogs hold; the dialog itself is in
+   layout/dialog.css. */
 
 .settings-dialog {
-    width: min(480px, calc(100vw - 32px));
-    max-height: calc(100vh - 64px);
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background-color: var(--color-background-settings-page);
-    color: var(--color-text-settings);
-    box-shadow:
-        0 0 0 1px var(--color-border-settings-page),
-        0 24px 64px -12px var(--color-shadow-settings-dialog);
-}
+    --dialog-width: 480px;
 
-.settings-dialog::backdrop {
-    background-color: var(--color-background-settings-dialog-backdrop);
-}
-
-.settings-dialog-form {
-    display: flex;
-    flex-direction: column;
-    max-height: inherit;
-}
-
-.settings-dialog-header {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 20px 24px 12px;
-}
-
-.settings-dialog-title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    line-height: 24px;
-}
-
-.settings-dialog-content {
-    min-height: 0;
-    padding: 0 24px;
-    overflow-y: auto;
-    font-size: 15px;
-    line-height: 22px;
-}
-
-.settings-dialog-error {
-    margin: 12px 24px 0;
-    color: var(--color-text-settings-failed);
-    font-size: 14px;
-}
-
-.settings-dialog-footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: flex-end;
-    padding: 20px 24px;
+    & .dialog-header > .settings-help-link {
+        align-self: center;
+    }
 }
 
 /* Paragraphs and field labels in a dialog's content. */

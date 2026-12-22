@@ -21,6 +21,7 @@ import * as z from "zod/mini";
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
+import {can_create_channels} from "../channels/channel_permissions.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {is_empty_topic_only_channel} from "../compose/compose_validate.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
@@ -61,6 +62,7 @@ import {get_visibility_policy} from "../state/user_topics.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
+import {draw_rows_near} from "../views/lazy_rows.tsx";
 
 import {channel_click_narrow} from "./channel_click.ts";
 import type {ChannelSection} from "./channel_sort.ts";
@@ -878,8 +880,12 @@ export function LeftSidebar(props: {
     }
 
     // The rows and headings that show, in order. As in Zulip, the link
-    // to browse channels is not one of them.
-    function shown_rows(): HTMLElement[] {
+    // to browse channels is not one of them. The rows around the given
+    // one, which a key is about to move from, are drawn first.
+    function shown_rows(from: Element | undefined): HTMLElement[] {
+        if (scroll_element !== undefined && from !== undefined) {
+            draw_rows_near(scroll_element, from, scroll_element.clientHeight);
+        }
         return [
             ...(scroll_element?.querySelectorAll<HTMLElement>(
                 ".left-sidebar-row:not(.browse-channels-link), .left-sidebar-section-toggle",
@@ -918,7 +924,7 @@ export function LeftSidebar(props: {
     // The zoomed-in list's filter, whose cursor moves through the
     // channel's topics only.
     const topic_cursor = create_row_cursor({
-        rows: () => shown_rows().filter((row) => row.classList.contains("topic-row")),
+        rows: (from) => shown_rows(from).filter((row) => row.classList.contains("topic-row")),
         first_row: (rows) => rows[0],
         open(row) {
             row.click();
@@ -1115,10 +1121,13 @@ export function LeftSidebar(props: {
                     scroll_element = element;
                 }}
                 class="left-sidebar-scroll"
+                data-lazy-scroller=""
                 hidden={dms_zoomed()}
                 onKeyDown={(event) => {
                     move_focus_with_arrow_key(event, {
-                        rows: shown_rows(),
+                        rows: shown_rows(
+                            event.target instanceof Element ? event.target : undefined,
+                        ),
                         row_beside: (element) =>
                             element
                                 .closest(".left-sidebar-item, .left-sidebar-section-header")
@@ -1267,11 +1276,20 @@ export function LeftSidebar(props: {
                                         <ChannelSectionView
                                             section={section()}
                                             // As in Zulip, beside the last channels
-                                            // heading.
+                                            // heading, and each folder's.
                                             action={
                                                 <Show when={!state.is_spectator}>
-                                                    <Show when={index() === sections().length - 1}>
-                                                        <BrowseChannelsButton />
+                                                    <Show
+                                                        when={
+                                                            index() === sections().length - 1 ||
+                                                            (folder_id_of(section()) !==
+                                                                undefined &&
+                                                                can_create_channels(state))
+                                                        }
+                                                    >
+                                                        <BrowseChannelsButton
+                                                            folder_id={folder_id_of(section())}
+                                                        />
                                                     </Show>
                                                     <Show when={folder_id_of(section())}>
                                                         {(folder_id) => (

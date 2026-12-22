@@ -1,4 +1,4 @@
-import {createSignal, flush} from "solid-js";
+import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import type {ComposeRequest} from "../../src/compose/compose_state.ts";
@@ -461,13 +461,21 @@ it("loads older messages while the top of a short feed is in view", async () => 
 
 it("opens at the message a link names, selected", async () => {
     const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
-    const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={6} />, {
-        state: make_feed_state(
-            topic,
-            [5, 7, 9].map((id) => make_channel_message({id})),
-            {fields: {found_newest: false}},
+    const app = render_with_app(
+        // The app passes a narrow that a Show gives it.
+        () => (
+            <Show when={topic}>
+                {(narrow) => <MessageFeed narrow={narrow()} anchor_message_id={6} />}
+            </Show>
         ),
-    });
+        {
+            state: make_feed_state(
+                topic,
+                [5, 7, 9].map((id) => make_channel_message({id})),
+                {fields: {found_newest: false}},
+            ),
+        },
+    );
     await settle();
     expect(app.actions.calls).toContainEqual(["load_narrow", topic, 6]);
     await next_frame();

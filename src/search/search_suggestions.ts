@@ -23,7 +23,8 @@ import {display_parts} from "../resolved_topic.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
-import {MAX_ITEMS, build_recency, compare_users_for_dms} from "../typeahead/people_ranking.ts";
+import type {Recency} from "../typeahead/people_ranking.ts";
+import {MAX_ITEMS, compare_users_for_dms} from "../typeahead/people_ranking.ts";
 import {contains_diacritics, sorter, strcmp, triage} from "../typeahead/typeahead.ts";
 import {remove_diacritics} from "../util.ts";
 
@@ -413,6 +414,7 @@ function person_matcher(raw_query: string): (user: User) => boolean {
 
 function make_people_getter(
     state: SearchSuggestionState,
+    get_recency: () => Recency,
     last: SearchTermSuggestion,
 ): () => User[] {
     let people: User[] | undefined;
@@ -421,7 +423,7 @@ function make_people_getter(
             return people;
         }
         const query = last.operator === "is" && last.operand === "dm" ? "" : last.operand;
-        const recency = build_recency(state);
+        const recency = get_recency();
         people = Object.values(state.users)
             .filter((user) => user.is_active && person_matcher(query)(user))
             .toSorted((a, b) => compare_users_for_dms(a, b, recency, query));
@@ -436,6 +438,7 @@ const MAX_GROUP_PEOPLE = 15;
 // conversation they would make had messages, then as for a DM.
 function group_suggestions(
     state: SearchSuggestionState,
+    get_recency: () => Recency,
     operator: "dm" | "dm-including",
 ): Filterer {
     return (last, terms) => {
@@ -453,7 +456,7 @@ function group_suggestions(
             return [];
         }
         const matches = person_matcher(query);
-        const recency = build_recency(state);
+        const recency = get_recency();
         const group_message_id = (user_id: number): number =>
             state.recent_dm_conversations[
                 dm_conversation_key([...existing, user_id], state.current_user_id)
@@ -654,6 +657,8 @@ export type SearchSuggestionOptions = {
     narrow: Narrow | undefined;
     state: SearchSuggestionState;
     context: NarrowTermContext;
+    // Who wrote lately, only asked for when suggesting people.
+    get_recency: () => Recency;
     // Asks for a channel's topics, once, to suggest them.
     load_channel_topics: (channel_id: number) => void;
 };
@@ -704,7 +709,7 @@ function account_filterers(state: SearchSuggestionState, filterers: Filterer[]):
 
 function build_filterers(options: SearchSuggestionOptions, last: SearchTermSuggestion): Filterer[] {
     const {state, context} = options;
-    const people = make_people_getter(state, last);
+    const people = make_people_getter(state, options.get_recency, last);
     const current_channel_id =
         options.narrow?.kind === "channel" || options.narrow?.kind === "topic"
             ? options.narrow.channel_id
@@ -712,8 +717,8 @@ function build_filterers(options: SearchSuggestionOptions, last: SearchTermSugge
     return [
         // Before the people for a new pill: with a DM pill already
         // there, the user likely wants a group conversation.
-        group_suggestions(state, "dm"),
-        group_suggestions(state, "dm-including"),
+        group_suggestions(state, options.get_recency, "dm"),
+        group_suggestions(state, options.get_recency, "dm-including"),
         channels_filter_suggestions(state),
         operator_suggestions,
         is_filter_suggestions(state),

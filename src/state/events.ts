@@ -6,7 +6,6 @@ import * as z from "zod/mini";
 
 import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
-import {RESOLVED_TOPIC_PREFIX} from "../resolved_topic.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
 
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
@@ -28,10 +27,16 @@ import {
     is_subscribed_channel,
 } from "./initial_state.ts";
 import {
+    add_submessage,
+    change_content,
+    change_place,
+    change_reaction,
+    move_places,
+} from "./message_changes.ts";
+import {
     add_to_narrows,
     convert_message,
     in_loaded_range,
-    is_mentioned,
     narrows_missing_messages,
     narrows_to_check_on_server,
     note_topic_message,
@@ -138,45 +143,21 @@ function apply_message(draft: AppState, event: EventOf<"message">, effects: Even
     effects.received_message_ids.push(message.id);
 }
 
-// Whether a topic change only resolved or unresolved the topic.
-function topic_resolve_toggled(new_topic: string, orig_topic: string): boolean {
-    return (
-        new_topic === RESOLVED_TOPIC_PREFIX + orig_topic ||
-        orig_topic === RESOLVED_TOPIC_PREFIX + new_topic
-    );
-}
-
 export function apply_move(
     draft: AppState,
     event: UpdateMessageEvent,
     effects: EventEffects,
 ): void {
-    const old_stream_id = event.stream_id;
-    const orig_topic = event.orig_subject;
-    if (old_stream_id === undefined || orig_topic === undefined) {
+    const places = move_places(event);
+    if (places === undefined) {
         return;
     }
-    const new_stream_id = event.new_stream_id ?? old_stream_id;
-    const new_topic = event.subject ?? orig_topic;
-    // As the web app's message_events, resolving or unresolving a
-    // topic does not mark its messages as moved.
-    const moved =
-        new_stream_id !== old_stream_id ||
-        (new_topic !== orig_topic && !topic_resolve_toggled(new_topic, orig_topic));
+    const {stream_id: old_stream_id, topic: orig_topic} = places.from;
+    const {stream_id: new_stream_id, topic: new_topic} = places.to;
     for (const message_id of event.message_ids) {
         const message = draft.messages[message_id];
-        if (message?.type === "stream") {
-            if (moved) {
-                message.last_moved_timestamp = event.edit_timestamp;
-            }
-            if (new_stream_id !== old_stream_id) {
-                message.is_historical = undefined;
-            }
-            message.stream_id = new_stream_id;
-            message.topic = new_topic;
-            if (event.topic_links !== undefined) {
-                message.topic_links = event.topic_links;
-            }
+        if (message !== undefined) {
+            change_place(message, event);
         }
         if (draft.unread_channel_messages[message_id] !== undefined) {
             set_unread_channel(draft, message_id, {stream_id: new_stream_id, topic: new_topic});
@@ -225,25 +206,11 @@ function apply_update_message(
     );
     const message = draft.messages[event.message_id];
     if (message !== undefined) {
-        message.is_mentioned = is_mentioned(event.flags);
-        message.is_stream_wildcard_mentioned = event.flags.includes("stream_wildcard_mentioned");
-        message.is_topic_wildcard_mentioned = event.flags.includes("topic_wildcard_mentioned");
-        message.is_mentioned_directly = event.flags.includes("mentioned");
-        message.has_alert_word = event.flags.includes("has_alert_word");
+        change_content(message, event);
         if (event.rendered_content !== undefined) {
-            delete message.pending_edit;
-            message.content = event.rendered_content;
-            message.is_me_message = event.is_me_message ?? message.is_me_message;
-            // rendering_only events come from server-side rendering
-            // updates, not from a user's edit.
-            if (!event.rendering_only) {
-                message.last_edit_timestamp = event.edit_timestamp;
-            }
             // An edit can add a mention.
             effects.received_message_ids.push(message.id);
         }
-    }
-    if (message !== undefined) {
         // An edit can add or remove a mention or a link.
         refresh_narrows(draft, [message.id]);
     }
@@ -280,24 +247,7 @@ function apply_reaction(draft: AppState, event: EventOf<"reaction">): void {
     if (message === undefined) {
         return;
     }
-    // A user reacts at most once with each emoji, identified by its
-    // type and code, as in the web app's reactions.ts.
-    const index = message.reactions.findIndex(
-        (reaction) =>
-            reaction.user_id === event.user_id &&
-            reaction.reaction_type === event.reaction_type &&
-            reaction.emoji_code === event.emoji_code,
-    );
-    if (event.op === "add" && index === -1) {
-        message.reactions.push({
-            emoji_name: event.emoji_name,
-            emoji_code: event.emoji_code,
-            reaction_type: event.reaction_type,
-            user_id: event.user_id,
-        });
-    } else if (event.op === "remove" && index !== -1) {
-        message.reactions.splice(index, 1);
-    }
+    change_reaction(message, event);
     refresh_narrows(draft, [message.id]);
 }
 
@@ -316,21 +266,9 @@ function set_starred(draft: AppState, message_id: number, is_starred: boolean): 
 
 function apply_submessage(draft: AppState, event: EventOf<"submessage">): void {
     const message = draft.messages[event.message_id];
-    if (
-        message === undefined ||
-        message.submessages.some((submessage) => submessage.id === event.submessage_id)
-    ) {
-        return;
+    if (message !== undefined) {
+        add_submessage(message, event);
     }
-    const submessage = {
-        id: event.submessage_id,
-        message_id: event.message_id,
-        sender_id: event.sender_id,
-        msg_type: event.msg_type,
-        content: event.content,
-    };
-    const index = message.submessages.findLastIndex(({id}) => id < submessage.id);
-    message.submessages.splice(index + 1, 0, submessage);
 }
 
 // Where a message marked as unread is, or null if the client cannot

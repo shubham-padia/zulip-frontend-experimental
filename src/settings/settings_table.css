@@ -19,10 +19,6 @@
         hsl(230deg 25% 95%),
         hsl(0deg 0% 100% / 6%)
     );
-    --color-text-settings-icon-button: light-dark(
-        hsl(255deg 54% 50%),
-        hsl(254deg 100% 80%)
-    );
     --color-text-settings-icon-button-danger: light-dark(
         hsl(359deg 93% 39%),
         hsl(4deg 80% 68%)

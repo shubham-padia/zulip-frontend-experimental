@@ -11,6 +11,7 @@
 // app does; see create_pending_changes.
 
 import "./settings_controls.css";
+import "./settings_theme.css";
 
 import type {JSX} from "@solidjs/web";
 import {
@@ -27,6 +28,8 @@ import {
 import type * as z from "zod/mini";
 
 import {error_text} from "../api/error_text.ts";
+import type {ButtonVariant} from "../controls/button.tsx";
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {HelpIcon} from "../icons.tsx";
 
@@ -632,11 +635,17 @@ export function SettingsNumberStepper(props: {
     );
 }
 
-// Zulip's action buttons: "brand" for the main action, "quiet" for a
-// tinted secondary one, "neutral" for a plain one and "danger" for a
-// destructive one.
+// Zulip's names for its action buttons, and the shared button for
+// each.
+const button_variants = {
+    brand: "primary",
+    quiet: "tinted",
+    neutral: "secondary",
+    danger: "danger-outline",
+} as const satisfies Record<string, ButtonVariant>;
+
 export function SettingsButton(props: {
-    variant: "brand" | "quiet" | "neutral" | "danger";
+    variant: keyof typeof button_variants;
     size?: "normal" | "compact";
     type?: "button" | "submit";
     disabled?: boolean;
@@ -647,14 +656,11 @@ export function SettingsButton(props: {
     children?: JSX.Element;
 }): JSX.Element {
     return (
-        <button
+        <Button
+            variant={button_variants[props.variant]}
+            size={props.size === "compact" ? "small" : "normal"}
             type={props.type ?? "button"}
-            class={[
-                "settings-button",
-                `settings-button-${props.variant}`,
-                {"settings-button-compact": props.size === "compact"},
-                props.class,
-            ]}
+            class={props.class}
             disabled={props.disabled}
             aria-label={props.label}
             onClick={() => {
@@ -663,7 +669,7 @@ export function SettingsButton(props: {
         >
             {props.icon}
             {props.children}
-        </button>
+        </Button>
     );
 }
 

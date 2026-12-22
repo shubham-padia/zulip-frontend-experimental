@@ -111,6 +111,9 @@ export type NewChannel = {
     // Whether the server posts about the channel in the
     // organization's new channel announcements channel.
     announce: boolean;
+    is_default_stream: boolean;
+    // The folder to put the channel in, if any.
+    folder_id?: number;
     // The channel's group settings, such as can_send_message_group;
     // the server uses its defaults for the others.
     group_settings: Record<string, z.infer<typeof group_setting_value_schema>>;
@@ -135,6 +138,8 @@ export async function create_channel(
             history_public_to_subscribers: channel.history_public_to_subscribers,
             principals: channel.principals,
             announce: channel.announce,
+            is_default_stream: channel.is_default_stream,
+            ...(channel.folder_id !== undefined && {folder_id: channel.folder_id}),
             ...channel.group_settings,
         },
         schema: z.object({}),

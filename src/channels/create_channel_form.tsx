@@ -19,8 +19,10 @@ import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 
+import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {
     can_change_permissions_requiring_metadata_access,
@@ -126,11 +128,15 @@ function NameConflict(props: {channel: ChannelInfo; on_rename: () => void}): JSX
     );
 }
 
-export function CreateChannelForm(): JSX.Element {
+export function CreateChannelForm(props: {
+    // The folder to start with, from the URL.
+    folder_id: number | undefined;
+}): JSX.Element {
     const {state, actions} = use_app();
     const name_id = createUniqueId();
     const name_error_id = createUniqueId();
     const description_id = createUniqueId();
+    const folder_field_id = createUniqueId();
     const privacies = createMemo(() => creatable_channel_privacies(state));
     const [name, set_name] = createSignal("");
     const [description, set_description] = createSignal("");
@@ -163,6 +169,18 @@ export function CreateChannelForm(): JSX.Element {
         // is announced in anyway.
         return channel === "unknown" || announce_chosen();
     };
+    // As in the web app, administrators may make it one of the channels
+    // that new users start in, unless it is private.
+    const [default_chosen, set_default_chosen] = createSignal(false);
+    const is_default = (): boolean => privacy() !== "private" && default_chosen();
+    const has_folders = (): boolean =>
+        state.realm.zulip_feature_level >= channel_folders_feature_level;
+    const [folder_id, set_folder_id] = create_form_value<number | null>(() => {
+        const requested = props.folder_id;
+        return requested !== undefined && state.channel_folders[requested]?.is_archived === false
+            ? requested
+            : null;
+    });
     const [group_settings, set_group_settings] = create_form_value(() =>
         default_channel_group_settings(state),
     );
@@ -269,6 +287,7 @@ export function CreateChannelForm(): JSX.Element {
     async function create(): Promise<void> {
         const trimmed = name().trim();
         const chosen = privacy();
+        const folder = folder_id();
         if (chosen === undefined) {
             return;
         }
@@ -282,6 +301,8 @@ export function CreateChannelForm(): JSX.Element {
                 history_public_to_subscribers: chosen !== "private" || history_public(),
                 principals: subscriber_ids(),
                 announce: announce(),
+                is_default_stream: is_default(),
+                ...(folder !== null && {folder_id: folder}),
                 group_settings: group_settings(),
             });
         } catch (error) {
@@ -408,6 +429,27 @@ export function CreateChannelForm(): JSX.Element {
                             help_url="/help/channel-permissions#private-channels"
                             checked={history_public()}
                             on_change={set_history_public}
+                        />
+                    </Show>
+                    <Show when={is_organization_admin(state)}>
+                        <SettingsCheckbox
+                            label={$t({defaultMessage: "Default channel for new users"})}
+                            help_url="/help/set-default-channels-for-new-users"
+                            checked={is_default()}
+                            disabled={privacy() === "private"}
+                            disabled_reason={$t({
+                                defaultMessage:
+                                    "Private channels cannot be default channels for new users.",
+                            })}
+                            on_change={set_default_chosen}
+                        />
+                    </Show>
+                    <Show when={has_folders()}>
+                        <ChannelFolderField
+                            id={folder_field_id}
+                            folder_id={folder_id()}
+                            saved_folder_id={null}
+                            on_change={set_folder_id}
                         />
                     </Show>
                     <CreateChannelPermissions

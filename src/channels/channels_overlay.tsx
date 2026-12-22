@@ -795,7 +795,9 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                         </div>
                     }
                 >
-                    <CreateChannelForm />
+                    <CreateChannelForm
+                        folder_id={props.route.kind === "new" ? props.route.folder_id : undefined}
+                    />
                 </Show>
             </div>
         </Modal>

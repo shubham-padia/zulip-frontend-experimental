@@ -1,6 +1,14 @@
 /* Inbox, in the Frosted style: each channel's header is tinted with
    the channel's color, and a section folds away under its header. */
 
+.inbox-view {
+    /* An .inbox-row: its text, padding and border. */
+    --lazy-row-height: calc(
+        (var(--base-font-size-px) - 1px) * var(--base-line-height-unitless) +
+            15px
+    );
+}
+
 .inbox-group {
     /* The tint of the group's header: the channel's color, or slate
        for direct messages. */

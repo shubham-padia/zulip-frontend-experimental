@@ -7,6 +7,8 @@
 // keeps to the column of the same name, if the rows name them, or
 // else to the same position.
 
+import {draw_rows_near} from "./lazy_rows.tsx";
+
 export type GridKey = "up" | "down" | "left" | "right" | "page_up" | "page_down";
 
 // The key's direction, or undefined for another key. The page and vim keys
@@ -103,10 +105,15 @@ function row_a_page_away(
 // false when the focus is in no row, or up from the first row, for
 // the caller to handle.
 export function move_grid_focus(container: HTMLElement, key: GridKey): boolean {
-    const rows = navigable_rows(container);
     const active = document.activeElement;
     const row =
         active instanceof HTMLElement ? active.closest<HTMLElement>("[data-nav-row]") : null;
+    if (row !== null && key !== "left" && key !== "right") {
+        // Past the furthest row that a page goes to, which is one
+        // that starts below the page's end.
+        draw_rows_near(container, row, 1.5 * container.clientHeight);
+    }
+    const rows = navigable_rows(container);
     const row_index = row === null ? -1 : rows.indexOf(row);
     if (row === null || row_index === -1 || !(active instanceof HTMLElement)) {
         return false;

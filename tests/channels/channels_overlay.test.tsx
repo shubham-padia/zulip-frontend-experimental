@@ -14,9 +14,11 @@ import {
     make_user_group,
 } from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
+import {choose_dropdown_option} from "../fixtures/settings_dropdown.ts";
 
 let rendered: RenderedApp | undefined;
 
@@ -265,7 +267,7 @@ describe("ChannelsOverlay", () => {
         });
         const {container, actions, update} = await render_overlay("#channels/subscribed", {state});
         const paragraphs = (): string[] =>
-            [...container.querySelectorAll(":scope .settings-dialog-content p")].map(
+            [...container.querySelectorAll(":scope .dialog-body p")].map(
                 (paragraph) => paragraph.textContent,
             );
         button(container, 9).click();
@@ -520,6 +522,7 @@ describe("ChannelsOverlay", () => {
                         history_public_to_subscribers: true,
                         principals: [11, 12],
                         announce: false,
+                        is_default_stream: false,
                         group_settings: {},
                     },
                 ],
@@ -566,6 +569,59 @@ describe("ChannelsOverlay", () => {
                     }),
                 ],
             ]);
+        });
+
+        it("puts the channel in a folder, at first the one of the URL", async () => {
+            stub_popover_api();
+            const state = creator_state();
+            state.channel_folders = {
+                1: {id: 1, name: "Countries", order: 1, is_archived: false},
+                2: {id: 2, name: "Plays", order: 2, is_archived: false},
+            };
+            const {container, actions} = await render_overlay("#channels/folders/2/new", {state});
+            const button = container.querySelector<HTMLButtonElement>(
+                ":scope .create-channel-form .settings-dropdown-button",
+            )!;
+            expect(button.textContent).toBe("Plays");
+            choose_dropdown_option(button, "Countries");
+
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                ["create_channel", expect.objectContaining({folder_id: 1})],
+            ]);
+        });
+
+        it("lets administrators make a public channel a default one", async () => {
+            const state = creator_state();
+            state.users[11]!.role = 200;
+            const {container, actions, update} = await render_overlay("#channels/new", {state});
+            const default_box = (): HTMLInputElement | undefined =>
+                [...container.querySelectorAll<HTMLElement>(".settings-checkbox")]
+                    .find((box) => box.textContent.includes("Default channel for new users"))
+                    ?.querySelector("input") ?? undefined;
+            default_box()!.click();
+            flush();
+            const radios = [...container.querySelectorAll<HTMLInputElement>("input[type='radio']")];
+            radios[1]!.click();
+            flush();
+            expect(default_box()!.disabled).toBe(true);
+            expect(default_box()!.checked).toBe(false);
+            radios[0]!.click();
+            flush();
+
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                ["create_channel", expect.objectContaining({is_default_stream: true})],
+            ]);
+
+            update((draft) => {
+                draft.users[11]!.role = 400;
+            });
+            expect(default_box()).toBeUndefined();
         });
 
         it("announces a new channel where the organization does", async () => {
@@ -778,7 +834,7 @@ describe("ChannelsOverlay", () => {
             container.querySelector<HTMLButtonElement>(".create-channel-rename")!.click();
             flush();
             const dialog = container.querySelector(".settings-dialog")!;
-            expect(dialog.querySelector(".settings-dialog-title")?.textContent).toBe(
+            expect(dialog.querySelector(".dialog-title")?.textContent).toBe(
                 "Edit #Old plans (archived)",
             );
             type(dialog.querySelector<HTMLInputElement>("#change_stream_name")!, "Older plans");

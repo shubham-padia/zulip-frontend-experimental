@@ -32,6 +32,7 @@ import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
 import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
+import {LazyRows} from "../views/lazy_rows.tsx";
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {
@@ -73,6 +74,9 @@ function folder_section_id(folder: InboxFolder["id"]): string {
 function channel_section_id(channel_id: number): string {
     return `inbox-stream-header-${channel_id}`;
 }
+
+// The height of a channel's header and the space around it, in rows.
+const GROUP_HEADER_ROWS = 1.4;
 
 // A section's rows, which fold away under its header. Folded rows
 // are inert, so that neither Tab nor the arrow keys reach them.
@@ -247,6 +251,7 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
                 view = element;
             }}
             class="view-page inbox-view"
+            data-lazy-scroller=""
             onKeyDown={on_keydown}
         >
             <div class="view-page-content">{props.children}</div>
@@ -514,7 +519,7 @@ export function InboxView(): JSX.Element {
                     }
                 />
                 <Fold id={`${section_id()}-rows`} collapsed={is_collapsed(section_id())}>
-                    <For each={group_props.item.topics} keyed={(row) => row.key}>
+                    <LazyRows each={group_props.item.topics} row_key={(row) => row.key}>
                         {(row) => (
                             <InboxTopicRowView
                                 row={row()}
@@ -522,7 +527,7 @@ export function InboxView(): JSX.Element {
                                 channel_archived={channel().is_archived}
                             />
                         )}
-                    </For>
+                    </LazyRows>
                 </Fold>
             </section>
         );
@@ -567,12 +572,18 @@ export function InboxView(): JSX.Element {
                     </span>
                 </div>
                 <Fold id={`${section_id()}-rows`} collapsed={is_collapsed(section_id())}>
-                    <For
+                    <LazyRows
                         each={folder_props.folder.channels}
-                        keyed={(item) => item.channel.stream_id}
+                        row_key={(item) => item.channel.stream_id}
+                        row_height={(item) =>
+                            GROUP_HEADER_ROWS +
+                            (is_collapsed(channel_section_id(item.channel.stream_id))
+                                ? 0
+                                : item.topics.length)
+                        }
                     >
                         {(item) => <ChannelGroup item={item()} />}
-                    </For>
+                    </LazyRows>
                 </Fold>
             </section>
         );
@@ -656,9 +667,9 @@ export function InboxView(): JSX.Element {
                         has_unread_mention={data().direct_messages.has_unread_mention}
                     />
                     <Fold id={`${DM_SECTION_ID}-rows`} collapsed={is_collapsed(DM_SECTION_ID)}>
-                        <For each={data().direct_messages.rows} keyed={(row) => row.key}>
+                        <LazyRows each={data().direct_messages.rows} row_key={(row) => row.key}>
                             {(row) => <DirectMessageRow row={row()} />}
-                        </For>
+                        </LazyRows>
                     </Fold>
                 </section>
             </Show>

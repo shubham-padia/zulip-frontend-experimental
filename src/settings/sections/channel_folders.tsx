@@ -347,6 +347,57 @@ export function ManageFolderDialog(props: {
     );
 }
 
+export function DeleteFolderDialog(props: {
+    folder_id: number;
+    on_deleted?: () => void;
+    on_close: () => void;
+}): JSX.Element {
+    const {state, account} = use_app();
+    const archive_folder = async (): Promise<void> => {
+        const {folder_id} = props;
+        // As the web app, channels leave the folder first.
+        const channel_ids = read_channels(state.settings_data)
+            .filter((channel) => channel.folder_id === folder_id)
+            .map((channel) => channel.stream_id);
+        try {
+            await Promise.all(
+                channel_ids.map(async (stream_id) => {
+                    await set_channel_folder(account, stream_id, null);
+                }),
+            );
+        } catch (error) {
+            throw new UserError(
+                $t(
+                    {
+                        defaultMessage:
+                            "Failed removing one or more channels from the folder: {error}",
+                    },
+                    {error: error_message(error)},
+                ),
+            );
+        }
+        await update_channel_folder(account, folder_id, {is_archived: true});
+    };
+
+    return (
+        <SettingsDialog
+            title={$t({defaultMessage: "Delete channel folder?"})}
+            submit_label={$t({defaultMessage: "Confirm"})}
+            submit_variant="danger"
+            on_submit={async () => {
+                await archive_folder();
+                props.on_deleted?.();
+            }}
+            on_close={props.on_close}
+        >
+            <p class="org-list-dialog-text">
+                {$t({defaultMessage: "Channels in this folder will become uncategorized."})}{" "}
+                {$t({defaultMessage: "This action cannot be undone."})}
+            </p>
+        </SettingsDialog>
+    );
+}
+
 type DialogState =
     {kind: "create"} | {kind: "manage"; folder_id: number} | {kind: "delete"; folder_id: number};
 
@@ -382,31 +433,6 @@ export function ChannelFoldersSection(): JSX.Element {
             return folder === undefined ? [] : [folder];
         }),
     );
-
-    const archive_folder = async (folder_id: number): Promise<void> => {
-        // As the web app, channels leave the folder first.
-        const channel_ids = read_channels(state.settings_data)
-            .filter((channel) => channel.folder_id === folder_id)
-            .map((channel) => channel.stream_id);
-        try {
-            await Promise.all(
-                channel_ids.map(async (stream_id) => {
-                    await set_channel_folder(account, stream_id, null);
-                }),
-            );
-        } catch (error) {
-            throw new UserError(
-                $t(
-                    {
-                        defaultMessage:
-                            "Failed removing one or more channels from the folder: {error}",
-                    },
-                    {error: error_message(error)},
-                ),
-            );
-        }
-        await update_channel_folder(account, folder_id, {is_archived: true});
-    };
 
     return (
         <div class="channel-folder-settings">
@@ -547,25 +573,12 @@ export function ChannelFoldersSection(): JSX.Element {
                     })()}
                 >
                     {(folder_id) => (
-                        <SettingsDialog
-                            title={$t({defaultMessage: "Delete channel folder?"})}
-                            submit_label={$t({defaultMessage: "Confirm"})}
-                            submit_variant="danger"
-                            on_submit={async () => {
-                                await archive_folder(folder_id());
-                            }}
+                        <DeleteFolderDialog
+                            folder_id={folder_id()}
                             on_close={() => {
                                 set_dialog(undefined);
                             }}
-                        >
-                            <p class="org-list-dialog-text">
-                                {$t({
-                                    defaultMessage:
-                                        "Channels in this folder will become uncategorized.",
-                                })}{" "}
-                                {$t({defaultMessage: "This action cannot be undone."})}
-                            </p>
-                        </SettingsDialog>
+                        />
                     )}
                 </Match>
             </Switch>

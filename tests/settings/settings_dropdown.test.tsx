@@ -399,6 +399,31 @@ describe("SettingsDropdown", () => {
         ).toBe("iago@zulip.com");
     });
 
+    it("closes for an option's own button, without choosing the option", () => {
+        const remove = vi.fn();
+        const {container, on_change} = render_dropdown([
+            {value: 1, name: "Countries"},
+            {
+                value: 2,
+                name: "Plays",
+                actions: [{label: "Delete folder", icon: () => <svg />, on_click: remove}],
+            },
+        ]);
+        open(container);
+        const action = container.querySelector<HTMLButtonElement>(
+            ":scope .settings-dropdown-option-actions button",
+        )!;
+        expect(action.getAttribute("aria-label")).toBe("Delete folder");
+        // Tab moves through the options.
+        expect(action.tabIndex).toBe(-1);
+        action.click();
+        flush();
+        expect(remove).toHaveBeenCalledOnce();
+        expect(on_change).not.toHaveBeenCalled();
+        expect(is_popover_open(popover(container))).toBe(false);
+        expect(document.activeElement).toBe(button(container));
+    });
+
     it("does not open while disabled", () => {
         rendered = render_with_app(() => (
             <SettingsDropdown value={1} options={channels} disabled on_change={() => undefined} />

@@ -1,5 +1,5 @@
-/* The app's buttons, as Frosted's .btn. The settings overlay has its
-   own look; see SettingsButton. */
+/* The app's buttons, as Frosted's .btn. They take the accent of the
+   overlay they are in; see settings_theme.css. */
 
 /* In a layer, so that a component's own class overrides these
    whatever the order the files load in. */
@@ -88,6 +88,38 @@
             background-color: color-mix(
                 in srgb,
                 var(--color-accent) 8%,
+                transparent
+            );
+        }
+    }
+
+    .action-button-tinted {
+        color: var(--color-accent-text);
+        background-color: color-mix(
+            in srgb,
+            var(--color-accent) 8%,
+            transparent
+        );
+        border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+
+        &:hover:not(:disabled, [aria-disabled="true"]) {
+            background-color: color-mix(
+                in srgb,
+                var(--color-accent) 15%,
+                transparent
+            );
+        }
+    }
+
+    .action-button-danger-outline {
+        color: var(--color-danger);
+        background: none;
+        border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
+
+        &:hover:not(:disabled, [aria-disabled="true"]) {
+            background-color: color-mix(
+                in srgb,
+                var(--color-danger) 10%,
                 transparent
             );
         }

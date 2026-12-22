@@ -21,6 +21,15 @@
     }
 }
 
+/* As the folder's menu beside it, it shows on hover and focus. */
+.browse-channels-button-folder {
+    opacity: 0;
+
+    .left-sidebar-section-header:is(:hover, :focus-within) > & {
+        opacity: 1;
+    }
+}
+
 .browse-channels-button-icon {
     width: 15px;
     height: 15px;
