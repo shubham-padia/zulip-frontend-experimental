@@ -1,7 +1,7 @@
 import {type Locator, type Page, devices} from "@playwright/test";
 
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {add_reaction, get_channel_id, send_channel_message} from "./zulip_api.ts";
+import {add_reaction, get_channel_id, send_channel_message, upload_image} from "./zulip_api.ts";
 
 // A phone, in the installed Chrome rather than the device's own
 // browser, which a test file cannot switch.
@@ -138,4 +138,40 @@ test("a long press on a reaction shows who reacted, without taking it back", asy
     });
     await expect(tooltip).toBeHidden();
     await expect(reaction).toHaveAttribute("aria-pressed", "true");
+});
+
+test("two fingers zoom an image in the media viewer", async ({page, me, othello}) => {
+    const topic = unique_topic("pinch");
+    const picture = await upload_image(othello, new Uint8Array(await page.screenshot()));
+    await send_channel_message(othello, {channel: CHANNEL, topic}, picture);
+    await open_topic(page, me, topic);
+    await page.locator(".message-media-preview-image img").first().tap();
+    const image = page.locator(".lightbox-image");
+    await expect(image).toBeVisible();
+    const before = await image.boundingBox();
+    expect(before).not.toBeNull();
+
+    const middle = {x: before!.x + before!.width / 2, y: before!.y + before!.height / 2};
+    const fingers = (apart: number): {x: number; y: number}[] => [
+        {x: middle.x - apart / 2, y: middle.y},
+        {x: middle.x + apart / 2, y: middle.y},
+    ];
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: fingers(50)});
+    for (const apart of [75, 100, 150]) {
+        await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: fingers(apart),
+        });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    await cdp.detach();
+
+    await expect(async () => {
+        const after = await image.boundingBox();
+        expect(after!.width / before!.width).toBeCloseTo(3, 1);
+        expect(after!.x + after!.width / 2).toBeCloseTo(middle.x, 0);
+    }).toPass();
+    // The page itself stays as it was.
+    expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
 });
