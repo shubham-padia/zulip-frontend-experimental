@@ -58,7 +58,7 @@
     border-radius: 7px;
     cursor: pointer;
     opacity: 0;
-    transform: translateX(4px);
+    transform: translateX(calc(4px * var(--inline-direction)));
     transition:
         opacity 160ms,
         transform 220ms var(--easing-frosted),

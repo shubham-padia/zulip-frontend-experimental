@@ -4,7 +4,7 @@
     top: calc(
         var(--message-row-padding-top) + (var(--line-height-px) - 12px) / 2
     );
-    right: 14px;
+    inset-inline-end: 14px;
     box-sizing: border-box;
     width: 12px;
     height: 12px;

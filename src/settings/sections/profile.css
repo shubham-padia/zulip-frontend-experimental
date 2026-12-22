@@ -20,7 +20,8 @@
     gap: 20px;
     align-items: flex-start;
     width: 165px;
-    margin: 20px 10px 0 0;
+    margin-block: 20px 0;
+    margin-inline: 0 10px;
 }
 
 .profile-time-zone-offer {
@@ -58,7 +59,7 @@
     position: absolute;
     /* Left of the browser's 16px calendar button, which sits inside
        the field's 11px padding. */
-    right: 34px;
+    inset-inline-end: 34px;
     display: grid;
     place-items: center;
     width: 24px;

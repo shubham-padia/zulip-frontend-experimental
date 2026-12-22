@@ -60,7 +60,7 @@
     color: var(--color-text-settings-muted);
     font-size: 12px;
     font-weight: 600;
-    text-align: left;
+    text-align: start;
     white-space: nowrap;
 }
 
@@ -100,8 +100,7 @@
 @media (width < 576px) {
     .settings-table-header-cell,
     .settings-table-cell {
-        padding-right: 7px;
-        padding-left: 7px;
+        padding-inline: 7px;
     }
 
     .settings-table-cell-wrap {

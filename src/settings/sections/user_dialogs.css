@@ -4,7 +4,7 @@
 
 .settings-dialog-list {
     margin: 0 0 12px;
-    padding-left: 24px;
+    padding-inline-start: 24px;
 }
 
 .deactivate-user-email {

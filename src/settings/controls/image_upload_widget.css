@@ -81,7 +81,7 @@
 .image-upload-delete {
     position: absolute;
     top: 6px;
-    right: 6px;
+    inset-inline-end: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -132,7 +132,7 @@
     height: 24px;
     box-sizing: border-box;
     border: 3px solid var(--color-text-image-upload);
-    border-right-color: transparent;
+    border-inline-end-color: transparent;
     border-radius: 50%;
     animation: image-upload-spin 800ms linear infinite;
 }

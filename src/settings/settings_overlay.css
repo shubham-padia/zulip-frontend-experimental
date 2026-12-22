@@ -204,7 +204,8 @@
     gap: 8px;
     align-items: center;
     height: 48px;
-    padding: 0 8px 0 32px;
+    padding-block: 0;
+    padding-inline: 32px 8px;
     box-sizing: border-box;
     border-bottom: 1px solid var(--color-border-settings-page);
     background-color: var(--color-background-settings-header);
@@ -298,6 +299,6 @@
     }
 
     .settings-header {
-        padding-left: 8px;
+        padding-inline-start: 8px;
     }
 }

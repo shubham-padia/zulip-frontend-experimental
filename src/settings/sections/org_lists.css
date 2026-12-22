@@ -4,7 +4,7 @@
 .settings-table-actions-column,
 .settings-table-header-cell.settings-table-actions-column {
     width: 1%;
-    text-align: right;
+    text-align: end;
 }
 
 .org-list-dialog-label {
@@ -48,6 +48,9 @@
 }
 
 .org-list-monospace {
+    /* A pattern reads left to right in any language. */
+    direction: ltr;
+    unicode-bidi: isolate;
     font-family: var(--font-family-mono);
     font-size: 13px;
     line-height: 21px;
@@ -143,6 +146,7 @@
 }
 
 .org-list-monospace-input.settings-text-input {
+    direction: ltr;
     font-family: var(--font-family-mono);
     font-size: 14px;
 }

@@ -36,7 +36,8 @@
     gap: 6px 10px;
     min-height: 40px;
     box-sizing: border-box;
-    padding: 5px 5px 5px 12px;
+    padding-block: 5px;
+    padding-inline: 12px 5px;
     font-size: calc(var(--base-font-size-px) - 1.5px);
     line-height: 1.4;
     color: var(--color-text-default);
@@ -101,7 +102,7 @@
     flex: none;
     align-items: center;
     gap: 6px;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 .compose-banner-close {

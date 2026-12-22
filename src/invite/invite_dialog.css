@@ -79,11 +79,11 @@
 }
 
 .invite-email-pill {
-    padding-left: 8px;
+    padding-inline-start: 8px;
 }
 
 .invite-select {
-    padding-right: 6px;
+    padding-inline-end: 6px;
 }
 
 .invite-custom-time {
@@ -126,7 +126,7 @@
 }
 
 .invite-channel-pill {
-    padding-left: 6px;
+    padding-inline-start: 6px;
 }
 
 .invite-channel-pill-icon {
@@ -174,7 +174,7 @@
 
 .invite-banner-list {
     margin: 0;
-    padding-left: 20px;
+    padding-inline-start: 20px;
 }
 
 .invite-link-row {

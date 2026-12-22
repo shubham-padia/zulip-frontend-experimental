@@ -172,7 +172,7 @@
     position: fixed;
     z-index: 400;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     max-width: 260px;
     padding: 5px 8px;
     font-size: 12px;

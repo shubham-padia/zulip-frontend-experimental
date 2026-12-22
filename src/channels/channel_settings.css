@@ -55,7 +55,7 @@
     flex: none;
     align-items: center;
     gap: 8px;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 .settings-button.channel-settings-view-button {

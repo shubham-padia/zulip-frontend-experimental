@@ -73,7 +73,8 @@
     align-items: center;
     gap: 2px;
     height: 24px;
-    padding: 0 2px 0 8px;
+    padding-block: 0;
+    padding-inline: 8px 2px;
     background-color: var(--color-background-hover-popover-menu);
     border-radius: 6px;
 }

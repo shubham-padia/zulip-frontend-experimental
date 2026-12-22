@@ -36,7 +36,8 @@
     width: var(--search-box-width);
     height: 36px;
     margin: 0;
-    padding: 0 6px 0 11px;
+    padding-block: 0;
+    padding-inline: 11px 6px;
     color: var(--color-text-muted);
     background-color: var(--color-background-field);
     border: 1px solid var(--color-border-field);
@@ -149,7 +150,8 @@
     box-sizing: border-box;
     max-width: 16em;
     height: 24px;
-    padding: 0 3px 0 9px;
+    padding-block: 0;
+    padding-inline: 9px 3px;
     font-size: calc(var(--base-font-size-px) - 2px);
     font-weight: 600;
     white-space: nowrap;
