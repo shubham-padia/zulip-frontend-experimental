@@ -1,6 +1,6 @@
 /* The user groups overlay: the Channels overlay's frosted dialog,
-   wider, with the groups on the left and the selected group on the
-   right, as the web app's two-pane settings overlays. Below 760px
+   with the groups on the left and the selected group on the
+   right, as the web app's two-pane settings overlays. Below 800px
    one pane shows at a time. */
 
 :root {
@@ -12,11 +12,6 @@
         hsl(38deg 92% 50% / 12%),
         hsl(38deg 92% 60% / 14%)
     );
-}
-
-.groups-overlay {
-    width: min(1040px, calc(100vw - 32px));
-    height: min(760px, calc(100vh - 64px));
 }
 
 .groups-overlay-body {
@@ -167,14 +162,6 @@
     font-size: calc(var(--base-font-size-px) - 1.5px);
 }
 
-.groups-overlay-back {
-    display: none;
-}
-
-.groups-overlay-back-icon {
-    transform: rotate(180deg);
-}
-
 .group-settings-name {
     display: flex;
     flex: 1 1 200px;
@@ -199,7 +186,7 @@
     }
 }
 
-@media (width < 760px) {
+@media (width < 800px) {
     .groups-overlay-body {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -212,7 +199,7 @@
         display: none;
     }
 
-    .groups-overlay-right-open {
+    .channels-overlay-detail-open {
         & .groups-overlay-left {
             display: none;
         }
@@ -220,19 +207,6 @@
         & .groups-overlay-right {
             display: flex;
         }
-
-        & .groups-overlay-back {
-            display: grid;
-        }
-    }
-}
-
-/* On a phone the header of an open group has the back button and the
-   button to create a group beside the title. */
-@media (width < 400px) {
-    .groups-overlay-back + .channels-overlay-title {
-        margin-inline-start: 4px;
-        line-height: 1.2;
     }
 }
 

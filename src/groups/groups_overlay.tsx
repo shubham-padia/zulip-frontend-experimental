@@ -22,6 +22,7 @@ import {
 } from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
+import {OverlayBackLink} from "../channels/overlay_back_link.tsx";
 import {ButtonLink} from "../controls/button.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -378,7 +379,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
             class={[
                 "channels-overlay",
                 "groups-overlay",
-                {"groups-overlay-right-open": shows_right_pane()},
+                {"channels-overlay-detail-open": shows_right_pane()},
             ]}
             labelled_by={title_id}
             on_open={(element) => {
@@ -389,19 +390,20 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
             <div class="channels-overlay-panel">
                 <header class="channels-overlay-header">
                     <Show when={shows_right_pane()}>
-                        <a
-                            class="channels-overlay-close groups-overlay-back"
+                        <OverlayBackLink
                             href={groups_tab_hash(tab())}
-                            aria-label={$t({defaultMessage: "Back to the list of groups"})}
-                        >
-                            <ChevronRightIcon class="channels-overlay-close-icon groups-overlay-back-icon" />
-                        </a>
+                            label={$t({defaultMessage: "Back to the list of groups"})}
+                        />
                     </Show>
                     <h2 id={title_id} class="channels-overlay-title">
                         {$t({defaultMessage: "User groups"})}
                     </h2>
                     <Show when={can_create() && !is_creating()}>
-                        <ButtonLink variant="primary" href={new_group_hash}>
+                        <ButtonLink
+                            variant="primary"
+                            class="channels-overlay-create"
+                            href={new_group_hash}
+                        >
                             <PlusIcon class="channels-overlay-create-icon" />
                             {$t({defaultMessage: "Create user group"})}
                         </ButtonLink>

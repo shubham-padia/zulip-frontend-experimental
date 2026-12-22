@@ -55,6 +55,7 @@ import {
     parse_channels_hash,
 } from "./channels_route.ts";
 import {CreateChannelForm} from "./create_channel_form.tsx";
+import {OverlayBackLink} from "./overlay_back_link.tsx";
 import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
 // As the web app's row: the estimated messages per week, or "New"
@@ -292,8 +293,6 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
     const {state} = use_app();
     const channel = (): ChannelInfo | undefined =>
         props.route.kind === "channel" ? find_channel(state, props.route.channel_id) : undefined;
-    const back_tab = (): ChannelsTab =>
-        is_subscribed_to(state, channel()?.stream_id ?? -1) ? "subscribed" : "all";
     return (
         <Show
             when={channel()}
@@ -331,15 +330,10 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
             }
         >
             {(shown) => (
-                <>
-                    <a class="channels-overlay-back" href={channels_tab_hash(back_tab())}>
-                        {$t({defaultMessage: "Back to channels"})}
-                    </a>
-                    <ChannelSettingsPane
-                        channel={shown()}
-                        tab={props.route.kind === "channel" ? props.route.tab : "general"}
-                    />
-                </>
+                <ChannelSettingsPane
+                    channel={shown()}
+                    tab={props.route.kind === "channel" ? props.route.tab : "general"}
+                />
             )}
         </Show>
     );
@@ -712,6 +706,8 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
     const title_id = createUniqueId();
     const can_create = (): boolean => can_create_channels(state);
     const is_creating = (): boolean => props.route.kind === "new" && can_create();
+    const open_channel_id = (): number | undefined =>
+        props.route.kind === "channel" ? props.route.channel_id : undefined;
     let dialog: HTMLDialogElement | undefined;
     // Esc closes the overlay, even from its filter or form, before the
     // compose box or a sidebar under it sees the key.
@@ -727,7 +723,10 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
     });
     return (
         <Modal
-            class="channels-overlay"
+            class={[
+                "channels-overlay",
+                {"channels-overlay-detail-open": open_channel_id() !== undefined},
+            ]}
             labelled_by={title_id}
             on_open={(element) => {
                 dialog = element;
@@ -736,13 +735,27 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
         >
             <div class="channels-overlay-panel">
                 <header class="channels-overlay-header">
+                    <Show when={open_channel_id()}>
+                        {(channel_id) => (
+                            <OverlayBackLink
+                                href={channels_tab_hash(
+                                    is_subscribed_to(state, channel_id()) ? "subscribed" : "all",
+                                )}
+                                label={$t({defaultMessage: "Back to channels"})}
+                            />
+                        )}
+                    </Show>
                     <h2 id={title_id} class="channels-overlay-title">
                         {is_creating()
                             ? $t({defaultMessage: "Create channel"})
                             : $t({defaultMessage: "Channels"})}
                     </h2>
                     <Show when={can_create() && !is_creating()}>
-                        <ButtonLink variant="primary" href={new_channel_hash}>
+                        <ButtonLink
+                            variant="primary"
+                            class="channels-overlay-create"
+                            href={new_channel_hash}
+                        >
                             <PlusIcon class="channels-overlay-create-icon" />
                             {$t({defaultMessage: "Create channel"})}
                         </ButtonLink>
@@ -761,15 +774,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                 <Show
                     when={is_creating()}
                     fallback={
-                        <div
-                            class={[
-                                "channels-overlay-body",
-                                {
-                                    "channels-overlay-body-has-channel":
-                                        props.route.kind === "channel",
-                                },
-                            ]}
-                        >
+                        <div class="channels-overlay-body">
                             <div class="channels-overlay-list-pane">
                                 <ChannelList route={props.route} dialog={() => dialog} />
                             </div>

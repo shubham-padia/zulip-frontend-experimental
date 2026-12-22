@@ -65,7 +65,11 @@
 
     @media (width < 400px) {
         gap: 4px;
-        padding-inline: 12px 8px;
+        padding-inline: 20px 8px;
+
+        .channels-overlay-detail-open & {
+            padding-inline-start: 12px;
+        }
     }
 }
 
@@ -551,7 +555,7 @@
 
 /* With the settings pane beside the list, the overlay is as wide as
    the settings overlay. */
-.channels-overlay:has(.channels-overlay-body) {
+.channels-overlay:is(:has(.channels-overlay-body), .groups-overlay) {
     width: min(1000px, calc(100vw - 32px));
     height: min(792px, calc(100vh - 80px));
 }
@@ -604,8 +608,12 @@
     display: none;
 }
 
-/* Too narrow for two panes: the list, or the channel's settings with
-   a link back to the list. */
+.channels-overlay-back-icon {
+    transform: rotate(180deg);
+}
+
+/* Too narrow for two panes: the list, or what is open from it with a
+   way back. What the list offers waits there. */
 @media (width < 800px) {
     .channels-overlay-list-pane {
         flex: 1;
@@ -616,8 +624,9 @@
         display: none;
     }
 
-    .channels-overlay-body-has-channel {
-        & .channels-overlay-list-pane {
+    .channels-overlay-detail-open {
+        & .channels-overlay-list-pane,
+        & .channels-overlay-create {
             display: none;
         }
 
@@ -626,10 +635,7 @@
         }
 
         & .channels-overlay-back {
-            display: block;
-            padding: 12px 24px 0;
-            color: var(--color-accent-text);
-            font-size: calc(var(--base-font-size-px) - 1.5px);
+            display: grid;
         }
     }
 }
