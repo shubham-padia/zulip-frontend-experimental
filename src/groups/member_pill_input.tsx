@@ -25,6 +25,7 @@ import {PersonTypeaheadItem, user_avatar_url} from "../typeahead/person_typeahea
 import {clean_query_lowercase, query_matches_string_in_order} from "../typeahead/typeahead.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
+import {has_direct_members, replace_group_with_members} from "./browse_groups.ts";
 
 // As many suggestions as the web app's pill typeaheads show.
 const max_suggestions = 8;
@@ -63,6 +64,9 @@ export function MemberPillInput(props: {
     allow_users?: boolean;
     // Whether "#" offers channels, to add their subscribers.
     allow_channels?: boolean;
+    // Whether a group can be replaced by its members, to add those
+    // rather than the group.
+    allow_expand?: boolean;
     // Users that are chosen already, but shown elsewhere.
     excluded_user_ids?: readonly number[];
     placeholder: string;
@@ -178,6 +182,8 @@ export function MemberPillInput(props: {
             class: "member-pill-group",
             data: {"data-group-id": String(group_id)},
             image: () => <UserGroupIcon class="member-pill-icon" />,
+            expandable:
+                props.allow_expand === true && has_direct_members(state.user_groups[group_id]),
         })),
         ...channel_ids().flatMap((channel_id): Pill[] => {
             const channel = state.channels[channel_id];
@@ -193,6 +199,14 @@ export function MemberPillInput(props: {
                   ];
         }),
     ]);
+
+    function expand(index: number): void {
+        const key = pills()[index]?.key;
+        const group_id = props.selection.group_ids.find((id) => `group:${id}` === key);
+        if (group_id !== undefined) {
+            props.on_change(replace_group_with_members(state, props.selection, group_id));
+        }
+    }
 
     function remove(index: number): void {
         const key = pills()[index]?.key;
@@ -210,6 +224,7 @@ export function MemberPillInput(props: {
         <PillInput
             pills={pills()}
             on_remove={remove}
+            on_expand={expand}
             get_suggestions={get_suggestions}
             on_choose={choose}
             render_suggestion={(item) =>

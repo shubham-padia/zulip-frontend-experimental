@@ -130,6 +130,33 @@ export type MemberSelection = {
     channel_ids?: number[];
 };
 
+export function has_direct_members(group: UserGroup | undefined): boolean {
+    return group !== undefined && group.members.length + group.direct_subgroup_ids.length > 0;
+}
+
+// As expand_group_pill in the web app's add_group_members_pill.ts:
+// the group's own members and groups take its place.
+export function replace_group_with_members(
+    state: GroupsState,
+    selection: MemberSelection,
+    group_id: number,
+): MemberSelection {
+    const group = state.user_groups[group_id];
+    if (group === undefined) {
+        return selection;
+    }
+    return {
+        ...selection,
+        user_ids: [...new Set([...selection.user_ids, ...group.members])],
+        group_ids: [
+            ...new Set([
+                ...selection.group_ids.filter((id) => id !== group_id),
+                ...group.direct_subgroup_ids,
+            ]),
+        ],
+    };
+}
+
 export function selection_from_setting_value(
     state: GroupsState,
     value: GroupSettingValue,

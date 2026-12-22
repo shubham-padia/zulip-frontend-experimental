@@ -555,6 +555,58 @@ describe("GroupsOverlay", () => {
         expect(result()).toEqual([]);
     });
 
+    it("can add the members of a group in place of the group", async () => {
+        const state = admin_state();
+        state.user_groups[25] = {
+            ...state.user_groups[25]!,
+            members: [11, 12],
+            direct_subgroup_ids: [26],
+        };
+        state.user_groups[26] = make_user_group({id: 26, name: "interns", members: []});
+        const {container} = await render_overlay("#groups/24/hamletcharacters/members", {state});
+        choose_suggestion(
+            container.querySelector<HTMLInputElement>(
+                ":scope .group-add-members .member-pill-input",
+            )!,
+            "leadership",
+        );
+        const pills = (): string[] =>
+            [...container.querySelectorAll(":scope .group-add-members .member-pill-name")].map(
+                (name) => name.textContent,
+            );
+        expect(pills()).toEqual(["leadership (2)"]);
+        container.querySelector<HTMLButtonElement>(".member-pill-expand")!.click();
+        flush();
+        expect(pills()).toEqual(["Iago", "Othello, the Moor of Venice", "interns (0)"]);
+        // An empty group has nothing to put in its place.
+        expect(container.querySelector(".member-pill-expand")).toBeNull();
+    });
+
+    it("can put a group's members in its place in a new group", async () => {
+        const state = admin_state();
+        state.user_groups[25] = {...state.user_groups[25]!, members: [12]};
+        const {container} = await render_overlay("#groups/new", {state});
+        type(container.querySelector<HTMLInputElement>(".create-channel-input")!, "Gravediggers");
+        container
+            .querySelector<HTMLFormElement>(".create-group-form")!
+            .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
+        flush();
+        choose_suggestion(
+            container.querySelector<HTMLInputElement>(
+                ":scope .create-group-form .member-pill-input",
+            )!,
+            "leadership",
+        );
+        const names = (): string[] =>
+            [...container.querySelectorAll(":scope .create-group-form .member-table-name")].map(
+                (name) => name.textContent,
+            );
+        expect(names()).toEqual(["leadership", "Iago(you)"]);
+        container.querySelector<HTMLButtonElement>(".member-table-expand")!.click();
+        flush();
+        expect(names()).toEqual(["Iago(you)", "Othello, the Moor of Venice"]);
+    });
+
     it("adds the subscribers of a #channel to a group", async () => {
         const state = admin_state();
         state.channels = {

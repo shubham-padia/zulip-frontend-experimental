@@ -12,7 +12,7 @@ import {SettingsFilterInput} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
-import {can_be_subgroup, get_tab_groups} from "./browse_groups.ts";
+import {can_be_subgroup, get_tab_groups, replace_group_with_members} from "./browse_groups.ts";
 import {AddMembersHint, MemberPillInput} from "./member_pill_input.tsx";
 
 export function CreateGroupMembers(props: {
@@ -122,6 +122,9 @@ export function CreateGroupMembers(props: {
                 })}
                 remove_label={$t({defaultMessage: "Remove"})}
                 remove_member_label={(name) => $t({defaultMessage: "Remove {name}"}, {name})}
+                on_expand={(group_id) => {
+                    props.on_change(replace_group_with_members(state, props.members, group_id));
+                }}
                 can_remove={() => true}
                 on_remove={(member) => {
                     const {user_ids, group_ids} = props.members;

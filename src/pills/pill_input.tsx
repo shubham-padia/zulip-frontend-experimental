@@ -16,7 +16,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
+import {CloseIcon, ExpandDiagonalIcon} from "../icons.tsx";
 import {
     TypeaheadList,
     create_typeahead_navigation,
@@ -32,11 +32,15 @@ export type Pill = {
     class?: string;
     // Data attributes, such as data-user-id.
     data?: Record<string, string>;
+    // Whether the pill has a button to put what it holds in its
+    // place, as a group's members.
+    expandable?: boolean;
 };
 
 export function PillInput<T>(props: {
     pills: readonly Pill[];
     on_remove: (index: number) => void;
+    on_expand?: (index: number) => void;
     // The suggestions for what is typed.
     get_suggestions: (query: string) => readonly T[];
     on_choose: (item: T) => void;
@@ -171,10 +175,26 @@ export function PillInput<T>(props: {
                             <span dir="auto" class="member-pill-name">
                                 {pill().name}
                             </span>
+                            <Show when={props.disabled !== true && pill().expandable === true}>
+                                <button
+                                    type="button"
+                                    class="member-pill-button member-pill-expand"
+                                    aria-label={$t(
+                                        {defaultMessage: "Replace {name} with its members"},
+                                        {name: pill().name},
+                                    )}
+                                    onClick={() => {
+                                        props.on_expand?.(index());
+                                        input!.focus();
+                                    }}
+                                >
+                                    <ExpandDiagonalIcon class="member-pill-button-icon" />
+                                </button>
+                            </Show>
                             <Show when={props.disabled !== true}>
                                 <button
                                     type="button"
-                                    class="member-pill-remove"
+                                    class="member-pill-button member-pill-remove"
                                     aria-label={$t(
                                         {defaultMessage: "Remove {name}"},
                                         {name: pill().name},
@@ -183,7 +203,7 @@ export function PillInput<T>(props: {
                                         props.on_remove(index());
                                     }}
                                 >
-                                    <CloseIcon class="member-pill-remove-icon" />
+                                    <CloseIcon class="member-pill-button-icon" />
                                 </button>
                             </Show>
                         </span>

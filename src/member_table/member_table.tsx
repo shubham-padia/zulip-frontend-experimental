@@ -9,8 +9,9 @@ import "./member_table.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
+import {has_direct_members} from "../groups/browse_groups.ts";
 import {$t} from "../i18n.ts";
-import {CloseIcon, UserGroupIcon} from "../icons.tsx";
+import {CloseIcon, ExpandDiagonalIcon, UserGroupIcon} from "../icons.tsx";
 import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {SettingsUserPill} from "../settings/controls/settings_user_pill.tsx";
 import {UserEmail} from "../settings/controls/user_email.tsx";
@@ -36,6 +37,8 @@ export function MemberTable(props: {
     no_match_message: string;
     // Where a group's name leads, if anywhere.
     group_url?: (group: UserGroup) => string;
+    // Puts a group's members in its place, before it is added.
+    on_expand?: (group_id: number) => void;
     remove_label: string;
     // The remove button's name for screen readers.
     remove_member_label: (name: string) => string;
@@ -137,6 +140,20 @@ export function MemberTable(props: {
                         </td>
                         <td class="settings-table-cell">
                             <div class="settings-table-actions">
+                                <Show when={can_expand(member())}>
+                                    <SettingsIconButton
+                                        class="member-table-expand"
+                                        icon={ExpandDiagonalIcon}
+                                        label={$t(
+                                            {defaultMessage: "Replace {name} with its members"},
+                                            {name: name_of(member())},
+                                        )}
+                                        tooltip={$t({defaultMessage: "Expand"})}
+                                        on_click={() => {
+                                            props.on_expand?.(member().id);
+                                        }}
+                                    />
+                                </Show>
                                 <Show when={props.can_remove(member())}>
                                     <SettingsIconButton
                                         class="member-table-remove"
@@ -157,6 +174,14 @@ export function MemberTable(props: {
             </For>
         </SettingsTable>
     );
+
+    function can_expand(member: Member): boolean {
+        return (
+            props.on_expand !== undefined &&
+            member.type === "group" &&
+            has_direct_members(member.group)
+        );
+    }
 
     function group_href(member: Member): string | undefined {
         return member.type === "group" ? props.group_url?.(member.group) : undefined;
