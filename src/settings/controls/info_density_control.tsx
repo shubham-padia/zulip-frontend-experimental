@@ -2,6 +2,8 @@
 // default, the value, and − and + buttons, as zulip/zulip's
 // info_density_control_button_group.hbs (Apache-2.0).
 
+import "./info_density_control.css";
+
 import type {JSX} from "@solidjs/web";
 import * as z from "zod/mini";
 
