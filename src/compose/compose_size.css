@@ -46,6 +46,10 @@
     .compose-preview {
         max-height: none;
     }
+
+    .compose-preview {
+        min-height: 0;
+    }
 }
 
 /* The full size box covers the feed, with the button that floats over

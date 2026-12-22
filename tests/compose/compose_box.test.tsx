@@ -1755,6 +1755,14 @@ describe("preview", () => {
         expect(renderings).toEqual([]);
     });
 
+    it("keeps the height of the text", () => {
+        const {container} = mount(topic_narrow);
+        const textarea = container.querySelector(".compose-textarea")!;
+        Object.defineProperty(textarea, "offsetHeight", {value: 165});
+        click(container, ".compose-preview-button");
+        expect(preview(container)?.style.getPropertyValue("--message-text-height")).toBe("165px");
+    });
+
     it("has nothing to preview for an empty message", () => {
         const {container, calls} = mount(topic_narrow);
         click(container, ".compose-preview-button");
