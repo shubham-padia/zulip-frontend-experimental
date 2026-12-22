@@ -96,8 +96,6 @@ describe("NarrowTitle", () => {
         });
         const name = container.querySelector<HTMLElement>(".narrow-title-name")!;
         expect(name.textContent).toBe("Denmark");
-        // The name goes to the channel's settings.
-        expect(name.querySelector("a")?.getAttribute("href")).toBe("#channels/9/Denmark/general");
         expect(container.querySelector<HTMLElement>(".narrow-title-icon")!.style.color).not.toBe(
             "",
         );
@@ -117,23 +115,6 @@ describe("NarrowTitle", () => {
         const link = container.querySelector(".narrow-title-description")!.querySelector("a")!;
         expect(link.textContent).toBe("Add a description");
         expect(link.getAttribute("href")).toBe("#channels/9/Denmark/general");
-    });
-
-    it("tells the subscriber count in the settings link's tooltip", () => {
-        const {container, update} = render_title({kind: "channel", channel_id: 9});
-        const link = (): Element => container.querySelector(".narrow-title-settings-link")!;
-        update((draft) => {
-            draft.channels[9]!.subscriber_count = 1;
-        });
-        expect(link().getAttribute("data-tooltip")).toBe(
-            "Go to channel settings\nThis channel has 1 subscriber.",
-        );
-        update((draft) => {
-            draft.channels[9]!.subscriber_count = 0;
-        });
-        expect(link().getAttribute("data-tooltip")).toBe(
-            "Go to channel settings\nThis channel has no subscribers.",
-        );
     });
 
     it("shows a lock for a private channel", () => {

@@ -4,9 +4,10 @@
 // items this client supports.
 
 import {channel_settings_hash as channel_tab_hash} from "../channels/channels_route.ts";
+import {is_subscribed_to} from "../state/channel_info.ts";
 import {can_administer_channel} from "../state/permissions.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
-import type {AppState, Channel} from "../state/types.ts";
+import type {AppState, ChannelInfo} from "../state/types.ts";
 
 export type ChannelPopoverData = {
     has_unread_messages: boolean;
@@ -19,25 +20,35 @@ export type ChannelPopoverData = {
 
 type ChannelPopoverState = Pick<
     AppState,
-    "realm" | "users" | "user_groups" | "current_user_id" | "unread_topic_counts" | "user_settings"
+    | "archived_channels"
+    | "channels"
+    | "current_user_id"
+    | "realm"
+    | "unread_topic_counts"
+    | "user_groups"
+    | "user_settings"
+    | "users"
 >;
 
-// As hash_util.channels_settings_edit_url. A subscriber has metadata
-// access, so channel administrators get the "general" section, and
-// others their personal settings.
-export function channel_settings_hash(state: ChannelPopoverState, channel: Channel): string {
-    const section = can_administer_channel(state, channel) ? "general" : "personal";
+// As hash_util.channels_settings_edit_url. Subscribers who may not
+// administer the channel get their personal settings for it, which
+// others don't have.
+export function channel_settings_hash(state: ChannelPopoverState, channel: ChannelInfo): string {
+    const section =
+        can_administer_channel(state, channel) || !is_subscribed_to(state, channel.stream_id)
+            ? "general"
+            : "personal";
     return channel_tab_hash(channel, section);
 }
 
-// Where the menu opened from. As in the web app, the menu of an
-// Inbox channel header offers both of the channel's views, since
-// that header leads to neither of them.
-export type ChannelPopoverContext = "left_sidebar" | "inbox";
+// Where the menu opened from. As in the web app, the menus of an
+// Inbox channel header and of the navbar's title offer both of the
+// channel's views, since neither leads to one of them.
+export type ChannelPopoverContext = "left_sidebar" | "inbox" | "navbar";
 
 export function channel_popover_data(
     state: ChannelPopoverState,
-    channel: Channel,
+    channel: ChannelInfo,
     context: ChannelPopoverContext = "left_sidebar",
 ): ChannelPopoverData {
     // Muted topics count too, as the web app's unmuted_count plus
@@ -48,10 +59,12 @@ export function channel_popover_data(
     );
     const default_view = state.user_settings.web_channel_default_view;
     const has_topics = !is_empty_topic_only_channel(channel, state.realm);
-    const from_inbox = context === "inbox";
+    const offer_default_view = context !== "left_sidebar";
     return {
         has_unread_messages: unread_count > 0,
-        show_go_to_channel_feed: (from_inbox || default_view !== "channel_feed") && has_topics,
-        show_go_to_list_of_topics: (from_inbox || default_view !== "list_of_topics") && has_topics,
+        show_go_to_channel_feed:
+            (offer_default_view || default_view !== "channel_feed") && has_topics,
+        show_go_to_list_of_topics:
+            (offer_default_view || default_view !== "list_of_topics") && has_topics,
     };
 }
