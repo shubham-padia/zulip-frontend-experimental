@@ -22,6 +22,7 @@ import {build_initial_state} from "./initial_state.ts";
 import {moves_of, notify_messages_moved} from "./message_moves.ts";
 import type {AppState} from "./types.ts";
 import {create_typing_expiry} from "./typing.ts";
+import {watch_for_wake} from "./wake_detector.ts";
 
 export type Session = {
     context: AppContextValue;
@@ -284,6 +285,8 @@ export async function start_session(
         },
         on_status: set_connection_status,
     });
+
+    watch_for_wake(loop.wake, controller.signal);
 
     // Another client, such as the web app, may have signed in as
     // someone else in this browser since the user last looked.

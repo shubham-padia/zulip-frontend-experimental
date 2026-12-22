@@ -313,6 +313,62 @@ describe("start_event_loop", () => {
         await loop.done;
     });
 
+    it("asks for an immediate answer after a wake, and forgets earlier failures", async () => {
+        const failure = new TypeError("Failed to fetch");
+        const {fetch_mock, params} = stub_polls([
+            ...Array.from({length: 10}, () => failure),
+            events_reply([heartbeat]),
+            "hang",
+            failure,
+        ]);
+        const {applied, loop} = start({random: () => 1});
+        await vi.advanceTimersByTimeAsync(100_000);
+        expect(fetch_mock).toHaveBeenCalledTimes(10);
+        loop.wake();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(applied).toHaveLength(1);
+        expect(params().at(-1)!["dont_block"]).toBe("false");
+
+        // A pending poll may never get an answer.
+        loop.wake();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(fetch_mock.mock.calls[11]![1]!.signal!.aborted).toBe(true);
+        expect(params()[12]!["dont_block"]).toBe("true");
+        // The network may come back a little later.
+        await vi.advanceTimersByTimeAsync(1500);
+        expect(fetch_mock).toHaveBeenCalledTimes(14);
+        loop.stop();
+        await loop.done;
+    });
+
+    it("registers again on a new connection after a wake", async () => {
+        stub_polls([[400, {result: "error", msg: "", code: "BAD_EVENT_QUEUE_ID"}]]);
+        const signals: AbortSignal[] = [];
+        const {loop} = start({
+            async on_queue_lost(signal) {
+                signals.push(signal);
+                if (signals.length === 1) {
+                    await new Promise((_resolve, reject) => {
+                        signal.addEventListener("abort", () => {
+                            reject(new DOMException("Aborted", "AbortError"));
+                        });
+                    });
+                }
+                return {queue_id: "q2", last_event_id: -1, longpoll_timeout_seconds: 90};
+            },
+        });
+        await vi.advanceTimersByTimeAsync(0);
+        loop.retry_now();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(signals).toHaveLength(1);
+        loop.wake();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(signals).toHaveLength(2);
+        expect(signals[0]!.aborted).toBe(true);
+        loop.stop();
+        await loop.done;
+    });
+
     it("ignores a retry between polls", async () => {
         const {fetch_mock} = stub_polls([events_reply([heartbeat])]);
         const {loop} = start({
