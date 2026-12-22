@@ -8,7 +8,7 @@ import "./emoji_settings.css";
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
-import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
+import {Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
@@ -20,6 +20,7 @@ import {is_organization_admin} from "../../state/permissions.ts";
 import type {AppState, RealmEmoji} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {ROLE_GUEST} from "../../user_roles.ts";
+import {LazyRows} from "../../views/lazy_rows.tsx";
 import {
     custom_emoji_display_name,
     deactivate_custom_emoji,
@@ -366,6 +367,7 @@ export function EmojiSettings(): JSX.Element {
                         class: "settings-table-actions-column",
                     },
                 ]}
+                filter={filter()}
                 has_rows={rows().length > 0}
                 empty_message={
                     has_active_emoji()
@@ -373,13 +375,13 @@ export function EmojiSettings(): JSX.Element {
                         : $t({defaultMessage: "There are no custom emoji."})
                 }
             >
-                <For each={rows()}>
+                <LazyRows as="tr" each={rows()} row_key={(emoji) => emoji.name}>
                     {(emoji) => (
-                        <tr class="settings-table-row" data-emoji-name={emoji.name}>
+                        <tr class="settings-table-row" data-emoji-name={emoji().name}>
                             <td class="settings-table-cell">
                                 <span class="emoji-settings-name">
-                                    {custom_emoji_display_name(emoji.name)}
-                                    <Show when={is_default_emoji(emoji.name)}>
+                                    {custom_emoji_display_name(emoji().name)}
+                                    <Show when={is_default_emoji(emoji().name)}>
                                         <span
                                             class="emoji-settings-override-warning"
                                             data-tooltip={$t({
@@ -400,19 +402,19 @@ export function EmojiSettings(): JSX.Element {
                             <td class="settings-table-cell">
                                 <a
                                     class="emoji-settings-image-link"
-                                    href={emoji.source_url}
+                                    href={emoji().source_url}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
                                     <img
                                         class="emoji-settings-image"
-                                        src={emoji.source_url}
-                                        alt={custom_emoji_display_name(emoji.name)}
+                                        src={emoji().source_url}
+                                        alt={custom_emoji_display_name(emoji().name)}
                                     />
                                 </a>
                             </td>
                             <td class="settings-table-cell">
-                                <EmojiAuthor author_id={emoji.author_id} />
+                                <EmojiAuthor author_id={emoji().author_id} />
                             </td>
                             <td class="settings-table-cell">
                                 <div class="settings-table-actions">
@@ -420,16 +422,16 @@ export function EmojiSettings(): JSX.Element {
                                         label={$t({defaultMessage: "Deactivate"})}
                                         icon={TrashIcon}
                                         intent="danger"
-                                        disabled={!can_deactivate_custom_emoji(state, emoji)}
+                                        disabled={!can_deactivate_custom_emoji(state, emoji())}
                                         on_click={() => {
-                                            set_dialog({kind: "deactivate", emoji});
+                                            set_dialog({kind: "deactivate", emoji: emoji()});
                                         }}
                                     />
                                 </div>
                             </td>
                         </tr>
                     )}
-                </For>
+                </LazyRows>
             </SettingsTable>
             <Switch>
                 <Match when={dialog()?.kind === "add"}>

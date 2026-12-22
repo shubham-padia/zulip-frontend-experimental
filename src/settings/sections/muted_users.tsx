@@ -6,11 +6,12 @@
 import "./personal_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal} from "solid-js";
+import {Show, createMemo, createSignal} from "solid-js";
 
 import {muted_users_schema} from "../../api/register.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {LazyRows} from "../../views/lazy_rows.tsx";
 import {unmute_user} from "../api/personal_lists.ts";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
@@ -92,6 +93,7 @@ export function MutedUsersSection(): JSX.Element {
                         class: "settings-table-actions-header",
                     },
                 ]}
+                filter={filter()}
                 has_rows={shown_rows().length > 0}
                 empty_message={
                     rows().length === 0
@@ -99,21 +101,21 @@ export function MutedUsersSection(): JSX.Element {
                         : $t({defaultMessage: "No users match your current filter."})
                 }
             >
-                <For each={shown_rows()}>
+                <LazyRows as="tr" each={shown_rows()} row_key={(row) => row.user_id}>
                     {(row) => (
                         <tr class="settings-table-row">
-                            <td class="settings-table-cell">{row.user_name}</td>
+                            <td class="settings-table-cell">{row().user_name}</td>
                             <td class="settings-table-cell">
-                                {format_settings_date(row.date_muted, now)}
+                                {format_settings_date(row().date_muted, now)}
                             </td>
                             <td class="settings-table-cell settings-table-actions-cell">
                                 <div class="settings-table-actions">
-                                    <Show when={row.can_unmute}>
+                                    <Show when={row().can_unmute}>
                                         <SettingsButton
                                             variant="danger"
                                             size="compact"
                                             on_click={() => {
-                                                void unmute(row.user_id);
+                                                void unmute(row().user_id);
                                             }}
                                         >
                                             {$t({defaultMessage: "Unmute"})}
@@ -123,7 +125,7 @@ export function MutedUsersSection(): JSX.Element {
                             </td>
                         </tr>
                     )}
-                </For>
+                </LazyRows>
             </SettingsTable>
         </div>
     );

@@ -347,4 +347,23 @@ describe("UsersSection", () => {
         });
         expect(invite_button()).toBeNull();
     });
+
+    it("starts from the first row for a new filter or order", async () => {
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        const table = rendered.container.querySelector<HTMLElement>(
+            ":scope .settings-table-wrapper",
+        )!;
+        table.scrollTop = 100;
+        const filter = rendered.container.querySelector<HTMLInputElement>(
+            ":scope .settings-list-header input",
+        )!;
+        filter.value = "o";
+        filter.dispatchEvent(new InputEvent("input", {bubbles: true}));
+        await settle();
+        expect(table.scrollTop).toBe(0);
+        table.scrollTop = 100;
+        table.querySelector<HTMLElement>(":scope .settings-table-sort-button")!.click();
+        await settle();
+        expect(table.scrollTop).toBe(0);
+    });
 });
