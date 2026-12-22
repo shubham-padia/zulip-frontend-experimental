@@ -143,6 +143,8 @@ const bold = (chunks: JSX.Element[]): JSX.Element => (
 
 export type ComposeBanners = {
     view: () => JSX.Element;
+    // Whether there are any above the box. Reactive.
+    are_shown: () => boolean;
     // For the textarea's events. on_paste may take over the paste.
     on_paste: (event: ClipboardEvent, textarea: HTMLTextAreaElement) => void;
     on_input: () => void;
@@ -783,6 +785,7 @@ export function create_compose_banners(options: {
     }
 
     return {
+        are_shown: () => banner_keys().length > 0,
         view: () => (
             <>
                 <Show when={banner_keys().length > 0}>

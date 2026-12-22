@@ -20,14 +20,7 @@ import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
-import {
-    AttachmentIcon,
-    ChevronRightIcon,
-    CloseIcon,
-    PlusIcon,
-    PreviewIcon,
-    SendIcon,
-} from "../icons.tsx";
+import {AttachmentIcon, CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
 import {render_local_echo} from "../markdown/local_echo.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
@@ -67,7 +60,8 @@ import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller, has_savable_content} from "./compose_state.ts";
-import {use_compose_target_hotkey} from "./compose_target.ts";
+import {use_compose_target} from "./compose_target.ts";
+import {ComposeTargetButton} from "./compose_target_button.tsx";
 import {apply_selection, has_mac_keyboard, textarea_selection} from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
 import {create_typing_status, typing_recipient} from "./compose_typing.ts";
@@ -783,7 +777,7 @@ export function ComposeBox(props: {
             return false;
         },
     });
-    use_compose_target_hotkey({
+    const target = use_compose_target({
         state,
         narrow: () => props.narrow,
         focus_message: () => textarea?.focus(),
@@ -1610,9 +1604,14 @@ export function ComposeBox(props: {
                                 channel_button = element;
                             }}
                         />
+                        <ComposeTargetButton
+                            target={target}
+                            narrow={props.narrow}
+                            recipient={recipient()}
+                            has_banners={banners.are_shown()}
+                        />
                         <Switch>
                             <Match when={recipient().kind === "channel"}>
-                                <ChevronRightIcon class="compose-recipient-chevron" />
                                 <TopicInput
                                     channel_id={channel()?.stream_id}
                                     value={topic()}
