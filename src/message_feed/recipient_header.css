@@ -289,8 +289,10 @@
     .recipient-header {
         padding-inline: 18px 10px;
     }
+}
 
-    /* Only the menu stays on narrow screens; it holds the rest. */
+/* As in Zulip, only the menu stays on a phone; it holds the rest. */
+@media (width < 425px) {
     .recipient-header-controls > :not(.recipient-header-topic-menu) {
         display: none;
     }

@@ -62,7 +62,7 @@ test("a tap shows a message's controls, and a long press opens its menu", async 
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
     const body = row.locator(".message-body");
     // The controls fade in and out, rather than leave the layout.
-    const control = row.locator(".message-control").first();
+    const control = row.locator(".message-control-menu");
     await expect(body).toHaveText("Hold me.");
     await expect(control).toHaveCSS("opacity", "0");
 
@@ -151,7 +151,8 @@ test("the edit form's buttons fit on one line", async ({page, me}) => {
     await send_channel_message(me, {channel: CHANNEL, topic}, "Typo hree.");
     await open_topic(page, me, topic);
     await page.locator(".message-row .message-content").tap();
-    await page.getByRole("button", {name: "Edit message"}).tap();
+    await page.locator(".message-control-menu").tap();
+    await page.getByRole("menuitem", {name: "Edit message"}).tap();
     const buttons = page.locator(".message-edit-buttons");
     await expect(buttons.getByRole("button", {name: "Save"})).toBeVisible();
     const box = await buttons.boundingBox();
