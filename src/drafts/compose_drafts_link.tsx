@@ -28,7 +28,23 @@ export function ComposeDraftsLink(): JSX.Element {
         );
     return (
         <div class="compose-side">
-            <a class="compose-drafts-link" href={drafts_hash}>
+            <a
+                class="compose-drafts-link"
+                href={drafts_hash}
+                data-tooltip={$t({defaultMessage: "View drafts"})}
+                data-tooltip-note={
+                    count() > 0
+                        ? $t(
+                              {
+                                  defaultMessage:
+                                      "{count, plural, one {# draft} other {# drafts}} for this conversation",
+                              },
+                              {count: count()},
+                          )
+                        : undefined
+                }
+                data-tooltip-hotkey="D"
+            >
                 <Show when={count() > 0} fallback={$t({defaultMessage: "Drafts"})}>
                     {$t(
                         {defaultMessage: "Drafts ({count})"},
