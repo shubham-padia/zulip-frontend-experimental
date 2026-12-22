@@ -6,7 +6,12 @@ import {date_pill_name, try_match_operand_with_date} from "../../src/search/date
 import {get_search_suggestions, phrase_match} from "../../src/search/search_suggestions.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
-import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel,
+    make_channel_message,
+    make_user,
+} from "../fixtures/app_state.ts";
 
 const state = make_app_state({
     current_user_id: 11,
@@ -116,6 +121,67 @@ describe("get_search_suggestions", () => {
         expect(suggest("sender:enice")).toEqual([]);
         expect(suggest("sender:moor oth")).toEqual(["sender:12"]);
         expect(suggest("mentions:")).toEqual(["mentions:11", "mentions:8", "mentions:12"]);
+    });
+
+    it("completes deactivated people, but not deleted ones", () => {
+        const with_deactivated = make_app_state({
+            current_user_id: 11,
+            users: {
+                11: make_user({user_id: 11, full_name: "Iago"}),
+                21: make_user({user_id: 21, full_name: "Zoe Gone", is_active: false}),
+                22: make_user({
+                    user_id: 22,
+                    full_name: "Zoe Deleted",
+                    is_active: false,
+                    is_deleted: true,
+                }),
+            },
+        });
+        const suggest_with_deactivated = (
+            text: string,
+            pill_terms: NarrowCanonicalTerm[] = [],
+        ): string[] =>
+            get_search_suggestions({
+                pill_terms,
+                text,
+                narrow: undefined,
+                state: with_deactivated,
+                context: make_narrow_url_context(with_deactivated),
+                get_recency: () => build_recency(with_deactivated),
+                load_channel_topics,
+            });
+        expect(suggest_with_deactivated("sender:zoe")).toEqual(["sender:21"]);
+        expect(
+            suggest_with_deactivated("zoe", [{operator: "dm", operand: [11], negated: false}]),
+        ).toContain("dm:11,21");
+    });
+
+    it("prefers the people of the loaded messages, once they are enough", () => {
+        const ids = [21, 22, 23, 24, 25, 26];
+        const suggest_people = (sender_ids: number[]): string[] => {
+            const with_messages = make_app_state({
+                current_user_id: 11,
+                users: Object.fromEntries(
+                    ids.map((id) => [id, make_user({user_id: id, full_name: `Zoe ${id}`})]),
+                ),
+                messages: Object.fromEntries(
+                    sender_ids.map((id) => [id, make_channel_message({id, sender_id: id})]),
+                ),
+            });
+            return get_search_suggestions({
+                pill_terms: [],
+                text: "sender:zoe",
+                narrow: undefined,
+                state: with_messages,
+                context: make_narrow_url_context(with_messages),
+                get_recency: () => build_recency(with_messages),
+                load_channel_topics,
+            });
+        };
+        expect(suggest_people(ids.slice(0, 4))).toHaveLength(6);
+        expect(suggest_people(ids.slice(0, 5))).toEqual(
+            ids.slice(0, 5).map((id) => `sender:${id}`),
+        );
     });
 
     it("completes channels and their topics", () => {
