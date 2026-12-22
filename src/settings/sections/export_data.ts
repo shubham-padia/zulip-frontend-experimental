@@ -62,6 +62,7 @@ export function current_exports(
 }
 
 // The fetched consents with the changes since, for active humans.
+// Those who joined since have not consented yet.
 export function current_consents(
     state: AppState,
     fetched: readonly ExportConsent[],
@@ -69,7 +70,14 @@ export function current_consents(
     const changes = z
         .record(z.string(), z.boolean())
         .safeParse(state.settings_data["export_consent_changes"]);
-    return fetched
+    const fetched_ids = new Set(fetched.map((consent) => consent.user_id));
+    const joined =
+        fetched.length === 0
+            ? []
+            : Object.values(state.users)
+                  .filter((user) => !fetched_ids.has(user.user_id))
+                  .map((user) => ({user_id: user.user_id, consented: false}));
+    return [...fetched, ...joined]
         .filter((consent) => {
             const user = state.users[consent.user_id];
             return user !== undefined && user.is_active && !user.is_bot;

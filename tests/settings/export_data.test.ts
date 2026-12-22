@@ -78,9 +78,12 @@ describe("export_data", () => {
             {user_id: 8, consented: true},
             {user_id: 11, consented: false},
         ]);
-        expect(current_consents(make_app_state(), [{user_id: 8, consented: false}])).toEqual([
-            {user_id: 8, consented: false},
+        // Someone who joined after the list came.
+        expect(current_consents(state, [{user_id: 11, consented: true}])).toEqual([
+            {user_id: 11, consented: true},
+            {user_id: 8, consented: true},
         ]);
+        expect(current_consents(make_app_state(), [])).toEqual([]);
     });
 
     it("finds users whose accounts the export cannot make usable", () => {
