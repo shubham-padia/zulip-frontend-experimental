@@ -11,7 +11,7 @@ import {createSignal} from "solid-js";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState} from "../state/types.ts";
 
-import {focus_row, navigable_rows} from "./grid_navigation.ts";
+import {columns_of, focus_row, navigable_rows} from "./grid_navigation.ts";
 
 // A conversation, or a channel for a channel's header row.
 export type ReplyTarget = Extract<Narrow, {kind: "channel" | "topic" | "dm"}>;
@@ -126,7 +126,7 @@ export function track_reply_target(state: AppState, view: HTMLElement): () => vo
         last_row = row;
         if (row !== undefined && element instanceof HTMLElement) {
             last_index = navigable_rows(view).indexOf(row);
-            last_column = Math.max(0, [...row.querySelectorAll("[data-nav-col]")].indexOf(element));
+            last_column = Math.max(0, columns_of(row).indexOf(element));
         }
         set_from_row(state, row);
     }
@@ -145,7 +145,7 @@ export function track_reply_target(state: AppState, view: HTMLElement): () => vo
         const had_focus =
             document.activeElement === null || document.activeElement === document.body;
         if (next !== undefined && had_focus) {
-            focus_row(next, last_column);
+            focus_row(next, {column: last_column});
             return;
         }
         last_row = next;

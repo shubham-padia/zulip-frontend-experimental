@@ -176,9 +176,9 @@ test("the focus moves to the next of many topics when one is read", async ({page
     const target = page.locator(".inbox-row", {hasText: topic_name("Denmark", 290)});
     await target.locator(".view-unread-count").focus();
     await view.evaluate((element) => {
-        element.scrollTop -= 3 * element.clientHeight;
+        element.scrollTop -= 0.3 * element.clientHeight;
     });
-    await expect(page.locator(".inbox-row", {hasText: topic_name("Denmark", 230)})).toBeAttached();
+    await expect(target).toBeInViewport();
     await page.keyboard.press("Enter");
     await expect(target).toHaveCount(0);
     await expect(page.locator(".inbox-row:focus-within")).toContainText(topic_name("Denmark", 291));
@@ -270,4 +270,29 @@ test("the left sidebar shows all of a channel's many topics", async ({page, me})
     });
     await expect(cursor).toContainText(topic_name("sidebar", 100));
     await expect(cursor).toBeInViewport();
+});
+
+test("Inbox opens where it was left, after a visit to a conversation", async ({page, me}) => {
+    await add_unread_topics(page, {Denmark: await get_channel_id(me, "Denmark")});
+    await page.goto("/#inbox");
+    const view = page.locator(".inbox-view");
+    await expect(page.locator(".inbox-row").first()).toContainText(topic_name("Denmark", 0), {
+        timeout: 20_000,
+    });
+    // Scrolling a focused row away moves the focus to what is shown.
+    await page.keyboard.press("ArrowDown");
+    await view.evaluate((element) => {
+        element.scrollTop = 4000;
+    });
+    const focused = page.locator(".inbox-row:focus-within");
+    await expect(focused).toBeInViewport();
+    const topic = await focused.getAttribute("data-topic");
+    expect(topic).not.toBe(topic_name("Denmark", 0));
+
+    await page.keyboard.press("Enter");
+    await expect(view).toBeHidden();
+    await page.goBack();
+    await expect(page.locator(".inbox-row:focus-within")).toHaveAttribute("data-topic", topic!);
+    await expect(focused).toBeInViewport();
+    expect(await view.evaluate((element) => element.scrollTop)).toBeGreaterThan(3000);
 });

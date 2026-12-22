@@ -1,4 +1,4 @@
-import {flush} from "solid-js";
+import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
 import {format_full_time} from "../../src/message_feed/time_format.ts";
@@ -477,6 +477,85 @@ describe("RecentView", () => {
         expect(document.activeElement!.textContent).toBe("Othello");
         press(document.activeElement!, "k");
         expect(document.activeElement).toBe(container.querySelector(".view-search-input"));
+    });
+
+    it("goes back to the same row, search and sort", () => {
+        vi.useFakeTimers({now: now * 1000, toFake: ["Date", "setInterval", "clearInterval"]});
+        const [shown, set_shown] = createSignal(true);
+        rendered = render_with_app(
+            () => (
+                <Show when={shown()}>
+                    <RecentView />
+                </Show>
+            ),
+            {state: make_state()},
+        );
+        const {container} = rendered;
+        function leave_and_come_back(): void {
+            set_shown(false);
+            flush();
+            expect(container.querySelector(".recent-view")).toBeNull();
+            set_shown(true);
+            flush();
+        }
+        // Nothing to go back to does not take the focus.
+        leave_and_come_back();
+        expect(document.activeElement).toBe(document.body);
+
+        press(container.querySelector(".view-search-input")!, "ArrowDown");
+        press(document.activeElement!, "ArrowDown");
+        press(document.activeElement!, "ArrowRight");
+        const column = document.activeElement!.className;
+        const view = container.querySelector(".recent-view")!;
+        view.scrollTop = 40;
+        view.dispatchEvent(new Event("scroll"));
+        leave_and_come_back();
+        expect(container.querySelector(".recent-view")!.scrollTop).toBe(40);
+        expect(document.activeElement!.className).toBe(column);
+        expect(document.activeElement!.closest("[data-topic]")?.getAttribute("data-topic")).toBe(
+            "lunch",
+        );
+        // The arrow keys go back to it from the search.
+        press(container.querySelector(".view-search-input")!, "ArrowDown");
+        expect(document.activeElement!.closest("[data-topic]")?.getAttribute("data-topic")).toBe(
+            "lunch",
+        );
+
+        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        search.value = "lun";
+        search.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        expect(container.querySelector(".recent-view")!.scrollTop).toBe(0);
+        click(container.querySelector(":scope .recent-cell-channel .recent-sort-button"));
+        leave_and_come_back();
+        expect(container.querySelector<HTMLInputElement>(".view-search-input")!.value).toBe("lun");
+        expect(names(container)).toEqual(["lunch"]);
+        expect(
+            container.querySelector(":scope .recent-cell-channel .recent-sort-button-active"),
+        ).not.toBeNull();
+    });
+
+    it("goes back to where a search started once it is cleared", () => {
+        const {container} = render_recent();
+        const view = container.querySelector(".recent-view")!;
+        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        function type(value: string): void {
+            search.value = value;
+            search.dispatchEvent(new Event("input", {bubbles: true}));
+            flush();
+        }
+        press(search, "ArrowDown");
+        press(document.activeElement!, "ArrowDown");
+        view.scrollTop = 60;
+        view.dispatchEvent(new Event("scroll"));
+        search.focus();
+        type("oth");
+        expect(view.scrollTop).toBe(0);
+        type("");
+        expect(view.scrollTop).toBe(60);
+        expect(document.activeElement).toBe(search);
+        press(search, "ArrowDown");
+        expect(document.activeElement!.textContent).toBe("lunch");
     });
 
     it("sets the compose box's reply target from the focused row", () => {
