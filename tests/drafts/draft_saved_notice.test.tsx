@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 // The left sidebar's Drafts row, laid out as a browser would.
-function mount(options: {sidebar_shown: boolean}): RenderedApp {
+function mount(count_rect: DOMRect): RenderedApp {
     app = render_with_app(() => (
         <>
             <div class="left-sidebar">
@@ -37,8 +37,7 @@ function mount(options: {sidebar_shown: boolean}): RenderedApp {
         </>
     ));
     const count = app.container.querySelector(".unread-count")!;
-    count.getBoundingClientRect = () =>
-        options.sidebar_shown ? new DOMRect(200, 100, 20, 16) : new DOMRect(0, 0, 0, 0);
+    count.getBoundingClientRect = () => count_rect;
     return app;
 }
 
@@ -59,7 +58,7 @@ function save_draft(rendered: RenderedApp): void {
 }
 
 it("says Saved as draft beside the number of drafts, for a moment", () => {
-    const rendered = mount({sidebar_shown: true});
+    const rendered = mount(new DOMRect(200, 100, 20, 16));
     expect(rendered.container.querySelector(".draft-saved-notice")).toBeNull();
     save_draft(rendered);
     const notice = rendered.container.querySelector<HTMLElement>(".draft-saved-notice");
@@ -72,7 +71,13 @@ it("says Saved as draft beside the number of drafts, for a moment", () => {
 });
 
 it("says nothing while the left sidebar is hidden", () => {
-    const rendered = mount({sidebar_shown: false});
+    const rendered = mount(new DOMRect(0, 0, 0, 0));
+    save_draft(rendered);
+    expect(rendered.container.querySelector(".draft-saved-notice")).toBeNull();
+});
+
+it("says nothing while the left sidebar waits past the edge of a phone's screen", () => {
+    const rendered = mount(new DOMRect(-60, 100, 20, 16));
     save_draft(rendered);
     expect(rendered.container.querySelector(".draft-saved-notice")).toBeNull();
 });
