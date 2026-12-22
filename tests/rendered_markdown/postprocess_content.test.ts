@@ -459,6 +459,13 @@ describe("postprocess_content", () => {
         expect(topic_link.querySelector(".alert-word")!.textContent).toBe("lunch");
     });
 
+    it("shows the error of an old message's invalid time ", () => {
+        const {root} = process(
+            '<p><span class="timestamp-error">Invalid time format: noon</span></p>',
+        );
+        expect(root.textContent).toBe("Invalid time format: noon");
+    });
+
     it("shows timestamps in local time", () => {
         const {root} = process(
             '<p><time datetime="2017-06-05T22:30:00Z">2017-06-05T22:30</time><time datetime="soon">soon</time><time>bare</time></p>',
