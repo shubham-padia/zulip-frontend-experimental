@@ -420,6 +420,7 @@ function ChannelList(props: {
                 [
                     ...Object.values(state.channels),
                     ...Object.values(state.unsubscribed_channels),
+                    ...Object.values(state.archived_channels),
                 ].map((channel) => channel.folder_id),
             ),
     );
