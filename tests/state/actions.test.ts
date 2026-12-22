@@ -18,7 +18,9 @@ import {
     make_channel,
     make_channel_info,
     make_channel_message,
+    make_direct_message,
 } from "../fixtures/app_state.ts";
+import {make_narrow_messages} from "../fixtures/feed_state.ts";
 import {request_url} from "../fixtures/fetch.ts";
 import type {FetchMock} from "../fixtures/server_payloads.ts";
 import {
@@ -2953,6 +2955,117 @@ describe("message edits, moves and deletes", () => {
         const empty_fetch = stub_fetch_sequence([batch(null, false)]);
         await actions.mark_as_unread_from({kind: "channel", channel_id: 9}, 30);
         expect(empty_fetch).toHaveBeenCalledTimes(1);
+    });
+
+    describe("marking loaded messages as unread", () => {
+        const feed: Narrow = {kind: "combined_feed"};
+
+        function read_state(): AppState {
+            return make_app_state({
+                messages: {
+                    30: make_channel_message({id: 30, topic: "lunch"}),
+                    31: make_direct_message({id: 31}),
+                    32: make_channel_message({id: 32, topic: "lunch", is_mentioned: true}),
+                    33: make_channel_message({id: 33, stream_id: 77}),
+                },
+                narrows: {
+                    combined_feed: make_narrow_messages({
+                        message_ids: [30, 31, 32, 33],
+                        found_newest: true,
+                    }),
+                },
+            });
+        }
+
+        it("shows them at once, and sends their ids", async () => {
+            const {state, actions} = setup(read_state());
+            const fetch_mock = stub_fetch_sequence([success()]);
+            const marking = actions.mark_as_unread_from(feed, 31);
+            expect(Object.keys(state.unread_message_ids)).toEqual(["31", "32"]);
+            expect(state.unread_mention_ids[32]).toBe(true);
+            // The user is not subscribed to the last one's channel.
+            flush();
+            expect(hotkey_feedback(state).current()?.title).toBe("Skipped unsubscribed channels");
+            await marking;
+            expect(requests_of(fetch_mock)).toEqual([
+                {
+                    method: "POST",
+                    path: "/messages/flags",
+                    params: {messages: "[31,32]", op: "remove", flag: "read"},
+                },
+            ]);
+            expect(Object.keys(state.unread_message_ids)).toEqual(["31", "32"]);
+        });
+
+        it("makes them read again when the server refuses", async () => {
+            const {state, actions} = setup(read_state());
+            stub_fetch_sequence([[400, {result: "error", msg: "No.", code: "BAD_REQUEST"}]]);
+            await expect(actions.mark_as_unread_from(feed, 32)).rejects.toThrow();
+            expect(state.unread_message_ids).toEqual({});
+        });
+
+        it("waits for the network, and for what was read before", async () => {
+            vi.useFakeTimers();
+            const {state, actions} = setup(read_state());
+            add_unread(state, 30, {stream_id: 9, topic: "lunch"});
+            const fetch_mock = vi
+                .fn<typeof fetch>()
+                .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+                .mockImplementation(async () => {
+                    await Promise.resolve();
+                    return Response.json(success()[1]);
+                });
+            vi.stubGlobal("fetch", fetch_mock);
+            const reading = actions.mark_as_read([30]);
+            const marking = actions.mark_as_unread_from(feed, 31);
+            // The server's news of the change before is out of date.
+            expect(
+                actions.without_outdated_read_flags([
+                    {
+                        id: 1,
+                        type: "update_message_flags",
+                        op: "add",
+                        flag: "read",
+                        messages: [29, 31],
+                        all: false,
+                    },
+                ]),
+            ).toMatchObject([{messages: [29]}]);
+            const reloaded = make_app_state();
+            actions.carry_over(reloaded);
+            expect(Object.keys(reloaded.unread_message_ids)).toEqual(["31", "32"]);
+            // Read again before the server knew.
+            const reading_again = actions.mark_as_read([32]);
+            await vi.advanceTimersByTimeAsync(5000);
+            await Promise.all([reading, marking, reading_again]);
+            expect(
+                requests_of(fetch_mock).map(({params}) => [params["op"], params["messages"]]),
+            ).toEqual([
+                ["add", "[30,32]"],
+                ["add", "[30,32]"],
+                ["remove", "[31]"],
+            ]);
+            expect(Object.keys(state.unread_message_ids)).toEqual(["31"]);
+            vi.useRealTimers();
+        });
+
+        it("asks the server where there may be more", async () => {
+            const state = read_state();
+            state.narrows["combined_feed"]!.found_newest = false;
+            const {actions} = setup(state);
+            const fetch_mock = stub_fetch_sequence([
+                success({
+                    processed_count: 1,
+                    updated_count: 1,
+                    first_processed_id: 30,
+                    last_processed_id: 30,
+                    found_oldest: false,
+                    found_newest: true,
+                }),
+            ]);
+            await actions.mark_as_unread_from(feed, 30);
+            expect(requests_of(fetch_mock)[0]?.path).toBe("/messages/flags/narrow");
+        });
     });
 
     it("shows the progress of marking many messages", async () => {

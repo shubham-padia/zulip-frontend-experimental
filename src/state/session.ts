@@ -296,7 +296,7 @@ export async function start_session(
                 compose_controller(state).follow_move(move);
             }
             update((draft) => {
-                effects = apply_events(draft, events);
+                effects = apply_events(draft, actions.without_outdated_read_flags(events));
                 apply_settings_events(draft.settings_data, raw_events);
             });
             if (effects.feature_level_changed || effects.reload_requested === "when_idle") {
