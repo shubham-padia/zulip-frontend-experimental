@@ -1381,7 +1381,6 @@
     "This is your home view.": "現在のホーム画面",
     "This message could not be sent at the scheduled time.": "このメッセージは予約された時間に送信できませんでした。",
     "This message is no longer scheduled to be sent.": "このメッセージの送信はもう予約されていません。",
-    "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.": "この組織は、送信後{minutes_to_edit}分間メッセージの編集ができないように設定されています。",
     "This permission cannot be removed, as it would mean that nobody is allowed to take this action.": "この権限は削除できません。削除すると、この操作を許可されたユーザーが一人もいなくなってしまうためです。",
     "This setting can be changed only in channels where subscribers can view messages sent before they joined.": "この設定は、参加前のメッセージを閲覧できるチャンネルでのみ変更可能です。",
     "This user does not exist!": "このユーザーは存在しません！",

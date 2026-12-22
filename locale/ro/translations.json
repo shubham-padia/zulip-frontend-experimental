@@ -605,7 +605,6 @@
     "There are no current alert words.": "Nu există cuvinte de alertă curente.",
     "This Zulip server is running an old version and should be upgraded.": "Acest server Zulip rulează o versiune veche și ar trebui să fie actualizat.",
     "This channel does not exist or is private.": "Acest hub nu există sau este privat.",
-    "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.": "Această organizație este configurată să restricționeze editarea conținutului mesajului la {minutes_to_edit} minute după ce a fost trimis.",
     "This user does not exist!": "Acest utilizator nu există!",
     "Thursday": "Joi",
     "Time": "Ora",

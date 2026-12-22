@@ -669,6 +669,7 @@
     "You and {recipients}": "Dig og {recipients}",
     "You are not subscribed to any channels.": "Du har endnu ikke tilmeldt nogen kanaler.",
     "You are sending a message to a resolved topic. You can send as-is or unresolve the topic first.": "Du sender en besked til et emne som er løst. Du kan enten sende til emnet som-det-er eller markere det som uløst først.",
+    "You can no longer save changes to this message.": "Du kan ikke længere gemme ændringer i denne besked.",
     "You don't have any direct message conversations yet.": "Du har ingen private beskeder endnu.",
     "You have no direct messages with these users yet.": "Du har ingen private samtaler med disse brugere endnu.",
     "You have no direct messages with {person} yet.": "Du har ingen privat samtale med {person} endnu.",
