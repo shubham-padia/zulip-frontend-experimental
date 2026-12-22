@@ -414,6 +414,10 @@ export function create_message_actions(options: {
 
         menu,
         toggle_menu(message_id, anchor) {
+            // As can_open_message_actions_menu.
+            if (edits.mode(message_id) !== undefined) {
+                return;
+            }
             if (anchor !== undefined) {
                 opened_from = "control";
             }
@@ -426,6 +430,9 @@ export function create_message_actions(options: {
             set_menu({message_id, view: {kind: "items"}, anchor});
         },
         open_menu_at(message_id, point) {
+            if (edits.mode(message_id) !== undefined) {
+                return;
+            }
             opened_from = "page";
             set_reaction_picker(undefined);
             selection.set_selected_id(message_id);

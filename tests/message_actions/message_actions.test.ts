@@ -126,6 +126,10 @@ describe("start_edit", () => {
         message_actions.start_edit(1);
         flush();
         expect(message_actions.edit_mode(1)).toBe("source");
+        // A message has no menu while it is edited.
+        message_actions.toggle_menu(1);
+        flush();
+        expect(message_actions.menu()).toBeUndefined();
         // As in Zulip, several can be open.
         expect(message_actions.edit_mode(2)).toBe("edit");
         message_actions.stop_edit(1);
