@@ -15,7 +15,7 @@ export function DateDivider(props: {
         format_recipient_date(props.timestamp, props.now, props.year_changed),
     );
     return (
-        <div class="date-divider">
+        <div class="date-divider" role="listitem">
             <span class="date-divider-text" data-tooltip={date().title}>
                 {date().text}
             </span>

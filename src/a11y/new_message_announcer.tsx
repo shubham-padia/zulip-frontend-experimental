@@ -10,7 +10,7 @@ import {$t} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
-import type {AppState} from "../state/types.ts";
+import type {AppState, Message} from "../state/types.ts";
 
 import {announce} from "./live_announcer.tsx";
 
@@ -23,6 +23,13 @@ export function message_text(content: string): string {
     template.innerHTML = content;
     const text = (template.content.textContent ?? "").replaceAll(/\s+/g, " ").trim();
     return text.length > MAX_ANNOUNCED_LENGTH ? `${text.slice(0, MAX_ANNOUNCED_LENGTH)}…` : text;
+}
+
+export function message_announcement(message: Message): string {
+    return $t(
+        {defaultMessage: "{sender}: {content}"},
+        {sender: message.sender_full_name, content: message_text(message.content)},
+    );
 }
 
 // What to announce for the messages that arrived: those from other
@@ -41,12 +48,7 @@ export function new_message_announcements(
             message.sender_id !== state.current_user_id &&
             state.muted_user_ids[message.sender_id] !== true
         ) {
-            announced.push(
-                $t(
-                    {defaultMessage: "{sender}: {content}"},
-                    {sender: message.sender_full_name, content: message_text(message.content)},
-                ),
-            );
+            announced.push(message_announcement(message));
         }
     }
     return announced;

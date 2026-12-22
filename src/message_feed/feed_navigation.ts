@@ -43,6 +43,8 @@ export type FeedNavigationOptions = {
     scroll_to_end: (direction: 1 | -1) => void;
     // Marks messages as read, where the narrow allows it.
     mark_as_read: (message_ids: number[]) => Promise<void>;
+    // Reads out the selected message, after a key moved in the feed.
+    announce_selection: () => void;
 };
 
 export type FeedNavigation = {
@@ -297,6 +299,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
                 default:
                     page(-1);
             }
+            options.announce_selection();
             return true;
         },
     });
