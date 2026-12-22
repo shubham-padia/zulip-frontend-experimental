@@ -10,6 +10,7 @@ import {
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
@@ -17,6 +18,7 @@ import {stub_fetch_sequence} from "../fixtures/server_payloads.ts";
 beforeEach(() => {
     // jsdom does not lay out, so it has no scrollIntoView.
     Element.prototype.scrollIntoView = vi.fn();
+    stub_popover_api();
     // Nor execCommand, so insertions take the fallback.
     Object.defineProperty(document, "execCommand", {
         value: vi.fn(() => false),
@@ -204,6 +206,28 @@ describe("create_compose_typeahead", () => {
         );
         type(textarea, "@topi");
         expect(options(app)).toEqual(["topicNotify participants in this conversation"]);
+        app.dispose();
+    });
+
+    it("opens the time picker and inserts the time picked", async () => {
+        const {app, textarea} = await setup();
+        type(textarea, "at <time:2026-12-22T10:00:00Z");
+        expect(options(app)).toEqual(["Mention a time-zone-aware time"]);
+        press(textarea, "Enter");
+        expect(options(app)).toEqual([]);
+        expect(textarea.value).toBe("at <time:2026-12-22T10:00:00Z");
+        const picker = document.querySelector<HTMLElement>(".compose-time-picker")!;
+        const date = picker.querySelector<HTMLInputElement>("input[type=date]")!;
+        expect(date.value).toBe("2026-12-22");
+        date.value = "2026-12-24";
+        date.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        picker.querySelector<HTMLButtonElement>(".compose-time-picker-confirm")!.click();
+        await settle();
+        expect(document.querySelector(".compose-time-picker")).toBeNull();
+        expect(textarea.value).toMatch(/^at <time:2026-12-24T\d\d:\d\d:00[^>]*> $/);
+        expect(textarea.dataset["content"]).toBe(textarea.value);
+        expect(textarea.selectionStart).toBe(textarea.value.length);
         app.dispose();
     });
 
