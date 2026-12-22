@@ -84,6 +84,23 @@ describe("last_seen_status", () => {
         expect(ago(400 * 24 * 60 * 60)).toBe("Active Oct 26, 2024");
     });
 
+    it("does not take an offline user's idle clients for activity", () => {
+        const days_ago = (days: number): number => now_seconds - days * 24 * 60 * 60;
+        const offline_state = make_app_state({
+            presences: {
+                12: {
+                    active_timestamp: undefined,
+                    idle_timestamp: days_ago(2),
+                    server_timestamp: now_seconds,
+                },
+            },
+        });
+        offline_state.users[12]!.date_joined = new Date(days_ago(20) * 1000).toISOString();
+        expect(last_seen_status(offline_state, 12, now)).toBe("Active 20 days ago");
+        offline_state.presences[12]!.active_timestamp = days_ago(10);
+        expect(last_seen_status(offline_state, 12, now)).toBe("Active 10 days ago");
+    });
+
     it("says an unclaimed imported account was not activated", () => {
         const stub_state = make_app_state();
         stub_state.users[12]!.is_imported_stub = true;

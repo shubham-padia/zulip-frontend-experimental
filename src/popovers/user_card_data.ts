@@ -7,7 +7,7 @@ import * as z from "zod/mini";
 import {get_mention_syntax} from "../compose/compose_typeahead.ts";
 import {calendar_days_between} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
-import {presence_status} from "../state/presence.ts";
+import {last_active_timestamp, presence_status} from "../state/presence.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
 import {ROLE_MEMBER, role_name} from "../user_roles.ts";
@@ -59,11 +59,11 @@ export function last_seen_status(
     if (state.users[user_id]?.is_imported_stub === true) {
         return $t({defaultMessage: "Imported account not activated"});
     }
-    const active_timestamp = state.presences[user_id]?.active_timestamp;
-    if (active_timestamp === undefined) {
+    const last_active = last_active_timestamp(state, user_id);
+    if (last_active === undefined) {
         return $t({defaultMessage: "Not active in the last year"});
     }
-    return last_seen_from_date(new Date(active_timestamp * 1000), now);
+    return last_seen_from_date(new Date(last_active * 1000), now);
 }
 
 // As user_card_popover.fetch_presence_for_popover: whether the card
@@ -73,7 +73,7 @@ export function last_seen_status(
 export function needs_presence_fetch(
     state: Pick<
         AppState,
-        "presences" | "realm" | "current_user_id" | "user_settings" | "is_spectator"
+        "presences" | "realm" | "current_user_id" | "user_settings" | "users" | "is_spectator"
     >,
     user: Pick<User, "user_id" | "is_active" | "is_bot" | "is_imported_stub">,
 ): boolean {
@@ -83,7 +83,7 @@ export function needs_presence_fetch(
         !user.is_bot &&
         !user.is_imported_stub &&
         presence_status(state, user.user_id) === "offline" &&
-        state.presences[user.user_id]?.active_timestamp === undefined
+        last_active_timestamp(state, user.user_id) === undefined
     );
 }
 

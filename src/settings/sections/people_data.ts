@@ -5,6 +5,7 @@
 import * as z from "zod/mini";
 
 import {format_recipient_date} from "../../message_feed/time_format.ts";
+import {joined_timestamp, last_active_timestamp} from "../../state/presence.ts";
 import type {AppState, User} from "../../state/types.ts";
 import type {SettingsData} from "../settings_data.ts";
 
@@ -13,8 +14,6 @@ import {compare_text} from "./table_sort.ts";
 // What the settings read of a user that AppState.users does not
 // keep, from register's user lists in the settings data.
 export type UserDetails = {
-    // An ISO 8601 date.
-    date_joined: string | undefined;
     // An account created by an import, which its owner has not
     // claimed yet.
     is_imported_stub: boolean;
@@ -24,7 +23,6 @@ export type UserDetails = {
 
 const raw_user_schema = z.object({
     user_id: z.number(),
-    date_joined: z.optional(z.string()),
     is_imported_stub: z.optional(z.boolean()),
     profile_data: z.optional(z.record(z.string(), z.object({value: z.string()}))),
 });
@@ -42,7 +40,6 @@ export function read_user_details(data: SettingsData): Map<number, UserDetails> 
                 continue;
             }
             details.set(parsed.data.user_id, {
-                date_joined: parsed.data.date_joined,
                 is_imported_stub: parsed.data.is_imported_stub ?? false,
                 profile_data: Object.fromEntries(
                     Object.entries(parsed.data.profile_data ?? {}).map(([id, datum]) => [
@@ -56,23 +53,13 @@ export function read_user_details(data: SettingsData): Map<number, UserDetails> 
     return details;
 }
 
-// When the user was last active, in seconds since the epoch: from
-// their presence, or else when they joined.
-export function last_active_timestamp(
-    state: AppState,
+// When the user was last active, in seconds since the epoch, or when
+// they joined if there is no presence data of theirs.
+export function last_active_or_joined_timestamp(
+    state: Pick<AppState, "presences" | "realm" | "users">,
     user_id: number,
-    details: UserDetails | undefined,
 ): number | undefined {
-    const presence = state.presences[user_id];
-    const last_active = Math.max(presence?.active_timestamp ?? 0, presence?.idle_timestamp ?? 0);
-    if (last_active > 0) {
-        return last_active;
-    }
-    if (details?.date_joined === undefined) {
-        return undefined;
-    }
-    const joined = Date.parse(details.date_joined);
-    return Number.isNaN(joined) ? undefined : joined / 1000;
+    return last_active_timestamp(state, user_id) ?? joined_timestamp(state.users[user_id]);
 }
 
 // "Today", "Yesterday", "Jul 27", or "Jul 27, 2016" for another year,

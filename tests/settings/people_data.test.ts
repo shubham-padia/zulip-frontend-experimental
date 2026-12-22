@@ -3,7 +3,7 @@ import {describe, expect, it} from "vitest";
 import {
     compare_emails,
     format_last_active,
-    last_active_timestamp,
+    last_active_or_joined_timestamp,
     read_user_details,
     user_matches_text,
 } from "../../src/settings/sections/people_data.ts";
@@ -17,7 +17,6 @@ describe("people_data", () => {
             realm_users: [
                 {
                     user_id: 8,
-                    date_joined: "2026-01-02T00:00:00Z",
                     profile_data: {"3": {value: "Rust", rendered_value: "<p>Rust</p>"}},
                 },
                 {user_id: "bad"},
@@ -25,12 +24,10 @@ describe("people_data", () => {
             realm_non_active_users: [{user_id: 9, is_imported_stub: true}],
         });
         expect(details.get(8)).toEqual({
-            date_joined: "2026-01-02T00:00:00Z",
             is_imported_stub: false,
             profile_data: {"3": "Rust"},
         });
         expect(details.get(9)).toEqual({
-            date_joined: undefined,
             is_imported_stub: true,
             profile_data: {},
         });
@@ -42,17 +39,11 @@ describe("people_data", () => {
         const state = make_app_state({
             presences: {8: {active_timestamp: 100, idle_timestamp: 200, server_timestamp: 300}},
         });
-        expect(last_active_timestamp(state, 8, undefined)).toBe(200);
-        const joined = {
-            date_joined: "1970-01-01T00:01:40Z",
-            is_imported_stub: false,
-            profile_data: {},
-        };
-        expect(last_active_timestamp(state, 11, joined)).toBe(100);
-        expect(last_active_timestamp(state, 11, undefined)).toBeUndefined();
-        expect(
-            last_active_timestamp(state, 11, {...joined, date_joined: "not a date"}),
-        ).toBeUndefined();
+        expect(last_active_or_joined_timestamp(state, 8)).toBe(200);
+        state.users[11]!.date_joined = "1970-01-01T00:01:40Z";
+        expect(last_active_or_joined_timestamp(state, 11)).toBe(100);
+        state.users[11]!.date_joined = "";
+        expect(last_active_or_joined_timestamp(state, 11)).toBeUndefined();
     });
 
     it("formats the last active date", () => {

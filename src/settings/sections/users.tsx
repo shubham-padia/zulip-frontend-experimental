@@ -55,7 +55,7 @@ import {SettingsTable} from "../settings_table.tsx";
 import {
     compare_emails,
     format_last_active,
-    last_active_timestamp,
+    last_active_or_joined_timestamp,
     read_user_details,
     user_matches_text,
 } from "./people_data.ts";
@@ -122,7 +122,7 @@ function UserList(props: {
         ];
     });
     const last_active = (user: User): number | undefined =>
-        last_active_timestamp(state, user.user_id, details().get(user.user_id));
+        last_active_or_joined_timestamp(state, user.user_id);
     const compare: Record<UserSortKey, (a: User, b: User) => number> = {
         full_name: (a, b) => compare_text(a.full_name, b.full_name),
         email: compare_emails,

@@ -5,7 +5,7 @@
 
 import type {ServerPresence} from "../api/register.ts";
 
-import type {AppState, UserPresence} from "./types.ts";
+import type {AppState, User, UserPresence} from "./types.ts";
 
 export type PresenceStatus = "active" | "idle" | "offline";
 
@@ -35,6 +35,39 @@ export function presence_status(state: PresenceState, user_id: number): Presence
         return "offline";
     }
     return status_of(presence, state.realm.server_presence_offline_threshold_seconds);
+}
+
+// When the user joined, in seconds since the epoch.
+export function joined_timestamp(user: Pick<User, "date_joined"> | undefined): number | undefined {
+    const joined = Date.parse(user?.date_joined ?? "");
+    return Number.isNaN(joined) ? undefined : joined / 1000;
+}
+
+// As presence.last_active_date: when the user was last active, in
+// seconds since the epoch, as far as the presence data tells. For an
+// offline user that is not when one of their clients was last idle,
+// and a user who never was active counts from when they joined.
+export function last_active_timestamp(
+    state: Pick<AppState, "presences" | "realm" | "users">,
+    user_id: number,
+): number | undefined {
+    const presence = state.presences[user_id];
+    if (presence === undefined) {
+        return undefined;
+    }
+    const active_timestamp = presence.active_timestamp ?? 0;
+    let last_active = active_timestamp;
+    switch (status_of(presence, state.realm.server_presence_offline_threshold_seconds)) {
+        case "active":
+            break;
+        case "idle":
+            last_active = Math.max(active_timestamp, presence.idle_timestamp ?? 0);
+            break;
+        case "offline":
+            last_active = Math.max(active_timestamp, joined_timestamp(state.users[user_id]) ?? 0);
+            break;
+    }
+    return last_active === 0 ? undefined : last_active;
 }
 
 // Applies a presence event's data. The event has no server time, so
