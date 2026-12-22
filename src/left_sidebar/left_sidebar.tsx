@@ -85,7 +85,13 @@ import {UnreadCount} from "./sidebar_row_parts.tsx";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
 import type {TopicList as TopicListData, TopicStateFilter} from "./topic_list_data.ts";
-import {get_topic_list, topic_matches_search_term} from "./topic_list_data.ts";
+import {
+    get_topic_list,
+    make_topic_search,
+    offers_topic_search,
+    parse_topic_search,
+    topic_matches_search_term,
+} from "./topic_list_data.ts";
 import {ZoomedTopicsHeader} from "./zoomed_topics.tsx";
 
 export const DM_SECTION_COLLAPSED_KEY = "zulip_new_frontend.dm_section_collapsed";
@@ -184,6 +190,12 @@ export function LeftSidebar(props: {
 
     const [search_text, set_search_text] = createSignal("");
     const search_term = createMemo(() => search_text().trim());
+    // As in Zulip, "topic:" searches the topics of every channel, and
+    // nothing else.
+    const topic_search_term = createMemo(() => parse_topic_search(search_term()));
+    const is_topic_search = (): boolean => topic_search_term() !== undefined;
+    const name_matches_search = (name: string): boolean =>
+        !is_topic_search() && name_matches_search_term(name, search_term());
     // As in Zulip, whether the direct messages are collapsed lasts
     // across reloads.
     const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
@@ -264,13 +276,12 @@ export function LeftSidebar(props: {
 
     const is_topic_muted = (channel_id: number, topic: string): boolean =>
         get_visibility_policy(state, channel_id, topic) === "muted";
-    const topic_list = createMemo((): TopicListData | undefined => {
+    // What the sidebar's filter looks for in a channel's topics. As in
+    // Zulip, a channel found by its name shows all its topics.
+    const sidebar_topic_term = (channel: Channel): string =>
+        topic_search_term() ?? (name_matches_search(channel.name) ? "" : search_term());
+    function channel_topic_list(channel: Channel): TopicListData | undefined {
         const zoomed = zoomed_channel();
-        const channel_id = zoomed?.stream_id ?? current_channel_id();
-        const channel = channel_id === undefined ? undefined : state.channels[channel_id];
-        if (channel === undefined) {
-            return undefined;
-        }
         const list = get_topic_list(state.topics[channel.stream_id] ?? [], {
             active_topic: channel.stream_id === current_channel_id() ? current_topic() : undefined,
             // Read from the store, rather than from counts(), so that
@@ -281,18 +292,17 @@ export function LeftSidebar(props: {
             channel_is_muted: channel.is_muted,
             topics_with_unread_mentions: topics_with_unread_mentions(state, channel.stream_id),
             zoomed: zoomed !== undefined,
-            // As in Zulip, a channel found by its name shows all its
-            // topics.
             search_term:
-                zoomed === undefined
-                    ? name_matches_search_term(channel.name, search_term())
-                        ? ""
-                        : search_term()
-                    : topic_search_text().trim(),
+                zoomed === undefined ? sidebar_topic_term(channel) : topic_search_text().trim(),
             topic_state_filter: zoomed === undefined ? undefined : topic_state_filter(),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
         });
         return list.items.length > 0 || list.has_more ? list : undefined;
+    }
+    const topic_list = createMemo((): TopicListData | undefined => {
+        const channel_id = zoomed_channel()?.stream_id ?? current_channel_id();
+        const channel = channel_id === undefined ? undefined : state.channels[channel_id];
+        return channel === undefined ? undefined : channel_topic_list(channel);
     });
 
     // Zooms in to a channel's topics, going to the channel first if
@@ -361,20 +371,20 @@ export function LeftSidebar(props: {
         },
     });
     // As Zulip, the filter also finds the current channel by its
-    // topics that are not muted.
+    // topics that are not muted, and a topic search finds any.
     const has_matching_topic = (channel: Channel): boolean =>
-        channel.stream_id === current_channel_id() &&
+        (is_topic_search() || channel.stream_id === current_channel_id()) &&
         (state.topics[channel.stream_id] ?? []).some(
             (summary) =>
                 !is_topic_muted(channel.stream_id, summary.topic) &&
                 topic_matches_search_term(
                     summary.topic,
-                    search_term(),
+                    topic_search_term() ?? search_term(),
                     state.realm.realm_empty_topic_display_name,
                 ),
         );
     const sections = createMemo(() =>
-        sort_channel_sections(state, search_term(), has_matching_topic),
+        sort_channel_sections(state, search_term(), has_matching_topic, is_topic_search()),
     );
     // As the web app's "Expand all sections" and "Collapse all
     // sections": the views, the direct messages and every channel
@@ -387,9 +397,7 @@ export function LeftSidebar(props: {
     // As in Zulip, a filter that matches the heading shows the
     // conversations as without one.
     const dm_search_term = createMemo(() =>
-        name_matches_search_term($t({defaultMessage: "Direct messages"}), search_term())
-            ? ""
-            : search_term(),
+        name_matches_search($t({defaultMessage: "Direct messages"})) ? "" : search_term(),
     );
     const dm_list = createMemo(() =>
         get_dm_list(state, {
@@ -401,7 +409,8 @@ export function LeftSidebar(props: {
     // As in Zulip, the heading shows without conversations, for its
     // button to start one, but not when the filter hides them all.
     const show_dm_section = (): boolean =>
-        dm_list().items.length > 0 || dm_list().has_more || search_term() === "";
+        !is_topic_search() &&
+        (dm_list().items.length > 0 || dm_list().has_more || search_term() === "");
 
     let more_dms_button: HTMLButtonElement | undefined;
     let dm_filter_input: HTMLInputElement | undefined;
@@ -469,7 +478,7 @@ export function LeftSidebar(props: {
         all_views().filter((view) =>
             search_term() === ""
                 ? view.is_pinned || view.id === current_view()
-                : name_matches_search_term(view.label, search_term()),
+                : name_matches_search(view.label),
         ),
     );
     const has_more_views = (): boolean =>
@@ -509,7 +518,10 @@ export function LeftSidebar(props: {
         );
 
     const has_matches = (): boolean =>
-        views().length > 0 || dm_list().items.length > 0 || sections().length > 0;
+        views().length > 0 ||
+        show_dm_section() ||
+        sections().length > 0 ||
+        offers_topic_search(search_term());
 
     // Opens what a click on the channel leads to, as the user's
     // web_channel_default_view says.
@@ -592,6 +604,12 @@ export function LeftSidebar(props: {
                 ),
             {equals: (a, b) => a.count === b.count && a.masked === b.masked},
         );
+        const shown_topics = createMemo((): TopicListData | undefined => {
+            if (row_props.zoomed === true || channel().stream_id === current_channel_id()) {
+                return topic_list();
+            }
+            return is_topic_search() ? channel_topic_list(channel()) : undefined;
+        });
         return (
             <li
                 class={[
@@ -655,13 +673,7 @@ export function LeftSidebar(props: {
                     )}
                 />
                 <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
-                <Show
-                    when={
-                        (row_props.zoomed === true ||
-                            channel().stream_id === current_channel_id()) &&
-                        topic_list()
-                    }
-                >
+                <Show when={shown_topics()}>
                     {(list) => (
                         <TopicList
                             channel={channel()}
@@ -863,18 +875,32 @@ export function LeftSidebar(props: {
             ...(scroll_element?.querySelectorAll<HTMLElement>(
                 ".left-sidebar-row:not(.browse-channels-link), .left-sidebar-section-toggle",
             ) ?? []),
-        ].filter((row) => row.closest("[hidden]") === null);
+        ].filter(
+            (row) =>
+                row.closest("[hidden]") === null &&
+                !(untrack(is_topic_search) && row.classList.contains("channel-row")),
+        );
     }
     const is_heading = (row: HTMLElement): boolean =>
         row.classList.contains("left-sidebar-section-toggle");
+    let topic_search_offer: HTMLButtonElement | undefined;
+    function search_all_topics(): void {
+        set_search_text(make_topic_search(search_term()));
+        flush();
+        filter_input?.focus();
+        filter_input?.setSelectionRange(filter_input.value.length, filter_input.value.length);
+    }
     const cursor = create_row_cursor({
         rows: shown_rows,
-        first_row: (rows) => rows.find((row) => !is_heading(row)),
+        // The offer to search all topics comes after any match.
+        first_row: (rows) =>
+            rows.find((row) => !is_heading(row) && row !== topic_search_offer) ??
+            rows.find((row) => row === topic_search_offer),
         open(row) {
             row.click();
             // As in Zulip, going somewhere clears the filter and
             // leaves it.
-            if (!is_heading(row)) {
+            if (!is_heading(row) && row !== topic_search_offer) {
                 set_search_text("");
                 filter_input?.blur();
             }
@@ -1108,6 +1134,27 @@ export function LeftSidebar(props: {
                         when={zoomed_channel()}
                         fallback={
                             <>
+                                <Show when={offers_topic_search(search_term())}>
+                                    <button
+                                        ref={(element) => {
+                                            topic_search_offer = element;
+                                        }}
+                                        type="button"
+                                        class="left-sidebar-row left-sidebar-topic-search-offer"
+                                        onClick={search_all_topics}
+                                    >
+                                        <SearchIcon class="view-icon" />
+                                        <span class="row-name">
+                                            {$t(
+                                                {
+                                                    defaultMessage:
+                                                        "Search all topics for ‘{query}’",
+                                                },
+                                                {query: search_term()},
+                                            )}
+                                        </span>
+                                    </button>
+                                </Show>
                                 <Show when={views().length > 0 || has_more_views()}>
                                     <SidebarSection
                                         title={$t({defaultMessage: "Views"})}

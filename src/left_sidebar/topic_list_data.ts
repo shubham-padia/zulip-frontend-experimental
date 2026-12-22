@@ -94,6 +94,26 @@ export function matching_topic_state_filters(
     );
 }
 
+const topic_search_prefix = "topic:";
+
+// What a filter that starts with "topic:" looks for in the topics of
+// every channel, or undefined for another filter.
+export function parse_topic_search(filter: string): string | undefined {
+    return filter.toLowerCase().startsWith(topic_search_prefix)
+        ? filter.slice(topic_search_prefix.length).trim()
+        : undefined;
+}
+
+export function make_topic_search(term: string): string {
+    return `${topic_search_prefix} ${term}`;
+}
+
+// Whether to offer to search all topics for what the user typed, as
+// Zulip's should_show_topic_search_hint.
+export function offers_topic_search(filter: string): boolean {
+    return filter.length >= 2 && parse_topic_search(filter) === undefined;
+}
+
 // Whether a topic's name, or the empty topic's display name, matches
 // the left sidebar's filter.
 export function topic_matches_search_term(

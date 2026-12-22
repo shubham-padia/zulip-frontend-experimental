@@ -1297,7 +1297,11 @@ it("has a menu for each channel folder", () => {
 it("filters views, conversations, channels and topics", () => {
     const {container} = render_sidebar({kind: "channel", channel_id: 9});
     const shown_names = (): string[] =>
-        [...container.querySelectorAll(".left-sidebar-row")].map((row) => row_text(row).name);
+        [
+            ...container.querySelectorAll(
+                ".left-sidebar-row:not(.left-sidebar-topic-search-offer)",
+            ),
+        ].map((row) => row_text(row).name);
 
     const input = filter(container, "den");
     expect(shown_names()).toEqual(["Denmark", "lunch", "✔ plans", "general chat"]);
@@ -1316,7 +1320,7 @@ it("filters views, conversations, channels and topics", () => {
     expect(shown_names()).toEqual(["Verona"]);
     expect(hidden_channels_toggle(container)).toBeNull();
 
-    filter(container, "zzz");
+    filter(container, "topic:zzz");
     expect(shown_names()).toEqual([]);
     expect(container.querySelector(".left-sidebar-empty")?.textContent).toBe("No matches.");
 
@@ -1326,6 +1330,42 @@ it("filters views, conversations, channels and topics", () => {
     expect(input.value).toBe("");
     expect(container.querySelector(".left-sidebar-empty")).toBeNull();
     expect(shown_names()).toContain("Scotland");
+});
+
+it("searches the topics of every channel", () => {
+    const {container} = render_sidebar({kind: "topic", channel_id: 9, topic: "lunch"});
+    const shown_names = (): string[] =>
+        [...container.querySelectorAll(".left-sidebar-row")].map((row) => row_text(row).name);
+    const offer = (): HTMLButtonElement | null =>
+        container.querySelector(".left-sidebar-topic-search-offer");
+
+    filter(container, "p");
+    expect(offer()).toBeNull();
+    const input = filter(container, "pl");
+    expect(offer()?.textContent).toBe("Search all topics for ‘pl’");
+    // Only the current channel is found by its topics.
+    expect(shown_names()).toEqual(["Search all topics for ‘pl’", "Denmark", "✔ plans"]);
+    expect(container.querySelector(".left-sidebar-empty")).toBeNull();
+
+    offer()!.click();
+    flush();
+    expect(input.value).toBe("topic: pl");
+    expect(document.activeElement).toBe(input);
+    expect(offer()).toBeNull();
+    expect(shown_names()).toEqual(["Denmark", "✔ plans", "Verona", "plays"]);
+
+    // The names of channels, views and people do not count.
+    filter(container, "Topic:denmark");
+    expect(shown_names()).toEqual([]);
+    filter(container, "topic:");
+    expect(shown_names()).toEqual([
+        "Denmark",
+        "lunch",
+        "✔ plans",
+        "general chat",
+        "Verona",
+        "plays",
+    ]);
 });
 
 it("shows collapsed sections while filtering", () => {
@@ -1779,6 +1819,21 @@ describe("the filter's arrow keys", () => {
         flush();
         expect(input.value).toBe("");
         expect(document.activeElement).not.toBe(input);
+    });
+
+    it("move through topics only in a search of all topics", () => {
+        const {container} = render_sidebar(undefined);
+        const input = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
+        input.focus();
+        // Nothing else matches, so Enter searches the topics.
+        filter(container, "play");
+        expect(cursor_name(container)).toBe("Search all topics for ‘play’");
+        press(input, "Enter");
+        expect(input.value).toBe("topic: play");
+        expect(document.activeElement).toBe(input);
+        expect(cursor_name(container)).toBe("plays");
+        press(input, "ArrowUp");
+        expect(cursor_name(container)).toBe("Other");
     });
 
     it("show the cursor on the first press, and Tab goes to its row", () => {
