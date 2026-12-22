@@ -24,7 +24,7 @@ export function watch_long_press(
     except = OWN_LONG_PRESS_SELECTOR,
 ): () => void {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let start: {x: number; y: number} | undefined;
+    let start: {x: number; y: number; time: number; target: HTMLElement} | undefined;
     // From the touch's start until the next click, while the touch is
     // a long press of ours.
     let pressing = false;
@@ -34,6 +34,14 @@ export function watch_long_press(
         clearTimeout(timer);
         timer = undefined;
         start = undefined;
+    }
+
+    function fire(target: HTMLElement): void {
+        cancel();
+        fired = true;
+        // A held finger may have started selecting text.
+        document.getSelection()?.removeAllRanges();
+        on_long_press(target);
     }
 
     const on_pointerdown = (event: PointerEvent): void => {
@@ -51,13 +59,9 @@ export function watch_long_press(
             return;
         }
         pressing = true;
-        start = {x: event.clientX, y: event.clientY};
+        start = {x: event.clientX, y: event.clientY, time: event.timeStamp, target};
         timer = setTimeout(() => {
-            timer = undefined;
-            fired = true;
-            // A held finger may have started selecting text.
-            document.getSelection()?.removeAllRanges();
-            on_long_press(target);
+            fire(target);
         }, LONG_PRESS_MS);
     };
     const on_pointermove = (event: PointerEvent): void => {
@@ -69,7 +73,17 @@ export function watch_long_press(
             pressing = false;
         }
     };
-    const on_pointerup = (): void => {
+    const on_pointerup = (event: PointerEvent): void => {
+        // While the page is busy, the browser handles the finger's lift
+        // before a timer that ran out earlier.
+        if (
+            start !== undefined &&
+            event.type === "pointerup" &&
+            event.timeStamp - start.time >= LONG_PRESS_MS
+        ) {
+            fire(start.target);
+            return;
+        }
         cancel();
         if (!fired) {
             pressing = false;
