@@ -820,6 +820,7 @@
     "This bot has been deactivated.": "Този бот е деактивиран.",
     "This channel does not exist or is private.": "Този канал не съществува или е ограничен.",
     "This conversation may have additional messages not shown in this view.": "В този разговор може да има допълнителни съобщения, които не са показани в тази визия.",
+    "This feature is available on Zulip Cloud Plus. Upgrade to access.": "Тази функция е налична с Zulip Cloud Plus. Надградете, за да получите достъп.",
     "This group has no members.": "Тази група няма членове.",
     "This is not a <z-link>publicly accessible</z-link> conversation.": "Това не е <z-link>публично достъпен</z-link> разговор.",
     "This is your home view.": "Това е ваши.",

@@ -942,6 +942,7 @@
     "This channel does not exist or is private.": "Kanal mevcut değil veya özel.",
     "This channel has no subscribers.": "Bu kanalın hiç abonesi yok.",
     "This conversation may have additional messages not shown in this view.": "Bu görüşmede, bu görünümde gösterilmeyen ek mesajlar olabilir.",
+    "This feature is available on Zulip Cloud Plus. Upgrade to access.": "Bu özellik Zulip Cloud Plus'ta mevcuttur. Erişmek için yükseltin.",
     "This group has no members.": "Bu grubun üyesi yoktur.",
     "This is not a <z-link>publicly accessible</z-link> conversation.": "Bu, <z-link>halkın erişimine açık</z-link> bir görüşme değildir.",
     "This is your home view.": "Bu sizin ev manzaranız.",
