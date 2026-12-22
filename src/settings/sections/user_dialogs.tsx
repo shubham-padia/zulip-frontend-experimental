@@ -99,6 +99,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
             fallback={
                 <SettingsDialog
                     title={$t({defaultMessage: "Deactivate your account"})}
+                    help_url="/help/deactivate-your-account"
                     submit_label={$t({defaultMessage: "Deactivate"})}
                     submit_variant="danger"
                     on_submit={async () => {
@@ -127,6 +128,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
         >
             <SettingsDialog
                 title={$t({defaultMessage: "Deactivate {name}?"}, {name: name()})}
+                help_url="/help/deactivate-or-reactivate-a-user#deactivating-a-user"
                 submit_label={$t({defaultMessage: "Deactivate"})}
                 submit_variant="danger"
                 on_submit={async () => {
@@ -272,6 +274,7 @@ export function ReactivateUserDialog(props: {user_id: number; on_close: () => vo
     return (
         <SettingsDialog
             title={$t({defaultMessage: "Reactivate {name}"}, {name: name()})}
+            help_url="/help/deactivate-or-reactivate-a-user#reactivating-a-user"
             submit_label={$t({defaultMessage: "Confirm"})}
             on_submit={async () => {
                 await reactivate_user(account, props.user_id);
