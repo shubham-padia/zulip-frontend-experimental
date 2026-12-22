@@ -24,18 +24,13 @@ import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
-import {
-    can_be_subgroup,
-    default_setting_value,
-    get_group_by_name,
-    get_tab_groups,
-} from "./browse_groups.ts";
+import {default_setting_value, get_group_by_name} from "./browse_groups.ts";
+import {CreateGroupMembers} from "./create_group_members.tsx";
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
 import {GroupPermissionFields} from "./group_permission_fields.tsx";
 import {can_manage_user_group, group_setting_configs} from "./group_permissions.ts";
 import {max_user_group_name_length} from "./group_settings.tsx";
 import {group_edit_hash, groups_tab_hash} from "./groups_route.ts";
-import {MemberPillInput} from "./member_pill_input.tsx";
 
 type Step = "settings" | "members";
 
@@ -130,12 +125,6 @@ export function CreateGroupForm(): JSX.Element {
             : undefined;
     };
     const [renaming, set_renaming] = createSignal<UserGroup>();
-    const subgroup_candidates = createMemo(() =>
-        [...get_tab_groups(state, "roles"), ...get_tab_groups(state, "all")].filter((group) =>
-            can_be_subgroup(state, group, undefined),
-        ),
-    );
-
     let name_input: HTMLInputElement | undefined;
     onSettled(() => {
         name_input?.focus();
@@ -295,25 +284,17 @@ export function CreateGroupForm(): JSX.Element {
                             </>
                         }
                     >
-                        <div class="create-channel-field">
-                            <label class="create-channel-label" for={members_id}>
-                                {$t({defaultMessage: "Choose members"})}
-                            </label>
-                            <MemberPillInput
-                                id={members_id}
-                                selection={members()}
-                                on_change={(selection) => {
-                                    set_members(selection);
-                                    set_members_error(undefined);
-                                }}
-                                groups={subgroup_candidates()}
-                                placeholder={$t({defaultMessage: "Add users or groups"})}
-                                label={$t({defaultMessage: "Members"})}
-                            />
-                            <Show when={members_error()}>
-                                {(message) => <p class="create-channel-error">{message()}</p>}
-                            </Show>
-                        </div>
+                        <CreateGroupMembers
+                            input_id={members_id}
+                            members={members()}
+                            on_change={(selection) => {
+                                set_members(selection);
+                                set_members_error(undefined);
+                            }}
+                        />
+                        <Show when={members_error()}>
+                            {(message) => <p class="create-channel-error">{message()}</p>}
+                        </Show>
                     </Show>
                 </div>
                 <Show when={request_error()}>

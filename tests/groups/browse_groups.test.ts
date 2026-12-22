@@ -4,7 +4,6 @@ import {
     can_be_subgroup,
     default_setting_value,
     filter_groups,
-    get_member_users,
     same_setting_value,
     selection_from_setting_value,
     setting_value_from_selection,
@@ -83,11 +82,5 @@ describe("browse_groups", () => {
             direct_subgroups: [],
         });
         expect(default_setting_value(state, "role:everyone")).toBe(15);
-    });
-
-    it("sorts members by name, unknown users last", () => {
-        const state = groups_state();
-        const group = make_user_group({id: 40, members: [99, 12, 8, 11]});
-        expect(get_member_users(state, group).map(({user_id}) => user_id)).toEqual([11, 8, 12, 99]);
     });
 });

@@ -229,7 +229,7 @@ describe("GroupsOverlay", () => {
             "You are not a member of this group.",
         );
         const names = (): string[] =>
-            [...container.querySelectorAll(".group-member-name")].map((name) => name.textContent);
+            [...container.querySelectorAll(".member-table-name")].map((name) => name.textContent);
         expect(names()).toEqual(["King Hamlet", "Othello, the Moor of Venice"]);
 
         const input = container.querySelector<HTMLInputElement>(
@@ -253,7 +253,7 @@ describe("GroupsOverlay", () => {
         expect(names()).toEqual(["leadership", "King Hamlet", "Othello, the Moor of Venice"]);
         container
             .querySelector<HTMLButtonElement>(
-                ":scope .group-member-row[data-user-id='12'] .group-member-remove",
+                ":scope .member-table-row[data-user-id='12'] .member-table-remove",
             )!
             .click();
         await next_task();
@@ -448,7 +448,7 @@ describe("GroupsOverlay", () => {
         const leave = (): void => {
             container
                 .querySelector<HTMLButtonElement>(
-                    ":scope .group-member-row[data-user-id='11'] .group-member-remove",
+                    ":scope .member-table-row[data-user-id='11'] .member-table-remove",
                 )!
                 .click();
             flush();
@@ -514,9 +514,82 @@ describe("GroupsOverlay", () => {
         await add(["King Hamlet"]);
         expect(result()).toEqual(["All users were already members."]);
         await add(["King Hamlet", "Extra 101", "Extra 102", "Extra 103", "Extra 104", "Extra 105"]);
-        expect(result()).toEqual(["Added: 5 members.", "Already a member: 1 user."]);
+        expect(result()).toEqual(["Added: 5 users.", "Already a member: 1 user."]);
         await go_to("#groups/25/leadership/members");
         expect(result()).toEqual([]);
+    });
+
+    it("adds the subscribers of a #channel to a group", async () => {
+        const state = admin_state();
+        state.channels = {
+            9: make_channel({stream_id: 9, name: "Denmark"}),
+            10: make_channel({stream_id: 10, name: "Verona"}),
+        };
+        state.users[13] = make_user({user_id: 13, full_name: "Yorick", is_active: false});
+        state.channel_subscribers = {
+            9: {status: "loaded", subscribed: {8: true, 11: true, 12: false, 13: true}},
+            10: {status: "failed", subscribed: {}},
+        };
+        const {container, actions} = await render_overlay("#groups/24/hamletcharacters/members", {
+            state,
+        });
+        const add = async (channel_name: string): Promise<void> => {
+            choose_suggestion(
+                container.querySelector<HTMLInputElement>(
+                    ":scope .group-add-members .member-pill-input",
+                )!,
+                channel_name,
+            );
+            container.querySelector<HTMLButtonElement>(".group-add-members-submit")!.click();
+            await next_task();
+            flush();
+        };
+        await add("#den");
+        expect(actions.calls).toEqual([
+            ["load_channel_subscribers", 9],
+            ["update_user_group_membership", 24, "members", {add: [11], delete: []}],
+        ]);
+        expect(
+            [...container.querySelectorAll(":scope .group-add-members .settings-banner p")].map(
+                (line) => line.textContent,
+            ),
+        ).toEqual([
+            "Added: Iago.",
+            "Already a member: King Hamlet.",
+            "Ignored deactivated users: Yorick.",
+        ]);
+
+        await add("#ver");
+        expect(
+            container.querySelector(":scope .group-add-members [role='alert']")?.textContent,
+        ).toBe("Failed to fetch subscribers of #Verona. Remove the channel and try again.");
+    });
+
+    it("previews the members of a new group", async () => {
+        const state = groups_state();
+        state.channels = {9: make_channel({stream_id: 9, name: "Denmark"})};
+        state.channel_subscribers = {9: {status: "loaded", subscribed: {8: true, 11: true}}};
+        const {container} = await render_overlay("#groups/new", {state});
+        type(container.querySelector<HTMLInputElement>(".create-channel-input")!, "Gravediggers");
+        container
+            .querySelector<HTMLFormElement>(".create-group-form")!
+            .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
+        flush();
+        const names = (): string[] =>
+            [...container.querySelectorAll(".member-table-name")].map((name) => name.textContent);
+        const input = container.querySelector<HTMLInputElement>(".member-pill-input")!;
+        choose_suggestion(input, "leader");
+        choose_suggestion(input, "#den");
+        await next_task();
+        flush();
+        expect(names()).toEqual(["leadership", "Iago(you)", "King Hamlet"]);
+        expect(container.querySelector(".member-pill-name")).toBeNull();
+
+        container.querySelector<HTMLButtonElement>('[aria-label="Remove leadership"]')!.click();
+        flush();
+        container.querySelector<HTMLButtonElement>('[aria-label="Remove Iago"]')!.click();
+        flush();
+        expect(names()).toEqual(["King Hamlet"]);
     });
 
     it("lists the permissions given to a group", async () => {
@@ -764,10 +837,10 @@ describe("GroupsOverlay", () => {
         submit();
         // The creator is a member, and administers the group.
         expect(
-            [...container.querySelectorAll(":scope .create-group-form .member-pill-name")].map(
-                (pill) => pill.textContent,
+            [...container.querySelectorAll(":scope .create-group-form .member-table-name")].map(
+                (name) => name.textContent,
             ),
-        ).toEqual(["Iago"]);
+        ).toEqual(["Iago(you)"]);
         choose_suggestion(
             container.querySelector<HTMLInputElement>(
                 ":scope .create-group-form .member-pill-input",
