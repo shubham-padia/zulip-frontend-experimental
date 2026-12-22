@@ -14,7 +14,7 @@
     gap: 2px;
     margin: 4px 2px;
     padding: 3px;
-    background-color: var(--color-background-hover-popover-menu);
+    background-color: var(--color-background-segmented-control);
     border-radius: 10px;
 }
 
@@ -26,8 +26,8 @@
     border-radius: var(--border-radius-popover-menu-item);
 
     &[aria-checked="true"] {
-        background-color: var(--color-background-selected-glass);
-        box-shadow: var(--box-shadow-selected-glass);
+        background-color: var(--color-background-segmented-control-selected);
+        box-shadow: var(--box-shadow-segmented-control-selected);
 
         .popover-menu-item-icon {
             color: var(--color-text-default);
