@@ -14,6 +14,7 @@ import type {SubscriptionPropertyChange} from "../../api/channels.ts";
 import {update_subscription_properties} from "../../api/channels.ts";
 import {$t} from "../../i18n.ts";
 import {ChannelIcon, CloseIcon, HelpIcon} from "../../icons.tsx";
+import {browser_notification_api} from "../../notifications/desktop_notifications.ts";
 import {notification_sound_url} from "../../notifications/notification_sound.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {Channel} from "../../state/types.ts";
@@ -611,12 +612,6 @@ function TopicNotificationsSubsection(props: {source: SettingsSource}): JSX.Elem
     );
 }
 
-type Permission = NotificationPermission | "unsupported";
-
-function notification_permission(): Permission {
-    return typeof Notification === "undefined" ? "unsupported" : Notification.permission;
-}
-
 function play_sound(sound: string): void {
     const audio = new Audio();
     audio.src = notification_sound_url(
@@ -636,7 +631,8 @@ function play_sound(sound: string): void {
 function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.Element {
     const {state} = use_app();
     const binding = create_settings_binding(props.source);
-    const [permission, set_permission] = createSignal(notification_permission());
+    const notification_api = browser_notification_api();
+    const [permission, set_permission] = createSignal(notification_api?.permission());
     const [banner_closed, set_banner_closed] = createSignal(false);
     const sound = (): string => binding.value("notification_sound", z.string(), "zulip");
     const sounds = (): string[] =>
@@ -657,8 +653,8 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
             <Show when={props.source === "user"}>
                 <Show
                     when={
+                        notification_api !== undefined &&
                         permission() !== "granted" &&
-                        permission() !== "unsupported" &&
                         !banner_closed()
                     }
                 >
@@ -675,7 +671,7 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                                 class="notifications-settings-banner-button"
                                 onClick={() => {
                                     void (async () => {
-                                        const result = await Notification.requestPermission();
+                                        const result = await notification_api?.request_permission();
                                         set_permission(result);
                                         if (result === "denied") {
                                             window.open(
@@ -707,7 +703,7 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                         <SettingsButton
                             variant="neutral"
                             on_click={() => {
-                                const notification = new Notification(
+                                const notification = notification_api?.create(
                                     $t({defaultMessage: "Notification Bot"}),
                                     {
                                         body: $t({
@@ -716,7 +712,7 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                                         }),
                                     },
                                 );
-                                notification.addEventListener("click", () => {
+                                notification?.addEventListener("click", () => {
                                     notification.close();
                                     window.focus();
                                 });

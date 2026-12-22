@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import type {ElectronBridge} from "../../src/desktop_app/electron_bridge.ts";
 import type {DesktopNotifications} from "../../src/notifications/desktop_notifications.ts";
 import {
     browser_notification_api,
@@ -55,6 +56,24 @@ describe("browser_notification_api", () => {
         await expect(api?.request_permission()).resolves.toBe("granted");
         api?.create("Hi", {body: "there"});
         expect(created.at(-1)).toEqual(["Hi", {body: "there"}]);
+    });
+
+    it("shows notifications through Zulip's desktop app", () => {
+        const native = {close: vi.fn()};
+        const new_notification = vi.fn<NonNullable<ElectronBridge["new_notification"]>>(
+            () => native,
+        );
+        vi.stubGlobal("Notification", {permission: "granted"});
+        vi.stubGlobal("electron_bridge", {new_notification});
+        const notification = browser_notification_api()!.create("Hi", {body: "there"});
+        const on_click = vi.fn();
+        notification.addEventListener("click", on_click);
+        expect(new_notification).toHaveBeenCalledWith("Hi", {body: "there"}, expect.anything());
+        const dispatch = new_notification.mock.calls[0]![2];
+        dispatch("click", {});
+        expect(on_click).toHaveBeenCalledOnce();
+        notification.close();
+        expect(native.close).toHaveBeenCalledOnce();
     });
 
     it("is undefined where the constructor throws a TypeError", () => {
