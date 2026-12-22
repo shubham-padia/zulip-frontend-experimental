@@ -65,7 +65,7 @@ describe("build_emoji_data", () => {
         expect(data.emojis_by_name.get("+1")).toEqual({
             is_realm_emoji: false,
             name: "+1",
-            aliases: ["+1", "thumbs_up", "like"],
+            aliases: ["+1", "like", "thumbs_up"],
             emoji_code: "1f44d",
         });
         expect(data.emojis_by_name.get("like")).toBeUndefined();
