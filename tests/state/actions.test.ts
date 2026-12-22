@@ -2109,9 +2109,10 @@ describe("message edits, moves and deletes", () => {
 
     it("sends the hash of the content that an edit replaces", async () => {
         vi.stubGlobal("isSecureContext", true);
-        const fetch_mock = stub_fetch_sequence([success()]);
+        const upload = {id: 7, name: "a.txt", path_id: "2/a.txt"};
+        const fetch_mock = stub_fetch_sequence([success({detached_uploads: [upload]})]);
         const {actions} = setup();
-        await actions.edit_message(30, "New", {prev_content: "Old"});
+        expect(await actions.edit_message(30, "New", {prev_content: "Old"})).toEqual([upload]);
         expect(requests_of(fetch_mock)).toMatchObject([
             {
                 params: {

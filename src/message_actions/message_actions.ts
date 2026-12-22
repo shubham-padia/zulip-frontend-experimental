@@ -22,6 +22,8 @@ import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState, Message, Reaction} from "../state/types.ts";
 
+import {suggest_delete_uploads} from "./detached_uploads_dialog.tsx";
+
 // The thumbs up emoji of the + shortcut.
 const thumbs_up = {
     emoji_name: "+1",
@@ -319,12 +321,12 @@ export function create_message_actions(options: {
                 },
             });
             if (!echoed) {
-                await saved;
+                suggest_delete_uploads(await saved);
                 return;
             }
             void (async () => {
                 try {
-                    await saved;
+                    suggest_delete_uploads(await saved);
                 } catch (error) {
                     const text = edit_error_text(error);
                     // The user may be editing another message by now.

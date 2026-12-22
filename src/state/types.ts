@@ -5,7 +5,7 @@
 
 import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
 import type {Invitation} from "../api/invites.ts";
-import type {MessageHistoryEntry} from "../api/messages.ts";
+import type {DetachedUpload, MessageHistoryEntry} from "../api/messages.ts";
 import type {NavigationView} from "../api/navigation_views.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {TypingRecipient} from "../api/typing.ts";
@@ -1055,11 +1055,12 @@ export type AppActions = {
     // on_echo runs, before this returns, if the message shows the
     // edit at once. With prev_content, the Markdown that the edit was
     // made from, the edit fails if someone changed the message since.
+    // Returns the uploaded files that no message links to any more.
     edit_message: (
         message_id: number,
         content: string,
         options?: {prev_content?: string | undefined; on_echo?: () => void},
-    ) => Promise<void>;
+    ) => Promise<DetachedUpload[]>;
     // Moves a message, and the messages of its topic that
     // propagate_mode names, to another topic or channel.
     move_messages: (message_id: number, move: MessageMove) => Promise<void>;

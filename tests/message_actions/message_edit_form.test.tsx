@@ -277,6 +277,7 @@ describe("saving over someone else's edit", () => {
                             http_status: 400,
                         });
                     }
+                    return [];
                 },
             },
         });
@@ -332,6 +333,7 @@ describe("local echo of an edit", () => {
                     app!.update((draft) => {
                         end_pending_edit(draft, message_id, {restore: false});
                     });
+                    return [];
                 },
             },
             bind(rendered) {

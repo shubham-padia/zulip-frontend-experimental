@@ -15,7 +15,7 @@ import {
 import type {Account} from "../api/client.ts";
 import {ApiError} from "../api/client.ts";
 import {create_invite_link, send_invites} from "../api/invites.ts";
-import type {GetMessagesResponse} from "../api/messages.ts";
+import type {DetachedUpload, GetMessagesResponse} from "../api/messages.ts";
 import {
     add_read_flag,
     delete_message,
@@ -1493,9 +1493,10 @@ export function create_actions(context: ActionContext): DataActions {
                 });
                 options?.on_echo?.();
             }
+            let detached_uploads: DetachedUpload[];
             try {
                 const prev_content = options?.prev_content;
-                await update_message({
+                detached_uploads = await update_message({
                     account,
                     message_id,
                     content,
@@ -1512,6 +1513,7 @@ export function create_actions(context: ActionContext): DataActions {
             update((draft) => {
                 end_pending_edit(draft, message_id, {restore: false});
             });
+            return detached_uploads;
         },
 
         async move_messages(message_id, move) {

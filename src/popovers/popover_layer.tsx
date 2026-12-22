@@ -7,6 +7,8 @@
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
+import {DetachedUploadsDialog} from "../message_actions/detached_uploads_dialog.tsx";
+
 import {BuddyListPopover} from "./buddy_list_popover.tsx";
 import {ChannelPopover} from "./channel_popover.tsx";
 import {FolderManageDialog} from "./folder_manage_dialog.tsx";
@@ -177,6 +179,7 @@ export function PopoverLayer(): JSX.Element {
             <For each={requests()}>{(request) => render_popover(request)}</For>
             <TopicMoveDialog />
             <ViewConfirmDialog />
+            <DetachedUploadsDialog />
             <FolderManageDialog />
         </>
     );
