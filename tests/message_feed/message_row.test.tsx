@@ -218,6 +218,28 @@ it("marks moved messages, and opens the history where allowed", () => {
     moved.dispose();
 });
 
+it("fades a message in after an edit, and not when it first shows", () => {
+    const app = render_row(make_channel_message({id: 1, last_edit_timestamp: 1_764_500_100}));
+    const row = app.container.querySelector(".message-row")!;
+    expect(row.classList.contains("message-row-just-edited")).toBe(false);
+    app.update((state) => {
+        state.messages[1]!.last_edit_timestamp = 1_764_500_200;
+    });
+    expect(row.classList.contains("message-row-just-edited")).toBe(true);
+
+    function end_animation(name: string): void {
+        const event = new Event("animationend", {bubbles: true});
+        Object.defineProperty(event, "animationName", {value: name});
+        row.querySelector(".message-body")!.dispatchEvent(event);
+        flush();
+    }
+    end_animation("reaction-pop");
+    expect(row.classList.contains("message-row-just-edited")).toBe(true);
+    end_animation("message-just-edited");
+    expect(row.classList.contains("message-row-just-edited")).toBe(false);
+    app.dispose();
+});
+
 it("shows a local echo as pending until the server confirms it", () => {
     const app = render_row(make_channel_message({id: 1.01, is_local_echo: true}));
     const row = app.container.querySelector(".message-row")!;

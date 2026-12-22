@@ -300,3 +300,15 @@
     width: 14px;
     height: 14px;
 }
+
+/* As in Zulip, a message fades in after an edit, so that the user
+   notices the change. */
+.message-row-just-edited :is(.message-body, .message-status-text) {
+    animation: message-just-edited 1s;
+}
+
+@keyframes message-just-edited {
+    from {
+        opacity: 0;
+    }
+}
