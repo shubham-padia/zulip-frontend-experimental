@@ -65,6 +65,8 @@ import {RecipientHeader} from "./recipient_header.tsx";
 import {create_scroll_to_bottom_button} from "./scroll_to_bottom_button.ts";
 import {ScrollToBottomButtonView} from "./scroll_to_bottom_button.tsx";
 import {format_recipient_date} from "./time_format.ts";
+import type {TopicEdits} from "./topic_edits.ts";
+import {create_topic_edits} from "./topic_edits.ts";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import "./message_feed.css";
@@ -165,6 +167,7 @@ function BlockView(props: {
     revealed_messages: RevealedMessages;
     // The server's search highlights, by message id.
     search_matches: Record<number, SearchMatch> | undefined;
+    topic_edits: TopicEdits;
     // Watches the block's size, until the returned function runs.
     observe_size: (element: Element) => () => void;
 }): JSX.Element {
@@ -180,6 +183,7 @@ function BlockView(props: {
                     match_topic={
                         props.search_matches?.[props.block.header_message_id]?.match_subject
                     }
+                    topic_edits={props.topic_edits}
                 />
             )}
         </Show>
@@ -262,6 +266,12 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     );
     const revealed_messages = create_revealed_messages(state);
     const blocks = createMemo(() => group_messages(message_ids(), state.messages));
+    const topic_edits = create_topic_edits(
+        (message_id) =>
+            blocks().find((block) =>
+                block.sender_runs.some((run) => run.message_ids.includes(message_id)),
+            )?.header_message_id,
+    );
     const block_keys = createMemo(() => blocks().map((block) => block.key), {
         equals: same_ids,
     });
@@ -958,6 +968,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                                 block={block()}
                                                 first={key === block_keys()[0]}
                                                 stuck={key === stuck_key()}
+                                                topic_edits={topic_edits}
                                                 narrow={props.narrow}
                                                 now={now()}
                                                 selected_id={selection.selected_id()}
