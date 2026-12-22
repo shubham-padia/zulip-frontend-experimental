@@ -1,0 +1,51 @@
+.realm-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 4px 6px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    color: var(--color-text-default);
+    border-radius: 8px;
+}
+
+.realm-brand-icon {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    object-fit: cover;
+    border-radius: 8px;
+    box-shadow: var(--box-shadow-navbar-brand-icon);
+}
+
+.realm-brand-icon.realm-icon-tile {
+    font-size: 15px;
+    box-shadow: var(--box-shadow-realm-icon-tile);
+}
+
+.realm-brand-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* A logo of any shape fits beside the sidebar's button and the back
+   button, in proportion. */
+.realm-brand-logo {
+    display: block;
+    width: auto;
+    max-width: 160px;
+    height: auto;
+    max-height: 26px;
+}
+
+/* As in Zulip and Frosted, the organization gives its room to the
+   title while the left sidebar is an overlay. */
+@media (width < 768px) {
+    .realm-brand {
+        display: none;
+    }
+}

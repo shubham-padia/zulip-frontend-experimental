@@ -2,6 +2,7 @@
 // the "#" hash: Inbox, Recent conversations or the combined feed, by
 // the web_home_view setting.
 
+import {$t} from "../i18n.ts";
 import type {AppState, WebHomeView} from "../state/types.ts";
 
 const home_view_hashes: Record<WebHomeView, string> = {
@@ -17,4 +18,13 @@ export function hash_or_home_view(hash: string, state: Pick<AppState, "user_sett
 
 export function home_view_hash(state: Pick<AppState, "user_settings">): string {
     return home_view_hashes[state.user_settings.web_home_view];
+}
+
+export function home_view_label(home_view: WebHomeView): string {
+    const labels: Record<WebHomeView, string> = {
+        inbox: $t({defaultMessage: "Inbox"}),
+        recent_topics: $t({defaultMessage: "Recent conversations"}),
+        all_messages: $t({defaultMessage: "Combined feed"}),
+    };
+    return labels[home_view];
 }

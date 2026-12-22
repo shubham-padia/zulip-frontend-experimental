@@ -2,20 +2,18 @@ import "./navbar.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
-import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
 import {LogInIcon, PanelLeftIcon, UsersIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {SearchBox} from "../search/search_box.tsx";
-import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {NarrowTitle} from "./narrow_title.tsx";
 import {NavbarBackButton} from "./navbar_back_button.tsx";
 import {GearMenu, HelpMenu} from "./navbar_menus.tsx";
 import {PersonalMenu} from "./personal_menu.tsx";
-import {RealmIcon} from "./realm_icon.tsx";
+import {RealmBrand} from "./realm_brand.tsx";
 
 export function Navbar(props: {
     // Undefined for a view that is not a narrow.
@@ -74,25 +72,7 @@ export function Navbar(props: {
                             />
                         )}
                     </Show>
-                    {/* As in Zulip, the organization's logo leads to the
-                        home view. */}
-                    <a class="navbar-brand" href="#">
-                        <RealmIcon
-                            class="navbar-brand-icon"
-                            icon_url={state.realm.realm_icon_url}
-                            uploaded={
-                                read_setting(
-                                    state.settings_data,
-                                    "realm_icon_source",
-                                    z.string(),
-                                ) === "U"
-                            }
-                            realm_name={state.realm.realm_name}
-                        />
-                        <span dir="auto" class="navbar-brand-name">
-                            {state.realm.realm_name}
-                        </span>
-                    </a>
+                    <RealmBrand />
                 </div>
                 <div class="app-navbar-middle">
                     <Show when={props.narrow} fallback={props.view_title}>

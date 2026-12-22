@@ -1,6 +1,7 @@
 // jsdom has no matchMedia. This stands in for it, for queries of the
-// form "(width >= 768px)", against a window width the test sets, and
-// reduced motion, which is on so that tooltips hide at once.
+// form "(width >= 768px)", against a window width the test sets, the
+// system's theme, which is light, and reduced motion, which is on so
+// that tooltips hide at once.
 
 import {vi} from "vitest";
 
@@ -13,6 +14,9 @@ const lists: {query: string; listeners: Set<Listener>}[] = [];
 function matches(query: string): boolean {
     if (query === "(prefers-reduced-motion: reduce)") {
         return true;
+    }
+    if (query === "(prefers-color-scheme: dark)") {
+        return false;
     }
     const match = /^\(width >= (\d+)px\)$/.exec(query);
     if (match === null) {

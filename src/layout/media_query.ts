@@ -2,8 +2,12 @@ import type {Accessor} from "solid-js";
 import {createSignal, onSettled} from "solid-js";
 
 // Whether the window matches a media query, such as
-// "(width >= 768px)", following changes to the window's size.
+// "(width >= 768px)", following changes.
 export function create_media_query(query: string): Accessor<boolean> {
+    // The unit tests' jsdom has no matchMedia.
+    if (typeof window.matchMedia !== "function") {
+        return () => false;
+    }
     const media_query_list = window.matchMedia(query);
     const [matches, set_matches] = createSignal(media_query_list.matches);
     onSettled(() => {
@@ -21,7 +25,6 @@ export function create_media_query(query: string): Accessor<boolean> {
 // Whether the screen is a touch screen, as a phone's or a tablet's,
 // whose pointer is a finger that cannot hover.
 export function is_touch_screen(): boolean {
-    // The unit tests' jsdom has no matchMedia.
     return (
         typeof window.matchMedia === "function" &&
         window.matchMedia("(hover: none) and (pointer: coarse)").matches
