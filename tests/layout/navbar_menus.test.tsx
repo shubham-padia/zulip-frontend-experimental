@@ -13,6 +13,7 @@ import {GearMenu, HelpMenu} from "../../src/layout/navbar_menus.tsx";
 import {SelectLanguageDialog} from "../../src/layout/select_language_dialog.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
+import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -26,6 +27,8 @@ beforeEach(() => {
 afterEach(() => {
     rendered?.dispose();
     rendered = undefined;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 function open_menu(app: RenderedApp, menu_class: string): HTMLElement {
@@ -313,6 +316,26 @@ describe("GearMenu", () => {
             expect(plan_links({realm_plan_type: 1})).toEqual([
                 {label: "Plan management", href: "http://localhost:9991/self-hosted-billing/"},
             ]);
+        });
+
+        it("asks for the address of the plan's page in the desktop app", async () => {
+            const url = "https://selfhosting.example.com/login/abc";
+            const fetch_mock = stub_fetch_routes({
+                "/json/self-hosted-billing": () => success_response({billing_access_url: url}),
+            });
+            const open = vi.spyOn(window, "open").mockReturnValue(null);
+            vi.stubGlobal("electron_bridge", {});
+            plan_links({realm_plan_type: 1});
+            const link = rendered!.container.querySelector<HTMLElement>(
+                'a[href$="/self-hosted-billing/"]',
+            )!;
+            const event = new MouseEvent("click", {bubbles: true, cancelable: true});
+            link.dispatchEvent(event);
+            expect(event.defaultPrevented).toBe(true);
+            await vi.waitFor(() => {
+                expect(open).toHaveBeenCalledWith(url, "_blank", "noopener,noreferrer");
+            });
+            expect(fetch_mock).toHaveBeenCalledOnce();
         });
 
         it("offers nothing to those who may not manage billing", () => {

@@ -252,6 +252,8 @@ export function NavbarMenuLink(props: {
     icon: JSX.Element;
     label: string;
     external?: boolean;
+    // May prevent the default, to do something else than the link.
+    on_click?: (event: MouseEvent) => void;
 }): JSX.Element {
     return (
         <a
@@ -259,6 +261,9 @@ export function NavbarMenuLink(props: {
             role="menuitem"
             href={props.href}
             {...(props.external === true && {target: "_blank", rel: "noopener noreferrer"})}
+            onClick={(event) => {
+                props.on_click?.(event);
+            }}
         >
             {props.icon}
             <span class="popover-menu-item-label">{props.label}</span>
