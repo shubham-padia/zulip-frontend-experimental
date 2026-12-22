@@ -3,11 +3,5 @@
 }
 
 .auth-methods-description {
-    margin: 0 0 8px;
-}
-
-.auth-methods-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+    margin: 0 0 12px;
 }
