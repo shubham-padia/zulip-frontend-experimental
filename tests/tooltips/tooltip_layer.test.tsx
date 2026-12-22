@@ -1,8 +1,14 @@
+import type {JSX} from "@solidjs/web";
 import {render} from "@solidjs/web";
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {TOOLTIP_DELAY_MS, tooltip_hotkey_label} from "../../src/tooltips/tooltip.tsx";
+import {LONG_PRESS_MS} from "../../src/long_press.ts";
+import {
+    TOOLTIP_DELAY_MS,
+    create_tooltip,
+    tooltip_hotkey_label,
+} from "../../src/tooltips/tooltip.tsx";
 import {TooltipLayer, tooltip_anchor} from "../../src/tooltips/tooltip_layer.tsx";
 
 let dispose: (() => void) | undefined;
@@ -11,6 +17,9 @@ function pointer(type: string, target: EventTarget, pointer_type = "mouse"): voi
     const event = new Event(type, {bubbles: true});
     Object.defineProperties(event, {
         pointerType: {value: pointer_type},
+        isPrimary: {value: true},
+        clientX: {value: 0},
+        clientY: {value: 0},
         relatedTarget: {value: null},
     });
     target.dispatchEvent(event);
@@ -79,7 +88,57 @@ describe("TooltipLayer", () => {
         expect(tooltip()?.firstChild?.textContent).toBe("Edit message");
     });
 
-    it("skips touch, empty tooltips, and controls whose menu is open", () => {
+    it("shows while a finger holds the control, which it then does not click", () => {
+        const button = add_button({"data-tooltip": "Star message"});
+        const on_click = vi.fn();
+        button.addEventListener("click", on_click);
+        pointer("pointerdown", button, "touch");
+        vi.advanceTimersByTime(LONG_PRESS_MS);
+        flush();
+        expect(tooltip()?.textContent).toBe("Star message");
+        pointer("pointerup", button, "touch");
+        button.dispatchEvent(new MouseEvent("click", {bubbles: true, detail: 1}));
+        vi.advanceTimersByTime(1000);
+        flush();
+        expect(tooltip()).toBeNull();
+        expect(on_click).not.toHaveBeenCalled();
+    });
+
+    it("shows a tooltip made with create_tooltip on a long press too", () => {
+        function Reaction(): JSX.Element {
+            const names = create_tooltip({placement: "top"});
+            return (
+                <button type="button" class="reaction" {...names.anchor_props}>
+                    <names.Tooltip>{() => "Iago and Zoe"}</names.Tooltip>
+                </button>
+            );
+        }
+        const container = document.createElement("div");
+        document.body.append(container);
+        const dispose_reaction = render(() => <Reaction />, container);
+        flush();
+        const button = container.querySelector(".reaction")!;
+        pointer("pointerdown", button, "touch");
+        vi.advanceTimersByTime(LONG_PRESS_MS);
+        flush();
+        expect(tooltip()?.textContent).toBe("Iago and Zoe");
+        dispose_reaction();
+    });
+
+    it("leaves a long press on a message to the message's menu", () => {
+        const row = document.createElement("div");
+        row.className = "message-row";
+        const time = document.createElement("span");
+        time.dataset["tooltip"] = "Yesterday";
+        row.append(time);
+        document.body.append(row);
+        pointer("pointerdown", time, "touch");
+        vi.advanceTimersByTime(LONG_PRESS_MS);
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
+    it("skips a tap, empty tooltips, and controls whose menu is open", () => {
         const button = add_button({"data-tooltip": "Message actions"});
         pointer("pointerover", button, "touch");
         vi.advanceTimersByTime(TOOLTIP_DELAY_MS);

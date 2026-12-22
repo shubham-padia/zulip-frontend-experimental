@@ -1,7 +1,7 @@
 // A long press with a finger, as Zulip's click_handlers.ts
 // initialize_long_tap: a touch that stays on the screen, without
 // moving, for LONG_PRESS_MS. A touch screen has no hover, so this is
-// how it opens a message's actions.
+// how it opens a message's actions, and shows a control's tooltip.
 
 export const LONG_PRESS_MS = 750;
 // A finger jitters a little even when held still; a move further than
@@ -13,13 +13,15 @@ export const LONG_PRESS_SLOP_PX = 10;
 const OWN_LONG_PRESS_SELECTOR = "a, button, input, textarea, summary, img, video, [role='button']";
 
 // Watches root for long presses on the elements that match selector,
-// and calls on_long_press with the one pressed. A long press does
+// except on what matches `except` inside of them, and calls
+// on_long_press with the one pressed. A long press does
 // not also click, and keeps the browser from showing its own menu.
 // Returns a function that stops watching.
 export function watch_long_press(
     root: HTMLElement,
     selector: string,
     on_long_press: (target: HTMLElement) => void,
+    except = OWN_LONG_PRESS_SELECTOR,
 ): () => void {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let start: {x: number; y: number} | undefined;
@@ -41,7 +43,7 @@ export function watch_long_press(
         if (event.pointerType !== "touch" || !event.isPrimary) {
             return;
         }
-        if (!(event.target instanceof Element) || event.target.closest(OWN_LONG_PRESS_SELECTOR)) {
+        if (!(event.target instanceof Element) || event.target.closest(except)) {
             return;
         }
         const target = event.target.closest<HTMLElement>(selector);
