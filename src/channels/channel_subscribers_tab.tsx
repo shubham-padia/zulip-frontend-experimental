@@ -11,7 +11,6 @@ import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "sol
 import {subscribe_users, unsubscribe_users} from "../api/channels.ts";
 import {$t, intl} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {SettingsGroupPillInput} from "../settings/controls/settings_group_pill_input.tsx";
 import type {GroupPill} from "../settings/group_pills.ts";
 import {
@@ -36,8 +35,10 @@ import {strcmp} from "../typeahead/typeahead.ts";
 import {
     can_subscribe_others,
     can_unsubscribe_others,
-    has_content_access,
+    organization_would_lose_access,
+    would_lose_access,
 } from "./channel_permissions.ts";
+import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
 type AddResult =
     | {kind: "added"; subscribed: number[]; already_subscribed: number[]}
@@ -58,7 +59,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
     const [filter, set_filter] = createSignal("");
     const [removing, set_removing] = createSignal<ReadonlySet<number>>(new Set());
     const [remove_error, set_remove_error] = createSignal<string>();
-    const [confirm_leave, set_confirm_leave] = createSignal(false);
+    const [confirming_removal, set_confirming_removal] = createSignal<User>();
 
     onSettled(() => {
         void (async () => {
@@ -157,13 +158,17 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
         }
     }
 
+    async function send_removal(user_id: number): Promise<void> {
+        await (user_id === state.current_user_id
+            ? actions.unsubscribe_from_channel(props.channel.stream_id)
+            : unsubscribe_users(account, props.channel.name, [user_id]));
+    }
+
     async function remove(user_id: number): Promise<void> {
         set_remove_error(undefined);
         set_removing((ids) => new Set([...ids, user_id]));
         try {
-            await (user_id === state.current_user_id
-                ? actions.unsubscribe_from_channel(props.channel.stream_id)
-                : unsubscribe_users(account, props.channel.name, [user_id]));
+            await send_removal(user_id);
         } catch (error) {
             set_remove_error(error_message(error));
         } finally {
@@ -171,18 +176,18 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
         }
     }
 
-    // As the web app, leaving a private channel the user could not
-    // rejoin asks first.
-    function on_remove(user_id: number): void {
+    // As the web app, asks first when unsubscribing would lose the
+    // user, or everyone, access to the channel.
+    function on_remove(user: User): void {
         if (
-            user_id === state.current_user_id &&
-            props.channel.invite_only &&
-            !has_content_access(state, props.channel)
+            user.user_id === state.current_user_id
+                ? would_lose_access(state, props.channel)
+                : organization_would_lose_access(state, props.channel)
         ) {
-            set_confirm_leave(true);
+            set_confirming_removal(user);
             return;
         }
-        void remove(user_id);
+        void remove(user.user_id);
     }
 
     const failed_result = (): Extract<AddResult, {kind: "failed"}> | undefined => {
@@ -355,7 +360,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                                             defaultMessage: "Unsubscribe",
                                                         })}
                                                         onClick={() => {
-                                                            on_remove(user.user_id);
+                                                            on_remove(user);
                                                         }}
                                                     >
                                                         <CloseIcon class="settings-icon-button-icon" />
@@ -370,28 +375,17 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                     </Match>
                 </Switch>
             </SettingsSubsection>
-            <Show when={confirm_leave()}>
-                <SettingsDialog
-                    title={$t(
-                        {defaultMessage: "Unsubscribe from #{channel_name}?"},
-                        {channel_name: props.channel.name},
-                    )}
-                    submit_label={$t({defaultMessage: "Unsubscribe"})}
-                    submit_variant="danger"
-                    on_submit={async () => {
-                        await actions.unsubscribe_from_channel(props.channel.stream_id);
-                    }}
-                    on_close={() => {
-                        set_confirm_leave(false);
-                    }}
-                >
-                    <p>
-                        {$t({
-                            defaultMessage:
-                                "Once you leave this channel, you will not be able to rejoin.",
-                        })}
-                    </p>
-                </SettingsDialog>
+            <Show when={confirming_removal()}>
+                {(user) => (
+                    <UnsubscribeDialog
+                        channel={props.channel}
+                        other_user={user().user_id === state.current_user_id ? undefined : user()}
+                        on_submit={async () => send_removal(user().user_id)}
+                        on_close={() => {
+                            set_confirming_removal(undefined);
+                        }}
+                    />
+                )}
             </Show>
         </>
     );

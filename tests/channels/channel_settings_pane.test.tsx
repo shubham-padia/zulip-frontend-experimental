@@ -491,6 +491,44 @@ describe("ChannelSettingsPane", () => {
         expect(names()).toContain("Othello");
     });
 
+    it("asks before unsubscribing a private channel's last subscriber", async () => {
+        const fetch_mock = stub_fetch_sequence([success({})]);
+        const state = admin_state({
+            channel_subscribers: {11: {status: "loaded", subscribed: {8: true}}},
+        });
+        state.unsubscribed_channels[11] = make_channel_info({
+            stream_id: 11,
+            name: "Scotland",
+            invite_only: true,
+            subscriber_count: 1,
+            can_subscribe_group: 9,
+            can_add_subscribers_group: 9,
+        });
+        const {container} = await render_pane("#channels/11/Scotland/subscribers", state);
+        pane(container)
+            .querySelector<HTMLButtonElement>('[aria-label="Unsubscribe King Hamlet"]')!
+            .click();
+        await settle();
+        const dialog = container.querySelector(".settings-dialog")!;
+        expect(dialog.querySelector(".settings-dialog-title")?.textContent).toBe(
+            "Unsubscribe King Hamlet from #Scotland?",
+        );
+        expect(dialog.querySelector(".settings-dialog-content")?.textContent).toBe(
+            "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.",
+        );
+        expect(requests_of(fetch_mock)).toEqual([]);
+        button_with_text(dialog, "Unsubscribe").click();
+        await settle();
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "DELETE",
+                path: "/users/me/subscriptions",
+                params: {subscriptions: '["Scotland"]', principals: "[8]"},
+            },
+        ]);
+        expect(container.querySelector(".settings-dialog")).toBeNull();
+    });
+
     it("adds the subscribers of a #channel", async () => {
         const fetch_mock = stub_fetch_sequence([
             success({subscribed: {"12": ["Denmark"]}, already_subscribed: {"8": ["Denmark"]}}),

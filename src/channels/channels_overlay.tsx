@@ -31,7 +31,11 @@ import type {ChannelInfo} from "../state/types.ts";
 import type {ArchivedFilter, ChannelSort} from "./browse_channels.ts";
 import {browse_channels, in_archived_filter} from "./browse_channels.ts";
 import {ChannelDescription} from "./channel_description.tsx";
-import {can_create_channels, can_toggle_subscription} from "./channel_permissions.ts";
+import {
+    can_create_channels,
+    can_toggle_subscription,
+    would_lose_access,
+} from "./channel_permissions.ts";
 import {ChannelSettingsPane, remembered_tab} from "./channel_settings_pane.tsx";
 import {SortByNameIcon, TrafficIcon} from "./channels_overlay_icons.tsx";
 import type {ChannelsRoute, ChannelsTab, FolderFilter} from "./channels_route.ts";
@@ -44,6 +48,7 @@ import {
     parse_channels_hash,
 } from "./channels_route.ts";
 import {CreateChannelForm} from "./create_channel_form.tsx";
+import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
 function error_text(error: unknown): string {
     // The server's message is already in the user's language.
@@ -451,6 +456,17 @@ function ChannelList(props: {
         },
     );
 
+    // The channel to ask about before unsubscribing from it.
+    const [confirming_unsubscribe, set_confirming_unsubscribe] = createSignal<ChannelInfo>();
+
+    function on_toggle(channel: ChannelInfo): void {
+        if (is_subscribed(channel.stream_id) && would_lose_access(state, channel)) {
+            set_confirming_unsubscribe(channel);
+            return;
+        }
+        void toggle(channel);
+    }
+
     async function toggle(channel: ChannelInfo): Promise<void> {
         const channel_id = channel.stream_id;
         const subscribe = !is_subscribed(channel_id);
@@ -545,7 +561,7 @@ function ChannelList(props: {
                     if (selected === undefined || !can_toggle_subscription(state, selected)) {
                         return false;
                     }
-                    void toggle(selected);
+                    on_toggle(selected);
                     return true;
                 case "Shift+V":
                     if (selected === undefined) {
@@ -679,12 +695,23 @@ function ChannelList(props: {
                                 is_pending={pending()[channel.stream_id] !== undefined}
                                 is_highlighted={channel.stream_id === highlighted_id()}
                                 on_toggle={() => {
-                                    void toggle(channel);
+                                    on_toggle(channel);
                                 }}
                             />
                         )}
                     </For>
                 </ul>
+            </Show>
+            <Show when={confirming_unsubscribe()}>
+                {(channel) => (
+                    <UnsubscribeDialog
+                        channel={channel()}
+                        on_submit={async () => toggle(channel())}
+                        on_close={() => {
+                            set_confirming_unsubscribe(undefined);
+                        }}
+                    />
+                )}
             </Show>
         </>
     );

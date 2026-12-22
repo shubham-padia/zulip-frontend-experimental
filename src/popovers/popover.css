@@ -141,6 +141,10 @@
     color: var(--color-text-default);
 }
 
+.popover-menu-confirm-detail {
+    margin: 0 0 8px;
+}
+
 .popover-menu-confirm-buttons {
     display: flex;
     gap: 6px;

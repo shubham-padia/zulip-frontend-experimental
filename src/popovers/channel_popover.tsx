@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {organization_would_lose_access} from "../channels/channel_permissions.ts";
 import {$t} from "../i18n.ts";
 import {
     AllMessagesIcon,
@@ -303,6 +304,14 @@ export function ChannelPopover(props: {
                                         {channel_name: shown_channel().name},
                                     )}
                                 </p>
+                                <Show when={organization_would_lose_access(state, shown_channel())}>
+                                    <p class="popover-menu-confirm-detail">
+                                        {$t({
+                                            defaultMessage:
+                                                "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.",
+                                        })}
+                                    </p>
+                                </Show>
                                 <div class="popover-menu-confirm-buttons">
                                     <button
                                         type="button"

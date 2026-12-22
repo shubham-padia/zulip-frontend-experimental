@@ -251,6 +251,45 @@ describe("ChannelsOverlay", () => {
         expect(button(container, 9).textContent).toBe("Subscribe");
     });
 
+    it("asks before unsubscribing from a private channel for good", async () => {
+        stub_dialog_api();
+        const state = overlay_state();
+        state.user_groups[9] = make_user_group({id: 9, name: "role:nobody", members: []});
+        state.channels[9] = make_channel({
+            stream_id: 9,
+            name: "Denmark",
+            invite_only: true,
+            subscriber_count: 2,
+            can_subscribe_group: 9,
+            can_add_subscribers_group: {direct_members: [], direct_subgroups: []},
+        });
+        const {container, actions, update} = await render_overlay("#channels/subscribed", {state});
+        const paragraphs = (): string[] =>
+            [...container.querySelectorAll(":scope .settings-dialog-content p")].map(
+                (paragraph) => paragraph.textContent,
+            );
+        button(container, 9).click();
+        flush();
+        expect(actions.calls).toEqual([]);
+        expect(paragraphs()).toEqual([
+            "Once you leave this channel, you will not be able to rejoin.",
+        ]);
+        update((draft) => {
+            draft.channels[9]!.subscriber_count = 1;
+        });
+        expect(paragraphs()).toEqual([
+            "Once you leave this channel, you will not be able to rejoin.",
+            "Your organization will lose access to content in this channel, and nobody will be able to subscribe to it in the future.",
+        ]);
+        container
+            .querySelector<HTMLButtonElement>(":scope .settings-dialog button[type='submit']")!
+            .click();
+        await next_task();
+        flush();
+        expect(actions.calls).toEqual([["unsubscribe_from_channel", 9]]);
+        expect(container.querySelector(".settings-dialog")).toBeNull();
+    });
+
     it("puts the button back and explains when a request fails", async () => {
         const {container} = await render_overlay("#channels/all", {
             actions: {
