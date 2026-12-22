@@ -923,7 +923,7 @@ describe("GroupsOverlay", () => {
         };
         submit();
         expect(container.querySelector(".create-channel-error")?.textContent).toBe(
-            "Please enter a name for the group.",
+            "Choose a name for the new user group.",
         );
         type(name, "Hamletcharacters");
         expect(container.querySelector(".create-channel-error")?.textContent).toBe(
