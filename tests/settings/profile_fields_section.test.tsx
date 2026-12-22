@@ -131,6 +131,7 @@ describe("ProfileFieldsSection", () => {
         card.click();
         await settle();
         expect(params(fetch_mock)).toEqual({display_in_profile_summary: "true"});
+        expect(rendered.container.querySelector("[role=status]")!.textContent).toBe("Saved");
 
         rendered.update((draft) => {
             const fields = draft.settings_data["custom_profile_fields"];
