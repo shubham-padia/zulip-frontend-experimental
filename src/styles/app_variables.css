@@ -17,6 +17,9 @@
     --line-height-px: calc(
         var(--base-font-size-px) * var(--base-line-height-unitless)
     );
+    /* 1px at the default font size, for what grows and shrinks with
+       the text in it, as Zulip's em. */
+    --scaled-px: calc(var(--base-font-size-px) / 15);
     --font-family-mono:
         "Source Code Pro", ui-monospace, sfmono-regular, menlo, consolas,
         monospace;

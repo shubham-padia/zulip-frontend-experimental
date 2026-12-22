@@ -666,6 +666,27 @@ describe("AppLayout", () => {
         expect(container.querySelector(".app-right-column-open")).toBeNull();
     });
 
+    it("makes a sidebar an overlay when larger text needs its room", async () => {
+        stub_media_queries(900);
+        const {container, update} = await render_at("");
+        const left_toggle = container.querySelector<HTMLButtonElement>(
+            ".left-sidebar-toggle-button",
+        )!;
+        expect(left_toggle.getAttribute("aria-expanded")).toBe("true");
+        update((draft) => {
+            draft.settings_data["user_settings"] = {web_font_size_px: 20};
+        });
+        expect(left_toggle.getAttribute("aria-expanded")).toBe("false");
+        left_toggle.click();
+        flush();
+        expect(container.querySelector(".app-left-column-open")).not.toBeNull();
+        // The queries of the new size follow the window too.
+        set_window_width(1000);
+        flush();
+        expect(container.querySelector(".app-left-column-open")).toBeNull();
+        expect(left_toggle.getAttribute("aria-expanded")).toBe("true");
+    });
+
     it("has the search box in the navbar", async () => {
         const {container} = await render_at("");
         const navbar = container.querySelector(".app-navbar")!;

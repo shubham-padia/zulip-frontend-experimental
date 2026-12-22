@@ -12,11 +12,12 @@
         hsl(46deg 100% 65%),
         hsl(46deg 85% 55% / 60%)
     );
-    --search-box-width: min(300px, 28vw);
-    --search-box-width-focused: min(360px, 34vw);
 }
 
 .search-box {
+    --search-box-width: min(300px, 28vw);
+    --search-box-width-focused: min(360px, 34vw);
+
     display: flex;
     flex: none;
     align-items: center;
@@ -327,8 +328,8 @@
     box-shadow: 0 0 0 1px var(--color-border-search-highlight);
 }
 
-@media (width < 1200px) {
-    :root {
+@container app (width < 80em) {
+    .search-box {
         --search-box-width: 220px;
         --search-box-width-focused: 260px;
     }
@@ -336,10 +337,10 @@
 
 /* As the Frosted look on narrow screens: a button, which opens the
    field over the navbar. Frosted does this below 760px. Here the
-   left sidebar keeps its width down to 768px, so the button takes
-   over from 1000px, where the field would leave the title too
-   little room. */
-@media (width < 1000px) {
+   left sidebar stays a column down to 768px, so the button takes over
+   from 1000px, where the field would leave the title too little
+   room; both grow with the font size. */
+@container app (width < 66.667em) {
     .search-box .search-box-open-button {
         display: grid;
     }
