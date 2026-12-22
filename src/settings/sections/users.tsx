@@ -31,6 +31,7 @@ import {
 } from "../../state/permissions.ts";
 import type {User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
+import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import type {Invite} from "../api/users.ts";
 import {get_invites, resend_invite, revoke_invite} from "../api/users.ts";
@@ -50,7 +51,6 @@ import {read_setting} from "../settings_data.ts";
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {EditUserDialog} from "./edit_user_dialog.tsx";
 import {
     compare_emails,
     format_last_active,
@@ -73,7 +73,7 @@ function users_tab_of_hash(hash: string): UsersTab {
     return users_tab_keys.find((tab) => tab === key) ?? "active";
 }
 
-type UserDialog = {kind: "edit" | "deactivate" | "reactivate"; user_id: number};
+type UserDialog = {kind: "deactivate" | "reactivate"; user_id: number};
 
 function UserList(props: {
     kind: "active" | "imported" | "deactivated";
@@ -233,10 +233,7 @@ function UserList(props: {
                                                     window.location.hash = "#settings/profile";
                                                     return;
                                                 }
-                                                props.on_dialog({
-                                                    kind: "edit",
-                                                    user_id: user.user_id,
-                                                });
+                                                open_user_profile(user.user_id, "manage");
                                             }}
                                         />
                                         <Show
@@ -639,20 +636,6 @@ export function UsersSection(): JSX.Element {
             <Show when={dialog()}>
                 {(current) => (
                     <Switch>
-                        <Match when={current().kind === "edit"}>
-                            <EditUserDialog
-                                user_id={current().user_id}
-                                on_close={close}
-                                on_change_active={() => {
-                                    const user_id = current().user_id;
-                                    const active = state.users[user_id]?.is_active ?? false;
-                                    set_dialog({
-                                        kind: active ? "deactivate" : "reactivate",
-                                        user_id,
-                                    });
-                                }}
-                            />
-                        </Match>
                         <Match when={current().kind === "deactivate"}>
                             <DeactivateUserDialog user_id={current().user_id} on_close={close} />
                         </Match>

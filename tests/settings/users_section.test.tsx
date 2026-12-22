@@ -2,11 +2,11 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {close_invite_dialog, is_invite_dialog_open} from "../../src/invite/invite_state.ts";
-import {user_changes} from "../../src/settings/sections/edit_user_dialog.tsx";
 import {UsersSection} from "../../src/settings/sections/users.tsx";
 import type {AppState} from "../../src/state/types.ts";
+import {modal_request, set_modal_request} from "../../src/user_profile/user_profile_request.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
-import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -25,6 +25,7 @@ beforeEach(() => {
 afterEach(() => {
     rendered?.dispose();
     rendered = undefined;
+    set_modal_request(undefined);
     vi.unstubAllGlobals();
 });
 
@@ -78,31 +79,6 @@ function names(container: HTMLElement): string[] {
         (element) => element.textContent,
     );
 }
-
-describe("user_changes", () => {
-    it("sends only what changed", () => {
-        const before = {full_name: "Hamlet", role: 400, profile_data: {"1": "Rust", "2": "[8]"}};
-        expect(user_changes(before, before, new Set([2]))).toEqual({});
-        expect(
-            user_changes(
-                before,
-                {
-                    full_name: "King Hamlet",
-                    role: 300,
-                    profile_data: {"1": "Go", "2": "[8,9]", "3": ""},
-                },
-                new Set([2]),
-            ),
-        ).toEqual({
-            full_name: "King Hamlet",
-            role: 300,
-            profile_data: [
-                {id: 1, value: "Go"},
-                {id: 2, value: [8, 9]},
-            ],
-        });
-    });
-});
 
 describe("UsersSection", () => {
     it("lists active humans, filters them by role and text, and sorts them", () => {
@@ -238,28 +214,15 @@ describe("UsersSection", () => {
         expect(names(rendered.container)).toEqual(["Polonius"]);
     });
 
-    it("edits a user, sending only the changes", async () => {
-        const fetch_mock = stub_fetch_routes({
-            "/json/users/8": () => success_response({}),
-        });
+    it("manages a user in their profile", () => {
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
         const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
             element.textContent.includes("King Hamlet"),
         )!;
         row.querySelector<HTMLButtonElement>("[aria-label='Manage user']")!.click();
         flush();
-        const dialog = rendered.container.querySelector("dialog")!;
-        const inputs = dialog.querySelectorAll<HTMLInputElement>("input[type=text]");
-        expect(inputs[0]!.value).toBe("King Hamlet");
-        const language = [...inputs].find((input) => input.value === "Rust")!;
-        language.value = "Go";
-        language.dispatchEvent(new Event("input", {bubbles: true}));
-        flush();
-        dialog.querySelector<HTMLButtonElement>("button[type=submit]")!.click();
-        await settle();
-        expect(request_params(fetch_mock.mock.calls[0]![1])).toEqual({
-            profile_data: JSON.stringify([{id: 1, value: "Go"}]),
-        });
+        expect(modal_request()).toEqual({user_id: 8, tab: "manage"});
+        expect(window.location.hash).toBe("#organization/users");
     });
 
     it("sends yourself to your profile settings", () => {
