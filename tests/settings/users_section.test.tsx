@@ -282,6 +282,10 @@ describe("UsersSection", () => {
         expect(text).toContain("new@zulip.com");
         expect(text).toContain("Invite link");
         expect(text).toContain("Never expires");
+        // Links come before emails.
+        const first_row = (): string =>
+            rendered!.container.querySelector(":scope tbody tr")!.textContent;
+        expect(first_row()).toContain("Invite link");
         const revoke_of = (text: string): HTMLButtonElement =>
             [...rendered!.container.querySelectorAll(":scope tbody tr")]
                 .find((element) => element.textContent.includes(text))!
