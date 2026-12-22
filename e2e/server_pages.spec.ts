@@ -59,3 +59,22 @@ test("finding accounts, and a link that is not valid", async ({page}) => {
     await expect(page.getByRole("heading", {name: /confirmation link is malformed/})).toBeVisible();
     await expect_own_look(page);
 });
+
+test.describe("signed in", () => {
+    test.use({user_email: "desdemona@zulip.com"});
+
+    test("the settings menu leads to the usage statistics", async ({page, context}) => {
+        await page.goto("/");
+        await page.getByRole("banner").getByRole("button", {name: "Main menu"}).click();
+        const link = page.getByRole("menuitem", {name: "Usage statistics"});
+        const url = new URL((await link.getAttribute("href"))!);
+        expect(url.pathname).toBe("/stats");
+
+        const stats_page = await context.newPage();
+        await stats_page.goto(url.pathname);
+        await expect(
+            stats_page.getByRole("heading", {name: "Zulip analytics for Zulip Dev"}),
+        ).toBeVisible();
+        await expect_own_look(stats_page);
+    });
+});

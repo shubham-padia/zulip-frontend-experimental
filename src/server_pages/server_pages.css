@@ -9,6 +9,7 @@
 @import url("../styles/app_variables.css");
 @import url("./page_header.css");
 @import url("./page_footer.css");
+@import url("./stats_page.css");
 
 /* The names below are Zulip's, and in the order of its pages. */
 /* stylelint-disable selector-class-pattern, selector-id-pattern, no-descending-specificity */
@@ -16,7 +17,8 @@
 /* Zulip's marketing pages keep its look. */
 body:is(
     :has(> .portico-container :is(.new-style, .error_page)),
-    :has(> .new-style)
+    :has(> .new-style),
+    :has(> .stats-page)
 ) {
     --height-footer: 0px;
 
