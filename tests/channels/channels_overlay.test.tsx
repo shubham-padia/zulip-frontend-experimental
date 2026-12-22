@@ -520,6 +520,7 @@ describe("ChannelsOverlay", () => {
                         history_public_to_subscribers: true,
                         principals: [11, 12],
                         announce: false,
+                        is_default_stream: false,
                         group_settings: {},
                     },
                 ],
@@ -566,6 +567,37 @@ describe("ChannelsOverlay", () => {
                     }),
                 ],
             ]);
+        });
+
+        it("lets administrators make a public channel a default one", async () => {
+            const state = creator_state();
+            state.users[11]!.role = 200;
+            const {container, actions, update} = await render_overlay("#channels/new", {state});
+            const default_box = (): HTMLInputElement | undefined =>
+                [...container.querySelectorAll<HTMLElement>(".settings-checkbox")]
+                    .find((box) => box.textContent.includes("Default channel for new users"))
+                    ?.querySelector("input") ?? undefined;
+            default_box()!.click();
+            flush();
+            const radios = [...container.querySelectorAll<HTMLInputElement>("input[type='radio']")];
+            radios[1]!.click();
+            flush();
+            expect(default_box()!.disabled).toBe(true);
+            expect(default_box()!.checked).toBe(false);
+            radios[0]!.click();
+            flush();
+
+            type(inputs(container)[0]!, "Elsinore");
+            submit(container);
+            submit(container);
+            expect(actions.calls).toEqual([
+                ["create_channel", expect.objectContaining({is_default_stream: true})],
+            ]);
+
+            update((draft) => {
+                draft.users[11]!.role = 400;
+            });
+            expect(default_box()).toBeUndefined();
         });
 
         it("announces a new channel where the organization does", async () => {

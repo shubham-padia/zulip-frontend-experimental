@@ -1878,6 +1878,7 @@ describe("channel subscriptions", () => {
             history_public_to_subscribers: true,
             principals: [11],
             announce: false,
+            is_default_stream: true,
             group_settings: {
                 can_send_message_group: 2,
                 can_administer_channel_group: {direct_members: [11], direct_subgroups: []},
@@ -1894,6 +1895,7 @@ describe("channel subscriptions", () => {
                     history_public_to_subscribers: "true",
                     principals: "[11]",
                     announce: "false",
+                    is_default_stream: "true",
                     can_send_message_group: "2",
                     can_administer_channel_group: '{"direct_members":[11],"direct_subgroups":[]}',
                 },
