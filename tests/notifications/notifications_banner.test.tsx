@@ -55,6 +55,13 @@ describe("NotificationsBanner", () => {
         expect(banner(render_banner(make_fake_notification_api(permission)))).toBeNull();
     });
 
+    it("leads to the notification settings", () => {
+        const container = render_banner(make_fake_notification_api("default"));
+        const link = banner(container)!.querySelector("a")!;
+        expect(link.textContent).toBe("Customize notifications");
+        expect(link.getAttribute("href")).toBe("#settings/notifications");
+    });
+
     it("does not ask without the Notification API", () => {
         expect(banner(render_banner(undefined))).toBeNull();
     });
