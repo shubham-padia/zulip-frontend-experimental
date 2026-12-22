@@ -981,6 +981,17 @@ export function LeftSidebar(props: {
             element.scrollIntoView({block: "nearest"});
         }
     }
+    // Where the row is in the scrolled list, once the sections, which
+    // slide in as the app opens, are in place.
+    function row_offset(row: HTMLElement, container: HTMLElement): number {
+        let top = 0;
+        let element: Element | null = row;
+        while (element instanceof HTMLElement && element !== container) {
+            top += element.offsetTop;
+            element = element.offsetParent;
+        }
+        return top;
+    }
     function place_glide(reveal_row: boolean): void {
         if (scroll_element === undefined || glide_element === undefined) {
             return;
@@ -992,15 +1003,12 @@ export function LeftSidebar(props: {
             glide_element.classList.remove("left-sidebar-glide-visible");
             return;
         }
-        const scroll_rect = scroll_element.getBoundingClientRect();
-        const row_rect = row.getBoundingClientRect();
-        const top = row_rect.top - scroll_rect.top + scroll_element.scrollTop;
         glide_element.classList.toggle(
             "left-sidebar-glide-instant",
             !glide_element.classList.contains("left-sidebar-glide-visible"),
         );
-        glide_element.style.transform = `translateY(${top}px)`;
-        glide_element.style.height = `${row_rect.height}px`;
+        glide_element.style.transform = `translateY(${row_offset(row, scroll_element)}px)`;
+        glide_element.style.height = `${row.offsetHeight}px`;
         glide_element.classList.add("left-sidebar-glide-visible");
         if (reveal_row) {
             reveal(row, scroll_element);
