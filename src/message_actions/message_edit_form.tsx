@@ -34,6 +34,7 @@ import {
 } from "../compose/compose_textarea.ts";
 import {ComposeToolbar} from "../compose/compose_toolbar.tsx";
 import {contains_folder, folder_upload_error} from "../compose/compose_upload.ts";
+import {message_too_long_text} from "../compose/compose_validate.ts";
 import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
 import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
@@ -321,6 +322,17 @@ export function MessageEditForm(props: {
         original() !== undefined &&
         uploads.uploads().length === 0 &&
         message_length_status(content(), state.realm.max_message_length).level !== "over";
+
+    // As Zulip's get_disabled_save_tooltip.
+    const save_blocker = (): string | undefined => {
+        if (time_is_up()) {
+            return $t({defaultMessage: "You can no longer save changes to this message."});
+        }
+        const {max_message_length} = state.realm;
+        return message_length_status(content(), max_message_length).level === "over"
+            ? message_too_long_text(max_message_length)
+            : undefined;
+    };
 
     // Once the user knows that someone else changed the message,
     // saving again replaces that change.
@@ -687,6 +699,7 @@ export function MessageEditForm(props: {
                         size="small"
                         class="message-edit-save"
                         disabled={!can_save()}
+                        data-tooltip={save_blocker()}
                     >
                         {saving() ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
                     </Button>

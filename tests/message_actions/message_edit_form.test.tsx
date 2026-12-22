@@ -3,7 +3,11 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {plain_text_local_echo} from "../../src/markdown/local_echo.ts";
-import {edit_seconds_left, edit_timer_text} from "../../src/message_actions/message_edit_timer.ts";
+import {
+    edit_limit_tooltip,
+    edit_seconds_left,
+    edit_timer_text,
+} from "../../src/message_actions/message_edit_timer.ts";
 import {message_edits} from "../../src/message_actions/message_edits.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {echo_edit, end_pending_edit} from "../../src/state/messages.ts";
@@ -265,6 +269,9 @@ describe("the edit form's compose tools", () => {
         expect(row(app, 2).querySelector(".compose-limit-indicator")!.textContent).toBe("-1");
         const save = row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!;
         expect(save.disabled).toBe(true);
+        expect(save.dataset["tooltip"]).toBe(
+            "Message length shouldn't be greater than 1000 characters.",
+        );
         press("Enter", {ctrlKey: true}, field);
         await settle();
         expect(app.actions.calls.filter(([name]) => name === "edit_message")).toEqual([]);
@@ -274,12 +281,23 @@ describe("the edit form's compose tools", () => {
 
 describe("the edit time limit", () => {
     it("words the time left as Zulip does", () => {
+        expect(edit_timer_text(2 * 86_400 + 3 * 3600)).toBe("2 days and 3 hr to edit");
+        expect(edit_timer_text(86_400 + 59)).toBe("1 day to edit");
+        expect(edit_timer_text(7200)).toBe("2 hr to edit");
+        expect(edit_timer_text(3660)).toBe("1 hr and 1 min to edit");
         expect(edit_timer_text(600)).toBe("10 min to edit");
         expect(edit_timer_text(60)).toBe("1 min to edit");
         expect(edit_timer_text(59)).toBe("55 sec to edit");
         expect(edit_timer_text(10)).toBe("10 sec to edit");
         expect(edit_timer_text(9)).toBe("9 sec to edit");
         expect(edit_timer_text(0)).toBe("Time's up!");
+    });
+
+    it("tells the limit in its largest unit", () => {
+        const limits = [30, 600, 7200, 3 * 86_400].map(
+            (seconds) => /to (\d+ \w+) after/.exec(edit_limit_tooltip(seconds))?.[1],
+        );
+        expect(limits).toEqual(["30 seconds", "10 minutes", "2 hours", "3 days"]);
     });
 
     it("gives at least ten seconds, and nothing without a limit", () => {
@@ -298,7 +316,7 @@ describe("the edit time limit", () => {
         // Message 2 was sent 10 seconds ago.
         expect(timer().textContent).toBe("1 min to edit");
         expect(timer().dataset["tooltip"]).toBe(
-            "This organization is configured to restrict editing of message content to 1 minutes after it is sent.",
+            "This organization is configured to restrict editing of message content to 1 minute after it is sent.",
         );
         type(field, "Edited");
         // Less a fraction of a second, 64 seconds were left.
@@ -312,6 +330,9 @@ describe("the edit time limit", () => {
         expect(row(app, 2).querySelector<HTMLButtonElement>(".message-edit-save")!.disabled).toBe(
             true,
         );
+        expect(
+            row(app, 2).querySelector<HTMLElement>(".message-edit-save")!.dataset["tooltip"],
+        ).toBe("You can no longer save changes to this message.");
         // The text stays, for the user to copy.
         expect(field.value).toBe("Edited");
         app.dispose();

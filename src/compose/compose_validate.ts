@@ -184,6 +184,14 @@ export function get_user_group_mentions(content: string): string[] {
     return Array.from(content.matchAll(/(?:^|[\s"'(/<[{])(?=@\*([^*]+)\*)/g), (match) => match[1]!);
 }
 
+// As the web app's get_message_too_long_for_compose_error.
+export function message_too_long_text(max_length: number): string {
+    return $t(
+        {defaultMessage: "Message length shouldn't be greater than {max_length} characters."},
+        {max_length},
+    );
+}
+
 // The checks of the mentions in a message, with the server's check of
 // group mentions, which the web app leaves to the server.
 function validate_mentions(
@@ -364,13 +372,7 @@ export function validate_compose(options: {
     if (code_point_length(content) > realm.max_message_length) {
         return {
             field: "content",
-            message: $t(
-                {
-                    defaultMessage:
-                        "Message length shouldn't be greater than {max_length} characters.",
-                },
-                {max_length: realm.max_message_length},
-            ),
+            message: message_too_long_text(realm.max_message_length),
         };
     }
     if (options.upload_in_progress === true) {

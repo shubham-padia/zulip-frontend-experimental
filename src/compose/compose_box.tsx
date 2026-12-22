@@ -92,6 +92,7 @@ import {
     content_to_send,
     dm_permission_error,
     dm_recipient_error,
+    message_too_long_text,
     topic_to_send,
     validate_compose,
 } from "./compose_validate.ts";
@@ -1296,13 +1297,7 @@ export function ComposeBox(props: {
             return $t({defaultMessage: "Compose a message."});
         }
         if (length_level() === "over") {
-            return $t(
-                {
-                    defaultMessage:
-                        "Message length shouldn't be greater than {max_length} characters.",
-                },
-                {max_length: state.realm.max_message_length},
-            );
+            return message_too_long_text(state.realm.max_message_length);
         }
         if (is_uploading()) {
             return $t({defaultMessage: "Cannot send message while files are being uploaded."});

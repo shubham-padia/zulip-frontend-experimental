@@ -22,13 +22,36 @@ export function edit_seconds_left(
     return Math.floor(Math.max(seconds_left, MIN_SECONDS_TO_EDIT));
 }
 
-// As Zulip's timer_text: minutes while a minute is left, then
-// seconds in steps of five, then each second.
+// As Zulip's timer_text: days or hours while there are any, then
+// minutes, then seconds in steps of five, then each second.
 export function edit_timer_text(seconds_left: number): string {
     if (seconds_left <= 0) {
         return $t({defaultMessage: "Time's up!"});
     }
     const minutes = Math.floor(seconds_left / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    if (days >= 1) {
+        const remaining_hours = hours % 24;
+        return remaining_hours === 0
+            ? $t({defaultMessage: "{days, plural, one {# day} other {# days}} to edit"}, {days})
+            : $t(
+                  {
+                      defaultMessage:
+                          "{days, plural, one {# day} other {# days}} and {hours} hr to edit",
+                  },
+                  {days, hours: remaining_hours.toString()},
+              );
+    }
+    if (hours >= 1) {
+        const remaining_minutes = minutes % 60;
+        return remaining_minutes === 0
+            ? $t({defaultMessage: "{hours} hr to edit"}, {hours: hours.toString()})
+            : $t(
+                  {defaultMessage: "{hours} hr and {minutes} min to edit"},
+                  {hours: hours.toString(), minutes: remaining_minutes.toString()},
+              );
+    }
     if (minutes >= 1) {
         return $t({defaultMessage: "{minutes} min to edit"}, {minutes: minutes.toString()});
     }
@@ -36,12 +59,42 @@ export function edit_timer_text(seconds_left: number): string {
     return $t({defaultMessage: "{seconds} sec to edit"}, {seconds: seconds.toString()});
 }
 
+// As Zulip's get_edit_time_limit_tooltip, in the largest unit that
+// the limit is a whole number of.
 export function edit_limit_tooltip(limit_seconds: number): string {
+    const minutes = Math.floor(limit_seconds / 60);
+    if (minutes === 0) {
+        return $t(
+            {
+                defaultMessage:
+                    "This organization is configured to restrict editing of message content to {N, plural, one {# second} other {# seconds}} after it is sent.",
+            },
+            {N: limit_seconds},
+        );
+    }
+    if (minutes % (24 * 60) === 0) {
+        return $t(
+            {
+                defaultMessage:
+                    "This organization is configured to restrict editing of message content to {N, plural, one {# day} other {# days}} after it is sent.",
+            },
+            {N: minutes / (24 * 60)},
+        );
+    }
+    if (minutes % 60 === 0) {
+        return $t(
+            {
+                defaultMessage:
+                    "This organization is configured to restrict editing of message content to {N, plural, one {# hour} other {# hours}} after it is sent.",
+            },
+            {N: minutes / 60},
+        );
+    }
     return $t(
         {
             defaultMessage:
-                "This organization is configured to restrict editing of message content to {minutes_to_edit} minutes after it is sent.",
+                "This organization is configured to restrict editing of message content to {N, plural, one {# minute} other {# minutes}} after it is sent.",
         },
-        {minutes_to_edit: Math.floor(limit_seconds / 60)},
+        {N: minutes},
     );
 }
