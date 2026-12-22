@@ -13,6 +13,7 @@ import {UserError} from "../../api/error_text.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {add_alert_words, remove_alert_words} from "../api/personal_lists.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
@@ -106,13 +107,19 @@ export function AlertWordsSection(): JSX.Element {
                 {(current) => (
                     <SettingsBanner variant={current.kind === "removed" ? "success" : "danger"}>
                         {current.kind === "removed"
-                            ? $t(
-                                  {defaultMessage: "Alert word {alert_word} removed successfully!"},
-                                  {alert_word: current.word},
+                            ? $t_jsx(
+                                  {
+                                      defaultMessage:
+                                          "Alert word <b>{alert_word}</b> removed successfully!",
+                                  },
+                                  {alert_word: current.word, b: bold},
                               )
-                            : $t(
-                                  {defaultMessage: "Error removing alert word {alert_word}!"},
-                                  {alert_word: current.word},
+                            : $t_jsx(
+                                  {
+                                      defaultMessage:
+                                          "Error removing alert word <b>{alert_word}</b>!",
+                                  },
+                                  {alert_word: current.word, b: bold},
                               )}
                     </SettingsBanner>
                 )}
