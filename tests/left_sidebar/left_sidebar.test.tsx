@@ -2191,6 +2191,20 @@ describe("the filter's arrow keys", () => {
         expect(document.activeElement).not.toBe(input);
     });
 
+    it("show the muted channels with Enter, and stay in the filter", () => {
+        const {container} = render_sidebar(undefined);
+        const input = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
+        input.focus();
+        flush();
+        const toggle = hidden_channels_toggle(container)!;
+        for (let i = 0; i < 50 && !toggle.hasAttribute("data-row-cursor"); i += 1) {
+            press(input, "ArrowDown");
+        }
+        press(input, "Enter");
+        expect(toggle.getAttribute("aria-expanded")).toBe("true");
+        expect(document.activeElement).toBe(input);
+    });
+
     it("move through topics only in a search of all topics", () => {
         const {container} = render_sidebar(undefined);
         const input = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
