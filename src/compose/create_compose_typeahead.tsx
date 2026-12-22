@@ -293,15 +293,24 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
         }
     }
 
-    // The list follows the cursor while it is open.
+    // The list follows the cursor while it is open, also when the
+    // window's size moves the field.
     createEffect(
         () => (shown() ? completion() : undefined),
         (current) => {
             const textarea = options.get_textarea();
             const menu = document.querySelector(`#${CSS.escape(list_id)}`)?.parentElement;
-            if (current !== undefined && textarea !== undefined && menu instanceof HTMLElement) {
-                place_at_caret(menu, textarea);
+            if (current === undefined || textarea === undefined || !(menu instanceof HTMLElement)) {
+                return undefined;
             }
+            const place = (): void => {
+                place_at_caret(menu, textarea);
+            };
+            place();
+            window.addEventListener("resize", place);
+            return () => {
+                window.removeEventListener("resize", place);
+            };
         },
     );
 
