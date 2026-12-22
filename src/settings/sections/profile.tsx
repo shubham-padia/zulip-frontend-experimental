@@ -308,6 +308,7 @@ export function ProfileSection(): JSX.Element {
                     })}
                     can_delete={avatar_source() === "U"}
                     max_size_mib={read_setting(data(), "max_avatar_file_size_mib", z.number()) ?? 5}
+                    crop_target="user_avatar"
                     busy={deleting()}
                     on_upload={async (file) => upload_avatar(account, file)}
                     on_delete={() => {

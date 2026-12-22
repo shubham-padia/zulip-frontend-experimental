@@ -145,6 +145,7 @@ function ProfileSettings(): JSX.Element {
                     can_edit={can_edit()}
                     can_delete={icon_source() === "U"}
                     max_file_size_mib={max_icon_size()}
+                    crop_target="realm_icon"
                     on_upload={async (file) => {
                         await upload_realm_icon(account, file);
                     }}
@@ -191,6 +192,7 @@ function LogoSettings(): JSX.Element {
             can_edit={can_edit()}
             can_delete={(night ? night_logo_source() : logo_source()) !== "D"}
             max_file_size_mib={max_logo_size()}
+            crop_target="realm_logo"
             on_upload={async (file) => {
                 await upload_realm_logo(account, file, night);
             }}

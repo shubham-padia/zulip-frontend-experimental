@@ -2,7 +2,7 @@
 // organization's icon or logo, as zulip/zulip's
 // image_upload_widget.hbs and upload_widget.ts (Apache-2.0). Hovering
 // it shows "Upload icon"; clicking it opens the file picker. The file
-// uploads at once; a wrong type or size shows an error under it.
+// is cropped, then uploads; a wrong type or size shows an error under it.
 
 import "./image_upload_widget.css";
 
@@ -12,6 +12,9 @@ import {Show, createSignal} from "solid-js";
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
 import {error_message} from "../settings_controls.tsx";
+
+import {ImageCropDialog, create_image_crop} from "./image_crop_dialog.tsx";
+import type {CropTarget} from "./image_crop_target.ts";
 
 export const SUPPORTED_IMAGE_TYPES = new Set([
     "image/avif",
@@ -46,12 +49,15 @@ export function ImageUploadWidget(props: {
     // Whether there is an uploaded image to delete.
     can_delete: boolean;
     max_file_size_mib: number;
+    // What the chosen image is cropped for.
+    crop_target: CropTarget;
     on_upload: (file: File) => Promise<void>;
     on_delete: () => Promise<void>;
     class?: string;
 }): JSX.Element {
     const [busy, set_busy] = createSignal(false);
     const [error, set_error] = createSignal<string>();
+    const image_crop = create_image_crop();
     let input: HTMLInputElement | undefined;
 
     const run = async (request: () => Promise<void>): Promise<void> => {
@@ -81,7 +87,9 @@ export function ImageUploadWidget(props: {
             return;
         }
         void run(async () => {
-            await props.on_upload(file);
+            if (!(await image_crop.open(file))) {
+                await props.on_upload(file);
+            }
         });
     };
 
@@ -139,6 +147,16 @@ export function ImageUploadWidget(props: {
                     <p class="image-upload-error" role="alert">
                         {text()}
                     </p>
+                )}
+            </Show>
+            <Show when={image_crop.image()}>
+                {(image) => (
+                    <ImageCropDialog
+                        image={image()}
+                        target={props.crop_target}
+                        on_upload={props.on_upload}
+                        on_close={image_crop.close}
+                    />
                 )}
             </Show>
         </div>

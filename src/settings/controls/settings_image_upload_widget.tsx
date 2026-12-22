@@ -1,8 +1,8 @@
 // An image that the user may replace or delete, such as their
 // avatar, as the web app's image_upload_widget.hbs with
 // upload_widget.build_direct_upload_widget (Apache-2.0). Hovering
-// shows what a click does; a click or a dropped file uploads, after
-// the file's size and type are checked. The × chip deletes.
+// shows what a click does; a click or a dropped file opens the image
+// to crop and upload, after the file's size and type are checked. The × chip deletes.
 
 import "./settings_image_upload_widget.css";
 
@@ -10,6 +10,9 @@ import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+
+import {ImageCropDialog, create_image_crop} from "./image_crop_dialog.tsx";
+import type {CropTarget} from "./image_crop_target.ts";
 
 // As the web app's upload.SUPPORTED_IMAGE_TYPES.
 export const SUPPORTED_IMAGE_TYPES = [
@@ -45,6 +48,8 @@ export function SettingsImageUploadWidget(props: {
     disabled_text: string;
     can_delete: boolean;
     max_size_mib: number;
+    // What the chosen image is cropped for.
+    crop_target: CropTarget;
     on_upload: (file: File) => Promise<unknown>;
     on_delete: () => void;
     // While a deletion runs.
@@ -53,6 +58,7 @@ export function SettingsImageUploadWidget(props: {
 }): JSX.Element {
     const [uploading, set_uploading] = createSignal(false);
     const [error, set_error] = createSignal<string | undefined>(undefined);
+    const image_crop = create_image_crop();
     let file_input: HTMLInputElement | undefined;
 
     async function upload(files: FileList | null | undefined): Promise<void> {
@@ -71,7 +77,9 @@ export function SettingsImageUploadWidget(props: {
         }
         set_uploading(true);
         try {
-            await props.on_upload(file);
+            if (!(await image_crop.open(file))) {
+                await props.on_upload(file);
+            }
         } catch (upload_error) {
             set_error(
                 upload_error instanceof Error
@@ -167,6 +175,16 @@ export function SettingsImageUploadWidget(props: {
                     <p class="settings-image-upload-error" role="alert">
                         {message()}
                     </p>
+                )}
+            </Show>
+            <Show when={image_crop.image()}>
+                {(image) => (
+                    <ImageCropDialog
+                        image={image()}
+                        target={props.crop_target}
+                        on_upload={props.on_upload}
+                        on_close={image_crop.close}
+                    />
                 )}
             </Show>
         </div>
