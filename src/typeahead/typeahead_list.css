@@ -115,6 +115,8 @@
     overflow: hidden;
     font-weight: 400;
     text-overflow: ellipsis;
+    /* As in Zulip, spaces in a name show as they are. */
+    white-space: pre;
 }
 
 .typeahead-item-secondary {

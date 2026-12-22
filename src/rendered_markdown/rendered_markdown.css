@@ -220,6 +220,13 @@
         }
     }
 
+    /* As in Zulip, spaces in a channel or topic name show as they
+       are. */
+    & a.stream,
+    & a.stream-topic {
+        white-space: pre-wrap;
+    }
+
     .empty-topic-display {
         font-style: italic;
     }

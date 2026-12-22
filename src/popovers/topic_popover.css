@@ -2,6 +2,8 @@
    control as Frosted's .seg. */
 
 .topic-popover-header {
+    /* As in Zulip, spaces in a topic's name show as they are. */
+    white-space: pre-wrap;
     color: var(--color-text-default);
 }
 
