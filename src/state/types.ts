@@ -567,6 +567,10 @@ export type AppState = {
     // sent them and kept up to date by events.
     settings_data: SettingsData;
     current_user_id: number;
+    // Whether nobody is signed in, and the client shows what anyone
+    // may see: the organization's web-public channels. The server
+    // then gives current_user_id as 0, which is nobody's id.
+    is_spectator: boolean;
     users: Record<number, User>;
     // The organization's custom profile fields, in their order.
     custom_profile_fields: CustomProfileField[];

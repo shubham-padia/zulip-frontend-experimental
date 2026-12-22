@@ -483,6 +483,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
             ),
         },
         current_user_id: response.user_id,
+        is_spectator: response.queue_id === null,
         users,
         custom_profile_fields: convert_custom_profile_fields(response.custom_profile_fields),
         channels,
@@ -637,7 +638,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         state,
         response.presences,
         response.server_timestamp,
-        response.presence_last_update_id,
+        response.presence_last_update_id ?? -1,
     );
     for (const [user_id, status] of Object.entries(response.user_status)) {
         set_user_status(state, Number(user_id), status);
