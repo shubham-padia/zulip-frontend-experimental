@@ -58,9 +58,11 @@ export function ComposeWidgetDialog(props: {
         });
     }
 
+    const lacks_question = (): boolean => is_poll() && heading().trim() === "";
+
     function submit(): void {
         if (is_poll()) {
-            if (heading().trim() === "") {
+            if (lacks_question()) {
                 throw new UserError($t({defaultMessage: "Please enter a question."}));
             }
             props.on_submit(
@@ -103,7 +105,8 @@ export function ComposeWidgetDialog(props: {
                     ? $t({defaultMessage: "Add poll"})
                     : $t({defaultMessage: "Create to-do list"})
             }
-            submit_disabled={is_poll() && heading().trim() === ""}
+            submit_disabled={lacks_question()}
+            submit_disabled_reason={$t({defaultMessage: "Please enter a question."})}
             on_submit={submit}
             on_open={focus_heading}
             on_close={props.on_close}
@@ -168,6 +171,14 @@ export function ComposeWidgetDialog(props: {
                                         defaultMessage: "Task description (optional)",
                                     })}
                                     disabled={row.name === ""}
+                                    data-tooltip={
+                                        row.name === ""
+                                            ? $t({
+                                                  defaultMessage:
+                                                      "Enter a task before adding a description.",
+                                              })
+                                            : undefined
+                                    }
                                     value={row.description}
                                     onInput={(event) => {
                                         update_row(row.id, {
