@@ -17,9 +17,14 @@ import {
     should_send_desktop_notification,
 } from "./message_notifications.ts";
 
+// The view that the user looks at marks a new message as read within
+// this time, if it shows there and the view marks messages as read.
+export const READ_IN_VIEW_MS = 1000;
+
 export type MessageNotifier = {
     // Notifies about the messages with these ids, if they should.
     received: (message_ids: number[]) => void;
+    dispose: () => void;
 };
 
 export function create_message_notifier(options: {
@@ -37,12 +42,13 @@ export function create_message_notifier(options: {
     // As the web app's notification_sent: a message notifies once,
     // however often it is edited.
     const notified = new Set<number>();
+    const timers = new Set<ReturnType<typeof setTimeout>>();
 
     // The web app does not notify about a message that is read
-    // already, which it marks as soon as it shows in the focused
-    // window. This client marks it a moment later, so check
-    // whether it shows instead.
-    function is_seen(message: Message): boolean {
+    // already. The view marks a new message as read a moment after it
+    // comes, unless the user has scrolled up, has a dialog open or
+    // turned that off, so only waiting tells.
+    function may_be_read_in_view(message: Message): boolean {
         const narrow = options.current_narrow();
         return (
             options.is_focused() &&
@@ -70,27 +76,53 @@ export function create_message_notifier(options: {
         });
     }
 
+    // The message, if it may notify.
+    function notifiable(message_id: number): Message | undefined {
+        const message = state.messages[message_id];
+        return message !== undefined &&
+            !notified.has(message_id) &&
+            message_is_notifiable(state, message) &&
+            state.unread_message_ids[message_id] === true
+            ? message
+            : undefined;
+    }
+
+    function notify(message: Message): void {
+        notified.add(message.id);
+        if (should_send_desktop_notification(state, message)) {
+            show_desktop_notification(message);
+        }
+        if (should_send_audible_notification(state, message)) {
+            options.play_sound();
+        }
+    }
+
     return {
         received(message_ids) {
             for (const message_id of message_ids) {
-                const message = state.messages[message_id];
-                if (
-                    message === undefined ||
-                    notified.has(message_id) ||
-                    !message_is_notifiable(state, message) ||
-                    state.unread_message_ids[message_id] !== true ||
-                    is_seen(message)
-                ) {
+                const message = notifiable(message_id);
+                if (message === undefined) {
                     continue;
                 }
-                notified.add(message_id);
-                if (should_send_desktop_notification(state, message)) {
-                    show_desktop_notification(message);
+                if (!may_be_read_in_view(message)) {
+                    notify(message);
+                    continue;
                 }
-                if (should_send_audible_notification(state, message)) {
-                    options.play_sound();
-                }
+                const timer = setTimeout(() => {
+                    timers.delete(timer);
+                    const unread_message = notifiable(message_id);
+                    if (unread_message !== undefined) {
+                        notify(unread_message);
+                    }
+                }, READ_IN_VIEW_MS);
+                timers.add(timer);
             }
+        },
+        dispose() {
+            for (const timer of timers) {
+                clearTimeout(timer);
+            }
+            timers.clear();
         },
     };
 }
