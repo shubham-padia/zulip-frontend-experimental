@@ -112,6 +112,8 @@ const view_hashes: [BuiltInView, string[]][] = [
 // such as the button to browse channels.
 function SidebarSection(props: {
     title: string;
+    collapse_label: string;
+    expand_label: string;
     class?: string;
     count?: CountDisplay;
     collapsed: boolean;
@@ -136,6 +138,8 @@ function SidebarSection(props: {
                         class="left-sidebar-section-toggle"
                         aria-expanded={props.collapsed ? "false" : "true"}
                         aria-controls={list_id}
+                        data-tooltip={props.collapsed ? props.expand_label : props.collapse_label}
+                        data-tooltip-delay="extra-long"
                         onClick={() => {
                             props.on_toggle();
                         }}
@@ -777,6 +781,8 @@ export function LeftSidebar(props: {
         return (
             <SidebarSection
                 title={section().title}
+                collapse_label={$t({defaultMessage: "Collapse folder"})}
+                expand_label={$t({defaultMessage: "Expand folder"})}
                 class="left-sidebar-channel-section"
                 count={channels_count([...section().channels, ...hidden_channels()])}
                 collapsed={is_collapsed(section().id)}
@@ -1217,6 +1223,8 @@ export function LeftSidebar(props: {
                                 <Show when={views().length > 0 || has_more_views()}>
                                     <SidebarSection
                                         title={$t({defaultMessage: "Views"})}
+                                        collapse_label={$t({defaultMessage: "Collapse views"})}
+                                        expand_label={$t({defaultMessage: "Expand views"})}
                                         class="views-section"
                                         collapsed={is_collapsed("views")}
                                         on_toggle={() => {
@@ -1258,6 +1266,12 @@ export function LeftSidebar(props: {
                                 <Show when={show_dm_section()}>
                                     <SidebarSection
                                         title={$t({defaultMessage: "Direct messages"})}
+                                        collapse_label={$t({
+                                            defaultMessage: "Collapse direct messages",
+                                        })}
+                                        expand_label={$t({
+                                            defaultMessage: "Expand direct messages",
+                                        })}
                                         class="dm-section"
                                         action={<DmSectionActions narrow={props.narrow} />}
                                         count={{

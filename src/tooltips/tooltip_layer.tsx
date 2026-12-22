@@ -8,9 +8,11 @@
 // data-tooltip-hotkey lists the keys of the hint, separated by spaces,
 // as "Ctrl Enter". data-tooltip-note is a second line, in italics.
 // data-tooltip-emoji shows the emoji image that the element is or
-// holds, enlarged above the text, after a longer delay. The text is
-// read from the element while the tooltip shows, so a control that
-// changes its label updates its tooltip.
+// holds, enlarged above the text, after a longer delay.
+// data-tooltip-delay="extra-long" is for large or often passed
+// controls, whose tooltip would get in the way. The text is read from
+// the element while the tooltip shows, so a control that changes its
+// label updates its tooltip.
 //
 // On a touch screen, which has no hover, a long press shows it until
 // the finger lifts, as in the web app.
@@ -21,6 +23,7 @@ import {Show, createSignal, onCleanup, onSettled} from "solid-js";
 import {watch_long_press} from "../long_press.ts";
 
 import {
+    EXTRA_LONG_HOVER_DELAY_MS,
     LONG_HOVER_DELAY_MS,
     TOOLTIP_DELAY_MS,
     TooltipHotkeys,
@@ -64,6 +67,17 @@ function tooltip_emoji_url(anchor: HTMLElement): string | undefined {
     return image?.src;
 }
 
+function has_extra_long_delay(anchor: HTMLElement): boolean {
+    return anchor.dataset["tooltipDelay"] === "extra-long";
+}
+
+function hover_delay_ms(anchor: HTMLElement): number {
+    if (has_extra_long_delay(anchor)) {
+        return EXTRA_LONG_HOVER_DELAY_MS;
+    }
+    return anchor.dataset["tooltipEmoji"] === undefined ? TOOLTIP_DELAY_MS : LONG_HOVER_DELAY_MS;
+}
+
 export function TooltipLayer(): JSX.Element {
     const tooltip = create_tooltip({placement: "bottom"});
     const [label, set_label] = createSignal("");
@@ -74,6 +88,8 @@ export function TooltipLayer(): JSX.Element {
     let hovered: HTMLElement | undefined;
     // The element whose tooltip shows.
     let current: HTMLElement | undefined;
+    // The element whose tooltip shows after a delay.
+    let waiting: HTMLElement | undefined;
     let observer: MutationObserver | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -88,6 +104,7 @@ export function TooltipLayer(): JSX.Element {
         clearTimeout(timer);
         tooltip.hide();
         current = undefined;
+        waiting = undefined;
         observer?.disconnect();
     }
 
@@ -121,10 +138,18 @@ export function TooltipLayer(): JSX.Element {
 
     function show(anchor: HTMLElement): void {
         clearTimeout(timer);
+        waiting = undefined;
         current = anchor;
         read(anchor);
         watch(anchor);
         tooltip.show(anchor);
+    }
+
+    function show_later(anchor: HTMLElement): void {
+        waiting = anchor;
+        timer = setTimeout(() => {
+            show(anchor);
+        }, hover_delay_ms(anchor));
     }
 
     function on_pointer_over(event: PointerEvent): void {
@@ -135,14 +160,7 @@ export function TooltipLayer(): JSX.Element {
         hovered = anchor;
         hide();
         if (anchor !== undefined) {
-            timer = setTimeout(
-                () => {
-                    show(anchor);
-                },
-                anchor.dataset["tooltipEmoji"] === undefined
-                    ? TOOLTIP_DELAY_MS
-                    : LONG_HOVER_DELAY_MS,
-            );
+            show_later(anchor);
         }
     }
 
@@ -167,14 +185,20 @@ export function TooltipLayer(): JSX.Element {
             event.target instanceof Element &&
             event.target.matches(":focus-visible")
         ) {
-            show(anchor);
+            if (has_extra_long_delay(anchor)) {
+                hide();
+                show_later(anchor);
+            } else {
+                show(anchor);
+            }
         } else if (current !== undefined && current !== hovered) {
             hide();
         }
     }
 
     function on_focus_out(event: FocusEvent): void {
-        if (current !== undefined && current !== hovered && event.target === current) {
+        const anchor = current ?? waiting;
+        if (anchor !== undefined && anchor !== hovered && event.target === anchor) {
             hide();
         }
     }
