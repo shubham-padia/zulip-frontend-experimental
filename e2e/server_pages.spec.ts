@@ -1,0 +1,61 @@
+import type {Page} from "@playwright/test";
+
+import {expect, test} from "./fixtures.ts";
+import {get_emailed_link} from "./zulip_api.ts";
+
+// The Zulip server renders these pages itself, and this client gives
+// them its own look.
+async function expect_own_look(page: Page): Promise<void> {
+    await expect(page.locator("body")).toHaveCSS("font-family", /Inter Variable/);
+}
+
+test("signing up by email", async ({page}) => {
+    // Many pages, and an email in between.
+    test.slow();
+    const email = `new-${Date.now()}@zulip.com`;
+    await page.goto("/register/");
+    await expect_own_look(page);
+    await page.getByRole("textbox", {name: "Email"}).fill(email);
+    await page.getByRole("button", {name: "Sign up", exact: true}).click();
+    await expect(page.getByText(email)).toBeVisible();
+    await expect_own_look(page);
+
+    let link: string | undefined;
+    await expect(async () => {
+        link = await get_emailed_link(email, "/accounts/do_confirm/");
+        if (link === undefined) {
+            // The development server's list loses an email when two
+            // are sent at once.
+            await page.getByRole("link", {name: "resend it"}).click();
+        }
+        expect(link).toBeDefined();
+    }).toPass({intervals: [3000]});
+    await page.goto(link!);
+    await page.getByRole("textbox", {name: "Name"}).fill("New Person");
+    await expect_own_look(page);
+    await page.getByRole("textbox", {name: "Password"}).fill("correct horse battery staple 7");
+    // The checkbox itself is hidden behind the one that is drawn.
+    await page.getByText("I agree to the").click({position: {x: 5, y: 5}});
+    await page.getByRole("button", {name: "Sign up"}).click();
+
+    // The server sends new users to its own address, which in
+    // development is not this client's.
+    await page.waitForURL((url) => url.pathname === "/");
+    await page.goto("/");
+    await expect(
+        page.getByRole("banner").getByRole("button", {name: "Personal menu"}),
+    ).toBeVisible();
+});
+
+test("finding accounts, and a link that is not valid", async ({page}) => {
+    await page.goto("/accounts/find/");
+    await expect_own_look(page);
+    await page.getByRole("textbox", {name: "Email address"}).fill("hamlet@zulip.com");
+    await page.getByRole("button", {name: "Find accounts"}).click();
+    await expect(page.getByText("Emails sent!")).toBeVisible();
+    await expect_own_look(page);
+
+    await page.goto("/accounts/do_confirm/abc");
+    await expect(page.getByRole("heading", {name: /confirmation link is malformed/})).toBeVisible();
+    await expect_own_look(page);
+});

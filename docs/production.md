@@ -40,12 +40,19 @@ tried.
 
 What each address then serves:
 
-| Address          | Served by                        |
-| ---------------- | -------------------------------- |
-| `/`              | This client                      |
-| `/assets/`       | This client's scripts and styles |
-| `/zulip-web-app` | Zulip's own web app              |
-| Everything else  | The Zulip server, as before      |
+| Address             | Served by                                |
+| ------------------- | ---------------------------------------- |
+| `/`                 | This client                              |
+| `/assets/`          | This client's scripts and styles         |
+| `/server-pages.css` | The look of the Zulip server's own pages |
+| `/zulip-web-app`    | Zulip's own web app                      |
+| Everything else     | The Zulip server, as before              |
+
+The server keeps serving its own pages, such as registration,
+invitation links, new organizations, password resets and
+unsubscribing. nginx adds one line to them, which loads
+`/server-pages.css`, so that they look like this client. If that
+stylesheet is missing, they look as they do in Zulip.
 
 The mobile apps, bots and integrations are not affected. Links in
 emails, and sign-in pages of the server such as `/login/`, lead to
@@ -59,12 +66,12 @@ again every two weeks, and nobody is asked to accept the terms.
 
 ## Update the client
 
-Build the new version, and copy it over the old one with the page
+Build the new version, and copy it over the old one with the pages
 last, so that it never names files that are not there yet:
 
 ```console
 # cp -r dist/assets /srv/zulip-frontend/
-# cp dist/index.html /srv/zulip-frontend/
+# cp dist/server-pages.css dist/index.html /srv/zulip-frontend/
 ```
 
 Leave the old files in `assets/`, because pages that are still open

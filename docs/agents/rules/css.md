@@ -37,3 +37,6 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
   `text-align: start`), so that right-to-left languages mirror;
   stylelint refuses `left` and `right`. For transforms, multiply by
   `--inline-direction`.
+- `src/server_pages/server_pages.css` styles pages that the Zulip
+  server renders, with Zulip's own class names. It is a stylesheet of
+  its own, so the app's components can't use it.
