@@ -7,13 +7,9 @@
 import "./profile_field_input.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createUniqueId} from "solid-js";
+import {Match, Show, Switch, createUniqueId} from "solid-js";
 
-import {$t} from "../../i18n.ts";
-import {CloseIcon} from "../../icons.tsx";
-import {use_app} from "../../state/app_context.ts";
-import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
+import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
 import {SettingsSelect, SettingsTextInput, SettingsTextarea} from "../settings_controls.tsx";
 
 import type {ProfileField} from "./profile_field_data.ts";
@@ -26,66 +22,6 @@ import {
     parse_choices,
     parse_user_ids,
 } from "./profile_field_data.ts";
-
-function UsersFieldInput(props: {
-    id: string;
-    value: string;
-    on_change: (value: string) => void;
-    disabled: boolean;
-}): JSX.Element {
-    const {state} = use_app();
-    const selected = createMemo(() => parse_user_ids(props.value));
-    const candidates = createMemo(() =>
-        Object.values(state.users)
-            .filter((user) => user.is_active && !user.is_bot && !selected().includes(user.user_id))
-            .toSorted((a, b) => a.full_name.localeCompare(b.full_name)),
-    );
-    const set_ids = (ids: number[]): void => {
-        props.on_change(ids.length === 0 ? "" : JSON.stringify(ids));
-    };
-    return (
-        <div class="profile-field-users">
-            <Show when={selected().length > 0}>
-                <ul class="profile-field-users-list">
-                    <For each={selected()}>
-                        {(user_id) => (
-                            <li class="profile-field-users-item">
-                                <SettingsUserPill user_id={user_id} />
-                                <Show when={!props.disabled}>
-                                    <SettingsIconButton
-                                        icon={CloseIcon}
-                                        label={$t({defaultMessage: "Remove"})}
-                                        on_click={() => {
-                                            set_ids(selected().filter((id) => id !== user_id));
-                                        }}
-                                    />
-                                </Show>
-                            </li>
-                        )}
-                    </For>
-                </ul>
-            </Show>
-            <Show when={!props.disabled}>
-                <SettingsSelect
-                    id={props.id}
-                    value=""
-                    options={[
-                        {value: "", label: $t({defaultMessage: "Add a user…"})},
-                        ...candidates().map((user) => ({
-                            value: String(user.user_id),
-                            label: user.full_name,
-                        })),
-                    ]}
-                    on_change={(value) => {
-                        if (value !== "") {
-                            set_ids([...selected(), Number(value)]);
-                        }
-                    }}
-                />
-            </Show>
-        </div>
-    );
-}
 
 export function ProfileFieldInput(props: {
     field: ProfileField;
@@ -145,11 +81,14 @@ export function ProfileFieldInput(props: {
                     />
                 </Match>
                 <Match when={props.field.type === USER}>
-                    <UsersFieldInput
+                    <SettingsUserPillInput
                         id={id}
-                        value={props.value}
+                        user_ids={parse_user_ids(props.value)}
+                        label={props.field.name}
                         disabled={props.disabled}
-                        on_change={props.on_change}
+                        on_change={(user_ids) => {
+                            props.on_change(user_ids.length === 0 ? "" : JSON.stringify(user_ids));
+                        }}
                     />
                 </Match>
                 <Match when={props.field.type === DATE}>
