@@ -992,6 +992,7 @@
     "Notification sound": "அறிவிப்பு ஒலி",
     "Notification triggers": "அறிவிப்பு தூண்டுகிறது",
     "Notifications": "அறிவிப்புகள்",
+    "Notifications are based on your configuration for #{channel_name}.": "#{channel_name} க்கான உங்கள் உள்ளமைவை அடிப்படையாகக் கொண்டது அறிவிப்புகள்.",
     "Notifications are based on your configuration for this channel.": "அறிவிப்புகள் இந்த சேனலுக்கான உங்கள் உள்ளமைவை அடிப்படையாகக் கொண்டவை.",
     "Notifications for @all/@everyone mentions": "@All/ @க்கான அறிவிப்புகள் எல்லோரும் குறிப்பிடுகிறார்கள்",
     "Notifications security": "அறிவிப்புகள் பாதுகாப்பு",

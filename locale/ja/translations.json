@@ -1078,6 +1078,7 @@
     "Notification sound": "通知音",
     "Notification triggers": "通知トリガー",
     "Notifications": "通知",
+    "Notifications are based on your configuration for #{channel_name}.": "通知は #{channel_name} でのあなたの設定に基づきます。",
     "Notifications are based on your configuration for this channel.": "通知はこのチャンネルでのあなたの設定に基づきます。",
     "Notifications for @all/@everyone mentions": "@allと@everyoneの通知",
     "Notifications security": "通知のセキュリティ",

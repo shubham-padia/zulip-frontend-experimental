@@ -1195,6 +1195,7 @@
     "Notification sound": "Ilmoitusääni",
     "Notification triggers": "Ilmoitusvalinnat",
     "Notifications": "Ilmoitukset",
+    "Notifications are based on your configuration for #{channel_name}.": "Ilmoitukset perustuvat asetuksiisi kanavalle #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Ilmoitukset perustuvat asetuksiisi tällä kanavalla.",
     "Notifications for @all/@everyone mentions": "Ilmoitukset @all tai @everyone -mainintoihin",
     "Notifications security": "Huomautustietoturva",

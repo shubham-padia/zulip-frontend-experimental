@@ -1198,6 +1198,7 @@
     "Notification sound": "Звук оповещения",
     "Notification triggers": "Варианты оповещений",
     "Notifications": "Оповещения",
+    "Notifications are based on your configuration for #{channel_name}.": "Оповещения определяются вашими настройкам для #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Оповещения определяются вашими настройкам для этого канала.",
     "Notifications for @all/@everyone mentions": "Оповещения про упоминание всех через @all/@everyone",
     "Notifications security": "Безопасность уведомлений",

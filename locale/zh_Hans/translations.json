@@ -1099,6 +1099,7 @@
     "Notification sound": "通知声音",
     "Notification triggers": "通知触发器",
     "Notifications": "通知设置",
+    "Notifications are based on your configuration for #{channel_name}.": "通知是基于您对#{channel_name}的配置。",
     "Notifications are based on your configuration for this channel.": "通知基于您对该频道的配置。",
     "Notifications for @all/@everyone mentions": "@all/@everyone 提及的通知",
     "Notifications security": "通知安全性",

@@ -1131,6 +1131,7 @@
     "Notification sound": "Meldingsgeluid",
     "Notification triggers": "Meldingstriggers",
     "Notifications": "Meldingen",
+    "Notifications are based on your configuration for #{channel_name}.": "Meldingen zijn gebaseerd op je instellingen voor #{channel_name}.",
     "Notifications are based on your configuration for this channel.": "Meldingen zijn gebaseerd op je instellingen voor dit kanaal.",
     "Notifications for @all/@everyone mentions": "Meldingen voor @all/@everyone-vermeldingen",
     "Notifications security": "Meldingsveiligheid",
