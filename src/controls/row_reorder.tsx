@@ -28,7 +28,7 @@ export function create_row_reorder(options: {
 }): {
     order: () => readonly number[];
     dragged: () => number | undefined;
-    row_props: (id: number) => JSX.HTMLAttributes<HTMLTableRowElement>;
+    row_props: (id: number) => Pick<JSX.HTMLAttributes<HTMLElement>, "onDragOver" | "onDrop">;
     Handle: (props: {id: number; label: string}) => JSX.Element;
 } {
     const [preview, set_preview] = createSignal<number[] | undefined>(undefined);
@@ -55,7 +55,9 @@ export function create_row_reorder(options: {
                         return;
                     }
                     event.preventDefault();
-                    if (moving === id) {
+                    // A row outside the order, such as a list's last
+                    // empty one, stays where it is.
+                    if (moving === id || !order().includes(id)) {
                         return;
                     }
                     const rect = event.currentTarget.getBoundingClientRect();
@@ -81,7 +83,7 @@ export function create_row_reorder(options: {
                     onDragStart={(event) => {
                         set_dragged(props.id);
                         set_preview([...options.ids()]);
-                        const row = event.currentTarget.closest("tr");
+                        const row = event.currentTarget.closest("tr, li");
                         if (event.dataTransfer !== null) {
                             event.dataTransfer.effectAllowed = "move";
                             event.dataTransfer.setData("text/plain", String(props.id));
