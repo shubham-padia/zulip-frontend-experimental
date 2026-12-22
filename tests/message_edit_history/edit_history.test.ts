@@ -237,6 +237,22 @@ describe("edit_history_versions", () => {
         expect(versions[0]!.stream_id).toBeUndefined();
     });
 
+    it("tells of images deleted before they had a thumbnail", () => {
+        const [version] = edit_history_versions(
+            [
+                entry({
+                    rendered_content:
+                        '<p><img class="inline-image image-loading-placeholder" alt="cat.png" src="/static/loader.png"></p>',
+                }),
+            ],
+            make_direct_message({id: 1}),
+            state_with_policy("all"),
+        );
+        expect(version?.content_html).toBe(
+            '<p><img class="inline-image" alt="This file does not exist or has been deleted." src="/static/images/errors/image-not-exist.png"></p>',
+        );
+    });
+
     it("shows where the message was first sent when only moves are visible", () => {
         const message = make_channel_message({id: 1, stream_id: 9, topic: "dinner"});
         const versions = edit_history_versions(
