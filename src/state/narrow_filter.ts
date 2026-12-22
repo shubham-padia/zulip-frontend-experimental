@@ -130,6 +130,58 @@ export function can_apply_locally(narrow: Narrow): boolean {
     );
 }
 
+const terms_with_whole_conversations = new Set([
+    "channel",
+    "-channel",
+    "topic",
+    "-topic",
+    "dm",
+    "dm-including",
+    "-dm-including",
+    "is:dm",
+    "-is:dm",
+    "is:resolved",
+    "-is:resolved",
+    "is:followed",
+    "-is:followed",
+    "is:muted",
+    "-is:muted",
+    "in:home",
+    "in:all",
+    "channels:public",
+    "-channels:public",
+    "channels:archived",
+    "-channels:archived",
+    "channels:web-public",
+    "-channels:web-public",
+    "near",
+    "with",
+    "date",
+]);
+
+// Whether a view with a message has all the messages of its
+// conversation, as the web app's
+// Filter.contains_no_partial_conversations.
+export function contains_no_partial_conversations(narrow: Narrow): boolean {
+    switch (narrow.kind) {
+        case "combined_feed":
+        case "channel":
+        case "topic":
+        case "dm":
+            return true;
+        case "mentions":
+        case "starred":
+        case "my_reactions":
+            return false;
+    }
+    return narrow.terms.every((term) => {
+        const has_fixed_operand =
+            term.operator === "is" || term.operator === "in" || term.operator === "channels";
+        const name = has_fixed_operand ? `${term.operator}:${term.operand}` : term.operator;
+        return terms_with_whole_conversations.has(term.negated ? `-${name}` : name);
+    });
+}
+
 function in_home(place: MessagePlace, state: FilterState): boolean {
     // The combined feed is "in:home", as the web app's filter.ts
     // message_in_home.
