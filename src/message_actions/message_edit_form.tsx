@@ -24,6 +24,7 @@ import {
 import {ComposeInsertTools} from "../compose/compose_insert_tools.tsx";
 import {message_length_status} from "../compose/compose_limit.ts";
 import {ComposeLimitIndicator} from "../compose/compose_limit_indicator.tsx";
+import {handle_newline_key} from "../compose/compose_lists.ts";
 import {paste_context, paste_handler} from "../compose/compose_paste.ts";
 import {
     apply_selection,
@@ -336,17 +337,8 @@ export function MessageEditForm(props: {
         if (should_enter_send(event, state.user_settings.enter_sends)) {
             event.preventDefault();
             void save();
-        } else if (event.ctrlKey || event.metaKey || event.altKey) {
-            // As in the compose box, these add a line where Enter
-            // saves; the browser adds none.
-            event.preventDefault();
-            event.currentTarget.setRangeText(
-                "\n",
-                event.currentTarget.selectionStart,
-                event.currentTarget.selectionEnd,
-                "end",
-            );
-            set_content(event.currentTarget.value);
+        } else {
+            handle_newline_key(event);
         }
     }
 

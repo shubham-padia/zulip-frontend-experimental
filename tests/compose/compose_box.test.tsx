@@ -370,14 +370,27 @@ describe("sending", () => {
         expect(textarea(container).value).toBe("");
     });
 
-    it("leaves Enter and Shift+Enter to add a newline by default", () => {
+    it("adds a newline on Enter and Shift+Enter by default", () => {
         const {container, calls} = mount({kind: "dm", user_ids: [8]});
-        type(textarea(container), "Hi");
-        expect(press_enter(textarea(container)).defaultPrevented).toBe(false);
-        expect(press_enter(textarea(container), {shiftKey: true}).defaultPrevented).toBe(false);
+        const field = textarea(container);
+        type(field, "Hi");
+        press_enter(field);
+        press_enter(field, {shiftKey: true});
+        expect(field.value).toBe("Hi\n\n");
         expect(calls).toEqual([]);
-        press_enter(textarea(container), {metaKey: true});
+        type(field, "Hi");
+        press_enter(field, {metaKey: true});
         expect(calls).toEqual([["send_message", {kind: "dm", user_ids: [8]}, "Hi"]]);
+    });
+
+    it("continues a list on Enter", () => {
+        const {container} = mount({kind: "dm", user_ids: [8]});
+        const field = textarea(container);
+        type(field, "- one");
+        press_enter(field);
+        expect(field.value).toBe("- one\n- ");
+        press_enter(field);
+        expect(field.value).toBe("- one\n");
     });
 
     it("sends on Enter when the enter_sends setting is on", () => {
@@ -386,11 +399,12 @@ describe("sending", () => {
         const {container, calls} = mount({kind: "dm", user_ids: [8]}, {state});
         const field = textarea(container);
         type(field, "Hi");
-        expect(press_enter(field, {shiftKey: true}).defaultPrevented).toBe(false);
+        press_enter(field, {shiftKey: true});
+        expect(field.value).toBe("Hi\n");
         expect(calls).toEqual([]);
 
         // Ctrl+Enter adds a newline where the cursor is.
-        field.setSelectionRange(1, 2);
+        field.setSelectionRange(1, 3);
         expect(press_enter(field, {ctrlKey: true}).defaultPrevented).toBe(true);
         expect(field.value).toBe("H\n");
         expect(calls).toEqual([]);

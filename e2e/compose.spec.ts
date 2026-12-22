@@ -76,6 +76,33 @@ for (const enter_sends of [true, false]) {
     });
 }
 
+test("continues lists on Enter, in view and with undo", async ({page, me}) => {
+    const original = await get_enter_sends(me);
+    await set_enter_sends(me, false);
+    try {
+        await open_new_topic(page, me, unique_topic("compose lists"));
+        const textarea = page.getByRole("textbox", {name: "Message"});
+        await textarea.fill(Array.from({length: 60}, () => "line").join("\n"));
+        await textarea.press("Control+End");
+        for (const line of ["", "- one", "two", "three"]) {
+            await textarea.pressSequentially(line);
+            await textarea.press("Enter");
+        }
+        await expect(textarea).toHaveValue(/line\n- one\n- two\n- three\n- $/);
+        // The box is full by now, and follows the cursor.
+        const from_bottom = await textarea.evaluate(
+            (element) => element.scrollHeight - element.clientHeight - element.scrollTop,
+        );
+        expect(from_bottom).toBeLessThan(12);
+
+        await textarea.press("Control+z");
+        await expect(textarea).toHaveValue(/\n- three$/);
+        await textarea.fill("");
+    } finally {
+        await set_enter_sends(me, original);
+    }
+});
+
 test("renders Markdown in the local echo", async ({page, me}) => {
     const topic = unique_topic("markdown echo");
     await open_new_topic(page, me, topic);
