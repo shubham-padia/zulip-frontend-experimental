@@ -43,6 +43,16 @@ describe("Dialog", () => {
         expect(document.activeElement).toBe(opener);
     });
 
+    it("links to its article in the help center", () => {
+        rendered = render_with_app(() => (
+            <Dialog title="Title" help_url="/help/some-article" on_close={vi.fn()}>
+                <DialogBody>Content</DialogBody>
+            </Dialog>
+        ));
+        expect(find(".help-link").getAttribute("href")).toBe("/help/some-article");
+        expect(find(".help-link").getAttribute("target")).toBe("_blank");
+    });
+
     it("closes with its button, Esc and a click outside it", () => {
         const on_close = vi.fn();
         rendered = render_with_app(() => (
