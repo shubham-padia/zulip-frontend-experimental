@@ -7,14 +7,16 @@ import {
     is_convert_dialog_open,
 } from "../../src/demo_organizations/demo_organization.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
+import {find_percent_muted} from "../../src/navbar_alerts/muted_messages.ts";
 import {navbar_alert} from "../../src/navbar_alerts/navbar_alerts.ts";
 import {NavbarAlerts} from "../../src/navbar_alerts/navbar_alerts.tsx";
 import type {AppState} from "../../src/state/types.ts";
+import {load_muted_messages_alert_dismissal_time} from "../../src/storage/muted_messages_alert_storage.ts";
 import {
     UPGRADE_NAG_STORAGE_KEY,
     load_upgrade_nag_dismissal_time,
 } from "../../src/storage/upgrade_nag_storage.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
 import {
     json_response,
     request_params,
@@ -290,6 +292,59 @@ describe("an offer to mark many unread messages as read", () => {
             expect(rendered!.container.querySelector(".navbar-alert")).toBeNull();
             rendered!.dispose();
         }
+    });
+});
+
+describe("a warning about muted messages", () => {
+    // A state after Recent conversations loaded its history: messages
+    // of a muted channel, a visible one and one the user left.
+    function state_with_messages(num_muted: number, num_visible: number, num_left = 0): AppState {
+        const state = make_app_state();
+        state.channels[9]!.is_muted = true;
+        let id = 0;
+        for (const [channel_id, count] of [
+            [9, num_muted],
+            [10, num_visible],
+            [99, num_left],
+        ] as const) {
+            for (let i = 0; i < count; i += 1) {
+                id += 1;
+                state.messages[id] = make_channel_message({id, stream_id: channel_id});
+            }
+        }
+        state.recent_view_history.status = "loaded";
+        return state;
+    }
+
+    it("needs 5,000 muted messages, over three quarters of all", () => {
+        expect(find_percent_muted(state_with_messages(5000, 100), NOW, undefined)).toBe(98);
+        expect(find_percent_muted(state_with_messages(5000, 100, 3000), NOW, undefined)).toBe(98);
+        expect(find_percent_muted(state_with_messages(4999, 100), NOW, undefined)).toBeUndefined();
+        expect(find_percent_muted(state_with_messages(5000, 1667), NOW, undefined)).toBeUndefined();
+        expect(find_percent_muted(make_app_state(), NOW, undefined)).toBeUndefined();
+    });
+
+    it("counts muted people, and stays away for 90 days", () => {
+        const state = state_with_messages(0, 5000);
+        state.muted_user_ids[state.messages[1]!.sender_id] = true;
+        expect(find_percent_muted(state, NOW, undefined)).toBe(100);
+        expect(find_percent_muted(state, NOW, NOW - 90 * DAY_MS)).toBeUndefined();
+        expect(find_percent_muted(state, NOW, NOW - 91 * DAY_MS)).toBe(100);
+    });
+
+    it("shows once the messages are loaded, until it is dismissed", () => {
+        rendered = render_with_app(() => <NavbarAlerts />, {state: state_with_messages(5000, 100)});
+        flush();
+        const {container} = rendered;
+        expect(container.querySelector(".navbar-alert-label")!.textContent).toBe(
+            "98% of your recent messages are muted, which may slow down the app.",
+        );
+        [...container.querySelectorAll("button")]
+            .find((button) => button.textContent === "Dismiss for 3 months")!
+            .click();
+        flush();
+        expect(container.querySelector(".navbar-alert")).toBeNull();
+        expect(load_muted_messages_alert_dismissal_time()).toBe(NOW);
     });
 });
 

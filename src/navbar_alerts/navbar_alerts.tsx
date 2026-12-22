@@ -4,7 +4,16 @@
 import "./navbar_alerts.css";
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
+import {
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    createSignal,
+    onSettled,
+    untrack,
+} from "solid-js";
 
 import {
     DEMO_ORGANIZATIONS_HELP_URL,
@@ -21,12 +30,17 @@ import {update_user_settings} from "../settings/api/account.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_owner} from "../state/permissions.ts";
 import {
+    load_muted_messages_alert_dismissal_time,
+    save_muted_messages_alert_dismissal_time,
+} from "../storage/muted_messages_alert_storage.ts";
+import {
     load_upgrade_nag_dismissal_time,
     save_upgrade_nag_dismissal_time,
 } from "../storage/upgrade_nag_storage.ts";
 
 import type {ManyUnreads} from "./many_unreads.ts";
 import {find_many_unreads} from "./many_unreads.ts";
+import {find_percent_muted} from "./muted_messages.ts";
 import type {NavbarAlert} from "./navbar_alerts.ts";
 import {navbar_alert} from "./navbar_alerts.ts";
 import {is_browser_unsupported, is_desktop_app_insecure} from "./outdated_app.ts";
@@ -36,6 +50,8 @@ const UPGRADE_NAG_HELP_URL =
 
 const SUPPORTED_BROWSERS_HELP_URL = "https://zulip.com/help/supported-browsers";
 const OUTGOING_MAIL_HELP_URL = "https://zulip.readthedocs.io/en/latest/production/email.html";
+const MANAGING_MUTED_CHANNELS_HELP_URL =
+    "https://zulip.com/help/mute-a-channel#managing-muted-channels";
 const APPS_URL = "https://zulip.com/apps/";
 
 function LearnMoreLink(props: {href: string}): JSX.Element {
@@ -231,6 +247,7 @@ export function NavbarAlerts(): JSX.Element {
         is_browser_unsupported: is_browser_unsupported(navigator.userAgent),
     };
     const [many_unreads, set_many_unreads] = createSignal<ManyUnreads | undefined>(undefined);
+    const [percent_muted, set_percent_muted] = createSignal<number | undefined>(undefined);
     const alert = createMemo(() =>
         closed()
             ? undefined
@@ -238,6 +255,7 @@ export function NavbarAlerts(): JSX.Element {
                   ...outdated_app,
                   upgrade_nag_dismissed_at: dismissed_at(),
                   many_unreads: many_unreads(),
+                  percent_muted: percent_muted(),
               }),
     );
     // As in the web app, only a page load offers to mark everything as
@@ -251,6 +269,26 @@ export function NavbarAlerts(): JSX.Element {
             }
         })();
     });
+    // As in the web app, counted once, when Recent conversations has
+    // its first messages.
+    let has_counted_muted = false;
+    createEffect(
+        () => state.recent_view_history.status === "loaded",
+        (is_loaded) => {
+            if (is_loaded && !has_counted_muted) {
+                has_counted_muted = true;
+                set_percent_muted(
+                    untrack(() =>
+                        find_percent_muted(
+                            state,
+                            Date.now(),
+                            load_muted_messages_alert_dismissal_time(),
+                        ),
+                    ),
+                );
+            }
+        },
+    );
     return (
         <div class="navbar-alerts">
             <Show when={alert()}>
@@ -354,6 +392,41 @@ export function NavbarAlerts(): JSX.Element {
                                         href="#settings/profile"
                                     />
                                 </Match>
+                                <Match when={most_messages_muted(current())}>
+                                    {(warning) => (
+                                        <>
+                                            <span class="navbar-alert-label">
+                                                {$t(
+                                                    {
+                                                        defaultMessage:
+                                                            "{truncated_percent_muted_messages}% of your recent messages are muted, which may slow down the app.",
+                                                    },
+                                                    {
+                                                        truncated_percent_muted_messages:
+                                                            warning().percent_muted,
+                                                    },
+                                                )}
+                                            </span>
+                                            <span class="navbar-alert-buttons">
+                                                <LearnMoreLink
+                                                    href={MANAGING_MUTED_CHANNELS_HELP_URL}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    class="navbar-alert-button navbar-alert-button-quiet"
+                                                    onClick={() => {
+                                                        save_muted_messages_alert_dismissal_time(
+                                                            Date.now(),
+                                                        );
+                                                        set_closed(true);
+                                                    }}
+                                                >
+                                                    {$t({defaultMessage: "Dismiss for 3 months"})}
+                                                </button>
+                                            </span>
+                                        </>
+                                    )}
+                                </Match>
                                 <Match when={current().kind === "server_needs_upgrade"}>
                                     <span class="navbar-alert-label">
                                         {$t({
@@ -407,6 +480,12 @@ function many_unreads_offer(
     return alert.kind === "many_unreads" ? alert : undefined;
 }
 
+function most_messages_muted(
+    alert: NavbarAlert,
+): Extract<NavbarAlert, {kind: "most_messages_muted"}> | undefined {
+    return alert.kind === "most_messages_muted" ? alert : undefined;
+}
+
 function time_zone_offer(
     alert: NavbarAlert,
 ): Extract<NavbarAlert, {kind: "time_zone_offer"}> | undefined {
@@ -423,6 +502,7 @@ function alert_intent(alert: NavbarAlert): "danger" | "warning" | "info" {
         case "browser_unsupported":
         case "outgoing_mail_unconfigured":
         case "profile_missing_required_fields":
+        case "most_messages_muted":
             return "warning";
         default:
             return "info";
