@@ -188,6 +188,10 @@
     margin-bottom: 12px;
 }
 
+.channel-settings-content .settings-banner p {
+    margin: 0;
+}
+
 .channel-settings-add-subscribers {
     display: flex;
     align-items: flex-start;

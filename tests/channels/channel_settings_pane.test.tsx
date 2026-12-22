@@ -489,6 +489,48 @@ describe("ChannelSettingsPane", () => {
         expect(names()).toContain("Othello");
     });
 
+    it.each([
+        {subscribed: [], already: [8], text: ["All users were already subscribed."]},
+        {
+            subscribed: [12],
+            already: [8],
+            text: ["Subscribed: Othello.", "Already subscribed: King Hamlet."],
+        },
+        {
+            subscribed: [12, 13, 14, 15, 16],
+            already: [8],
+            text: ["Subscribed: 5 users.", "Already subscribed: 1 user."],
+        },
+    ])("tells who was subscribed: $text", async ({subscribed, already, text}) => {
+        const by_id = (user_ids: number[]): Record<string, string[]> =>
+            Object.fromEntries(user_ids.map((user_id) => [String(user_id), ["Denmark"]]));
+        stub_fetch_sequence([
+            success({subscribed: by_id(subscribed), already_subscribed: by_id(already)}),
+        ]);
+        const state = admin_state({
+            channel_subscribers: {9: {status: "loaded", subscribed: {11: true}}},
+        });
+        const {container} = await render_pane("#channels/9/Denmark/subscribers", state);
+        const input = pane(container).querySelector<HTMLInputElement>(
+            ".settings-user-pill-input-text",
+        )!;
+        input.focus();
+        input.value = "Othello";
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        flush();
+        input.dispatchEvent(
+            new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}),
+        );
+        flush();
+        button_with_text(pane(container), "Add").click();
+        await settle();
+        expect(
+            [...pane(container).querySelectorAll(":scope .settings-banner p")].map(
+                (line) => line.textContent,
+            ),
+        ).toEqual(text);
+    });
+
     it("asks before unsubscribing a private channel's last subscriber", async () => {
         const fetch_mock = stub_fetch_sequence([success({})]);
         const state = admin_state({

@@ -199,6 +199,45 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
         return shown?.kind === "added" ? shown : undefined;
     };
 
+    // As the web app's stream_subscription_request_result.hbs, names
+    // the users only when they are few.
+    const added_text = ({
+        subscribed,
+        already_subscribed,
+    }: Extract<AddResult, {kind: "added"}>): string[] => {
+        if (subscribed.length === 0) {
+            return [$t({defaultMessage: "All users were already subscribed."})];
+        }
+        const by_name = subscribed.length + already_subscribed.length <= 5;
+        return [
+            by_name
+                ? $t({defaultMessage: "Subscribed: {names}."}, {names: names(subscribed)})
+                : $t(
+                      {
+                          defaultMessage:
+                              "{count, plural, one {Subscribed: # user.} other {Subscribed: # users.}}",
+                      },
+                      {count: subscribed.length},
+                  ),
+            ...(already_subscribed.length === 0
+                ? []
+                : [
+                      by_name
+                          ? $t(
+                                {defaultMessage: "Already subscribed: {names}."},
+                                {names: names(already_subscribed)},
+                            )
+                          : $t(
+                                {
+                                    defaultMessage:
+                                        "{count, plural, one {Already subscribed: # user.} other {Already subscribed: # users.}}",
+                                },
+                                {count: already_subscribed.length},
+                            ),
+                  ]),
+        ];
+    };
+
     const names = (user_ids: number[]): string =>
         intl.formatList(
             user_ids.map(
@@ -260,24 +299,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                         <Match when={added_result()}>
                             {(added) => (
                                 <SettingsBanner variant="success">
-                                    <Show when={added().subscribed.length > 0}>
-                                        <p>
-                                            {$t(
-                                                {defaultMessage: "Subscribed: {names}."},
-                                                {names: names(added().subscribed)},
-                                            )}
-                                        </p>
-                                    </Show>
-                                    <Show when={added().already_subscribed.length > 0}>
-                                        <p>
-                                            {$t(
-                                                {
-                                                    defaultMessage: "Already subscribed: {names}.",
-                                                },
-                                                {names: names(added().already_subscribed)},
-                                            )}
-                                        </p>
-                                    </Show>
+                                    <For each={added_text(added())}>{(line) => <p>{line}</p>}</For>
                                 </SettingsBanner>
                             )}
                         </Match>
