@@ -131,7 +131,7 @@ export function InlineTopicEdit(props: {
     async function save(id: number, move: MessageMove): Promise<void> {
         edit.set_saving(true);
         try {
-            await actions.move_messages(id, move);
+            await actions.move_messages(id, move, {on_echo: props.on_done});
             props.on_done();
         } catch (error) {
             const limit = move_time_limit_of(error);

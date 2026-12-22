@@ -146,7 +146,11 @@ function topic_resolve_toggled(new_topic: string, orig_topic: string): boolean {
     );
 }
 
-function apply_move(draft: AppState, event: UpdateMessageEvent, effects: EventEffects): void {
+export function apply_move(
+    draft: AppState,
+    event: UpdateMessageEvent,
+    effects: EventEffects,
+): void {
     const old_stream_id = event.stream_id;
     const orig_topic = event.orig_subject;
     if (old_stream_id === undefined || orig_topic === undefined) {
@@ -1461,14 +1465,18 @@ function apply_event(draft: AppState, event: ServerEvent, effects: EventEffects)
 }
 
 // Applies one poll's events, in order, to a draft of the state.
-export function apply_events(draft: AppState, events: ServerEvent[]): EventEffects {
-    const effects: EventEffects = {
+export function new_event_effects(): EventEffects {
+    return {
         stale_topic_channel_ids: new Set(),
         stale_narrow_keys: new Set(),
         narrow_match_checks: new Map(),
         received_message_ids: [],
         feature_level_changed: false,
     };
+}
+
+export function apply_events(draft: AppState, events: ServerEvent[]): EventEffects {
+    const effects = new_event_effects();
     for (const event of events) {
         apply_event(draft, event, effects);
     }

@@ -14,8 +14,7 @@ import {start_activity} from "./activity.ts";
 import type {AppContextValue} from "./app_context.ts";
 import type {ConnectionStatus, EventQueue} from "./event_loop.ts";
 import {start_event_loop} from "./event_loop.ts";
-import type {EventEffects} from "./events.ts";
-import {apply_events} from "./events.ts";
+import {apply_events, new_event_effects} from "./events.ts";
 import {build_initial_state} from "./initial_state.ts";
 import {moves_of, notify_messages_moved} from "./message_moves.ts";
 import type {Account, AppState} from "./types.ts";
@@ -159,13 +158,7 @@ export async function start_session(account: Account, options: SessionOptions): 
                 options.on_end("realm_deactivated");
                 return;
             }
-            let effects: EventEffects = {
-                stale_topic_channel_ids: new Set(),
-                stale_narrow_keys: new Set(),
-                narrow_match_checks: new Map(),
-                received_message_ids: [],
-                feature_level_changed: false,
-            };
+            let effects = new_event_effects();
             // Views that follow moved messages read where they were.
             const moves = moves_of(events);
             notify_messages_moved(moves);
