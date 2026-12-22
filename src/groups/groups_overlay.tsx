@@ -9,7 +9,6 @@ import "./groups_overlay.css";
 
 import type {JSX} from "@solidjs/web";
 import {
-    For,
     Match,
     Show,
     Switch,
@@ -37,6 +36,7 @@ import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {LazyRows} from "../views/lazy_rows.tsx";
 
 import type {GroupVisibility} from "./browse_groups.ts";
 import {
@@ -62,6 +62,9 @@ import {
 
 function GroupRow(props: {
     group: UserGroup;
+    // Its place in the list, not all of which is drawn.
+    position: number;
+    list_size: number;
     is_active: boolean;
     on_error: (error: string) => void;
 }): JSX.Element {
@@ -146,6 +149,8 @@ function GroupRow(props: {
                 },
             ]}
             data-group-id={props.group.id}
+            aria-posinset={props.position}
+            aria-setsize={props.list_size}
         >
             <Show when={!props.group.is_system_group}>
                 <button
@@ -323,17 +328,25 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
             >
                 <ul
                     class="channels-overlay-list groups-overlay-list"
+                    data-lazy-scroller=""
                     aria-label={$t({defaultMessage: "User groups"})}
                 >
-                    <For each={groups()}>
-                        {(group) => (
+                    <LazyRows
+                        each={groups()}
+                        row_key={(group) => group.id}
+                        always_draw={(group) => group.id === props.active_group?.id}
+                        as="li"
+                    >
+                        {(group, index) => (
                             <GroupRow
-                                group={group}
-                                is_active={group.id === props.active_group?.id}
+                                group={group()}
+                                position={index() + 1}
+                                list_size={groups().length}
+                                is_active={group().id === props.active_group?.id}
                                 on_error={set_error}
                             />
                         )}
-                    </For>
+                    </LazyRows>
                 </ul>
             </Show>
         </div>
