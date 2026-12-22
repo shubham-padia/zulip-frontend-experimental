@@ -1,7 +1,7 @@
 /* The back button shows where the left sidebar is an overlay, below
    Zulip's md breakpoint. */
 .app-navbar .navbar-back-button {
-    @media (width >= 768px) {
+    @container app (width >= 51.2em) {
         display: none;
     }
 }

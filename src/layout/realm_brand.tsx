@@ -21,7 +21,7 @@ import {RealmIcon} from "./realm_icon.tsx";
 
 export function RealmBrand(): JSX.Element {
     const {state} = use_app();
-    const system_is_dark = create_media_query("(prefers-color-scheme: dark)");
+    const system_is_dark = create_media_query(() => "(prefers-color-scheme: dark)");
     const read_string = (name: string): string | undefined =>
         read_setting(state.settings_data, name, z.string());
     // Undefined without an uploaded logo. The dark theme shows the
