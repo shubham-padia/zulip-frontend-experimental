@@ -29,7 +29,6 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SentMessage} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 import {topic_display_name} from "../topics.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import type {BannerType} from "./compose_banner_row.tsx";
 import {ComposeBannerRow} from "./compose_banner_row.tsx";
@@ -55,6 +54,12 @@ import type {ComposeWarning} from "./compose_warnings.ts";
 import {channels_needing_subscribers, compose_warnings, warning_key} from "./compose_warnings.ts";
 import type {LongPaste} from "./long_paste_banner.tsx";
 import {create_long_paste_banner} from "./long_paste_banner.tsx";
+import {
+    SubscribeThemButton,
+    banner_highlight,
+    mention_warning_text,
+    wildcard_text,
+} from "./mention_warnings.tsx";
 
 // How long the toast for a sent message that is not on screen stays,
 // as Frosted's toast with an action.
@@ -127,10 +132,6 @@ function banner_kind(banner: ComposeBanner): string {
             return banner.source;
     }
 }
-
-const bold = (chunks: JSX.Element[]): JSX.Element => (
-    <strong class="compose-banner-highlight">{chunks}</strong>
-);
 
 export type ComposeBanners = {
     view: () => JSX.Element;
@@ -413,7 +414,7 @@ export function create_compose_banners(options: {
                         defaultMessage:
                             "Viewing the conversation where you sent your message. To go back, use the <z-highlight>back</z-highlight> button in your browser or desktop app.",
                     },
-                    {"z-highlight": bold},
+                    {"z-highlight": banner_highlight},
                 );
             case "partial_conversation":
                 return $t({
@@ -452,26 +453,8 @@ export function create_compose_banners(options: {
                     },
                 );
             case "wildcard_not_allowed":
-                return $t_jsx(
-                    {
-                        defaultMessage:
-                            "You do not have permission to use <b>@{wildcard}</b> mentions in this channel.",
-                    },
-                    {wildcard: error_banner.wildcard, b: bold},
-                );
             case "wildcard_warning":
-                return $t_jsx(
-                    {
-                        defaultMessage:
-                            "Are you sure you want to send @-mention notifications to the <b>{subscriber_count}</b> users subscribed to #{channel_name}? If not, please edit your message to remove the <b>@{wildcard}</b> mention.",
-                    },
-                    {
-                        subscriber_count: error_banner.subscriber_count,
-                        channel_name: channel_name(error_banner.channel_id),
-                        wildcard: error_banner.wildcard,
-                        b: bold,
-                    },
-                );
+                return wildcard_text(error_banner, channel_name);
             // "not_subscribed", "channel_does_not_exist"
             default:
                 return undefined;
@@ -493,7 +476,7 @@ export function create_compose_banners(options: {
                     },
                     {
                         channel_name: channel_name(warning.channel_id),
-                        b: bold,
+                        b: banner_highlight,
                         "z-link": (chunks) => (
                             <a class="compose-banner-link" href="#channels/all">
                                 {chunks}
@@ -501,70 +484,10 @@ export function create_compose_banners(options: {
                         ),
                     },
                 );
-            case "recipient_not_subscribed": {
-                const name = state.users[warning.user_id]?.full_name ?? "";
-                const is_guest =
-                    state.realm.realm_enable_guest_user_indicator &&
-                    state.users[warning.user_id]?.is_guest === true;
-                const guest = (chunks: JSX.Element[]): JSX.Element => <i>{chunks}</i>;
-                if (warning.can_subscribe_others) {
-                    return is_guest
-                        ? $t_jsx(
-                              {
-                                  defaultMessage:
-                                      "<b>{name}</b> <i>(guest)</i> is not subscribed to this channel. They will not be notified unless you subscribe them.",
-                              },
-                              {name, b: bold, i: guest},
-                          )
-                        : $t_jsx(
-                              {
-                                  defaultMessage:
-                                      "<b>{name}</b> is not subscribed to this channel. They will not be notified unless you subscribe them.",
-                              },
-                              {name, b: bold},
-                          );
-                }
-                return is_guest
-                    ? $t_jsx(
-                          {
-                              defaultMessage:
-                                  "<b>{name}</b> <i>(guest)</i> is not subscribed to this channel. They will not be notified if you mention them.",
-                          },
-                          {name, b: bold, i: guest},
-                      )
-                    : $t_jsx(
-                          {
-                              defaultMessage:
-                                  "<b>{name}</b> is not subscribed to this channel. They will not be notified if you mention them.",
-                          },
-                          {name, b: bold},
-                      );
-            }
+            case "recipient_not_subscribed":
             case "group_not_subscribed":
-                return $t_jsx(
-                    {
-                        defaultMessage:
-                            "None of the members of <b>{group_name}</b> are subscribed to this channel.",
-                    },
-                    {
-                        group_name: get_display_group_name(
-                            state.user_groups[warning.group_id]?.name ?? "",
-                        ),
-                        b: bold,
-                    },
-                );
             case "private_channel_link":
-                return $t_jsx(
-                    {
-                        defaultMessage:
-                            "Warning: Not all subscribers of <b>#{audience_channel_name}</b> can view <b>#{channel_name}</b>, a private channel.",
-                    },
-                    {
-                        audience_channel_name: channel_name(warning.channel_id),
-                        channel_name: channel_name(warning.linked_channel_id),
-                        b: bold,
-                    },
-                );
+                return mention_warning_text(state, warning, channel_name);
             case "guest_in_dm": {
                 const names = warning.user_ids.map(
                     (user_id) => state.users[user_id]?.full_name ?? "",
@@ -758,23 +681,7 @@ export function create_compose_banners(options: {
                     </Show>
                 );
             case "recipient_not_subscribed":
-                return (
-                    <Show when={warning.can_subscribe_others}>
-                        <Button
-                            variant="secondary"
-                            size="small"
-                            onClick={() => {
-                                void run(async () =>
-                                    actions.subscribe_users_to_channel(warning.channel_id, [
-                                        warning.user_id,
-                                    ]),
-                                );
-                            }}
-                        >
-                            {$t({defaultMessage: "Subscribe them"})}
-                        </Button>
-                    </Show>
-                );
+                return <SubscribeThemButton warning={warning} />;
             case "topic_resolved":
                 return (
                     <Show when={can_resolve_in(warning.channel_id)}>

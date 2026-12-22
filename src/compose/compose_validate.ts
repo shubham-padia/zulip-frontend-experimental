@@ -31,6 +31,12 @@ export type ComposeErrorBanner =
     // confirm it.
     | {kind: "wildcard_warning"; wildcard: string; channel_id: number; subscriber_count: number};
 
+// Those about notifying everyone in a channel.
+export type WildcardBanner = Extract<
+    ComposeErrorBanner,
+    {kind: "wildcard_not_allowed" | "wildcard_warning"}
+>;
+
 export type ComposeError = {
     field: ComposeField;
     message: string;
@@ -178,9 +184,8 @@ export function get_user_group_mentions(content: string): string[] {
     return Array.from(content.matchAll(/(?:^|[\s"'(/<[{])(?=@\*([^*]+)\*)/g), (match) => match[1]!);
 }
 
-// The checks of the mentions in a message, as the web app's
-// validate_stream_message_mentions, and the server's check of group
-// mentions, which the web app leaves to the server.
+// The checks of the mentions in a message, with the server's check of
+// group mentions, which the web app leaves to the server.
 function validate_mentions(
     content: string,
     channel: Channel | undefined,
@@ -206,11 +211,22 @@ function validate_mentions(
             ),
         };
     }
-    if (channel === undefined) {
-        return undefined;
-    }
+    return channel === undefined
+        ? undefined
+        : validate_wildcard_mention(content, channel.stream_id, state, wildcard_acknowledged);
+}
+
+// As the web app's validate_stream_message_mentions, for a message
+// that is sent and one that is edited: whether it may notify everyone
+// in a large channel, which the user then has to confirm.
+export function validate_wildcard_mention(
+    content: string,
+    channel_id: number,
+    state: MentionState,
+    wildcard_acknowledged: boolean,
+): (ComposeError & {banner: WildcardBanner}) | undefined {
     const wildcard_mention = find_stream_wildcard_mention(content);
-    const subscriber_count = get_subscriber_count(state, channel.stream_id);
+    const subscriber_count = get_subscriber_count(state, channel_id);
     if (wildcard_mention === undefined || subscriber_count <= WILDCARD_MENTION_THRESHOLD) {
         return undefined;
     }
@@ -236,7 +252,7 @@ function validate_mentions(
         banner: {
             kind: "wildcard_warning",
             wildcard: wildcard_mention,
-            channel_id: channel.stream_id,
+            channel_id,
             subscriber_count,
         },
     };
