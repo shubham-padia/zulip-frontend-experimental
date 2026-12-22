@@ -1253,7 +1253,7 @@ describe("send_message", () => {
         let resent = 0;
         await expect(
             actions.send_message({kind: "dm", user_ids: [8]}, "hi", {
-                on_resent() {
+                on_delivered_late() {
                     resent += 1;
                 },
             }),
@@ -1272,6 +1272,67 @@ describe("send_message", () => {
         // Only failed messages resend.
         await actions.resend_message(42);
         expect(requests_of(fetch_mock)).toHaveLength(2);
+    });
+
+    it("resends once when asked twice", async () => {
+        const fetch_mock = stub_fetch_sequence([error_reply("BAD_REQUEST"), success({id: 42})]);
+        const {actions} = setup();
+        await expect(actions.send_message({kind: "dm", user_ids: [8]}, "hi")).rejects.toThrow();
+        await Promise.all([actions.resend_message(40.01), actions.resend_message(40.01)]);
+        expect(requests_of(fetch_mock)).toHaveLength(2);
+    });
+
+    it("counts a message as sent when its event came but the answer was lost", async () => {
+        const answer = Promise.withResolvers<Response>();
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async () => answer.promise),
+        );
+        const {actions} = setup();
+        const sent: SentMessage[] = [];
+        const sending = actions.send_message({kind: "dm", user_ids: [8]}, "hi", {
+            on_sent(message) {
+                sent.push(message);
+            },
+        });
+        actions.note_delivered(40.01, 42);
+        answer.reject(new TypeError("Failed to fetch"));
+        await sending;
+        expect(sent).toEqual([{message_id: 42, automatic_new_visibility_policy: undefined}]);
+    });
+
+    it("tells of a failed message whose event comes later", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {actions} = setup();
+        const on_delivered_late = vi.fn();
+        await expect(
+            actions.send_message({kind: "dm", user_ids: [8]}, "hi", {on_delivered_late}),
+        ).rejects.toThrow();
+        expect(on_delivered_late).not.toHaveBeenCalled();
+        actions.note_delivered(40.01, 42);
+        actions.note_delivered(40.01, 42);
+        expect(on_delivered_late).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a failed message in a view fetched while it was sent", async () => {
+        const {state, actions} = setup(
+            make_app_state({
+                narrows: {
+                    "dm:8": {
+                        message_ids: [],
+                        found_oldest: true,
+                        found_newest: true,
+                        loading: false,
+                        failed: false,
+                    },
+                },
+            }),
+        );
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const sending = actions.send_message({kind: "dm", user_ids: [8]}, "hi");
+        state.narrows["dm:8"]!.message_ids = [];
+        await expect(sending).rejects.toThrow();
+        expect(state.narrows["dm:8"]?.message_ids).toEqual([40.01]);
     });
 
     it("tells the sender the server's answer", async () => {

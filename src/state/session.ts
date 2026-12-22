@@ -206,6 +206,14 @@ export async function start_session(
             }
             // Each poll is applied as one batch, readable at once.
             flush();
+            for (const event of events) {
+                if (event.type === "message" && event.local_message_id !== undefined) {
+                    actions.note_delivered(
+                        Number.parseFloat(event.local_message_id),
+                        event.message.id,
+                    );
+                }
+            }
             typing_expiry.note_events(
                 events.filter(
                     (event) => event.type === "typing" || event.type === "typing_edit_message",
@@ -240,10 +248,10 @@ export async function start_session(
             // replaced, and the loaded narrows fetched again.
             const loaded_keys = Object.keys(state.narrows);
             const new_state = build_initial_state(new_response);
-            // A failed send exists only here, so it stays to be
-            // resent or dismissed.
+            // A message being sent, or whose send failed, exists only
+            // here, so it stays.
             for (const message of Object.values(state.messages)) {
-                if (message.failed_request === true) {
+                if (message.is_local_echo) {
                     new_state.messages[message.id] = message;
                 }
             }
