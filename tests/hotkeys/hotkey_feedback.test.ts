@@ -28,3 +28,16 @@ it("shows one notice per app for a few seconds", () => {
     flush();
     expect(feedback.current()).toBeUndefined();
 });
+
+it("keeps the notice of a running action until it is done", () => {
+    vi.useFakeTimers();
+    const feedback = hotkey_feedback(make_app_state());
+    feedback.show({text: "Working…", in_progress: true});
+    vi.advanceTimersByTime(60_000);
+    flush();
+    expect(feedback.current()?.text).toBe("Working…");
+    feedback.show({text: "Done!"});
+    vi.advanceTimersByTime(4000);
+    flush();
+    expect(feedback.current()).toBeUndefined();
+});

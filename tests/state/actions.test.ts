@@ -2751,6 +2751,48 @@ describe("message edits, moves and deletes", () => {
         expect(empty_fetch).toHaveBeenCalledTimes(1);
     });
 
+    it("shows the progress of marking many messages", async () => {
+        const batch = (found_newest: boolean): [number, unknown] =>
+            success({
+                processed_count: 1000,
+                updated_count: 10,
+                first_processed_id: 30,
+                last_processed_id: 1029,
+                found_oldest: false,
+                found_newest,
+            });
+        const {state, actions} = setup();
+        const feedback = hotkey_feedback(state);
+        const shown = vi.spyOn(feedback, "show");
+        stub_fetch_sequence([batch(false), batch(false), batch(true)]);
+        await actions.mark_as_unread_from({kind: "combined_feed"}, 30);
+        expect(shown.mock.calls.map(([notice]) => notice)).toEqual([
+            {text: "Working… 10 messages marked as unread so far.", in_progress: true},
+            {text: "Working… 20 messages marked as unread so far.", in_progress: true},
+            {text: "Done! 30 messages marked as unread.", in_progress: false},
+        ]);
+
+        shown.mockClear();
+        stub_fetch_sequence([batch(false), batch(true)]);
+        await actions.mark_all_as_read("all_messages");
+        expect(shown.mock.calls.map(([notice]) => notice.text)).toEqual([
+            "Working… 10 messages marked as read so far.",
+            "Done! 20 messages marked as read.",
+        ]);
+
+        // A failure takes the notice away.
+        stub_fetch_sequence([batch(false), [400, {result: "error", msg: "", code: "BAD_REQUEST"}]]);
+        await expect(actions.mark_all_as_read("all_messages")).rejects.toThrow();
+        flush();
+        expect(feedback.current()).toBeUndefined();
+
+        // A single batch needs none.
+        shown.mockClear();
+        stub_fetch_sequence([batch(true)]);
+        await actions.mark_all_as_read("all_messages");
+        expect(shown).not.toHaveBeenCalled();
+    });
+
     it("names the channels whose messages stay read", async () => {
         const batch = (channel_ids: number[], found_newest: boolean): [number, unknown] =>
             success({
