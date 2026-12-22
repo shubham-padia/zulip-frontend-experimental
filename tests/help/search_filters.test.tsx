@@ -33,9 +33,8 @@ describe("SearchFiltersHelp", () => {
         );
         expect(effects.get("-is:resolved")).toBe("Narrow to messages in unresolved topics.");
         expect(effects.get("channels:public")).toBe("Search all public channels.");
-        // The client's search has no date: filter yet.
-        expect(effects.has("date:date")).toBe(false);
-        expect(effects.size).toBe(28);
+        expect(effects.get("date:date")).toBe("Narrow to messages around date.");
+        expect(effects.size).toBe(29);
 
         // The part the user fills in is set apart.
         const value = app.container.querySelector(".search-filters-value");
