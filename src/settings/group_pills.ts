@@ -4,7 +4,7 @@
 
 import type {CardTarget} from "../popovers/popover_state.ts";
 import type {AppActions, AppState, Channel} from "../state/types.ts";
-import {get_recursive_group_members} from "../state/user_groups.ts";
+import {get_all_realm_user_groups, get_recursive_group_members} from "../state/user_groups.ts";
 import {compare_added_members, suggest_members} from "../typeahead/member_ranking.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
@@ -32,6 +32,9 @@ export type ChannelItem = {type: "channel"; channel: Channel};
 export type GroupPillSuggestion = UserItem | GroupItem | ChannelItem;
 
 type PillState = Pick<AppState, "users" | "user_groups" | "channels" | "channel_subscribers">;
+type SuggestionState = PillState & {
+    realm: Pick<AppState["realm"], "realm_waiting_period_threshold">;
+};
 
 // As pill_typeahead.set_up_combined with stream: a query that starts
 // with "#" offers the channels the user is subscribed to, by name.
@@ -56,7 +59,7 @@ export function channel_suggestions(
 // with include_channels, channels to add their subscribers.
 export function subscriber_suggestions(
     query: string,
-    state: PillState,
+    state: SuggestionState,
     options: {
         pills: readonly GroupPill[];
         subscriber_ids: ReadonlySet<number>;
@@ -74,11 +77,8 @@ export function subscriber_suggestions(
     );
     return suggest_members({
         query,
-        groups: Object.values(state.user_groups).filter(
-            (group) =>
-                !group.deactivated &&
-                !chosen_group_ids.has(group.id) &&
-                !(group.is_system_group && ["role:nobody", "role:internet"].includes(group.name)),
+        groups: get_all_realm_user_groups(state).filter(
+            (group) => group.name !== "role:nobody" && !chosen_group_ids.has(group.id),
         ),
         users: Object.values(state.users).filter(
             (user) =>
