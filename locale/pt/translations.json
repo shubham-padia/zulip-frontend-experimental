@@ -756,6 +756,7 @@
     "Message formatting": "Formatação de mensagem",
     "Message length shouldn't be greater than {max_length} characters.": "O comprimento da mensagem não deve ser superior a {max_length} caracteres.",
     "Message move history": "Histórico de movimentção de mensagem",
+    "Message moved": "Mensagem movida",
     "Message retention period": "Período de retenção de mensagem",
     "Message {recipient_names}": "Enviar mensagens para {recipient_names}",
     "Message {recipient_name} ({recipient_status})": "Enviar mensagem para {recipient_name} ({recipient_status})",
