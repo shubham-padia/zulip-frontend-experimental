@@ -552,7 +552,6 @@
     "Go to #{display_recipient} > {topic_display_name}": "#{display_recipient}> {topic_display_name} க்குச் செல்லவும்",
     "Go to channel feed": "சேனல் ஊட்டத்திற்குச் செல்லுங்கள்",
     "Go to channel feed from topic view": "தலைப்பு பார்வையில் இருந்து சேனல் ஊட்டத்திற்குச் செல்லுங்கள்",
-    "Go to channel settings": "சேனல் அமைப்புகளுக்குச் செல்லுங்கள்",
     "Go to combined feed": "ஒருங்கிணைந்த ஊட்டத்திற்குச் செல்லுங்கள்",
     "Go to conversation": "உரையாடலுக்குச் செல்லுங்கள்",
     "Go to direct message feed": "நேரடி செய்தி ஊட்டத்திற்குச் செல்லுங்கள்",
@@ -1167,7 +1166,6 @@
     "This channel doesn't exist, or you are not allowed to view it.": "இந்த சேனல் இல்லை, அல்லது அதைப் பார்க்க உங்களுக்கு இசைவு இல்லை.",
     "This channel has been archived.": "இந்த சேனல் காப்பகப்படுத்தப்பட்டுள்ளது.",
     "This channel has no subscribers.": "இந்த சேனலுக்கு சந்தாதாரர்கள் இல்லை.",
-    "This channel has {sub_count, plural, =0 {no subscribers} one {# subscriber} other {# subscribers}}.": "இந்த சேனலில் {sub_count, பன்மை, = 0 {no subscribers} ஒன்று {# சந்தாதாரர்} பிற {# சந்தாதாரர்கள்}}.",
     "This conversation": "இந்த உரையாடல்",
     "This conversation does not include any users who can authorize it.": "இந்த உரையாடலில் அங்கீகரிக்கக்கூடிய எந்தவொரு பயனரும் இல்லை.",
     "This group has been deactivated.": "இந்த குழு செயலிழக்கப்பட்டது.",
@@ -1549,6 +1547,7 @@
     "{seconds} sec to edit": "{seconds} நொடி திருத்த",
     "{section} ({count})": "{section} ({count})",
     "{server_jitsi_server_url} (default)": "{server_jitsi_server_url} (இயல்புநிலை)",
+    "{subscribers_count, plural, =0 {No subscribers} =1 {1 subscriber} other {# subscribers}}": "{சந்தாதாரர்கள்_சவுண்ட், பன்மை, = 0 {No subscribers} = 1 {1 subscriber} பிற {# சந்தாதாரர்கள்}}",
     "{user_time} local time": "{user_time} உள்ளக நேரம்",
     "{username} [said]({link_to_message}):": "{username} [சொன்னது]({link_to_message}):",
     "{username} reacted with {emoji_name}": "{username} {emoji_name} உடன் வினைபுரிந்தது"
