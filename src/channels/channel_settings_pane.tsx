@@ -117,6 +117,17 @@ export function ChannelSettingsPane(props: {
 
     // As the web app's sub_or_unsub, unsubscribing asks first when the
     // user could not subscribe again.
+    const can_toggle = (): boolean => can_toggle_subscription(state, props.channel);
+    const subscribe_tooltip = (): string => {
+        if (!can_toggle()) {
+            return $t({
+                defaultMessage: "You do not have permission to subscribe to this channel.",
+            });
+        }
+        return subscribed()
+            ? $t({defaultMessage: "Unsubscribe from this channel"})
+            : $t({defaultMessage: "Subscribe to this channel"});
+    };
     function on_subscription_button(): void {
         if (subscribed() && would_lose_access(state, props.channel)) {
             set_dialog("unsubscribe");
@@ -132,6 +143,7 @@ export function ChannelSettingsPane(props: {
                     class="channel-settings-title"
                     href={narrow_url()}
                     data-tooltip={$t({defaultMessage: "View channel"})}
+                    data-tooltip-hotkey="Shift V"
                 >
                     <ChannelIcon class="channel-settings-title-icon" channel={props.channel} />
                     <span dir="auto" class="channel-settings-title-name">
@@ -155,9 +167,9 @@ export function ChannelSettingsPane(props: {
                     <SettingsButton
                         variant={subscribed() ? "neutral" : "brand"}
                         class="channel-settings-subscribe-button"
-                        disabled={
-                            pending_subscription() || !can_toggle_subscription(state, props.channel)
-                        }
+                        disabled={pending_subscription() || !can_toggle()}
+                        tooltip={subscribe_tooltip()}
+                        tooltip_hotkey={can_toggle() ? "Shift S" : undefined}
                         on_click={on_subscription_button}
                     >
                         {subscribed()
@@ -171,6 +183,7 @@ export function ChannelSettingsPane(props: {
                             href={narrow_url()}
                             aria-label={$t({defaultMessage: "View channel"})}
                             data-tooltip={$t({defaultMessage: "View channel"})}
+                            data-tooltip-hotkey="Shift V"
                         >
                             <EyeIcon class="channel-settings-button-icon" />
                         </ButtonLink>

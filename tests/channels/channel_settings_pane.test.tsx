@@ -197,6 +197,10 @@ describe("ChannelSettingsPane", () => {
         expect(
             pane(container).querySelector(".channel-settings-subscribe-button")?.textContent,
         ).toBe("Unsubscribe");
+        expect(
+            pane(container).querySelector<HTMLElement>(".channel-settings-subscribe-button")
+                ?.dataset,
+        ).toMatchObject({tooltip: "Unsubscribe from this channel", tooltipHotkey: "Shift S"});
         expect(pane(container).querySelector(".channel-settings-archive-button")).not.toBeNull();
         expect(tab_labels(container)).toEqual([
             {label: "General", enabled: true},
