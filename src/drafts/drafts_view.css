@@ -132,6 +132,7 @@
     font-weight: 600;
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
 
     .drafts-tools + & {
         margin-top: 4px;

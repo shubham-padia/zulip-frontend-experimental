@@ -56,6 +56,10 @@
     width: 167px;
 }
 
+.settings-table-cell-wrap.settings-user-topic-name {
+    white-space: pre-wrap;
+}
+
 /* On a narrow screen the status, which one changes here, matters more
    than its date. */
 @media (width < 576px) {

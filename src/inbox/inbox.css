@@ -233,7 +233,8 @@
 .inbox-row-name {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    /* As in Zulip, spaces in a topic's name show as they are. */
+    white-space: pre;
 }
 
 .inbox-row-name-empty-topic {

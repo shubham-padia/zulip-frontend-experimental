@@ -136,6 +136,10 @@
     }
 }
 
+.edit-history-change :is(ins, del) {
+    white-space: pre-wrap;
+}
+
 .edit-history-change-label {
     color: var(--color-text-muted);
 }
