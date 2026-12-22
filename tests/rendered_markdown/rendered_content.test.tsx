@@ -297,6 +297,11 @@ it("toggles spoilers by click, Enter or Space", () => {
         app.container.querySelector(".spoiler-content")!.classList.contains("spoiler-content-open");
     header.querySelector("p")!.click();
     expect(is_open()).toBe(true);
+    // Selecting the header's text ends in a click.
+    document.getSelection()?.selectAllChildren(header);
+    header.querySelector("p")!.click();
+    expect(is_open()).toBe(true);
+    document.getSelection()?.removeAllRanges();
 
     for (const key of ["Enter", " "]) {
         const press = new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true});
