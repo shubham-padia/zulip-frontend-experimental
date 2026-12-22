@@ -173,6 +173,9 @@ export type DataActions = AppActions & {
     // Fetches again the newest messages of these narrows, after the
     // state was replaced.
     reload_narrows: (keys: string[]) => Promise<void>;
+    // The event of a message sent from here has come, with the
+    // local id that the message was sent with.
+    note_delivered: (local_id: number, message_id: number) => void;
     // Fetches again the newest messages of a loaded narrow that may
     // miss some, keeping what it shows until the response arrives.
     refresh_narrow: (key: string) => Promise<void>;
@@ -242,7 +245,10 @@ export function create_actions(context: ActionContext): DataActions {
         {
             transmit: () => Promise<SentMessage>;
             make_echo: (id: number, is_local_echo: boolean) => Message;
-            on_resent: (() => void) | undefined;
+            in_flight: boolean;
+            // The message's id, once its event has come.
+            delivered_id: number | undefined;
+            on_delivered_late: (() => void) | undefined;
             on_sent: ((sent: SentMessage) => void) | undefined;
         }
     >();
@@ -582,15 +588,20 @@ export function create_actions(context: ActionContext): DataActions {
         const ids = store_messages(draft, response);
         const newest = ids.at(-1) ?? 0;
         // Messages that arrived by event while the request was in
-        // flight are newer than the response, as are failed sends.
-        // Other local echoes may already be in the response.
+        // flight are newer than the response, as are failed sends. A
+        // message being sent may already be in the response.
+        const in_response = (echo: Message): boolean =>
+            response.messages.some(
+                (message) => message.sender_id === draft.current_user_id && message.id > echo.id,
+            );
         const arrived = !response.found_newest
             ? []
             : Object.values(draft.messages)
                   .filter(
                       (message) =>
-                          message.id > newest &&
-                          (!message.is_local_echo || message.failed_request === true) &&
+                          (message.is_local_echo && message.failed_request !== true
+                              ? !in_response(message)
+                              : message.id > newest) &&
                           message_matches_narrow(message, narrow, draft),
                   )
                   .map((message) => message.id);
@@ -1089,16 +1100,29 @@ export function create_actions(context: ActionContext): DataActions {
             return;
         }
         let sent: SentMessage;
+        pending.in_flight = true;
         try {
             sent = await pending.transmit();
         } catch (error) {
-            update((draft) => {
-                const failed = draft.messages[local_id];
-                if (failed?.is_local_echo === true) {
-                    failed.failed_request = true;
-                }
-            });
-            throw error;
+            if (pending.delivered_id === undefined) {
+                update((draft) => {
+                    const failed = draft.messages[local_id];
+                    if (failed?.is_local_echo === true) {
+                        failed.failed_request = true;
+                        // A narrow fetched meanwhile leaves out an
+                        // echo that the server may have had.
+                        add_to_narrows(draft, failed);
+                    }
+                });
+                throw error;
+            }
+            // Only the server's answer was lost.
+            sent = {
+                message_id: pending.delivered_id,
+                automatic_new_visibility_policy: undefined,
+            };
+        } finally {
+            pending.in_flight = false;
         }
 
         // Unless the message event came first, show the echo under
@@ -1117,6 +1141,21 @@ export function create_actions(context: ActionContext): DataActions {
             }
         });
         pending.on_sent?.(sent);
+    }
+
+    // As the web app's echo.reify_message_id: the event of a sent
+    // message shows that the server has it, even where the request
+    // failed because its answer was lost.
+    function note_delivered(local_id: number, message_id: number): void {
+        const pending = pending_sends.get(local_id);
+        if (pending === undefined) {
+            return;
+        }
+        pending.delivered_id = message_id;
+        if (!pending.in_flight) {
+            pending_sends.delete(local_id);
+            pending.on_delivered_late?.();
+        }
     }
 
     // A local id just above every known message id, as in the web
@@ -1186,6 +1225,8 @@ export function create_actions(context: ActionContext): DataActions {
             ]);
         },
         check_narrow_matches,
+
+        note_delivered,
 
         async send_message(to, content, options) {
             const local_id = next_local_id();
@@ -1263,7 +1304,9 @@ export function create_actions(context: ActionContext): DataActions {
                     };
                 },
                 make_echo,
-                on_resent: options?.on_resent,
+                in_flight: false,
+                delivered_id: undefined,
+                on_delivered_late: options?.on_delivered_late,
                 on_sent: options?.on_sent,
             });
             await transmit(local_id);
@@ -1304,7 +1347,14 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async resend_message(message_id) {
-            if (state.messages[message_id]?.failed_request !== true) {
+            const pending = pending_sends.get(message_id);
+            // The store shows that a resend started only after a
+            // flush, so a double click gets here twice.
+            if (
+                state.messages[message_id]?.failed_request !== true ||
+                pending === undefined ||
+                pending.in_flight
+            ) {
                 return;
             }
             update((draft) => {
@@ -1314,8 +1364,8 @@ export function create_actions(context: ActionContext): DataActions {
                 }
             });
             await transmit(message_id);
-            pending_sends.get(message_id)?.on_resent?.();
             pending_sends.delete(message_id);
+            pending.on_delivered_late?.();
         },
 
         dismiss_failed_message(message_id) {

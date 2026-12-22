@@ -1066,7 +1066,7 @@ export function ComposeBox(props: {
         textarea?.focus();
         try {
             await actions.send_message(to, message_content, {
-                on_resent() {
+                on_delivered_late() {
                     if (draft_id !== undefined) {
                         compose.sent(draft_id);
                     }
