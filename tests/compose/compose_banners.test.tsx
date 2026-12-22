@@ -286,6 +286,47 @@ describe("resolved topic warning", () => {
         type(textarea(app), "Hi there");
         expect(banners(app)).toEqual([]);
     });
+
+    function state_allowing_resolving(user_id: number): AppState {
+        const state = make_state();
+        state.realm.realm_can_resolve_topics_group = {
+            direct_members: [user_id],
+            direct_subgroups: [],
+        };
+        return state;
+    }
+
+    const resolved_lunch: Narrow = {kind: "topic", channel_id: 9, topic: "✔ lunch"};
+
+    it("offers to unresolve the topic, to those who may", async () => {
+        const app = mount(resolved_lunch, {state: state_allowing_resolving(11)});
+        type(textarea(app), "Hi");
+        click_button(app, "topic-resolved", "Unresolve topic");
+        await settle();
+        expect(app.actions.calls).toContainEqual(["toggle_topic_resolved", 1, "✔ lunch"]);
+        cleanup?.();
+
+        const other_app = mount(resolved_lunch, {state: state_allowing_resolving(8)});
+        type(textarea(other_app), "Hi");
+        expect(banner(other_app, "topic-resolved")!.textContent).not.toContain("Unresolve topic");
+    });
+
+    it("only renames the topic in the box while it has no messages", async () => {
+        const app = mount(resolved_lunch, {
+            state: state_allowing_resolving(11),
+            actions: {
+                async get_topic_message_id() {
+                    await Promise.resolve();
+                    return undefined;
+                },
+            },
+        });
+        type(textarea(app), "Hi");
+        click_button(app, "topic-resolved", "Unresolve topic");
+        await settle();
+        expect(banners(app)).toEqual([]);
+        expect(compose_controller(app.state).snapshot().recipient).toMatchObject({topic: "lunch"});
+    });
 });
 
 describe("moved topic banner", () => {

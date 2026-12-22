@@ -16,7 +16,11 @@ import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import type {TopicRef} from "../popovers/topic_actions.ts";
+import {toggle_topic_resolved} from "../popovers/topic_actions.ts";
+import {unresolve_name} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
+import {can_resolve_topics} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SentMessage} from "../state/types.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
@@ -612,6 +616,27 @@ export function create_compose_banners(options: {
         }
     }
 
+    function can_resolve_in(channel_id: number): boolean {
+        const channel = state.channels[channel_id];
+        return channel !== undefined && can_resolve_topics(state, channel);
+    }
+
+    // The box follows the topic to its new name, from the server's
+    // event. A topic with no messages only has its name to change.
+    async function unresolve_topic(topic: TopicRef): Promise<void> {
+        const {channel_id} = topic;
+        const message_id = await actions.get_topic_message_id(channel_id, topic.topic);
+        if (message_id === undefined) {
+            compose.set_recipient({
+                kind: "channel",
+                channel_id,
+                topic: unresolve_name(topic.topic),
+            });
+            return;
+        }
+        await toggle_topic_resolved(state, actions, topic, message_id);
+    }
+
     function render_warning_actions(warning: ComposeWarning): JSX.Element {
         switch (warning.kind) {
             case "not_subscribed":
@@ -641,6 +666,18 @@ export function create_compose_banners(options: {
                             }}
                         >
                             {$t({defaultMessage: "Subscribe them"})}
+                        </BannerButton>
+                    </Show>
+                );
+            case "topic_resolved":
+                return (
+                    <Show when={can_resolve_in(warning.channel_id)}>
+                        <BannerButton
+                            on_click={() => {
+                                void run(async () => unresolve_topic(warning));
+                            }}
+                        >
+                            {$t({defaultMessage: "Unresolve topic"})}
                         </BannerButton>
                     </Show>
                 );
