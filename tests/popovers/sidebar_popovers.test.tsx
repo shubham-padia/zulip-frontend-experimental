@@ -270,6 +270,24 @@ describe("ChannelPopover", () => {
         expect(popover(app)).toBeNull();
     });
 
+    it("sets a custom color with the browser's color picker", () => {
+        const app = render_layer();
+        const element = open_channel(app);
+        click(item(element, "Change color"));
+        flush();
+        const input = element.querySelector<HTMLInputElement>("input[type='color']")!;
+        expect(input.value).toBe("#76ce90");
+        const open_picker = vi.spyOn(input, "click");
+        click(item(element, "Custom color"));
+        expect(open_picker).toHaveBeenCalledOnce();
+        expect(popover(app)).not.toBeNull();
+        input.value = "#123456";
+        input.dispatchEvent(new Event("change", {bubbles: true}));
+        expect(app.actions.calls).toEqual([
+            ["set_subscription_property", 9, {property: "color", value: "#123456"}],
+        ]);
+    });
+
     it("closes when the user unsubscribes", () => {
         const app = render_layer();
         const element = open_channel(app);
