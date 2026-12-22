@@ -129,22 +129,25 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                 return;
             }
             const {active, deactivated} = user_ids_of_pills(pills(), state);
-            if (active.length === 0) {
-                if (deactivated.length > 0) {
-                    set_result({
-                        kind: "added",
-                        subscribed: [],
-                        already_subscribed: [],
-                        ignored: deactivated,
-                    });
-                    set_pills([]);
-                }
+            // The pill of a channel or group may hold the user, who is
+            // not worth asking the server about.
+            const user_ids = subscriber_ids().has(state.current_user_id)
+                ? active.filter((id) => id !== state.current_user_id)
+                : active;
+            if (user_ids.length === 0) {
+                set_result({
+                    kind: "added",
+                    subscribed: [],
+                    already_subscribed: [],
+                    ignored: deactivated,
+                });
+                set_pills([]);
                 return;
             }
-            const response = await subscribe_users(account, props.channel.name, active, {
+            const response = await subscribe_users(account, props.channel.name, user_ids, {
                 ...(state.realm.zulip_feature_level >= 397 && {
                     send_new_subscription_messages:
-                        send_message() && active.length <= max_messaged(),
+                        send_message() && user_ids.length <= max_messaged(),
                 }),
             });
             set_result({kind: "added", ...response, ignored: deactivated});
