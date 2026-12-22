@@ -23,6 +23,7 @@ import {Button, ButtonLink} from "../controls/button.tsx";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
+import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {Modal} from "../layout/modal.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
@@ -43,7 +44,11 @@ import {
     can_toggle_subscription,
     would_lose_access,
 } from "./channel_permissions.ts";
-import {ChannelSettingsPane, remembered_tab} from "./channel_settings_pane.tsx";
+import {
+    ChannelSettingsPane,
+    remember_channel_settings_tab,
+    remembered_tab,
+} from "./channel_settings_pane.tsx";
 import {SortByNameIcon, TrafficIcon} from "./channels_overlay_icons.tsx";
 import type {ChannelsRoute, ChannelsTab, FolderFilter} from "./channels_route.ts";
 import {
@@ -205,6 +210,16 @@ function ChannelRow(props: {
                         <span
                             class="channels-overlay-row-count"
                             data-tooltip={$t({defaultMessage: "Subscriber count"})}
+                            // As the web app, the count opens the
+                            // subscribers rather than the last tab.
+                            onClick={(event) => {
+                                event.preventDefault();
+                                remember_channel_settings_tab("subscribers");
+                                window.location.hash = channel_settings_hash(
+                                    props.channel,
+                                    "subscribers",
+                                );
+                            }}
                         >
                             <UsersIcon class="channels-overlay-count-icon" />
                             <span aria-hidden="true">{intl.formatNumber(subscriber_count())}</span>
@@ -341,6 +356,8 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
 
 function ChannelList(props: {
     route: ChannelsRoute;
+    filter: string;
+    on_filter: (filter: string) => void;
     dialog: () => HTMLDialogElement | undefined;
 }): JSX.Element {
     const {state, actions} = use_app();
@@ -350,7 +367,6 @@ function ChannelList(props: {
         next_shown_list(state, props.route, previous),
     );
     const tab = (): ChannelsTab => list().tab;
-    const [filter, set_filter] = createSignal("");
     // As the web app, the list opens sorted by name.
     const [sort, set_sort] = createSignal<ChannelSort>("name");
     // As the web app, the list opens on all folders, or on the
@@ -400,12 +416,30 @@ function ChannelList(props: {
     const channels = createMemo(() =>
         browse_channels(state, {
             tab: tab(),
-            filter: filter(),
+            filter: props.filter,
             folder: folder(),
             archived: archived(),
             always_show: list().kept_ids,
             sort: sort(),
         }),
+    );
+
+    // As the web app's filter_click_handler: choosing a folder or the
+    // archived channels closes a channel that it hides.
+    createEffect(
+        () => `${folder()} ${archived()}`,
+        (_filters, previous) => {
+            untrack(() => {
+                const open_id = highlighted_id();
+                if (
+                    previous !== undefined &&
+                    open_id !== undefined &&
+                    channels().every((channel) => channel.stream_id !== open_id)
+                ) {
+                    window.location.hash = channels_tab_hash(tab());
+                }
+            });
+        },
     );
 
     // What the user asked for, by channel id, until the server's
@@ -442,6 +476,14 @@ function ChannelList(props: {
             return;
         }
         void toggle(channel);
+    }
+
+    // As the web app, subscribing from the list opens the channel.
+    function on_row_button(channel: ChannelInfo): void {
+        if (!is_subscribed(channel.stream_id) && overlay_shows_both_panes()) {
+            window.location.hash = channel_settings_hash(channel, remembered_tab());
+        }
+        on_toggle(channel);
     }
 
     async function toggle(channel: ChannelInfo): Promise<void> {
@@ -558,7 +600,7 @@ function ChannelList(props: {
     });
 
     const empty_message = (): string => {
-        if (filter().trim() !== "") {
+        if (props.filter.trim() !== "") {
             return $t({defaultMessage: "No channels match your filter."});
         }
         if (tab() === "subscribed") {
@@ -577,12 +619,12 @@ function ChannelList(props: {
                 <SortToggle sort={sort()} on_change={set_sort} />
                 <SettingsFilterInput
                     class="channels-overlay-filter"
-                    value={filter()}
+                    value={props.filter}
                     placeholder={$t({defaultMessage: "Filter channels"})}
                     input_ref={(element) => {
                         filter_input = element;
                     }}
-                    on_input={set_filter}
+                    on_input={props.on_filter}
                 />
                 <Show when={has_archived_channels() || folders().length > 0}>
                     <div class="channels-overlay-selects">
@@ -656,7 +698,7 @@ function ChannelList(props: {
                         <p class="channels-overlay-empty-message">{empty_message()}</p>
                         <Show
                             when={
-                                filter().trim() === "" &&
+                                props.filter.trim() === "" &&
                                 tab() !== "all" &&
                                 !is_current_user_guest(state)
                             }
@@ -679,7 +721,7 @@ function ChannelList(props: {
                                 is_pending={pending()[channel.stream_id] !== undefined}
                                 is_highlighted={channel.stream_id === highlighted_id()}
                                 on_toggle={() => {
-                                    on_toggle(channel);
+                                    on_row_button(channel);
                                 }}
                             />
                         )}
@@ -708,6 +750,8 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
     const is_creating = (): boolean => props.route.kind === "new" && can_create();
     const open_channel_id = (): number | undefined =>
         props.route.kind === "channel" ? props.route.channel_id : undefined;
+    // Kept while a channel is created, as the web app does.
+    const [filter, set_filter] = createSignal("");
     let dialog: HTMLDialogElement | undefined;
     // Esc closes the overlay, even from its filter or form, before the
     // compose box or a sidebar under it sees the key.
@@ -778,7 +822,12 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                     fallback={
                         <div class="channels-overlay-body">
                             <div class="channels-overlay-list-pane">
-                                <ChannelList route={props.route} dialog={() => dialog} />
+                                <ChannelList
+                                    route={props.route}
+                                    filter={filter()}
+                                    on_filter={set_filter}
+                                    dialog={() => dialog}
+                                />
                             </div>
                             <div class="channels-overlay-settings-pane">
                                 <SettingsPane route={props.route} />
@@ -788,6 +837,9 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                 >
                     <CreateChannelForm
                         folder_id={props.route.kind === "new" ? props.route.folder_id : undefined}
+                        // As the web app, what the user looked for
+                        // and did not find names the new channel.
+                        initial_name={filter().trim()}
                     />
                 </Show>
             </div>
