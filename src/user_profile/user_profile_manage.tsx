@@ -284,7 +284,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const show_active_button = (): boolean =>
         !is_me() &&
         (user().role !== ROLE_OWNER || is_owner()) &&
-        (user().is_active || is_organization_admin(state));
+        (user().is_active || (is_organization_admin(state) && !user().is_deleted));
 
     const name_id = createUniqueId();
     const email_id = createUniqueId();

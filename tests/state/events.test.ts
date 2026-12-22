@@ -1553,6 +1553,7 @@ describe("realm_user events", () => {
             bot_owner_id: null,
             is_system_bot: false,
             is_imported_stub: false,
+            is_deleted: false,
         });
         apply(
             state,

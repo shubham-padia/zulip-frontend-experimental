@@ -251,6 +251,10 @@ describe("UserProfileOverlay", () => {
         expect(text_of(".user-profile-deactivated")).toBe("This user has been deactivated.");
         expect(text_of(".user-profile-status")).toBe("In a meeting");
         expect(dialog()?.querySelectorAll(".user-profile-custom-field")).toHaveLength(0);
+        app.update((draft) => {
+            draft.users[8]!.is_deleted = true;
+        });
+        expect(text_of(".user-profile-deactivated")).toBe("This user has been deleted.");
     });
 
     it("shows a bot's type and owner", async () => {
