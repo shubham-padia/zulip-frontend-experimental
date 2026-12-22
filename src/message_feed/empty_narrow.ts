@@ -63,7 +63,7 @@ function text_of(chunks: Chunks): string {
         .join("");
 }
 
-function help_link(path: string): (chunks: Chunks) => BannerPart {
+export function help_link(path: string): (chunks: Chunks) => BannerPart {
     return (chunks) => ({kind: "help_link", path, text: text_of(chunks)});
 }
 
@@ -521,18 +521,40 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
     return default_banner();
 }
 
-export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
+// Whether the narrow is the combined feed, as the web app's
+// Filter.is_in_home.
+function is_in_home(narrow: Narrow): boolean {
     const [only_term, second_term] = narrow.kind === "filter" ? narrow.terms : [];
     // "-is:muted" is the new name of "in:home".
-    const is_in_home =
+    return (
         narrow.kind === "combined_feed" ||
         (only_term !== undefined &&
             second_term === undefined &&
             ((only_term.operator === "in" && only_term.operand === "home" && !only_term.negated) ||
                 (only_term.operator === "is" &&
                     only_term.operand === "muted" &&
-                    only_term.negated)));
-    if (is_in_home) {
+                    only_term.negated)))
+    );
+}
+
+export const public_channels_hash = "#narrow/channels/public";
+
+// The same search in all public channels, as the web app's
+// hash_util.search_public_streams_notice_url.
+function public_search_hash(terms: readonly NarrowCanonicalTerm[], state: AppState): string {
+    const public_channels: NarrowCanonicalTerm = {
+        operator: "channels",
+        operand: "public",
+        negated: false,
+    };
+    return narrow_to_hash(
+        {kind: "filter", terms: [public_channels, ...terms]},
+        make_narrow_url_context(state),
+    );
+}
+
+export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
+    if (is_in_home(narrow)) {
         return {
             title: [$t({defaultMessage: "There are no messages in your combined feed."})],
             description: $t_parts<BannerPart>(
@@ -543,7 +565,7 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
                 {
                     "z-link": (chunks) => ({
                         kind: "narrow_link",
-                        hash: "#narrow/channels/public",
+                        hash: public_channels_hash,
                         text: text_of(chunks),
                     }),
                 },
@@ -567,18 +589,7 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
     if (show_action !== true) {
         return banner;
     }
-    const public_channels: NarrowCanonicalTerm = {
-        operator: "channels",
-        operand: "public",
-        negated: false,
-    };
-    return {
-        ...banner,
-        public_search_hash: narrow_to_hash(
-            {kind: "filter", terms: [public_channels, ...terms]},
-            make_narrow_url_context(state),
-        ),
-    };
+    return {...banner, public_search_hash: public_search_hash(terms, state)};
 }
 
 // Whether the narrow's results may leave out messages the user could
@@ -612,4 +623,23 @@ function may_have_incomplete_message_history(
             types[1] === "has-reaction" &&
             positive_terms(terms, "sender")[0]?.operand === state.current_user_id)
     );
+}
+
+// What the oldest message of a narrow follows, as the web app's
+// message_feed_top_notices.ts: the results leave out the history of
+// public channels from when the user was not subscribed.
+export type EndOfResults = {
+    kind: "combined_feed" | "search";
+    // The same search with that history.
+    expand_hash: string;
+};
+
+export function end_of_results(narrow: Narrow, state: AppState): EndOfResults | undefined {
+    if (is_in_home(narrow)) {
+        return {kind: "combined_feed", expand_hash: public_channels_hash};
+    }
+    const terms = narrow_to_terms(narrow, state.current_user_id);
+    return may_have_incomplete_message_history(terms, state)
+        ? {kind: "search", expand_hash: public_search_hash(terms, state)}
+        : undefined;
 }

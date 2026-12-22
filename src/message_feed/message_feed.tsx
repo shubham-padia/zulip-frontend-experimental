@@ -42,6 +42,7 @@ import {message_condense} from "./condense.ts";
 import {copy_context, install_copy_handler} from "./copy_messages.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
+import {EndOfResultsNotice} from "./end_of_results_notice.tsx";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {first_unread_message_id} from "./first_unread.ts";
 import {
@@ -322,6 +323,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     // Only a feed that reaches the newest message follows new ones.
     // Below an older message, the bottom loads newer ones instead.
     const is_newest_loaded = (): boolean => narrow_messages()?.found_newest === true;
+    const is_oldest_loaded = createMemo(() => narrow_messages()?.found_oldest === true);
 
     // A "date" term opens the view at the day's first message.
     const anchor_date = createMemo(() => narrow_anchor_date(props.narrow, state));
@@ -893,21 +895,26 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                     observe_size={observe_block_size}
                                 />
                             ) : (
-                                <Show when={block_by_key().get(key)}>
-                                    {(block) => (
-                                        <BlockView
-                                            block={block()}
-                                            first={key === block_keys()[0]}
-                                            narrow={props.narrow}
-                                            now={now()}
-                                            selected_id={selection.selected_id()}
-                                            read_tracker={read_tracker}
-                                            revealed_messages={revealed_messages}
-                                            search_matches={narrow_messages()?.search_matches}
-                                            observe_size={observe_block_size}
-                                        />
-                                    )}
-                                </Show>
+                                <>
+                                    <Show when={is_oldest_loaded() && key === block_keys()[0]}>
+                                        <EndOfResultsNotice narrow={props.narrow} />
+                                    </Show>
+                                    <Show when={block_by_key().get(key)}>
+                                        {(block) => (
+                                            <BlockView
+                                                block={block()}
+                                                first={key === block_keys()[0]}
+                                                narrow={props.narrow}
+                                                now={now()}
+                                                selected_id={selection.selected_id()}
+                                                read_tracker={read_tracker}
+                                                revealed_messages={revealed_messages}
+                                                search_matches={narrow_messages()?.search_matches}
+                                                observe_size={observe_block_size}
+                                            />
+                                        )}
+                                    </Show>
+                                </>
                             )
                         }
                     </VList>

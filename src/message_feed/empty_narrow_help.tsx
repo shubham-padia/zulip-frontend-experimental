@@ -73,7 +73,7 @@ function render_part(part: BannerPart): JSX.Element {
     }
 }
 
-function Parts(props: {parts: BannerPart[]}): JSX.Element {
+export function BannerParts(props: {parts: BannerPart[]}): JSX.Element {
     return <For each={props.parts}>{(part) => render_part(part)}</For>;
 }
 
@@ -101,7 +101,7 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
                 <EmptyNarrowIcon icon={banner().icon} />
             </span>
             <p class="message-feed-empty-title">
-                <Parts parts={banner().title} />
+                <BannerParts parts={banner().title} />
             </p>
             <Show
                 when={banner().search_words}
@@ -109,7 +109,7 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
                     <Show when={banner().description}>
                         {(description) => (
                             <p class="message-feed-empty-description">
-                                <Parts parts={description()} />
+                                <BannerParts parts={description()} />
                             </p>
                         )}
                     </Show>
