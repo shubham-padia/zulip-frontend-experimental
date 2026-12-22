@@ -1154,5 +1154,8 @@ export type AppActions = {
     // for one path share the request. The URLs stop working when the
     // session stops.
     get_upload_url: (path: string) => Promise<string>;
+    // Whether the server made the thumbnail of an uploaded image,
+    // such as "2/4e/m2A3MSq/photo.png".
+    has_thumbnail: (path_id: string) => Promise<boolean>;
     log_out: () => void;
 };
