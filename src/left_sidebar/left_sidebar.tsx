@@ -16,7 +16,6 @@ import {
     onSettled,
     untrack,
 } from "solid-js";
-import * as z from "zod/mini";
 
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {vivid_channel_color} from "../channel_color.ts";
@@ -58,7 +57,6 @@ import {
 } from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
-import {load_saved, save} from "../storage/local_storage.ts";
 import {EXTRA_LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
@@ -66,6 +64,7 @@ import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
 import {channel_click_narrow} from "./channel_click.ts";
 import type {ChannelSection} from "./channel_sort.ts";
 import {folder_id_of, name_matches_search_term, sort_channel_sections} from "./channel_sort.ts";
+import {create_collapsed_sections} from "./collapsed_sections.ts";
 import type {DmListItem} from "./dm_list_data.ts";
 import {get_dm_list} from "./dm_list_data.ts";
 import {DmSectionActions} from "./dm_section_actions.tsx";
@@ -96,8 +95,6 @@ import {
 } from "./topic_list_data.ts";
 import {ViewTooltipContent} from "./view_tooltip.tsx";
 import {ZoomedTopicsHeader} from "./zoomed_topics.tsx";
-
-export const DM_SECTION_COLLAPSED_KEY = "zulip_new_frontend.dm_section_collapsed";
 
 // The hashes of the views that are not narrows, as the web app's.
 const view_hashes: [BuiltInView, string[]][] = [
@@ -201,24 +198,6 @@ export function LeftSidebar(props: {
     const is_topic_search = (): boolean => topic_search_term() !== undefined;
     const name_matches_search = (name: string): boolean =>
         !is_topic_search() && name_matches_search_term(name, search_term());
-    // As in Zulip, whether the direct messages are collapsed lasts
-    // across reloads.
-    const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
-        new Set(load_saved(DM_SECTION_COLLAPSED_KEY, z.boolean()) === true ? ["dms"] : []),
-    );
-    const is_collapsed = (id: string): boolean => search_term() === "" && collapsed().has(id);
-    const toggle_section = (id: string): void => {
-        const next = new Set(untrack(collapsed));
-        if (!next.delete(id)) {
-            next.add(id);
-        }
-        set_collapsed(next);
-        if (id === "dms") {
-            save(DM_SECTION_COLLAPSED_KEY, next.has(id));
-        }
-    };
-    // Sections showing their muted and inactive channels.
-    const [expanded_sections, set_expanded_sections] = createSignal<ReadonlySet<string>>(new Set());
     // As Zulip's pm_list zoom_in, "More conversations" zooms the
     // sidebar into all the conversations, with their own filter, in
     // place of everything else.
@@ -394,14 +373,13 @@ export function LeftSidebar(props: {
     const sections = createMemo(() =>
         sort_channel_sections(state, search_term(), has_matching_topic, is_topic_search()),
     );
-    // As the web app's "Expand all sections" and "Collapse all
-    // sections": the views, the direct messages and every channel
-    // section.
-    const set_all_collapsed = (value: boolean): void => {
-        const ids = ["views", "dms", ...untrack(sections).map((section) => section.id)];
-        set_collapsed(new Set(value ? ids : []));
-        save(DM_SECTION_COLLAPSED_KEY, value);
-    };
+    const collapsed_sections = create_collapsed_sections(state, {
+        channel_sections: sections,
+        is_searching: () => search_term() !== "",
+    });
+    // A search shows what it finds in every section.
+    const is_collapsed = (id: string): boolean =>
+        search_term() === "" && collapsed_sections.is_collapsed(id);
     // As in Zulip, a filter that matches the heading shows the
     // conversations as without one.
     const dm_search_term = createMemo(() =>
@@ -560,8 +538,8 @@ export function LeftSidebar(props: {
                 ...candidate.inactive_channels,
             ].some((channel) => channel.stream_id === channel_id),
         );
-        if (section !== undefined && collapsed().has(section.id)) {
-            toggle_section(section.id);
+        if (section !== undefined && collapsed_sections.is_collapsed(section.id)) {
+            collapsed_sections.toggle(section.id);
         }
         set_search_text("");
         const target = (): Narrow | "list_of_topics" | "fetch_topics" => {
@@ -751,7 +729,7 @@ export function LeftSidebar(props: {
         const hides_channels = (): boolean =>
             section().id !== "pinned" && search_term() === "" && hidden_channels().length > 0;
         const showing_hidden = (): boolean =>
-            !hides_channels() || expanded_sections().has(section().id);
+            !hides_channels() || collapsed_sections.shows_hidden_channels(section().id);
         const toggle_label = (): string => {
             const muted = section().muted_channels.length;
             const inactive = section().inactive_channels.length;
@@ -778,7 +756,7 @@ export function LeftSidebar(props: {
                 unread_count={section_count(section())}
                 collapsed={is_collapsed(section().id)}
                 on_toggle={() => {
-                    toggle_section(section().id);
+                    collapsed_sections.toggle(section().id);
                 }}
                 action={section_props.action}
                 pinned_rows={
@@ -800,13 +778,7 @@ export function LeftSidebar(props: {
                                 class="left-sidebar-row left-sidebar-more-row left-sidebar-hidden-channels-toggle"
                                 aria-expanded={showing_hidden() ? "true" : "false"}
                                 onClick={() => {
-                                    set_expanded_sections((previous) => {
-                                        const next = new Set(previous);
-                                        if (!next.delete(section().id)) {
-                                            next.add(section().id);
-                                        }
-                                        return next;
-                                    });
+                                    collapsed_sections.toggle_hidden_channels(section().id);
                                 }}
                             >
                                 <span class="row-name">{toggle_label()}</span>
@@ -1136,7 +1108,7 @@ export function LeftSidebar(props: {
                 </label>
                 <Show when={!state.is_spectator}>
                     <AddChannelsButton />
-                    <LeftSidebarMenuButton set_all_collapsed={set_all_collapsed} />
+                    <LeftSidebarMenuButton set_all_collapsed={collapsed_sections.set_all} />
                 </Show>
             </div>
             <Show when={zoomed_channel() !== undefined}>
@@ -1220,7 +1192,7 @@ export function LeftSidebar(props: {
                                         class="views-section"
                                         collapsed={is_collapsed("views")}
                                         on_toggle={() => {
-                                            toggle_section("views");
+                                            collapsed_sections.toggle("views");
                                         }}
                                         action={
                                             <Show when={is_collapsed("views")}>
@@ -1263,7 +1235,7 @@ export function LeftSidebar(props: {
                                         unread_count={counts().direct_messages}
                                         collapsed={is_collapsed("dms")}
                                         on_toggle={() => {
-                                            toggle_section("dms");
+                                            collapsed_sections.toggle("dms");
                                         }}
                                         pinned_rows={
                                             <Show

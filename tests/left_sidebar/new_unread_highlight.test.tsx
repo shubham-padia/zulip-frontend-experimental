@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, it} from "vitest";
 
-import {DM_SECTION_COLLAPSED_KEY, LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
+import {COLLAPSED_SECTIONS_KEY} from "../../src/left_sidebar/collapsed_sections.ts";
+import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {Message} from "../../src/state/types.ts";
 import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
@@ -62,7 +63,7 @@ describe("the highlight of a new unread message", () => {
     });
 
     it("lights up the heading while the conversation is out of sight", () => {
-        localStorage.setItem(DM_SECTION_COLLAPSED_KEY, "true");
+        localStorage.setItem(COLLAPSED_SECTIONS_KEY, JSON.stringify(["dms"]));
         setup();
         receive(make_direct_message({id: 10}));
         expect(highlighted()).toEqual(["Direct messages"]);
