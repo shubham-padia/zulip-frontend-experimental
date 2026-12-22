@@ -153,6 +153,15 @@ describe("TooltipLayer", () => {
         expect(tooltip()).toBeNull();
     });
 
+    it("does not show for a control that only had the focus in passing", () => {
+        const button = add_button({"data-tooltip": "Close"});
+        vi.spyOn(button, "matches").mockReturnValue(true);
+        button.focus();
+        button.blur();
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
     it("fades out over Frosted's transition, unless motion is reduced", () => {
         const reduce = {matches: false};
         vi.stubGlobal("matchMedia", () => reduce);
