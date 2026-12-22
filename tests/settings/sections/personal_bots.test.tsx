@@ -8,6 +8,7 @@ import {json_response, stub_fetch_routes, success_response} from "../../fixtures
 import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
+import {choose_dropdown_option} from "../../fixtures/settings_dropdown.ts";
 
 import {
     capture_link_clicks,
@@ -447,7 +448,10 @@ describe("PersonalBotsSection", () => {
         click(container.querySelector<HTMLButtonElement>(generate)!);
         await settle();
         expect(dialog().textContent).toContain("Generate URL for an integration");
-        select_value(dialog().querySelector("select")!, "sentry");
+        choose_dropdown_option(
+            dialog().querySelector<HTMLButtonElement>(".settings-dropdown-button")!,
+            "Sentry",
+        );
         expect(dialog().textContent).toContain("/api/v1/external/sentry?api_key=hook-key");
     });
 

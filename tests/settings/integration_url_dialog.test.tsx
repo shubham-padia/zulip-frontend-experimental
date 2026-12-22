@@ -4,13 +4,21 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {IntegrationUrlDialog} from "../../src/settings/integration_url_dialog.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {
+    choose_dropdown_option,
+    close_dropdown,
+    dropdown_option_names,
+    open_dropdown,
+} from "../fixtures/settings_dropdown.ts";
 
 let rendered: RenderedApp | undefined;
 let write_text: ReturnType<typeof vi.fn<(text: string) => Promise<void>>>;
 
 beforeEach(() => {
+    stub_popover_api();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -58,7 +66,7 @@ function state(): AppState {
     return app_state;
 }
 
-function mount(): {closed: () => number} {
+function mount(app_state = state()): {closed: () => number} {
     let close_count = 0;
     rendered = render_with_app(
         () => (
@@ -69,19 +77,27 @@ function mount(): {closed: () => number} {
                 }}
             />
         ),
-        {state: state()},
+        {state: app_state},
     );
     return {closed: () => close_count};
 }
 
-function selects(): HTMLSelectElement[] {
-    return [...document.querySelectorAll<HTMLSelectElement>(".integration-url-dialog select")];
+function dropdown_button(index: number): HTMLButtonElement {
+    return document.querySelectorAll<HTMLButtonElement>(
+        ".integration-url-dialog .settings-dropdown-button",
+    )[index]!;
 }
 
-function choose(select: HTMLSelectElement, value: string): void {
-    select.value = value;
-    select.dispatchEvent(new Event("change", {bubbles: true}));
-    flush();
+function option_names(index: number): string[] {
+    const button = dropdown_button(index);
+    open_dropdown(button);
+    const names = dropdown_option_names(button);
+    close_dropdown(button);
+    return names;
+}
+
+function choose(index: number, name: string): void {
+    choose_dropdown_option(dropdown_button(index), name);
 }
 
 function check(label: string, checked: boolean): void {
@@ -105,24 +121,22 @@ function copy_button(): HTMLButtonElement {
 }
 
 function topic_input(): HTMLInputElement | null {
-    return document.querySelector<HTMLInputElement>(".integration-url-content input[type=text]");
+    return document.querySelector<HTMLInputElement>(
+        ".integration-url-content input[type=text]:not(.settings-dropdown-search)",
+    );
 }
 
 describe("IntegrationUrlDialog", () => {
     it("builds the URL as the user chooses, and copies it", async () => {
         mount();
-        expect(document.activeElement).toBe(selects()[0]);
-        expect([...selects()[0]!.options].map((option) => option.textContent)).toEqual([
-            "Select an integration",
-            "GitHub",
-            "Sentry",
-            "Slack",
-        ]);
+        expect(document.activeElement).toBe(dropdown_button(0));
+        expect(dropdown_button(0).textContent).toBe("Select an integration");
+        expect(option_names(0)).toEqual(["GitHub", "Sentry", "Slack"]);
         expect(url()).toBe("Integration URL will appear here.");
         expect(copy_button().disabled).toBe(true);
-        expect(selects()[1]!.disabled).toBe(true);
+        expect(dropdown_button(1).disabled).toBe(true);
 
-        choose(selects()[0]!, "github");
+        choose(0, "GitHub");
         expect(url()).toBe(
             "https://chat.example.com/api/v1/external/github?api_key=KEY&include_bots=false",
         );
@@ -131,7 +145,7 @@ describe("IntegrationUrlDialog", () => {
         const single = document.querySelector<HTMLInputElement>(".integration-url-checkbox input")!;
         expect(single.disabled).toBe(true);
 
-        choose(selects()[1]!, "9");
+        choose(1, "Denmark");
         check("Send all notifications to a single topic", true);
         const topic = topic_input()!;
         expect(topic.placeholder).toBe("general chat");
@@ -157,7 +171,7 @@ describe("IntegrationUrlDialog", () => {
 
     it("filters events, and needs one to copy", () => {
         mount();
-        choose(selects()[0]!, "github");
+        choose(0, "GitHub");
         check("Filter events that will trigger notifications?", true);
         expect(new URL(url()).searchParams.get("only_events")).toBe('["push","issues"]');
         const event_names = [...document.querySelectorAll(".integration-url-event")].map(
@@ -176,14 +190,14 @@ describe("IntegrationUrlDialog", () => {
         expect(copy_button().disabled).toBe(false);
 
         // Integrations without event types offer no filter.
-        choose(selects()[0]!, "sentry");
+        choose(0, "Sentry");
         expect(document.body.textContent).not.toContain("Filter events");
     });
 
     it("needs a topic where the channel does not allow the empty one", () => {
         mount();
-        choose(selects()[0]!, "sentry");
-        choose(selects()[1]!, "10");
+        choose(0, "Sentry");
+        choose(1, "CI");
         check("Send all notifications to a single topic", true);
         expect(topic_input()!.placeholder).toBe("");
         expect(copy_button().disabled).toBe(true);
@@ -195,22 +209,33 @@ describe("IntegrationUrlDialog", () => {
 
     it("offers Slack's topics and the matching channel", () => {
         mount();
-        choose(selects()[0]!, "slack");
-        expect([...selects()[1]!.options].map((option) => option.textContent)).toEqual([
+        choose(0, "Slack");
+        expect(option_names(1)).toEqual([
             "Direct message to me",
             "Matching Zulip channel",
-            "#CI",
-            "#Denmark",
+            "CI",
+            "Denmark",
         ]);
-        choose(selects()[1]!, "matching_channel");
+        choose(1, "Matching Zulip channel");
         expect(new URL(url()).searchParams.get("mapping")).toBe("channels");
         // The matching channel is unknown, so the topic is needed.
         expect(copy_button().disabled).toBe(true);
 
-        choose(selects()[1]!, "9");
-        choose(selects()[2]!, "map_topics_to_slack_channels");
+        choose(1, "Denmark");
+        choose(2, "Topics named after Slack channels");
         expect(new URL(url()).searchParams.get("channels_map_to_topics")).toBe("1");
         expect(topic_input()).toBeNull();
+    });
+
+    it("offers only channels the user may post in", () => {
+        const app_state = state();
+        app_state.channels[10]!.can_send_message_group = {
+            direct_members: [],
+            direct_subgroups: [],
+        };
+        mount(app_state);
+        choose(0, "Sentry");
+        expect(option_names(1)).toEqual(["Direct message to me", "Denmark"]);
     });
 
     it("closes on Close and on Esc", () => {

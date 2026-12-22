@@ -279,10 +279,10 @@ describe("OrganizationBotsSection", () => {
         await settle();
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain("Generate URL for an integration");
-        const integration = dialog.querySelector("select")!;
-        integration.value = "sentry";
-        integration.dispatchEvent(new Event("change", {bubbles: true}));
-        flush();
+        choose_dropdown_option(
+            dialog.querySelector<HTMLButtonElement>(".settings-dropdown-button")!,
+            "Sentry",
+        );
         expect(dialog.textContent).toContain("/api/v1/external/sentry?api_key=HOOKKEY");
     });
 });

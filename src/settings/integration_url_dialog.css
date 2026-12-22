@@ -19,6 +19,10 @@
     font-weight: 600;
 }
 
+.integration-url-dropdown {
+    width: 100%;
+}
+
 .integration-url-checkbox {
     display: flex;
     align-items: center;
