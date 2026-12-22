@@ -97,7 +97,7 @@ test("the suggestions describe themselves and match names with spaces", async ({
 
     // Typing the whole topic, spaces and all, finds it.
     await search.fill(`topic:${topic}`);
-    await expect(options.first()).toHaveText(`channel:${CHANNEL}topic:${topic}`);
+    await expect(options.first()).toHaveText(`${CHANNEL} > ${topic}`);
     await options.first().click();
     await expect(page.locator(".search-box-pills .search-pill")).toHaveText([
         `channel:${CHANNEL}`,
