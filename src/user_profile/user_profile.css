@@ -235,7 +235,7 @@
 .user-profile .segmented-tabs {
     margin: 0 20px 12px;
 
-    @media (width < 450px) {
+    @container app (width < 30em) {
         margin-inline: 12px;
     }
 }
@@ -718,7 +718,7 @@
     padding-top: 8px;
 }
 
-@media (width < 480px) {
+@container app (width < 32em) {
     .user-profile {
         width: 100vw;
         height: 100dvh;

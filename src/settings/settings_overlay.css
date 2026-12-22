@@ -67,7 +67,9 @@
             0,
             1fr
         );
-    width: min(var(--base-font-size-px) * 64, calc(100vw - 40px));
+    /* With small text, the tables still need room for their icons and
+       checkboxes, which don't shrink. */
+    width: min(max(860px, var(--base-font-size-px) * 64), 100vw - 40px);
     height: min(792px, calc(100vh - 40px));
     overflow: hidden;
     border-radius: 10px;
@@ -267,7 +269,7 @@
 }
 
 /* Narrow screens: the whole screen, with the navigation or a section. */
-@media (width < 768px) {
+@container app (width < 51.2em) {
     .settings-page {
         grid-template-columns: minmax(0, 1fr);
         width: 100vw;

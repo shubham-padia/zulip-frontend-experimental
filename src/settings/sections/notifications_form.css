@@ -183,7 +183,7 @@
 
 /* On a narrow screen, the kinds of notification share the width that
    the labels do not need, so that none is cut off. */
-@media (width < 576px) {
+@container app (width < 38.4em) {
     .notification-table {
         min-width: 0;
     }
@@ -202,7 +202,7 @@
     }
 }
 
-@media (width < 450px) {
+@container app (width < 30em) {
     .notification-table th,
     .notification-table td {
         padding-inline: 3px;

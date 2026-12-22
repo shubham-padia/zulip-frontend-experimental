@@ -198,7 +198,7 @@
     }
 }
 
-@media (width < 800px) {
+@container app (width < 53.333em) {
     .groups-overlay-body {
         grid-template-columns: minmax(0, 1fr);
     }

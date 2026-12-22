@@ -16,6 +16,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, CloseIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
+import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
@@ -57,7 +58,9 @@ export function SettingsOverlay(props: {
     const {state} = use_app();
     // Below Zulip's md breakpoint, the overlay shows either the
     // navigation or a section, as the web app's mobile settings do.
-    const is_wide = create_media_query(() => "(width >= 768px)");
+    const is_wide = create_media_query(() =>
+        min_width_query(768, user_font_size_px(state.settings_data)),
+    );
     const is_narrow = (): boolean => !is_wide();
     const current_section = createMemo(() =>
         can_see_section(state, props.route.section)

@@ -506,7 +506,7 @@ function ChannelList(props: {
 
     // As the web app, subscribing from the list opens the channel.
     function on_row_button(channel: ChannelInfo): void {
-        if (!is_subscribed(channel.stream_id) && overlay_shows_both_panes()) {
+        if (!is_subscribed(channel.stream_id) && overlay_shows_both_panes(state.settings_data)) {
             window.location.hash = channel_settings_hash(channel, remembered_tab());
         }
         on_toggle(channel);
