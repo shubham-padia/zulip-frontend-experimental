@@ -19,6 +19,7 @@ import {use_help_url} from "../settings/sections/realm_section_shared.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
+import {ChannelTypeaheadItem} from "../typeahead/channel_typeahead_item.tsx";
 import {
     compare_added_members,
     compare_permission_holders,
@@ -229,10 +230,7 @@ export function MemberPillInput(props: {
             }}
             render_suggestion={(item) =>
                 item.type === "channel" ? (
-                    <span class="member-pill-channel-item">
-                        <ChannelIcon class="pill-icon" channel={item.channel} />
-                        {item.channel.name}
-                    </span>
+                    <ChannelTypeaheadItem channel={item.channel} />
                 ) : (
                     <PersonTypeaheadItem item={item} is_dm={false} />
                 )
