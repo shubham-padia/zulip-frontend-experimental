@@ -339,15 +339,15 @@ describe("Notification settings", () => {
 });
 
 describe("Default notification settings", () => {
-    function render_defaults(digest: boolean): RenderedApp {
+    function render_defaults(digest: boolean, role = 200): RenderedApp {
         const state = make_app_state({
             settings_data: {
-                realm_user_settings_defaults: user_settings,
+                realm_user_settings_defaults: {...user_settings, enable_sounds: true},
                 realm_push_notifications_enabled: true,
                 realm_digest_emails_enabled: digest,
             },
         });
-        state.users[11] = make_user({user_id: 11, full_name: "Iago", role: 200});
+        state.users[11] = make_user({user_id: 11, full_name: "Iago", role});
         rendered = render_with_app(() => <OrganizationLevelUserDefaultsSection />, {state});
         return rendered;
     }
@@ -360,6 +360,15 @@ describe("Default notification settings", () => {
         expect(
             checkbox(container, "Send me Zulip's low-traffic newsletter (a few emails a year)"),
         ).toBeDefined();
+    });
+
+    it("is read-only for users who are not administrators", () => {
+        const {container} = render_defaults(true, 400);
+        expect(
+            [...container.querySelectorAll<HTMLButtonElement>("button")].filter(
+                (element) => !element.disabled,
+            ),
+        ).toEqual([]);
     });
 
     it("saves the triggers table without asking", async () => {
