@@ -8,6 +8,7 @@ import {create_actions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, SentMessage} from "../../src/state/types.ts";
+import {add_unread, set_unread_mention} from "../../src/state/unread.ts";
 import {
     make_app_state,
     make_channel,
@@ -43,6 +44,28 @@ function setup(state: AppState = make_app_state()): {
         on_log_out,
     });
     return {state, actions, on_log_out, controller};
+}
+
+// Unread messages of two topics of a channel, one of them followed,
+// and of a direct message conversation.
+function make_unread_state(): AppState {
+    const state = make_app_state();
+    add_unread(state, 50, {stream_id: 9, topic: "lunch"});
+    add_unread(state, 51, {stream_id: 9, topic: "lunch"});
+    add_unread(state, 52, {stream_id: 9, topic: "dinner"});
+    add_unread(state, 53, {conversation: "8"});
+    set_unread_mention(state, 51, true);
+    apply_events(state, [
+        {
+            id: 1,
+            type: "user_topic",
+            stream_id: 9,
+            topic_name: "dinner",
+            last_updated: 1_764_000_000,
+            visibility_policy: 3,
+        },
+    ]);
+    return state;
 }
 
 function messages_reply(
@@ -1804,6 +1827,28 @@ describe("mark_narrow_as_read", () => {
         );
         expect(fetch_mock).toHaveBeenCalledTimes(1);
     });
+
+    it("shows a channel as read before the server answers", async () => {
+        stub_fetch_sequence([flags_reply(52, true)]);
+        const {state, actions} = setup(make_unread_state());
+        const marking = actions.mark_narrow_as_read({kind: "channel", channel_id: 9});
+        expect(state.unread_message_ids).toEqual({53: true});
+        expect(state.unread_topic_counts[9] ?? {}).toEqual({});
+        expect(state.unread_mention_ids).toEqual({});
+        await marking;
+        expect(state.unread_message_ids).toEqual({53: true});
+    });
+
+    it("makes the messages that a failed request did not reach unread again", async () => {
+        stub_fetch_sequence([flags_reply(50, false), error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(make_unread_state());
+        await expect(
+            actions.mark_narrow_as_read({kind: "channel", channel_id: 9}),
+        ).rejects.toThrow();
+        expect(state.unread_message_ids).toEqual({51: true, 52: true, 53: true});
+        expect(state.unread_topic_counts[9]).toEqual({lunch: 1, dinner: 1});
+        expect(state.unread_mention_ids).toEqual({51: true});
+    });
 });
 
 describe("mark_narrow_as_unread", () => {
@@ -2972,6 +3017,15 @@ describe("the left sidebar views' menus", () => {
                 },
             },
         ]);
+    });
+
+    it("marks only the scope's messages as read, before the server answers", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup(make_unread_state());
+        const marking = actions.mark_all_as_read("topics_not_followed");
+        expect(state.unread_message_ids).toEqual({52: true, 53: true});
+        await expect(marking).rejects.toThrow();
+        expect(state.unread_message_ids).toEqual({50: true, 51: true, 52: true, 53: true});
     });
 
     it("marks each scope's unread messages as read", async () => {

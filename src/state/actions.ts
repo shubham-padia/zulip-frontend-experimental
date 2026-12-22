@@ -58,6 +58,7 @@ import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
+import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
 import {sha256_hash} from "../util.ts";
@@ -75,10 +76,16 @@ import {
     forget_search_matches,
     in_loaded_range,
     insert_sorted,
+    refresh_narrows,
     remove_from_narrows,
     set_channel_topics,
 } from "./messages.ts";
-import {message_matches_narrow, narrow_from_key, narrow_terms} from "./narrow_filter.ts";
+import {
+    message_matches_narrow,
+    narrow_from_key,
+    narrow_terms,
+    place_matches_narrow,
+} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
 import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
@@ -99,6 +106,7 @@ import {
     mention_kinds_of_message,
     remove_unread,
     set_unread_mention,
+    unread_place,
     unread_place_of,
 } from "./unread.ts";
 import {
@@ -176,22 +184,25 @@ function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"
 
 // The unread messages of each scope of "Mark messages as read", as
 // the web app's unread_ops.ts.
-const mark_all_as_read_terms: Record<MarkAllAsReadScope, ReturnType<typeof narrow_terms>> = {
+const mark_all_as_read_terms: Record<MarkAllAsReadScope, NarrowCanonicalTerm[]> = {
     muted_topics: [
-        {operator: "is", operand: "unread"},
-        {operator: "is", operand: "muted"},
+        {operator: "is", operand: "unread", negated: false},
+        {operator: "is", operand: "muted", negated: false},
     ],
     topics_not_followed: [
-        {operator: "is", operand: "unread"},
+        {operator: "is", operand: "unread", negated: false},
         {operator: "is", operand: "followed", negated: true},
         {operator: "is", operand: "dm", negated: true},
     ],
-    all_messages: [{operator: "is", operand: "unread"}],
+    all_messages: [{operator: "is", operand: "unread", negated: false}],
 };
 
 function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id">): boolean {
     return a.reaction_type === b.reaction_type && a.emoji_code === b.emoji_code;
 }
+
+// An unread message's place, and whether it mentions the user.
+type UnreadEntry = {place: UnreadPlace | undefined; is_mentioned: boolean};
 
 export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
@@ -201,8 +212,29 @@ export function create_actions(context: ActionContext): DataActions {
     // Messages marked as read here but not yet on the server, with
     // their place and whether they mention the user, to restore them
     // as unread if the request fails.
-    const read_queue = new Map<number, {place: UnreadPlace | undefined; is_mentioned: boolean}>();
+    const read_queue = new Map<number, UnreadEntry>();
     let read_sending: Promise<void> | undefined;
+    function unread_entry(message_id: number): UnreadEntry {
+        const conversation = state.unread_direct_messages[message_id];
+        return {
+            place:
+                state.unread_channel_messages[message_id] ??
+                (conversation === undefined ? undefined : {conversation}),
+            is_mentioned: state.unread_mention_ids[message_id] !== undefined,
+        };
+    }
+    function restore_unread(messages: {id: number; entry: UnreadEntry}[]): void {
+        update((draft) => {
+            for (const {id, entry} of messages) {
+                add_unread(draft, id, entry.place);
+                set_unread_mention(draft, id, entry.is_mentioned);
+            }
+            refresh_narrows(
+                draft,
+                messages.map(({id}) => id),
+            );
+        });
+    }
     const pending_reactions = new Set<string>();
     // Messages being sent, or whose send failed, by local id.
     const pending_sends = new Map<
@@ -223,6 +255,7 @@ export function create_actions(context: ActionContext): DataActions {
     async function update_read_flag_for_narrow(
         terms: ReturnType<typeof narrow_terms>,
         op: "add" | "remove",
+        on_batch?: (last_processed_id: number) => void,
     ): Promise<void> {
         let anchor: "oldest" | number = "oldest";
         const skipped_channel_ids = new Set<number>();
@@ -246,6 +279,43 @@ export function create_actions(context: ActionContext): DataActions {
                 return;
             }
             anchor = response.last_processed_id;
+            on_batch?.(anchor);
+        }
+    }
+
+    // Marks the unread messages of a narrow the client can apply as
+    // read, at once and on the server, which may know of more. A
+    // failed request makes those it did not reach unread again.
+    async function read_narrow_at_once(
+        narrow: Narrow,
+        terms: ReturnType<typeof narrow_terms>,
+    ): Promise<void> {
+        const marked = Object.keys(state.unread_message_ids)
+            .map(Number)
+            .filter((id) => {
+                const place = unread_place(state, id);
+                return place !== undefined && place_matches_narrow(place, narrow, state);
+            })
+            .map((id) => ({id, entry: unread_entry(id)}));
+        update((draft) => {
+            for (const {id} of marked) {
+                remove_unread(draft, id);
+            }
+            refresh_narrows(
+                draft,
+                marked.map(({id}) => id),
+            );
+        });
+        let last_read_id = 0;
+        try {
+            await update_read_flag_for_narrow(terms, "add", (id) => {
+                last_read_id = id;
+            });
+        } catch (error) {
+            if (!signal.aborted) {
+                restore_unread(marked.filter(({id}) => id > last_read_id));
+            }
+            throw error;
         }
     }
 
@@ -1154,13 +1224,7 @@ export function create_actions(context: ActionContext): DataActions {
             ];
             if (new_ids.length > 0) {
                 for (const id of new_ids) {
-                    const conversation = state.unread_direct_messages[id];
-                    read_queue.set(id, {
-                        place:
-                            state.unread_channel_messages[id] ??
-                            (conversation === undefined ? undefined : {conversation}),
-                        is_mentioned: state.unread_mention_ids[id] !== undefined,
-                    });
+                    read_queue.set(id, unread_entry(id));
                 }
                 update((draft) => {
                     for (const id of new_ids) {
@@ -1185,14 +1249,9 @@ export function create_actions(context: ActionContext): DataActions {
                 } catch (error) {
                     // Show as unread what the server still has as
                     // unread. A later call marks them again.
-                    const failed = [...read_queue];
+                    const failed = [...read_queue].map(([id, entry]) => ({id, entry}));
                     read_queue.clear();
-                    update((draft) => {
-                        for (const [id, {place, is_mentioned}] of failed) {
-                            add_unread(draft, id, place);
-                            set_unread_mention(draft, id, is_mentioned);
-                        }
-                    });
+                    restore_unread(failed);
                     throw error;
                 } finally {
                     read_sending = undefined;
@@ -1204,13 +1263,10 @@ export function create_actions(context: ActionContext): DataActions {
         // The is:unread term lets the server use its index of unread
         // messages.
         async mark_narrow_as_read(narrow) {
-            await update_read_flag_for_narrow(
-                [
-                    {operator: "is", operand: "unread"},
-                    ...narrow_terms(narrow, state.current_user_id),
-                ],
-                "add",
-            );
+            await read_narrow_at_once(narrow, [
+                {operator: "is", operand: "unread"},
+                ...narrow_terms(narrow, state.current_user_id),
+            ]);
         },
 
         async mark_narrow_as_unread(narrow) {
@@ -1861,7 +1917,8 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async mark_all_as_read(scope) {
-            await update_read_flag_for_narrow(mark_all_as_read_terms[scope], "add");
+            const narrow: Narrow = {kind: "filter", terms: mark_all_as_read_terms[scope]};
+            await read_narrow_at_once(narrow, narrow_terms(narrow, state.current_user_id));
         },
 
         // As the web app's message_flags.unstar_all_messages; the

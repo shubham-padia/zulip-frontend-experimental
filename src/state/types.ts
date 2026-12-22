@@ -914,9 +914,8 @@ export type AppActions = {
     dismiss_failed_message: (message_id: number) => void;
     mark_as_read: (message_ids: number[]) => Promise<void>;
     // Marks every unread message of a channel, topic or direct
-    // message conversation as read on the server, including those
-    // the client does not know of. The server's events then update
-    // the state.
+    // message conversation as read: those the client knows of at
+    // once, and the others when the server's events tell of them.
     mark_narrow_as_read: (narrow: Narrow) => Promise<void>;
     // Marks every message of a channel, topic or direct message
     // conversation as unread on the server. The server's events
