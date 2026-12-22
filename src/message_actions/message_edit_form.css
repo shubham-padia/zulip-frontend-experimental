@@ -27,7 +27,7 @@
 
 .message-edit-field:has(.message-edit-copy) .message-edit-textarea {
     /* Room for the copy button: 28px and 6px either side. */
-    padding-inline-end: 40px;
+    padding-inline-end: calc(var(--scaled-px) * 40);
 }
 
 .message-edit-copy {
@@ -36,8 +36,8 @@
     inset-inline-end: 6px;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
@@ -58,8 +58,8 @@
 }
 
 .message-edit-copy-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .message-edit-toolbar {

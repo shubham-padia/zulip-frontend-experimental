@@ -14,12 +14,12 @@
 
     &::before {
         flex: 1 1 auto;
-        min-width: 20px;
+        min-width: calc(var(--scaled-px) * 20);
     }
 
     &::after {
         flex: none;
-        width: 6px;
+        width: calc(var(--scaled-px) * 6);
     }
 }
 

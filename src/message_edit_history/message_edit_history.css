@@ -177,7 +177,7 @@
     z-index: 400;
     top: 0;
     inset-inline-start: 0;
-    max-width: 260px;
+    max-width: calc(var(--scaled-px) * 260);
     padding: 5px 8px;
     font-size: max(10px, calc(var(--base-font-size-px) - 3px));
     font-weight: 500;

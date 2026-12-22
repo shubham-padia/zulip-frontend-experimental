@@ -58,7 +58,7 @@
         top: 3px;
         bottom: 3px;
         inset-inline-start: 4px;
-        width: 3px;
+        width: calc(var(--scaled-px) * 3);
         background-color: var(--color-unread-marker);
         opacity: 0;
         transition: opacity 900ms ease;
@@ -102,8 +102,8 @@
     place-self: start start;
     display: grid;
     place-items: center;
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
     margin-top: calc(2px + var(--avatar-size) - 12px);
     margin-inline-start: calc(var(--avatar-size) - 12px);
     color: var(--color-user-circle-deactivated);
@@ -113,8 +113,8 @@
 }
 
 .message-avatar-deactivated-icon {
-    width: 12px;
-    height: 12px;
+    width: calc(var(--scaled-px) * 12);
+    height: calc(var(--scaled-px) * 12);
     stroke-width: 2.4;
 }
 
@@ -162,8 +162,8 @@
 }
 
 .message-sender-bot-icon {
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 /* A /me message's status follows the sender's name, in normal
@@ -276,7 +276,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 26px;
+    height: calc(var(--scaled-px) * 26);
     margin: 0;
     padding: 0 9px;
     font: inherit;
@@ -298,8 +298,8 @@
 }
 
 .message-failed-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 /* As in Zulip, a message fades in after an edit, so that the user

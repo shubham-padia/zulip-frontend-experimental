@@ -6,8 +6,8 @@
     );
     inset-inline-end: 14px;
     box-sizing: border-box;
-    width: 12px;
-    height: 12px;
+    width: calc(var(--scaled-px) * 12);
+    height: calc(var(--scaled-px) * 12);
     border: 1.5px solid var(--color-line-strong);
     border-top-color: var(--color-text-muted);
     border-radius: 50%;

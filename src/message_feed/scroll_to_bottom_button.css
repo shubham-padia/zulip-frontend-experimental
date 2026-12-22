@@ -8,8 +8,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: calc(var(--scaled-px) * 40);
+    height: calc(var(--scaled-px) * 40);
     padding: 0;
     color: var(--color-accent-text);
     visibility: hidden;
@@ -48,6 +48,6 @@
 }
 
 .scroll-to-bottom-button-icon {
-    width: 22px;
-    height: 22px;
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
 }

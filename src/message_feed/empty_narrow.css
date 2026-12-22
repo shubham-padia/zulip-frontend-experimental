@@ -5,7 +5,7 @@
 .message-feed-empty-action {
     display: inline-flex;
     align-items: center;
-    height: 34px;
+    height: calc(var(--scaled-px) * 34);
     margin-top: 4px;
     padding: 0 13px;
     font-weight: 600;

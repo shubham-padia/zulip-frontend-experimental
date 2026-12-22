@@ -81,8 +81,8 @@
 }
 
 .muted-message-button-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 /* As Zulip's .reveal-hidden-message, Reveal shows on hover, and

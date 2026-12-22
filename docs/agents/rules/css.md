@@ -13,8 +13,9 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
   `--base-font-size-px`, which is 15px at the default setting:
   `calc(var(--base-font-size-px) - 2px)`. A plain `px` size ignores
   the setting.
-- Write other sizes that grow with the text as multiples of
-  `--scaled-px`, which is 1px at the default setting.
+- Write the sizes of icons, buttons, fields, avatars and rows as
+  `calc(var(--scaled-px) * 26)`. `--scaled-px` is 1px at the default
+  setting. The space around and between things stays in `px`.
 - For layouts that depend on the window's width, use
   `@container app (width < 51.2em)` instead of `@media`, so that
   larger text gets more room. The `em` there is the app's font size.

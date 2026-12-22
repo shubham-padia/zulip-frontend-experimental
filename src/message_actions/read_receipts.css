@@ -5,7 +5,7 @@
 .read-receipts {
     --dialog-width: calc(var(--base-font-size-px) * 24);
 
-    max-height: min(560px, calc(100dvh - 100px));
+    max-height: min(var(--scaled-px) * 560, calc(100dvh - 100px));
 }
 
 /* As Zulip's modal, a minimum height keeps the loading indicator
@@ -13,7 +13,7 @@
 .read-receipts-body {
     display: flex;
     flex-direction: column;
-    min-height: 88px;
+    min-height: calc(var(--scaled-px) * 88);
     padding: 0 12px 14px;
     overflow-y: auto;
 }
@@ -63,8 +63,8 @@
 }
 
 .read-receipts-spinner {
-    width: 20px;
-    height: 20px;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
     border: 2px solid var(--color-line-strong);
     border-top-color: var(--color-accent);
     border-radius: 50%;

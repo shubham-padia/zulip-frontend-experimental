@@ -7,6 +7,7 @@
 import {onCleanup} from "solid-js";
 import * as z from "zod/mini";
 
+import {scaled_px, user_font_size_px} from "../layout/information_density.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {update_history_entry} from "../routing/history_entry.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -30,8 +31,12 @@ const entry_schema = z.object({
     }),
 });
 
-// The min-height of .recipient-header, which sticks to the feed's top.
-export const RECIPIENT_HEADER_HEIGHT_PX = 42;
+// The min-height of .recipient-header, which sticks to the feed's top:
+// its buttons, which follow the font size, its padding and its border.
+export function recipient_header_height_px(state: Pick<AppState, "settings_data">): number {
+    return 26 * scaled_px(user_font_size_px(state.settings_data)) + 2 * 7 + 2;
+}
+
 // As much of a message shows above the compose box when it keeps its
 // place, as in Zulip.
 const MIN_SHOWN_PX = 10;
@@ -219,14 +224,13 @@ export function open_next_feed_at_shown_message(
     message_id: number,
 ): void {
     const offset = message_offset(message_id);
+    const header_height = recipient_header_height_px(state);
     const feed_height = document.querySelector(".message-feed-list")?.clientHeight ?? 0;
     const stays =
-        offset !== undefined &&
-        offset >= RECIPIENT_HEADER_HEIGHT_PX &&
-        offset + MIN_SHOWN_PX <= feed_height;
+        offset !== undefined && offset >= header_height && offset + MIN_SHOWN_PX <= feed_height;
     open_next_feed_at(narrow, {
         message_id,
-        offset: offset === undefined || stays ? offset : RECIPIENT_HEADER_HEIGHT_PX,
+        offset: offset === undefined || stays ? offset : header_height,
     });
     const is_reading =
         not_marking_reason({

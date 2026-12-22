@@ -48,8 +48,8 @@
 .message-control {
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 26px;
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 26);
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
@@ -115,8 +115,8 @@
 }
 
 .message-control-icon {
-    width: 16px;
-    height: 16px;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .message-control-star-pop {
@@ -157,7 +157,7 @@
    room for it, so that it never wraps to a line of its own, which
    would be blank while it is hidden. */
 .message-reactions-row {
-    --message-add-reaction-room: 38px;
+    --message-add-reaction-room: calc(var(--scaled-px) * 38);
 
     display: flex;
     flex-wrap: wrap;
@@ -212,8 +212,8 @@
 }
 
 .message-add-reaction-icon {
-    width: 15px;
-    height: 15px;
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 /* Not in the top layer, unlike the other popover menus. */
@@ -236,7 +236,7 @@
     display: block;
     box-sizing: border-box;
     width: 100%;
-    min-height: 64px;
+    min-height: calc(var(--scaled-px) * 64);
     max-height: 50vh;
     padding: 8px 10px;
     font: inherit;
@@ -310,7 +310,7 @@
 
     /* Room for the button that clears the topic. */
     &:has(> .message-move-clear-topic) .topic-input {
-        padding-inline-end: 34px;
+        padding-inline-end: calc(var(--scaled-px) * 34);
     }
 }
 
@@ -322,9 +322,9 @@
     flex: none;
     place-items: center;
     align-self: center;
-    width: 26px;
-    height: 26px;
-    margin-inline: -32px 6px;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
+    margin-inline: calc(var(--scaled-px) * -32) 6px;
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -347,8 +347,8 @@
 }
 
 .message-move-clear-topic-icon {
-    width: 14px;
-    height: 14px;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 .message-move-warning {
@@ -414,7 +414,7 @@
 /* Notices, at the bottom center of the screen. */
 .message-notice-region {
     position: fixed;
-    bottom: 22px;
+    bottom: calc(var(--scaled-px) * 22);
     left: 50%;
     z-index: 60;
     max-width: calc(100vw - 32px);
