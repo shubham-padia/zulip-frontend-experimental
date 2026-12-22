@@ -9,7 +9,7 @@
 import "./message_edit_form.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createSignal, flush, onSettled, untrack} from "solid-js";
+import {For, Show, createSignal, flush, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
@@ -35,9 +35,9 @@ import {contains_folder, folder_upload_error} from "../compose/compose_upload.ts
 import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
 import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
+import {create_message_preview} from "../compose/message_preview.tsx";
 import {$t} from "../i18n.ts";
 import {AttachmentIcon, CheckIcon, CloseIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
-import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 
 import type {MessageActions} from "./message_actions.ts";
@@ -58,12 +58,6 @@ function fit_height(textarea: HTMLTextAreaElement): void {
 }
 
 // The message as it will look, in place of the textarea.
-type EditPreview = {
-    content: string;
-    rendered: string | undefined;
-    failed: boolean;
-};
-
 export function MessageEditForm(props: {
     message_id: number;
     mode: EditMode;
@@ -80,7 +74,6 @@ export function MessageEditForm(props: {
     const [content, set_content_signal] = createSignal(typed?.content ?? "");
     const [saving, set_saving] = createSignal(false);
     const [error, set_error] = createSignal<string | undefined>(typed?.error);
-    const [preview, set_preview] = createSignal<EditPreview | undefined>(undefined);
     const [copied, set_copied] = createSignal(false);
     let textarea: HTMLTextAreaElement | undefined;
     let preview_button: HTMLButtonElement | undefined;
@@ -192,44 +185,23 @@ export function MessageEditForm(props: {
 
     const emoji_picker = create_compose_emoji_picker();
 
-    async function show_preview(): Promise<void> {
-        const message_content = content();
-        set_preview({content: message_content, rendered: undefined, failed: false});
-        if (message_content === "") {
-            return;
-        }
-        let result: EditPreview;
-        try {
-            const rendered = await actions.render_message(message_content);
-            result = {content: message_content, rendered, failed: false};
-        } catch {
-            result = {content: message_content, rendered: undefined, failed: true};
-        }
-        // A late response to an earlier preview does not apply.
-        if (preview()?.content === message_content) {
-            set_preview(result);
-        }
-    }
-
-    function toggle_preview(): void {
-        if (preview() === undefined) {
-            void show_preview();
-            flush();
-            preview_button?.focus();
-        } else {
-            set_preview(undefined);
-            flush();
-            textarea?.focus();
-        }
-    }
+    const preview = create_message_preview({
+        content,
+        get_textarea: () => textarea,
+        get_button: () => preview_button,
+        submit() {
+            void save();
+        },
+        class: "message-edit-preview",
+    });
 
     const uploads = create_edit_uploads({
         state,
         actions,
         get_textarea: () => textarea,
         before_upload() {
-            if (preview() !== undefined) {
-                set_preview(undefined);
+            if (preview.is_shown()) {
+                preview.hide();
                 flush();
             }
         },
@@ -465,64 +437,8 @@ export function MessageEditForm(props: {
                     </For>
                 </ul>
             </Show>
-            <div
-                class={[
-                    "message-edit-field",
-                    {"message-edit-field-preview": preview() !== undefined},
-                ]}
-            >
-                <Show when={preview()}>
-                    {(current) => (
-                        <div
-                            class="compose-preview message-edit-preview"
-                            tabindex={0}
-                            role="region"
-                            aria-label={$t({defaultMessage: "Message preview"})}
-                            aria-busy={
-                                current().content !== "" &&
-                                current().rendered === undefined &&
-                                !current().failed
-                                    ? "true"
-                                    : undefined
-                            }
-                            onKeyDown={(event) => {
-                                if (event.key !== "Enter") {
-                                    return;
-                                }
-                                event.preventDefault();
-                                if (should_enter_send(event, state.user_settings.enter_sends)) {
-                                    void save();
-                                } else {
-                                    toggle_preview();
-                                }
-                            }}
-                        >
-                            <Switch>
-                                <Match when={current().content === ""}>
-                                    <p class="compose-preview-message">
-                                        {$t({defaultMessage: "Nothing to preview"})}
-                                    </p>
-                                </Match>
-                                <Match when={current().failed}>
-                                    <p class="compose-preview-message">
-                                        {$t({defaultMessage: "Failed to generate preview"})}
-                                    </p>
-                                </Match>
-                                <Match when={current().rendered}>
-                                    {(rendered) => (
-                                        <RenderedContent
-                                            message={{
-                                                content: rendered(),
-                                                is_stream_wildcard_mentioned: false,
-                                                is_topic_wildcard_mentioned: false,
-                                            }}
-                                        />
-                                    )}
-                                </Match>
-                            </Switch>
-                        </div>
-                    )}
-                </Show>
+            <div class={["message-edit-field", {"message-edit-field-preview": preview.is_shown()}]}>
+                {preview.view()}
                 {typeahead.view()}
                 <textarea
                     ref={(element) => {
@@ -530,7 +446,7 @@ export function MessageEditForm(props: {
                     }}
                     class="message-edit-textarea"
                     dir="auto"
-                    hidden={preview() !== undefined}
+                    hidden={preview.is_shown()}
                     value={content()}
                     readonly={read_only() || original() === undefined}
                     disabled={saving()}
@@ -594,7 +510,7 @@ export function MessageEditForm(props: {
             <Show when={!read_only()}>
                 <div class="message-edit-toolbar">
                     <ComposeToolbar
-                        preview_mode={preview() !== undefined}
+                        preview_mode={preview.is_shown()}
                         is_mac={is_mac}
                         on_format={format}
                         on_emoji={(anchor) => {
@@ -614,7 +530,7 @@ export function MessageEditForm(props: {
                         }}
                         tools={
                             <ComposeInsertTools
-                                preview_mode={preview() !== undefined}
+                                preview_mode={preview.is_shown()}
                                 insert_inline={insert_inline_syntax}
                                 insert_block={insert_block_syntax}
                                 content={content}
@@ -631,8 +547,8 @@ export function MessageEditForm(props: {
                             class="compose-toolbar-button message-edit-preview-button"
                             aria-label={$t({defaultMessage: "Preview mode"})}
                             data-tooltip={$t({defaultMessage: "Preview mode"})}
-                            aria-pressed={preview() === undefined ? "false" : "true"}
-                            onClick={toggle_preview}
+                            aria-pressed={preview.is_shown() ? "true" : "false"}
+                            onClick={preview.toggle}
                         >
                             <PreviewIcon class="compose-toolbar-icon" />
                         </button>
@@ -642,7 +558,7 @@ export function MessageEditForm(props: {
                                 class="compose-toolbar-button message-edit-upload-button"
                                 aria-label={$t({defaultMessage: "Upload files"})}
                                 data-tooltip={$t({defaultMessage: "Upload files"})}
-                                disabled={preview() !== undefined}
+                                disabled={preview.is_shown()}
                                 onClick={() => {
                                     file_input?.click();
                                 }}
