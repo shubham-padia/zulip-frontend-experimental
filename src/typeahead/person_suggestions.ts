@@ -3,6 +3,7 @@
 // typeahead_helper.ts and message_util.ts (Apache-2.0).
 
 import {$t} from "../i18n.ts";
+import {is_known_empty_dm} from "../state/dm_conversations.ts";
 import {can_mention_many_users} from "../state/permissions.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {
@@ -31,6 +32,8 @@ export type SuggestionState = Pick<
     | "realm"
     | "channel_subscribers"
     | "channels"
+    | "recent_dm_conversations"
+    | "narrows"
 >;
 
 // The web app does not offer groups larger than this as direct
@@ -204,9 +207,7 @@ export function get_user_groups_for_dm(state: SuggestionState): UserGroup[] {
 
 // A check of whether the user may send a direct message to the
 // recipients plus a candidate, or undefined when the user may message
-// anyone. The web app also refuses a conversation it knows is empty
-// when the user may not start one; the client cannot know that, so
-// it offers the candidate and lets the server decide.
+// anyone. As message_util.make_check_message_permission_for_dm_candidate.
 export function make_dm_permission_check(
     recipient_ids: readonly number[],
     state: SuggestionState,
@@ -244,9 +245,11 @@ export function make_dm_permission_check(
     );
     return (candidate_user_id) =>
         (all_recipients_are_bots && is_bot(candidate_user_id)) ||
-        current_user_has_permission ||
-        recipient_has_permission ||
-        permission_user_ids.has(candidate_user_id);
+        ((current_user_has_permission ||
+            recipient_has_permission ||
+            permission_user_ids.has(candidate_user_id)) &&
+            (current_user_can_initiate ||
+                !is_known_empty_dm([...recipient_ids, candidate_user_id], state)));
 }
 
 // The people of the loaded messages: their senders and the

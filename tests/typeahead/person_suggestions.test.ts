@@ -18,6 +18,7 @@ import {
     make_app_state,
     make_channel_message,
     make_direct_message,
+    make_empty_narrow,
     make_user,
     make_user_group,
 } from "../fixtures/app_state.ts";
@@ -247,6 +248,15 @@ describe("make_dm_permission_check", () => {
 
         const permitted_recipient = make_dm_permission_check([1, 11], make_state([], [1]))!;
         expect(permitted_recipient(2)).toBe(true);
+    });
+
+    it("leaves out people for a conversation the user may not start", () => {
+        const state = make_state([], [11]);
+        state.narrows["dm:1"] = make_empty_narrow();
+        const check = make_dm_permission_check([], state)!;
+        expect(check(1)).toBe(false);
+        // The client does not know whether this one is new.
+        expect(check(2)).toBe(true);
     });
 });
 
