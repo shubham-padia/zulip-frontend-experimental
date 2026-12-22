@@ -48,9 +48,12 @@ test("starts a group direct message from the sidebar", async ({page}) => {
     await dm_section.locator(".dm-row", {hasText: group_name}).click();
     await expect(page).toHaveURL(/#narrow\/dm\/[\d,]+-group$/);
     const feed = page.locator(".message-feed");
-    await expect(
-        feed.locator(".recipient-block", {hasText: text}).locator(".recipient-header-dm-label"),
-    ).toHaveText("You and Cordelia, Lear's daughter, Prospero from The Tempest");
+    await expect(feed.getByText(text)).toBeVisible();
+    // A long conversation is drawn in several blocks, and only the
+    // first one of a day has the header.
+    await expect(feed.locator(".recipient-header-dm-label").last()).toHaveText(
+        "You and Cordelia, Lear's daughter, Prospero from The Tempest",
+    );
 });
 
 test("follows a group direct message conversation", async ({page, me}) => {
