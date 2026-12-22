@@ -9,6 +9,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {is_conversation_view} from "../message_feed/read_policy.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {TopicsPolicyState} from "../state/topics_policy.ts";
@@ -26,13 +27,13 @@ import {topic_to_send} from "./compose_validate.ts";
 // channel.
 export function compose_target_narrow(
     recipient: ComposeRecipient,
-    state: TopicsPolicyState & Pick<AppState, "channels">,
+    state: TopicsPolicyState & Pick<AppState, "channels" | "unsubscribed_channels">,
 ): Narrow | undefined {
     if (recipient.kind === "channel") {
         if (recipient.channel_id === undefined) {
             return undefined;
         }
-        const channel = state.channels[recipient.channel_id];
+        const channel = get_channel_info(state, recipient.channel_id);
         const topic = is_empty_topic_only_channel(channel, state.realm)
             ? ""
             : topic_to_send(recipient.topic);

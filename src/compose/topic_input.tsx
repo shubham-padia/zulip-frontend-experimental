@@ -12,12 +12,13 @@ import {Show, createEffect, createMemo, createSignal, createUniqueId} from "soli
 import {$t} from "../i18n.ts";
 import {CornerDownRightIcon, SquarePlusIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import {
     can_create_new_topics_in_channel,
     can_use_empty_topic,
     is_empty_topic_only_channel,
 } from "../state/topics_policy.ts";
-import type {Channel} from "../state/types.ts";
+import type {ChannelInfo} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
@@ -95,8 +96,8 @@ export function TopicInput(props: {
         set_open_signal(value);
     }
 
-    const channel = (): Channel | undefined =>
-        props.channel_id === undefined ? undefined : state.channels[props.channel_id];
+    const channel = (): ChannelInfo | undefined =>
+        props.channel_id === undefined ? undefined : get_channel_info(state, props.channel_id);
     const empty_topic_only = (): boolean => is_empty_topic_only_channel(channel(), state.realm);
     const [focused, set_focused] = createSignal(false);
     // As Zulip's update_topic_displayed_text.

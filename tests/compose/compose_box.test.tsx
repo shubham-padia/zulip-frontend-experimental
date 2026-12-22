@@ -18,6 +18,7 @@ import {view_reply_target} from "../../src/views/reply_target.ts";
 import {
     make_app_state,
     make_channel,
+    make_channel_info,
     make_channel_message,
     make_direct_message,
     make_fake_actions,
@@ -559,7 +560,8 @@ describe("validation", () => {
             direct_members: [12],
             direct_subgroups: [],
         };
-        const {container, calls, app} = mount({kind: "dm", user_ids: [8]}, {state});
+        const {container, calls, app} = mount({kind: "dm", user_ids: [8]}, {state, open: false});
+        press_key(document.body, "r");
         // As in Zulip, before any send.
         expect(hints(container)).toEqual([
             "This conversation does not include any users who can authorize it.",
@@ -1084,6 +1086,41 @@ describe("keyboard shortcuts", () => {
         expect(is_open(container)).toBe(false);
         expect(feedback.current()?.title).toBe("Reply not allowed");
         feedback.hide();
+    });
+
+    it("disables the reply button where the user may not write", () => {
+        const state = dm_state();
+        state.channels[9]!.can_send_message_group = nobody_group;
+        state.realm.realm_direct_message_permission_group = nobody_group;
+        const button = (container: HTMLElement): HTMLButtonElement =>
+            container.querySelector<HTMLButtonElement>(".compose-reply-button")!;
+        const topic = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state, open: false});
+        expect(button(topic.container).disabled).toBe(true);
+        expect(button(topic.container).dataset["tooltip"]).toBe(
+            "You do not have permission to post in this channel.",
+        );
+        topic.app.dispose();
+        const dm = mount({kind: "dm", user_ids: [8]}, {state, open: false});
+        expect(button(dm.container).disabled).toBe(true);
+        expect(button(dm.container).dataset["tooltip"]).toBe(
+            "Direct messages are disabled in this organization.",
+        );
+    });
+
+    it("replies in a channel the user is not subscribed to, offering to subscribe", () => {
+        const state = make_app_state();
+        state.unsubscribed_channels[30] = make_channel_info({
+            stream_id: 30,
+            name: "Rome",
+        });
+        const {container} = mount({kind: "topic", channel_id: 30, topic: "lunch"}, {state});
+        expect(is_open(container)).toBe(true);
+        expect(container.querySelector(".channel-picker-button")!.textContent).toBe("Rome");
+        expect(topic_input(container).value).toBe("lunch");
+        expect(textarea(container).placeholder).toBe("Message #Rome > lunch");
+        expect(banners(container)).toEqual([
+            "You're not subscribed to this channel. You will not be notified if other users reply to your message.",
+        ]);
     });
 
     it("opens the box for another channel from an archived channel's view", () => {

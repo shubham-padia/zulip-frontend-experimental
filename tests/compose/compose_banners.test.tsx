@@ -44,8 +44,8 @@ const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 function make_state(): AppState {
     const state = make_app_state({
         channel_subscribers: {9: {status: "loaded", subscribed: {8: true, 11: true}}},
-        user_groups: {1: make_user_group({id: 1, name: "Moors", members: [12]})},
     });
+    state.user_groups[1] = make_user_group({id: 1, name: "Moors", members: [12]});
     state.realm.realm_can_add_subscribers_group = {direct_members: [11], direct_subgroups: []};
     return state;
 }

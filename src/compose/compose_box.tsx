@@ -32,11 +32,12 @@ import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {scheduled_message_editing} from "../scheduled_messages/scheduled_message_editing.ts";
 import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel, get_channel_info} from "../state/channel_info.ts";
 import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
-import type {AppState, Channel, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
+import type {AppState, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {topic_display_name} from "../topics.ts";
 import {view_reply_target} from "../views/reply_target.ts";
@@ -89,6 +90,7 @@ import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {should_enter_send} from "./enter_sends.ts";
 import {create_message_preview} from "./message_preview.tsx";
+import {reply_blocked_reason} from "./reply_permission.ts";
 import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {TopicInput} from "./topic_input.tsx";
 
@@ -108,17 +110,6 @@ type ComposeUpload = {
 // As Zulip's upload.ts, a finished upload's progress bar stays full
 // for a moment, so that the user sees it finish.
 const UPLOAD_DONE_DELAY_MS = 1100;
-
-// The archived channel that a channel or topic narrow shows, where
-// nobody may post.
-export function narrow_archived_channel(
-    narrow: Narrow | undefined,
-    state: Pick<AppState, "archived_channels">,
-): ChannelInfo | undefined {
-    return narrow?.kind === "channel" || narrow?.kind === "topic"
-        ? state.archived_channels[narrow.channel_id]
-        : undefined;
-}
 
 // The label of the closed compose box's reply button, as Zulip's
 // compose_closed_ui for a narrow to one conversation. With no
@@ -150,8 +141,11 @@ export function reply_button_label(
     }
     const channel_name =
         defaults.channel_id === undefined
-            ? narrow_archived_channel(narrow, state)?.name
-            : state.channels[defaults.channel_id]?.name;
+            ? // The defaults leave out an archived channel.
+              narrow?.kind === "channel" || narrow?.kind === "topic"
+                ? find_channel(state, narrow.channel_id)?.name
+                : undefined
+            : get_channel_info(state, defaults.channel_id)?.name;
     if (channel_name === undefined) {
         return $t({defaultMessage: "Compose message"});
     }
@@ -199,10 +193,10 @@ export function ComposeBox(props: {
     const sizing = create_compose_sizing();
     const recipient = (): ComposeRecipient => compose.snapshot().recipient;
     const content = (): string => compose.snapshot().content;
-    const channel = (): Channel | undefined => {
+    const channel = (): ChannelInfo | undefined => {
         const current = recipient();
         return current.kind === "channel" && current.channel_id !== undefined
-            ? state.channels[current.channel_id]
+            ? get_channel_info(state, current.channel_id)
             : undefined;
     };
     // In a channel whose messages all go to the empty topic, the
@@ -558,6 +552,7 @@ export function ComposeBox(props: {
         const others = message.recipient_ids.filter((user_id) => user_id !== state.current_user_id);
         return {kind: "dm", user_ids: others.length > 0 ? others : [state.current_user_id]};
     };
+    const reply_blocked = createMemo(() => reply_blocked_reason(reply_narrow(), state));
     function reply(): void {
         const message = selected_message();
         if (message !== undefined) {
@@ -565,7 +560,7 @@ export function ComposeBox(props: {
             return;
         }
         const narrow = props.narrow ?? reply_target.current();
-        if (narrow?.kind === "topic" && narrow_archived_channel(narrow, state) !== undefined) {
+        if (narrow?.kind === "topic" && reply_blocked_reason(narrow, state) !== undefined) {
             show_reply_not_allowed();
             return;
         }
@@ -805,12 +800,12 @@ export function ComposeBox(props: {
                 if (key === "Shift+R" || key === "@") {
                     return false;
                 }
-                // As Zulip's respond_to_message in an empty view: an
-                // archived channel's topic may not get a reply, and
+                // As Zulip's respond_to_message in an empty view: a
+                // topic where the user may not post gets no reply, and
                 // in its channel the box opens for another channel.
                 if (
                     props.narrow.kind === "topic" &&
-                    narrow_archived_channel(props.narrow, state) !== undefined
+                    reply_blocked_reason(props.narrow, state) !== undefined
                 ) {
                     if (key === "R") {
                         show_reply_not_allowed();
@@ -966,7 +961,7 @@ export function ComposeBox(props: {
         const invalid = validate_compose({
             kind: current.kind,
             channel_id,
-            channel: channel(),
+            channel: channel_id === undefined ? undefined : state.channels[channel_id],
             unsubscribed_channel:
                 channel_id === undefined ? undefined : state.unsubscribed_channels[channel_id],
             topic: topic(),
@@ -1431,15 +1426,8 @@ export function ComposeBox(props: {
                         class="compose-reply-button"
                         // As Zulip's compose_closed_ui, the button is
                         // disabled where the user may not post.
-                        disabled={narrow_archived_channel(reply_narrow(), state) !== undefined}
-                        data-tooltip={
-                            narrow_archived_channel(reply_narrow(), state) === undefined
-                                ? undefined
-                                : $t({
-                                      defaultMessage:
-                                          "You do not have permission to post in this channel.",
-                                  })
-                        }
+                        disabled={reply_blocked() !== undefined}
+                        data-tooltip={reply_blocked()}
                         onClick={reply}
                     >
                         <span class="compose-reply-button-label">

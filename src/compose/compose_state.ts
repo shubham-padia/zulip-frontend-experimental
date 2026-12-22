@@ -10,7 +10,9 @@ import {createSignal} from "solid-js";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {unresolve_name} from "../resolved_topic.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {MessagesMoved} from "../state/message_moves.ts";
+import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
 import {save_open_draft_id, take_open_draft_id} from "../storage/open_draft_storage.ts";
@@ -23,6 +25,7 @@ import {
     same_recipient,
     same_recipient_exactly,
 } from "./compose_recipient.ts";
+import {dm_permission_error} from "./compose_validate.ts";
 
 export type ComposeSnapshot = {
     open: boolean;
@@ -366,7 +369,7 @@ function create_compose_controller(state: AppState): ComposeController {
             if (recipient.channel_id === undefined) {
                 return "channel";
             }
-            const channel = state.channels[recipient.channel_id];
+            const channel = get_channel_info(state, recipient.channel_id);
             if (recipient.topic === "" && !can_use_empty_topic(state, channel)) {
                 return "topic";
             }
@@ -406,13 +409,18 @@ function create_compose_controller(state: AppState): ComposeController {
             opts.topic = "";
             opts.user_ids = [];
         }
-        // As Zulip's compose_actions.start, nobody may post to an
-        // archived channel, so a reply there leaves the box closed.
+        // As Zulip's compose_actions.start, a reply where the user may
+        // not post, such as in an archived channel, leaves the box
+        // closed. A new topic there starts without a channel.
+        const can_post = (channel_id: number): boolean => {
+            const channel = get_channel_info(state, channel_id);
+            return channel !== undefined && can_post_messages_in_channel(state, channel);
+        };
         if (
             opts.message_type === "channel" &&
             opts.channel_id !== undefined &&
             opts.topic !== "" &&
-            state.archived_channels[opts.channel_id] !== undefined
+            !can_post(opts.channel_id)
         ) {
             cancel();
             return undefined;
@@ -431,7 +439,7 @@ function create_compose_controller(state: AppState): ComposeController {
         const new_recipient: ComposeRecipient =
             opts.message_type === "dm"
                 ? {kind: "dm", user_ids: [...opts.user_ids]}
-                : opts.channel_id !== undefined && state.channels[opts.channel_id] !== undefined
+                : opts.channel_id !== undefined && can_post(opts.channel_id)
                   ? {kind: "channel", channel_id: opts.channel_id, topic: opts.topic}
                   : {kind: "channel", channel_id: undefined, topic: ""};
 
@@ -510,7 +518,7 @@ function create_compose_controller(state: AppState): ComposeController {
             }
             const has_topic =
                 recipient.topic !== "" ||
-                can_use_empty_topic(state, state.channels[narrow.channel_id]);
+                can_use_empty_topic(state, get_channel_info(state, narrow.channel_id));
             if ((has_topic && content !== "") || recipient_edited_manually) {
                 return undefined;
             }
@@ -525,7 +533,11 @@ function create_compose_controller(state: AppState): ComposeController {
             return undefined;
         }
         if (narrow?.kind === "dm") {
-            if (narrow_compose_defaults(narrow, state).user_ids === undefined) {
+            // Not where the user may not write, either.
+            if (
+                narrow_compose_defaults(narrow, state).user_ids === undefined ||
+                dm_permission_error(narrow.user_ids, state) !== undefined
+            ) {
                 cancel();
                 return undefined;
             }
