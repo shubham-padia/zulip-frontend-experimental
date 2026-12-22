@@ -25,6 +25,7 @@ import {
     createSignal,
     createUniqueId,
     getOwner,
+    onCleanup,
     runWithOwner,
     untrack,
     useContext,
@@ -207,6 +208,13 @@ function new_pending_changes(): PendingChanges {
     };
 }
 
+// How long "Saved" shows, as in the web app.
+const SAVED_SHOWN_MS = 800;
+
+function is_typing(): boolean {
+    return document.activeElement?.matches("textarea, input[type='text']") ?? false;
+}
+
 // Save changes / Discard, beside a subsection title.
 export function SaveDiscardButtons(props: {
     pending: PendingChanges;
@@ -220,23 +228,50 @@ export function SaveDiscardButtons(props: {
     // confirmation first, to call save once they give it.
     confirm_save?: ((save: () => Promise<void>) => void) | undefined;
 }): JSX.Element {
-    const [saving, set_saving] = createSignal(false);
-    const [failure, set_failure] = createSignal<string | undefined>(undefined);
+    const [status, set_status] = createSignal<SaveStatus>({kind: "idle"});
+    const saving = (): boolean => status().kind === "saving";
+    const failure = (): string | undefined => {
+        const current = status();
+        return current.kind === "failed" ? current.message : undefined;
+    };
+    let saved_timer: ReturnType<typeof setTimeout> | undefined;
+    onCleanup(() => {
+        clearTimeout(saved_timer);
+    });
+    // The first change brings the buttons into view, so that the user
+    // does not miss them, unless they are typing.
+    let anchor: HTMLSpanElement | undefined;
+    createEffect(
+        () => props.pending.has_changes(),
+        (has_changes) => {
+            if (has_changes && !is_typing()) {
+                anchor?.scrollIntoView?.({block: "nearest"});
+            }
+        },
+        {defer: true},
+    );
     const save = async (): Promise<void> => {
-        set_saving(true);
-        set_failure(undefined);
+        clearTimeout(saved_timer);
+        set_status({kind: "saving"});
+        const changes = props.pending.changes();
         try {
-            await props.on_save(props.pending.changes());
-            props.pending.discard();
+            await props.on_save(changes);
         } catch (error) {
-            set_failure(error_message(error));
-        } finally {
-            set_saving(false);
+            set_status({kind: "failed", message: error_message(error)});
+            return;
         }
+        // Changes made since the save began are still to be saved.
+        if (JSON.stringify(props.pending.changes()) === JSON.stringify(changes)) {
+            props.pending.discard();
+        }
+        set_status({kind: "saved"});
+        saved_timer = setTimeout(() => {
+            set_status({kind: "idle"});
+        }, SAVED_SHOWN_MS);
     };
     return (
         <>
-            <Show when={props.pending.has_changes()}>
+            <Show when={props.pending.has_changes() || saving()}>
                 <div class="settings-save-discard">
                     <span
                         class="settings-save-button-wrapper"
@@ -259,19 +294,31 @@ export function SaveDiscardButtons(props: {
                                 : $t({defaultMessage: "Save changes"})}
                         </SettingsButton>
                     </span>
-                    <SettingsButton
-                        variant="neutral"
-                        size="compact"
-                        disabled={saving()}
-                        on_click={() => {
-                            set_failure(undefined);
-                            props.pending.discard();
-                        }}
-                    >
-                        {$t({defaultMessage: "Discard"})}
-                    </SettingsButton>
+                    <Show when={!saving()}>
+                        <SettingsButton
+                            variant="neutral"
+                            size="compact"
+                            on_click={() => {
+                                set_status({kind: "idle"});
+                                props.pending.discard();
+                            }}
+                        >
+                            {$t({defaultMessage: "Discard"})}
+                        </SettingsButton>
+                    </Show>
                 </div>
             </Show>
+            <span
+                ref={(element) => {
+                    anchor = element;
+                }}
+                class="settings-save-status"
+                role="status"
+            >
+                <Show when={status().kind === "saved" && !props.pending.has_changes()}>
+                    <span class="settings-save-status-saved">{$t({defaultMessage: "Saved"})}</span>
+                </Show>
+            </span>
             <Show when={failure()}>
                 {(message) => (
                     <span class="settings-save-status settings-save-status-failed" role="alert">
@@ -294,7 +341,29 @@ export function SettingsSubsection(props: {
     children: JSX.Element;
 }): JSX.Element {
     return (
-        <section class={["settings-subsection", props.class]}>
+        <section
+            class={["settings-subsection", props.class]}
+            onKeyDown={(event) => {
+                // Enter in a field saves the subsection's changes. A
+                // dialog opened from the subsection has its own.
+                if (
+                    event.key !== "Enter" ||
+                    event.isComposing ||
+                    event.defaultPrevented ||
+                    !(event.target instanceof HTMLInputElement) ||
+                    event.target.closest("dialog") !== event.currentTarget.closest("dialog")
+                ) {
+                    return;
+                }
+                const save_button = event.currentTarget.querySelector<HTMLButtonElement>(
+                    ":scope .settings-save-button-wrapper button",
+                );
+                if (save_button !== null) {
+                    event.preventDefault();
+                    save_button.click();
+                }
+            }}
+        >
             <Show when={props.title !== undefined || props.status !== undefined}>
                 <div class="settings-subsection-header">
                     <Show when={props.title}>
