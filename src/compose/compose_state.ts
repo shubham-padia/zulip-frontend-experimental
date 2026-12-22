@@ -137,6 +137,10 @@ export type ComposeController = {
     // Reactive: where the box was addressed to, after someone else
     // moved that topic, until the box gets another recipient.
     moved_from: Accessor<MovedFrom | undefined>;
+    // Reactive: the conversation the app moved to when the user sent
+    // a message to it from another view, until they send another.
+    jumped_to: Accessor<Narrow | undefined>;
+    set_jumped_to: (conversation: Narrow) => void;
     // The message from start_sending was sent.
     sent: (draft_id: string) => void;
     // The message from start_sending failed, so its draft is
@@ -193,6 +197,7 @@ function create_compose_controller(state: AppState): ComposeController {
 
     const [snapshot, set_snapshot] = createSignal<ComposeSnapshot>({open, recipient, content});
     const [moved_from, set_moved_from] = createSignal<MovedFrom | undefined>(undefined);
+    const [jumped_to, set_jumped_to] = createSignal<Narrow | undefined>(undefined);
     function publish(): void {
         set_snapshot({open, recipient: draft_recipient(recipient), content});
     }
@@ -534,11 +539,16 @@ function create_compose_controller(state: AppState): ComposeController {
             recipient_edited_manually = false;
             has_unannounced_changes = false;
             set_moved_from(undefined);
+            set_jumped_to(undefined);
             publish();
             return sending_draft_id;
         },
         follow_move,
         moved_from,
+        jumped_to,
+        set_jumped_to(conversation) {
+            set_jumped_to(conversation);
+        },
         start_new_message() {
             update_draft();
             clear_box();

@@ -21,6 +21,7 @@ import {toggle_topic_resolved} from "../popovers/topic_actions.ts";
 import {unresolve_name} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
 import {can_resolve_topics} from "../state/message_permissions.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SentMessage} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
@@ -33,6 +34,7 @@ import type {SentNotice} from "./compose_notifications.ts";
 import {
     get_muted_narrow,
     is_outside_narrow,
+    jump_to_conversation_notice,
     notice_after_send,
     sent_message_conversation,
     should_jump_to_sent_message,
@@ -57,6 +59,7 @@ type ComposeBanner =
     | {key: string; source: "warning"; warning: ComposeWarning}
     | {key: string; source: "notice"; notice: SentNotice}
     | {key: string; source: "topic_moved"; from: MovedFrom}
+    | {key: string; source: "jumped_to_conversation"}
     | {key: string; source: "long_paste"; long_paste: LongPaste};
 
 type SentToast = {id: number; message: Message};
@@ -76,6 +79,7 @@ const unclosable_banners = new Set<string>([
     "not_subscribed",
     "wildcard_warning",
     "automatic_new_visibility_policy",
+    "jumped_to_conversation",
 ]);
 
 function banner_type(banner: ComposeBanner): BannerType {
@@ -89,6 +93,8 @@ function banner_type(banner: ComposeBanner): BannerType {
                 : "warning";
         case "notice":
             return banner.notice.kind === "unmute" ? "warning" : "success";
+        case "jumped_to_conversation":
+            return "success";
         // "topic_moved", "long_paste"
         default:
             return "info";
@@ -252,6 +258,19 @@ export function create_compose_banners(options: {
         return state.one_time_notices[visibility_policy_notice] === true ? sent_notice : undefined;
     };
 
+    // Whether sending the last message moved the app to this view, for
+    // a user who was not told yet how to go back.
+    const jumped_here = (): boolean => {
+        const conversation = compose.jumped_to();
+        const narrow = options.narrow();
+        return (
+            state.one_time_notices[jump_to_conversation_notice] === true &&
+            conversation !== undefined &&
+            narrow !== undefined &&
+            narrow_key(conversation) === narrow_key(narrow)
+        );
+    };
+
     const banners = createMemo((): ComposeBanner[] => {
         const list: ComposeBanner[] = [];
         const error_banner = options.error()?.banner;
@@ -276,6 +295,9 @@ export function create_compose_banners(options: {
         const sent_notice = current_notice();
         if (sent_notice !== undefined && !dismissed().has(`notice:${sent_notice.kind}`)) {
             list.push({key: `notice:${sent_notice.kind}`, source: "notice", notice: sent_notice});
+        }
+        if (jumped_here() && !dismissed().has("jumped_to_conversation")) {
+            list.push({key: "jumped_to_conversation", source: "jumped_to_conversation"});
         }
         const moved_from = compose.moved_from();
         if (moved_from !== undefined) {
@@ -342,6 +364,14 @@ export function create_compose_banners(options: {
                 return render_notice(banner.notice);
             case "topic_moved":
                 return render_topic_moved(banner.from);
+            case "jumped_to_conversation":
+                return $t_jsx(
+                    {
+                        defaultMessage:
+                            "Viewing the conversation where you sent your message. To go back, use the <z-highlight>back</z-highlight> button in your browser or desktop app.",
+                    },
+                    {"z-highlight": bold},
+                );
             // "long_paste"
             default:
                 return long_paste.text(banner.long_paste);
@@ -560,6 +590,21 @@ export function create_compose_banners(options: {
         );
     }
 
+    // Never shows the one-time notice again.
+    function render_got_it(key: string, one_time_notice: string): JSX.Element {
+        return (
+            <BannerButton
+                on_click={() => {
+                    dismiss(key);
+                    void run(async () => actions.mark_one_time_notice_as_read(one_time_notice));
+                    options.get_textarea()?.focus();
+                }}
+            >
+                {$t({defaultMessage: "Got it"})}
+            </BannerButton>
+        );
+    }
+
     function render_actions(banner: ComposeBanner): JSX.Element {
         switch (banner.source) {
             case "error":
@@ -591,20 +636,10 @@ export function create_compose_banners(options: {
                         </BannerButton>
                     );
                 }
-                return (
-                    <BannerButton
-                        on_click={() => {
-                            dismiss(banner.key);
-                            void run(async () =>
-                                actions.mark_one_time_notice_as_read(visibility_policy_notice),
-                            );
-                            options.get_textarea()?.focus();
-                        }}
-                    >
-                        {$t({defaultMessage: "Got it"})}
-                    </BannerButton>
-                );
+                return render_got_it(banner.key, visibility_policy_notice);
             }
+            case "jumped_to_conversation":
+                return render_got_it(banner.key, jump_to_conversation_notice);
             case "topic_moved":
                 return undefined;
             // "long_paste"
@@ -784,6 +819,7 @@ export function create_compose_banners(options: {
                 conversation !== undefined &&
                 should_jump_to_sent_message(conversation, narrow, state)
             ) {
+                compose.set_jumped_to(conversation);
                 window.location.hash = `${narrow_to_hash(
                     conversation,
                     make_narrow_url_context(state),

@@ -31,6 +31,9 @@ export type MutedNarrow = "channel" | "topic";
 // The one-time notice that sending a message followed or unmuted
 // its topic.
 export const visibility_policy_notice = "visibility_policy_banner";
+// The one-time notice that sending a message moved the app to its
+// conversation.
+export const jump_to_conversation_notice = "jump_to_conversation_banner";
 
 // As Zulip's get_muted_narrow: whether new messages in the topic
 // stay hidden, for a muted topic or a muted channel.
