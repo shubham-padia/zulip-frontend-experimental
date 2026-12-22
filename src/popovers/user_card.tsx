@@ -34,6 +34,7 @@ import {
     WrenchIcon,
 } from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {close_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
@@ -42,7 +43,7 @@ import type {Message, User} from "../state/types.ts";
 import {LargeAvatar} from "../user_profile/large_avatar.tsx";
 import {RenderedFieldValue} from "../user_profile/rendered_field_value.tsx";
 import {date_joined_text, reactivation_text} from "../user_profile/user_profile_data.ts";
-import {open_user_profile} from "../user_profile/user_profile_request.ts";
+import {is_overlay_hash, open_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
@@ -342,16 +343,33 @@ export function UserCard(props: {
         await report_failure(state, actions.set_presence_enabled(invisible()));
     }
 
+    // The profile has a URL of its own, but opens over an overlay as a
+    // modal, which keeps the overlay's.
+    const over_overlay = is_overlay_hash(window.location.hash);
+    const profile_href = (): string | undefined =>
+        over_overlay ? undefined : user_profile_hash(props.user_id);
+    function show_profile_over_overlay(): void {
+        if (over_overlay) {
+            open_user_profile(props.user_id);
+        }
+    }
+
     // As the web app, the compose box opens to the user, without
     // leaving the view. A view without the box goes to the
     // conversation, whose box opens.
-    function start_direct_message(): void {
+    async function start_direct_message(): Promise<void> {
+        const user_id = props.user_id;
+        const hash = dm_hash();
+        const overlay_closed = close_overlay();
+        if (overlay_closed !== undefined) {
+            await overlay_closed;
+        }
         const started = compose_controller(state).request({
             kind: "start",
-            options: {message_type: "dm", trigger: "user_card", user_ids: [props.user_id]},
+            options: {message_type: "dm", trigger: "user_card", user_ids: [user_id]},
         });
         if (!started) {
-            window.location.hash = dm_hash();
+            window.location.hash = hash;
         }
     }
 
@@ -605,7 +623,8 @@ export function UserCard(props: {
                                             <PopoverMenuItem
                                                 icon={<IdCardIcon class="popover-menu-item-icon" />}
                                                 label={field.name}
-                                                href={user_profile_hash(props.user_id)}
+                                                href={profile_href()}
+                                                on_click={show_profile_over_overlay}
                                             />
                                             <UserCardCopyButton
                                                 text={field.text}
@@ -622,7 +641,8 @@ export function UserCard(props: {
                                                 ? $t({defaultMessage: "View your profile"})
                                                 : $t({defaultMessage: "View profile"})
                                         }
-                                        href={user_profile_hash(props.user_id)}
+                                        href={profile_href()}
+                                        on_click={show_profile_over_overlay}
                                     />
                                     <Show
                                         when={
@@ -637,7 +657,9 @@ export function UserCard(props: {
                                             }
                                             label={$t({defaultMessage: "Send direct message"})}
                                             hotkey={is_sender_card() ? "Shift R" : undefined}
-                                            on_click={start_direct_message}
+                                            on_click={() => {
+                                                void start_direct_message();
+                                            }}
                                         />
                                     </Show>
                                     <Show when={!is_me()}>

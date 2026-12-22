@@ -15,6 +15,7 @@ import {
 } from "../../src/popovers/user_card_data.ts";
 import {RightSidebar} from "../../src/right_sidebar/right_sidebar.tsx";
 import type {CustomProfileField} from "../../src/state/types.ts";
+import {modal_request, set_modal_request} from "../../src/user_profile/user_profile_request.ts";
 import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
 import {
     make_app_state,
@@ -282,6 +283,12 @@ function open_card(
     return {app, card: () => app.container.querySelector(".user-card")};
 }
 
+function menu_item(card: HTMLElement, label: string): HTMLElement {
+    return [...card.querySelectorAll<HTMLElement>(".popover-menu-item")].find(
+        (item) => item.querySelector(".popover-menu-item-label")!.textContent === label,
+    )!;
+}
+
 function text_of(card: HTMLElement, selector: string): string | undefined {
     return card.querySelector(selector)?.textContent ?? undefined;
 }
@@ -503,6 +510,37 @@ describe("UserCard", () => {
             },
         ]);
         expect(window.location.hash).toBe("");
+    });
+
+    it("leaves an overlay to send a direct message", async () => {
+        window.location.hash = "#settings/profile";
+        const {app, card} = open_card(8);
+        const requests: string[] = [];
+        const stop = compose_controller(app.state).handle_requests((request) => {
+            requests.push(request.kind);
+        });
+        menu_item(card()!, "Send direct message").click();
+        expect(window.location.hash).toBe("");
+        // The overlay is still there, and with it nothing else can
+        // take the focus.
+        expect(requests).toEqual([]);
+        await vi.waitFor(() => {
+            expect(requests).toEqual(["start"]);
+        });
+        stop();
+    });
+
+    it("opens the profile over an overlay, whose URL stays", () => {
+        window.location.hash = "#groups/15/members";
+        const {card} = open_card(8);
+        const item = menu_item(card()!, "View profile");
+        expect(item.getAttribute("href")).toBeNull();
+        item.click();
+        flush();
+        expect(modal_request()).toEqual({user_id: 8, tab: "profile"});
+        expect(window.location.hash).toBe("#groups/15/members");
+        set_modal_request(undefined);
+        window.location.hash = "";
     });
 
     it("leaves out sending a direct message where the organization does not allow it", () => {

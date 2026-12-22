@@ -87,6 +87,25 @@ export function view_hash_behind_overlay(): string {
     return last_view_hash;
 }
 
+// Goes back to the view behind the open overlay. The promise resolves
+// once the overlay has closed, when the focus can move. Undefined
+// without an overlay.
+export function close_overlay(): Promise<void> | undefined {
+    if (!is_overlay_hash(window.location.hash)) {
+        return undefined;
+    }
+    return new Promise<void>((resolve) => {
+        window.addEventListener(
+            "hashchange",
+            () => {
+                setTimeout(resolve, 0);
+            },
+            {once: true},
+        );
+        window.location.hash = last_view_hash;
+    });
+}
+
 function read_location_hash(): string {
     const {hash} = window.location;
     if (!is_overlay_hash(hash)) {
