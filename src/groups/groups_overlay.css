@@ -587,6 +587,30 @@
     font-size: calc(var(--base-font-size-px) - 1px);
 }
 
+.group-assigned-permission-source {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+}
+
+.group-assigned-permission-owner {
+    margin: 6px 0 0;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    font-weight: 600;
+
+    & a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: inherit;
+    }
+}
+
+.group-assigned-permission-owner-icon {
+    width: 1em;
+    height: 1em;
+}
+
 .create-group-form {
     border-top: 1px solid var(--color-line);
 }
