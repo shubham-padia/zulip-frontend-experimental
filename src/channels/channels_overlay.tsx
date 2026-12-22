@@ -14,6 +14,7 @@ import {
     createSignal,
     createUniqueId,
     onSettled,
+    untrack,
 } from "solid-js";
 
 import {ApiError} from "../api/client.ts";
@@ -23,7 +24,7 @@ import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {create_location_hash} from "../routing/narrow_route.ts";
+import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, is_subscribed_to, subscription_color} from "../state/channel_info.ts";
@@ -398,14 +399,18 @@ function ChannelList(props: {
         }
     });
     // A link to a channel's settings shows it, as the web app's
-    // show_right_section switches the filter to include it.
+    // show_right_section switches the filter to include it. Untracked:
+    // only following a link switches it, not a change to the channel.
     createEffect(
         () => (props.route.kind === "channel" ? props.route.channel_id : undefined),
         (channel_id) => {
-            const channel = channel_id === undefined ? undefined : find_channel(state, channel_id);
-            if (channel !== undefined && !in_archived_filter(channel, archived())) {
-                set_archived(channel.is_archived ? "archived" : "non_archived");
-            }
+            untrack(() => {
+                const channel =
+                    channel_id === undefined ? undefined : find_channel(state, channel_id);
+                if (channel !== undefined && !in_archived_filter(channel, archived())) {
+                    set_archived(channel.is_archived ? "archived" : "non_archived");
+                }
+            });
         },
     );
     const folders = createMemo(() =>
@@ -815,25 +820,13 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
 // Shows the overlay while the location is one of its URLs. It is
 // always mounted, to remember the view behind the overlay.
 export function ChannelsOverlay(): JSX.Element {
-    const hash = create_location_hash();
-    const route = createMemo(() => parse_channels_hash(hash()), {
+    const overlay_hash = create_overlay_hash((hash) => parse_channels_hash(hash) !== undefined);
+    const route = createMemo(() => parse_channels_hash(overlay_hash.hash() ?? ""), {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     });
-    const view_hash = createMemo<string>((previous = "") =>
-        route() === undefined ? hash() : previous,
-    );
     return (
         <Show when={route()}>
-            {(current) => (
-                <ChannelsDialog
-                    route={current()}
-                    on_close={() => {
-                        // As the web app's exit_overlay, back to the
-                        // view the overlay opened over.
-                        window.location.hash = view_hash() === "" ? "#feed" : view_hash();
-                    }}
-                />
-            )}
+            {(current) => <ChannelsDialog route={current()} on_close={overlay_hash.leave} />}
         </Show>
     );
 }
