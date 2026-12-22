@@ -12,6 +12,8 @@ export function SettingsIconButton(props: {
     intent?: "neutral" | "danger" | "success";
     disabled?: boolean;
     class?: string;
+    // -1 where Tab has another use.
+    tabindex?: number;
     on_click: () => void;
 }): JSX.Element {
     return (
@@ -30,6 +32,7 @@ export function SettingsIconButton(props: {
                 ]}
                 aria-label={props.label}
                 disabled={props.disabled}
+                tabindex={props.tabindex}
                 onClick={() => {
                     props.on_click();
                 }}
