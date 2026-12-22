@@ -1,5 +1,5 @@
 import {flush} from "solid-js";
-import {afterEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {GroupsOverlay} from "../../src/groups/groups_overlay.tsx";
@@ -11,10 +11,15 @@ import {
     make_user,
     make_user_group,
 } from "../fixtures/app_state.ts";
+import {stub_dialog_api} from "../fixtures/dialog.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    stub_dialog_api();
+});
 
 afterEach(async () => {
     rendered?.dispose();
@@ -392,6 +397,66 @@ describe("GroupsOverlay", () => {
 
         await go_to("#groups/24/hamletcharacters/general");
         expect(container.querySelector(".group-settings-in-use")).toBeNull();
+    });
+
+    it("asks before joining a group the user is in through a subgroup", async () => {
+        const state = admin_state();
+        state.user_groups[24]!.direct_subgroup_ids = [25];
+        const {container, actions} = await render_overlay("#groups/24/hamletcharacters/general", {
+            state,
+        });
+        container.querySelector<HTMLButtonElement>(".group-settings-join")!.click();
+        flush();
+        expect(actions.calls).toEqual([]);
+        expect(container.querySelector(":scope .settings-dialog p")?.textContent).toBe(
+            "You are already a member of this group because you are a member of a subgroup (leadership). Are you sure you want to join it directly as well?",
+        );
+        container
+            .querySelector<HTMLButtonElement>(":scope .settings-dialog button[type='submit']")!
+            .click();
+        await next_task();
+        flush();
+        expect(actions.calls).toEqual([
+            ["update_user_group_membership", 24, "members", {add: [11], delete: []}],
+        ]);
+        expect(container.querySelector(".settings-dialog")).toBeNull();
+    });
+
+    it("asks before leaving a group the user could not rejoin", async () => {
+        const state = groups_state();
+        const leadership = state.user_groups[25]!;
+        leadership.can_remove_members_group = 14;
+        const {container, actions, update} = await render_overlay("#groups/25/leadership/members", {
+            state,
+        });
+        const leave = (): void => {
+            container
+                .querySelector<HTMLButtonElement>(
+                    ":scope .group-member-row[data-user-id='11'] .group-member-remove",
+                )!
+                .click();
+            flush();
+        };
+        // Members may join it.
+        leave();
+        await next_task();
+        flush();
+        const request = ["update_user_group_membership", 25, "members", {add: [], delete: [11]}];
+        expect(actions.calls).toEqual([request]);
+
+        update((draft) => {
+            draft.user_groups[25]!.can_join_group = 9;
+        });
+        leave();
+        expect(actions.calls).toHaveLength(1);
+        expect(container.querySelector(":scope .settings-dialog-content")?.textContent).toBe(
+            "Once you leave this group, you will not be able to rejoin.",
+        );
+        container
+            .querySelector<HTMLButtonElement>(":scope .settings-dialog button[type='submit']")!
+            .click();
+        await next_task();
+        expect(actions.calls).toEqual([request, request]);
     });
 
     it("lists the permissions given to a group", async () => {
