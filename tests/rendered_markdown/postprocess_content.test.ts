@@ -338,6 +338,20 @@ describe("postprocess_content", () => {
         ]);
     });
 
+    it("finds the user of an old message's mention by email", () => {
+        const {root} = process(
+            '<p><span class="user-mention" data-user-email="hamlet@zulip.com">@Hamlet</span> <span class="user-mention" data-user-email="*">@all</span> <span class="user-mention" data-user-email="gone@zulip.com">@Gone</span></p>',
+            {
+                is_stream_wildcard_mentioned: true,
+                user_id_of_email: (email) => (email === "hamlet@zulip.com" ? 8 : undefined),
+            },
+        );
+        expect(root.textContent).toBe("@King Hamlet @all @Gone");
+        const mentions = [...root.querySelectorAll<HTMLElement>(".user-mention")];
+        expect(mentions.map((mention) => mention.dataset["userId"])).toEqual(["8", "*", undefined]);
+        expect(mentions[1]!.classList).toContain("user-mention-me");
+    });
+
     it("ends a bot's mention in a bot icon", () => {
         const {root} = process(
             '<p><span class="user-mention" data-user-id="8">@Hamlet</span> <span class="user-mention silent" data-user-id="8">Hamlet</span> <span class="user-mention" data-user-id="11">@Iago</span></p>',
