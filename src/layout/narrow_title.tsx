@@ -40,7 +40,7 @@ import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
 import {topic_display_name} from "../topics.ts";
 
-import {TitleDescription} from "./title_parts.tsx";
+import {DescriptionLine, TitleDescription} from "./title_parts.tsx";
 
 // The names of a direct message conversation's other participants,
 // as in the Zulip web app's navbar.
@@ -142,9 +142,9 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                     </span>
                     <h1 class="narrow-title-name">{$t({defaultMessage: "Unknown channel"})}</h1>
                     <Show when={props.topic === undefined}>
-                        <p class="narrow-title-description">
+                        <DescriptionLine>
                             {$t({defaultMessage: "This channel does not exist or is private."})}
-                        </p>
+                        </DescriptionLine>
                     </Show>
                 </>
             }
@@ -193,11 +193,11 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                         when={channel().rendered_description !== ""}
                         fallback={
                             <Show when={is_organization_admin(state)}>
-                                <p class="narrow-title-description">
+                                <DescriptionLine>
                                     <a href={channel_settings_hash(channel(), "general")}>
                                         {$t({defaultMessage: "Add a description"})}
                                     </a>
-                                </p>
+                                </DescriptionLine>
                             </Show>
                         }
                     >
@@ -215,7 +215,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
 // outside the app open in a new tab without access to this window.
 function ChannelDescription(props: {rendered_description: string}): JSX.Element {
     const {state} = use_app();
-    const element = createMemo(() => {
+    const content = createMemo(() => {
         const {fragment} = postprocess_content(props.rendered_description, {
             current_user_id: state.current_user_id,
             is_stream_wildcard_mentioned: false,
@@ -231,22 +231,21 @@ function ChannelDescription(props: {rendered_description: string}): JSX.Element 
             image_previews: image_preview_settings(state.settings_data),
             emojiset: state.user_settings.emojiset,
         });
-        const description = document.createElement("p");
-        description.className = "narrow-title-description";
+        const line: Node[] = [];
         // Paragraphs run together on the one line.
         for (const [index, node] of [...fragment.childNodes].entries()) {
             if (index > 0 && node instanceof HTMLParagraphElement) {
-                description.append(" ");
+                line.push(document.createTextNode(" "));
             }
             if (node instanceof HTMLParagraphElement) {
-                description.append(...node.childNodes);
+                line.push(...node.childNodes);
             } else {
-                description.append(node);
+                line.push(node);
             }
         }
-        return description;
+        return line;
     });
-    return <>{element()}</>;
+    return <DescriptionLine>{content()}</DescriptionLine>;
 }
 
 type NamedView = {
