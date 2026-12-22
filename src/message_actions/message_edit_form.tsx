@@ -13,7 +13,6 @@ import {For, Match, Show, Switch, createSignal, flush, onSettled, untrack} from 
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
-import {should_enter_send} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import type {FormatType} from "../compose/compose_format.ts";
 import {
@@ -34,6 +33,7 @@ import {
 import {ComposeToolbar} from "../compose/compose_toolbar.tsx";
 import {contains_folder, folder_upload_error} from "../compose/compose_upload.ts";
 import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
+import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
