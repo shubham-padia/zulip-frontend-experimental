@@ -23,7 +23,6 @@ import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_chann
 import {can_create_channels} from "../channels/channel_permissions.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
-import {narrow_channel_id} from "../hotkeys/channel_cycle.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -35,6 +34,7 @@ import {
     SearchIcon,
     UsersIcon,
 } from "../icons.tsx";
+import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {
@@ -1156,7 +1156,7 @@ export function LeftSidebar(props: {
     }
     createEffect(
         () => {
-            const channel_id = narrow_channel_id(props.narrow);
+            const channel_id = narrow_place(props.narrow).channel_id;
             return {
                 view: [props.narrow, props.hash],
                 channel_id,

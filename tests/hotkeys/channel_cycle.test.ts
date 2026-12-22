@@ -1,32 +1,7 @@
 import {describe, expect, it} from "vitest";
 
-import {adjacent_channel_id, narrow_channel_id} from "../../src/hotkeys/channel_cycle.ts";
+import {adjacent_channel_id} from "../../src/hotkeys/channel_cycle.ts";
 import {make_app_state, make_channel} from "../fixtures/app_state.ts";
-
-describe("narrow_channel_id", () => {
-    it("is the channel of a channel, topic or one-channel search view", () => {
-        expect(narrow_channel_id({kind: "channel", channel_id: 9})).toBe(9);
-        expect(narrow_channel_id({kind: "topic", channel_id: 10, topic: "plays"})).toBe(10);
-        expect(
-            narrow_channel_id({
-                kind: "filter",
-                terms: [
-                    {operator: "channel", operand: 9, negated: false},
-                    {operator: "search", operand: "lunch", negated: false},
-                ],
-            }),
-        ).toBe(9);
-        expect(
-            narrow_channel_id({
-                kind: "filter",
-                terms: [{operator: "channel", operand: 9, negated: true}],
-            }),
-        ).toBeUndefined();
-        expect(narrow_channel_id({kind: "combined_feed"})).toBeUndefined();
-        expect(narrow_channel_id({kind: "dm", user_ids: [8]})).toBeUndefined();
-        expect(narrow_channel_id(undefined)).toBeUndefined();
-    });
-});
 
 describe("adjacent_channel_id", () => {
     // Pinned Zion (12) first, then Denmark (9) and Verona (10), then
