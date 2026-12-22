@@ -7,10 +7,6 @@
         hsl(240deg 50% 50% / 15%),
         hsl(0deg 0% 100% / 15%)
     );
-    --color-border-settings-field-invalid: light-dark(
-        hsl(4deg 58% 50%),
-        hsl(4deg 80% 70%)
-    );
 }
 
 .group-setting-picker {

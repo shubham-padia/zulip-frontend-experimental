@@ -13,6 +13,8 @@ import {update_channel} from "../api/channels.ts";
 import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
+import type {PickerTexts} from "../settings/controls/picker_texts.ts";
+import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
@@ -99,6 +101,7 @@ function group_setting_params(
 function GroupSettingField(props: {
     channel: ChannelInfo;
     pending: PendingChanges;
+    on_text_change: (has_text: boolean) => void;
     name: ChannelGroupSettingName;
     label: JSX.Element;
     // For screen readers, when the label is more than text.
@@ -148,6 +151,7 @@ function GroupSettingField(props: {
                 on_change={(next) => {
                     props.pending.set(props.name, next, server_value());
                 }}
+                on_text_change={props.on_text_change}
             />
         </div>
     );
@@ -159,6 +163,10 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
     const messaging = create_pending_changes();
     const moderation = create_pending_changes();
     const administrative = create_pending_changes();
+    const subscription_texts = create_picker_texts();
+    const messaging_texts = create_picker_texts();
+    const moderation_texts = create_picker_texts();
+    const administrative_texts = create_picker_texts();
 
     const may_edit = (): boolean =>
         can_change_permissions_requiring_metadata_access(state, props.channel);
@@ -292,6 +300,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
 
     const group_field = (
         pending: PendingChanges,
+        texts: PickerTexts,
         name: ChannelGroupSettingName,
         label: string,
         options: {disabled?: () => boolean; help_url?: string} = {},
@@ -299,6 +308,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
         <GroupSettingField
             channel={props.channel}
             pending={pending}
+            on_text_change={texts.on_text_change(name)}
             name={name}
             label={label}
             text_label={label}
@@ -334,6 +344,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                 status={
                     <SaveDiscardButtons
                         pending={subscription}
+                        save_disabled={subscription_texts.any()}
                         on_save={save_subscription}
                         confirm_save={
                             opens_private_channel()
@@ -420,6 +431,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                 <GroupSettingField
                     channel={props.channel}
                     pending={subscription}
+                    on_text_change={subscription_texts.on_text_change("can_subscribe_group")}
                     name="can_subscribe_group"
                     text_label={$t({defaultMessage: "Who can subscribe to this channel"})}
                     label={<CanSubscribeLabel is_private={is_private()} />}
@@ -427,12 +439,14 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                 />
                 {group_field(
                     subscription,
+                    subscription_texts,
                     "can_add_subscribers_group",
                     $t({defaultMessage: "Who can subscribe anyone to this channel"}),
                     {disabled: () => !may_edit_content()},
                 )}
                 {group_field(
                     subscription,
+                    subscription_texts,
                     "can_remove_subscribers_group",
                     $t({defaultMessage: "Who can unsubscribe anyone from this channel"}),
                 )}
@@ -442,7 +456,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                 status={
                     <SaveDiscardButtons
                         pending={messaging}
-                        save_disabled={has_other_topics()}
+                        save_disabled={has_other_topics() || messaging_texts.any()}
                         on_save={async (changes) => {
                             const params: Record<string, unknown> = group_setting_params(
                                 changes,
@@ -458,6 +472,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
             >
                 {group_field(
                     messaging,
+                    messaging_texts,
                     "can_send_message_group",
                     $t({defaultMessage: "Who can post to this channel"}),
                     {help_url: "/help/channel-posting-policy"},
@@ -466,6 +481,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     <GroupSettingField
                         channel={props.channel}
                         pending={messaging}
+                        on_text_change={messaging_texts.on_text_change("can_create_topic_group")}
                         name="can_create_topic_group"
                         label={$t({defaultMessage: "Who can start new topics"})}
                         text_label={$t({defaultMessage: "Who can start new topics"})}
@@ -525,6 +541,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                 status={
                     <SaveDiscardButtons
                         pending={moderation}
+                        save_disabled={moderation_texts.any()}
                         on_save={async (changes) =>
                             update_channel(
                                 account,
@@ -537,29 +554,34 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
             >
                 {group_field(
                     moderation,
+                    moderation_texts,
                     "can_move_messages_within_channel_group",
                     $t({defaultMessage: "Who can move messages inside this channel"}),
                 )}
                 {group_field(
                     moderation,
+                    moderation_texts,
                     "can_move_messages_out_of_channel_group",
                     $t({defaultMessage: "Who can move messages out of this channel"}),
                 )}
                 <Show when={feature_level() >= 402}>
                     {group_field(
                         moderation,
+                        moderation_texts,
                         "can_resolve_topics_group",
                         $t({defaultMessage: "Who can resolve topics in this channel"}),
                     )}
                 </Show>
                 {group_field(
                     moderation,
+                    moderation_texts,
                     "can_delete_any_message_group",
                     $t({defaultMessage: "Who can delete any message in this channel"}),
                     {disabled: () => !may_set_delete_policy()},
                 )}
                 {group_field(
                     moderation,
+                    moderation_texts,
                     "can_delete_own_message_group",
                     $t({defaultMessage: "Who can delete their own messages in this channel"}),
                     {disabled: () => !may_set_delete_policy()},
@@ -568,12 +590,17 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
             <SettingsSubsection
                 title={$t({defaultMessage: "Administrative permissions"})}
                 status={
-                    <SaveDiscardButtons pending={administrative} on_save={save_administrative} />
+                    <SaveDiscardButtons
+                        pending={administrative}
+                        save_disabled={administrative_texts.any()}
+                        on_save={save_administrative}
+                    />
                 }
             >
                 <AdministratorsTip />
                 {group_field(
                     administrative,
+                    administrative_texts,
                     "can_administer_channel_group",
                     $t({defaultMessage: "Who can administer this channel"}),
                     {help_url: "/help/configure-who-can-administer-a-channel"},

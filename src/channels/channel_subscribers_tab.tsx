@@ -53,6 +53,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
     const {state, actions, account} = use_app();
     const [pills, set_pills] = createSignal<GroupPill[]>([]);
     const [send_message, set_send_message] = createSignal(true);
+    const [has_text, set_has_text] = createSignal(false);
     const [adding, set_adding] = createSignal(false);
     const [result, set_result] = createSignal<AddResult>();
     const [filter, set_filter] = createSignal("");
@@ -281,7 +282,13 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                                 })
                             }
                             on_change={set_pills}
-                            disabled={!may_add()}
+                            on_text_change={(typing) => {
+                                set_has_text(typing);
+                                if (typing) {
+                                    set_result(undefined);
+                                }
+                            }}
+                            disabled={!may_add() || adding()}
                         />
                         <span
                             data-tooltip={
@@ -292,7 +299,9 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                         >
                             <SettingsButton
                                 variant="quiet"
-                                disabled={!may_add() || adding() || pills().length === 0}
+                                disabled={
+                                    !may_add() || adding() || has_text() || pills().length === 0
+                                }
                                 on_click={() => {
                                     void add();
                                 }}

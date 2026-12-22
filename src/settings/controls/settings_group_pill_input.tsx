@@ -7,7 +7,7 @@
 import "./settings_user_pill_input.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {ChannelIcon, CloseIcon} from "../../icons.tsx";
@@ -33,12 +33,16 @@ export function SettingsGroupPillInput(props: {
     // What the typeahead offers for a query, given the pills.
     suggest: (query: string) => GroupPillSuggestion[];
     on_change: (pills: GroupPill[]) => void;
+    // Whether the input has text that is not a pill yet, which keeps
+    // the form from being submitted.
+    on_text_change?: (has_text: boolean) => void;
     disabled?: boolean;
 }): JSX.Element {
     const {state} = use_app();
     const list_id = createUniqueId();
     const [query, set_query] = createSignal("");
     const [focused, set_focused] = createSignal(false);
+    const [invalid, set_invalid] = createSignal(false);
     let input: HTMLInputElement | undefined;
     let pill_list: HTMLElement | undefined;
 
@@ -47,8 +51,18 @@ export function SettingsGroupPillInput(props: {
     );
     const navigation = create_typeahead_navigation(suggestions);
 
+    onSettled(() => () => {
+        props.on_text_change?.(false);
+    });
+
+    function set_text(text: string): void {
+        set_query(text);
+        set_invalid(false);
+        props.on_text_change?.(text.trim() !== "");
+    }
+
     function choose(item: GroupPillSuggestion): void {
-        set_query("");
+        set_text("");
         if (input !== undefined) {
             input.value = "";
             input.focus();
@@ -90,7 +104,10 @@ export function SettingsGroupPillInput(props: {
         <div
             class={[
                 "settings-user-pill-input",
-                {"settings-user-pill-input-disabled": props.disabled === true},
+                {
+                    "settings-user-pill-input-disabled": props.disabled === true,
+                    "settings-user-pill-input-invalid": invalid(),
+                },
             ]}
             onClick={(event) => {
                 if (event.target === event.currentTarget) {
@@ -180,6 +197,7 @@ export function SettingsGroupPillInput(props: {
                 disabled={props.disabled}
                 placeholder={props.pills.length === 0 ? props.placeholder : undefined}
                 aria-label={props.label}
+                aria-invalid={invalid() ? "true" : undefined}
                 role="combobox"
                 aria-autocomplete="list"
                 aria-expanded={suggestions().length > 0 ? "true" : "false"}
@@ -193,7 +211,7 @@ export function SettingsGroupPillInput(props: {
                     set_focused(true);
                 }}
                 onInput={(event) => {
-                    set_query(event.currentTarget.value);
+                    set_text(event.currentTarget.value);
                 }}
                 onKeyDown={(event) => {
                     // With nothing typed, Tab moves on to the next
@@ -222,10 +240,7 @@ export function SettingsGroupPillInput(props: {
                 }}
                 onBlur={() => {
                     set_focused(false);
-                    set_query("");
-                    if (input !== undefined) {
-                        input.value = "";
-                    }
+                    set_invalid(query().trim() !== "");
                 }}
             />
             <TypeaheadList

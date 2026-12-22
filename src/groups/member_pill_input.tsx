@@ -4,7 +4,7 @@
 // pill tells how many users it has.
 
 import type {JSX} from "@solidjs/web";
-import {createMemo} from "solid-js";
+import {createMemo, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ChannelIcon, UserGroupIcon} from "../icons.tsx";
@@ -68,6 +68,9 @@ export function MemberPillInput(props: {
     allow_expand?: boolean;
     // Users that are chosen already, but shown elsewhere.
     excluded_user_ids?: readonly number[];
+    // Whether the input has text that is not a pill yet, which keeps
+    // the form from being submitted.
+    on_text_change?: (has_text: boolean) => void;
     placeholder: string;
     label: string;
     disabled?: boolean;
@@ -75,6 +78,10 @@ export function MemberPillInput(props: {
     placement?: "above" | "below";
 }): JSX.Element {
     const {state} = use_app();
+
+    onSettled(() => () => {
+        props.on_text_change?.(false);
+    });
 
     const channel_ids = (): number[] => props.selection.channel_ids ?? [];
 
@@ -227,6 +234,9 @@ export function MemberPillInput(props: {
             on_expand={expand}
             get_suggestions={get_suggestions}
             on_choose={choose}
+            on_text_change={(text) => {
+                props.on_text_change?.(text.trim() !== "");
+            }}
             render_suggestion={(item) =>
                 item.type === "channel" ? (
                     <span class="member-pill-channel-item">

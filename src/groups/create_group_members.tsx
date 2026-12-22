@@ -19,6 +19,7 @@ export function CreateGroupMembers(props: {
     input_id: string;
     members: MemberSelection;
     on_change: (members: MemberSelection) => void;
+    on_text_change: (has_text: boolean) => void;
 }): JSX.Element {
     const {state, actions} = use_app();
     const [filter, set_filter] = createSignal("");
@@ -87,6 +88,7 @@ export function CreateGroupMembers(props: {
                     selection={{user_ids: [], group_ids: []}}
                     excluded_user_ids={props.members.user_ids}
                     on_change={add}
+                    on_text_change={props.on_text_change}
                     groups={subgroup_candidates()}
                     allow_channels
                     placeholder={$t({

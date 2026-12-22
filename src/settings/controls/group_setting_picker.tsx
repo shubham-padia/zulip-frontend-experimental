@@ -9,7 +9,7 @@
 import "./group_setting_picker.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
@@ -75,6 +75,10 @@ export function GroupSettingPicker(props: {
             : [],
     );
     const navigation = create_typeahead_navigation(suggestions);
+
+    onSettled(() => () => {
+        props.on_text_change?.(false);
+    });
 
     function set_text(text: string): void {
         set_query(text);
@@ -256,6 +260,7 @@ export function GroupSettingPicker(props: {
                     }}
                     onBlur={() => {
                         set_open(false);
+                        set_invalid(query().trim() !== "");
                     }}
                     onInput={(event) => {
                         set_text(event.currentTarget.value);

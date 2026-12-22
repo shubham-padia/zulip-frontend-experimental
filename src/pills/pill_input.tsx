@@ -290,6 +290,11 @@ export function PillInput<T>(props: {
                     onKeyDown={on_keydown}
                     onBlur={() => {
                         set_open(false);
+                        // Text that is left would name no one. A form
+                        // whose input makes pills of text reads it.
+                        if (props.create_pills_from_text === undefined) {
+                            set_invalid(query().trim() !== "");
+                        }
                     }}
                 />
             </Show>

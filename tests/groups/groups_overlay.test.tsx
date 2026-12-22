@@ -290,7 +290,13 @@ describe("GroupsOverlay", () => {
         const leave_field = container.querySelectorAll(".group-permission-field")[5]!;
         leave_field.querySelector<HTMLButtonElement>(".member-pill-remove")!.click();
         flush();
-        container.querySelector<HTMLButtonElement>(".group-settings-save")!.click();
+        const save = container.querySelector<HTMLButtonElement>(".group-settings-save")!;
+        // Text that is not a pill yet keeps the settings from being saved.
+        const leave_input = leave_field.querySelector<HTMLInputElement>(".member-pill-input")!;
+        type(leave_input, "oth");
+        expect(save.disabled).toBe(true);
+        type(leave_input, "");
+        save.click();
         await next_task();
         expect(actions.calls).toEqual([
             [
@@ -963,6 +969,31 @@ describe("GroupsOverlay", () => {
         });
         await next_task();
         expect(window.location.hash).toBe("#groups/30/Gravediggers/general");
+    });
+
+    it("waits for a member's half-typed name", async () => {
+        const {container, actions} = await render_overlay("#groups/new");
+        const submit = (): void => {
+            container
+                .querySelector<HTMLFormElement>(".create-group-form")!
+                .dispatchEvent(new SubmitEvent("submit", {bubbles: true, cancelable: true}));
+            flush();
+        };
+        type(container.querySelector(":scope .create-group-form .field-input")!, "Gravediggers");
+        submit();
+        const members = container.querySelector<HTMLInputElement>(
+            ":scope .create-group-form .member-pill-input",
+        )!;
+        members.focus();
+        type(members, "oth");
+        members.blur();
+        flush();
+        expect(members.ariaInvalid).toBe("true");
+        submit();
+        expect(actions.calls).toEqual([]);
+        type(members, "");
+        submit();
+        expect(actions.calls.map(([name]) => name)).toEqual(["create_user_group"]);
     });
 
     it("says why a group was not created, and keeps the form", async () => {
