@@ -241,6 +241,7 @@ const realm_user_event_schema = z.discriminatedUnion("op", [
             full_name: z.optional(z.string()),
             new_email: z.optional(z.string()),
             avatar_url: z.nullish(z.string()),
+            avatar_version: z.optional(z.number()),
             is_active: z.optional(z.boolean()),
             role: z.optional(z.number()),
             delivery_email: z.nullish(z.string()),

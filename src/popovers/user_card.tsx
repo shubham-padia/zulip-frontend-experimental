@@ -39,6 +39,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {Message, User} from "../state/types.ts";
+import {LargeAvatar} from "../user_profile/large_avatar.tsx";
 import {date_joined_text, reactivation_text} from "../user_profile/user_profile_data.ts";
 import {open_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
@@ -360,13 +361,12 @@ export function UserCard(props: {
                 >
                     <div class="user-card-header">
                         <span class="user-card-avatar-container">
-                            <img
+                            <LargeAvatar
+                                user={shown_user()}
                                 class={[
                                     "user-card-avatar",
                                     {"user-card-avatar-guest": shown_user().is_guest},
                                 ]}
-                                src={shown_user().avatar_url ?? `/avatar/${props.user_id}`}
-                                alt=""
                             />
                         </span>
                         <div class="user-card-header-text">
