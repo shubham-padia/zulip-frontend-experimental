@@ -50,6 +50,22 @@ describe("view_after_move", () => {
         expect(view_after_move(lunch, make_app_state(), 2, all)?.replace).toBe(false);
     });
 
+    it("follows with a search in the topic", () => {
+        const search_in = (channel_id: number, topic: string): Narrow => ({
+            kind: "filter",
+            terms: [
+                {operator: "channel", operand: channel_id, negated: false},
+                {operator: "topic", operand: topic, negated: false},
+                {operator: "topic", operand: "breakfast", negated: true},
+                {operator: "search", operand: "soup", negated: false},
+            ],
+        });
+        expect(view_after_move(search_in(9, "lunch"), make_state(), 2, move())?.narrow).toEqual(
+            search_in(10, "dinner"),
+        );
+        expect(view_after_move(search_in(9, "plans"), make_state(), 2, move())).toBeUndefined();
+    });
+
     it("stays for a move of one message, and in other views", () => {
         const state = make_state();
         expect(view_after_move(lunch, state, 2, move({propagate_mode: "change_one"}))).toBe(
