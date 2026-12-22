@@ -142,9 +142,7 @@ export function AppHotkeys(props: {
                     const message = selected_message();
                     const channel_id =
                         message === undefined
-                            ? narrow?.kind === "channel" || narrow?.kind === "topic"
-                                ? narrow.channel_id
-                                : undefined
+                            ? narrow_place(narrow).channel_id
                             : message.type === "stream"
                               ? message.stream_id
                               : undefined;
