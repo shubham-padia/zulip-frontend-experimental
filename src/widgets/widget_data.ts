@@ -1,6 +1,7 @@
 // The state of a message's widget, a poll or a todo list, computed
 // from its submessages. Adapted from zulip/zulip's
-// web/src/submessage.ts, poll_data.ts and todo_data.ts (Apache-2.0).
+// web/src/submessage.ts, poll_data.ts, todo_data.ts and
+// zform_data.ts (Apache-2.0).
 //
 // The first submessage, from the message's sender, says which widget
 // the message is and its starting data. Every later submessage is an
@@ -34,6 +35,23 @@ const widget_schema = z.discriminatedUnion("widget_type", [
                 tasks: z.optional(z.array(z.object({task: z.string(), desc: z.string()}))),
             }),
         ),
+    }),
+    // A form a bot sends; "choices" is its only type.
+    z.object({
+        widget_type: z.literal("zform"),
+        extra_data: z.object({
+            type: z.literal("choices"),
+            heading: z.string(),
+            choices: z.array(
+                z.object({
+                    // Such as "A".
+                    short_name: z.string(),
+                    long_name: z.string(),
+                    // The message that picks the choice.
+                    reply: z.string(),
+                }),
+            ),
+        }),
     }),
 ]);
 type WidgetSetup = z.infer<typeof widget_schema>;
@@ -71,7 +89,13 @@ export type TodoList = {
     tasks: TodoTask[];
 };
 
-export type Widget = Poll | TodoList;
+export type Choices = {
+    widget_type: "zform";
+    heading: string;
+    choices: {short_name: string; long_name: string; reply: string}[];
+};
+
+export type Widget = Poll | TodoList | Choices;
 
 const new_option_schema = z.object({
     type: z.literal("new_option"),
@@ -190,7 +214,7 @@ function compute_todo_list(
 }
 
 // The message's widget, or undefined if it has none, or one this
-// client does not show, such as a bot's zform.
+// client does not know.
 export function compute_widget(message: {
     sender_id: number;
     submessages: Submessage[];
@@ -205,6 +229,10 @@ export function compute_widget(message: {
     if (!setup.success) {
         return undefined;
     }
+    if (setup.data.widget_type === "zform") {
+        const {heading, choices} = setup.data.extra_data;
+        return {widget_type: "zform", heading, choices};
+    }
     const events = rest
         .filter((submessage) => submessage.msg_type === "widget")
         .map((submessage) => ({
@@ -218,7 +246,7 @@ export function compute_widget(message: {
 
 // The index for the user's next new poll option or task: one past the
 // highest the user has used, so that their keys stay unique.
-export function next_idx(widget: Widget, user_id: number): number {
+export function next_idx(widget: Poll | TodoList, user_id: number): number {
     const own_idxs =
         widget.widget_type === "poll"
             ? widget.options

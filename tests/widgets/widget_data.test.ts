@@ -161,13 +161,15 @@ describe("next_idx", () => {
             [8, poll],
             [11, {type: "new_option", idx: 4, option: "Soup"}],
             [12, {type: "new_option", idx: 9, option: "Salad"}],
-        )!;
+        );
+        expect.assert(poll_widget?.widget_type === "poll");
         expect(next_idx(poll_widget, 11)).toBe(5);
         expect(next_idx(poll_widget, 13)).toBe(1);
         const todo_widget = widget_of(
             [8, todo],
             [11, {type: "new_task", key: 6, task: "Laundry", desc: "", completed: false}],
-        )!;
+        );
+        expect.assert(todo_widget?.widget_type === "todo");
         expect(next_idx(todo_widget, 11)).toBe(7);
         expect(next_idx(todo_widget, 8)).toBe(1);
     });

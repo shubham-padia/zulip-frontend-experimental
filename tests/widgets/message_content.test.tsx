@@ -5,7 +5,7 @@ import {afterEach, expect, it} from "vitest";
 import type {Submessage} from "../../src/api/server_message.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import {MessageContent} from "../../src/widgets/message_content.tsx";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
 import {type RenderedApp, render_with_app} from "../fixtures/render_with_app.tsx";
 
 afterEach(() => {
@@ -255,4 +255,71 @@ it("ignores failures to send", async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(app.container.querySelector(".poll-vote")!.textContent).toBe("0");
     app.dispose();
+});
+
+it("answers a bot's choices in its conversation", () => {
+    const choices = {
+        widget_type: "zform",
+        extra_data: {
+            type: "choices",
+            heading: "Pick one",
+            choices: [
+                {
+                    type: "multiple_choice",
+                    short_name: "A",
+                    long_name: "Paris",
+                    reply: "answer Q1 A",
+                },
+                {type: "multiple_choice", short_name: "B", long_name: "Rome", reply: "answer Q1 B"},
+            ],
+        },
+    };
+    const app = render_widget(8, choices);
+    expect(app.container.querySelector(".widget-title")?.textContent).toBe("Pick one");
+    expect(
+        [...app.container.querySelectorAll(".widget-choice")].map((choice) => choice.textContent),
+    ).toEqual(["AParis", "BRome"]);
+    app.container.querySelectorAll<HTMLElement>(":scope .widget-choice button")[1]!.click();
+    const message = app.state.messages[5]!;
+    expect(message.type).toBe("stream");
+    expect(app.actions.calls.filter(([name]) => name === "send_message")).toEqual([
+        [
+            "send_message",
+            expect.objectContaining({kind: "channel"}),
+            `@**${message.sender_full_name}** answer Q1 B`,
+        ],
+    ]);
+
+    // Choices the client cannot read leave the message as it is.
+    const broken = render_widget(8, {widget_type: "zform", extra_data: null});
+    expect(broken.container.querySelector(".message-widget")).toBeNull();
+    expect(broken.container.textContent).toContain("/poll Lunch?");
+});
+
+it("answers a bot's choices in a direct message without a mention", () => {
+    const app = render_with_app(() => <FirstMessage />, {
+        state: make_app_state({
+            messages: {
+                5: make_direct_message({
+                    id: 5,
+                    sender_id: 8,
+                    recipient_ids: [8, 11],
+                    submessages: [
+                        submessage(8, {
+                            widget_type: "zform",
+                            extra_data: {
+                                type: "choices",
+                                heading: "",
+                                choices: [{type: "x", short_name: "A", long_name: "", reply: "a"}],
+                            },
+                        }),
+                    ],
+                }),
+            },
+        }),
+    });
+    app.container.querySelector<HTMLElement>(":scope .widget-choice button")!.click();
+    const [, to, content] = app.actions.calls.find(([name]) => name === "send_message")!;
+    expect(content).toBe("a");
+    expect(to).toMatchObject({kind: "dm"});
 });

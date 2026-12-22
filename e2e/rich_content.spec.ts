@@ -1,5 +1,10 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {get_topic_message_ids, send_channel_message, send_widget_event} from "./zulip_api.ts";
+import {
+    get_topic_message_ids,
+    send_channel_message,
+    send_widget_event,
+    send_widget_message,
+} from "./zulip_api.ts";
 
 test.use({user_email: "hamlet@zulip.com"});
 
@@ -97,3 +102,23 @@ for (const {name, command, widget} of [
         }
     });
 }
+
+test("a bot's choices send their reply", async ({page, me, othello}) => {
+    const topic = unique_topic("choices");
+    await send_widget_message(othello, {channel: CHANNEL, topic}, "Capital of France?", {
+        widget_type: "zform",
+        extra_data: {
+            type: "choices",
+            heading: "What is the capital of France?",
+            choices: [
+                {type: "multiple_choice", short_name: "A", long_name: "Paris", reply: "answer A"},
+                {type: "multiple_choice", short_name: "B", long_name: "Rome", reply: "answer B"},
+            ],
+        },
+    });
+    await open_topic(page, me, topic);
+    const choices = page.locator(".message-feed .choices-widget");
+    await expect(choices).toContainText("What is the capital of France?");
+    await choices.getByRole("button", {name: "A", exact: true}).click();
+    await expect(page.locator(".message-row").last()).toContainText("answer A");
+});
