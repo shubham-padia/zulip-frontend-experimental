@@ -6,6 +6,7 @@ import type {AppState} from "../../src/state/types.ts";
 import {
     make_app_state,
     make_channel,
+    make_channel_info,
     make_scheduled_message,
     make_user,
 } from "../fixtures/app_state.ts";
@@ -86,6 +87,14 @@ describe("ScheduledMessagesView", () => {
             "#76ce90",
         );
         expect(channel_message.querySelector("strong")?.textContent).toBe("noon");
+    });
+
+    it("names a channel the user is not subscribed to", () => {
+        const state = make_state();
+        state.unsubscribed_channels[9] = make_channel_info({stream_id: 9, name: "Denmark"});
+        delete state.channels[9];
+        const {container} = render_view(state);
+        expect(texts(container, ".scheduled-message-channel-name")).toEqual(["Denmark"]);
     });
 
     it("marks a message that failed to send", () => {

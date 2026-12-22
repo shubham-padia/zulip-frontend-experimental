@@ -17,6 +17,7 @@ import {
     unparse_search_terms,
 } from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 
@@ -134,7 +135,8 @@ export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Eleme
                     >
                         {term_operand_label(props.term, {
                             channel: (id) =>
-                                state.channels[id]?.name ?? $t({defaultMessage: "Unknown channel"}),
+                                find_channel(state, id)?.name ??
+                                $t({defaultMessage: "Unknown channel"}),
                             empty_topic: topic_display_name("", state.realm),
                         })}
                     </span>
@@ -424,9 +426,7 @@ function SuggestionDescriptionText(props: {description: SuggestionDescription}):
         }
         if (description.kind === "channel") {
             const channel = (): JSX.Element => {
-                const info =
-                    state.channels[description.channel_id] ??
-                    state.unsubscribed_channels[description.channel_id];
+                const info = find_channel(state, description.channel_id);
                 return (
                     <span class="search-suggestion-channel">
                         <Show when={info}>

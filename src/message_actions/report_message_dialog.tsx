@@ -15,6 +15,7 @@ import {$t} from "../i18n.ts";
 import {FormDialog} from "../layout/dialog.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import type {Message} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
@@ -85,7 +86,7 @@ function ReportForm(props: {message: Message; on_close: () => void}): JSX.Elemen
                         {recipient_text(
                             props.message,
                             props.message.type === "stream"
-                                ? state.channels[props.message.stream_id]?.name
+                                ? find_channel(state, props.message.stream_id)?.name
                                 : undefined,
                             state.realm.realm_empty_topic_display_name,
                         )}
