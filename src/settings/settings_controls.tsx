@@ -390,7 +390,7 @@ export function SettingsCheckbox(props: {
     help_url?: string;
     // After the label and help link, such as a reset button.
     label_extra?: JSX.Element;
-    description?: string;
+    description?: string | undefined;
     class?: string;
 }): JSX.Element {
     const id = createUniqueId();
