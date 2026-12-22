@@ -1156,6 +1156,12 @@ it("replies to a clicked message, but not to one touched or dragged over", async
     // The avatar opens the sender's card.
     app.container.querySelector<HTMLElement>("img.message-avatar")!.click();
     expect(requests).toHaveLength(1);
+
+    app.update((draft) => {
+        draft.is_spectator = true;
+    });
+    body.click();
+    expect(requests).toHaveLength(1);
     app.dispose();
 });
 
