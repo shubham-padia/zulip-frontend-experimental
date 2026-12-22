@@ -1781,7 +1781,9 @@ describe("load_channel_subscribers", () => {
             {id: 1, type: "subscription", op: "peer_remove", stream_ids: [9], user_ids: [12]},
             {id: 2, type: "subscription", op: "peer_add", stream_ids: [9], user_ids: [20]},
         ]);
+        // Whoever asks meanwhile waits for the same request.
         await actions.load_channel_subscribers(9);
+        expect(state.channel_subscribers[9]?.status).toBe("loaded");
         await loading;
         expect(state.channel_subscribers[9]).toEqual({
             status: "loaded",

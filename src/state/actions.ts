@@ -539,6 +539,34 @@ export function create_actions(context: ActionContext): DataActions {
         );
     }
 
+    // The requests for channels' subscribers under way, by channel
+    // id, for whoever asks meanwhile to wait for too.
+    const subscriber_loads = new Map<number, Promise<void>>();
+
+    async function fetch_channel_subscribers(channel_id: number): Promise<void> {
+        update((draft) => {
+            draft.channel_subscribers[channel_id] = {status: "loading", subscribed: {}};
+        });
+        try {
+            const user_ids = await get_channel_subscribers(account, channel_id, signal);
+            update((draft) => {
+                // Gone if a new register replaced the state.
+                const subscribers = draft.channel_subscribers[channel_id];
+                if (subscribers !== undefined) {
+                    set_channel_subscribers(subscribers, user_ids);
+                }
+            });
+        } catch (error) {
+            update((draft) => {
+                const subscribers = draft.channel_subscribers[channel_id];
+                if (subscribers !== undefined) {
+                    subscribers.status = "failed";
+                }
+            });
+            throw error;
+        }
+    }
+
     // Changes settings of the user. The server takes some as codes.
     async function echo_settings(
         settings: Partial<UserSettings>,
@@ -1901,29 +1929,19 @@ export function create_actions(context: ActionContext): DataActions {
             // Callers start this from an effect; the check is not a
             // dependency of theirs.
             const existing = untrack(() => state.channel_subscribers[channel_id]);
-            if (existing !== undefined && existing.status !== "failed") {
+            if (existing?.status === "loaded") {
                 return;
             }
-            update((draft) => {
-                draft.channel_subscribers[channel_id] = {status: "loading", subscribed: {}};
-            });
+            // None is of use if a new register replaced the state.
+            const loading = existing === undefined ? undefined : subscriber_loads.get(channel_id);
+            const load = loading ?? fetch_channel_subscribers(channel_id);
+            subscriber_loads.set(channel_id, load);
             try {
-                const user_ids = await get_channel_subscribers(account, channel_id, signal);
-                update((draft) => {
-                    // Gone if a new register replaced the state.
-                    const subscribers = draft.channel_subscribers[channel_id];
-                    if (subscribers !== undefined) {
-                        set_channel_subscribers(subscribers, user_ids);
-                    }
-                });
-            } catch (error) {
-                update((draft) => {
-                    const subscribers = draft.channel_subscribers[channel_id];
-                    if (subscribers !== undefined) {
-                        subscribers.status = "failed";
-                    }
-                });
-                throw error;
+                await load;
+            } finally {
+                if (subscriber_loads.get(channel_id) === load) {
+                    subscriber_loads.delete(channel_id);
+                }
             }
         },
 
