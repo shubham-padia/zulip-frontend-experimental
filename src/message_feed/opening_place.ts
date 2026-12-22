@@ -78,6 +78,12 @@ function save_history_entry_place(narrow: Narrow, place: MessagePlace): void {
     );
 }
 
+// The message that keeps a topic's link working changes while its view
+// is open.
+function link_without_with(hash: string): string {
+    return hash.replace(/\/with\/\d+$/u, "");
+}
+
 const combined_feed_places = new WeakMap<AppState, MessagePlace>();
 
 // Keeps the place of the feed on screen as it changes, for going back
@@ -89,7 +95,7 @@ export function create_place_keeper(options: {
     // Undefined while the feed has not settled.
     current_place: () => MessagePlace | undefined;
 }): {place_changed: () => void} {
-    const opened_hash = window.location.hash;
+    const opened_link = link_without_with(window.location.hash);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let changed = false;
 
@@ -102,7 +108,7 @@ export function create_place_keeper(options: {
             combined_feed_places.set(options.state, place);
         }
         // An overlay over the feed has its own history entry.
-        if (window.location.hash === opened_hash) {
+        if (link_without_with(window.location.hash) === opened_link) {
             save_history_entry_place(options.narrow, place);
         }
     }

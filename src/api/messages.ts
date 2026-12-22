@@ -255,6 +255,74 @@ export async function get_raw_message_content(
     return response.raw_content;
 }
 
+const message_location_schema = z.object({
+    message: z.intersection(
+        z.discriminatedUnion("type", [
+            z.object({type: z.literal("stream"), stream_id: z.number(), subject: z.string()}),
+            z.object({
+                type: z.literal("private"),
+                display_recipient: z.array(z.object({id: z.number()})),
+            }),
+        ]),
+        z.object({
+            // Newest first. Left out where the user may not see it.
+            edit_history: z.optional(
+                z.array(
+                    z.object({
+                        prev_stream: z.optional(z.number()),
+                        prev_topic: z.optional(z.string()),
+                    }),
+                ),
+            ),
+        }),
+    ),
+});
+
+type TopicPlace = {stream_id: number; topic: string};
+
+// The conversation a message is in now, and the topics that it was
+// moved from, as far as the user may see them.
+export type MessageLocation =
+    | ({type: "stream"} & TopicPlace & {past_places: TopicPlace[]})
+    | {type: "private"; user_ids: number[]};
+
+export async function get_message_location(
+    account: Account,
+    message_id: number,
+    signal?: AbortSignal,
+): Promise<MessageLocation> {
+    const {message} = await api_request({
+        account,
+        method: "GET",
+        path: `/messages/${message_id}`,
+        params: {allow_empty_topic_name: true},
+        schema: message_location_schema,
+        ...(signal !== undefined && {signal}),
+    });
+    if (message.type === "private") {
+        return {type: "private", user_ids: message.display_recipient.map(({id}) => id)};
+    }
+    // As the web app's stream_and_topic_exist_in_edit_history, each
+    // change says only what it changed.
+    const past_places: TopicPlace[] = [];
+    let {stream_id, subject: topic} = message;
+    const changes = message.edit_history ?? [];
+    for (const change of changes) {
+        if (change.prev_stream === undefined && change.prev_topic === undefined) {
+            continue;
+        }
+        stream_id = change.prev_stream ?? stream_id;
+        topic = change.prev_topic ?? topic;
+        past_places.push({stream_id, topic});
+    }
+    return {
+        type: "stream",
+        stream_id: message.stream_id,
+        topic: message.subject,
+        past_places,
+    };
+}
+
 // An AI summary of the recent messages of a narrow, as HTML. Only
 // where the register response's server_can_summarize_topics is true.
 export async function get_messages_summary(
