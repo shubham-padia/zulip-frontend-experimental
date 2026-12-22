@@ -21,9 +21,9 @@
     width: 44px;
 }
 
-/* As the user table of the organization settings, a narrow screen
-   leaves out the emails, so that names and actions fit. */
-@media (width < 576px) {
+/* As the user table of the organization settings, narrower windows
+   leave out the emails, so that names and actions fit. */
+@media (width < 992px) {
     .member-table-email {
         display: none;
     }
