@@ -729,9 +729,19 @@ describe("reply_button_label", () => {
         expect(reply_button_label({kind: "topic", channel_id: 9, topic: ""}, state)).toBe(
             "Message #Denmark > general chat",
         );
-        expect(reply_button_label({kind: "channel", channel_id: 9}, state)).toBe(
-            "Message #Denmark",
-        );
+        expect(
+            reply_button_label(
+                {
+                    kind: "filter",
+                    terms: [
+                        {operator: "channel", operand: 9, negated: false},
+                        {operator: "topic", operand: "lunch", negated: false},
+                        {operator: "search", operand: "soup", negated: false},
+                    ],
+                },
+                state,
+            ),
+        ).toBe("Message #Denmark > lunch");
         expect(reply_button_label({kind: "dm", user_ids: [8, 12]}, state)).toBe(
             "Message King Hamlet and Othello, the Moor of Venice",
         );
@@ -742,7 +752,8 @@ describe("reply_button_label", () => {
 
     it("says compose message without a known conversation", () => {
         expect(reply_button_label({kind: "combined_feed"}, state)).toBe("Compose message");
-        expect(reply_button_label({kind: "channel", channel_id: 99}, state)).toBe(
+        expect(reply_button_label({kind: "channel", channel_id: 9}, state)).toBe("Compose message");
+        expect(reply_button_label({kind: "topic", channel_id: 99, topic: "lunch"}, state)).toBe(
             "Compose message",
         );
         expect(reply_button_label(undefined, state)).toBe("Compose message");
@@ -778,6 +789,17 @@ describe("opening and closing", () => {
             narrow: {kind: "channel", channel_id: 9},
             can_create_topics: false,
             tooltip: "New message",
+        },
+        {
+            narrow: {
+                kind: "filter",
+                terms: [
+                    {operator: "channel", operand: 9, negated: false},
+                    {operator: "search", operand: "soup", negated: false},
+                ],
+            },
+            can_create_topics: true,
+            tooltip: "New topic",
         },
         {narrow: undefined, can_create_topics: true, tooltip: "New channel message"},
     ])("says what c starts: $tooltip", ({narrow, can_create_topics, tooltip}) => {
@@ -1005,7 +1027,7 @@ describe("keyboard shortcuts", () => {
         const {container, app} = mount({kind: "channel", channel_id: 10}, {open: false});
         const label = (): string | null | undefined =>
             container.querySelector(".compose-reply-button-label")?.textContent;
-        expect(label()).toBe("Message #Verona");
+        expect(label()).toBe("Compose message");
         select_message(app, make_channel_message({id: 5, stream_id: 10, topic: "plays"}));
         flush();
         expect(label()).toBe("Message #Verona > plays");
@@ -1153,6 +1175,23 @@ describe("keyboard shortcuts", () => {
             "You do not have permission to post in this channel.",
         );
         topic.app.dispose();
+        const search = mount(
+            {
+                kind: "filter",
+                terms: [
+                    {operator: "channel", operand: 9, negated: false},
+                    {operator: "topic", operand: "lunch", negated: false},
+                    {operator: "search", operand: "soup", negated: false},
+                ],
+            },
+            {state, open: false},
+        );
+        expect(button(search.container).disabled).toBe(true);
+        search.app.dispose();
+        // Another channel can be picked where there is no topic yet.
+        const channel = mount({kind: "channel", channel_id: 9}, {state, open: false});
+        expect(button(channel.container).disabled).toBe(false);
+        channel.app.dispose();
         const dm = mount({kind: "dm", user_ids: [8]}, {state, open: false});
         expect(button(dm.container).disabled).toBe(true);
         expect(button(dm.container).dataset["tooltip"]).toBe(

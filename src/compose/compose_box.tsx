@@ -25,6 +25,7 @@ import {$t, intl} from "../i18n.ts";
 import {AttachmentIcon, CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
+import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import type {ScheduleBannerState} from "../scheduled_messages/schedule_banner.tsx";
@@ -62,7 +63,7 @@ import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
 import {handle_list_indent_key, handle_newline_key} from "./compose_lists.ts";
 import {paste_context, paste_handler, track_shift_key} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
-import {narrow_compose_defaults, same_recipient_exactly} from "./compose_recipient.ts";
+import {same_recipient_exactly} from "./compose_recipient.ts";
 import {reply_options, sender_mention} from "./compose_reply.ts";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import {create_compose_sizing} from "./compose_size.ts";
@@ -104,7 +105,7 @@ import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {should_enter_send} from "./enter_sends.ts";
 import {create_message_preview} from "./message_preview.tsx";
-import {reply_blocked_reason} from "./reply_permission.ts";
+import {is_topic_reply_blocked, reply_blocked_reason} from "./reply_permission.ts";
 import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {TopicInput} from "./topic_input.tsx";
 
@@ -126,50 +127,32 @@ type ComposeUpload = {
 const UPLOAD_DONE_DELAY_MS = 1100;
 
 // The label of the closed compose box's reply button, as Zulip's
-// compose_closed_ui for a narrow to one conversation. With no
-// message selection in this client, a channel narrow names only
-// the channel. In Inbox and Recent conversations, the narrow is the
-// focused row's, and a channel's header row keeps the standard
-// label, as the web app's set_standard_text_for_reply_button.
-export function reply_button_label(
-    narrow: Narrow | undefined,
-    state: AppState,
-    in_view = false,
-): string {
-    if (in_view && narrow?.kind === "channel") {
-        return $t({defaultMessage: "Compose message"});
-    }
-    const defaults = narrow_compose_defaults(narrow, state);
-    if (defaults.user_ids !== undefined) {
-        if (is_conversation_with_self(defaults.user_ids, state)) {
+// compose_closed_ui: it names a conversation, but not a channel, where
+// a reply has no topic yet. The narrow is the selected message's, the
+// view's, or in Inbox and Recent conversations, the focused row's.
+export function reply_button_label(narrow: Narrow | undefined, state: AppState): string {
+    const {channel_id, topic, user_ids} = narrow_place(narrow);
+    if (user_ids?.every((user_id) => state.users[user_id] !== undefined) === true) {
+        if (is_conversation_with_self(user_ids, state)) {
             return $t({defaultMessage: "Write yourself a note"});
         }
         return $t(
             {defaultMessage: "Message {recipient_names}"},
             {
                 recipient_names: intl.formatList(
-                    get_recipient_names(defaults.user_ids, state, {show_muted_names: true}),
+                    get_recipient_names(user_ids, state, {show_muted_names: true}),
                 ),
             },
         );
     }
     const channel_name =
-        defaults.channel_id === undefined
-            ? // The defaults leave out an archived channel.
-              narrow?.kind === "channel" || narrow?.kind === "topic"
-                ? find_channel(state, narrow.channel_id)?.name
-                : undefined
-            : get_channel_info(state, defaults.channel_id)?.name;
-    if (channel_name === undefined) {
+        channel_id === undefined ? undefined : find_channel(state, channel_id)?.name;
+    if (channel_name === undefined || topic === undefined) {
         return $t({defaultMessage: "Compose message"});
     }
-    if (defaults.topic === undefined) {
-        return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
-    }
-    const topic_name = topic_display_name(defaults.topic, state.realm);
     return $t(
         {defaultMessage: "Message #{channel_name} > {topic_name}"},
-        {channel_name, topic_name},
+        {channel_name, topic_name: topic_display_name(topic, state.realm)},
     );
 }
 
@@ -582,10 +565,8 @@ export function ComposeBox(props: {
             ? $t({defaultMessage: "Reply to selected conversation"})
             : $t({defaultMessage: "Reply to selected message"});
     const new_conversation_tooltip = (): string => {
-        const channel =
-            props.narrow?.kind === "channel" || props.narrow?.kind === "topic"
-                ? state.channels[props.narrow.channel_id]
-                : undefined;
+        const {channel_id} = narrow_place(props.narrow);
+        const channel = channel_id === undefined ? undefined : state.channels[channel_id];
         if (channel === undefined) {
             return $t({defaultMessage: "New channel message"});
         }
@@ -600,7 +581,7 @@ export function ComposeBox(props: {
             return;
         }
         const narrow = props.narrow ?? reply_target.current();
-        if (narrow?.kind === "topic" && reply_blocked_reason(narrow, state) !== undefined) {
+        if (is_topic_reply_blocked(narrow, state)) {
             show_reply_not_allowed();
             return;
         }
@@ -843,10 +824,7 @@ export function ComposeBox(props: {
                 // As Zulip's respond_to_message in an empty view: a
                 // topic where the user may not post gets no reply, and
                 // in its channel the box opens for another channel.
-                if (
-                    props.narrow.kind === "topic" &&
-                    reply_blocked_reason(props.narrow, state) !== undefined
-                ) {
+                if (is_topic_reply_blocked(props.narrow, state)) {
                     if (key === "R") {
                         show_reply_not_allowed();
                     }
@@ -1498,7 +1476,7 @@ export function ComposeBox(props: {
                         onClick={reply}
                     >
                         <span class="compose-reply-button-label">
-                            {reply_button_label(reply_narrow(), state, props.narrow === undefined)}
+                            {reply_button_label(reply_narrow(), state)}
                         </span>
                     </button>
                     <button
