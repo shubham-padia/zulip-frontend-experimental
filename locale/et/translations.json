@@ -81,6 +81,7 @@
     "App theme": "Rakenduse kujundus",
     "Automatic": "Automaatne",
     "Automatic theme": "Automaatne kujundus",
+    "Because you're using a very old version of the desktop app, Zulip may not load. <z-link>Download the latest version.</z-link>": "Kuna kasutad toetamata või väga vana veebibrauserit, ei pruugi Zulipi leht laadida. <z-link>Laadi alla viimane versioon.</z-link>",
     "Because you're using an unsupported or very old browser, Zulip may not load.": "Kuna kasutad toetamata või väga vana veebibrauserit, ei pruugi Zulipi leht laadida.",
     "Billing": "Arveldamine",
     "Bots": "Robotid",

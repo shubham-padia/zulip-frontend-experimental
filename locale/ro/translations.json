@@ -618,6 +618,7 @@
     "There are no current alert words.": "Nu există cuvinte de alertă curente.",
     "This Zulip server is running an old version and should be upgraded.": "Acest server Zulip rulează o versiune veche și ar trebui să fie actualizat.",
     "This channel does not exist or is private.": "Acest hub nu există sau este privat.",
+    "This file does not exist or has been deleted.": "Acest fișier nu există sau a fost șters.",
     "This user does not exist!": "Acest utilizator nu există!",
     "Thursday": "Joi",
     "Time": "Ora",
