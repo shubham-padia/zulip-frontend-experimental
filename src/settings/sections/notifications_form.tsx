@@ -25,7 +25,6 @@ import type {SettingsBinding} from "../controls/settings_binding.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
-import {PLAN_TYPE_SELF_HOSTED, realm_plan_type} from "../realm_plan.ts";
 import {
     HelpLink,
     SettingsBanner,
@@ -915,14 +914,9 @@ function OtherEmailsSubsection(props: {source: SettingsSource}): JSX.Element {
     const digest_enabled = use_realm_flag("realm_digest_emails_enabled");
     // The newsletter is Zulip Cloud's, and needs an email address:
     // an owner of a demo organization may have none yet.
-    const show_marketing = (): boolean => {
-        if (props.source === "realm_default") {
-            return true;
-        }
-        const plan_type = realm_plan_type(state.settings_data);
-        const email = read_setting(state.settings_data, "delivery_email", z.string());
-        return plan_type !== undefined && plan_type !== PLAN_TYPE_SELF_HOSTED && email !== "";
-    };
+    const show_marketing = (): boolean =>
+        state.page_params.corporate_enabled &&
+        read_setting(state.settings_data, "delivery_email", z.string()) !== "";
     return (
         <Show when={props.source === "user" || digest_enabled()}>
             <SettingsSubsection
@@ -940,22 +934,25 @@ function OtherEmailsSubsection(props: {source: SettingsSource}): JSX.Element {
                         }
                     />
                 </Show>
-                <BoundCheckbox
-                    binding={binding}
-                    name="enable_login_emails"
-                    label={$t({
-                        defaultMessage: "Send email notifications for new logins to my account",
-                    })}
-                />
-                <Show when={show_marketing()}>
+                {/* The organization has no defaults for these. */}
+                <Show when={props.source === "user"}>
                     <BoundCheckbox
                         binding={binding}
-                        name="enable_marketing_emails"
+                        name="enable_login_emails"
                         label={$t({
-                            defaultMessage:
-                                "Send me Zulip's low-traffic newsletter (a few emails a year)",
+                            defaultMessage: "Send email notifications for new logins to my account",
                         })}
                     />
+                    <Show when={show_marketing()}>
+                        <BoundCheckbox
+                            binding={binding}
+                            name="enable_marketing_emails"
+                            label={$t({
+                                defaultMessage:
+                                    "Send me Zulip's low-traffic newsletter (a few emails a year)",
+                            })}
+                        />
+                    </Show>
                 </Show>
             </SettingsSubsection>
         </Show>

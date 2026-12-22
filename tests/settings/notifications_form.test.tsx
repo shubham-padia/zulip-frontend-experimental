@@ -78,7 +78,6 @@ function render_notifications(settings_data: Record<string, unknown> = {}): Rend
             realm_push_notifications_enabled: true,
             realm_digest_emails_enabled: true,
             realm_message_content_allowed_in_email_notifications: true,
-            realm_plan_type: 2,
             delivery_email: "iago@zulip.com",
             ...settings_data,
         },
@@ -312,7 +311,6 @@ describe("Notification settings", () => {
             realm_push_notifications_enabled: false,
             realm_digest_emails_enabled: false,
             realm_message_content_allowed_in_email_notifications: false,
-            realm_plan_type: 1,
         });
         expect(subsection(container, "Mobile message notifications").textContent).toContain(
             "Mobile push notifications are not enabled on this server.",
@@ -329,7 +327,11 @@ describe("Notification settings", () => {
     });
 
     it("offers the newsletter on Zulip Cloud", () => {
-        const {container} = render_notifications();
+        const app = render_notifications();
+        app.update((draft) => {
+            draft.page_params = {...draft.page_params, corporate_enabled: true};
+        });
+        const {container} = app;
         expect(
             checkbox(container, "Send me Zulip's low-traffic newsletter (a few emails a year)")
                 .checked,
@@ -357,9 +359,9 @@ describe("Default notification settings", () => {
         expect(container.querySelector(".notification-table-customize")).toBeNull();
         expect(container.textContent).not.toContain("Zulip needs your permission");
         expect(checkbox(container, "Send digest emails when user is away").checked).toBe(true);
-        expect(
-            checkbox(container, "Send me Zulip's low-traffic newsletter (a few emails a year)"),
-        ).toBeDefined();
+        const other = subsection(container, "Other emails");
+        expect(other.textContent).not.toContain("newsletter");
+        expect(other.textContent).not.toContain("new logins");
     });
 
     it("is read-only for users who are not administrators", () => {
