@@ -166,6 +166,12 @@
     opacity: 1;
 }
 
+@media (hover: none) {
+    .notification-table-reset {
+        opacity: 1;
+    }
+}
+
 .notification-table-icon {
     width: 15px;
     height: 15px;
@@ -173,6 +179,28 @@
 
 .notification-table .notification-table-customize-select {
     width: 225px;
+}
+
+/* On a narrow screen, the kinds of notification share the width that
+   the labels do not need, so that none is cut off. */
+@media (width < 576px) {
+    .notification-table {
+        min-width: 0;
+    }
+
+    .notification-table th,
+    .notification-table td {
+        padding-right: 5px;
+        padding-left: 5px;
+    }
+
+    .notification-table .notification-table-label {
+        padding-left: 10px;
+    }
+
+    .notification-table .notification-table-customize-select {
+        width: 130px;
+    }
 }
 
 .notification-table-customize-select .settings-dropdown-button {
