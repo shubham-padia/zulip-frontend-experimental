@@ -8,7 +8,7 @@
 import "./settings_overlay.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, onSettled} from "solid-js";
+import {For, Show, createEffect, createMemo, onSettled} from "solid-js";
 
 import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_warning.tsx";
 import {trap_tab} from "../focus_trap.ts";
@@ -48,6 +48,9 @@ export function SettingsOverlay(props: {
     section_hash: (section: SettingsSection) => string;
     // The hash of the section last shown of a tab.
     tab_hash: (tab: SettingsTab) => string;
+    // Whether the user asked for the organization's less used sections.
+    shows_minor_sections: boolean;
+    on_show_minor_sections: (show: boolean) => void;
     on_close: () => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -70,9 +73,8 @@ export function SettingsOverlay(props: {
     const has_minor_sections = (): boolean =>
         !is_organization_admin(state) &&
         available_sections().some((section) => section.is_minor === true);
-    const [chosen_to_show_minor, set_chosen_to_show_minor] = createSignal(false);
     const shows_minor_sections = (): boolean =>
-        !has_minor_sections() || chosen_to_show_minor() || current_section().is_minor === true;
+        !has_minor_sections() || props.shows_minor_sections || current_section().is_minor === true;
     const visible_sections = createMemo(() =>
         available_sections().filter(
             (section) => section.is_minor !== true || shows_minor_sections(),
@@ -80,7 +82,7 @@ export function SettingsOverlay(props: {
     );
     function toggle_minor_sections(): void {
         const show = !shows_minor_sections();
-        set_chosen_to_show_minor(show);
+        props.on_show_minor_sections(show);
         if (!show && current_section().is_minor === true) {
             window.location.hash = props.section_hash(first_section("organization"));
         }

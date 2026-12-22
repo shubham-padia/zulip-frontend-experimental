@@ -49,6 +49,8 @@ export function OverlayLayer(props: {
                         route={settings_route()}
                         section_hash={props.settings.section_hash}
                         tab_hash={props.settings.tab_hash}
+                        shows_minor_sections={props.settings.shows_minor_sections()}
+                        on_show_minor_sections={props.settings.set_shows_minor_sections}
                         on_close={props.settings.close}
                     />
                 )}

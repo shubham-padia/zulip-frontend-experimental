@@ -230,6 +230,18 @@ describe("the settings overlay", () => {
         expect(window.location.hash).toBe("#organization/organization-profile");
         expect(labels()).not.toContain("Default channels");
 
+        // They stay listed when the settings open again.
+        more_button()!.click();
+        flush();
+        await go_to("#inbox");
+        expect(document.querySelector(".settings-overlay")).toBeNull();
+        await go_to("#organization/organization-profile");
+        await settings_shown();
+        expect(labels()).toContain("Default channels");
+        more_button()!.click();
+        flush();
+        expect(labels()).not.toContain("Default channels");
+
         // A link to such a section lists them.
         await go_to("#organization/auth-methods");
         expect(labels()).toContain("Default channels");
