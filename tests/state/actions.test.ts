@@ -2450,6 +2450,19 @@ describe("message edits, moves and deletes", () => {
         expect(url).toContain("/json/messages/30/read_receipts");
     });
 
+    it("asks the server to summarize a topic", async () => {
+        const fetch_mock = stub_fetch_sequence([success({summary: "<p>Tacos</p>"})]);
+        const {actions} = setup();
+        expect(await actions.get_topic_summary(9, "lunch")).toBe("<p>Tacos</p>");
+        const input = fetch_mock.mock.calls[0]![0];
+        const url = new URL(input instanceof Request ? input.url : input, "http://localhost");
+        expect(url.pathname).toBe("/json/messages/summary");
+        expect(JSON.parse(url.searchParams.get("narrow")!)).toMatchObject([
+            {operator: "channel", operand: 9},
+            {operator: "topic", operand: "lunch"},
+        ]);
+    });
+
     it("edits and deletes a message", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const state = make_app_state({messages: {30: make_channel_message({id: 30})}});

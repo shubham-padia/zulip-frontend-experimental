@@ -3,8 +3,12 @@
 // left_sidebar_topic_actions_popover.hbs (Apache-2.0), with the
 // items this client supports.
 
+import * as z from "zod/mini";
+
+import {group_setting_value_schema} from "../api/register.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {is_resolved} from "../resolved_topic.ts";
+import {read_setting, read_user_setting} from "../settings/settings_data.ts";
 import {
     can_delete_topic,
     can_move_topic,
@@ -12,12 +16,14 @@ import {
     can_resolve_topics,
 } from "../state/message_permissions.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import {has_group_permission} from "../state/permissions.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 
 import {topic_links_from, topic_links_to} from "./topic_links_data.ts";
 
 export type TopicPopoverItem =
+    | "summarize"
     | "unstar_all"
     | "mark_as_read"
     | "mark_as_unread"
@@ -95,6 +101,24 @@ function is_topic_definitely_empty(
     return messages !== undefined && messages.message_ids.length === 0 && messages.found_oldest;
 }
 
+// As the web app's settings_data.user_can_summarize_topics, for
+// users who do not hide the AI features.
+function can_summarize_topics(state: AppState): boolean {
+    const data = state.settings_data;
+    if (
+        read_setting(data, "server_can_summarize_topics", z.boolean()) !== true ||
+        read_user_setting(data, "hide_ai_features", z.boolean()) === true
+    ) {
+        return false;
+    }
+    const group = read_setting(
+        data,
+        "realm_can_summarize_topics_group",
+        group_setting_value_schema,
+    );
+    return group !== undefined && has_group_permission(state, group, true);
+}
+
 // The items about reading the topic, and its link.
 function read_items(state: AppState, channel_id: number, topic: string): TopicPopoverItem[] {
     const has_unread = (state.unread_topic_counts[channel_id]?.[topic.toLowerCase()] ?? 0) > 0;
@@ -103,9 +127,10 @@ function read_items(state: AppState, channel_id: number, topic: string): TopicPo
     const has_links =
         topic_links_from(state, channel_id, topic).length > 0 ||
         topic_links_to(state, channel_id, topic).length > 0;
-    const read: TopicPopoverItem[] = has_starred_messages(state, channel_id, topic)
-        ? ["unstar_all"]
-        : [];
+    const read: TopicPopoverItem[] = can_summarize_topics(state) ? ["summarize"] : [];
+    if (has_starred_messages(state, channel_id, topic)) {
+        read.push("unstar_all");
+    }
     read.push(has_unread ? "mark_as_read" : "mark_as_unread");
     if (has_links) {
         read.push("view_links");

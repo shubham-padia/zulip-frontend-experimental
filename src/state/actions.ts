@@ -23,6 +23,7 @@ import {
     get_message_history,
     get_messages,
     get_messages_matching_narrow,
+    get_messages_summary,
     get_raw_message_content,
     get_raw_message_contents,
     get_read_receipts,
@@ -2359,6 +2360,11 @@ export function create_actions(context: ActionContext): DataActions {
 
         async send_submessage(message_id, content) {
             await send_submessage({account, message_id, content, signal});
+        },
+
+        async get_topic_summary(channel_id, topic) {
+            const terms = narrow_terms({kind: "topic", channel_id, topic}, state.current_user_id);
+            return get_messages_summary(account, terms, signal);
         },
 
         async has_thumbnail(path_id) {

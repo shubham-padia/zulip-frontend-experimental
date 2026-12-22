@@ -957,6 +957,8 @@ export type AppActions = {
     // conversation as unread on the server. The server's events
     // then update the state.
     mark_narrow_as_unread: (narrow: Narrow) => Promise<void>;
+    // An AI summary of a topic's recent messages, as HTML.
+    get_topic_summary: (channel_id: number, topic: string) => Promise<string>;
     // Sets the current user's visibility policy for a topic, at once
     // and on the server; undefined removes it.
     set_topic_visibility_policy: (

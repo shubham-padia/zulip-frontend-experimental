@@ -245,6 +245,24 @@ export async function get_raw_message_content(
     return response.raw_content;
 }
 
+// An AI summary of the recent messages of a narrow, as HTML. Only
+// where the register response's server_can_summarize_topics is true.
+export async function get_messages_summary(
+    account: Account,
+    narrow: NarrowTerm[],
+    signal?: AbortSignal,
+): Promise<string> {
+    const response = await api_request({
+        account,
+        method: "GET",
+        path: "/messages/summary",
+        params: {narrow},
+        schema: z.object({summary: z.string()}),
+        ...(signal !== undefined && {signal}),
+    });
+    return response.summary;
+}
+
 // The Markdown of several messages, by message id, without those the
 // server did not send. A narrow to their channel includes messages from
 // before the user subscribed to it.

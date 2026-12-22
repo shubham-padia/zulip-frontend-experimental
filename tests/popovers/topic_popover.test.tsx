@@ -4,7 +4,11 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {ApiError} from "../../src/api/client.ts";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
-import {close_resolve_dialog, stop_topic_move} from "../../src/popovers/topic_actions.ts";
+import {
+    close_resolve_dialog,
+    stop_topic_move,
+    stop_topic_summary,
+} from "../../src/popovers/topic_actions.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {
     make_app_state,
@@ -52,6 +56,7 @@ beforeEach(() => {
 afterEach(() => {
     close_popover();
     stop_topic_move();
+    stop_topic_summary();
     flush();
     rendered?.dispose();
     rendered = undefined;
@@ -321,6 +326,60 @@ describe("TopicPopover actions", () => {
             draft.starred_message_ids = {};
         });
         expect(labels()).not.toContain("Unstar all messages in topic");
+    });
+
+    it("summarizes the topic's recent messages", async () => {
+        const state = make_state();
+        state.settings_data = {
+            server_can_summarize_topics: true,
+            realm_can_summarize_topics_group: 15,
+        };
+        state.unread_topic_counts = {9: {lunch: 2}};
+        const app = open_topic({state});
+        item("Summarize recent messages").click();
+        flush();
+        const dialog = document.querySelector(".settings-dialog")!;
+        expect(dialog.querySelector(".settings-dialog-title")?.textContent).toBe("lunch");
+        expect(dialog.querySelector("[role='status']")?.textContent).toBe("Loading…");
+        await settle();
+        expect(dialog.querySelector(".message-content")?.textContent).toBe("They chose tacos.");
+        expect(dialog.textContent).toContain("AI summaries may have errors.");
+        dialog.querySelector<HTMLElement>("button[type='submit']")!.click();
+        await settle();
+        expect(app.actions.calls).toEqual([
+            ["get_topic_summary", 9, "lunch"],
+            ["mark_narrow_as_read", {kind: "topic", channel_id: 9, topic: "lunch"}],
+        ]);
+        expect(document.querySelector(".settings-dialog")).toBeNull();
+    });
+
+    it("says why a topic cannot be summarized", async () => {
+        const state = make_state();
+        state.settings_data = {
+            server_can_summarize_topics: true,
+            realm_can_summarize_topics_group: 15,
+        };
+        open_topic({
+            state,
+            actions: {
+                async get_topic_summary() {
+                    await Promise.resolve();
+                    throw new ApiError({
+                        code: "BAD_REQUEST",
+                        msg: "Reached monthly limit for AI credits.",
+                        http_status: 400,
+                    });
+                },
+            },
+        });
+        item("Summarize recent messages").click();
+        await settle();
+        const dialog = document.querySelector(".settings-dialog")!;
+        expect(dialog.querySelector("[role='alert']")?.textContent).toBe(
+            "Reached monthly limit for AI credits.",
+        );
+        // Nothing is unread, so the dialog can only be closed.
+        expect(dialog.querySelector("button[type='submit']")).toBeNull();
     });
 
     it("says so in the view of a topic known to be empty", () => {
