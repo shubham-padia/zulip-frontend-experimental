@@ -1,0 +1,41 @@
+/* The image being cropped. Cropper.js replaces it with its own
+   elements, sized to the area. */
+
+.image-crop-area {
+    height: min(360px, 50vh);
+    overflow: hidden;
+    border-radius: 6px;
+    background-color: var(--color-background-settings-field);
+}
+
+.image-crop-source {
+    display: block;
+    max-width: 100%;
+    opacity: 0;
+}
+
+/* The image behind the crop box is dimmed the same in both themes. */
+.image-crop-area .cropper-modal {
+    background-color: hsl(0deg 0% 0%);
+    opacity: 0.6;
+}
+
+.image-crop-area :is(.cropper-line, .cropper-point) {
+    background-color: var(--color-accent-settings);
+}
+
+.image-crop-area .cropper-view-box {
+    outline-color: var(--color-accent-settings);
+}
+
+.image-crop-controls {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+    padding-top: 8px;
+}
+
+.image-crop-error {
+    margin: 8px 0 0;
+    color: var(--color-text-settings-failed);
+}

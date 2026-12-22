@@ -230,6 +230,14 @@ export function PlusIcon(props: IconProps): JSX.Element {
     );
 }
 
+export function MinusIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-minus">
+            <path d="M5 12h14" />
+        </Icon>
+    );
+}
+
 export function SquarePlusIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-square-plus">
