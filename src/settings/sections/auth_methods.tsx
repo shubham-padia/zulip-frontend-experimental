@@ -82,7 +82,7 @@ export function AuthMethodsSection(): JSX.Element {
                             "Configure the authentication methods for your organization.",
                     })}
                 </p>
-                <div class="auth-methods-list">
+                <div>
                     <For each={names()}>
                         {(name) => {
                             const method = ():
