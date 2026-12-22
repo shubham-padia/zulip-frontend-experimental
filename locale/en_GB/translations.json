@@ -1200,6 +1200,7 @@
     "You are moving messages to a topic that already exists. Messages from these topics will be combined.": "You are moving messages to a topic that already exists. Messages from these topics will be combined.",
     "You are not a member of any user groups.": "You are not a member of any user groups.",
     "You are not a member of this group.": "You are not a member of this group.",
+    "You are not allowed to remove this permission.": "You are not allowed to remove this permission.",
     "You are not allowed to start direct message conversations.": "You are not allowed to start direct message conversations.",
     "You are not subscribed to any channels.": "You are not subscribed to any channels.",
     "You are sending a message to a resolved topic. You can send as-is or unresolve the topic first.": "You are sending a message to a resolved topic. You can send as-is or unresolve the topic first.",

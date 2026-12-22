@@ -1216,6 +1216,7 @@
     "You are moving messages to a topic that already exists. Messages from these topics will be combined.": "Está a mover mensagens para um tópico que já existe. Mensagens desses tópicos serão combinadas.",
     "You are not a member of any user groups.": "Você não é membro de nenhum grupo de usuários.",
     "You are not a member of this group.": "Não é membro deste grupo.",
+    "You are not allowed to remove this permission.": "Não tem permissão para remover esta permissão.",
     "You are not allowed to start direct message conversations.": "Você não tem permissão para iniciar conversas por mensagem direta.",
     "You are not subscribed to any channels.": "Você não está inscrito em nenhum canal.",
     "You are sending a message to a resolved topic. You can send as-is or unresolve the topic first.": "Você está enviando uma mensagem para um tópico solucionado. Você pode enviá-la assim mesmo ou primeiro desmarcar o tópico como resolvido.",

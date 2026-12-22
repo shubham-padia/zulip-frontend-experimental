@@ -1391,6 +1391,7 @@
     "You are moving messages to a topic that already exists. Messages from these topics will be combined.": "Přesouváte zprávy do již existujícího tématu. Zprávy z těchto témat budou sloučeny.",
     "You are not a member of any user groups.": "Nejste členem žádné skupiny uživatelů.",
     "You are not a member of this group.": "Nejste členem této skupiny.",
+    "You are not allowed to remove this permission.": "Toto oprávnění nesmíte odebrat.",
     "You are not allowed to start direct message conversations.": "Nemáteí povoleno zahajovat rozhovory v přímých zprávách.",
     "You are not subscribed to any channels.": "Nejste přihlášeni k odběru žádných kanálů.",
     "You are sending a message to a resolved topic. You can send as-is or unresolve the topic first.": "Odesíláte zprávu do vyřešeného tématu. Můžete odeslat tak, jak je, nebo nejprve zrušit vyřešení tématu.",
