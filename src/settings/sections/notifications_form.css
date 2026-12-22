@@ -203,6 +203,31 @@
     }
 }
 
+@media (width < 450px) {
+    .notification-table th,
+    .notification-table td {
+        padding-right: 3px;
+        padding-left: 3px;
+    }
+
+    .notification-table th {
+        font-size: 11px;
+    }
+
+    .notification-table .notification-table-label {
+        padding-left: 8px;
+    }
+
+    .notification-table-header {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .notification-table .notification-table-customize-select {
+        width: 104px;
+    }
+}
+
 .notification-table-customize-select .settings-dropdown-button {
     height: 32px;
     font-size: 14px;
