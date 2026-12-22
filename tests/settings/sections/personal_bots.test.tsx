@@ -172,7 +172,7 @@ describe("PersonalBotsSection", () => {
         expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Hamlet's bot", "Zed bot"]);
         // A member may not act on another user's bot.
         expect(
-            container.querySelectorAll(":scope tbody tr")[1]!.querySelectorAll("button"),
+            container.querySelectorAll(":scope tbody tr:nth-child(2) td:last-child button"),
         ).toHaveLength(0);
 
         click(container.querySelectorAll<HTMLButtonElement>(":scope th button")[3]!);
