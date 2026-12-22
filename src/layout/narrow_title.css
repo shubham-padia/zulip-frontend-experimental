@@ -126,6 +126,18 @@
     }
 }
 
+/* On a tablet beside the left sidebar, the channel and topic need the
+   room more than the channel's description does. */
+@container navbar-title (width < 480px) {
+    .narrow-title-conversation {
+        max-width: 100%;
+    }
+
+    .narrow-title-conversation ~ .narrow-title-description {
+        display: none;
+    }
+}
+
 /* With too little room for a channel and topic on one line, the
    channel's name sits small above the topic, so that both stay
    readable. */
@@ -133,7 +145,6 @@
     .narrow-title-conversation {
         flex-direction: column;
         align-items: flex-start;
-        max-width: 100%;
         line-height: 1.2;
     }
 
@@ -155,10 +166,6 @@
     .narrow-title-conversation
         :is(.narrow-title-topic, .narrow-title-empty-topic) {
         max-width: 100%;
-    }
-
-    .narrow-title-conversation ~ .narrow-title-description {
-        display: none;
     }
 }
 
