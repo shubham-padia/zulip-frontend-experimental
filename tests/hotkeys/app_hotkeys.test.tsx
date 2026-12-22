@@ -12,6 +12,7 @@ import {
     SHOWN_NOTICES_STORAGE_KEY,
     clear_deprecation_notices_for_testing,
 } from "../../src/hotkeys/deprecation_notice.tsx";
+import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -130,6 +131,14 @@ describe("AppHotkeys", () => {
         flush();
         expect(feedback()).toBeUndefined();
         expect(window.location.hash).toBe("");
+    });
+
+    it.each(["n", "p"])("asks a spectator to log in with %s", (key) => {
+        render({kind: "combined_feed"}, make_app_state({is_spectator: true}));
+        expect(press(key).defaultPrevented).toBe(true);
+        expect(login_prompt()).toEqual({});
+        close_login_prompt();
+        flush();
     });
 
     it("goes to the next unread direct message with p, closing the compose box", () => {

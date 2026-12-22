@@ -165,7 +165,7 @@ describe("MessageEditHistory", () => {
     it("shows each version, with the diff and the topic change", async () => {
         const calls: number[] = [];
         const app = render_overlay(message, history_of(history, calls));
-        open_edit_history(5);
+        open_edit_history({is_spectator: false}, 5);
         flush();
         const dialog = document.querySelector<HTMLDialogElement>("dialog.edit-history")!;
         expect(dialog.open).toBe(true);
@@ -214,7 +214,7 @@ describe("MessageEditHistory", () => {
             await Promise.resolve();
             throw new ApiError({http_status: 400, code: "BAD_REQUEST", msg: ""});
         });
-        open_edit_history(5);
+        open_edit_history({is_spectator: false}, 5);
         flush();
         await settle();
         expect(document.querySelector(".edit-history-error")!.textContent).toBe(
@@ -225,7 +225,7 @@ describe("MessageEditHistory", () => {
 
     it("closes when the organization hides the history or the message goes", () => {
         const app = render_overlay(message, history_of(history));
-        open_edit_history(5);
+        open_edit_history({is_spectator: false}, 5);
         flush();
         expect(document.querySelector("dialog.edit-history")).not.toBeNull();
         app.update((draft) => {

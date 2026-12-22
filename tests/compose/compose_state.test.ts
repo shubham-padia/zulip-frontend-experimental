@@ -4,6 +4,7 @@ import {afterEach, describe, expect, it} from "vitest";
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import type {ComposeController} from "../../src/compose/compose_state.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
+import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {MessagesMoved} from "../../src/state/message_moves.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -49,6 +50,16 @@ describe("start", () => {
             "content",
         );
         expect(snapshot().recipient).toEqual({kind: "dm", user_ids: [8]});
+    });
+
+    it("asks a spectator to log in instead", () => {
+        const {compose, snapshot} = setup(make_app_state({is_spectator: true}));
+        expect(
+            compose.start({message_type: "channel", trigger: "reply_button"}, lunch),
+        ).toBeUndefined();
+        expect(snapshot().open).toBe(false);
+        expect(login_prompt()).toEqual({});
+        close_login_prompt();
     });
 
     it("leaves the box closed for a reply in an archived channel", () => {
