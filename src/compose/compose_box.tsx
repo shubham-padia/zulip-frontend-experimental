@@ -73,6 +73,7 @@ import {use_compose_target} from "./compose_target.ts";
 import {ComposeTargetButton} from "./compose_target_button.tsx";
 import {
     apply_selection,
+    handle_page_key,
     has_mac_keyboard,
     is_after_code_fence,
     textarea_selection,
@@ -1868,6 +1869,12 @@ export function ComposeBox(props: {
                                     if (
                                         handle_tab_to_submit(event, send_button) ||
                                         handle_list_indent_key(event, is_mac) ||
+                                        (!key_leaves_compose(
+                                            event.key,
+                                            compose.snapshot(),
+                                            event.currentTarget,
+                                        ) &&
+                                            handle_page_key(event)) ||
                                         event.key !== "Enter"
                                     ) {
                                         return;
