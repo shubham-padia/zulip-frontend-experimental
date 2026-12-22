@@ -17,6 +17,7 @@ import * as z from "zod/mini";
 
 import {LiveAnnouncer} from "../a11y/live_announcer.tsx";
 import {NewMessageAnnouncer} from "../a11y/new_message_announcer.tsx";
+import {SkipLink} from "../a11y/skip_link.tsx";
 import {ComposeBox} from "../compose/compose_box.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import {deferred_component} from "../deferred_component.tsx";
@@ -216,6 +217,7 @@ export function AppLayout(): JSX.Element {
     // navbar button opens one.
     const [open_overlay, set_open_overlay] = createSignal<OpenOverlay>(undefined);
     let left_sidebar_element: HTMLElement | undefined;
+    let main_element: HTMLElement | undefined;
     let left_toggle_button: HTMLButtonElement | undefined;
     let right_toggle_button: HTMLButtonElement | undefined;
     let user_filter_input: HTMLInputElement | undefined;
@@ -327,6 +329,7 @@ export function AppLayout(): JSX.Element {
                 },
             ]}
         >
+            <SkipLink target={() => main_element} />
             <NavbarAlerts />
             <Navbar
                 narrow={narrow()}
@@ -403,7 +406,12 @@ export function AppLayout(): JSX.Element {
                 >
                     <LeftSidebar narrow={narrow() ?? channel_topics_narrow()} hash={view_hash()} />
                 </nav>
-                <main class="app-main-column">
+                <main
+                    ref={(element) => {
+                        main_element = element;
+                    }}
+                    class="app-main-column"
+                >
                     <NotificationsBanner api={notification_api} />
                     <PopupBanners />
                     <Show
@@ -414,12 +422,12 @@ export function AppLayout(): JSX.Element {
                                     <Switch
                                         fallback={
                                             <div class="unsupported-view">
-                                                <p class="unsupported-view-message">
+                                                <h1 class="unsupported-view-message">
                                                     {$t({
                                                         defaultMessage:
                                                             "This view is not available yet.",
                                                     })}
-                                                </p>
+                                                </h1>
                                                 <a class="unsupported-view-link" href="#feed">
                                                     {$t({defaultMessage: "Go to combined feed"})}
                                                 </a>
