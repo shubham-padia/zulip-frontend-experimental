@@ -49,8 +49,14 @@ test("keyboard shortcuts select, reply, narrow and show help", async ({page, me,
     await page.keyboard.type("jk");
     await expect(textarea).toHaveValue("jk");
     await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
-    await page.keyboard.press("Escape");
+    // Emptied, the box closes for the arrow keys, which move in the
+    // feed.
+    await textarea.fill("");
+    await page.keyboard.press("ArrowDown");
     await expect(textarea).toHaveCount(0);
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[1]));
+    await page.keyboard.press("ArrowUp");
+    await expect(selected).toHaveAttribute("data-message-id", String(ids[0]));
 
     // ? shows the shortcuts, and Esc closes them.
     await page.keyboard.press("?");

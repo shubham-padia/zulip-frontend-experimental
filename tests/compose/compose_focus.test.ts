@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
-import {focus_in_empty_compose} from "../../src/compose/compose_focus.ts";
+import {focus_in_empty_compose, key_leaves_compose} from "../../src/compose/compose_focus.ts";
 import type {ComposeSnapshot} from "../../src/compose/compose_state.ts";
 
 describe("focus_in_empty_compose", () => {
@@ -15,6 +15,7 @@ describe("focus_in_empty_compose", () => {
         open: true,
         recipient: {kind: "channel", channel_id: fields.channel_id, topic: fields.topic ?? ""},
         content: fields.content ?? "",
+        is_unedited_restored_draft: false,
     });
 
     beforeEach(() => {
@@ -45,6 +46,7 @@ describe("focus_in_empty_compose", () => {
             open: true,
             recipient: {kind: "dm", user_ids},
             content: "",
+            is_unedited_restored_draft: false,
         });
         expect(focus_in_empty_compose(dm([]), dm_input)).toBe(true);
         expect(focus_in_empty_compose(dm([8]), dm_input)).toBe(false);
@@ -57,5 +59,44 @@ describe("focus_in_empty_compose", () => {
         expect(focus_in_empty_compose(channel({}), outside)).toBe(false);
         expect(focus_in_empty_compose(channel({}), null)).toBe(false);
         expect(focus_in_empty_compose(channel({}), field(`<button></button>`))).toBe(false);
+    });
+
+    describe("key_leaves_compose", () => {
+        function textarea(content: string, cursor: number): Element {
+            const element = document.createElement("textarea");
+            element.className = "compose-textarea";
+            element.value = content;
+            compose.replaceChildren(element);
+            element.setSelectionRange(cursor, cursor);
+            return element;
+        }
+
+        it("leaves an empty box", () => {
+            const focused = textarea("", 0);
+            for (const key of ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"]) {
+                expect(key_leaves_compose(key, channel({}), focused)).toBe(true);
+            }
+            expect(key_leaves_compose("ArrowUp", channel({content: "a"}), textarea("a", 0))).toBe(
+                false,
+            );
+        });
+
+        it("goes up from before spaces, but not down past them", () => {
+            const snapshot = channel({content: "  "});
+            expect(key_leaves_compose("ArrowUp", snapshot, textarea("  ", 0))).toBe(true);
+            expect(key_leaves_compose("ArrowUp", snapshot, textarea("  ", 2))).toBe(false);
+            expect(key_leaves_compose("ArrowDown", snapshot, textarea("  ", 0))).toBe(false);
+        });
+
+        it("leaves an unedited restored draft past its ends", () => {
+            const draft = {...channel({content: "draft"}), is_unedited_restored_draft: true};
+            expect(key_leaves_compose("ArrowUp", draft, textarea("draft", 0))).toBe(true);
+            expect(key_leaves_compose("ArrowUp", draft, textarea("draft", 5))).toBe(false);
+            expect(key_leaves_compose("ArrowDown", draft, textarea("draft", 5))).toBe(true);
+            expect(key_leaves_compose("ArrowDown", draft, textarea("draft", 0))).toBe(false);
+            expect(key_leaves_compose("PageDown", draft, textarea("draft", 5))).toBe(false);
+            // The recipient fields have their own arrow keys.
+            expect(key_leaves_compose("ArrowUp", draft, field("<input>"))).toBe(false);
+        });
     });
 });

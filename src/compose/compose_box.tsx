@@ -52,6 +52,7 @@ import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
 import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
+import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
 import type {FormatType} from "./compose_format.ts";
 import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
 import {ComposeInsertTools} from "./compose_insert_tools.tsx";
@@ -767,6 +768,19 @@ export function ComposeBox(props: {
             }
             close();
             return true;
+        },
+    });
+    // The box's own menus and typeahead took their arrow keys before
+    // this. The feed, which comes after the box, then handles the key.
+    use_hotkeys({
+        keys: compose_leaving_keys,
+        priority: hotkey_priority.compose,
+        while_typing: true,
+        run(key) {
+            if (key_leaves_compose(key, compose.snapshot(), document.activeElement)) {
+                close();
+            }
+            return false;
         },
     });
     use_compose_target_hotkey({
