@@ -19,6 +19,12 @@ import type {GroupSettingValue} from "../../state/types.ts";
 import {is_setting_group_empty} from "../../state/user_groups.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
 import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
+import {
+    PLAN_TYPE_PLUS,
+    PLAN_TYPE_SELF_HOSTED,
+    has_billing_access,
+    realm_plan_type,
+} from "../realm_plan.ts";
 import type {OrgJoinRestriction, TimeLimitInput} from "../realm_settings_data.ts";
 import {
     get_realm_permission_config,
@@ -848,6 +854,21 @@ function GuestSettings(): JSX.Element {
     );
     const access_group = create_realm_field(pending, "can_access_all_users_group", z.number(), 0);
     const waiting_period = use_realm_setting("realm_waiting_period_threshold", z.number(), 0);
+    const plan_allows_access_setting = (): boolean => {
+        const plan_type = realm_plan_type(state.settings_data);
+        return plan_type === PLAN_TYPE_PLUS || plan_type === PLAN_TYPE_SELF_HOSTED;
+    };
+    const plan_note = (): string | undefined => {
+        if (!permissions.is_admin() || plan_allows_access_setting()) {
+            return undefined;
+        }
+        return has_billing_access(state)
+            ? $t({
+                  defaultMessage:
+                      "This feature is available on Zulip Cloud Plus. Upgrade to access.",
+              })
+            : $t({defaultMessage: "This feature is available on Zulip Cloud Plus."});
+    };
     const access_config = createMemo(() =>
         get_realm_permission_config(state.settings_data, "can_access_all_users_group"),
     );
@@ -888,15 +909,17 @@ function GuestSettings(): JSX.Element {
                             "guest-users#configure-whether-guests-can-see-all-other-users",
                         )}
                     >
-                        <SettingsSelect
-                            id="id_realm_can_access_all_users_group"
-                            value={String(access_group.value())}
-                            options={system_group_options(state, config(), waiting_period())}
-                            disabled={!can_edit()}
-                            on_change={(value) => {
-                                access_group.set(Number.parseInt(value, 10));
-                            }}
-                        />
+                        <div data-tooltip={plan_note()}>
+                            <SettingsSelect
+                                id="id_realm_can_access_all_users_group"
+                                value={String(access_group.value())}
+                                options={system_group_options(state, config(), waiting_period())}
+                                disabled={!can_edit() || !plan_allows_access_setting()}
+                                on_change={(value) => {
+                                    access_group.set(Number.parseInt(value, 10));
+                                }}
+                            />
+                        </div>
                     </SettingsField>
                 )}
             </Show>

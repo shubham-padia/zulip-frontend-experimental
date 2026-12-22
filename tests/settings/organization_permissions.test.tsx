@@ -450,6 +450,18 @@ describe("OrganizationPermissions", () => {
         });
     });
 
+    it("needs Zulip Cloud Plus to limit what guests see, on Zulip Cloud", () => {
+        const access = (container: HTMLElement): HTMLSelectElement =>
+            container.querySelector<HTMLSelectElement>("#id_realm_can_access_all_users_group")!;
+        const {container} = render(IAGO, {realm_plan_type: 3, realm_can_manage_billing_group: 13});
+        expect(access(container).disabled).toBe(true);
+        expect(
+            access(container).closest<HTMLElement>("[data-tooltip]")!.dataset["tooltip"],
+        ).toMatch(/^This feature is available on Zulip Cloud Plus\./);
+        rendered?.dispose();
+        expect(access(render(IAGO, {realm_plan_type: 10}).container).disabled).toBe(false);
+    });
+
     it("saves web-public channel settings", async () => {
         const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
         const {container} = render(IAGO);
