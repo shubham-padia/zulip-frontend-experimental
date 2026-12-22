@@ -2107,6 +2107,21 @@ describe("message edits, moves and deletes", () => {
         expect(state.messages[30]?.pending_edit).toBeUndefined();
     });
 
+    it("never shows a one-time notice again once it is read", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const state = make_app_state({one_time_notices: {intro_resolve_topic: true}});
+        const {actions} = setup(state);
+        await actions.mark_one_time_notice_as_read("intro_resolve_topic");
+        expect(state.one_time_notices).toEqual({});
+        expect(requests_of(fetch_mock)).toEqual([
+            {
+                method: "POST",
+                path: "/users/me/onboarding_steps",
+                params: {onboarding_step: "intro_resolve_topic"},
+            },
+        ]);
+    });
+
     it("sends the hash of the content that an edit replaces", async () => {
         vi.stubGlobal("isSecureContext", true);
         const upload = {id: 7, name: "a.txt", path_id: "2/a.txt"};

@@ -1086,6 +1086,8 @@ export type AppActions = {
     // Resolves the topic of the message, or unresolves it, by moving
     // all of the topic's messages to the toggled name. The server
     // sends its notice to the topic, and update_message events.
+    // Never shows the one-time notice again, in any client.
+    mark_one_time_notice_as_read: (name: string) => Promise<void>;
     toggle_topic_resolved: (message_id: number, topic: string) => Promise<void>;
     // Deletes every message of a topic.
     delete_topic: (channel_id: number, topic: string) => Promise<void>;

@@ -34,6 +34,7 @@ import {
     update_reaction,
 } from "../api/messages.ts";
 import * as navigation_views_api from "../api/navigation_views.ts";
+import {mark_onboarding_step_as_read} from "../api/onboarding_steps.ts";
 import {create_reminder, delete_reminder} from "../api/reminders.ts";
 import * as saved_snippets_api from "../api/saved_snippets.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
@@ -1579,6 +1580,15 @@ export function create_actions(context: ActionContext): DataActions {
         async fetch_channel_topic_names(channel_id) {
             const topics = await get_channel_topics(account, channel_id, signal);
             return topics.map((topic) => topic.name);
+        },
+
+        // As the web app's post_onboarding_step_as_read. If this
+        // fails, the notice shows again after a reload.
+        async mark_one_time_notice_as_read(name) {
+            update((draft) => {
+                Reflect.deleteProperty(draft.one_time_notices, name);
+            });
+            await mark_onboarding_step_as_read({account, onboarding_step: name, signal});
         },
 
         // As the web app's message_edit.toggle_resolve_topic: the

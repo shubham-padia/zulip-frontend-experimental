@@ -280,7 +280,7 @@ function TopicControls(props: {
     function toggle_resolved(): void {
         void (async () => {
             try {
-                await toggle_topic_resolved(actions, topic(), props.message.id);
+                await toggle_topic_resolved(state, actions, topic(), props.message.id);
             } catch {
                 message_actions?.show_notice(
                     resolved()

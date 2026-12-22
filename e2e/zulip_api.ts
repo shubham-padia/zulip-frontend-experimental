@@ -823,3 +823,17 @@ export async function set_default_language(user: ZulipUser, language: string): P
         schema: success_schema,
     });
 }
+
+// Marks a one-time notice as seen, so that it does not show.
+export async function mark_onboarding_step_as_read(
+    user: ZulipUser,
+    onboarding_step: string,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "POST",
+        path: "/users/me/onboarding_steps",
+        params: {onboarding_step},
+        schema: success_schema,
+    });
+}

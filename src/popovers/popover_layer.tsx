@@ -21,6 +21,7 @@ import {MoreViewsPopover} from "./more_views_popover.tsx";
 import {PlaygroundLinksPopover} from "./playground_links_popover.tsx";
 import type {PopoverRequest} from "./popover_state.ts";
 import {close_popover, open_popover_anchor, open_popover_request} from "./popover_state.ts";
+import {ResolveTopicDialog} from "./resolve_topic_dialog.tsx";
 import {ScrollToTimePopover} from "./scroll_to_time_popover.tsx";
 import {TopicLinksPopover} from "./topic_links_popover.tsx";
 import {TopicMoveDialog} from "./topic_move_dialog.tsx";
@@ -178,6 +179,7 @@ export function PopoverLayer(): JSX.Element {
         <>
             <For each={requests()}>{(request) => render_popover(request)}</For>
             <TopicMoveDialog />
+            <ResolveTopicDialog />
             <ViewConfirmDialog />
             <DetachedUploadsDialog />
             <FolderManageDialog />
