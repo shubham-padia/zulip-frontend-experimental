@@ -129,9 +129,10 @@
 }
 
 /* The unread sort, an arrow alone, shows its arrow in either state,
-   in the accent color while it sorts. */
+   faint until used, and in the accent color while it sorts. */
 .recent-unread-sort-button {
     padding-inline: 5px;
+    color: var(--color-text-faint);
 
     .recent-sort-arrow {
         visibility: visible;
