@@ -33,7 +33,7 @@ import {use_message_right_click} from "../message_actions/message_right_click.ts
 import {use_message_touch} from "../message_actions/message_touch.ts";
 import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
@@ -63,6 +63,8 @@ import {feed_selection, updated_selection} from "./message_selection.ts";
 import {create_revealed_messages} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
 import {visible_message_ids} from "./muted_topics.ts";
+import {create_older_unreads} from "./older_unreads.ts";
+import {OlderUnreadsBanner} from "./older_unreads_banner.tsx";
 import type {MessagePlace} from "./opening_place.ts";
 import {
     RECIPIENT_HEADER_HEIGHT_PX,
@@ -502,6 +504,22 @@ function NarrowFeed(props: {
     const [near_gate_pending, set_near_gate_pending] = createSignal(
         at_message && untrack(() => is_conversation_view(props.narrow)),
     );
+    const older_unreads = create_older_unreads({
+        narrow: () => props.narrow,
+        opened_at_id: open_at_id,
+        at_message,
+        is_on_screen(message_id) {
+            const row = root?.querySelector(
+                `:scope [data-message-id="${CSS.escape(String(message_id))}"]`,
+            );
+            return (
+                root !== undefined &&
+                row !== null &&
+                row !== undefined &&
+                row.getBoundingClientRect().top >= root.getBoundingClientRect().top
+            );
+        },
+    });
     // After the user marks messages as unread, the feed leaves them
     // unread until the user leaves it or marks the view as read.
     const current_not_marking_reason = (): NotMarkingReason | undefined =>
@@ -509,7 +527,10 @@ function NarrowFeed(props: {
             narrow: props.narrow,
             at_message,
             policy: state.user_settings.web_mark_read_on_scroll_policy,
-            reading_prevented: message_actions.reading_prevented() || near_gate_pending(),
+            reading_prevented:
+                message_actions.reading_prevented() ||
+                near_gate_pending() ||
+                older_unreads.first_unread_id() !== undefined,
         });
     const not_marking = createMemo(current_not_marking_reason);
     const [banner_wanted, set_banner_wanted] = createSignal(false);
@@ -530,6 +551,11 @@ function NarrowFeed(props: {
             await actions.mark_as_read(message_ids);
         },
         can_mark_messages_read(visible) {
+            const older_unread_id = older_unreads.first_unread_id();
+            if (older_unread_id !== undefined && visible.has(older_unread_id)) {
+                older_unreads.clear();
+                flush();
+            }
             if (near_gate_pending()) {
                 const first_unread = first_unread_message_id(state, props.narrow);
                 if (first_unread === undefined || visible.has(first_unread)) {
@@ -558,6 +584,7 @@ function NarrowFeed(props: {
     function mark_view_as_read(): void {
         set_banner_wanted(false);
         set_near_gate_pending(false);
+        older_unreads.clear();
         message_actions.resume_reading();
         void (async () => {
             try {
@@ -1218,6 +1245,19 @@ function NarrowFeed(props: {
                     >
                         <HistoryLimitNotice />
                     </Show>
+                </Show>
+                <Show when={older_unreads.first_unread_id()}>
+                    {(message_id) => (
+                        <OlderUnreadsBanner
+                            on_jump={() => {
+                                window.location.hash = narrow_near_hash(
+                                    props.narrow,
+                                    message_id(),
+                                    make_narrow_url_context(state),
+                                );
+                            }}
+                        />
+                    )}
                 </Show>
                 <Show when={state_view() === "messages" && banner_reason()}>
                     {(reason) => (
