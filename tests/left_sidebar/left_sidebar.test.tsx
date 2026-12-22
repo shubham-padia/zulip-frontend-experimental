@@ -1092,6 +1092,39 @@ it("highlights the channel or topic of a filter narrow, as Zulip", () => {
     }
 });
 
+it("keeps the current channel in view when a channel is pinned", async () => {
+    const {set_state} = render_sidebar({kind: "channel", channel_id: 9});
+    const next_frame = async (): Promise<unknown> =>
+        new Promise((resolve) => {
+            requestAnimationFrame(resolve);
+        });
+    await next_frame();
+    const get_rect = vi
+        .spyOn(Element.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: Element) {
+            return this.matches(".left-sidebar-scroll")
+                ? new DOMRect(0, 0, 200, 100)
+                : new DOMRect(0, 500, 200, 20);
+        });
+    const scroll = vi.fn<(this: Element) => void>();
+    Element.prototype.scrollIntoView = scroll;
+    const set_pinned = async (pinned: boolean): Promise<void> => {
+        set_state((state) => {
+            state.channels[11]!.pin_to_top = pinned;
+        });
+        flush();
+        await next_frame();
+    };
+    await set_pinned(true);
+    expect(scroll.mock.contexts.map((row) => row.textContent)).toEqual([
+        expect.stringContaining("Denmark"),
+    ]);
+    // Unpinning may be meant to get a channel out of sight.
+    await set_pinned(false);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    get_rect.mockRestore();
+});
+
 it("shows a current topic with no messages", () => {
     const {container} = render_sidebar({kind: "topic", channel_id: 12, topic: "new topic"});
     const rows = [...container.querySelectorAll(".topic-row")];
