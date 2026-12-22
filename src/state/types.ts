@@ -1015,9 +1015,8 @@ export type AppActions = {
     set_presence_enabled: (presence_enabled: boolean) => Promise<void>;
     // Changes the user_list_style setting at once, and on the server.
     set_user_list_style: (user_list_style: UserListStyle) => Promise<void>;
-    // Changes settings of the left sidebar's views on the server, as
-    // the web app's left sidebar menus do. They change in the state
-    // when the server's user_settings event arrives.
+    // Changes settings of the left sidebar's views, as the web app's
+    // left sidebar menus do, at once and on the server.
     update_view_settings: (settings: ViewSettingsChange) => Promise<void>;
     // Marks every unread message of these as read, as the web app's
     // "Mark messages as read" dialog.

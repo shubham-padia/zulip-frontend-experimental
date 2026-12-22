@@ -1970,8 +1970,8 @@ export function create_actions(context: ActionContext): DataActions {
             }
         },
 
-        // As the web app's left sidebar menus, the settings change
-        // when the server's event arrives.
+        // As the web app's left sidebar menus. Like enter_sends, the
+        // settings change at once.
         async update_view_settings(settings) {
             const {
                 web_home_view,
@@ -1979,29 +1979,44 @@ export function create_actions(context: ActionContext): DataActions {
                 web_channel_default_view,
                 ...others
             } = settings;
-            await update_settings(
-                account,
-                {
-                    ...others,
-                    ...(web_stream_unreads_count_display_policy !== undefined && {
-                        web_stream_unreads_count_display_policy:
-                            stream_unreads_count_display_policy_code(
-                                web_stream_unreads_count_display_policy,
-                            ),
-                    }),
-                    ...(web_channel_default_view !== undefined && {
-                        web_channel_default_view:
-                            channel_default_view_code(web_channel_default_view),
-                    }),
-                    ...(web_home_view !== undefined && {
-                        web_home_view: web_home_view_code(
-                            web_home_view,
-                            state.realm.zulip_feature_level,
-                        ),
-                    }),
-                },
-                signal,
+            const previous = Object.fromEntries(
+                Object.entries(state.user_settings).filter(([name]) =>
+                    Object.hasOwn(settings, name),
+                ),
             );
+            update((draft) => {
+                Object.assign(draft.user_settings, settings);
+            });
+            try {
+                await update_settings(
+                    account,
+                    {
+                        ...others,
+                        ...(web_stream_unreads_count_display_policy !== undefined && {
+                            web_stream_unreads_count_display_policy:
+                                stream_unreads_count_display_policy_code(
+                                    web_stream_unreads_count_display_policy,
+                                ),
+                        }),
+                        ...(web_channel_default_view !== undefined && {
+                            web_channel_default_view:
+                                channel_default_view_code(web_channel_default_view),
+                        }),
+                        ...(web_home_view !== undefined && {
+                            web_home_view: web_home_view_code(
+                                web_home_view,
+                                state.realm.zulip_feature_level,
+                            ),
+                        }),
+                    },
+                    signal,
+                );
+            } catch (error) {
+                update((draft) => {
+                    Object.assign(draft.user_settings, previous);
+                });
+                throw error;
+            }
         },
 
         async mark_all_as_read(scope) {

@@ -3038,7 +3038,7 @@ describe("scheduled messages", () => {
 });
 
 describe("the left sidebar views' menus", () => {
-    it("changes the views' settings on the server, and waits for its event", async () => {
+    it("changes the views' settings at once and on the server", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success(), success()]);
         const {state, actions} = setup();
         state.realm.zulip_feature_level = 454;
@@ -3052,7 +3052,12 @@ describe("the left sidebar views' menus", () => {
             web_stream_unreads_count_display_policy: "no_channels",
             web_channel_default_view: "channel_feed",
         });
-        expect(state.user_settings.starred_message_counts).toBe(true);
+        expect(state.user_settings).toMatchObject({
+            starred_message_counts: false,
+            web_home_view: "recent_topics",
+            web_stream_unreads_count_display_policy: "no_channels",
+            web_channel_default_view: "channel_feed",
+        });
         expect(requests_of(fetch_mock)).toEqual([
             {method: "PATCH", path: "/settings", params: {starred_message_counts: "false"}},
             {
@@ -3070,6 +3075,15 @@ describe("the left sidebar views' menus", () => {
                 },
             },
         ]);
+    });
+
+    it("puts the views' settings back when the server refuses them", async () => {
+        stub_fetch_sequence([error_reply("BAD_REQUEST")]);
+        const {state, actions} = setup();
+        const changing = actions.update_view_settings({starred_message_counts: false});
+        expect(state.user_settings.starred_message_counts).toBe(false);
+        await expect(changing).rejects.toThrow();
+        expect(state.user_settings.starred_message_counts).toBe(true);
     });
 
     it("marks only the scope's messages as read, before the server answers", async () => {
