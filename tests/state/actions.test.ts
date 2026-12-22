@@ -1482,7 +1482,10 @@ describe("user group and invitation requests", () => {
         });
         await actions.update_user_group(31, {name: "hamlet", description: "Who is who"});
         await actions.update_user_group(31, {
-            permission: {setting: "can_mention_group", new_value: 14, old_value: 15},
+            permissions: [
+                {setting: "can_mention_group", new_value: 14, old_value: 15},
+                {setting: "can_leave_group", new_value: 9, old_value: 15},
+            ],
         });
         await actions.update_user_group(31, {deactivated: false});
         await actions.update_user_group_membership(31, "members", {add: [12], delete: []});
@@ -1509,7 +1512,10 @@ describe("user group and invitation requests", () => {
             {
                 method: "PATCH",
                 path: "/user_groups/31",
-                params: {can_mention_group: '{"new":14,"old":15}'},
+                params: {
+                    can_mention_group: '{"new":14,"old":15}',
+                    can_leave_group: '{"new":9,"old":15}',
+                },
             },
             {method: "PATCH", path: "/user_groups/31", params: {deactivated: "false"}},
             {method: "POST", path: "/user_groups/31/members", params: {add: "[12]"}},
