@@ -55,6 +55,7 @@ import {PopoverConfirm} from "./popover_confirm.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import {replace_popover} from "./popover_state.ts";
 import {UserCardCopyButton} from "./user_card_copy_button.tsx";
+import type {ProfileFieldValue} from "./user_card_data.ts";
 import {
     can_direct_message,
     last_seen_status,
@@ -112,6 +113,46 @@ function UserCardEmail(props: {email: string}): JSX.Element {
                 <UserCardCopyButton text={props.email} label={$t({defaultMessage: "Copy email"})} />
             </Show>
         </div>
+    );
+}
+
+// The value of a custom profile field, as
+// user_card_popover_custom_fields.hbs.
+function UserCardFieldValue(props: {field: ProfileFieldValue}): JSX.Element {
+    return (
+        <Show
+            when={props.field.url}
+            fallback={
+                <Show
+                    when={props.field.rendered_value}
+                    fallback={
+                        <span class="user-card-meta-text">
+                            <ExternalAccountIcon subtype={props.field.site} />
+                            {props.field.text}
+                        </span>
+                    }
+                >
+                    {(html) => <RenderedFieldValue html={html()} class="user-card-meta-text" />}
+                </Show>
+            }
+        >
+            {(url) => (
+                <>
+                    <a
+                        class="user-card-meta-text user-card-profile-link"
+                        href={url()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <ExternalAccountIcon subtype={props.field.site} />
+                        {props.field.text}
+                    </a>
+                    <Show when={props.field.type === profile_field_types.url}>
+                        <UserCardCopyButton text={url()} label={$t({defaultMessage: "Copy URL"})} />
+                    </Show>
+                </>
+            )}
+        </Show>
     );
 }
 
@@ -536,47 +577,7 @@ export function UserCard(props: {
                                     <span dir="auto" class="user-card-profile-field-name">
                                         {field.name}
                                     </span>
-                                    <Show
-                                        when={field.url}
-                                        fallback={
-                                            <Show
-                                                when={field.rendered_value}
-                                                fallback={
-                                                    <span class="user-card-meta-text">
-                                                        <ExternalAccountIcon subtype={field.site} />
-                                                        {field.text}
-                                                    </span>
-                                                }
-                                            >
-                                                {(html) => (
-                                                    <RenderedFieldValue
-                                                        html={html()}
-                                                        class="user-card-meta-text"
-                                                    />
-                                                )}
-                                            </Show>
-                                        }
-                                    >
-                                        {(url) => (
-                                            <>
-                                                <a
-                                                    class="user-card-meta-text user-card-profile-link"
-                                                    href={url()}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                >
-                                                    <ExternalAccountIcon subtype={field.site} />
-                                                    {field.text}
-                                                </a>
-                                                <Show when={field.type === profile_field_types.url}>
-                                                    <UserCardCopyButton
-                                                        text={url()}
-                                                        label={$t({defaultMessage: "Copy URL"})}
-                                                    />
-                                                </Show>
-                                            </>
-                                        )}
-                                    </Show>
+                                    <UserCardFieldValue field={field} />
                                 </div>
                             )}
                         </For>
