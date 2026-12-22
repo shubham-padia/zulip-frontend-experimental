@@ -27,6 +27,7 @@ import {
     SettingsSubsection,
     error_message,
 } from "../settings/settings_controls.tsx";
+import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import {has_group_permission, is_current_user_guest} from "../state/permissions.ts";
 import type {ChannelInfo, ChannelSubscribers, User} from "../state/types.ts";
@@ -106,15 +107,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
             state,
             actions,
         );
-        return channel_name === undefined
-            ? undefined
-            : $t(
-                  {
-                      defaultMessage:
-                          "Failed to fetch subscribers of #{channel_name}. Remove the channel and try again.",
-                  },
-                  {channel_name},
-              );
+        return channel_name === undefined ? undefined : subscriber_fetch_failure(channel_name);
     }
 
     async function add(): Promise<void> {
