@@ -158,6 +158,29 @@ function topic_name(state: Pick<AppState, "realm">, topic: string): TopicName {
         : {name: topic, is_empty: false};
 }
 
+// An image that was deleted before the server made its thumbnail is
+// still loading in the history, and always will be.
+function without_loading_images(html: string | undefined): string | undefined {
+    if (html === undefined) {
+        return undefined;
+    }
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const images = template.content.querySelectorAll("img.image-loading-placeholder");
+    if (images.length === 0) {
+        return html;
+    }
+    for (const image of images) {
+        image.setAttribute("src", "/static/images/errors/image-not-exist.png");
+        image.setAttribute(
+            "alt",
+            $t({defaultMessage: "This file does not exist or has been deleted."}),
+        );
+        image.classList.remove("image-loading-placeholder");
+    }
+    return template.innerHTML;
+}
+
 // As the web app's fetch_and_render_message_history: the versions
 // of the message, oldest first, from its history.
 export function edit_history_versions(
@@ -202,7 +225,7 @@ export function edit_history_versions(
         if (index === 0) {
             version.notice = $t({defaultMessage: "Posted by {full_name}"}, {full_name});
             if (!moves_only) {
-                version.content_html = entry.rendered_content;
+                version.content_html = without_loading_images(entry.rendered_content);
             } else if (original_stream_id !== undefined) {
                 version.channel = {
                     name: channel_name(state, original_stream_id),
@@ -217,7 +240,7 @@ export function edit_history_versions(
             ? $t({defaultMessage: "Edited by {full_name}"}, {full_name})
             : $t({defaultMessage: "Moved by {full_name}"}, {full_name});
         if (content_edited) {
-            version.content_html = entry.content_html_diff;
+            version.content_html = without_loading_images(entry.content_html_diff);
         }
         if (entry.prev_stream !== undefined && after_stream_id !== undefined) {
             version.channel = {
