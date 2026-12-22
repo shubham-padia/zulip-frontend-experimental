@@ -61,6 +61,7 @@ export function start_spectator_session(options: {
         try {
             await renew_session({
                 user_id: state.current_user_id,
+                server_generation: response.server_generation,
                 signal,
                 // Terms of service are for accounts.
                 open_page: () => undefined,

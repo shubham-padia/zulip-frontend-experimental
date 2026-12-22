@@ -139,6 +139,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         queue_id: "1764500000:1",
         last_event_id: -1,
         zulip_feature_level: 527,
+        server_generation: 1700000000,
         idle_queue_timeout_secs: 600,
         realm_name: "Zulip Dev",
         realm_icon_url: "/static/images/logo/zulip-icon-square.svg",

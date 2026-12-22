@@ -447,6 +447,8 @@ export const register_response_schema = z.object({
     last_event_id: z.optional(z.number()),
     zulip_feature_level: z.number(),
     // From "realm".
+    // When the server started, in seconds since the epoch.
+    server_generation: z.number(),
     realm_name: z.string(),
     realm_icon_url: z.string(),
     // From feature level 257, below the client's minimum.
