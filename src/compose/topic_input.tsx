@@ -100,6 +100,16 @@ export function TopicInput(props: {
         props.channel_id === undefined ? undefined : get_channel_info(state, props.channel_id);
     const empty_topic_only = (): boolean => is_empty_topic_only_channel(channel(), state.realm);
     const [focused, set_focused] = createSignal(false);
+    // As Zulip's handle_topic_length_limit: what does not fit is cut
+    // off, and the field shakes to say so.
+    const [too_long, set_too_long] = createSignal(false);
+    function cut_to_limit(field: HTMLInputElement): void {
+        const limit = state.realm.max_topic_length;
+        if (field.value.length > limit) {
+            field.value = field.value.slice(0, limit);
+            set_too_long(true);
+        }
+    }
     // As Zulip's update_topic_displayed_text.
     const shows_empty_topic = (): boolean =>
         empty_topic_only() ||
@@ -253,7 +263,7 @@ export function TopicInput(props: {
                     {
                         "topic-input-invalid": props.error_id !== undefined,
                         "topic-input-empty-topic": shows_empty_topic(),
-                        "compose-shake": props.shaking === true,
+                        "compose-shake": props.shaking === true || too_long(),
                     },
                 ]}
                 type="text"
@@ -263,8 +273,10 @@ export function TopicInput(props: {
                 aria-label={props.label ?? $t({defaultMessage: "Topic"})}
                 aria-invalid={props.error_id === undefined ? undefined : "true"}
                 aria-describedby={props.error_id}
-                onAnimationEnd={() => props.on_shake_end?.()}
-                maxlength={state.realm.max_topic_length}
+                onAnimationEnd={() => {
+                    set_too_long(false);
+                    props.on_shake_end?.();
+                }}
                 autocomplete="off"
                 role="combobox"
                 aria-autocomplete="list"
@@ -275,6 +287,7 @@ export function TopicInput(props: {
                 }
                 onInput={(event) => {
                     set_open(true);
+                    cut_to_limit(event.currentTarget);
                     props.on_input(event.currentTarget.value);
                 }}
                 onKeyDown={on_keydown}
