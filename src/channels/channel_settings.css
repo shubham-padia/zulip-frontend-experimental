@@ -239,3 +239,8 @@
     margin: 0 0 16px;
     color: var(--color-text-settings-muted);
 }
+
+/* Across from the title, as in the settings' lists. */
+.channel-settings .settings-subsection-header .settings-filter-input {
+    margin-inline-start: auto;
+}

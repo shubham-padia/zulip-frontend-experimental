@@ -916,7 +916,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                         >
                             <Button
                                 type="submit"
-                                variant="primary"
+                                variant="tinted"
                                 class="group-add-members-submit"
                                 disabled={!can_add() || add_request.pending() || nothing_to_add()}
                             >
