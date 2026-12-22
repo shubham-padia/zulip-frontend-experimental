@@ -28,7 +28,7 @@ import {
     typeahead_option_id,
 } from "../../typeahead/typeahead_list.tsx";
 import type {GroupPill, GroupPillSuggestion} from "../group_pills.ts";
-import {pill_of_suggestion} from "../group_pills.ts";
+import {group_pill_card, pill_of_suggestion} from "../group_pills.ts";
 
 export function SettingsGroupPillInput(props: {
     id?: string;
@@ -154,6 +154,7 @@ export function SettingsGroupPillInput(props: {
                                 state.users[pill.user_id]?.is_active === false
                             }
                             disabled={props.disabled}
+                            card={group_pill_card(pill)}
                             on_remove={() => {
                                 remove(index());
                             }}

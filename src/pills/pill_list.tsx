@@ -14,6 +14,8 @@ import {Show} from "solid-js";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
+import type {CardTarget} from "../popovers/popover_state.ts";
+import {toggle_card} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
@@ -183,10 +185,23 @@ export function PillItem(props: {
     // Strikes the name through, as of a deactivated user.
     deactivated?: boolean;
     disabled?: boolean | undefined;
+    // What a click on the pill shows.
+    card?: CardTarget | undefined;
     on_remove: () => void;
     // What goes between the name and the button.
     children?: JSX.Element;
 }): JSX.Element {
+    function toggle(event: Event & {currentTarget: HTMLElement}): void {
+        const {target, currentTarget} = event;
+        if (
+            props.card !== undefined &&
+            target instanceof Element &&
+            target.closest("button") === null
+        ) {
+            toggle_card(props.card, currentTarget);
+        }
+    }
+
     return (
         <span
             {...props.data}
@@ -194,6 +209,13 @@ export function PillItem(props: {
             class={["pill", props.class ?? "", {"pill-deactivated": props.deactivated === true}]}
             role="listitem"
             tabindex={props.disabled === true ? undefined : 0}
+            onClick={toggle}
+            onKeyDown={(event) => {
+                if (event.key === "Enter" && props.card !== undefined) {
+                    event.preventDefault();
+                    toggle(event);
+                }
+            }}
         >
             {props.image}
             <span dir="auto" class="pill-name">

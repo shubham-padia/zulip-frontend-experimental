@@ -333,7 +333,7 @@ describe("GroupsOverlay", () => {
         });
         container
             .querySelectorAll(".group-permission-field")[5]!
-            .querySelector<HTMLButtonElement>(".member-pill-remove")!
+            .querySelector<HTMLButtonElement>(".pill-remove")!
             .click();
         flush();
         expect(save_button(container)).toBeDefined();

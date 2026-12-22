@@ -21,6 +21,7 @@ import {
     create_typeahead_navigation,
     typeahead_option_id,
 } from "../../typeahead/typeahead_list.tsx";
+import {group_pill_card} from "../group_pills.ts";
 import type {
     GroupSettingPill,
     GroupSettingSuggestion,
@@ -203,6 +204,7 @@ export function GroupSettingPicker(props: {
                             }
                             class="group-setting-pill"
                             disabled={props.disabled}
+                            card={group_pill_card(pill)}
                             on_remove={() => {
                                 remove(index());
                             }}

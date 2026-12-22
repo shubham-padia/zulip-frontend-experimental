@@ -16,6 +16,7 @@ import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ExpandDiagonalIcon} from "../icons.tsx";
+import type {CardTarget} from "../popovers/popover_state.ts";
 import {
     TypeaheadList,
     create_typeahead_navigation,
@@ -37,6 +38,8 @@ export type Pill = {
     class?: string;
     // Data attributes, such as data-user-id.
     data?: Record<string, string>;
+    // What a click on the pill shows.
+    card?: CardTarget;
     // Whether the pill has a button to put what it holds in its
     // place, as a group's members.
     expandable?: boolean;
@@ -207,6 +210,7 @@ export function PillInput<T>(props: {
                             image={pill().image?.()}
                             class={pill().class}
                             data={pill().data}
+                            card={pill().card}
                             disabled={props.disabled}
                             on_remove={() => {
                                 props.on_remove(index());
