@@ -42,6 +42,20 @@
     white-space: nowrap;
 }
 
+.hotkey-feedback-action {
+    flex: none;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    white-space: nowrap;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
 .hotkey-feedback-spinner {
     flex: none;
     align-self: center;

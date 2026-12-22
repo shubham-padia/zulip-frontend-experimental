@@ -295,6 +295,19 @@ export function AppHotkeys(props: {
                                 {(title) => <span class="hotkey-feedback-title">{title()}</span>}
                             </Show>
                             <span class="hotkey-feedback-text">{current().text}</span>
+                            <Show when={current().action}>
+                                {(action) => (
+                                    <button
+                                        type="button"
+                                        class="hotkey-feedback-action"
+                                        onClick={() => {
+                                            action().run();
+                                        }}
+                                    >
+                                        {action().label}
+                                    </button>
+                                )}
+                            </Show>
                         </div>
                     )}
                 </Show>

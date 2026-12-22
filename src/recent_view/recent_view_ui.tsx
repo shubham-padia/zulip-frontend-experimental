@@ -21,6 +21,7 @@ import * as z from "zod/mini";
 import {vivid_channel_color} from "../channel_color.ts";
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
+import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, ClockIcon, DirectMessageIcon, SearchIcon} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
@@ -53,11 +54,7 @@ import {
     ViewSearch,
 } from "../views/view_parts.tsx";
 import {use_view_tab_focus} from "../views/view_tab_focus.ts";
-import {
-    go_to_focused_channel_topics,
-    toggled_visibility_policy,
-    topics_filter_schema,
-} from "../views/views_util.ts";
+import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
 
 import type {
     RecentConversation,
@@ -288,13 +285,7 @@ export function RecentView(): JSX.Element {
             return;
         }
         event.preventDefault();
-        run(async () =>
-            actions.set_topic_visibility_policy(
-                channel_id,
-                topic,
-                toggled_visibility_policy(state, channel_id, topic),
-            ),
-        );
+        void toggle_topic_mute(state, actions, channel_id, topic);
     }
 
     // As in the web app, a click anywhere in a row's channel or

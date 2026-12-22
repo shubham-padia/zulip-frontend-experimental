@@ -10,15 +10,14 @@
 
 import {paste_context} from "../compose/compose_paste.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
+import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {show_lightbox_near_message} from "../lightbox/lightbox_hotkey.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import {edit_history_access} from "../message_edit_history/edit_history.ts";
 import {open_edit_history} from "../message_edit_history/edit_history_overlay.ts";
 import {message_condense} from "../message_feed/condense.ts";
-import {ignore_failure} from "../popovers/channel_popover.tsx";
 import {can_move_message} from "../state/message_permissions.ts";
 import type {AppActions, AppState} from "../state/types.ts";
-import {toggled_visibility_policy} from "../views/views_util.ts";
 
 import {can_toggle_link_previews} from "./link_previews.ts";
 import type {MessageActions} from "./message_actions.ts";
@@ -159,13 +158,7 @@ export function use_message_hotkeys(
                     if (asked_to_log_in(state)) {
                         return true;
                     }
-                    void ignore_failure(
-                        actions.set_topic_visibility_policy(
-                            message.stream_id,
-                            message.topic,
-                            toggled_visibility_policy(state, message.stream_id, message.topic),
-                        ),
-                    );
+                    void toggle_topic_mute(state, actions, message.stream_id, message.topic);
                     break;
                 case "toggle_link_previews":
                     if (!can_toggle_link_previews(state, message)) {

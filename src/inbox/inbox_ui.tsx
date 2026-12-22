@@ -8,6 +8,7 @@ import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
 import {
     BellOffIcon,
@@ -43,11 +44,7 @@ import {
 } from "../views/view_parts.tsx";
 import {use_view_tab_focus} from "../views/view_tab_focus.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
-import {
-    go_to_focused_channel_topics,
-    toggled_visibility_policy,
-    topics_filter_schema,
-} from "../views/views_util.ts";
+import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
 
 import type {
     InboxChannel,
@@ -205,17 +202,7 @@ export function InboxPage(props: {children: JSX.Element; channel_view?: boolean}
             return;
         }
         event.preventDefault();
-        void (async () => {
-            try {
-                await actions.set_topic_visibility_policy(
-                    channel_id,
-                    topic,
-                    toggled_visibility_policy(state, channel_id, topic),
-                );
-            } catch {
-                // The icon keeps showing the policy the server has.
-            }
-        })();
+        void toggle_topic_mute(state, actions, channel_id, topic);
     }
 
     // With nothing focused, as when the view opens, the arrow keys
