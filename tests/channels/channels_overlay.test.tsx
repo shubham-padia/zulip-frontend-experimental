@@ -1008,7 +1008,7 @@ describe("ChannelsOverlay", () => {
             expect(as_member.container.querySelector("#id_new_message_retention_days")).toBeNull();
             as_member.container.remove();
 
-            const {container, actions} = await render_overlay("#channels/new", {
+            const {container, actions, update} = await render_overlay("#channels/new", {
                 state: advanced_state(100),
             });
             expand(container);
@@ -1018,6 +1018,19 @@ describe("ChannelsOverlay", () => {
             expect(retention.selectedOptions[0]!.textContent).toBe(
                 "Organization default (30 days)",
             );
+            // A plan without the setting says so beside it.
+            const upgrade_tip = (): string | undefined =>
+                retention.closest(".settings-field")!.querySelector(".settings-banner")
+                    ?.textContent;
+            expect(upgrade_tip()).toBeUndefined();
+            update((draft) => {
+                draft.settings_data["zulip_plan_is_not_limited"] = false;
+            });
+            expect(upgrade_tip()).toContain("Available on Zulip Cloud Standard.");
+            expect(retention.disabled).toBe(true);
+            update((draft) => {
+                draft.settings_data["zulip_plan_is_not_limited"] = true;
+            });
             choose(
                 container.querySelector<HTMLSelectElement>("#id_new_topics_policy")!,
                 "empty_topic_only",
