@@ -3,12 +3,31 @@
 // when the move takes the selected message and the messages after
 // it, the view goes to their new topic, with the same message
 // selected. It replaces the old view in the history when no
-// messages stay behind.
+// messages stay behind. A search in the topic goes along too.
 
+import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {MessagesMoved} from "../state/message_moves.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState} from "../state/types.ts";
+
+function narrow_in_topic(narrow: Narrow, to: MessagesMoved["to"]): Narrow {
+    if (narrow.kind !== "filter") {
+        return {kind: "topic", channel_id: to.stream_id, topic: to.topic};
+    }
+    return {
+        kind: "filter",
+        terms: narrow.terms.map((term) => {
+            if (term.negated) {
+                return term;
+            }
+            if (term.operator === "channel") {
+                return {...term, operand: to.stream_id};
+            }
+            return term.operator === "topic" ? {...term, operand: to.topic} : term;
+        }),
+    };
+}
 
 export function view_after_move(
     narrow: Narrow,
@@ -16,11 +35,11 @@ export function view_after_move(
     selected_id: number | undefined,
     move: MessagesMoved,
 ): {narrow: Narrow; replace: boolean} | undefined {
+    const {channel_id, topic} = narrow_place(narrow);
     if (
         move.propagate_mode === "change_one" ||
-        narrow.kind !== "topic" ||
-        narrow.channel_id !== move.from.stream_id ||
-        narrow.topic.toLowerCase() !== move.from.topic.toLowerCase() ||
+        channel_id !== move.from.stream_id ||
+        topic?.toLowerCase() !== move.from.topic.toLowerCase() ||
         selected_id === undefined ||
         !move.message_ids.includes(selected_id)
     ) {
@@ -31,7 +50,7 @@ export function view_after_move(
     const old_topic_empty =
         staying.length === 0 && loaded?.found_oldest === true && loaded.found_newest;
     return {
-        narrow: {kind: "topic", channel_id: move.to.stream_id, topic: move.to.topic},
+        narrow: narrow_in_topic(narrow, move.to),
         replace: move.propagate_mode === "change_all" || old_topic_empty,
     };
 }
