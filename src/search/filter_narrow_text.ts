@@ -83,13 +83,18 @@ export function filter_title(
 }
 
 // Whether the narrow is a search, which the search bar keeps showing,
-// rather than a view with a title, as the web app's
-// Filter.is_common_narrow.
+// rather than a view of its own, as the web app's
+// Filter.is_common_narrow. Unread and alerted messages are searches,
+// though they have a title.
 export function is_search_narrow(
     terms: readonly NarrowCanonicalTerm[],
     state: TitleState,
 ): boolean {
-    return filter_title(terms, state) === undefined;
+    const types = sorted_term_types(terms);
+    return (
+        filter_title(terms, state) === undefined ||
+        (types.length === 1 && (types[0] === "is-unread" || types[0] === "is-alerted"))
+    );
 }
 
 // The free text of a search, if any.

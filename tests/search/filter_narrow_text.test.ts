@@ -66,7 +66,10 @@ describe("filter_title", () => {
             expect(filter_title(terms, state)).toBeUndefined();
             expect(is_search_narrow(terms, state)).toBe(true);
         }
-        expect(is_search_narrow([term("is", "unread")], state)).toBe(false);
+        // These have a title, but stay in the search bar.
+        expect(is_search_narrow([term("is", "unread")], state)).toBe(true);
+        expect(is_search_narrow([term("is", "alerted")], state)).toBe(true);
+        expect(is_search_narrow([term("is", "starred")], state)).toBe(false);
     });
 });
 
