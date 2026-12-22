@@ -25,6 +25,7 @@ import {MemberPillInput} from "../groups/member_pill_input.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
+import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -676,22 +677,7 @@ function InviteDialogPanel(props: {on_close: () => void}): JSX.Element {
             return true;
         },
     });
-    onSettled(() => {
-        const element = dialog!;
-        const opener = document.activeElement;
-        try {
-            element.showModal();
-        } catch {
-            // Without showModal, as in the unit tests' DOM, it opens
-            // in place.
-            element.open = true;
-        }
-        return () => {
-            if (opener instanceof HTMLElement && opener.isConnected) {
-                opener.focus();
-            }
-        };
-    });
+    onSettled(() => open_modal_dialog(dialog!));
     return (
         <dialog
             ref={(element) => {

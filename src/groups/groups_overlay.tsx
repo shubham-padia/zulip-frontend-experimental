@@ -23,6 +23,7 @@ import {
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
+import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {create_location_hash} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
@@ -378,22 +379,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
             return true;
         },
     });
-    onSettled(() => {
-        const element = dialog!;
-        const opener = document.activeElement;
-        try {
-            element.showModal();
-        } catch {
-            // Without showModal, as in the unit tests' DOM, it opens
-            // in place.
-            element.open = true;
-        }
-        return () => {
-            if (opener instanceof HTMLElement && opener.isConnected) {
-                opener.focus();
-            }
-        };
-    });
+    onSettled(() => open_modal_dialog(dialog!));
     return (
         <dialog
             ref={(element) => {

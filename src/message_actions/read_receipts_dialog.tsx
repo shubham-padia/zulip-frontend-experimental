@@ -22,6 +22,7 @@ import {ApiError} from "../api/client.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
+import {open_modal_dialog} from "../layout/modal_dialog.ts";
 import {UserCard} from "../popovers/user_card.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
@@ -96,14 +97,7 @@ function ReadReceiptsContent(props: {
 
     onSettled(() => {
         const element = dialog!;
-        const opener = document.activeElement;
-        try {
-            element.showModal();
-        } catch {
-            // Without showModal, as in the unit tests' DOM, it opens
-            // in place.
-            element.open = true;
-        }
+        const close_dialog = open_modal_dialog(element);
         const message_id = untrack(() => props.message.id);
         let disposed = false;
         let request_count = 0;
@@ -142,9 +136,7 @@ function ReadReceiptsContent(props: {
             disposed = true;
             clearInterval(timer);
             window.removeEventListener("hashchange", close);
-            if (opener instanceof HTMLElement && opener.isConnected) {
-                opener.focus();
-            }
+            close_dialog();
         };
     });
 
