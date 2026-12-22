@@ -38,8 +38,9 @@ export type ConnectionStatus =
     // Polls keep failing. The next try is in retry_delay_seconds,
     // rounded to whole seconds.
     | {kind: "failing"; retry_delay_seconds: number}
-    // Registering a new event queue, and loading the state again.
-    | {kind: "reloading"};
+    // Registering a new event queue, and loading the state again. The
+    // session says whether the server or the app was updated.
+    | {kind: "reloading"; is_update?: true};
 
 export type EventLoop = {
     // The queue to delete when the loop stops.

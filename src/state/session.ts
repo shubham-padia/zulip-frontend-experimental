@@ -264,6 +264,7 @@ export async function start_session(
     // open. The browser's history entry keeps the message.
     function reload_app(): void {
         compose_controller(state).save_for_next_session();
+        set_connection_status({kind: "reloading", is_update: true});
         reload_page();
     }
 
@@ -383,7 +384,13 @@ export async function start_session(
             );
             return new_queue;
         },
-        on_status: set_connection_status,
+        on_status(status) {
+            set_connection_status(
+                status.kind === "reloading" && reloading_by_choice
+                    ? {...status, is_update: true}
+                    : status,
+            );
+        },
     });
 
     watch_for_wake(loop.wake, controller.signal);

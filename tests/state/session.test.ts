@@ -474,9 +474,13 @@ describe("start_session", () => {
         const statuses: string[] = [];
         createRoot(() => {
             createEffect(
-                () => connection.status().kind,
-                (kind) => {
-                    statuses.push(kind);
+                () => connection.status(),
+                (status) => {
+                    statuses.push(
+                        status.kind === "reloading" && status.is_update === true
+                            ? "reloading for an update"
+                            : status.kind,
+                    );
                 },
             );
         });
@@ -499,7 +503,7 @@ describe("start_session", () => {
             expect(server.params("DELETE /events")).toEqual([{queue_id: "1764500000:1"}]);
         });
         flush();
-        expect(statuses).toEqual(["connected", "reloading", "connected"]);
+        expect(statuses).toEqual(["connected", "reloading for an update", "connected"]);
         connection.retry_now();
         void session.stop();
     });

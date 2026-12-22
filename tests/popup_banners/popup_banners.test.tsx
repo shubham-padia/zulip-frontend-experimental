@@ -134,6 +134,9 @@ describe("PopupBanners", () => {
         flush();
         expect(banner(rendered)!.getAttribute("role")).toBe("status");
         expect(visible_label(rendered)).toBe("Reloading…");
+        rendered.connection.set_status({kind: "reloading", is_update: true});
+        flush();
+        expect(visible_label(rendered)).toBe("The application has been updated; Reloading…");
     });
 
     it("reloads once the user is idle after a server upgrade", () => {
