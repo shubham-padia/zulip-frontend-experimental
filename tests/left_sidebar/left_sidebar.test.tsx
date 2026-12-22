@@ -2160,9 +2160,12 @@ describe("the filter's arrow keys", () => {
         input.focus();
         flush();
         expect(press(input, "Tab")).toBe(false);
+        const scroll_into_view = vi.fn();
+        Element.prototype.scrollIntoView = scroll_into_view;
         press(input, "ArrowDown");
         const row = container.querySelector<HTMLElement>("[data-row-cursor]");
         expect(row).toBe(view_rows(container)[0]);
+        expect(scroll_into_view).toHaveBeenLastCalledWith({block: "center"});
         expect(press(input, "Tab", {shiftKey: true})).toBe(false);
         expect(press(input, "Tab")).toBe(true);
         expect(document.activeElement).toBe(row);

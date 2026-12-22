@@ -1034,6 +1034,9 @@ export function LeftSidebar(props: {
         filter_input?.setSelectionRange(filter_input.value.length, filter_input.value.length);
     }
     const cursor = create_row_cursor({
+        // As in Zulip's LeftSidebarListCursor, so that the headings that
+        // stay at the top don't cover the row.
+        scroll_to: "center",
         rows: shown_rows,
         // The offer to search all topics comes after any match.
         first_row: (rows) =>
@@ -1052,6 +1055,7 @@ export function LeftSidebar(props: {
     // The zoomed-in list's filter, whose cursor moves through the
     // channel's topics only.
     const topic_cursor = create_row_cursor({
+        scroll_to: "nearest",
         rows: (from) => shown_rows(from).filter((row) => row.classList.contains("topic-row")),
         first_row: (rows) => rows[0],
         open(row) {

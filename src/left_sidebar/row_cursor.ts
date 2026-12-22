@@ -26,6 +26,9 @@ export function create_row_cursor(options: {
     // Where the cursor starts.
     first_row: (rows: HTMLElement[]) => HTMLElement | undefined;
     open: (row: HTMLElement) => void;
+    // Where the cursor's row scrolls to: the center of the list, or
+    // only as far as it takes to show it.
+    scroll_to: "center" | "nearest";
 }): RowCursor {
     let current: HTMLElement | undefined;
     let is_visible = false;
@@ -35,7 +38,7 @@ export function create_row_cursor(options: {
         current = row;
         if (row !== undefined && is_visible) {
             row.setAttribute(cursor_attribute, "");
-            row.scrollIntoView({block: "nearest"});
+            row.scrollIntoView({block: options.scroll_to});
         }
     }
 
