@@ -1,0 +1,11 @@
+/* What the forms say about a channel name that is taken. */
+
+.channel-name-conflict-rename {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}

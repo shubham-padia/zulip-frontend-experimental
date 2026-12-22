@@ -17,7 +17,6 @@ import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {set_created_channel_id} from "../onboarding/first_channel.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
-import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
@@ -28,11 +27,9 @@ import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 
 import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
+import {ChannelNameConflict, find_by_name, find_channel_by_name} from "./channel_name_conflict.tsx";
 import type {ChannelPrivacy} from "./channel_permissions.ts";
-import {
-    can_change_permissions_requiring_metadata_access,
-    creatable_channel_privacies,
-} from "./channel_permissions.ts";
+import {creatable_channel_privacies} from "./channel_permissions.ts";
 import {history_needs_topics_reason, retention_days_error} from "./channel_setting_fields.tsx";
 import {
     channel_code_language_feature_level,
@@ -54,23 +51,6 @@ type Step = "settings" | "subscribers";
 
 // How many subscribers the web app asks to confirm.
 const large_subscriber_count = 50;
-
-// Channel names are unique regardless of case.
-function find_by_name(channels: ChannelInfo[], name: string): ChannelInfo | undefined {
-    const key = name.toLowerCase();
-    return channels.find((channel) => channel.name.toLowerCase() === key);
-}
-
-function find_channel_by_name(state: AppState, name: string): ChannelInfo | undefined {
-    return find_by_name(
-        [
-            ...Object.values(state.channels),
-            ...Object.values(state.unsubscribed_channels),
-            ...Object.values(state.archived_channels),
-        ],
-        name,
-    );
-}
 
 // Whether the server refused to create the channel because a channel
 // that the user cannot see has the name. The error has no code of its
@@ -115,43 +95,6 @@ function privacy_text(privacy: ChannelPrivacy): {label: string; description: str
         label: $t({defaultMessage: "Public"}),
         description: $t({defaultMessage: "Everyone except guests can view and join"}),
     };
-}
-
-// As the web app's channel_name_conflict_error.hbs, with a link to the
-// channel that has the name.
-function NameConflict(props: {channel: ChannelInfo; on_rename: () => void}): JSX.Element {
-    const {state} = use_app();
-    const link = (chunks: JSX.Element[]): JSX.Element => (
-        <a href={channel_settings_hash(props.channel, "general")}>{chunks}</a>
-    );
-    return (
-        <Show
-            when={props.channel.is_archived}
-            fallback={rich_t(
-                {defaultMessage: "A <z-link>channel</z-link> with this name already exists."},
-                {"z-link": link},
-            )}
-        >
-            {rich_t(
-                {
-                    defaultMessage:
-                        "An <z-link>archived channel</z-link> with this name already exists.",
-                },
-                {"z-link": link},
-            )}{" "}
-            <Show when={can_change_permissions_requiring_metadata_access(state, props.channel)}>
-                <button
-                    type="button"
-                    class="create-channel-rename"
-                    onClick={() => {
-                        props.on_rename();
-                    }}
-                >
-                    {$t({defaultMessage: "Rename it"})}
-                </button>
-            </Show>
-        </Show>
-    );
 }
 
 export function CreateChannelForm(props: {
@@ -441,7 +384,7 @@ export function CreateChannelForm(props: {
                                     }
                                 >
                                     {(channel) => (
-                                        <NameConflict
+                                        <ChannelNameConflict
                                             channel={channel()}
                                             on_rename={() => {
                                                 set_renaming(channel());
