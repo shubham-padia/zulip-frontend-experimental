@@ -6,6 +6,7 @@
 // the server's has_*_token event says the flow finished.
 
 import type {JSX} from "@solidjs/web";
+import {Portal} from "@solidjs/web";
 import {Show, createEffect, createSignal, onCleanup} from "solid-js";
 import * as z from "zod/mini";
 
@@ -13,6 +14,7 @@ import {create_call} from "../api/calls.ts";
 import {ApiError} from "../api/client.ts";
 import {$t} from "../i18n.ts";
 import {VideoCallIcon, VoiceCallIcon} from "../icons.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -30,6 +32,45 @@ import {
 } from "./compose_call.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
+type OAuthCall = {
+    provider: CallProvider;
+    oauth_provider: OAuthCallProvider;
+    is_voice_call: boolean;
+};
+
+// As the web app's confirm_google_meet_authorization.hbs, for a
+// server whose Google app works only for one Google Workspace.
+function GoogleSignInDialog(props: {on_continue: () => void; on_close: () => void}): JSX.Element {
+    return (
+        <Portal>
+            <FormDialog
+                title={$t({defaultMessage: "Continue with Google?"})}
+                submit_label={$t({defaultMessage: "Continue"})}
+                on_submit={props.on_continue}
+                on_close={props.on_close}
+            >
+                <p>
+                    {$t({
+                        defaultMessage:
+                            "In this organization, creating Google Meet calls is restricted to accounts in its Google Workspace.",
+                    })}
+                </p>
+                <p>
+                    {$t({
+                        defaultMessage:
+                            "Continue to sign in with your Google Workspace account, if you have one. Otherwise, cancel and contact your Google Workspace administrator.",
+                    })}
+                </p>
+                <p>
+                    <a href="/integrations/google-meet" target="_blank" rel="noopener noreferrer">
+                        {$t({defaultMessage: "Learn more"})}
+                    </a>
+                </p>
+            </FormDialog>
+        </Portal>
+    );
+}
+
 export function ComposeCallButtons(props: {
     disabled: boolean;
     recipient: () => ComposeRecipient;
@@ -43,6 +84,8 @@ export function ComposeCallButtons(props: {
     const [waiting_for_token, set_waiting_for_token] = createSignal<
         {provider: CallProvider; is_voice_call: boolean} | undefined
     >(undefined);
+    // The call for which the user is asked to sign in with Google.
+    const [confirming, set_confirming] = createSignal<OAuthCall | undefined>(undefined);
     // Calls the server is creating; a link that comes back after
     // the compose box is gone is dropped, as in the web app.
     const controller = new AbortController();
@@ -92,7 +135,8 @@ export function ComposeCallButtons(props: {
         }
     }
 
-    function open_oauth_popup(oauth_provider: OAuthCallProvider): void {
+    function start_oauth({provider, oauth_provider, is_voice_call}: OAuthCall): void {
+        set_waiting_for_token({provider, is_voice_call});
         window.open(
             `/calls/${oauth_provider}/register`,
             "_blank",
@@ -114,8 +158,19 @@ export function ComposeCallButtons(props: {
         }
         const oauth_provider = oauth_call_provider(provider);
         if (oauth_provider !== undefined && !has_call_token(state.settings_data, provider)) {
-            set_waiting_for_token({provider, is_voice_call});
-            open_oauth_popup(oauth_provider);
+            const call = {provider, oauth_provider, is_voice_call};
+            if (
+                oauth_provider === "google_meet" &&
+                read_setting(
+                    state.settings_data,
+                    "server_google_meet_app_internal",
+                    z.boolean(),
+                ) === true
+            ) {
+                set_confirming(call);
+            } else {
+                start_oauth(call);
+            }
             return;
         }
         void create_server_call(provider, is_voice_call);
@@ -165,6 +220,18 @@ export function ComposeCallButtons(props: {
                 >
                     <VoiceCallIcon class="compose-toolbar-icon" />
                 </button>
+            </Show>
+            <Show when={confirming()} keyed>
+                {(call) => (
+                    <GoogleSignInDialog
+                        on_continue={() => {
+                            start_oauth(call);
+                        }}
+                        on_close={() => {
+                            set_confirming(undefined);
+                        }}
+                    />
+                )}
             </Show>
         </>
     );
