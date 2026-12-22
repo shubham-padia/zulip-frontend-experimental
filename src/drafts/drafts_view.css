@@ -260,43 +260,6 @@
     }
 }
 
-/* As the prototype's empty views. */
-.drafts-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 72px 24px;
-    text-align: center;
-    color: var(--color-text-muted);
-
-    & p {
-        margin: 0;
-    }
-}
-
-.drafts-empty-icon-tile {
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    margin-bottom: 12px;
-    color: var(--color-accent-text);
-    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
-    border-radius: 16px;
-}
-
-.drafts-empty-icon {
-    width: 18px;
-    height: 18px;
-}
-
-.drafts-empty-title {
-    margin-bottom: 4px;
-    font-size: calc(var(--base-font-size-px) + 2px);
-    font-weight: 700;
-    color: var(--color-text-default);
-}
-
 /* As the prototype's toasts. */
 .drafts-toast {
     position: fixed;

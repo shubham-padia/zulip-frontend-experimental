@@ -72,7 +72,7 @@ function button(container: HTMLElement, selector: string, index = 0): HTMLButton
 
 it("shows an empty state without drafts", () => {
     const {app} = mount([]);
-    expect(app.container.querySelector(".drafts-empty-title")?.textContent).toBe("No drafts");
+    expect(app.container.querySelector(".empty-state-title")?.textContent).toBe("No drafts");
     expect(app.container.querySelector(".drafts-list")).toBeNull();
 });
 

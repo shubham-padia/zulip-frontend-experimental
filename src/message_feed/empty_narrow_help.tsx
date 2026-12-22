@@ -12,6 +12,7 @@ import {$t} from "../i18n.ts";
 import {AtSignIcon, DirectMessageIcon, StarIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {EmptyState} from "../views/empty_state.tsx";
 
 import type {BannerPart, EmptyNarrowBanner} from "./empty_narrow.ts";
 import {empty_narrow_banner} from "./empty_narrow.ts";
@@ -20,7 +21,7 @@ function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     const {state} = use_app();
     return (
         <a
-            class="message-feed-empty-link"
+            class="empty-state-link"
             href={new URL(props.path, state.realm.realm_url).href}
             target="_blank"
             rel="noopener noreferrer"
@@ -35,7 +36,7 @@ function ComposeLink(props: {message_type: "channel" | "dm"; children: JSX.Eleme
     return (
         <button
             type="button"
-            class="message-feed-empty-link message-feed-empty-compose-link"
+            class="empty-state-link message-feed-empty-compose-link"
             onClick={() => {
                 compose_controller(state).request({
                     kind: "start",
@@ -59,7 +60,7 @@ function render_part(part: BannerPart): JSX.Element {
             return <HelpLink path={part.path}>{part.text}</HelpLink>;
         case "narrow_link":
             return (
-                <a class="message-feed-empty-link" href={part.hash}>
+                <a class="empty-state-link" href={part.hash}>
                     {part.text}
                 </a>
             );
@@ -81,14 +82,42 @@ export function BannerParts(props: {parts: BannerPart[]}): JSX.Element {
 // bubble for a conversation.
 function EmptyNarrowIcon(props: {icon: EmptyNarrowBanner["icon"]}): JSX.Element {
     return (
-        <Switch fallback={<DirectMessageIcon class="message-feed-empty-icon" />}>
+        <Switch fallback={<DirectMessageIcon class="app-icon" />}>
             <Match when={props.icon === "starred"}>
-                <StarIcon class="message-feed-empty-icon" />
+                <StarIcon class="app-icon" />
             </Match>
             <Match when={props.icon === "mentioned"}>
-                <AtSignIcon class="message-feed-empty-icon" />
+                <AtSignIcon class="app-icon" />
             </Match>
         </Switch>
+    );
+}
+
+function EmptyNarrowDescription(props: {banner: EmptyNarrowBanner}): JSX.Element {
+    return (
+        <Show
+            when={props.banner.search_words}
+            fallback={<BannerParts parts={props.banner.description ?? []} />}
+        >
+            {(search_words) => (
+                <>
+                    {$t({defaultMessage: "Common words were excluded from your search:"})}
+                    <br />
+                    <For each={search_words()}>
+                        {(word, index) => (
+                            <>
+                                {index() > 0 ? " " : ""}
+                                {word.is_stop_word ? (
+                                    <del class="message-feed-empty-stop-word">{word.word}</del>
+                                ) : (
+                                    <span class="message-feed-empty-search-word">{word.word}</span>
+                                )}
+                            </>
+                        )}
+                    </For>
+                </>
+            )}
+        </Show>
     );
 }
 
@@ -96,46 +125,15 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
     const banner = (): EmptyNarrowBanner => empty_narrow_banner(props.narrow, state);
     return (
-        <div class="message-feed-status message-feed-empty">
-            <span class="message-feed-empty-icon-tile">
-                <EmptyNarrowIcon icon={banner().icon} />
-            </span>
-            <p class="message-feed-empty-title">
-                <BannerParts parts={banner().title} />
-            </p>
-            <Show
-                when={banner().search_words}
-                fallback={
-                    <Show when={banner().description}>
-                        {(description) => (
-                            <p class="message-feed-empty-description">
-                                <BannerParts parts={description()} />
-                            </p>
-                        )}
-                    </Show>
-                }
-            >
-                {(search_words) => (
-                    <p class="message-feed-empty-description">
-                        {$t({defaultMessage: "Common words were excluded from your search:"})}
-                        <br />
-                        <For each={search_words()}>
-                            {(word, index) => (
-                                <>
-                                    {index() > 0 ? " " : ""}
-                                    {word.is_stop_word ? (
-                                        <del class="message-feed-empty-stop-word">{word.word}</del>
-                                    ) : (
-                                        <span class="message-feed-empty-search-word">
-                                            {word.word}
-                                        </span>
-                                    )}
-                                </>
-                            )}
-                        </For>
-                    </p>
-                )}
-            </Show>
+        <EmptyState
+            icon={<EmptyNarrowIcon icon={banner().icon} />}
+            title={<BannerParts parts={banner().title} />}
+            description={
+                (banner().search_words ?? banner().description) === undefined ? undefined : (
+                    <EmptyNarrowDescription banner={banner()} />
+                )
+            }
+        >
             <Show when={banner().public_search_hash}>
                 {(hash) => (
                     <a class="message-feed-empty-action" href={hash()}>
@@ -143,6 +141,6 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
                     </a>
                 )}
             </Show>
-        </div>
+        </EmptyState>
     );
 }
