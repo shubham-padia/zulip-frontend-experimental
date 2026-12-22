@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {get_display_full_name} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
@@ -121,9 +122,10 @@ export function PollWidget(props: {
                         }
                     }}
                 />
-                <button
-                    type="button"
-                    class="widget-button poll-add-option"
+                <Button
+                    variant="primary"
+                    size="small"
+                    class="poll-add-option"
                     disabled={option_exists()}
                     data-tooltip={
                         option_exists() ? $t({defaultMessage: "Option already present."}) : ""
@@ -131,7 +133,7 @@ export function PollWidget(props: {
                     onClick={add_option}
                 >
                     {$t({defaultMessage: "Add option"})}
-                </button>
+                </Button>
             </div>
         </div>
     );

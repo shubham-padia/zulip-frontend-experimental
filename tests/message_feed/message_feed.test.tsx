@@ -821,7 +821,9 @@ it("marks nothing as read with the setting at never, and says so", async () => {
     expect(banner_text(app)).toBe("Messages will not be automatically marked as read.");
 
     // Its button marks the whole view as read on the server.
-    app.container.querySelector<HTMLButtonElement>(".mark-read-banner-button")!.click();
+    app.container
+        .querySelector<HTMLButtonElement>(":scope .mark-read-banner .action-button")!
+        .click();
     flush();
     expect(read_calls(app)).toEqual([["mark_narrow_as_read", topic]]);
     expect(banner_text(app)).toBeUndefined();

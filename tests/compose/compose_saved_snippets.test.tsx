@@ -121,7 +121,7 @@ function type_into(element: HTMLInputElement | HTMLTextAreaElement, value: strin
 }
 
 function submit_button(): HTMLButtonElement {
-    return document.querySelector<HTMLButtonElement>(".saved-snippet-dialog-submit")!;
+    return document.querySelector<HTMLButtonElement>(".saved-snippet-dialog .dialog-submit")!;
 }
 
 describe("sorted_saved_snippets", () => {
@@ -292,7 +292,7 @@ describe("ComposeSavedSnippetsButton", () => {
         flush();
         row_button(5, ".saved-snippet-delete").click();
         flush();
-        document.querySelector<HTMLButtonElement>(".saved-snippet-dialog-cancel")!.click();
+        document.querySelector<HTMLButtonElement>(".saved-snippet-dialog .dialog-cancel")!.click();
         flush();
         expect(dialog()).toBeNull();
         expect(rendered!.actions.calls).toEqual([]);

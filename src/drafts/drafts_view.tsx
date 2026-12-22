@@ -16,6 +16,7 @@ import type {Draft} from "../compose/compose_drafts.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {compose_controller, draft_compose_options} from "../compose/compose_state.ts";
 import {can_use_empty_topic} from "../compose/compose_validate.ts";
+import {Button} from "../controls/button.tsx";
 import {calendar_days_between} from "../dates.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
@@ -283,24 +284,26 @@ function DraftCard(props: {
                 <DraftContent content={props.entry.draft.content} />
             </div>
             <div class="draft-card-actions">
-                <button
-                    type="button"
-                    class="drafts-button drafts-button-line draft-restore-button"
+                <Button
+                    variant="secondary"
+                    size="small"
+                    class="draft-restore-button"
                     onClick={() => {
                         props.on_restore();
                     }}
                 >
                     {$t({defaultMessage: "Restore"})}
-                </button>
-                <button
-                    type="button"
-                    class="drafts-button drafts-button-ghost draft-delete-button"
+                </Button>
+                <Button
+                    variant="quiet"
+                    size="small"
+                    class="draft-delete-button"
                     onClick={() => {
                         props.on_delete();
                     }}
                 >
                     {$t({defaultMessage: "Delete"})}
-                </button>
+                </Button>
                 <UserCardCopyButton
                     text={props.entry.draft.content}
                     label={$t({defaultMessage: "Copy draft"})}
@@ -548,9 +551,10 @@ export function DraftsView(props: {
                             <SelectBox checked={all_selected()} />
                             {$t({defaultMessage: "Select all drafts"})}
                         </button>
-                        <button
-                            type="button"
-                            class="drafts-button drafts-button-danger drafts-delete-selected-button"
+                        <Button
+                            variant="danger"
+                            size="small"
+                            class="drafts-delete-selected-button"
                             disabled={selected_ids().length === 0}
                             onClick={() => {
                                 delete_drafts(selected_ids());
@@ -565,7 +569,7 @@ export function DraftsView(props: {
                                     {count: selected_ids().length},
                                 )}
                             </Show>
-                        </button>
+                        </Button>
                     </div>
                     <Show when={groups().conversation.length > 0 ? conversation() : undefined}>
                         {(current) => (

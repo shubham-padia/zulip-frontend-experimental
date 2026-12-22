@@ -9,6 +9,7 @@ import "./profile_field_form.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {UserError} from "../../api/error_text.ts";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
@@ -24,7 +25,6 @@ import {
     SettingsField,
     SettingsSelect,
     SettingsTextInput,
-    SettingsUserError,
 } from "../settings_controls.tsx";
 
 import {read_user_details} from "./people_data.ts";
@@ -551,7 +551,7 @@ export function EditProfileFieldDialog(props: {
                                 resolve,
                                 reject() {
                                     // Back to the form, with nothing to show.
-                                    reject(new SettingsUserError(""));
+                                    reject(new UserError(""));
                                 },
                             });
                         });

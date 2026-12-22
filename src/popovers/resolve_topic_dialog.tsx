@@ -8,7 +8,7 @@ import {Portal} from "@solidjs/web";
 import {Match, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
 
@@ -18,7 +18,8 @@ import {close_resolve_dialog, do_toggle_topic_resolved, resolve_dialog} from "./
 function IntroDialog(props: {dialog: Extract<ResolveDialog, {kind: "intro"}>}): JSX.Element {
     const {actions} = use_app();
     return (
-        <SettingsDialog
+        <FormDialog
+            class="resolve-topic-dialog"
             title={$t({defaultMessage: "Mark topic as resolved"})}
             submit_label={$t({defaultMessage: "Got it — Confirm"})}
             cancel_label={$t({defaultMessage: "Got it — Cancel"})}
@@ -27,11 +28,10 @@ function IntroDialog(props: {dialog: Extract<ResolveDialog, {kind: "intro"}>}): 
                 await do_toggle_topic_resolved(actions, topic, message_id);
             }}
             // Resolving closes it, or shows the time limit instead.
-            keep_open_on_submit
+            keep_open
             on_close={close_resolve_dialog}
-            over_feed
         >
-            <p class="settings-dialog-text">
+            <p>
                 {$t_jsx(
                     {
                         defaultMessage:
@@ -52,7 +52,7 @@ function IntroDialog(props: {dialog: Extract<ResolveDialog, {kind: "intro"}>}): 
                     },
                 )}
             </p>
-        </SettingsDialog>
+        </FormDialog>
     );
 }
 
@@ -116,17 +116,18 @@ export function time_limit_error(limit_seconds: number, is_resolved: boolean): s
 function TimeLimitDialog(props: {is_resolved: boolean}): JSX.Element {
     const {state} = use_app();
     return (
-        <SettingsDialog
+        <FormDialog
+            class="resolve-topic-dialog"
             title={
                 props.is_resolved
                     ? $t({defaultMessage: "Could not unresolve topic"})
                     : $t({defaultMessage: "Could not resolve topic"})
             }
-            cancel_label={$t({defaultMessage: "Close"})}
+            submit_label={$t({defaultMessage: "Close"})}
+            hide_cancel
             on_close={close_resolve_dialog}
-            over_feed
         >
-            <p class="settings-dialog-text">
+            <p>
                 {time_limit_error(
                     state.realm.realm_move_messages_within_stream_limit_seconds ?? 0,
                     props.is_resolved,
@@ -135,7 +136,7 @@ function TimeLimitDialog(props: {is_resolved: boolean}): JSX.Element {
                     ? $t({defaultMessage: "Contact a moderator to unresolve this topic."})
                     : $t({defaultMessage: "Contact a moderator to resolve this topic."})}
             </p>
-        </SettingsDialog>
+        </FormDialog>
     );
 }
 

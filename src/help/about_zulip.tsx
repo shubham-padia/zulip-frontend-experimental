@@ -7,11 +7,12 @@ import "./info_overlay.css";
 import "./about_zulip.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
+import {Show, createSignal, onCleanup} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
-import {CheckIcon, CloseIcon, CopyIcon} from "../icons.tsx";
+import {CheckIcon, CopyIcon} from "../icons.tsx";
+import {Dialog, DialogBody} from "../layout/dialog.tsx";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -59,7 +60,6 @@ function CopyVersionButton(props: {text: string}): JSX.Element {
 
 export function AboutZulipDialog(props: {on_close: () => void}): JSX.Element {
     const {state} = use_app();
-    const title_id = createUniqueId();
     const version = (): string =>
         read_setting(state.settings_data, "zulip_version", z.string()) ?? "";
     const merge_base = (): string | undefined =>
@@ -70,106 +70,74 @@ export function AboutZulipDialog(props: {on_close: () => void}): JSX.Element {
         const base = merge_base();
         return base !== undefined && base !== "" && base !== version() ? base : undefined;
     };
-    let dialog: HTMLDialogElement | undefined;
-
-    onSettled(() => {
-        dialog?.showModal();
-    });
 
     return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
-            class="info-overlay about-zulip"
-            aria-labelledby={title_id}
-            onClose={props.on_close}
-            onClick={(event) => {
-                // A click on the backdrop, outside the dialog's box.
-                if (event.target === event.currentTarget) {
-                    dialog?.close();
-                }
-            }}
+        <Dialog
+            class="about-zulip"
+            title={$t({defaultMessage: "About Zulip"})}
+            on_close={props.on_close}
         >
-            <div class="info-overlay-box">
-                <div class="info-overlay-header">
-                    <h2 id={title_id} class="about-zulip-title">
-                        {$t({defaultMessage: "About Zulip"})}
-                    </h2>
-                    <button
-                        type="button"
-                        class="info-overlay-close"
-                        aria-label={$t({defaultMessage: "Close"})}
-                        data-tooltip={$t({defaultMessage: "Close"})}
-                        onClick={() => {
-                            dialog?.close();
-                        }}
-                    >
-                        <CloseIcon class="info-overlay-close-icon" />
-                    </button>
-                </div>
-                <div class="info-overlay-body about-zulip-body">
-                    <div class="about-zulip-server">
-                        <strong>{$t({defaultMessage: "Zulip Server"})}</strong>
-                        <div class="about-zulip-version">
-                            <span>
-                                {$t(
-                                    {defaultMessage: "Version {zulip_version}"},
-                                    {zulip_version: version()},
-                                )}
-                            </span>
-                            <CopyVersionButton text={version()} />
-                        </div>
-                        <Show when={fork_point()}>
-                            {(base) => (
-                                <div class="about-zulip-version about-zulip-merge-base">
-                                    <span>
-                                        {$t(
-                                            {
-                                                defaultMessage:
-                                                    "Forked from upstream at {zulip_merge_base}",
-                                            },
-                                            {zulip_merge_base: base()},
-                                        )}
-                                    </span>
-                                    <CopyVersionButton text={base()} />
-                                </div>
-                            )}
-                        </Show>
-                        <div class="about-zulip-feature-level">
+            <DialogBody class="about-zulip-body">
+                <div class="about-zulip-server">
+                    <strong>{$t({defaultMessage: "Zulip Server"})}</strong>
+                    <div class="about-zulip-version">
+                        <span>
                             {$t(
-                                {defaultMessage: "API feature level {feature_level}"},
-                                {feature_level: state.realm.zulip_feature_level},
+                                {defaultMessage: "Version {zulip_version}"},
+                                {zulip_version: version()},
                             )}
-                        </div>
+                        </span>
+                        <CopyVersionButton text={version()} />
                     </div>
-                    <p>
-                        {$t({
-                            defaultMessage:
-                                "Copyright 2012–2015 Dropbox, Inc., 2015–2021 Kandra Labs, Inc., and contributors.",
-                        })}
-                    </p>
-                    <p>
-                        {$t_jsx(
-                            {
-                                defaultMessage:
-                                    "Zulip is <z-link>open-source software</z-link>, distributed under the Apache 2.0 license.",
-                            },
-                            {
-                                "z-link": (chunks) => (
-                                    <a
-                                        href="https://github.com/zulip/zulip#readme"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        {chunks}
-                                    </a>
-                                ),
-                            },
+                    <Show when={fork_point()}>
+                        {(base) => (
+                            <div class="about-zulip-version about-zulip-merge-base">
+                                <span>
+                                    {$t(
+                                        {
+                                            defaultMessage:
+                                                "Forked from upstream at {zulip_merge_base}",
+                                        },
+                                        {zulip_merge_base: base()},
+                                    )}
+                                </span>
+                                <CopyVersionButton text={base()} />
+                            </div>
                         )}
-                    </p>
+                    </Show>
+                    <div class="about-zulip-feature-level">
+                        {$t(
+                            {defaultMessage: "API feature level {feature_level}"},
+                            {feature_level: state.realm.zulip_feature_level},
+                        )}
+                    </div>
                 </div>
-            </div>
-        </dialog>
+                <p>
+                    {$t({
+                        defaultMessage:
+                            "Copyright 2012–2015 Dropbox, Inc., 2015–2021 Kandra Labs, Inc., and contributors.",
+                    })}
+                </p>
+                <p>
+                    {$t_jsx(
+                        {
+                            defaultMessage:
+                                "Zulip is <z-link>open-source software</z-link>, distributed under the Apache 2.0 license.",
+                        },
+                        {
+                            "z-link": (chunks) => (
+                                <a
+                                    href="https://github.com/zulip/zulip#readme"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    {chunks}
+                                </a>
+                            ),
+                        },
+                    )}
+                </p>
+            </DialogBody>
+        </Dialog>
     );
 }

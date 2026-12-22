@@ -6,15 +6,11 @@
 import "./settings_dialog.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
+import {Show, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {Modal} from "../../layout/modal.tsx";
 import {HelpLink, SettingsButton, error_message} from "../settings_controls.tsx";
-
-// For the forms in dialogs; see settings_controls.tsx. DialogError is
-// the same, for the personal list sections, such as for a duplicate
-// alert word.
-export {SettingsFormError, SettingsFormError as DialogError} from "../settings_controls.tsx";
 
 export function SettingsDialog(props: {
     title: string;
@@ -40,36 +36,14 @@ export function SettingsDialog(props: {
     // More buttons or links, before the cancel button.
     footer_extra?: JSX.Element;
     on_close: () => void;
-    // For a dialog over the message feed, in the look of the feed's
-    // own dialogs rather than of the settings.
-    over_feed?: boolean;
     // Only the submit button, for a dialog that has nothing to
     // cancel, such as one whose changes save at once.
     single_button?: boolean;
-    // For a dialog that a stray click must not close for good.
-    keep_open_on_backdrop_click?: boolean;
     children: JSX.Element;
 }): JSX.Element {
     const title_id = createUniqueId();
     const [submitting, set_submitting] = createSignal(false);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
-    let dialog: HTMLDialogElement | undefined;
-
-    onSettled(() => {
-        dialog?.showModal();
-        // The browser focuses the first control, which may be a help
-        // link before the first field.
-        if (document.activeElement instanceof HTMLAnchorElement) {
-            dialog
-                ?.querySelector<HTMLElement>(
-                    ":scope .settings-dialog-content :is(input, select, textarea):not(:disabled)",
-                )
-                ?.focus();
-        }
-        return () => {
-            dialog?.close();
-        };
-    });
 
     const submit = async (): Promise<void> => {
         if (props.on_submit === undefined) {
@@ -91,31 +65,27 @@ export function SettingsDialog(props: {
     };
 
     return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
+        <Modal
+            class="settings-dialog"
+            labelled_by={title_id}
+            // The browser focuses the first control, which may be a
+            // help link before the first field.
+            on_open={(dialog) => {
+                if (document.activeElement instanceof HTMLAnchorElement) {
+                    dialog
+                        .querySelector<HTMLElement>(
+                            ":scope .settings-dialog-content :is(input, select, textarea):not(:disabled)",
+                        )
+                        ?.focus();
+                }
             }}
-            class={["settings-dialog", {"settings-dialog-over-feed": props.over_feed === true}]}
-            aria-labelledby={title_id}
-            onCancel={(event) => {
+            on_key_down={(event) => {
                 // Esc closes the dialog, not the settings overlay.
-                event.preventDefault();
-                event.stopPropagation();
-                props.on_close();
-            }}
-            onKeyDown={(event) => {
                 if (event.key === "Escape") {
                     event.stopPropagation();
                 }
             }}
-            onClick={(event) => {
-                if (
-                    event.target === event.currentTarget &&
-                    props.keep_open_on_backdrop_click !== true
-                ) {
-                    props.on_close();
-                }
-            }}
+            on_close={props.on_close}
         >
             <form
                 class="settings-dialog-form"
@@ -168,6 +138,6 @@ export function SettingsDialog(props: {
                     </Show>
                 </div>
             </form>
-        </dialog>
+        </Modal>
     );
 }

@@ -16,6 +16,7 @@ import {
 
 import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
+import {Button, ButtonLink} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
@@ -306,22 +307,22 @@ export function CreateGroupForm(): JSX.Element {
                 </Show>
                 <div class="create-channel-actions">
                     <Show when={step() === "members"}>
-                        <button
-                            type="button"
-                            class="create-channel-cancel create-group-back"
+                        <Button
+                            variant="secondary"
+                            class="create-group-back"
                             onClick={() => {
                                 set_step("settings");
                             }}
                         >
                             {$t({defaultMessage: "Back to settings"})}
-                        </button>
+                        </Button>
                     </Show>
-                    <a class="create-channel-cancel" href={groups_tab_hash("your")}>
+                    <ButtonLink variant="secondary" href={groups_tab_hash("your")}>
                         {$t({defaultMessage: "Cancel"})}
-                    </a>
-                    <button
+                    </ButtonLink>
+                    <Button
                         type="submit"
-                        class="create-channel-submit"
+                        variant="primary"
                         disabled={creating_name() !== undefined}
                         aria-busy={creating_name() === undefined ? undefined : "true"}
                     >
@@ -333,7 +334,7 @@ export function CreateGroupForm(): JSX.Element {
                                 ? $t({defaultMessage: "Create"})
                                 : $t({defaultMessage: "Creating…"})}
                         </Show>
-                    </button>
+                    </Button>
                 </div>
             </form>
             {/* Outside the form, for its own form not to submit this one. */}

@@ -366,54 +366,6 @@
     height: 14px;
 }
 
-.channels-overlay-subscribe {
-    flex: none;
-    height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-button);
-    background: var(--color-background-channels-overlay-button);
-    color: var(--color-text-default);
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 2.5px);
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        border-color 150ms,
-        opacity 150ms;
-
-    &:disabled {
-        cursor: default;
-        opacity: 0.45;
-    }
-
-    &:hover:not(:disabled) {
-        border-color: var(--color-border-input-focus);
-    }
-
-    &[aria-busy="true"] {
-        opacity: 0.7;
-    }
-}
-
-.channels-overlay-subscribe-active {
-    border-color: transparent;
-    background: var(--color-accent);
-    box-shadow: var(--box-shadow-send-button);
-    color: var(--color-on-accent);
-
-    &:disabled {
-        box-shadow: none;
-    }
-
-    &:hover:not(:disabled) {
-        border-color: transparent;
-        background: var(--color-accent-hover);
-    }
-}
-
 .channels-overlay-empty {
     display: flex;
     flex: 1;
@@ -433,40 +385,6 @@
 .channels-overlay-empty-link {
     color: var(--color-accent-text);
     font-weight: 500;
-}
-
-.channels-overlay-create,
-.create-channel-submit {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex: none;
-    height: 32px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    background: var(--color-accent);
-    box-shadow: var(--box-shadow-send-button);
-    color: var(--color-on-accent);
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        opacity 150ms;
-
-    &:hover:not(:disabled) {
-        background: var(--color-accent-hover);
-    }
-
-    &:disabled {
-        box-shadow: none;
-        opacity: 0.5;
-        cursor: not-allowed;
-    }
 }
 
 .channels-overlay-create-icon {
@@ -620,24 +538,6 @@
     border-top: 1px solid var(--color-line);
 }
 
-.create-channel-cancel {
-    display: inline-flex;
-    align-items: center;
-    height: 32px;
-    padding: 0 12px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-button);
-    background: var(--color-background-channels-overlay-button);
-    color: var(--color-text-default);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    font-weight: 600;
-    text-decoration: none;
-
-    &:hover {
-        border-color: var(--color-border-input-focus);
-    }
-}
-
 .create-channel-label-row {
     display: flex;
     align-items: center;
@@ -735,11 +635,6 @@
     gap: 8px 12px;
     align-items: center;
     justify-content: space-between;
-}
-
-.create-channel-submit[aria-busy="true"] {
-    cursor: default;
-    opacity: 0.7;
 }
 
 /* With the settings pane beside the list, the overlay is as wide as

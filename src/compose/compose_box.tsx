@@ -15,6 +15,7 @@ import {
 } from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
+import {Button} from "../controls/button.tsx";
 import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -1731,15 +1732,15 @@ export function ComposeBox(props: {
                                             )}
                                         </span>
                                         <Show when={!upload.done}>
-                                            <button
-                                                type="button"
-                                                class="compose-upload-button"
+                                            <Button
+                                                variant="quiet"
+                                                size="small"
                                                 onClick={() => {
                                                     cancel_upload(upload);
                                                 }}
                                             >
                                                 {$t({defaultMessage: "Cancel"})}
-                                            </button>
+                                            </Button>
                                         </Show>
                                         <span
                                             class="compose-upload-progress"

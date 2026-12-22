@@ -35,29 +35,6 @@
     }
 }
 
-.compose-schedule-banner-button {
-    flex: none;
-    height: 24px;
-    margin: 0;
-    padding: 0 8px;
-    font: inherit;
-    font-weight: 600;
-    white-space: nowrap;
-    color: var(--color-accent-text);
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    cursor: pointer;
-
-    &:hover {
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent) 12%,
-            transparent
-        );
-    }
-}
-
 .compose-schedule-banner-dismiss {
     display: grid;
     flex: none;

@@ -52,7 +52,6 @@
 }
 
 .drafts-select-all-button,
-.drafts-button,
 .draft-select-button,
 .drafts-toast-undo-button,
 .drafts-toast-close-button {
@@ -118,57 +117,6 @@
     width: 10px;
     height: 10px;
     stroke-width: 3;
-}
-
-/* As the prototype's small buttons. */
-.drafts-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 10px;
-    font-size: 12.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    border-radius: var(--border-radius-button);
-    transition:
-        background-color 150ms,
-        border-color 150ms,
-        color 150ms,
-        transform 100ms;
-
-    &:active:not(:disabled) {
-        transform: scale(0.97);
-    }
-}
-
-.drafts-button-line {
-    color: var(--color-text-message-default);
-    background-color: var(--color-background-control);
-    border: 1px solid var(--color-line-strong);
-
-    &:hover {
-        border-color: var(--color-border-draft-card-selected);
-    }
-}
-
-.drafts-button-ghost {
-    color: var(--color-accent-text);
-
-    &:hover {
-        background-color: var(--color-background-drafts-ghost-hover);
-    }
-}
-
-.drafts-button-danger {
-    color: var(--color-on-accent);
-    background-color: var(--color-danger);
-
-    &:disabled {
-        opacity: 0.45;
-        cursor: default;
-    }
 }
 
 /* As the prototype's view labels. */

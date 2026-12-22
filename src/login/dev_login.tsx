@@ -3,6 +3,7 @@ import "./dev_login.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 
 import type {DevLoginErrorKind, DevUsers} from "./dev_login_api.ts";
@@ -41,9 +42,9 @@ function UserGroup(props: {
                     <For each={props.emails}>
                         {(email) => (
                             <li>
-                                <button
-                                    type="button"
-                                    class="login-card-button dev-login-user-button"
+                                <Button
+                                    variant="secondary"
+                                    class="dev-login-user-button"
                                     disabled={props.logging_in_email !== undefined}
                                     aria-busy={
                                         props.logging_in_email === email ? "true" : undefined
@@ -53,7 +54,7 @@ function UserGroup(props: {
                                     }}
                                 >
                                     {email}
-                                </button>
+                                </Button>
                             </li>
                         )}
                     </For>

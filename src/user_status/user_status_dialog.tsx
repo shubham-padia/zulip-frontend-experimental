@@ -7,9 +7,8 @@ import "./user_status_dialog.css";
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
-import {For, Show, createEffect, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
+import {For, Show, createSignal, onSettled, untrack} from "solid-js";
 
-import {error_text} from "../api/error_text.ts";
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
@@ -17,6 +16,7 @@ import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon, SmileIcon} from "../icons.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, StatusEmoji} from "../state/types.ts";
 
@@ -56,7 +56,7 @@ export function user_status_overlay(state: AppState): UserStatusOverlay {
 const PICKER_GAP = 6;
 const PICKER_EDGE = 8;
 
-function StatusForm(props: {title_id: string; on_close: () => void}): JSX.Element {
+function StatusForm(props: {on_close: () => void}): JSX.Element {
     const {state, actions} = use_app();
     const emoji_data = use_emoji_data(state);
     // The status when the dialog opened, which Save compares with.
@@ -67,8 +67,6 @@ function StatusForm(props: {title_id: string; on_close: () => void}): JSX.Elemen
     const [status_text, set_status_text] = createSignal(old_status.status_text ?? "");
     const [emoji, set_emoji] = createSignal<StatusEmoji | undefined>(old_status.emoji);
     const [picker_open, set_picker_open] = createSignal(false);
-    const [saving, set_saving] = createSignal(false);
-    const [error, set_error] = createSignal<string | undefined>(undefined);
     let input: HTMLInputElement | undefined;
     let emoji_button: HTMLButtonElement | undefined;
     let options: HTMLUListElement | undefined;
@@ -102,25 +100,9 @@ function StatusForm(props: {title_id: string; on_close: () => void}): JSX.Elemen
     };
 
     async function save(): Promise<void> {
-        if (saving()) {
-            return;
-        }
-        if (!changed()) {
-            props.on_close();
-            return;
-        }
-        set_saving(true);
-        set_error(undefined);
-        try {
-            await actions.update_user_status(
-                status_update({status_text: status_text(), emoji: emoji()}),
-            );
-            props.on_close();
-        } catch (error_) {
-            set_error(error_text(error_, $t({defaultMessage: "Could not set your status."})));
-        } finally {
-            set_saving(false);
-        }
+        await actions.update_user_status(
+            status_update({status_text: status_text(), emoji: emoji()}),
+        );
     }
 
     // As the web app, the arrow keys move between the text field and
@@ -153,153 +135,109 @@ function StatusForm(props: {title_id: string; on_close: () => void}): JSX.Elemen
     }
 
     return (
-        <>
-            <form
-                class="user-status-form"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    void save();
-                }}
-            >
-                <div class="user-status-header">
-                    <h2 id={props.title_id} class="user-status-title">
-                        {$t({defaultMessage: "Set status"})}
-                    </h2>
-                    <button
-                        type="button"
-                        class="user-status-close"
-                        aria-label={$t({defaultMessage: "Close"})}
-                        data-tooltip={$t({defaultMessage: "Close"})}
-                        onClick={() => {
-                            props.on_close();
-                        }}
-                    >
-                        <CloseIcon class="user-status-close-icon" />
-                    </button>
-                </div>
-                <div class="user-status-field">
-                    <button
-                        ref={(element) => {
-                            emoji_button = element;
-                        }}
-                        type="button"
-                        class="user-status-emoji-button"
-                        aria-label={$t({defaultMessage: "Select emoji"})}
-                        data-tooltip={$t({defaultMessage: "Select emoji"})}
-                        aria-haspopup="dialog"
-                        aria-expanded={picker_open() ? "true" : "false"}
-                        onClick={() => {
-                            if (closed_by_button) {
-                                closed_by_button = false;
-                                return;
-                            }
-                            set_picker_open(!picker_open());
-                        }}
-                    >
-                        <Show
-                            when={emoji_dict()}
-                            fallback={<SmileIcon class="user-status-emoji-placeholder" />}
-                        >
-                            {(dict) => <EmojiGlyph emoji={dict()} class="user-status-emoji" />}
-                        </Show>
-                    </button>
-                    <input
-                        ref={(element) => {
-                            input = element;
-                            queueMicrotask(() => {
-                                element.focus();
-                            });
-                        }}
-                        type="text"
-                        class="user-status-input"
-                        placeholder={$t({defaultMessage: "Your status"})}
-                        aria-label={$t({defaultMessage: "Your status"})}
-                        maxlength={STATUS_TEXT_MAX_LENGTH}
-                        autocomplete="off"
-                        value={status_text()}
-                        onInput={(event) => {
-                            set_status_text(event.currentTarget.value);
-                        }}
-                        onKeyDown={on_arrow_key}
-                    />
-                    <Show when={has_status()}>
-                        <button
-                            type="button"
-                            class="user-status-clear"
-                            aria-label={$t({defaultMessage: "Clear status"})}
-                            data-tooltip={$t({defaultMessage: "Clear status"})}
-                            onClick={() => {
-                                set_status_text("");
-                                set_emoji(undefined);
-                                input?.focus();
-                            }}
-                        >
-                            <CloseIcon class="user-status-clear-icon" />
-                        </button>
-                    </Show>
-                </div>
-                <ul
+        <FormDialog
+            class="user-status-dialog"
+            title={$t({defaultMessage: "Set status"})}
+            submit_label={$t({defaultMessage: "Save"})}
+            submit_disabled={!changed()}
+            on_submit={save}
+            failure_text={$t({defaultMessage: "Could not set your status."})}
+            on_close={props.on_close}
+        >
+            <div class="user-status-field">
+                <button
                     ref={(element) => {
-                        options = element;
+                        emoji_button = element;
                     }}
-                    class="user-status-options"
-                    aria-label={$t({defaultMessage: "Suggested statuses"})}
+                    type="button"
+                    class="user-status-emoji-button"
+                    aria-label={$t({defaultMessage: "Select emoji"})}
+                    data-tooltip={$t({defaultMessage: "Select emoji"})}
+                    aria-haspopup="dialog"
+                    aria-expanded={picker_open() ? "true" : "false"}
+                    onClick={() => {
+                        if (closed_by_button) {
+                            closed_by_button = false;
+                            return;
+                        }
+                        set_picker_open(!picker_open());
+                    }}
                 >
-                    <For each={default_status_suggestions(emoji_data())}>
-                        {(suggestion) => (
-                            <li class="user-status-option-item">
-                                <button
-                                    type="button"
-                                    class="user-status-option"
-                                    onClick={() => {
-                                        set_status_text(suggestion.status_text);
-                                        set_emoji(suggestion.emoji);
-                                    }}
-                                    onKeyDown={on_arrow_key}
-                                >
-                                    <span class="user-status-option-emoji">
-                                        <Show when={suggestion.emoji}>
-                                            {(current) => (
-                                                <Show when={status_emoji_dict(state, current())}>
-                                                    {(dict) => <EmojiGlyph emoji={dict()} />}
-                                                </Show>
-                                            )}
-                                        </Show>
-                                    </span>
-                                    <span class="user-status-option-text">
-                                        {suggestion.status_text}
-                                    </span>
-                                </button>
-                            </li>
-                        )}
-                    </For>
-                </ul>
-                <Show when={error()}>
-                    {(text) => (
-                        <p class="user-status-error" role="alert">
-                            {text()}
-                        </p>
-                    )}
-                </Show>
-                <div class="user-status-buttons">
+                    <Show
+                        when={emoji_dict()}
+                        fallback={<SmileIcon class="user-status-emoji-placeholder" />}
+                    >
+                        {(dict) => <EmojiGlyph emoji={dict()} class="user-status-emoji" />}
+                    </Show>
+                </button>
+                <input
+                    ref={(element) => {
+                        input = element;
+                    }}
+                    type="text"
+                    class="user-status-input"
+                    placeholder={$t({defaultMessage: "Your status"})}
+                    aria-label={$t({defaultMessage: "Your status"})}
+                    maxlength={STATUS_TEXT_MAX_LENGTH}
+                    autocomplete="off"
+                    value={status_text()}
+                    onInput={(event) => {
+                        set_status_text(event.currentTarget.value);
+                    }}
+                    onKeyDown={on_arrow_key}
+                />
+                <Show when={has_status()}>
                     <button
                         type="button"
-                        class="user-status-button user-status-button-plain"
+                        class="user-status-clear"
+                        aria-label={$t({defaultMessage: "Clear status"})}
+                        data-tooltip={$t({defaultMessage: "Clear status"})}
                         onClick={() => {
-                            props.on_close();
+                            set_status_text("");
+                            set_emoji(undefined);
+                            input?.focus();
                         }}
                     >
-                        {$t({defaultMessage: "Cancel"})}
+                        <CloseIcon class="user-status-clear-icon" />
                     </button>
-                    <button
-                        type="submit"
-                        class="user-status-button user-status-button-primary"
-                        disabled={saving() || !changed()}
-                    >
-                        {saving() ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
-                    </button>
-                </div>
-            </form>
+                </Show>
+            </div>
+            <ul
+                ref={(element) => {
+                    options = element;
+                }}
+                class="user-status-options"
+                aria-label={$t({defaultMessage: "Suggested statuses"})}
+            >
+                <For each={default_status_suggestions(emoji_data())}>
+                    {(suggestion) => (
+                        <li class="user-status-option-item">
+                            <button
+                                type="button"
+                                class="user-status-option"
+                                onClick={() => {
+                                    set_status_text(suggestion.status_text);
+                                    set_emoji(suggestion.emoji);
+                                }}
+                                onKeyDown={on_arrow_key}
+                            >
+                                <span class="user-status-option-emoji">
+                                    <Show when={suggestion.emoji}>
+                                        {(current) => (
+                                            <Show when={status_emoji_dict(state, current())}>
+                                                {(dict) => <EmojiGlyph emoji={dict()} />}
+                                            </Show>
+                                        )}
+                                    </Show>
+                                </span>
+                                <span class="user-status-option-text">
+                                    {suggestion.status_text}
+                                </span>
+                            </button>
+                        </li>
+                    )}
+                </For>
+            </ul>
             <Show when={picker_open()}>
                 <div
                     ref={(element) => {
@@ -328,16 +266,13 @@ function StatusForm(props: {title_id: string; on_close: () => void}): JSX.Elemen
                     />
                 </div>
             </Show>
-        </>
+        </FormDialog>
     );
 }
 
 export function UserStatusDialog(): JSX.Element {
     const {state} = use_app();
     const overlay = user_status_overlay(state);
-    const title_id = createUniqueId();
-    let dialog: HTMLDialogElement | undefined;
-    let opener: Element | null = null;
 
     use_hotkeys({
         keys: ["Shift+Y"],
@@ -348,50 +283,13 @@ export function UserStatusDialog(): JSX.Element {
         },
     });
 
-    createEffect(
-        () => overlay.is_open(),
-        (open) => {
-            if (dialog === undefined) {
-                return;
-            }
-            if (open && !dialog.open) {
-                opener = document.activeElement;
-                dialog.showModal();
-            } else if (!open && dialog.open) {
-                dialog.close();
-                if (opener instanceof HTMLElement && opener.isConnected) {
-                    opener.focus();
-                }
-            }
-        },
-    );
-
     const close = (): void => {
         overlay.set_open(false);
     };
 
     return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
-            class="user-status-dialog"
-            aria-labelledby={title_id}
-            onClose={close}
-            onCancel={(event) => {
-                event.preventDefault();
-                close();
-            }}
-            onClick={(event) => {
-                // A click on the backdrop, outside the dialog's box.
-                if (event.target === event.currentTarget) {
-                    close();
-                }
-            }}
-        >
-            <Show when={overlay.is_open()}>
-                <StatusForm title_id={title_id} on_close={close} />
-            </Show>
-        </dialog>
+        <Show when={overlay.is_open()}>
+            <StatusForm on_close={close} />
+        </Show>
     );
 }

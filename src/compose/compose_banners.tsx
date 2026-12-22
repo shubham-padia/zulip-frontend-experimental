@@ -11,6 +11,7 @@ import {Portal} from "@solidjs/web";
 import type {FormatXMLElementFn, PrimitiveType} from "intl-messageformat";
 import {For, Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t, intl} from "../i18n.ts";
 import {feed_end} from "../message_feed/feed_end.ts";
 import {is_conversation_view} from "../message_feed/read_policy.ts";
@@ -31,7 +32,7 @@ import {topic_display_name} from "../topics.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import type {BannerType} from "./compose_banner_row.tsx";
-import {BannerButton, ComposeBannerRow} from "./compose_banner_row.tsx";
+import {ComposeBannerRow} from "./compose_banner_row.tsx";
 import "./compose_banners.css";
 import {create_compose_fade} from "./compose_fade.ts";
 import type {SentNotice} from "./compose_notifications.ts";
@@ -645,15 +646,17 @@ export function create_compose_banners(options: {
     // Never shows the one-time notice again.
     function render_got_it(key: string, one_time_notice: string): JSX.Element {
         return (
-            <BannerButton
-                on_click={() => {
+            <Button
+                variant="secondary"
+                size="small"
+                onClick={() => {
                     dismiss(key);
                     void run(async () => actions.mark_one_time_notice_as_read(one_time_notice));
                     options.get_textarea()?.focus();
                 }}
             >
                 {$t({defaultMessage: "Got it"})}
-            </BannerButton>
+            </Button>
         );
     }
 
@@ -662,9 +665,9 @@ export function create_compose_banners(options: {
             case "error":
                 return (
                     <Show when={banner.banner.kind === "wildcard_warning"}>
-                        <BannerButton primary on_click={options.confirm_wildcard}>
+                        <Button variant="primary" size="small" onClick={options.confirm_wildcard}>
                             {$t({defaultMessage: "Yes, send"})}
-                        </BannerButton>
+                        </Button>
                     </Show>
                 );
             case "warning":
@@ -673,8 +676,10 @@ export function create_compose_banners(options: {
                 const sent_notice = banner.notice;
                 if (sent_notice.kind === "unmute") {
                     return (
-                        <BannerButton
-                            on_click={() => {
+                        <Button
+                            variant="secondary"
+                            size="small"
+                            onClick={() => {
                                 void run(async () =>
                                     actions.set_topic_visibility_policy(
                                         sent_notice.channel_id,
@@ -685,7 +690,7 @@ export function create_compose_banners(options: {
                             }}
                         >
                             {$t({defaultMessage: "Unmute topic"})}
-                        </BannerButton>
+                        </Button>
                     );
                 }
                 return render_got_it(banner.key, visibility_policy_notice);
@@ -728,22 +733,26 @@ export function create_compose_banners(options: {
             case "not_subscribed":
                 return (
                     <Show when={warning.can_subscribe}>
-                        <BannerButton
-                            on_click={() => {
+                        <Button
+                            variant="secondary"
+                            size="small"
+                            onClick={() => {
                                 void run(async () =>
                                     actions.subscribe_to_channel(warning.channel_id),
                                 );
                             }}
                         >
                             {$t({defaultMessage: "Subscribe"})}
-                        </BannerButton>
+                        </Button>
                     </Show>
                 );
             case "recipient_not_subscribed":
                 return (
                     <Show when={warning.can_subscribe_others}>
-                        <BannerButton
-                            on_click={() => {
+                        <Button
+                            variant="secondary"
+                            size="small"
+                            onClick={() => {
                                 void run(async () =>
                                     actions.subscribe_users_to_channel(warning.channel_id, [
                                         warning.user_id,
@@ -752,19 +761,21 @@ export function create_compose_banners(options: {
                             }}
                         >
                             {$t({defaultMessage: "Subscribe them"})}
-                        </BannerButton>
+                        </Button>
                     </Show>
                 );
             case "topic_resolved":
                 return (
                     <Show when={can_resolve_in(warning.channel_id)}>
-                        <BannerButton
-                            on_click={() => {
+                        <Button
+                            variant="secondary"
+                            size="small"
+                            onClick={() => {
                                 void run(async () => unresolve_topic(warning));
                             }}
                         >
                             {$t({defaultMessage: "Unresolve topic"})}
-                        </BannerButton>
+                        </Button>
                     </Show>
                 );
             default:

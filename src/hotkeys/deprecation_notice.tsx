@@ -5,14 +5,13 @@
 // localStorage, under the same key, so that a notice seen in the web
 // app does not show again here.
 
-import "../popovers/view_confirm_dialog.css";
-
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createSignal, createUniqueId, onSettled} from "solid-js";
+import {Show, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
+import {FormDialog} from "../layout/dialog.tsx";
 import {load_saved, save} from "../storage/local_storage.ts";
 
 // The replaced shortcuts, by their names in the web app's notices.
@@ -56,79 +55,8 @@ export function clear_deprecation_notices_for_testing(): void {
     set_notice(undefined);
 }
 
-function NoticeDialog(props: {hotkey: DeprecatedHotkey}): JSX.Element {
-    const title_id = createUniqueId();
-    let dialog: HTMLDialogElement | undefined;
-    const previous_focus = document.activeElement;
-    function close(): void {
-        set_notice(undefined);
-        if (previous_focus instanceof HTMLElement && previous_focus.isConnected) {
-            previous_focus.focus({preventScroll: true});
-        }
-    }
-    onSettled(() => {
-        try {
-            dialog?.showModal();
-        } catch {
-            // Without showModal, as in the unit tests' DOM, it opens
-            // in place.
-            if (dialog !== undefined) {
-                dialog.open = true;
-            }
-        }
-        // As Zulip's focus_submit_on_open.
-        dialog?.querySelector<HTMLElement>(".view-confirm-submit")?.focus();
-        return () => {
-            dialog?.close();
-        };
-    });
-    return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
-            class="view-confirm-dialog deprecation-notice-dialog"
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                event.preventDefault();
-                close();
-            }}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                    close();
-                }
-            }}
-        >
-            <form
-                class="view-confirm-form"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    close();
-                }}
-            >
-                <h2 id={title_id} class="view-confirm-title">
-                    {$t({defaultMessage: "Deprecation notice"})}
-                </h2>
-                <p class="view-confirm-text">
-                    {$t(
-                        {
-                            defaultMessage:
-                                'We\'ve replaced the "{originalHotkey}" hotkey with "{replacementHotkey}" to make this common shortcut easier to trigger.',
-                        },
-                        {
-                            originalHotkey: props.hotkey,
-                            replacementHotkey: replacements[props.hotkey],
-                        },
-                    )}
-                </p>
-                <div class="view-confirm-buttons">
-                    <button type="submit" class="view-confirm-button view-confirm-submit">
-                        {$t({defaultMessage: "Got it"})}
-                    </button>
-                </div>
-            </form>
-        </dialog>
-    );
+function close_notice(): void {
+    set_notice(undefined);
 }
 
 export function DeprecationNoticeDialog(): JSX.Element {
@@ -136,7 +64,26 @@ export function DeprecationNoticeDialog(): JSX.Element {
         <Show when={notice()} keyed>
             {(hotkey) => (
                 <Portal>
-                    <NoticeDialog hotkey={hotkey} />
+                    <FormDialog
+                        class="deprecation-notice-dialog"
+                        title={$t({defaultMessage: "Deprecation notice"})}
+                        submit_label={$t({defaultMessage: "Got it"})}
+                        hide_cancel
+                        on_close={close_notice}
+                    >
+                        <p>
+                            {$t(
+                                {
+                                    defaultMessage:
+                                        'We\'ve replaced the "{originalHotkey}" hotkey with "{replacementHotkey}" to make this common shortcut easier to trigger.',
+                                },
+                                {
+                                    originalHotkey: hotkey,
+                                    replacementHotkey: replacements[hotkey],
+                                },
+                            )}
+                        </p>
+                    </FormDialog>
                 </Portal>
             )}
         </Show>

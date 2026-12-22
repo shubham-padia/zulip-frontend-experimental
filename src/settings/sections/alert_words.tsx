@@ -9,11 +9,12 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
+import {UserError} from "../../api/error_text.ts";
 import {$t} from "../../i18n.ts";
 import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {add_alert_words, remove_alert_words} from "../api/personal_lists.ts";
-import {DialogError, SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -44,7 +45,7 @@ function AddAlertWordDialog(props: {words: readonly string[]; on_close: () => vo
                 if (
                     props.words.some((existing) => existing.toLowerCase() === trimmed.toLowerCase())
                 ) {
-                    throw new DialogError($t({defaultMessage: "Alert word already exists!"}));
+                    throw new UserError($t({defaultMessage: "Alert word already exists!"}));
                 }
                 await add_alert_words(account, [trimmed]);
             }}

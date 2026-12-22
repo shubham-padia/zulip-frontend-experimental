@@ -101,7 +101,7 @@ function url(): string {
 }
 
 function copy_button(): HTMLButtonElement {
-    return document.querySelector<HTMLButtonElement>(".integration-url-button-primary")!;
+    return document.querySelector<HTMLButtonElement>(".integration-url-dialog .dialog-submit")!;
 }
 
 function topic_input(): HTMLInputElement | null {
@@ -165,7 +165,9 @@ describe("IntegrationUrlDialog", () => {
         );
         expect(event_names).toEqual(["issues", "push"]);
         [
-            ...document.querySelectorAll<HTMLButtonElement>(".integration-url-button-subtle"),
+            ...document.querySelectorAll<HTMLButtonElement>(
+                ".integration-url-event-buttons button",
+            ),
         ][1]!.click();
         flush();
         expect(copy_button().disabled).toBe(true);
@@ -213,7 +215,9 @@ describe("IntegrationUrlDialog", () => {
 
     it("closes on Close and on Esc", () => {
         const {closed} = mount();
-        document.querySelector<HTMLButtonElement>(".integration-url-button-plain")!.click();
+        document
+            .querySelector<HTMLButtonElement>(".integration-url-dialog .dialog-cancel")!
+            .click();
         document.querySelector("dialog")!.dispatchEvent(new Event("cancel", {cancelable: true}));
         expect(closed()).toBe(2);
     });

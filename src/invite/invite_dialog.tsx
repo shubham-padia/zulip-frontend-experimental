@@ -21,13 +21,14 @@ import {
 import {error_text} from "../api/error_text.ts";
 import {invitation_failure} from "../api/invites.ts";
 import type {Invitation, InvitationFailure} from "../api/invites.ts";
+import {Button} from "../controls/button.tsx";
 import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {MemberPillInput} from "../groups/member_pill_input.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
-import {open_modal_dialog} from "../layout/modal_dialog.ts";
+import {Modal} from "../layout/modal.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {email_not_configured} from "../settings/sections/account_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -410,9 +411,9 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                             >
                                                 {link().link}
                                             </a>
-                                            <button
-                                                type="button"
-                                                class="create-channel-submit invite-copy-link"
+                                            <Button
+                                                variant="primary"
+                                                class="invite-copy-link"
                                                 onClick={() => {
                                                     void copy_link(link().link);
                                                 }}
@@ -423,7 +424,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                                 {copied()
                                                     ? $t({defaultMessage: "Copied!"})
                                                     : $t({defaultMessage: "Copy link"})}
-                                            </button>
+                                            </Button>
                                         </div>
                                     )}
                                 </Show>
@@ -679,18 +680,19 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                 </fieldset>
             </div>
             <div class="create-channel-actions">
-                <button
-                    type="button"
-                    class="create-channel-cancel invite-cancel"
+                <Button
+                    variant="secondary"
+                    class="invite-cancel"
                     onClick={() => {
                         props.on_close();
                     }}
                 >
                     {$t({defaultMessage: "Close"})}
-                </button>
-                <button
+                </Button>
+                <Button
                     type="submit"
-                    class="create-channel-submit invite-submit"
+                    variant="primary"
+                    class="invite-submit"
                     disabled={!can_submit()}
                     aria-busy={pending() ? "true" : undefined}
                 >
@@ -701,7 +703,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                         : pending()
                           ? $t({defaultMessage: "Creating link…"})
                           : $t({defaultMessage: "Create link"})}
-                </button>
+                </Button>
             </div>
         </form>
     );
@@ -720,26 +722,17 @@ function InviteDialogPanel(props: {on_close: () => void}): JSX.Element {
             return true;
         },
     });
-    onSettled(() => open_modal_dialog(dialog!));
     return (
-        <dialog
-            ref={(element) => {
+        <Modal
+            class="channels-overlay invite-dialog"
+            labelled_by={title_id}
+            on_open={(element) => {
                 dialog = element;
             }}
-            class="channels-overlay invite-dialog"
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                event.preventDefault();
-                props.on_close();
-            }}
-            onClick={(event) => {
-                if (event.target === event.currentTarget) {
-                    props.on_close();
-                }
-            }}
+            on_close={props.on_close}
         >
             <InviteForm on_close={props.on_close} title_id={title_id} />
-        </dialog>
+        </Modal>
     );
 }
 

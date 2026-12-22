@@ -148,7 +148,7 @@ describe("TopicPopover actions", () => {
 
     describe("resolving for the first time", () => {
         const dialog = (): HTMLDialogElement | null =>
-            document.querySelector<HTMLDialogElement>(".settings-dialog");
+            document.querySelector<HTMLDialogElement>(".resolve-topic-dialog");
 
         function dialog_button(label: string): HTMLButtonElement {
             return [...dialog()!.querySelectorAll("button")].find(
@@ -256,15 +256,13 @@ describe("TopicPopover actions", () => {
         click(item("Move topic"));
         expect(popover()).toBeNull();
         const dialog = document.querySelector(".message-move-dialog")!;
-        expect(dialog.querySelector(".message-move-title")?.textContent).toBe(
-            "Move #Denmark › lunch",
-        );
+        expect(dialog.querySelector(".dialog-title")?.textContent).toBe("Move #Denmark › lunch");
         expect(dialog.querySelector(".message-move-select")).toBeNull();
         const input = dialog.querySelector<HTMLInputElement>(":scope input")!;
         input.value = "dinner";
         input.dispatchEvent(new Event("input", {bubbles: true}));
         await settle();
-        click(dialog.querySelector<HTMLButtonElement>(".message-move-confirm")!);
+        click(dialog.querySelector<HTMLButtonElement>(".dialog-submit")!);
         await settle();
         expect(app.actions.calls).toEqual([
             // The dialog, and its topic typeahead, load the channel's

@@ -80,28 +80,6 @@
     margin-top: 10px;
 }
 
-.widget-button {
-    flex: none;
-    height: 2.1429em;
-    padding: 0 12px;
-    border: 0;
-    border-radius: 8px;
-    font: inherit;
-    font-weight: 600;
-    color: var(--color-on-accent);
-    background: var(--color-accent);
-    cursor: pointer;
-
-    &:disabled {
-        opacity: 0.45;
-        cursor: default;
-    }
-
-    &:hover:not(:disabled) {
-        background: var(--color-accent-hover);
-    }
-}
-
 .poll-options,
 .todo-tasks {
     display: flex;

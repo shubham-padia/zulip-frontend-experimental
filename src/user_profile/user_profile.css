@@ -606,69 +606,7 @@
     color: var(--color-danger);
 }
 
-/* Buttons, as the Channels overlay's. */
-.user-profile-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    height: 32px;
-    padding: 0 12px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-button);
-    background: var(--color-background-control);
-    color: var(--color-text-default);
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        border-color 150ms,
-        opacity 150ms;
-
-    &:disabled {
-        cursor: default;
-        opacity: 0.45;
-    }
-
-    &:hover:not(:disabled) {
-        border-color: var(--color-border-input-focus);
-    }
-
-    &[aria-busy="true"] {
-        opacity: 0.7;
-    }
-}
-
-.user-profile-button-primary {
-    border-color: transparent;
-    background: var(--color-accent);
-    box-shadow: var(--box-shadow-send-button);
-    color: var(--color-on-accent);
-
-    &:disabled {
-        box-shadow: none;
-    }
-
-    &:hover:not(:disabled) {
-        border-color: transparent;
-        background: var(--color-accent-hover);
-    }
-}
-
-.user-profile-button-danger {
-    border-color: transparent;
-    background: var(--color-danger);
-    color: var(--color-on-accent);
-
-    &:hover:not(:disabled) {
-        border-color: transparent;
-    }
-}
-
-.user-profile-button-danger-subtle {
+.user-profile-deactivate {
     border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
     background: color-mix(in srgb, var(--color-danger) 8%, transparent);
     color: var(--color-danger);
@@ -678,7 +616,7 @@
     }
 }
 
-.user-profile-button-success-subtle {
+.user-profile-reactivate {
     border-color: color-mix(
         in srgb,
         var(--color-user-profile-success) 35%,

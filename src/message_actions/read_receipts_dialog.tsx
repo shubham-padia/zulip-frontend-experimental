@@ -6,23 +6,12 @@
 import "./read_receipts.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    For,
-    Match,
-    Show,
-    Switch,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {For, Match, Show, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
-import {open_modal_dialog} from "../layout/modal_dialog.ts";
+import {Dialog, DialogBody} from "../layout/dialog.tsx";
 import {UserCard} from "../popovers/user_card.tsx";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -67,7 +56,6 @@ function ReadReceiptsContent(props: {
     message_actions: MessageActions;
 }): JSX.Element {
     const {state, actions} = use_app();
-    const title_id = createUniqueId();
     const [receipts, set_receipts] = createSignal<Receipts>({
         user_ids: undefined,
         error: undefined,
@@ -97,8 +85,6 @@ function ReadReceiptsContent(props: {
     });
 
     onSettled(() => {
-        const element = dialog!;
-        const close_dialog = open_modal_dialog(element);
         const message_id = untrack(() => props.message.id);
         let disposed = false;
         let request_count = 0;
@@ -137,44 +123,19 @@ function ReadReceiptsContent(props: {
             disposed = true;
             clearInterval(timer);
             window.removeEventListener("hashchange", close);
-            close_dialog();
         };
     });
 
     return (
-        <dialog
-            ref={(element) => {
+        <Dialog
+            class="read-receipts"
+            title={$t({defaultMessage: "Read receipts"})}
+            on_open={(element) => {
                 dialog = element;
             }}
-            class="read-receipts"
-            aria-labelledby={title_id}
-            data-message-id={props.message.id}
-            onCancel={(event) => {
-                event.preventDefault();
-                close();
-            }}
-            onClick={(event) => {
-                // A click on the dialog itself is on the backdrop.
-                if (event.target === event.currentTarget) {
-                    close();
-                }
-            }}
+            on_close={close}
         >
-            <div class="read-receipts-header">
-                <h2 id={title_id} class="read-receipts-title">
-                    {$t({defaultMessage: "Read receipts"})}
-                </h2>
-                <button
-                    type="button"
-                    class="read-receipts-close"
-                    aria-label={$t({defaultMessage: "Close"})}
-                    data-tooltip={$t({defaultMessage: "Close"})}
-                    onClick={close}
-                >
-                    <CloseIcon class="read-receipts-close-icon" />
-                </button>
-            </div>
-            <div class="read-receipts-body">
+            <DialogBody class="read-receipts-body">
                 <Switch>
                     <Match when={is_bot_message()}>
                         <p class="read-receipts-info">
@@ -273,7 +234,7 @@ function ReadReceiptsContent(props: {
                         </Show>
                     </Match>
                 </Switch>
-            </div>
+            </DialogBody>
             {/* Inside the dialog, so that the card is not inert
                 under it. */}
             <Show when={card()} keyed>
@@ -288,7 +249,7 @@ function ReadReceiptsContent(props: {
                     />
                 )}
             </Show>
-        </dialog>
+        </Dialog>
     );
 }
 

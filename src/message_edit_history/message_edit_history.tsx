@@ -7,23 +7,13 @@
 import "./message_edit_history.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    For,
-    Match,
-    Show,
-    Switch,
-    createEffect,
-    createSignal,
-    createUniqueId,
-    onSettled,
-} from "solid-js";
+import {For, Match, Show, Switch, createEffect, createSignal} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import type {MessageHistoryEntry} from "../api/messages.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
-import {open_modal_dialog} from "../layout/modal_dialog.ts";
+import {Dialog, DialogBody} from "../layout/dialog.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -163,10 +153,7 @@ function move_version_focus(list: HTMLElement, event: KeyboardEvent): void {
 
 function EditHistoryDialog(props: {message: Message}): JSX.Element {
     const {state, actions} = use_app();
-    const title_id = createUniqueId();
     const [load, set_load] = createSignal<HistoryLoad>({status: "loading"});
-    let dialog: HTMLDialogElement | undefined;
-    const opener = document.activeElement;
 
     // The history again after each edit or move of the message, so
     // that the overlay stays current.
@@ -202,13 +189,6 @@ function EditHistoryDialog(props: {message: Message}): JSX.Element {
         },
     );
 
-    onSettled(() => {
-        const element = dialog!;
-        const close_dialog = open_modal_dialog(element, opener);
-        element.querySelector<HTMLElement>(".edit-history-close")?.focus();
-        return close_dialog;
-    });
-
     const versions = (): EditHistoryVersion[] => {
         const current = load();
         return current.status === "loaded"
@@ -221,40 +201,12 @@ function EditHistoryDialog(props: {message: Message}): JSX.Element {
     };
 
     return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
+        <Dialog
             class="edit-history"
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                event.preventDefault();
-                close_edit_history();
-            }}
-            onClick={(event) => {
-                // A click on the backdrop, outside the dialog's box.
-                if (event.target === event.currentTarget) {
-                    close_edit_history();
-                }
-            }}
+            title={edit_history_title(state, props.message)}
+            on_close={close_edit_history}
         >
-            <div class="edit-history-box">
-                <div class="edit-history-header">
-                    <h2 id={title_id} class="edit-history-title">
-                        {edit_history_title(state, props.message)}
-                    </h2>
-                    <button
-                        type="button"
-                        class="edit-history-close"
-                        aria-label={$t({defaultMessage: "Close"})}
-                        data-tooltip={$t({defaultMessage: "Close"})}
-                        onClick={() => {
-                            close_edit_history();
-                        }}
-                    >
-                        <CloseIcon class="edit-history-close-icon" />
-                    </button>
-                </div>
+            <DialogBody>
                 <Switch>
                     <Match when={load().status === "loading"}>
                         <p class="edit-history-status" role="status">
@@ -281,8 +233,8 @@ function EditHistoryDialog(props: {message: Message}): JSX.Element {
                         </ol>
                     </Match>
                 </Switch>
-            </div>
-        </dialog>
+            </DialogBody>
+        </Dialog>
     );
 }
 

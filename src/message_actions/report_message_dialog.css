@@ -1,10 +1,14 @@
-/* The report dialog, over the move dialog's modal styles. */
+/* The report dialog. */
+.message-report-dialog {
+    --dialog-width: 520px;
+}
+
 .message-report-preview {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
-    margin-bottom: 6px;
+    margin-bottom: 12px;
     padding: 10px 12px;
     border: 1px solid var(--color-line);
     border-radius: 10px;
@@ -46,23 +50,8 @@
     }
 }
 
-.message-report-description {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 8px;
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    color: var(--color-text-default);
-    resize: vertical;
-    background-color: var(--color-background-input);
-    border: 1px solid var(--color-line-strong);
-    border-radius: 9px;
-
-    &:focus-visible {
-        border-color: var(--color-border-input-focus);
-        outline: 0;
-        box-shadow: var(--box-shadow-input-focus);
-    }
+.message-report-type {
+    margin-bottom: 12px;
 }
 
 .message-report-help {

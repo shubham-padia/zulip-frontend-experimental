@@ -75,6 +75,10 @@ async function open_dialog(
     return app;
 }
 
+function is_open(): boolean {
+    return document.querySelector(".user-status-dialog") !== null;
+}
+
 function dialog(): HTMLDialogElement {
     return document.querySelector<HTMLDialogElement>(".user-status-dialog")!;
 }
@@ -84,7 +88,7 @@ function input(): HTMLInputElement {
 }
 
 function save_button(): HTMLButtonElement {
-    return dialog().querySelector<HTMLButtonElement>(".user-status-button-primary")!;
+    return dialog().querySelector<HTMLButtonElement>(".dialog-submit")!;
 }
 
 function type(text: string): void {
@@ -109,9 +113,9 @@ describe("UserStatusDialog", () => {
         const app = await open_dialog({
             status: {text: "Out sick", emoji: {emoji_name: "hurt", emoji_code: "1f915"}},
         });
-        expect(dialog().open).toBe(true);
+        expect(is_open()).toBe(true);
         expect(dialog().getAttribute("aria-labelledby")).toBe(
-            dialog().querySelector(".user-status-title")!.id,
+            dialog().querySelector(".dialog-title")!.id,
         );
         expect(input().value).toBe("Out sick");
         expect(input().maxLength).toBe(60);
@@ -138,7 +142,7 @@ describe("UserStatusDialog", () => {
                 },
             ],
         ]);
-        expect(dialog().open).toBe(false);
+        expect(is_open()).toBe(false);
     });
 
     it("offers Zulip's suggested statuses, which fill the status", async () => {
@@ -224,7 +228,7 @@ describe("UserStatusDialog", () => {
         flush();
         press(dialog().querySelector(":scope .emoji-picker input")!, "Escape");
         expect(dialog().querySelector(".emoji-picker")).toBeNull();
-        expect(dialog().open).toBe(true);
+        expect(is_open()).toBe(true);
         expect(document.activeElement).toBe(button);
     });
 
@@ -245,7 +249,7 @@ describe("UserStatusDialog", () => {
         expect(dialog().querySelector("[role=alert]")!.textContent).toBe(
             "status_text is too long (limit: 60 characters)",
         );
-        expect(dialog().open).toBe(true);
+        expect(is_open()).toBe(true);
     });
 
     it("opens on Shift+Y, as in Zulip, but not while typing", async () => {
@@ -256,11 +260,11 @@ describe("UserStatusDialog", () => {
         document.body.append(text_field);
         text_field.focus();
         press(text_field, "Y", {shiftKey: true});
-        expect(dialog().open).toBe(false);
+        expect(is_open()).toBe(false);
 
         text_field.blur();
         expect(press(document.body, "Y", {shiftKey: true}).defaultPrevented).toBe(true);
-        expect(dialog().open).toBe(true);
+        expect(is_open()).toBe(true);
         await settle();
         expect(document.activeElement).toBe(input());
     });
@@ -268,9 +272,9 @@ describe("UserStatusDialog", () => {
     it("closes with Cancel, without a request", async () => {
         const app = await open_dialog();
         type("Away");
-        dialog().querySelector<HTMLButtonElement>(".user-status-button-plain")!.click();
+        dialog().querySelector<HTMLButtonElement>(".dialog-cancel")!.click();
         flush();
-        expect(dialog().open).toBe(false);
+        expect(is_open()).toBe(false);
         expect(app.actions.calls).toEqual([]);
 
         // It opens again with the saved status, not the typed one.

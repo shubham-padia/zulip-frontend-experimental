@@ -21,10 +21,11 @@ import {
     untrack,
 } from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, EditIcon} from "../icons.tsx";
-import {open_modal_dialog} from "../layout/modal_dialog.ts";
+import {Modal} from "../layout/modal.tsx";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {emoji_code_to_text} from "../rendered_markdown/emoji.ts";
@@ -247,30 +248,17 @@ function UserProfileDialog(props: {
             return true;
         },
     });
-    onSettled(() => {
-        const element = dialog!;
-        const close_dialog = open_modal_dialog(element);
-        element.querySelector<HTMLElement>(".segmented-tab[aria-selected='true']")?.focus();
-        return close_dialog;
-    });
     return (
-        <dialog
-            ref={(element) => {
-                dialog = element;
-            }}
+        <Modal
             class={["user-profile", {"user-profile-not-found": user() === undefined}]}
-            aria-labelledby={title_id}
-            onCancel={(event) => {
-                event.preventDefault();
-                props.on_close();
+            labelled_by={title_id}
+            on_open={(element) => {
+                dialog = element;
+                element
+                    .querySelector<HTMLElement>(":scope .segmented-tab[aria-selected='true']")
+                    ?.focus();
             }}
-            onClick={(event) => {
-                // The panel fills the dialog, so a click on the dialog
-                // itself is on the backdrop.
-                if (event.target === event.currentTarget) {
-                    props.on_close();
-                }
-            }}
+            on_close={props.on_close}
         >
             <div class="user-profile-sheet">
                 <button
@@ -297,15 +285,14 @@ function UserProfileDialog(props: {
                                 })}
                             </p>
                             <div class="user-profile-error-buttons">
-                                <button
-                                    type="button"
-                                    class="user-profile-button"
+                                <Button
+                                    variant="secondary"
                                     onClick={() => {
                                         props.on_close();
                                     }}
                                 >
                                     {$t({defaultMessage: "Close"})}
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     }
@@ -324,7 +311,7 @@ function UserProfileDialog(props: {
                     )}
                 </Show>
             </div>
-        </dialog>
+        </Modal>
     );
 }
 

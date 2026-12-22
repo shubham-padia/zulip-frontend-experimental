@@ -21,7 +21,11 @@
 
 .dev-login-user-button {
     width: 100%;
+    justify-content: start;
+    padding-block: 6px;
+    font-weight: 400;
     text-align: start;
+    white-space: normal;
     overflow-wrap: anywhere;
 
     &:disabled:not([aria-busy="true"]) {

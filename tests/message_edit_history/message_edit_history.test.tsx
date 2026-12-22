@@ -169,7 +169,7 @@ describe("MessageEditHistory", () => {
         flush();
         const dialog = document.querySelector<HTMLDialogElement>("dialog.edit-history")!;
         expect(dialog.open).toBe(true);
-        expect(dialog.querySelector(".edit-history-title")!.textContent).toBe(
+        expect(dialog.querySelector(".dialog-title")!.textContent).toBe(
             "Message edit and move history",
         );
         expect(dialog.querySelector(".edit-history-status")!.textContent).toBe("Loading…");
@@ -203,7 +203,7 @@ describe("MessageEditHistory", () => {
         await settle();
         expect(calls).toEqual([5, 5]);
 
-        dialog.querySelector<HTMLButtonElement>(".edit-history-close")!.click();
+        dialog.querySelector<HTMLButtonElement>(".dialog-close")!.click();
         flush();
         expect(document.querySelector("dialog.edit-history")).toBeNull();
         app.dispose();

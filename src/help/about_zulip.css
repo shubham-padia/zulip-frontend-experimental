@@ -1,14 +1,7 @@
 /* The About Zulip dialog, in the info overlay's look but narrower. */
 
 .about-zulip {
-    width: min(420px, calc(100vw - 32px));
-}
-
-.about-zulip-title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    --dialog-width: 420px;
 }
 
 .about-zulip-body {

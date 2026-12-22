@@ -8,9 +8,9 @@ import "./onboarding_dialogs.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {SettingsButton} from "../settings/settings_controls.tsx";
+import {FormDialog} from "../layout/dialog.tsx";
 
 const REMINDER_DELAY_SECONDS = 2 * 60 * 60;
 // After this much of the video, skipping it means skipping the rest.
@@ -28,7 +28,8 @@ export function TourVideoDialog(props: {
     }
 
     return (
-        <SettingsDialog
+        <FormDialog
+            class="tour-video-dialog"
             title={$t({defaultMessage: "Welcome to Zulip!"})}
             submit_label={
                 ended()
@@ -37,29 +38,29 @@ export function TourVideoDialog(props: {
                       ? $t({defaultMessage: "Skip the rest"})
                       : $t({defaultMessage: "Skip video — I'm familiar with Zulip"})
             }
-            single_button
+            hide_cancel
             footer_extra={
                 <>
                     <p class="tour-video-tip">
                         {$t({defaultMessage: "Tip: You can watch this video without sound."})}
                     </p>
                     <Show when={!ended()}>
-                        <SettingsButton
-                            variant="neutral"
-                            on_click={() => {
+                        <Button
+                            variant="secondary"
+                            size="small"
+                            onClick={() => {
                                 props.on_close(REMINDER_DELAY_SECONDS);
                             }}
                         >
                             {$t({defaultMessage: "Watch later"})}
-                        </SettingsButton>
+                        </Button>
                     </Show>
                 </>
             }
             on_close={close}
             keep_open_on_backdrop_click
-            over_feed
         >
-            <p class="settings-dialog-text">
+            <p>
                 {$t({
                     defaultMessage:
                         "Learn where to find everything you need to get started with this 2-minute video tour.",
@@ -90,6 +91,6 @@ export function TourVideoDialog(props: {
                     }
                 }}
             />
-        </SettingsDialog>
+        </FormDialog>
     );
 }
