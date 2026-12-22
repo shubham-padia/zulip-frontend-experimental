@@ -36,6 +36,7 @@ test("signing up by email", async ({page}) => {
     await page.getByRole("textbox", {name: "Password"}).fill("correct horse battery staple 7");
     // The checkbox itself is hidden behind the one that is drawn.
     await page.getByText("I agree to the").click({position: {x: 5, y: 5}});
+    await expect(page.locator("input[name='terms']")).toBeChecked();
     await page.getByRole("button", {name: "Sign up"}).click();
 
     // The server sends new users to its own address, which in
