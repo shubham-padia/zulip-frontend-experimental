@@ -26,7 +26,8 @@ import {
 import {read_channels, set_channel_folder} from "../api/channels.ts";
 import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListHeader, create_row_reorder} from "../controls/settings_list.tsx";
+import {create_row_reorder} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SaveStatusIndicator,
     SettingsButton,

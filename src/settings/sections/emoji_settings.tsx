@@ -28,12 +28,12 @@ import {
 import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {
-    SettingsListHeader,
     SettingsListIntro,
     TaggedText,
     create_table_sort,
     tag_marker,
 } from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SettingsBanner,
     SettingsButton,

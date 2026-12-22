@@ -15,7 +15,8 @@ import {use_app} from "../../state/app_context.ts";
 import {add_alert_words, remove_alert_words} from "../api/personal_lists.ts";
 import {DialogError, SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
-import {SettingsListHeader, SettingsListIntro} from "../controls/settings_list.tsx";
+import {SettingsListIntro} from "../controls/settings_list.tsx";
+import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {
     SettingsBanner,
     SettingsButton,

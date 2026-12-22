@@ -20,7 +20,9 @@ export function SettingsListHeader(props: {
                 {props.title}
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
             </h3>
-            <div class="settings-list-filters">{props.children}</div>
+            <Show when={props.children}>
+                <div class="settings-list-header-controls">{props.children}</div>
+            </Show>
         </div>
     );
 }

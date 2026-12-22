@@ -5,7 +5,6 @@ import {$t} from "../../src/i18n.ts";
 import {TrashIcon} from "../../src/icons.tsx";
 import {SettingsIconButton} from "../../src/settings/controls/settings_icon_button.tsx";
 import {
-    SettingsListHeader,
     SettingsListIntro,
     TaggedText,
     create_row_reorder,
@@ -13,6 +12,7 @@ import {
     move_id,
     tag_marker,
 } from "../../src/settings/controls/settings_list.tsx";
+import {SettingsListHeader} from "../../src/settings/controls/settings_list_header.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
