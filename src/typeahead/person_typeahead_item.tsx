@@ -44,7 +44,9 @@ export function PersonNameMarks(props: {user: User}): JSX.Element {
                 <i class="typeahead-item-guest">{$t({defaultMessage: "(guest)"})}</i>
             </Show>
             <Show when={get_status_emoji(state, props.user.user_id)}>
-                {(emoji) => <EmojiGlyph emoji={emoji()} class="typeahead-item-status-emoji" />}
+                {(emoji) => (
+                    <EmojiGlyph emoji={emoji()} class="typeahead-item-status-emoji" still />
+                )}
             </Show>
         </>
     );

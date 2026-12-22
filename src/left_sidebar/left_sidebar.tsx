@@ -871,7 +871,7 @@ export function LeftSidebar(props: {
                                 <>
                                     {" "}
                                     <span data-tooltip={`:${emoji().name}:`} data-tooltip-emoji="">
-                                        <EmojiGlyph emoji={emoji()} class="dm-status-emoji" />
+                                        <EmojiGlyph emoji={emoji()} class="dm-status-emoji" still />
                                     </span>
                                 </>
                             )}

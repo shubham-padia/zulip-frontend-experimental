@@ -75,7 +75,11 @@ function presence_label(status: PresenceStatus): string {
 // As the web app's status_emoji partial: Unicode, Zulip and custom
 // emoji alike. As in the web app, hovering it swaps the row's tooltip
 // for one naming the emoji.
-function StatusEmoji(props: {user_id: number; row_tooltip: TooltipController}): JSX.Element {
+function StatusEmoji(props: {
+    user_id: number;
+    row_tooltip: TooltipController;
+    is_row_hovered: boolean;
+}): JSX.Element {
     const {state} = use_app();
     const tooltip = create_tooltip({placement: "top", delay_ms: LONG_HOVER_DELAY_MS});
     return (
@@ -95,7 +99,11 @@ function StatusEmoji(props: {user_id: number; row_tooltip: TooltipController}): 
                         }
                     }}
                 >
-                    <EmojiGlyph emoji={emoji()} class="buddy-status-emoji" />
+                    <EmojiGlyph
+                        emoji={emoji()}
+                        class="buddy-status-emoji"
+                        still={!props.is_row_hovered}
+                    />
                     <tooltip.Tooltip class="status-emoji-tooltip">
                         {() => (
                             <>
@@ -136,6 +144,9 @@ function BuddyRow(props: {
     // As the web app's buddy list tooltips: at once, to the left of
     // the row.
     const tooltip = create_tooltip({placement: "left", delay_ms: 0});
+    // As in the web app, an animated status emoji plays while the
+    // mouse is on the row.
+    const [is_hovered, set_is_hovered] = createSignal(false);
     let status_text_element: HTMLElement | undefined;
     // As the web app, the tooltip repeats the status text only where
     // the row does not show all of it.
@@ -179,6 +190,12 @@ function BuddyRow(props: {
                 aria-describedby={tooltip.described_by()}
                 data-user-id={props.user_id}
                 {...tooltip.anchor_props}
+                onMouseEnter={() => {
+                    set_is_hovered(true);
+                }}
+                onMouseLeave={() => {
+                    set_is_hovered(false);
+                }}
                 onClick={(event) => {
                     if (open_part(event.target)) {
                         event.preventDefault();
@@ -231,7 +248,11 @@ function BuddyRow(props: {
                         {" "}
                         <span class="buddy-name-note">{$t({defaultMessage: "(guest)"})}</span>
                     </Show>
-                    <StatusEmoji user_id={props.user_id} row_tooltip={tooltip} />
+                    <StatusEmoji
+                        user_id={props.user_id}
+                        row_tooltip={tooltip}
+                        is_row_hovered={is_hovered()}
+                    />
                     <span class="visually-hidden buddy-presence-label">
                         {is_deactivated()
                             ? $t({defaultMessage: "Deactivated"})

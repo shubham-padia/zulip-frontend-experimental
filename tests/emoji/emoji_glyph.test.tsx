@@ -57,3 +57,27 @@ it("shows the emoji's name when its image fails, until the image changes", () =>
     );
     app.dispose();
 });
+
+it("shows a custom emoji as a still image where asked to", () => {
+    const parrot: EmojiDict = {
+        is_realm_emoji: true,
+        name: "parrot",
+        aliases: ["parrot"],
+        emoji_code: "7",
+        reaction_type: "realm_emoji",
+        url: "/parrot.gif",
+        still_url: "/parrot-still.png",
+    };
+    const app = render_with_app(() => (
+        <>
+            <EmojiGlyph emoji={parrot} />
+            <EmojiGlyph emoji={parrot} still />
+            {/* An emoji that is not animated has no still image. */}
+            <EmojiGlyph emoji={{...parrot, still_url: null}} still />
+        </>
+    ));
+    expect(
+        [...app.container.querySelectorAll("img")].map((img) => img.getAttribute("src")),
+    ).toEqual(["/parrot.gif", "/parrot-still.png", "/parrot.gif"]);
+    app.dispose();
+});
