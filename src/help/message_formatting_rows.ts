@@ -15,10 +15,13 @@ export type FormattingOutput = "markdown" | "server" | "status" | "poll" | "todo
 export type FormattingEffect = "channel" | "topic" | "user" | "silent_user" | "group" | "all";
 
 export type FormattingRow = {
+    // Empty for a shortcut that only changes what is typed already.
     markdown: string;
     output: FormattingOutput;
     // The compose box shortcut that inserts the syntax.
     keys?: string[];
+    // What the shortcut does, in place of the output.
+    description?: string;
     // A note on what the syntax does, after the output.
     effect?: FormattingEffect;
 };
@@ -65,6 +68,18 @@ export function formatting_rows(): FormattingRow[] {
             output: "markdown",
         },
         {markdown: [`1. ${milk}`, `1. ${tea}`, `1. ${coffee}`].join("\n"), output: "markdown"},
+        {
+            markdown: "",
+            output: "markdown",
+            keys: ["Ctrl", "]"],
+            description: $t({defaultMessage: "Increase list indentation"}),
+        },
+        {
+            markdown: "",
+            output: "markdown",
+            keys: ["Ctrl", "["],
+            description: $t({defaultMessage: "Reduce list indentation"}),
+        },
         {markdown: `> ${$t({defaultMessage: "Quoted"})}`, output: "markdown"},
         {
             markdown: ["```quote", $t({defaultMessage: "Quoted block"}), "```"].join("\n"),
