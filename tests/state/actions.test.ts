@@ -3559,6 +3559,39 @@ describe("compose requests", () => {
         expect(state.user_settings.enter_sends).toBe(false);
     });
 
+    it("saves quick changes of a setting in order", async () => {
+        const answers: ((response: Response) => void)[] = [];
+        const fetch_mock = vi.fn<typeof fetch>().mockImplementation(
+            async () =>
+                new Promise((resolve) => {
+                    answers.push(resolve);
+                }),
+        );
+        vi.stubGlobal("fetch", fetch_mock);
+        const {state, actions} = setup();
+        state.user_settings.enter_sends = true;
+        const first = actions.set_enter_sends(false);
+        const second = actions.set_enter_sends(true);
+        expect(state.user_settings.enter_sends).toBe(true);
+        await vi.waitFor(() => {
+            expect(answers).toHaveLength(1);
+        });
+
+        // The first one's failure does not undo the second.
+        answers[0]!(Response.json({result: "error", msg: "", code: "BAD_REQUEST"}, {status: 400}));
+        await expect(first).rejects.toThrow();
+        expect(state.user_settings.enter_sends).toBe(true);
+        await vi.waitFor(() => {
+            expect(answers).toHaveLength(2);
+        });
+        answers[1]!(Response.json({result: "success", msg: ""}));
+        await second;
+        expect(requests_of(fetch_mock).map(({params}) => params)).toEqual([
+            {enter_sends: "false"},
+            {enter_sends: "true"},
+        ]);
+    });
+
     it("goes invisible at once, and back when the request fails", async () => {
         const fetch_mock = stub_fetch_sequence([success(), error_reply("BAD_REQUEST")]);
         const {state, actions} = setup();

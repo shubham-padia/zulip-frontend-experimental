@@ -708,7 +708,13 @@ export function create_actions(context: ActionContext): DataActions {
         subscriber_retries.delete(channel_id);
     }
 
+    // Settles once the settings changed so far are saved or refused.
+    let settings_requests: Promise<unknown> = Promise.resolve();
+
     // Changes settings of the user. The server takes some as codes.
+    // The changes show at once, so the user can change a setting again
+    // before it is saved. The requests go out one after another, as the
+    // server would otherwise keep whichever it handles last.
     async function echo_settings(
         settings: Partial<UserSettings>,
         params: Parameters<typeof update_settings>[1],
@@ -721,9 +727,27 @@ export function create_actions(context: ActionContext): DataActions {
                 Object.assign(draft.user_settings, settings);
             },
             (draft) => {
-                Object.assign(draft.user_settings, previous);
+                Object.assign(
+                    draft.user_settings,
+                    // Not what the user has changed again since.
+                    Object.fromEntries(
+                        Object.entries(previous).filter(
+                            ([name]) =>
+                                Reflect.get(draft.user_settings, name) ===
+                                Reflect.get(settings, name),
+                        ),
+                    ),
+                );
             },
-            async () => update_settings(account, params, signal),
+            async () => {
+                const request = (async () => {
+                    await Promise.allSettled([settings_requests]);
+                    signal.throwIfAborted();
+                    await update_settings(account, params, signal);
+                })();
+                settings_requests = request;
+                await request;
+            },
         );
     }
 
