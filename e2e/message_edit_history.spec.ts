@@ -45,10 +45,14 @@ test("shows the edit and move history of a message, live", async ({page, me}) =>
 test("marks a moved message and opens its history with Shift+H", async ({page, me}) => {
     const topic = unique_topic("moved");
     const message_id = await send_channel_message(me, {channel: CHANNEL, topic}, "Move me.");
+    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    // The server can cache a message as it was before a change that
+    // comes right after it was sent.
+    await open_topic(page, me, topic);
+    await expect(row).toBeVisible();
     const new_topic = `${topic} elsewhere`;
     await move_message(me, message_id, new_topic);
     await open_topic(page, me, new_topic);
-    const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
     await expect(row.getByRole("button", {name: "(moved)"})).toBeVisible();
     // The click also opens the compose box, which Esc closes.
     await row.click();
