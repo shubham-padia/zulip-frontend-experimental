@@ -703,7 +703,7 @@ export function RecentView(): JSX.Element {
                             tooltip={folder_tooltip(folder())}
                             options={folder_options().map((value) => ({
                                 value,
-                                name: folder_name(value),
+                                label: folder_name(value),
                                 italic: typeof value === "string",
                             }))}
                             on_change={(value) => {

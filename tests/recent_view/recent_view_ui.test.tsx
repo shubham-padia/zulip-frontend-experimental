@@ -309,9 +309,9 @@ describe("RecentView", () => {
 
     it("changes the topics filter", () => {
         const {container} = render_recent();
+        click(container.querySelector(".topics-filter-button"));
         const menu = container.querySelector<HTMLElement>(".view-menu")!;
-        menu.showPopover();
-        click(menu.querySelectorAll(".view-menu-item")[2]!);
+        click(menu.querySelectorAll(".popover-choice")[2]!);
         expect(names(container)).toEqual(["Othello", "plays", "lunch"]);
     });
 
@@ -396,22 +396,20 @@ describe("RecentView", () => {
         const button = (): HTMLElement => container.querySelector(".folder-filter-button")!;
         expect(button().getAttribute("aria-label")).toBe("Filter by folder");
         expect(button().dataset["tooltip"]).toBe("Filter by folder");
-        const menu = button().nextElementSibling;
-        if (!(menu instanceof HTMLElement)) {
-            throw new TypeError("No folder menu.");
-        }
         const items = (): HTMLElement[] => [
-            ...menu.querySelectorAll<HTMLElement>(".view-menu-item"),
+            ...container.querySelectorAll<HTMLElement>(".popover-choice"),
         ];
-        // The items render while the menu is open.
+        // The menu exists only while it is open.
         expect(items()).toEqual([]);
-        menu.showPopover();
+        click(button());
         expect(items().map((item) => item.textContent)).toEqual([
             "Any folder",
             "Uncategorized",
             "Plays",
         ]);
-        expect(menu.querySelector(".view-menu-item-name-italic")!.textContent).toBe("Any folder");
+        expect(container.querySelector(".popover-choice-label-italic")!.textContent).toBe(
+            "Any folder",
+        );
         click(items()[2]!);
         expect(names(container)).toEqual(["lunch"]);
         expect(button().dataset["tooltip"]).toBe("Viewing channels in Plays");
@@ -419,7 +417,7 @@ describe("RecentView", () => {
         expect(JSON.parse(localStorage.getItem(RECENT_VIEW_FILTERS_KEY)!)).toMatchObject({
             folder: 1,
         });
-        menu.showPopover();
+        click(button());
         click(items()[1]!);
         expect(button().dataset["tooltip"]).toBe("Viewing uncategorized channels");
         expect(names(container)).toEqual(["plays"]);
@@ -434,9 +432,9 @@ describe("RecentView", () => {
         const {container, actions} = render_recent();
         click(container.querySelector(":scope .recent-row .view-unread-count"));
         const lunch = container.querySelector<HTMLElement>("[data-topic='lunch']")!;
+        click(lunch.querySelector(".visibility-policy-button"));
         const menu = lunch.querySelector<HTMLElement>(".view-menu")!;
-        menu.showPopover();
-        click(menu.querySelectorAll(".view-menu-item")[2]!);
+        click(menu.querySelectorAll(".popover-choice")[2]!);
         lunch.querySelector<HTMLElement>(".recent-conversation-link")!.focus();
         press(document.activeElement!, "M", {shiftKey: true});
         expect(actions.calls).toEqual([

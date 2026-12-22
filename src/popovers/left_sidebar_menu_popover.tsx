@@ -5,10 +5,8 @@
 // left_sidebar_stream_setting_popover.hbs (Apache-2.0), in the
 // Frosted look.
 
-import "./left_sidebar_menu_popover.css";
-
 import type {JSX} from "@solidjs/web";
-import {For, Show} from "solid-js";
+import {Show} from "solid-js";
 
 import {
     channels_tab_hash,
@@ -17,7 +15,6 @@ import {
 } from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {
-    CheckIcon,
     CollapseIcon,
     ExpandIcon,
     FolderCogIcon,
@@ -37,12 +34,12 @@ import {ignore_failure} from "./channel_popover.tsx";
 import {open_folder_manage} from "./folder_manage_dialog.tsx";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
+import type {PopoverChoice} from "./popover_choices.tsx";
+import {PopoverChoiceGroup} from "./popover_choices.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 
-type Choice<T> = {value: T; label: string};
-
 // As the web app's settings_config.
-function unread_count_choices(): Choice<StreamUnreadsCountDisplayPolicy>[] {
+function unread_count_choices(): PopoverChoice<StreamUnreadsCountDisplayPolicy>[] {
     return [
         {value: "all_channels", label: $t({defaultMessage: "All channels"})},
         {value: "unmuted_channels", label: $t({defaultMessage: "Unmuted channels and topics"})},
@@ -50,7 +47,7 @@ function unread_count_choices(): Choice<StreamUnreadsCountDisplayPolicy>[] {
     ];
 }
 
-function channel_view_choices(): Choice<WebChannelDefaultView>[] {
+function channel_view_choices(): PopoverChoice<WebChannelDefaultView>[] {
     return [
         {value: "top_topic", label: $t({defaultMessage: "Top topic in the channel"})},
         {
@@ -60,43 +57,6 @@ function channel_view_choices(): Choice<WebChannelDefaultView>[] {
         {value: "list_of_topics", label: $t({defaultMessage: "List of topics"})},
         {value: "channel_feed", label: $t({defaultMessage: "Channel feed"})},
     ];
-}
-
-// A group of choices of one setting, checked as the user list menu
-// checks its style. Choosing the current one changes nothing.
-function ChoiceGroup<T extends string>(props: {
-    title: string;
-    choices: Choice<T>[];
-    current: T;
-    on_choose: (value: T) => void;
-}): JSX.Element {
-    return (
-        <>
-            <div class="popover-menu-header" aria-hidden="true">
-                {props.title}
-            </div>
-            <div class="left-sidebar-menu-choices" role="group" aria-label={props.title}>
-                <For each={props.choices}>
-                    {(choice) => (
-                        <button
-                            type="button"
-                            class="popover-menu-item left-sidebar-menu-choice"
-                            role="menuitemradio"
-                            aria-checked={choice.value === props.current ? "true" : "false"}
-                            onClick={() => {
-                                if (choice.value !== props.current) {
-                                    props.on_choose(choice.value);
-                                }
-                            }}
-                        >
-                            <span class="popover-menu-item-label">{choice.label}</span>
-                            <CheckIcon class="left-sidebar-menu-check" />
-                        </button>
-                    )}
-                </For>
-            </div>
-        </>
-    );
 }
 
 export function LeftSidebarMenuPopover(props: {
@@ -147,7 +107,7 @@ export function LeftSidebarMenuPopover(props: {
                 }}
             />
             <PopoverMenuSeparator />
-            <ChoiceGroup
+            <PopoverChoiceGroup
                 title={$t({defaultMessage: "Show unread counts for"})}
                 choices={unread_count_choices()}
                 current={state.user_settings.web_stream_unreads_count_display_policy}
@@ -156,7 +116,7 @@ export function LeftSidebarMenuPopover(props: {
                 }}
             />
             <PopoverMenuSeparator />
-            <ChoiceGroup
+            <PopoverChoiceGroup
                 title={$t({defaultMessage: "Clicking on a channel navigates to"})}
                 choices={channel_view_choices()}
                 current={state.user_settings.web_channel_default_view}

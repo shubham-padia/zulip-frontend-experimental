@@ -1,0 +1,32 @@
+.popover-choice-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.popover-choice-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.popover-choice-label-italic {
+    font-style: italic;
+}
+
+.popover-choice-description {
+    font-size: calc(var(--base-font-size-px) - 2.5px);
+    color: var(--color-text-muted);
+}
+
+.popover-choice-check {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    color: var(--color-accent-text);
+    visibility: hidden;
+
+    [aria-checked="true"] > & {
+        visibility: visible;
+    }
+}

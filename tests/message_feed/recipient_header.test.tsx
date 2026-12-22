@@ -431,11 +431,9 @@ it("changes the topic's visibility policy from the header", () => {
     const {header, actions} = render_in_feed(
         make_channel_message({id: 1, stream_id: 9, topic: "lunch"}),
     );
-    const menu = header
-        .querySelector(".recipient-header-controls")!
-        .querySelector<HTMLElement>(".view-menu")!;
-    menu.showPopover();
-    menu.querySelector<HTMLButtonElement>(".view-menu-item")!.click();
+    header.querySelector<HTMLElement>(".visibility-policy-button")!.click();
+    flush();
+    header.querySelector<HTMLButtonElement>(".popover-choice")!.click();
     flush();
     expect(actions.calls).toEqual([["set_topic_visibility_policy", 9, "lunch", "followed"]]);
 });

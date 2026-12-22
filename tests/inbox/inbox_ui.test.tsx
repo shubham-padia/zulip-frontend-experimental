@@ -7,7 +7,7 @@ import type {AppState} from "../../src/state/types.ts";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
 import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
-import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -209,17 +209,21 @@ describe("InboxView", () => {
 
     it("changes the topics filter from its menu, and remembers it", () => {
         const {container} = render_inbox();
-        const menu = container.querySelector<HTMLElement>(".view-menu")!;
-        menu.showPopover();
+        const open_menu = (): HTMLElement => {
+            container.querySelector<HTMLElement>(".topics-filter-button")!.click();
+            flush();
+            return container.querySelector<HTMLElement>(".view-menu")!;
+        };
+        const menu = open_menu();
         expect(document.activeElement?.textContent).toContain("Standard view");
-        const items = [...menu.querySelectorAll<HTMLButtonElement>(".view-menu-item")];
+        const items = [...menu.querySelectorAll<HTMLButtonElement>(".popover-choice")];
         press(document.activeElement!, "ArrowDown");
         expect(document.activeElement).toBe(items[2]);
         press(document.activeElement!, "ArrowDown");
         expect(document.activeElement).toBe(items[0]);
         items[2]!.click();
         flush();
-        expect(is_popover_open(menu)).toBe(false);
+        expect(menu.isConnected).toBe(false);
         expect(container.querySelector(".topics-filter-button")!.textContent).toBe("All topics");
         expect(texts(container, ".inbox-group-name")).toEqual([
             "Direct messages",
@@ -229,8 +233,7 @@ describe("InboxView", () => {
         ]);
         expect(JSON.parse(localStorage.getItem(INBOX_FILTER_KEY)!)).toBe("all_topics");
 
-        menu.showPopover();
-        menu.querySelector<HTMLButtonElement>(".view-menu-item")!.click();
+        open_menu().querySelector<HTMLButtonElement>(".popover-choice")!.click();
         flush();
         // As in the web app, direct messages stay.
         expect(texts(container, ".inbox-row-name")).toEqual(["King Hamlet", "lunch"]);
@@ -376,11 +379,12 @@ describe("InboxView", () => {
     it("sets a topic's visibility from its menu and with Shift+M", () => {
         const {container, actions} = render_inbox();
         const row = container.querySelector<HTMLElement>("[data-topic='castle']")!;
+        row.querySelector<HTMLElement>(".visibility-policy-button")!.click();
+        flush();
         const menu = row.querySelector<HTMLElement>(".view-menu")!;
-        menu.showPopover();
         // Unmuting is only for muted channels.
-        expect(texts(menu, ".view-menu-item-name")).toEqual(["Follow", "Default", "Mute"]);
-        menu.querySelector<HTMLButtonElement>(".view-menu-item")!.click();
+        expect(texts(menu, ".popover-choice-label")).toEqual(["Follow", "Default", "Mute"]);
+        menu.querySelector<HTMLButtonElement>(".popover-choice")!.click();
         flush();
         row.querySelector<HTMLElement>("a")!.focus();
         press(document.activeElement!, "M", {shiftKey: true});

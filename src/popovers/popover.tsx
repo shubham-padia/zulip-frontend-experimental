@@ -120,6 +120,9 @@ export function Popover(props: {
     // "menu" for a list of actions, "dialog" for a card.
     role: "menu" | "dialog";
     class: string;
+    // Starts at the checked item, for a menu that is one list of
+    // choices.
+    focus_checked?: boolean;
     on_close: (reason: PopoverCloseReason) => void;
     // Whether a key, such as the shortcut that opened the popover,
     // closes it as Esc does.
@@ -208,7 +211,11 @@ export function Popover(props: {
         element.showPopover();
         shown = true;
         place();
-        focus_popover(element, popover_menu_items(element)[0]);
+        const items = popover_menu_items(element);
+        const checked = untrack(() => props.focus_checked === true)
+            ? items.find((item) => item.getAttribute("aria-checked") === "true")
+            : undefined;
+        focus_popover(element, checked ?? items[0]);
         const focused = document.activeElement;
         if (focused !== null && focused !== element && !shows_focus(focused)) {
             unseen_focus = focused;

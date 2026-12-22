@@ -132,12 +132,10 @@ describe("InboxChannelView", () => {
         expect(texts(again, ".inbox-row-name")).toEqual(["lunch", "plays", "castle"]);
 
         // Picking a filter saves it for the channel.
-        again
-            .querySelector<HTMLElement>(":scope .topics-filter-button + .view-menu")!
-            .showPopover();
+        again.querySelector<HTMLElement>(".topics-filter-button")!.click();
         flush();
-        expect(texts(again, ".view-menu-item-description")).toContain("Includes muted topics");
-        [...again.querySelectorAll<HTMLButtonElement>(".view-menu-item")][0]!.click();
+        expect(texts(again, ".popover-choice-description")).toContain("Includes muted topics");
+        [...again.querySelectorAll<HTMLButtonElement>(".popover-choice")][0]!.click();
         flush();
         expect(texts(again, ".inbox-row-name")).toEqual([]);
         expect(JSON.parse(localStorage.getItem(INBOX_CHANNEL_FILTERS_KEY)!)).toEqual({
