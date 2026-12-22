@@ -131,10 +131,15 @@ it("zooms images by buttons and keys", async () => {
     key("z");
     expect(image().style.transform).toContain("scale(1)");
 
-    for (let step = 0; step < 10; step += 1) {
+    // Smaller than it fits, too.
+    key("-");
+    expect(image().style.transform).toContain("scale(0.7");
+    expect(reset.disabled).toBe(false);
+
+    for (let step = 0; step < 14; step += 1) {
         key("+");
     }
-    expect(image().style.transform).toContain("scale(8)");
+    expect(image().style.transform).toContain("scale(64)");
     expect(zoom_in.disabled).toBe(true);
     reset.click();
     flush();

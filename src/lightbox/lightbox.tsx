@@ -239,7 +239,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         class="lightbox-button lightbox-zoom-reset"
                                         aria-label={$t({defaultMessage: "Reset zoom"})}
                                         data-tooltip={$t({defaultMessage: "Reset zoom"})}
-                                        disabled={pan_zoom.zoom() === MIN_ZOOM}
+                                        disabled={!pan_zoom.is_changed()}
                                         onClick={pan_zoom.reset}
                                     >
                                         {zoom_reset_icon()}
@@ -301,10 +301,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                     <div
                                         class={[
                                             "lightbox-image-frame",
-                                            {
-                                                "lightbox-zoomed": pan_zoom.zoom() > MIN_ZOOM,
-                                                "lightbox-moving": pan_zoom.moving(),
-                                            },
+                                            {"lightbox-moving": pan_zoom.moving()},
                                         ]}
                                         onWheel={pan_zoom.on_wheel}
                                         onPointerDown={pan_zoom.on_pointer_down}
@@ -312,10 +309,10 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                         onPointerUp={pan_zoom.on_pointer_end}
                                         onPointerCancel={pan_zoom.on_pointer_end}
                                         onDblClick={() => {
-                                            if (pan_zoom.zoom() === MIN_ZOOM) {
-                                                pan_zoom.zoom_by(2);
-                                            } else {
+                                            if (pan_zoom.is_changed()) {
                                                 pan_zoom.reset();
+                                            } else {
+                                                pan_zoom.zoom_by(2);
                                             }
                                         }}
                                     >

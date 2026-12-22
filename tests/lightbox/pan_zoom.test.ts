@@ -4,6 +4,7 @@ import {describe, expect, it} from "vitest";
 import type {ImageView, Point} from "../../src/lightbox/pan_zoom.ts";
 import {
     MAX_ZOOM,
+    MIN_ZOOM,
     create_pan_zoom,
     keep_in_view,
     whole_image,
@@ -27,10 +28,19 @@ describe("zoom_view", () => {
         expect(shown_at(moved, {x: 100, y: -50})).toEqual({x: 120, y: -10});
     });
 
-    it("stops at the greatest zoom, and shows the whole image at the least", () => {
+    it("stops at the greatest and the least zoom", () => {
         const origin = {x: 0, y: 0};
         expect(zoom_view(whole_image, 100, origin, origin).zoom).toBe(MAX_ZOOM);
-        expect(zoom_view({zoom: 2, x: 30, y: 40}, 0.5, origin, origin)).toEqual(whole_image);
+        expect(zoom_view(whole_image, 0.001, origin, origin).zoom).toBe(MIN_ZOOM);
+    });
+
+    it("returns to the whole image after as many steps out as in", () => {
+        const origin = {x: 0, y: 0};
+        let view = whole_image;
+        for (const factor of [Math.SQRT2, Math.SQRT2, Math.SQRT1_2, Math.SQRT1_2]) {
+            view = zoom_view(view, view.zoom * factor, origin, origin);
+        }
+        expect(view.zoom).toBe(1);
     });
 });
 
@@ -89,9 +99,11 @@ describe("create_pan_zoom", () => {
         const {touch} = make_frame(pan_zoom);
         touch("down", 1, -50, 0);
         touch("move", 1, -60, 0);
-        // One finger does not move an image that fits.
-        expect(pan_zoom.transform()).toBe("translate(0px, 0px) scale(1)");
+        // One finger also moves an image that fits.
+        expect(pan_zoom.transform()).toBe("translate(-10px, 0px) scale(1)");
+        expect(pan_zoom.is_changed()).toBe(true);
         touch("move", 1, -50, 0);
+        expect(pan_zoom.is_changed()).toBe(false);
         touch("down", 2, 50, 0);
         touch("move", 2, 150, 0);
         expect(pan_zoom.zoom()).toBe(2);

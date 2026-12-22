@@ -5,8 +5,8 @@
 import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
 
-export const MIN_ZOOM = 1;
-export const MAX_ZOOM = 8;
+export const MIN_ZOOM = 1 / 16;
+export const MAX_ZOOM = 64;
 export const ZOOM_STEP = Math.SQRT2;
 
 // How much of a zoomed image stays in the frame, in pixels of the
@@ -20,15 +20,17 @@ export type Size = {width: number; height: number};
 // center of the frame by x and y, in the frame's pixels.
 export type ImageView = {zoom: number; x: number; y: number};
 
-export const whole_image: ImageView = {zoom: MIN_ZOOM, x: 0, y: 0};
+export const whole_image: ImageView = {zoom: 1, x: 0, y: 0};
+
+// Zooming in and out by the same steps leads back to 1 only up to
+// rounding.
+const ROUNDING_ERROR = 1e-9;
 
 // The view with another zoom, in which the part of the image that was
 // at `from` is at `to`. Both are relative to the frame's center.
 export function zoom_view(view: ImageView, zoom: number, from: Point, to: Point): ImageView {
-    const new_zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
-    if (new_zoom === MIN_ZOOM) {
-        return whole_image;
-    }
+    const allowed_zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+    const new_zoom = Math.abs(allowed_zoom - 1) < ROUNDING_ERROR ? 1 : allowed_zoom;
     const ratio = new_zoom / view.zoom;
     return {
         zoom: new_zoom,
@@ -58,6 +60,8 @@ export type PanZoom = {
     zoom: Accessor<number>;
     // The image's CSS transform.
     transform: Accessor<string>;
+    // Whether the image was zoomed or moved.
+    is_changed: Accessor<boolean>;
     // Whether fingers or the mouse move the image now.
     moving: Accessor<boolean>;
     zoom_by: (factor: number) => void;
@@ -111,6 +115,7 @@ export function create_pan_zoom(): PanZoom {
     return {
         zoom: () => view().zoom,
         transform: () => `translate(${view().x}px, ${view().y}px) scale(${view().zoom})`,
+        is_changed: () => view().zoom !== 1 || view().x !== 0 || view().y !== 0,
         moving,
         // About the middle of the frame.
         zoom_by(factor) {
