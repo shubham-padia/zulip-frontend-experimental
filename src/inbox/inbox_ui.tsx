@@ -420,6 +420,17 @@ export function InboxView(): JSX.Element {
         channel_id?: number;
         archived?: boolean;
     }): JSX.Element {
+        const fold_tooltip = (): string => {
+            const collapsed = is_collapsed(header_props.section_id);
+            if (header_props.channel_id === undefined) {
+                return collapsed
+                    ? $t({defaultMessage: "Expand direct messages"})
+                    : $t({defaultMessage: "Collapse direct messages"});
+            }
+            return collapsed
+                ? $t({defaultMessage: "Expand channel"})
+                : $t({defaultMessage: "Collapse channel"});
+        };
         return (
             <div
                 class="inbox-group-header"
@@ -432,6 +443,8 @@ export function InboxView(): JSX.Element {
                     data-nav-col=""
                     aria-expanded={is_collapsed(header_props.section_id) ? "false" : "true"}
                     aria-controls={`${header_props.section_id}-rows`}
+                    data-tooltip={fold_tooltip()}
+                    data-tooltip-delay="extra-long"
                     onClick={() => {
                         toggle(header_props.section_id);
                     }}
@@ -554,6 +567,12 @@ export function InboxView(): JSX.Element {
                         data-nav-col=""
                         aria-expanded={is_collapsed(section_id()) ? "false" : "true"}
                         aria-controls={`${section_id()}-rows`}
+                        data-tooltip={
+                            is_collapsed(section_id())
+                                ? $t({defaultMessage: "Expand channel folder"})
+                                : $t({defaultMessage: "Collapse channel folder"})
+                        }
+                        data-tooltip-delay="extra-long"
                         onClick={() => {
                             toggle(section_id());
                         }}

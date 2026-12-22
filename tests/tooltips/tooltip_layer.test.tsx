@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {LONG_PRESS_MS} from "../../src/long_press.ts";
 import {
+    EXTRA_LONG_HOVER_DELAY_MS,
     LONG_HOVER_DELAY_MS,
     TOOLTIP_DELAY_MS,
     create_tooltip,
@@ -60,6 +61,36 @@ afterEach(() => {
 });
 
 describe("TooltipLayer", () => {
+    it("waits longer for a control that asks for it", () => {
+        const fold = add_button({"data-tooltip": "Collapse", "data-tooltip-delay": "extra-long"});
+        pointer("pointerover", fold);
+        vi.advanceTimersByTime(EXTRA_LONG_HOVER_DELAY_MS - 1);
+        flush();
+        expect(tooltip()).toBeNull();
+        vi.advanceTimersByTime(1);
+        flush();
+        expect(tooltip()?.textContent).toBe("Collapse");
+        pointer("pointerout", fold);
+        flush();
+        expect(tooltip()).toBeNull();
+
+        // The keyboard waits too, and moving on takes it back.
+        const matches = vi.spyOn(fold, "matches").mockReturnValue(true);
+        fold.focus();
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        expect(tooltip()).toBeNull();
+        fold.blur();
+        vi.advanceTimersByTime(EXTRA_LONG_HOVER_DELAY_MS);
+        flush();
+        expect(tooltip()).toBeNull();
+        fold.focus();
+        vi.advanceTimersByTime(EXTRA_LONG_HOVER_DELAY_MS);
+        flush();
+        expect(tooltip()?.textContent).toBe("Collapse");
+        matches.mockRestore();
+    });
+
     it("shows a control's tooltip after Frosted's delay, and hides when the pointer leaves", () => {
         const star = add_button({"aria-label": "Star message", "data-tooltip": "Star message"});
         const other = add_button({});
