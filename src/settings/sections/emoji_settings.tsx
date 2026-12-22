@@ -13,6 +13,7 @@ import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "
 import {group_setting_value_schema} from "../../api/register.ts";
 import {load_server_emoji_data} from "../../emoji/use_emoji_data.ts";
 import {$t} from "../../i18n.ts";
+import {CircleAlertIcon, ImageIcon, TrashIcon, UploadIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {AppState, RealmEmoji} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
@@ -25,20 +26,14 @@ import {
     upload_custom_emoji,
 } from "../api/custom_emoji.ts";
 import {SettingsDialog, SettingsFormError} from "../controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {
-    SettingsIconButton,
     SettingsListHeader,
     SettingsListIntro,
     TaggedText,
     create_table_sort,
     tag_marker,
 } from "../controls/settings_list.tsx";
-import {
-    AlertCircleIcon,
-    ImageIcon,
-    TrashIcon,
-    UploadIcon,
-} from "../controls/settings_list_icons.tsx";
 import {
     SettingsBanner,
     SettingsButton,
@@ -400,7 +395,7 @@ export function EmojiSettings(): JSX.Element {
                                             })}
                                             role="img"
                                         >
-                                            <AlertCircleIcon class="emoji-settings-override-icon" />
+                                            <CircleAlertIcon class="emoji-settings-override-icon" />
                                         </span>
                                     </Show>
                                 </span>
@@ -427,7 +422,7 @@ export function EmojiSettings(): JSX.Element {
                                     <SettingsIconButton
                                         label={$t({defaultMessage: "Deactivate"})}
                                         icon={TrashIcon}
-                                        variant="danger"
+                                        intent="danger"
                                         disabled={!can_deactivate_custom_emoji(state, emoji)}
                                         on_click={() => {
                                             set_dialog({kind: "deactivate", emoji});

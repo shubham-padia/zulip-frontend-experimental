@@ -10,8 +10,9 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {CloseIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
-import {SettingsIconButton} from "../controls/settings_action_icons.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {SettingsSelect, SettingsTextInput, SettingsTextarea} from "../settings_controls.tsx";
 
@@ -52,7 +53,7 @@ function UsersFieldInput(props: {
                                 <SettingsUserPill user_id={user_id} />
                                 <Show when={!props.disabled}>
                                     <SettingsIconButton
-                                        icon="close"
+                                        icon={CloseIcon}
                                         label={$t({defaultMessage: "Remove"})}
                                         on_click={() => {
                                             set_ids(selected().filter((id) => id !== user_id));

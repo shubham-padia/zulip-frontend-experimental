@@ -16,8 +16,15 @@ import {
     request_folder_filter,
 } from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
-import {CheckIcon, CollapseIcon, ExpandIcon, FolderIcon, HashtagIcon, PlusIcon} from "../icons.tsx";
-import {FolderCogIcon} from "../settings/controls/settings_list_icons.tsx";
+import {
+    CheckIcon,
+    CollapseIcon,
+    ExpandIcon,
+    FolderCogIcon,
+    FolderIcon,
+    HashtagIcon,
+    PlusIcon,
+} from "../icons.tsx";
 import {is_organization_admin} from "../settings/settings_permissions.ts";
 import {use_app} from "../state/app_context.ts";
 import type {

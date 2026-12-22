@@ -10,12 +10,13 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {ProfileFieldParams} from "../api/organization.ts";
 import {create_profile_field, update_profile_field} from "../api/organization.ts";
 import {bold, rich_t} from "../controls/rich_message.tsx";
-import {SettingsActionIcon, SettingsIconButton} from "../controls/settings_action_icons.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {
     SettingsButton,
     SettingsCheckbox,
@@ -134,7 +135,7 @@ function ChoicesEditor(props: {
                                     }
                                 }}
                             >
-                                <SettingsActionIcon name="grip" />
+                                <GripIcon class="settings-icon-button-icon" />
                             </button>
                             <SettingsTextInput
                                 value={choice.text}
@@ -147,9 +148,9 @@ function ChoicesEditor(props: {
                             />
                             <Show when={choice.existing && !choice.unlocked}>
                                 <SettingsIconButton
-                                    icon="edit"
+                                    icon={EditIcon}
                                     label={$t({defaultMessage: "Edit choice"})}
-                                    title={$t({
+                                    tooltip={$t({
                                         defaultMessage:
                                             "Making changes to this choice will modify the profiles of the users who've selected it.",
                                     })}
@@ -160,7 +161,7 @@ function ChoicesEditor(props: {
                             </Show>
                             <Show when={!is_empty_row()}>
                                 <SettingsIconButton
-                                    icon="trash"
+                                    icon={TrashIcon}
                                     intent="danger"
                                     label={$t({defaultMessage: "Delete"})}
                                     on_click={() => {

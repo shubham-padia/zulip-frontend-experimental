@@ -12,6 +12,7 @@ import * as z from "zod/mini";
 
 import {ApiError} from "../../api/client.ts";
 import {$t} from "../../i18n.ts";
+import {CopyIcon, EditIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {save_account} from "../../storage/account_storage.ts";
 import {
@@ -48,7 +49,6 @@ import {
     role_options,
     zuliprc_content,
 } from "./account_data.ts";
-import {CopyIcon, EditIcon} from "./account_icons.tsx";
 
 // An error to show in a dialog, for a check made before the request.
 function input_error(message: string): ApiError {

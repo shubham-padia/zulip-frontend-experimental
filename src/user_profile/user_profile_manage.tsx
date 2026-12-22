@@ -12,11 +12,12 @@ import * as z from "zod/mini";
 import {ApiError} from "../api/client.ts";
 import type {UserChange} from "../api/user_profile.ts";
 import {$t} from "../i18n.ts";
+import {DownloadIcon} from "../icons.tsx";
 import {user_role_label} from "../layout/personal_menu.tsx";
 import type {BotChanges} from "../settings/api/bots.ts";
 import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE, update_bot} from "../settings/api/bots.ts";
 import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
-import {SettingsIconButton} from "../settings/controls/settings_list.tsx";
+import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {
     ApiKeyDialog,
     AvatarPicker,
@@ -33,7 +34,6 @@ import {
     is_valid_bot_short_name,
     outgoing_webhook_service,
 } from "../settings/sections/bots_data.ts";
-import {DownloadIcon} from "../settings/sections/personal_list_icons.tsx";
 import {HelpLink, error_message} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -571,7 +571,6 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                     <SettingsIconButton
                                         label={$t({defaultMessage: "Download zuliprc"})}
                                         icon={DownloadIcon}
-                                        class="settings-icon-button-brand"
                                         on_click={() => {
                                             void (async () => {
                                                 set_error(undefined);

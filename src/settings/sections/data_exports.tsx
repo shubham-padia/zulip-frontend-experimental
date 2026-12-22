@@ -12,6 +12,7 @@ import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "so
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
 import {
@@ -21,8 +22,8 @@ import {
     start_export,
 } from "../api/organization.ts";
 import {rich_t} from "../controls/rich_message.tsx";
-import {SettingsIconButton} from "../controls/settings_action_icons.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTabSwitcher} from "../controls/settings_tab_switcher.tsx";
@@ -422,7 +423,7 @@ export function DataExportsSection(): JSX.Element {
                                     <td class="settings-table-cell settings-actions-column">
                                         <Show when={realm_export.export_url !== null}>
                                             <SettingsIconButton
-                                                icon="trash"
+                                                icon={TrashIcon}
                                                 intent="danger"
                                                 label={$t({defaultMessage: "Delete"})}
                                                 on_click={() => {

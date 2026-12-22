@@ -10,7 +10,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
-import {CloseIcon} from "../../icons.tsx";
+import {CloseIcon, ExternalLinkIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {
     clear_profile_field,
@@ -55,7 +55,6 @@ import {
     select_field_choices,
     time_zone_options,
 } from "./account_data.ts";
-import {ExternalLinkIcon} from "./account_icons.tsx";
 import {ProfilePreviewDialog} from "./profile_preview_dialog.tsx";
 
 // As the web app's people.MAX_USER_NAME_LENGTH.

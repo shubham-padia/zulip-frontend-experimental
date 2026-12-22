@@ -12,13 +12,15 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {DownloadIcon, LinkIcon, UserCogIcon, UserPlusIcon, UserXIcon} from "../../icons.tsx";
 import {user_role_label} from "../../layout/personal_menu.tsx";
 import {create_location_hash} from "../../routing/narrow_route.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
 import {open_user_profile} from "../../user_profile/user_profile_request.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
-import {SettingsIconButton, SettingsListHeader} from "../controls/settings_list.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
+import {SettingsListHeader} from "../controls/settings_list.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 import {IntegrationUrlDialog} from "../integration_url_dialog.tsx";
 import {
@@ -47,13 +49,6 @@ import {
     can_manage_bot,
     list_bots,
 } from "./bots_data.ts";
-import {
-    DownloadIcon,
-    LinkIcon,
-    UserCogIcon,
-    UserPlusIcon,
-    UserXIcon,
-} from "./personal_list_icons.tsx";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 
 type Dialog =
@@ -263,7 +258,6 @@ export function YourBotsSection(): JSX.Element {
                                                 <SettingsIconButton
                                                     label={$t({defaultMessage: "Download zuliprc"})}
                                                     icon={DownloadIcon}
-                                                    class="settings-icon-button-brand"
                                                     on_click={() => {
                                                         void (async () => {
                                                             set_failure(undefined);
@@ -287,7 +281,6 @@ export function YourBotsSection(): JSX.Element {
                                                             "Generate URL for integration",
                                                     })}
                                                     icon={LinkIcon}
-                                                    class="settings-icon-button-brand"
                                                     on_click={() => {
                                                         void (async () => {
                                                             set_failure(undefined);
@@ -311,7 +304,6 @@ export function YourBotsSection(): JSX.Element {
                                                 <SettingsIconButton
                                                     label={$t({defaultMessage: "Manage bot"})}
                                                     icon={UserCogIcon}
-                                                    class="settings-icon-button-brand"
                                                     on_click={() => {
                                                         open_user_profile(bot.user_id, "manage");
                                                     }}
@@ -323,7 +315,7 @@ export function YourBotsSection(): JSX.Element {
                                                                 defaultMessage: "Deactivate bot",
                                                             })}
                                                             icon={UserXIcon}
-                                                            variant="danger"
+                                                            intent="danger"
                                                             on_click={() => {
                                                                 set_dialog({
                                                                     kind: "deactivate",
@@ -338,7 +330,7 @@ export function YourBotsSection(): JSX.Element {
                                                                 defaultMessage: "Reactivate bot",
                                                             })}
                                                             icon={UserPlusIcon}
-                                                            class="settings-icon-button-success"
+                                                            intent="success"
                                                             on_click={() => {
                                                                 set_dialog({
                                                                     kind: "reactivate",

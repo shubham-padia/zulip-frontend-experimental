@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {
     delete_profile_field,
@@ -17,8 +18,8 @@ import {
     update_profile_field,
 } from "../api/organization.ts";
 import {bold, rich_t} from "../controls/rich_message.tsx";
-import {SettingsActionIcon, SettingsIconButton} from "../controls/settings_action_icons.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsBanner, SettingsButton, error_message} from "../settings_controls.tsx";
 import {is_organization_admin} from "../settings_permissions.ts";
@@ -185,7 +186,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                                 }
                                             }}
                                         >
-                                            <SettingsActionIcon name="grip" />
+                                            <GripIcon class="settings-icon-button-icon" />
                                         </button>
                                     </Show>
                                     <span>{field.name}</span>
@@ -246,14 +247,14 @@ export function ProfileFieldsSection(): JSX.Element {
                                 <td class="settings-table-cell settings-actions-column">
                                     <span class="settings-row-actions">
                                         <SettingsIconButton
-                                            icon="edit"
+                                            icon={EditIcon}
                                             label={$t({defaultMessage: "Edit"})}
                                             on_click={() => {
                                                 set_dialog({kind: "edit", field_id: field.id});
                                             }}
                                         />
                                         <SettingsIconButton
-                                            icon="trash"
+                                            icon={TrashIcon}
                                             intent="danger"
                                             label={$t({defaultMessage: "Delete"})}
                                             on_click={() => {
