@@ -58,6 +58,11 @@ Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributor
 License: Apache-2.0
 Comment: Adapted from zulip/zulip's web/styles/rendered_markdown.css.
 
+Files: src/favicon.svg
+Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors
+License: Apache-2.0
+Comment: Copied from zulip/zulip's static/images/favicon.svg.
+
 Files: locale/*
 Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors
 License: Apache-2.0
