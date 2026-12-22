@@ -186,6 +186,14 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                     dir="auto"
                                     class="lightbox-title"
                                     data-tooltip={media().title}
+                                    data-tooltip-note={
+                                        file_name(media().url) === media().title
+                                            ? undefined
+                                            : $t(
+                                                  {defaultMessage: "File name: {filename}"},
+                                                  {filename: file_name(media().url)},
+                                              )
+                                    }
                                 >
                                     {media().title}
                                 </span>

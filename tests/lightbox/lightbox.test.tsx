@@ -72,6 +72,9 @@ it("opens an uploaded image, then its original, with the sender's name", async (
     const app = await open_gallery();
     expect(lightbox().open).toBe(true);
     expect(lightbox().querySelector(".lightbox-title")!.textContent).toBe("one.png");
+    expect(
+        lightbox().querySelector<HTMLElement>(".lightbox-title")!.dataset["tooltipNote"],
+    ).toBeUndefined();
     expect(lightbox().querySelector(".lightbox-sender")!.textContent).toBe("Shared by King Hamlet");
     expect(app.actions.calls).toContainEqual(["get_upload_url", "/user_uploads/2/ab/one.png"]);
     expect(lightbox().querySelector(".lightbox-image")!.getAttribute("src")).toBe(
