@@ -140,6 +140,7 @@ describe("load_narrow", () => {
             message_ids: [30, 31],
             found_oldest: false,
             found_newest: true,
+            history_limited: false,
             loading: false,
             failed: false,
         });
@@ -593,6 +594,7 @@ describe("load_narrow with an anchor", () => {
             message_ids: [20, 25, 30],
             found_oldest: false,
             found_newest: false,
+            history_limited: false,
             loading: false,
             failed: false,
         });
@@ -915,6 +917,7 @@ describe("load_older", () => {
             message_ids: [10, 20, 30, 31],
             found_oldest: true,
             found_newest: true,
+            history_limited: false,
             loading: false,
             failed: false,
         });
@@ -1171,6 +1174,7 @@ describe("refresh_narrow", () => {
             message_ids: [30, 31],
             found_oldest: false,
             found_newest: true,
+            history_limited: false,
             loading: false,
             failed: false,
         });
@@ -1221,6 +1225,7 @@ describe("refresh_narrow", () => {
             message_ids: [5, 7, 8],
             found_oldest: true,
             found_newest: false,
+            history_limited: false,
             loading: false,
             failed: false,
         });

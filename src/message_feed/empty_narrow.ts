@@ -18,7 +18,7 @@ import {is_user_in_setting_group} from "../state/user_groups.ts";
 // marks up with a tag.
 export type BannerPart =
     | string
-    // A page of the help center.
+    // A page that the server serves, such as of the help center.
     | {kind: "help_link"; path: string; text: string}
     // Another narrow of the app.
     | {kind: "narrow_link"; hash: string; text: string}

@@ -18,11 +18,14 @@ const get_messages_response_schema = z.object({
     messages: z.array(fetched_message_schema),
     found_oldest: z.boolean(),
     found_newest: z.boolean(),
+    // Whether the organization's plan hides older messages.
+    history_limited: z.optional(z.boolean()),
 });
 export type GetMessagesResponse = {
     messages: FetchedMessage[];
     found_oldest: boolean;
     found_newest: boolean;
+    history_limited?: boolean | undefined;
 };
 
 // GET /messages takes the "date" anchor from this feature level on.
