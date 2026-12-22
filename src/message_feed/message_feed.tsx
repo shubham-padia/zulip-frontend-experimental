@@ -1160,7 +1160,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
 // new feed.
 function OpenedFeed(props: {narrow: Narrow; anchor_message_id: number | undefined}): JSX.Element {
     const anchor_message_id = untrack(
-        () => props.anchor_message_id ?? take_pending_selection(props.narrow),
+        () => take_pending_selection(props.narrow) ?? props.anchor_message_id,
     );
     return <NarrowFeed narrow={props.narrow} anchor_message_id={anchor_message_id} />;
 }
