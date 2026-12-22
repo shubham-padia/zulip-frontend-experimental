@@ -273,6 +273,7 @@ describe("shared_unread_counts", () => {
         });
         flush();
         expect(shared.counts().direct_messages).toBe(1);
+        expect(shared.notifiable_count()).toBe(2);
         expect(shared.tab_title_prefix()).toBe("(2) ");
     });
 });
