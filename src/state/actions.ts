@@ -195,10 +195,6 @@ export type DataActions = AppActions & {
     // Settles once the first narrow's fetch has settled, or after a
     // few seconds if no narrow is fetched.
     wait_for_first_narrow: () => Promise<void>;
-    // Asks the server which of these new or changed messages belong
-    // to a loaded narrow the client cannot check itself, such as a
-    // search, and adds or removes them.
-    check_narrow_matches: (key: string, message_ids: number[]) => Promise<void>;
 };
 
 function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"] {
@@ -738,10 +734,13 @@ export function create_actions(context: ActionContext): DataActions {
             .slice(-fetch_batch_size);
     }
 
-    async function check_narrow_matches(key: string, message_ids: number[]): Promise<void> {
+    async function check_narrow_matches(
+        key: string,
+        message_ids: number[],
+    ): Promise<ReadonlySet<number> | undefined> {
         const narrow = narrow_from_key(key, state.current_user_id);
         if (narrow === undefined || state.narrows[key] === undefined) {
-            return;
+            return undefined;
         }
         const matches = await get_messages_matching_narrow({
             account,
@@ -780,6 +779,7 @@ export function create_actions(context: ActionContext): DataActions {
             }
             forget_search_matches(narrow_messages, leaving);
         });
+        return new Set(matches.keys());
     }
 
     // The messages around a message, as the web app opens a link to

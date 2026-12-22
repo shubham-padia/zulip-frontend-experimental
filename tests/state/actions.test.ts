@@ -3365,7 +3365,7 @@ describe("search narrows", () => {
             },
         });
         const {actions} = setup(state);
-        await actions.check_narrow_matches(key, [30, 41, 42]);
+        expect(await actions.check_narrow_matches(key, [30, 41, 42])).toEqual(new Set([41]));
         expect(requests_of(fetch_mock)[0]).toEqual({
             method: "GET",
             path: "/messages/matches_narrow",
@@ -3394,8 +3394,8 @@ describe("search narrows", () => {
             },
         });
         const {actions} = setup(state);
-        await actions.check_narrow_matches("channel:9", [41]);
-        await actions.check_narrow_matches("bogus", [41]);
+        expect(await actions.check_narrow_matches("channel:9", [41])).toBeUndefined();
+        expect(await actions.check_narrow_matches("bogus", [41])).toBeUndefined();
         expect(fetch_mock).not.toHaveBeenCalled();
         const checking = actions.check_narrow_matches(key, [41]);
         Reflect.deleteProperty(state.narrows, key);

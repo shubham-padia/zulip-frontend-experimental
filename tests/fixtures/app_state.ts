@@ -364,6 +364,11 @@ export function make_fake_actions(): AppActions & {
         load_more_recent_view_history: record("load_more_recent_view_history"),
         load_newer: record("load_newer"),
         load_narrow_edge: record("load_narrow_edge"),
+        async check_narrow_matches(key, message_ids) {
+            await Promise.resolve();
+            calls.push(["check_narrow_matches", key, message_ids]);
+            return new Set(message_ids);
+        },
         // Finds no message; tests replace it to find one.
         async find_message_id(narrow: unknown, place: unknown) {
             calls.push(["find_message_id", narrow, place]);
