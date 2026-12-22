@@ -16,31 +16,7 @@ import {error_message} from "../settings_controls.tsx";
 
 import {ImageCropDialog, create_image_crop} from "./image_crop_dialog.tsx";
 import type {CropTarget} from "./image_crop_target.ts";
-
-// As the web app's upload.SUPPORTED_IMAGE_TYPES.
-const SUPPORTED_IMAGE_TYPES = [
-    "image/avif",
-    "image/gif",
-    "image/heic",
-    "image/jpeg",
-    "image/png",
-    "image/tiff",
-    "image/webp",
-];
-
-// Why a file cannot be uploaded, or undefined if it can.
-function image_file_error(file: File, max_size_mib: number): string | undefined {
-    if (file.size > max_size_mib * 1024 * 1024) {
-        return $t(
-            {defaultMessage: "File size must be at most {max_file_size} MiB."},
-            {max_file_size: max_size_mib},
-        );
-    }
-    if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
-        return $t({defaultMessage: "File type is not supported."});
-    }
-    return undefined;
-}
+import {image_file_error, supported_image_types} from "./image_file.ts";
 
 export function ImageUploadWidget(props: {
     image_url: string;
@@ -158,7 +134,7 @@ export function ImageUploadWidget(props: {
                         }}
                         type="file"
                         class="image-upload-input"
-                        accept={SUPPORTED_IMAGE_TYPES.join(",")}
+                        accept={supported_image_types.join(",")}
                         tabindex="-1"
                         aria-hidden="true"
                         onChange={(event) => {

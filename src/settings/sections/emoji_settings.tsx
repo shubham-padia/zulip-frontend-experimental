@@ -24,11 +24,10 @@ import {ROLE_GUEST} from "../../user_roles.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {
     custom_emoji_display_name,
-    custom_emoji_image_types,
     deactivate_custom_emoji,
-    max_custom_emoji_file_size_mib,
     upload_custom_emoji,
 } from "../api/custom_emoji.ts";
+import {image_file_error, supported_image_types} from "../controls/image_file.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, TaggedText, tag_marker} from "../controls/settings_list.tsx";
@@ -122,24 +121,14 @@ function AddEmojiDialog(props: {
     let override: {name: string; file: File} | undefined;
 
     const choose_file = (chosen: File | undefined): void => {
-        set_file_error(undefined);
         if (chosen === undefined) {
             return;
         }
-        if (!custom_emoji_image_types.includes(chosen.type)) {
-            set_file_error($t({defaultMessage: "File type is not supported."}));
-            return;
+        const error = image_file_error(chosen);
+        set_file_error(error);
+        if (error === undefined) {
+            set_file(chosen);
         }
-        if (chosen.size > max_custom_emoji_file_size_mib * 1024 * 1024) {
-            set_file_error(
-                $t(
-                    {defaultMessage: "File size must be at most {max_file_size} MiB."},
-                    {max_file_size: max_custom_emoji_file_size_mib},
-                ),
-            );
-            return;
-        }
-        set_file(chosen);
     };
 
     const submit = async (): Promise<void> => {
@@ -197,7 +186,7 @@ function AddEmojiDialog(props: {
                     }}
                     type="file"
                     class="emoji-upload-file-input"
-                    accept={custom_emoji_image_types.join(",")}
+                    accept={supported_image_types.join(",")}
                     aria-label={$t({defaultMessage: "Upload image or GIF"})}
                     onChange={(event) => {
                         choose_file(event.currentTarget.files?.[0]);

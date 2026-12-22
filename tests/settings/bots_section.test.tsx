@@ -301,6 +301,48 @@ describe("OrganizationBotsSection's add button", () => {
         ).toEqual(["2"]);
     });
 
+    it("refuses an avatar that is no image or too large", async () => {
+        const state = bots_state({
+            settings_data: {
+                realm_can_create_bots_group: {direct_members: [11], direct_subgroups: []},
+            },
+        });
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state});
+        [...rendered.container.querySelectorAll<HTMLButtonElement>("button")]
+            .find((element) => element.textContent === "Add a new bot")!
+            .click();
+        flush();
+        const dialog = document.querySelector<HTMLElement>("dialog[open]")!;
+        const input = dialog.querySelector<HTMLInputElement>(
+            ":scope .settings-avatar-picker-input",
+        )!;
+        const choose = async (file: File): Promise<void> => {
+            Object.defineProperty(input, "files", {value: [file], configurable: true});
+            input.dispatchEvent(new Event("change", {bubbles: true}));
+            await settle();
+        };
+        await choose(new File(["x"], "notes.txt", {type: "text/plain"}));
+        expect(dialog.querySelector("[role=alert]")!.textContent).toBe(
+            "File type is not supported.",
+        );
+        await choose(
+            new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.png", {type: "image/png"}),
+        );
+        expect(dialog.querySelector("[role=alert]")!.textContent).toBe(
+            "File size must be at most 5 MiB.",
+        );
+        vi.stubGlobal(
+            "URL",
+            Object.assign(URL, {
+                createObjectURL: () => "blob:avatar",
+                revokeObjectURL: () => undefined,
+            }),
+        );
+        await choose(new File(["x"], "ok.png", {type: "image/png"}));
+        expect(dialog.querySelector("[role=alert]")).toBeNull();
+        expect(dialog.querySelector(":scope .settings-avatar-picker-image")).not.toBeNull();
+    });
+
     it("adds one of the server's embedded bots, with its configuration", async () => {
         const fetch_mock = stub_fetch_routes({"/json/bots": () => success_response({})});
         const state = bots_state({

@@ -28,6 +28,7 @@ import {
     get_bot_api_key,
     regenerate_bot_api_key,
 } from "../api/bots.ts";
+import {image_file_error, supported_image_types} from "../controls/image_file.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {$t_jsx} from "../controls/t_jsx.tsx";
@@ -97,6 +98,7 @@ export function AvatarPicker(props: {
     current_url?: string;
 }): JSX.Element {
     let input: HTMLInputElement | undefined;
+    const [error, set_error] = createSignal<string | undefined>(undefined);
     const preview = createMemo(() => {
         const file = props.file;
         if (file === undefined) {
@@ -120,10 +122,16 @@ export function AvatarPicker(props: {
                 }}
                 type="file"
                 class="settings-avatar-picker-input"
-                accept="image/*"
+                accept={supported_image_types.join(",")}
                 aria-label={props.upload_label}
                 onChange={(event) => {
-                    props.on_change(event.currentTarget.files?.[0]);
+                    const chosen = event.currentTarget.files?.[0];
+                    const file_error = chosen && image_file_error(chosen);
+                    set_error(file_error);
+                    if (file_error !== undefined) {
+                        event.currentTarget.value = "";
+                    }
+                    props.on_change(file_error === undefined ? chosen : undefined);
                 }}
             />
             <SettingsButton
@@ -147,6 +155,13 @@ export function AvatarPicker(props: {
                 >
                     {$t({defaultMessage: "Clear avatar"})}
                 </SettingsButton>
+            </Show>
+            <Show when={error()}>
+                {(message) => (
+                    <span class="settings-text-failed" role="alert">
+                        {message()}
+                    </span>
+                )}
             </Show>
         </div>
     );
