@@ -56,14 +56,14 @@
 .account-email-status {
     margin: 6px 0 0;
     color: var(--color-text-settings-muted);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
 }
 
 .account-two-factor {
     display: flex;
     gap: 12px;
     align-items: center;
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
 }
 
 .account-add-email-text {
@@ -91,8 +91,8 @@
 .account-api-key-note {
     max-width: 47.5em;
     margin: 0 0 12px;
-    font-size: 15px;
-    line-height: 22px;
+    font-size: var(--base-font-size-px);
+    line-height: 1.4667;
 }
 
 .account-password-row {
@@ -104,7 +104,7 @@
 
 .account-password-strength {
     width: 100%;
-    max-width: 214px;
+    max-width: calc(var(--base-font-size-px) * 14.2667);
     height: 8px;
     overflow: hidden;
     background-color: var(--color-border-settings-input);
@@ -122,14 +122,14 @@
 }
 
 .account-forgot-password {
-    font-size: 15px;
+    font-size: var(--base-font-size-px);
 }
 
 .account-dialog-small {
     margin: 0 0 8px;
     color: var(--color-text-settings-muted);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    line-height: 1.3846;
 }
 
 .account-api-key {
@@ -155,7 +155,7 @@
 
 .account-api-key-copied {
     color: var(--color-text-settings-saved);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
 }
 
 .account-download-zuliprc {

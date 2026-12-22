@@ -19,9 +19,9 @@
 
 .playground-add-form-title {
     margin: 0;
-    font-size: 17px;
+    font-size: calc(var(--base-font-size-px) + 2px);
     font-weight: 600;
-    line-height: 24px;
+    line-height: 1.4118;
 }
 
 .playground-add-form-body {
@@ -49,7 +49,7 @@
 .playground-add-form-status {
     margin: 0 0 12px;
     color: var(--color-text-settings-saved);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
 }
 
 .playground-add-form-status-failed {

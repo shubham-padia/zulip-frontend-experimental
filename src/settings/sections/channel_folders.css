@@ -7,15 +7,15 @@
 }
 
 .channel-folder-description.rendered-markdown {
-    font-size: 15px;
-    line-height: 21px;
+    font-size: var(--base-font-size-px);
+    line-height: 1.4;
 }
 
 .channel-folder-dialog-heading {
     margin: 20px 0 8px;
-    font-size: 15px;
+    font-size: var(--base-font-size-px);
     font-weight: 600;
-    line-height: 20px;
+    line-height: 1.3333;
 }
 
 .channel-folder-channel-list {
@@ -79,7 +79,7 @@
     border: 1px solid var(--color-border-settings-banner-success);
     border-radius: 6px;
     background-color: var(--color-background-settings-banner-success);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
 }
 
 .channel-folder-banner-failed {

@@ -53,7 +53,7 @@
 }
 
 .settings-table .settings-user-topic-select {
-    width: 167px;
+    width: calc(var(--base-font-size-px) * 11.1333);
 }
 
 .settings-table-cell-wrap.settings-user-topic-name {
@@ -68,7 +68,7 @@
     }
 
     .settings-table .settings-user-topic-select {
-        width: 145px;
+        width: calc(var(--base-font-size-px) * 9.6667);
     }
 }
 
@@ -131,8 +131,8 @@
     display: block;
     margin-top: 4px;
     color: var(--color-text-settings-muted);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    line-height: 1.3846;
 }
 
 .settings-avatar-optional {
@@ -144,7 +144,7 @@
 
 .settings-avatar-optional .settings-field-hint {
     margin: 0;
-    font-size: 15px;
+    font-size: var(--base-font-size-px);
 }
 
 .settings-avatar-picker {
@@ -165,7 +165,7 @@
     min-width: 0;
     overflow: hidden;
     color: var(--color-text-settings-muted);
-    font-size: 13px;
+    font-size: calc(var(--base-font-size-px) - 2px);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -174,7 +174,7 @@
     flex-basis: 100%;
     margin: 0;
     color: var(--color-text-settings-failed);
-    font-size: 13px;
+    font-size: calc(var(--base-font-size-px) - 2px);
 }
 
 .settings-avatar-picker-input {

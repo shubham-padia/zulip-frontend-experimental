@@ -65,6 +65,6 @@
     align-items: center;
     justify-content: center;
     min-width: 32px;
-    font-size: 17px;
+    font-size: calc(var(--base-font-size-px) + 2px);
     font-variant-numeric: tabular-nums;
 }

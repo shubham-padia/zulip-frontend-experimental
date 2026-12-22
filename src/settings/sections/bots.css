@@ -31,7 +31,7 @@
 }
 
 .settings-list-header .settings-bots-status-select {
-    width: 160px;
+    width: calc(var(--base-font-size-px) * 10.6667);
 }
 
 /* The bots table fits the content column without scrolling sideways,

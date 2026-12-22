@@ -1,7 +1,7 @@
 /* The "Generate URL for an integration" dialog. */
 
 .integration-url-dialog {
-    --dialog-width: 520px;
+    --dialog-width: calc(var(--base-font-size-px) * 34.6667);
 }
 
 .integration-url-content {
@@ -106,7 +106,7 @@
     margin: 0;
     padding: 8px 10px;
     font-family: var(--font-family-mono);
-    font-size: 13px;
+    font-size: calc(var(--base-font-size-px) - 2px);
     overflow-wrap: anywhere;
     background-color: var(--color-background-hover-popover-menu);
     border-radius: 9px;

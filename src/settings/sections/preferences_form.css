@@ -17,9 +17,9 @@
     background-color: var(--color-background-settings-field);
     color: var(--color-text-settings-muted);
     font-family: var(--font-family-mono);
-    font-size: 14px;
+    font-size: calc(var(--base-font-size-px) - 1px);
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.4286;
 }
 
 .preferences-code {
@@ -96,18 +96,18 @@
     display: flex;
     gap: 6px;
     align-items: center;
-    line-height: 22px;
+    line-height: 1.4667;
 }
 
 .preferences-user-list-status-emoji {
-    font-size: 15px;
+    font-size: var(--base-font-size-px);
 }
 
 .preferences-user-list-status-text {
     margin-top: -3px;
     color: var(--color-text-settings-muted);
-    font-size: 13px;
-    line-height: 20px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    line-height: 1.5385;
 }
 
 /* Beside a field's label: "Reset users to default". */
@@ -171,5 +171,5 @@
 /* As the web app's language lists: wide enough for every language's
    name on one line. */
 .settings-dropdown-popover.preferences-language-list {
-    width: 288px;
+    width: calc(var(--base-font-size-px) * 19.2);
 }
