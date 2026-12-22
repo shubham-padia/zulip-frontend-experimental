@@ -581,7 +581,7 @@ export function SettingsTextarea(props: {
     maxlength?: number;
     disabled?: boolean;
     rows?: number;
-    class?: string;
+    class?: JSX.ClassValue;
 }): JSX.Element {
     return (
         <textarea

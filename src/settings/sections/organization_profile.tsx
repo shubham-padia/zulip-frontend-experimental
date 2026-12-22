@@ -126,7 +126,13 @@ function ProfileSettings(): JSX.Element {
             >
                 <SettingsTextarea
                     id="id_realm_description"
-                    class="realm-description-input"
+                    class={[
+                        "realm-description-input",
+                        {
+                            "realm-description-missing":
+                                can_edit() && description.value().trim() === "",
+                        },
+                    ]}
                     value={description.value()}
                     maxlength={1000}
                     rows={2}
