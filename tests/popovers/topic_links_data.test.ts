@@ -2,7 +2,12 @@ import {describe, expect, it} from "vitest";
 
 import {topic_links_from, topic_links_to} from "../../src/popovers/topic_links_data.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel_info,
+    make_channel_message,
+    make_direct_message,
+} from "../fixtures/app_state.ts";
 
 function link(href: string, text = "link"): string {
     return `<a href="${href}">${text}</a>`;
@@ -63,7 +68,7 @@ describe("topic_links_from", () => {
         ]);
     });
 
-    it("leaves out muted users' messages, and unsubscribed channels", () => {
+    it("leaves out muted users' messages, and channels the user cannot see", () => {
         const state = make_state();
         state.messages[5]!.sender_id = 50;
         state.muted_user_ids = {50: true};
@@ -71,6 +76,9 @@ describe("topic_links_from", () => {
             {channel_id: 10, topic: "plans", message_id: undefined, kind: "topic"},
         ]);
         Reflect.deleteProperty(state.channels, 10);
+        state.unsubscribed_channels[10] = make_channel_info({stream_id: 10, name: "Verona"});
+        expect(topic_links_from(state, 9, "lunch")).toHaveLength(1);
+        Reflect.deleteProperty(state.unsubscribed_channels, 10);
         expect(topic_links_from(state, 9, "lunch")).toEqual([]);
     });
 

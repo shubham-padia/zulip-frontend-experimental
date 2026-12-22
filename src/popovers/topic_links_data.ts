@@ -8,6 +8,7 @@
 
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {parse_narrow_location} from "../narrow_url.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, ChannelMessage} from "../state/types.ts";
 
@@ -93,7 +94,7 @@ function resolve(state: LinksState, link: TopicLink): TopicLink | undefined {
             target = {...link, channel_id: message.stream_id, topic: message.topic};
         }
     }
-    return state.channels[target.channel_id] === undefined ? undefined : target;
+    return find_channel(state, target.channel_id) === undefined ? undefined : target;
 }
 
 function same_topic(
