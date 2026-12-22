@@ -976,9 +976,13 @@ export function create_actions(context: ActionContext): DataActions {
 
     // Replaces a narrow's ids with those of a response: the newest
     // ones, or those around an anchor.
-    function store_newest(draft: AppState, narrow: Narrow, response: FetchedMessages): void {
-        const ids = store_messages(draft, response);
-        const newest = ids.at(-1) ?? 0;
+    // The messages of a narrow that its newest ones, just fetched, lack.
+    function messages_after_response(
+        draft: AppState,
+        narrow: Narrow,
+        response: FetchedMessages,
+        newest: number,
+    ): number[] {
         // Messages that arrived by event while the request was in
         // flight are newer than the response, as are failed sends. A
         // message being sent may already be in the response.
@@ -986,7 +990,7 @@ export function create_actions(context: ActionContext): DataActions {
             response.messages.some(
                 (message) => message.sender_id === draft.current_user_id && message.id > echo.id,
             );
-        const arrived = !response.found_newest
+        return !response.found_newest
             ? []
             : Object.values(draft.messages)
                   .filter(
@@ -997,6 +1001,11 @@ export function create_actions(context: ActionContext): DataActions {
                           message_matches_narrow(message, narrow, draft),
                   )
                   .map((message) => message.id);
+    }
+
+    function store_newest(draft: AppState, narrow: Narrow, response: FetchedMessages): void {
+        const ids = store_messages(draft, response);
+        const arrived = messages_after_response(draft, narrow, response, ids.at(-1) ?? 0);
         const narrow_messages = (draft.narrows[narrow_key(narrow)] ??= loading_narrow());
         // Mutate in place, so readers of unchanged ids do not run
         // again.
@@ -1526,7 +1535,13 @@ export function create_actions(context: ActionContext): DataActions {
                 if (narrow_messages === undefined) {
                     return;
                 }
-                for (const id of ids) {
+                const arrived = messages_after_response(
+                    draft,
+                    narrow,
+                    response,
+                    ids.at(-1) ?? newest,
+                );
+                for (const id of [...ids, ...arrived]) {
                     insert_sorted(narrow_messages.message_ids, id);
                 }
                 store_search_matches(narrow_messages, response);
