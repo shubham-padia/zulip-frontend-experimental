@@ -50,7 +50,9 @@ test("marks a moved message and opens its history with Shift+H", async ({page, m
     await open_topic(page, me, new_topic);
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
     await expect(row.getByRole("button", {name: "(moved)"})).toBeVisible();
+    // The click also opens the compose box, which Esc closes.
     await row.click();
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Shift+H");
     const dialog = page.getByRole("dialog", {name: "Message move history"});
     await expect(dialog).toBeVisible();
