@@ -79,22 +79,33 @@ export function create_location_hash(): Accessor<string> {
     return hash;
 }
 
+// An overlay, such as #channels/all, #settings/profile or #user/8,
+// opens over the view before it, which stays.
+function is_overlay_hash(hash: string): boolean {
+    return (
+        parse_channels_hash(hash) !== undefined ||
+        parse_settings_hash(hash) !== undefined ||
+        parse_user_profile_hash(hash) !== undefined ||
+        parse_groups_hash(hash) !== undefined ||
+        hash === invite_hash ||
+        is_help_hash(hash)
+    );
+}
+
+// The route for the hash at the time of the call, for code outside of
+// components.
+export function current_route(state: AppState): NarrowRoute {
+    const {hash} = window.location;
+    return parse_route(is_overlay_hash(hash) ? "" : hash, make_narrow_url_context(state));
+}
+
 // The route for the current hash. It keeps its identity while the
 // narrow stays the same, such as when unrelated state changes, so
 // views are not rebuilt.
 export function create_narrow_route(state: AppState): Accessor<NarrowRoute> {
     const location_hash = create_location_hash();
-    // An overlay, such as #channels/all, #settings/profile or #user/8,
-    // opens over the view before it, which stays.
     const hash = createMemo<string>((previous = "") =>
-        parse_channels_hash(location_hash()) === undefined &&
-        parse_settings_hash(location_hash()) === undefined &&
-        parse_user_profile_hash(location_hash()) === undefined &&
-        parse_groups_hash(location_hash()) === undefined &&
-        location_hash() !== invite_hash &&
-        !is_help_hash(location_hash())
-            ? location_hash()
-            : previous,
+        is_overlay_hash(location_hash()) ? previous : location_hash(),
     );
     // The context reads the store, so the route is updated when
     // channels or users change.

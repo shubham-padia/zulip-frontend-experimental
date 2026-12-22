@@ -1,5 +1,5 @@
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
+import {For, Match, Show, Switch, createMemo, untrack} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_url_by_user_setting} from "../channels/channel_url.ts";
@@ -37,6 +37,8 @@ import {direct_message_recipients} from "./direct_message_recipients.ts";
 import {select_when_opened} from "./follow_moved_messages.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {format_recipient_date} from "./time_format.ts";
+import type {TopicEdits} from "./topic_edits.ts";
+import {create_topic_edits} from "./topic_edits.ts";
 import "./recipient_header.css";
 
 type HeaderProps = {
@@ -48,6 +50,8 @@ type HeaderProps = {
     now: Date;
     // For a search, the topic as HTML with the server's highlights.
     match_topic?: string | undefined;
+    // The feed's topics being renamed in place.
+    topic_edits?: TopicEdits | undefined;
 };
 
 // The date, which opens the "Scroll to" popover, as Zulip's
@@ -92,8 +96,10 @@ function ChannelHeader(
 ): JSX.Element {
     const {state} = use_app();
     const message_actions = use_message_actions();
-    // Whether the topic is being renamed in place.
-    const [editing, set_editing] = createSignal(false);
+    // Outside a feed, the header keeps its own.
+    const topic_edits = untrack(
+        () => props.topic_edits ?? create_topic_edits((message_id) => message_id),
+    );
     // Archived channels too, which Zulip still names and marks.
     const channel = createMemo(() => find_channel(state, props.message.stream_id));
     const channel_name = (): string => channel()?.name ?? $t({defaultMessage: "Unknown channel"});
@@ -179,57 +185,64 @@ function ChannelHeader(
                 <span class="recipient-header-divider" aria-hidden="true" />
             </Show>
             <Show
-                when={!editing()}
+                when={topic_edits.find(props.message.id)}
+                keyed
                 fallback={
+                    <>
+                        <a
+                            class={[
+                                "recipient-header-topic",
+                                {"recipient-header-topic-empty": props.message.topic === ""},
+                            ]}
+                            href={topic_url()}
+                            onClick={open_topic_here}
+                            data-tooltip={$t(
+                                {
+                                    defaultMessage:
+                                        "Go to #{display_recipient} > {topic_display_name}",
+                                },
+                                {
+                                    display_recipient: channel_name(),
+                                    topic_display_name: topic_name(),
+                                },
+                            )}
+                        >
+                            <Show
+                                when={props.message.topic !== "" && props.match_topic}
+                                fallback={topic_name()}
+                            >
+                                {(match_topic) => (
+                                    <For each={highlighted_topic_parts(match_topic())}>
+                                        {(part) => (
+                                            <Show when={part.highlight} fallback={part.text}>
+                                                <span class="highlight">{part.text}</span>
+                                            </Show>
+                                        )}
+                                    </For>
+                                )}
+                            </Show>
+                        </a>
+                        <TopicControls
+                            message={props.message}
+                            topic_url={topic_url()}
+                            on_edit={() => {
+                                topic_edits.start(props.message);
+                            }}
+                        />
+                    </>
+                }
+            >
+                {(edit) => (
                     <InlineTopicEdit
-                        message={props.message}
+                        edit={edit}
                         on_done={() => {
-                            set_editing(false);
+                            topic_edits.stop(edit);
                         }}
                         on_error={(text) => {
                             message_actions?.show_notice(text);
                         }}
                     />
-                }
-            >
-                <>
-                    <a
-                        class={[
-                            "recipient-header-topic",
-                            {"recipient-header-topic-empty": props.message.topic === ""},
-                        ]}
-                        href={topic_url()}
-                        onClick={open_topic_here}
-                        data-tooltip={$t(
-                            {
-                                defaultMessage: "Go to #{display_recipient} > {topic_display_name}",
-                            },
-                            {display_recipient: channel_name(), topic_display_name: topic_name()},
-                        )}
-                    >
-                        <Show
-                            when={props.message.topic !== "" && props.match_topic}
-                            fallback={topic_name()}
-                        >
-                            {(match_topic) => (
-                                <For each={highlighted_topic_parts(match_topic())}>
-                                    {(part) => (
-                                        <Show when={part.highlight} fallback={part.text}>
-                                            <span class="highlight">{part.text}</span>
-                                        </Show>
-                                    )}
-                                </For>
-                            )}
-                        </Show>
-                    </a>
-                    <TopicControls
-                        message={props.message}
-                        topic_url={topic_url()}
-                        on_edit={() => {
-                            set_editing(true);
-                        }}
-                    />
-                </>
+                )}
             </Show>
             <HeaderDate
                 timestamp={props.message.timestamp}
@@ -519,6 +532,7 @@ export function RecipientHeader(props: HeaderProps): JSX.Element {
                         year_changed={props.year_changed}
                         now={props.now}
                         match_topic={props.match_topic}
+                        topic_edits={props.topic_edits}
                     />
                 )}
             </Match>

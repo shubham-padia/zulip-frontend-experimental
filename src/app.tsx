@@ -7,6 +7,7 @@ import {ApiError} from "./api/client.ts";
 import {$t, browser_language, set_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
 import {DevLogin} from "./login/dev_login.tsx";
+import {load_first_narrow} from "./message_feed/first_narrow.ts";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
 import {type Session, start_session} from "./state/session.ts";
 import type {Account} from "./state/types.ts";
@@ -85,6 +86,7 @@ function SessionView(props: {
                 return;
             }
             attempt.session = session;
+            void load_first_narrow(session.context);
             // Showing the app in the user's language from the start
             // spares a flash of English.
             await set_language(session.context.state.user_settings.default_language);

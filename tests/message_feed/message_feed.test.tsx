@@ -7,7 +7,12 @@ import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {format_recipient_date} from "../../src/message_feed/time_format.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {MarkReadOnScrollPolicy, NarrowMessages} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel_message,
+    make_direct_message,
+    make_user_group,
+} from "../fixtures/app_state.ts";
 import {set_visibility} from "../fixtures/fake_intersection.ts";
 import {VIEWPORT_HEIGHT, install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
 import {make_feed_state, make_narrow_messages} from "../fixtures/feed_state.ts";
@@ -112,10 +117,14 @@ it("shows the server's search highlights", async () => {
 });
 
 // One long topic, which the feed cuts into blocks at ids 8 and 16.
-function long_topic_state(): ReturnType<typeof make_feed_state> {
+function long_topic_state(
+    fields: Partial<Parameters<typeof make_channel_message>[0]> = {},
+): ReturnType<typeof make_feed_state> {
     return make_feed_state(
         lunch,
-        Array.from({length: 20}, (_value, index) => make_channel_message({id: index + 1})),
+        Array.from({length: 20}, (_value, index) =>
+            make_channel_message({...fields, id: index + 1}),
+        ),
     );
 }
 
@@ -169,6 +178,65 @@ it("sticks the recipient header to the top through a long topic", async () => {
         expect(stuck_block_ids()).toEqual(block_ids);
         expect(list.querySelector(".recipient-header-topic")!.textContent).toBe("lunch");
     }
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("keeps an unsaved topic name when its header scrolls away", async () => {
+    lay_out_items();
+    // A topic can be renamed only while its messages are recent.
+    const timestamp = Math.floor(Date.now() / 1000);
+    const state = long_topic_state({timestamp});
+    state.user_groups[15] = make_user_group({
+        id: 15,
+        name: "role:everyone",
+        is_system_group: true,
+        members: [11],
+    });
+    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {state});
+    document.body.append(app.container);
+    await settle();
+    await next_frame();
+    const list = app.container.querySelector(".message-feed-list")!;
+    const scroll_to = async (offset: number): Promise<void> => {
+        list.scrollTop = offset;
+        list.dispatchEvent(new Event("scroll"));
+        await settle();
+    };
+    const inputs = (): HTMLInputElement[] => [
+        ...list.querySelectorAll<HTMLInputElement>(
+            ":scope .recipient-header-topic-edit .topic-input",
+        ),
+    ];
+    await scroll_to(2 * VIEWPORT_HEIGHT);
+    list.querySelector<HTMLElement>(
+        ":scope .recipient-block-stuck-header .recipient-header-edit-topic",
+    )!.click();
+    await settle();
+    const first_input = inputs().at(-1)!;
+    expect(document.activeElement).toBe(first_input);
+    first_input.value = "brunch";
+    first_input.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    first_input.setSelectionRange(2, 4);
+    flush();
+
+    await scroll_to(VIEWPORT_HEIGHT + 100);
+    expect(first_input.isConnected).toBe(false);
+    const second_input = list.querySelector<HTMLInputElement>(
+        ":scope .recipient-block-stuck-header .topic-input",
+    )!;
+    expect(second_input.value).toBe("brunch");
+    expect(document.activeElement).toBe(second_input);
+    expect([second_input.selectionStart, second_input.selectionEnd]).toEqual([2, 4]);
+
+    // At the top, the first block's own header has it.
+    await scroll_to(0);
+    expect(inputs().map((input) => input.value)).toEqual(["brunch"]);
+    expect(document.activeElement).toBe(inputs()[0]);
+
+    list.querySelector<HTMLElement>(".topic-edit-cancel")!.click();
+    await settle();
+    expect(inputs()).toEqual([]);
     app.dispose();
     vi.restoreAllMocks();
 });
