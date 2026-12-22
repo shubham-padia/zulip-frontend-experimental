@@ -702,15 +702,23 @@ export function SettingsFilterInput(props: {
     value: string;
     on_input: (value: string) => void;
     placeholder?: string;
+    // For screen readers, if the placeholder does not say enough.
+    label?: string;
+    class?: string;
+    input_ref?: (element: HTMLInputElement) => void;
 }): JSX.Element {
     const placeholder = createMemo(() => props.placeholder ?? $t({defaultMessage: "Filter"}));
     return (
         <input
+            ref={(element) => {
+                props.input_ref?.(element);
+            }}
             type="search"
-            class="settings-filter-input"
+            class={["settings-filter-input", props.class]}
             value={props.value}
             placeholder={placeholder()}
-            aria-label={placeholder()}
+            aria-label={props.label ?? placeholder()}
+            autocomplete="off"
             onInput={(event) => {
                 props.on_input(event.currentTarget.value);
             }}

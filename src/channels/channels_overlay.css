@@ -39,6 +39,14 @@
         hsl(230deg 28% 14%)
     );
     --color-background-settings-input: var(--color-background-input);
+    --color-background-settings-field: var(--color-background-input);
+    --color-border-settings-field: var(--color-line-strong);
+    --color-border-settings-input: var(--color-line-strong);
+    --color-border-settings-field-focus: var(--color-border-input-focus);
+    --color-outline-settings-field-focus: light-dark(
+        hsl(223deg 100% 59% / 15%),
+        hsl(223deg 100% 72% / 22%)
+    );
 
     box-sizing: border-box;
     width: min(720px, calc(100vw - 32px));
@@ -127,7 +135,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
+    justify-content: space-between;
+    gap: 8px;
     padding: 4px 20px 12px;
 }
 
@@ -212,48 +221,32 @@
 }
 
 .channels-overlay-filter {
-    box-sizing: border-box;
-    flex: 1 1 180px;
+    flex: 1 1 100%;
     min-width: 0;
-    height: 34px;
-    padding: 0 10px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-field);
-    background: var(--color-background-input);
-    color: var(--color-text-default);
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    transition: box-shadow 200ms;
+}
 
-    &::placeholder {
-        color: var(--color-text-muted);
-    }
-
-    &:focus {
-        outline: 0;
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus);
+/* The tabs fill a row on a phone, so the filter goes beside the sort
+   buttons. */
+@media (width < 480px) {
+    .channels-overlay-filter {
+        flex-basis: 150px;
     }
 }
 
-.channels-overlay-folder-filter,
-.channels-overlay-archived-filter {
-    box-sizing: border-box;
-    flex: 0 1 180px;
+.channels-overlay-selects {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 8px;
     min-width: 0;
-    height: 34px;
-    padding: 0 8px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-field);
-    background: var(--color-background-input);
-    color: var(--color-text-default);
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
 
-    &:focus {
-        outline: 0;
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus);
+    & .settings-select-wrapper {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    & .settings-select {
+        width: 100%;
+        text-overflow: ellipsis;
     }
 }
 
