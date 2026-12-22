@@ -329,6 +329,8 @@ describe("resolved topic warning", () => {
         await settle();
         expect(banners(app)).toEqual([]);
         expect(compose_controller(app.state).snapshot().recipient).toMatchObject({topic: "lunch"});
+        // The open view goes along.
+        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
     });
 });
 
