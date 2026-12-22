@@ -4,6 +4,7 @@ import {createEffect, createMemo, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {$t} from "../i18n.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
 import {read_playgrounds} from "../settings/api/playgrounds.ts";
@@ -21,6 +22,7 @@ import {
     open_playground_on_click,
     update_playground_buttons,
 } from "./code_blocks.ts";
+import {log_in_icon} from "./dom_icons.ts";
 import {move_mention_popover, open_mention_popover} from "./mention_popovers.ts";
 import {
     IMAGE_WRAPPER_SELECTOR,
@@ -57,6 +59,16 @@ export function content_show_guest_indicator(
     return state.realm.realm_enable_guest_user_indicator && state.users[user_id]?.is_guest === true;
 }
 
+// As login_to_view_image_button.hbs.
+function login_to_view_image_button(log_in: () => void): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "action-button action-button-secondary login-to-view-image";
+    button.append(log_in_icon(), $t({defaultMessage: "Log in to view image"}));
+    button.addEventListener("click", log_in);
+    return button;
+}
+
 // A message's server-rendered content. This is the one place the
 // client inserts HTML it did not build itself. `content` replaces the
 // message's own HTML, such as the status of a /me message.
@@ -91,6 +103,17 @@ export function RenderedContent(props: {
             }
         } catch {
             element.classList.replace("upload-media-loading", "upload-media-failed");
+            offer_login_for_image(element);
+        }
+    }
+
+    // As message_list_view.ts: the server may refuse an image to
+    // someone who is not logged in, such as when too many are viewed.
+    function offer_login_for_image(element: Element): void {
+        if (state.is_spectator && element instanceof HTMLImageElement) {
+            element
+                .closest(IMAGE_WRAPPER_SELECTOR)
+                ?.replaceWith(login_to_view_image_button(actions.log_in));
         }
     }
 
@@ -224,6 +247,11 @@ export function RenderedContent(props: {
                 video
                     .closest(".message-media-preview-video")
                     ?.classList.add("video-format-unsupported");
+            });
+        }
+        for (const img of div.querySelectorAll("img")) {
+            img.addEventListener("error", () => {
+                offer_login_for_image(img);
             });
         }
         return div;
