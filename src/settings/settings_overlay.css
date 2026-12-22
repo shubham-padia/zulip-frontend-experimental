@@ -5,15 +5,6 @@
 
 :root {
     --color-background-settings-backdrop: hsl(0deg 0% 13% / 80%);
-    --color-background-settings-page: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(0deg 0% 13%)
-    );
-    --color-text-settings: light-dark(hsl(0deg 0% 20%), hsl(0deg 0% 85%));
-    --color-text-settings-muted: light-dark(
-        hsl(240deg 4% 38%),
-        hsl(240deg 4% 66%)
-    );
     --color-border-settings-page: light-dark(
         hsl(0deg 0% 0% / 10%),
         hsl(0deg 0% 100% / 10%)

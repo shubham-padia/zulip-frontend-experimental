@@ -7,17 +7,8 @@
     padding: 2em 16px;
 }
 
-/* The settings' form controls, in Frosted's colors, as in the
-   Channels overlay. */
 .login-card {
     --settings-field-width: 100%;
-    --color-background-settings-input: var(--color-background-input);
-    --color-border-settings-field-focus: var(--color-accent);
-    --color-outline-settings-field-focus: color-mix(
-        in oklch,
-        var(--color-accent) 25%,
-        transparent
-    );
 
     box-sizing: border-box;
     width: 100%;

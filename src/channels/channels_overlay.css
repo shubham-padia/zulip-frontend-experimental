@@ -22,22 +22,6 @@
 }
 
 .channels-overlay {
-    /* The settings' controls and tables in the overlay, on its own
-       dark surfaces instead of the settings' neutral gray. */
-    --color-background-settings-page: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(230deg 28% 14%)
-    );
-    --color-background-settings-input: var(--color-background-input);
-    --color-background-settings-field: var(--color-background-input);
-    --color-border-settings-field: var(--color-line-strong);
-    --color-border-settings-input: var(--color-line-strong);
-    --color-border-settings-field-focus: var(--color-border-input-focus);
-    --color-outline-settings-field-focus: light-dark(
-        hsl(223deg 100% 59% / 15%),
-        hsl(223deg 100% 72% / 22%)
-    );
-
     box-sizing: border-box;
     width: min(720px, calc(100vw - 32px));
     max-width: none;

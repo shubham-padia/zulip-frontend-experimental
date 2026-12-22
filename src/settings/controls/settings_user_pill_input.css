@@ -12,7 +12,7 @@
     min-height: 34px;
     padding: 3px 4px;
     border: 1px solid var(--color-border-settings-input);
-    border-radius: 6px;
+    border-radius: var(--settings-field-radius);
     background-color: var(--color-background-settings-input);
     cursor: text;
 }
