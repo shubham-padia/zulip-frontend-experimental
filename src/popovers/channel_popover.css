@@ -16,6 +16,16 @@
     min-width: 0;
 }
 
+/* Its text lines up with the channel's name, after the icon. */
+.channel-popover-subscriber-count {
+    margin: 0;
+    padding-block-end: 4px;
+    padding-inline: 30px 10px;
+    font-size: calc(var(--base-font-size-px) - 2px);
+    font-style: italic;
+    color: var(--color-text-muted);
+}
+
 .channel-color-swatches {
     display: grid;
     grid-template-columns: repeat(6, 30px);

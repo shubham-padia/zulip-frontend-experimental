@@ -1,4 +1,4 @@
-import {expect, open_topic, test} from "./fixtures.ts";
+import {CHANNEL, expect, open_topic, test} from "./fixtures.ts";
 import {set_presence_enabled} from "./zulip_api.ts";
 
 test.use({user_email: "polonius@zulip.com", viewport: {width: 1440, height: 900}});
@@ -70,6 +70,27 @@ test.describe("at 800px wide", () => {
             ),
         ).toBe(false);
     });
+});
+
+test("the channel's name opens its menu", async ({page, me}) => {
+    await open_topic(page, me, "channel menu");
+    const navbar = page.getByRole("banner");
+    const button = navbar.getByRole("button", {name: CHANNEL, exact: true});
+    await button.press("Enter");
+    const menu = page.getByRole("menu", {name: CHANNEL});
+    await expect(menu.getByText(/^\d+ subscribers?$/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+
+    await button.click();
+    await menu.getByRole("menuitem", {name: "Go to list of topics"}).click();
+    await expect(page).toHaveURL(/#topics\/channel\//);
+
+    // The list's title is the channel's too.
+    await button.click();
+    await menu.getByRole("menuitem", {name: "Go to channel feed"}).click();
+    await expect(page).toHaveURL(/#narrow\/channel\/[^/]+$/);
 });
 
 test.describe("at 768px wide", () => {

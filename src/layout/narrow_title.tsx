@@ -19,6 +19,7 @@ import {
 } from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {
     content_show_guest_indicator,
@@ -89,21 +90,34 @@ function narrow_tab_title(narrow: Narrow, state: AppState): string {
     return intl.formatList(get_recipient_names(narrow.user_ids, state));
 }
 
-// As the web app's navbar's tooltip: where the channel's name goes,
-// and how many subscribers the channel has.
-function settings_link_title(channel: ChannelInfo): string {
-    const go_to_settings = $t({defaultMessage: "Go to channel settings"});
-    if (channel.subscriber_count === undefined) {
-        return go_to_settings;
-    }
-    const count = $t(
-        {
-            defaultMessage:
-                "This channel has {sub_count, plural, =0 {no subscribers} one {# subscriber} other {# subscribers}}.",
-        },
-        {sub_count: channel.subscriber_count},
+// The channel's name, which opens the channel's menu, as the web
+// app's message_view_header.hbs.
+function ChannelMenuButton(props: {channel: ChannelInfo}): JSX.Element {
+    let button: HTMLButtonElement | undefined;
+    return (
+        <button
+            ref={(element) => {
+                button = element;
+            }}
+            type="button"
+            dir="auto"
+            class="narrow-title-channel-name narrow-title-channel-button"
+            data-tooltip={$t({defaultMessage: "Channel actions"})}
+            aria-haspopup="menu"
+            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
+            onClick={(event) => {
+                toggle_popover({
+                    kind: "channel",
+                    channel_id: props.channel.stream_id,
+                    context: "navbar",
+                    anchor: event.currentTarget,
+                    placement: "bottom-start",
+                });
+            }}
+        >
+            {props.channel.name}
+        </button>
     );
-    return `${go_to_settings}\n${count}`;
 }
 
 function ChannelTitle(props: {channel_id: number; topic: string | undefined}): JSX.Element {
@@ -140,23 +154,13 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                     <Show
                         when={props.topic !== undefined}
                         fallback={
-                            <h1 class="narrow-title-name narrow-title-channel-name">
-                                {/* As the web app's navbar, the name
-                                    goes to the channel's settings. */}
-                                <a
-                                    class="narrow-title-settings-link"
-                                    href={channel_settings_hash(channel(), "general")}
-                                    data-tooltip={settings_link_title(channel())}
-                                >
-                                    {channel().name}
-                                </a>
+                            <h1 class="narrow-title-name narrow-title-channel">
+                                <ChannelMenuButton channel={channel()} />
                             </h1>
                         }
                     >
                         <h1 class="narrow-title-name narrow-title-conversation">
-                            <span dir="auto" class="narrow-title-channel-name">
-                                {channel().name}
-                            </span>
+                            <ChannelMenuButton channel={channel()} />
                             <span class="narrow-title-separator">
                                 <ChevronRightIcon class="app-icon" />
                             </span>
