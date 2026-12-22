@@ -11,6 +11,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
 
+import {ChoicesWidget} from "./choices_widget.tsx";
 import {PollWidget} from "./poll_widget.tsx";
 import {TodoWidget} from "./todo_widget.tsx";
 import type {WidgetOutboundData} from "./widget_data.ts";
@@ -33,6 +34,11 @@ export function MessageContent(props: {
     const todo_list = createMemo(() => {
         const current = widget();
         return current?.widget_type === "todo" ? current : undefined;
+    });
+
+    const choices = createMemo(() => {
+        const current = widget();
+        return current?.widget_type === "zform" ? current : undefined;
     });
 
     async function send_event(data: WidgetOutboundData): Promise<void> {
@@ -75,6 +81,13 @@ export function MessageContent(props: {
                             sender_id={props.message.sender_id}
                             send={send}
                         />
+                    </div>
+                )}
+            </Match>
+            <Match when={choices()}>
+                {(current) => (
+                    <div class="message-content widget-content">
+                        <ChoicesWidget choices={current()} message={props.message} />
                     </div>
                 )}
             </Match>

@@ -165,6 +165,30 @@ export async function send_channel_message(
     return id;
 }
 
+// Sends a message with a widget of a bot, such as buttons for the
+// answers of a quiz.
+export async function send_widget_message(
+    user: ZulipUser,
+    to: {channel: string; topic: string},
+    content: string,
+    widget_content: Record<string, unknown>,
+): Promise<number> {
+    const {id} = await request({
+        auth: user,
+        method: "POST",
+        path: "/messages",
+        params: {
+            type: "channel",
+            to: to.channel,
+            topic: to.topic,
+            content,
+            widget_content: JSON.stringify(widget_content),
+        },
+        schema: send_schema,
+    });
+    return id;
+}
+
 export async function send_direct_message(
     user: ZulipUser,
     to_user_ids: number[],
