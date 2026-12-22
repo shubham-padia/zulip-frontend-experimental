@@ -41,7 +41,7 @@ export function make_user(fields: Partial<User> & {user_id: number}): User {
 // role:administrators 11, role:moderators 12, role:fullmembers 13,
 // role:members 14 and role:everyone 15. Tests that check
 // permissions add the groups they need to user_groups.
-const nobody_group = 9;
+export const nobody_group = 9;
 const everyone_group = 15;
 
 // A channel the user is not subscribed to. Its permission groups
@@ -300,7 +300,14 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         saved_snippets: {},
         navigation_views: {},
         incoming_webhook_integrations: [],
-        user_groups: {},
+        user_groups: {
+            [everyone_group]: make_user_group({
+                id: everyone_group,
+                name: "role:everyone",
+                is_system_group: true,
+                members: [8, 11, 12],
+            }),
+        },
         recent_dm_conversations: {},
         recent_view_history: {
             status: "not_loaded",

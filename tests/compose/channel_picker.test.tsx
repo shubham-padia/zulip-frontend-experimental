@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {ChannelPickerOption} from "../../src/compose/channel_picker.tsx";
 import {ChannelPicker, get_channel_picker_options} from "../../src/compose/channel_picker.tsx";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, nobody_group} from "../fixtures/app_state.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -200,6 +200,10 @@ describe("ChannelPicker", () => {
 
     it("offers direct messages, and shows DM while they are chosen", () => {
         let dm_picks = 0;
+        const state = many_channels_state();
+        // Where no one may send direct messages, the option comes
+        // last.
+        state.realm.realm_direct_message_permission_group = nobody_group;
         const app = render_with_app(
             () => (
                 <ChannelPicker
@@ -211,15 +215,13 @@ describe("ChannelPicker", () => {
                     }}
                 />
             ),
-            {state: many_channels_state()},
+            {state},
         );
         const button = app.container.querySelector("button")!;
         expect(button.textContent).toBe("DM");
         expect(button.getAttribute("aria-label")).toBe("Direct message");
         app.container.querySelector<HTMLElement>("[popover]")!.showPopover();
         flush();
-        // No one may send direct messages in the fixture's realm, so
-        // the option comes last.
         expect(options(app).at(-1)).toBe("Direct message");
         expect(app.container.querySelector(".channel-picker-current")!.textContent).toBe(
             "Direct message",
