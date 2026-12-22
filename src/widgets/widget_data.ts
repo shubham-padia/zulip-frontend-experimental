@@ -244,6 +244,26 @@ export function compute_widget(message: {
         : compute_todo_list(setup.data, message.sender_id, events);
 }
 
+// Whether a poll's question changed, or options were added, since it
+// was sent, as Zulip's submessage.is_widget_edited. Votes do not
+// count, nor do changes to other widgets.
+export function is_poll_edited(message: {submessages: Submessage[]}): boolean {
+    const [first, ...rest] = message.submessages;
+    if (first === undefined || rest.length === 0) {
+        return false;
+    }
+    const setup = widget_schema.safeParse(parse_json(first.content));
+    return (
+        setup.data?.widget_type === "poll" &&
+        rest.some((submessage) => {
+            const data = parse_json(submessage.content);
+            return (
+                question_schema.safeParse(data).success || new_option_schema.safeParse(data).success
+            );
+        })
+    );
+}
+
 // The index for the user's next new poll option or task: one past the
 // highest the user has used, so that their keys stay unique.
 export function next_idx(widget: Poll | TodoList, user_id: number): number {

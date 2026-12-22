@@ -7,9 +7,10 @@ import {
     edit_history_versions,
     edit_notice_tooltip,
     edit_time_string,
+    is_edited,
     view_history_label,
 } from "../../src/message_edit_history/edit_history.ts";
-import type {AppState, MessageEditHistoryVisibilityPolicy} from "../../src/state/types.ts";
+import type {AppState, Message, MessageEditHistoryVisibilityPolicy} from "../../src/state/types.ts";
 import {
     make_app_state,
     make_channel,
@@ -41,6 +42,37 @@ const both = make_channel_message({
     last_moved_timestamp: 1_764_500_200,
 });
 const plain = make_channel_message({id: 4});
+
+describe("an edited poll", () => {
+    const with_events = (...events: unknown[]): Message =>
+        make_channel_message({
+            id: 1,
+            submessages: [
+                {widget_type: "poll", extra_data: {question: "Lunch?", options: []}},
+                ...events,
+            ].map((content, id) => ({
+                id,
+                message_id: 1,
+                sender_id: 8,
+                msg_type: "widget",
+                content: JSON.stringify(content),
+            })),
+        });
+
+    it("counts changes of its question and options, not votes", () => {
+        expect(is_edited(with_events())).toBe(false);
+        expect(is_edited(with_events({type: "vote", key: "canned,0", vote: 1}))).toBe(false);
+        expect(is_edited(with_events({type: "question", question: "Dinner?"}))).toBe(true);
+        expect(is_edited(with_events({type: "new_option", idx: 1, option: "Soup"}))).toBe(true);
+    });
+
+    it("has no history or time", () => {
+        const all = state_with_policy("all");
+        const poll = with_events({type: "question", question: "Dinner?"});
+        expect(edit_history_access(all, poll)).toBeUndefined();
+        expect(edit_notice_tooltip(all, poll, new Date())).toEqual(["This poll has been edited."]);
+    });
+});
 
 describe("edit_history_access", () => {
     it("follows the organization's policy", () => {

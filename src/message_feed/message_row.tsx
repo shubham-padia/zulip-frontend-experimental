@@ -7,6 +7,7 @@ import {AddReactionButton} from "../message_actions/add_reaction_button.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {MessageControls} from "../message_actions/message_controls.tsx";
 import {MessageEditForm} from "../message_actions/message_edit_form.tsx";
+import {is_edited, is_moved} from "../message_edit_history/edit_history.ts";
 import {MessageEditNotice} from "../message_edit_history/message_edit_notice.tsx";
 import {message_hash} from "../message_link.ts";
 import {is_user_muted} from "../muted_users.ts";
@@ -119,8 +120,8 @@ export function MessageRow(props: {
     const is_modified = createMemo(
         () =>
             !is_hidden() &&
-            (props.message.last_edit_timestamp !== undefined ||
-                props.message.last_moved_timestamp !== undefined ||
+            (is_edited(props.message) ||
+                is_moved(props.message) ||
                 props.message.pending_edit !== undefined),
     );
     // As Zulip's typing_events.render_message_editing_typing: while
