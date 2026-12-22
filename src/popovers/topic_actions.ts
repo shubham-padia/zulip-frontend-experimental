@@ -9,7 +9,7 @@ import {createSignal} from "solid-js";
 import {move_time_limit_of} from "../api/messages.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {parse_narrow_hash} from "../narrow_url.ts";
-import {is_resolved} from "../resolved_topic.ts";
+import {is_resolved, toggled_resolved_name} from "../resolved_topic.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 
@@ -56,12 +56,16 @@ export function is_resolving(topic: TopicRef): boolean {
     return resolving().has(topic_key(topic));
 }
 
-function mark_resolving(key: string, pending: boolean): void {
+function mark_resolving(topic: TopicRef, pending: boolean): void {
     const keys = new Set(resolving());
-    if (pending) {
-        keys.add(key);
-    } else {
-        keys.delete(key);
+    // The topic shows its new name before the server has it.
+    for (const name of [topic.topic, toggled_resolved_name(topic.topic)]) {
+        const key = topic_key({channel_id: topic.channel_id, topic: name});
+        if (pending) {
+            keys.add(key);
+        } else {
+            keys.delete(key);
+        }
     }
     set_resolving(keys);
 }
@@ -103,11 +107,10 @@ export async function do_toggle_topic_resolved(
     topic: TopicRef,
     message_id: number | undefined,
 ): Promise<void> {
-    const key = topic_key(topic);
-    if (resolving().has(key)) {
+    if (is_resolving(topic)) {
         return;
     }
-    mark_resolving(key, true);
+    mark_resolving(topic, true);
     try {
         const id =
             message_id ?? (await actions.get_topic_message_id(topic.channel_id, topic.topic));
@@ -123,6 +126,6 @@ export async function do_toggle_topic_resolved(
         }
         set_resolve_dialog({kind: "time_limit", is_resolved: is_resolved(topic.topic)});
     } finally {
-        mark_resolving(key, false);
+        mark_resolving(topic, false);
     }
 }

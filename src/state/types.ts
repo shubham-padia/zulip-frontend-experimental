@@ -1058,8 +1058,15 @@ export type AppActions = {
         options?: {prev_content?: string | undefined; on_echo?: () => void},
     ) => Promise<DetachedUpload[]>;
     // Moves a message, and the messages of its topic that
-    // propagate_mode names, to another topic or channel.
-    move_messages: (message_id: number, move: MessageMove) => Promise<void>;
+    // propagate_mode names, to another topic or channel. With
+    // on_echo, a rename of the whole topic shows at once where it
+    // can, and on_echo runs then; if the server refuses it, the topic
+    // gets its old name back.
+    move_messages: (
+        message_id: number,
+        move: MessageMove,
+        options?: {on_echo?: () => void},
+    ) => Promise<void>;
     // The message's versions, oldest first, as far as the
     // organization lets the user see them.
     get_message_history: (message_id: number) => Promise<MessageHistoryEntry[]>;
@@ -1081,11 +1088,11 @@ export type AppActions = {
     // The names of a channel's topics, newest first, fetched from the
     // server, for a channel whose topics the state does not keep.
     fetch_channel_topic_names: (channel_id: number) => Promise<string[]>;
-    // Resolves the topic of the message, or unresolves it, by moving
-    // all of the topic's messages to the toggled name. The server
-    // sends its notice to the topic, and update_message events.
     // Never shows the one-time notice again, in any client.
     mark_one_time_notice_as_read: (name: string) => Promise<void>;
+    // Resolves the topic of the message, or unresolves it, by moving
+    // all of the topic's messages to the toggled name, at once and
+    // on the server, which sends its notice to the topic.
     toggle_topic_resolved: (message_id: number, topic: string) => Promise<void>;
     // Deletes every message of a topic.
     delete_topic: (channel_id: number, topic: string) => Promise<void>;

@@ -196,6 +196,14 @@ export function is_topic_editable(
     );
 }
 
+// Whether the server lets the user rename a topic however old its
+// messages are, so that it never offers to rename only some.
+export function can_rename_topics_of_any_age(state: PermissionState): boolean {
+    return (
+        is_moderator(state) || state.realm.realm_move_messages_within_stream_limit_seconds === null
+    );
+}
+
 // As message_edit.is_stream_editable: whether the user may move the
 // message to another channel, buffer_seconds after the time limit.
 export function is_channel_editable(

@@ -70,6 +70,9 @@ import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.t
 import {echo_delete} from "./delete_echo.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
+import type {TopicPlace} from "./message_moves.ts";
+import {notify_messages_moved} from "./message_moves.ts";
+import {can_rename_topics_of_any_age} from "./message_permissions.ts";
 import {
     add_to_narrows,
     convert_fetched_message,
@@ -82,6 +85,7 @@ import {
     remove_from_narrows,
     set_channel_topics,
 } from "./messages.ts";
+import {echo_move, whole_topic_move} from "./move_echo.ts";
 import {
     message_matches_narrow,
     narrow_from_key,
@@ -382,6 +386,36 @@ export function create_actions(context: ActionContext): DataActions {
                 void refresh_narrow_in_background(key);
             }
         }
+    }
+
+    // Shows a move of a whole topic before the server's events
+    // confirm it, with the views that follow it, and undoes it if the
+    // request fails.
+    async function echo_topic_move(
+        from: TopicPlace,
+        to: TopicPlace,
+        request: () => Promise<void>,
+        on_echo?: () => void,
+    ): Promise<void> {
+        const move = whole_topic_move(state, from, to);
+        if (move === undefined) {
+            await request();
+            return;
+        }
+        let undo_move: ((draft: AppState) => void) | undefined;
+        // Views that follow the messages read where they were.
+        notify_messages_moved([move]);
+        await with_echo(
+            (draft) => {
+                undo_move = echo_move(draft, move);
+                on_echo?.();
+            },
+            (draft) => {
+                notify_messages_moved([{...move, from: to, to: from}]);
+                undo_move?.(draft);
+            },
+            request,
+        );
     }
 
     async function echo_message_flag(
@@ -1671,23 +1705,44 @@ export function create_actions(context: ActionContext): DataActions {
             return detached_uploads;
         },
 
-        async move_messages(message_id, move) {
+        async move_messages(message_id, move, options = {}) {
             const message = state.messages[message_id];
             const moves_channel =
                 move.stream_id !== undefined &&
                 message?.type === "stream" &&
                 move.stream_id !== message.stream_id;
-            await update_message({
-                account,
-                message_id,
-                topic: move.topic,
-                // The server takes a channel only when it changes.
-                stream_id: moves_channel ? move.stream_id : undefined,
-                propagate_mode: move.propagate_mode,
-                send_notification_to_old_thread: move.send_notification_to_old_thread,
-                send_notification_to_new_thread: move.send_notification_to_new_thread,
-                signal,
-            });
+            const request = async (): Promise<void> => {
+                await update_message({
+                    account,
+                    message_id,
+                    topic: move.topic,
+                    // The server takes a channel only when it changes.
+                    stream_id: moves_channel ? move.stream_id : undefined,
+                    propagate_mode: move.propagate_mode,
+                    send_notification_to_old_thread: move.send_notification_to_old_thread,
+                    send_notification_to_new_thread: move.send_notification_to_new_thread,
+                    signal,
+                });
+            };
+            // Where the messages may be too old to move, the server
+            // may offer to move only some.
+            if (
+                options.on_echo !== undefined &&
+                message?.type === "stream" &&
+                !moves_channel &&
+                move.propagate_mode === "change_all" &&
+                can_rename_topics_of_any_age(state)
+            ) {
+                const {stream_id, topic} = message;
+                await echo_topic_move(
+                    {stream_id, topic},
+                    {stream_id, topic: move.topic},
+                    request,
+                    options.on_echo,
+                );
+                return;
+            }
+            await request();
         },
 
         async get_message_history(message_id) {
@@ -1757,15 +1812,25 @@ export function create_actions(context: ActionContext): DataActions {
         // As the web app's message_edit.toggle_resolve_topic: the
         // notice goes to the topic under its new name only.
         async toggle_topic_resolved(message_id, topic) {
-            await update_message({
-                account,
-                message_id,
-                topic: toggled_resolved_name(topic),
-                propagate_mode: "change_all",
-                send_notification_to_old_thread: false,
-                send_notification_to_new_thread: true,
-                signal,
-            });
+            const new_topic = toggled_resolved_name(topic);
+            const request = async (): Promise<void> => {
+                await update_message({
+                    account,
+                    message_id,
+                    topic: new_topic,
+                    propagate_mode: "change_all",
+                    send_notification_to_old_thread: false,
+                    send_notification_to_new_thread: true,
+                    signal,
+                });
+            };
+            const message = state.messages[message_id];
+            if (message?.type !== "stream") {
+                await request();
+                return;
+            }
+            const {stream_id} = message;
+            await echo_topic_move({stream_id, topic}, {stream_id, topic: new_topic}, request);
         },
 
         async delete_topic(channel_id, topic) {

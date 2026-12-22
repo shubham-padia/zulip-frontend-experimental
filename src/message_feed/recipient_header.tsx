@@ -291,12 +291,13 @@ function TopicControls(props: {
     // As the web app's resolve button, through the block's first
     // message; Frosted shows a resolved topic's toggle as on.
     function toggle_resolved(): void {
+        const was_resolved = resolved();
         void (async () => {
             try {
                 await toggle_topic_resolved(state, actions, topic(), props.message.id);
             } catch {
                 message_actions?.show_notice(
-                    resolved()
+                    was_resolved
                         ? $t({defaultMessage: "Could not mark the topic as unresolved."})
                         : $t({defaultMessage: "Could not mark the topic as resolved."}),
                 );

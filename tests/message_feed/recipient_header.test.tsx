@@ -460,7 +460,9 @@ describe("renaming a topic in place", () => {
     // The renames asked of the server; the field also loads the
     // channel's topics.
     function moves_of(actions: ReturnType<typeof make_fake_actions>): unknown[][] {
-        return actions.calls.filter((call) => call[0] === "move_messages");
+        return actions.calls
+            .filter((call) => call[0] === "move_messages")
+            .map((call) => call.slice(0, 3));
     }
 
     function confirm_dialog(): HTMLElement | null {
