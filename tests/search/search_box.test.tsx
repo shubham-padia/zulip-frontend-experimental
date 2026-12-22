@@ -337,6 +337,18 @@ describe("SearchBox", () => {
         expect(pills(container)).toEqual(["channel:Denmark", "date:today"]);
     });
 
+    it("keeps unread messages in the bar, and leaves them for the home view", () => {
+        const {input, container} = render_box({
+            kind: "filter",
+            terms: [{operator: "is", operand: "unread", negated: false}],
+        });
+        expect(pills(container)).toEqual(["is:unread"]);
+        input.focus();
+        flush();
+        press(input, "Escape");
+        expect(window.location.hash).toBe("#inbox");
+    });
+
     it("goes to the home view when leaving a search with no view", () => {
         const {input} = render_box({
             kind: "filter",

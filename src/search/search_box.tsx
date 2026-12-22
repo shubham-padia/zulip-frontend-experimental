@@ -50,7 +50,7 @@ import {
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
-import {filter_title} from "./filter_narrow_text.ts";
+import {is_search_narrow} from "./filter_narrow_text.ts";
 import {SearchPill, SearchSuggestionItem, read_typed_text} from "./search_pill.tsx";
 import {get_search_suggestions} from "./search_suggestions.ts";
 
@@ -185,7 +185,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     // keeps the bar open. Other views show in the title.
     function resting_contents(): Contents {
         const narrow = props.narrow;
-        if (narrow?.kind !== "filter" || filter_title(narrow.terms, state) !== undefined) {
+        if (narrow?.kind !== "filter" || !is_search_narrow(narrow.terms, state)) {
             return empty_contents;
         }
         return contents_from_suggestions(
@@ -310,12 +310,12 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     // it searched in; otherwise the search bar just closes.
     function exit_search(): void {
         const narrow = props.narrow;
-        if (narrow?.kind === "filter" && filter_title(narrow.terms, state) === undefined) {
+        if (narrow?.kind === "filter" && is_search_narrow(narrow.terms, state)) {
             const without_search = narrow.terms.filter((term) => term.operator !== "search");
             const target = narrow_from_terms(without_search, state.current_user_id);
             const keeps_view =
                 without_search.length > 0 &&
-                (target.kind !== "filter" || filter_title(target.terms, state) !== undefined);
+                (target.kind !== "filter" || !is_search_narrow(target.terms, state));
             // As the web app's "#", other searches go to the home view.
             window.location.hash = keeps_view
                 ? narrow_to_hash(target, context)
