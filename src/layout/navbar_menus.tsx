@@ -29,11 +29,13 @@ import {
     GearIcon,
     GitPullRequestIcon,
     GlobeIcon,
+    HandshakeIcon,
     HashtagIcon,
     HelpIcon,
     HouseIcon,
     InfoIcon,
     KeyboardIcon,
+    LifeBuoyIcon,
     LogInIcon,
     MonitorIcon,
     PollIcon,
@@ -50,7 +52,7 @@ import {PLAN_TYPE_SELF_HOSTED, realm_plan_type} from "../settings/realm_plan.ts"
 import {read_setting} from "../settings/settings_data.ts";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
 import {use_app} from "../state/app_context.ts";
-import {is_organization_owner} from "../state/permissions.ts";
+import {is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 
 import {AppearanceControls} from "./deferred_appearance_controls.tsx";
 import {GearMenuBillingItems, GearMenuPlanName, GearMenuPlanOffers} from "./gear_menu_plan.tsx";
@@ -109,6 +111,22 @@ export function HelpMenu(): JSX.Element {
                         set_about_open(true);
                     }}
                 />
+                <Show when={state.page_params.corporate_enabled}>
+                    <NavbarMenuLink
+                        href={server_page_url("/help/contact-support")}
+                        external
+                        icon={<LifeBuoyIcon class="popover-menu-item-icon" />}
+                        label={$t({defaultMessage: "Contact support"})}
+                    />
+                    <Show when={is_organization_admin(state)}>
+                        <NavbarMenuLink
+                            href={server_page_url("/contact-sales")}
+                            external
+                            icon={<HandshakeIcon class="popover-menu-item-icon" />}
+                            label={$t({defaultMessage: "Contact sales"})}
+                        />
+                    </Show>
+                </Show>
             </NavbarMenu>
             <Show when={about_open() || about_hash.hash() !== undefined}>
                 <AboutZulipDialog
