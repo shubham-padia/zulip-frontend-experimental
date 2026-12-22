@@ -393,6 +393,10 @@
     font-size: calc(var(--base-font-size-px) - 1.5px);
 }
 
+.group-settings-hint a {
+    color: var(--color-accent-text);
+}
+
 .group-settings-subtitle {
     margin: 0;
     font-size: calc(var(--base-font-size-px) - 0.5px);
