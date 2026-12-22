@@ -567,6 +567,52 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
+    async function load_channel_subscribers(channel_id: number): Promise<void> {
+        // Callers start this from an effect; the check is not a
+        // dependency of theirs.
+        const existing = untrack(() => state.channel_subscribers[channel_id]);
+        if (existing?.status === "loaded") {
+            return;
+        }
+        // None is of use if a new register replaced the state.
+        const loading = existing === undefined ? undefined : subscriber_loads.get(channel_id);
+        const load = loading ?? fetch_channel_subscribers(channel_id);
+        subscriber_loads.set(channel_id, load);
+        try {
+            await load;
+        } finally {
+            if (subscriber_loads.get(channel_id) === load) {
+                subscriber_loads.delete(channel_id);
+            }
+        }
+    }
+
+    // The channels whose subscribers are asked for again until they
+    // load.
+    const subscriber_retries = new Set<number>();
+
+    // As the web app's peer_data.ts, which goes on asking for a
+    // channel's subscribers. What shows them tells meanwhile that
+    // they failed to load.
+    async function retry_channel_subscribers(
+        first_error: unknown,
+        channel_id: number,
+    ): Promise<void> {
+        if (subscriber_retries.has(channel_id)) {
+            return;
+        }
+        subscriber_retries.add(channel_id);
+        await retry_in_background({
+            first_error,
+            async request() {
+                await load_channel_subscribers(channel_id);
+            },
+            is_wanted: () => state.channel_subscribers[channel_id]?.status === "failed",
+            signal,
+        });
+        subscriber_retries.delete(channel_id);
+    }
+
     // Changes settings of the user. The server takes some as codes.
     async function echo_settings(
         settings: Partial<UserSettings>,
@@ -633,12 +679,26 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
+    // The channels whose topics are asked for again until they load.
+    const topic_retries = new Set<number>();
+
     async function refresh_topics_in_background(channel_id: number): Promise<void> {
         try {
             await refresh_topics(channel_id);
-        } catch {
-            // A later narrow of the channel, or topic suggestion,
-            // tries again.
+        } catch (error) {
+            if (topic_retries.has(channel_id)) {
+                return;
+            }
+            topic_retries.add(channel_id);
+            await retry_in_background({
+                first_error: error,
+                async request() {
+                    await fetch_channel_topics(channel_id);
+                },
+                is_wanted: () => state.fetched_topics[channel_id] === undefined,
+                signal,
+            });
+            topic_retries.delete(channel_id);
         }
     }
 
@@ -1917,22 +1977,11 @@ export function create_actions(context: ActionContext): DataActions {
         },
 
         async load_channel_subscribers(channel_id) {
-            // Callers start this from an effect; the check is not a
-            // dependency of theirs.
-            const existing = untrack(() => state.channel_subscribers[channel_id]);
-            if (existing?.status === "loaded") {
-                return;
-            }
-            // None is of use if a new register replaced the state.
-            const loading = existing === undefined ? undefined : subscriber_loads.get(channel_id);
-            const load = loading ?? fetch_channel_subscribers(channel_id);
-            subscriber_loads.set(channel_id, load);
             try {
-                await load;
-            } finally {
-                if (subscriber_loads.get(channel_id) === load) {
-                    subscriber_loads.delete(channel_id);
-                }
+                await load_channel_subscribers(channel_id);
+            } catch (error) {
+                void retry_channel_subscribers(error, channel_id);
+                throw error;
             }
         },
 

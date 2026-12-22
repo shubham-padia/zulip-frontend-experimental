@@ -1184,6 +1184,25 @@ describe("load_channel_topics", () => {
         actions.load_channel_topics(10);
         expect(fetch_mock).toHaveBeenCalledTimes(2);
     });
+
+    it("tries again by itself while the server is down", async () => {
+        vi.useFakeTimers();
+        const fetch_mock = stub_fetch_sequence([
+            error_reply("BAD_REQUEST", 502),
+            error_reply("BAD_REQUEST", 502),
+            error_reply("BAD_REQUEST", 502),
+            success({topics: [{name: "dinner", max_id: 20}]}),
+        ]);
+        const {state, actions} = setup();
+        actions.load_channel_topics(10);
+        await vi.advanceTimersByTimeAsync(0);
+        // The user comes back to the channel meanwhile.
+        actions.load_channel_topics(10);
+        await vi.advanceTimersByTimeAsync(100_000);
+        vi.useRealTimers();
+        expect(state.topics[10]).toEqual([{topic: "dinner", max_message_id: 20}]);
+        expect(fetch_mock).toHaveBeenCalledTimes(4);
+    });
 });
 
 describe("fetch_channel_topics", () => {
@@ -1802,6 +1821,25 @@ describe("load_channel_subscribers", () => {
         expect(state.channel_subscribers[9]?.status).toBe("failed");
         await actions.load_channel_subscribers(9);
         expect(state.channel_subscribers[9]).toEqual({status: "loaded", subscribed: {8: true}});
+    });
+
+    it("tries again by itself while the server is down", async () => {
+        vi.useFakeTimers();
+        const fetch_mock = stub_fetch_sequence([
+            error_reply("BAD_REQUEST", 502),
+            error_reply("BAD_REQUEST", 502),
+            error_reply("BAD_REQUEST", 502),
+            success({subscribers: [8]}),
+        ]);
+        const {state, actions} = setup();
+        await expect(actions.load_channel_subscribers(9)).rejects.toThrow();
+        // The user tries again meanwhile.
+        await expect(actions.load_channel_subscribers(9)).rejects.toThrow();
+        expect(state.channel_subscribers[9]?.status).toBe("failed");
+        await vi.advanceTimersByTimeAsync(100_000);
+        vi.useRealTimers();
+        expect(state.channel_subscribers[9]).toEqual({status: "loaded", subscribed: {8: true}});
+        expect(fetch_mock).toHaveBeenCalledTimes(4);
     });
 
     it("drops a response that comes after the state was replaced", async () => {
