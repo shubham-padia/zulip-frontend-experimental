@@ -241,7 +241,7 @@ describe("UserProfileOverlay", () => {
         ]);
         expect(fields[1]?.querySelector("strong")?.textContent).toBe("be");
         expect(fields[2]?.querySelector("a")?.getAttribute("href")).toBe("https://zulip.com");
-        expect(fields[3]?.querySelector("a")?.getAttribute("href")).toBe("#user/12");
+        expect(fields[3]?.querySelector<HTMLElement>("button")?.dataset["userId"]).toBe("12");
         expect(fields[3]?.textContent).toContain("Othello, the Moor of Venice");
         expect(fields[4]?.querySelector("dd")?.textContent).toBe("Jan 31, 2000");
         expect(fields[5]?.querySelector("a")?.getAttribute("href")).toBe(
@@ -268,12 +268,13 @@ describe("UserProfileOverlay", () => {
     });
 
     it("shows a bot's type and owner", async () => {
+        stub_popover_api();
         await render_profile("#user/30");
         expect(text_of(".user-profile-role-badge")).toBe("Bot (member)");
         expect(text_of(".user-profile-bot-type dd")).toBe("Generic bot");
-        expect(dialog()?.querySelector(":scope .user-profile-owner a")?.getAttribute("href")).toBe(
-            "#user/11",
-        );
+        dialog()!.querySelector<HTMLElement>(":scope .user-profile-owner button")!.click();
+        flush();
+        expect(text_of(".user-card-name")).toBe("Iago");
         // Iago owns the bot, so may manage it.
         expect(tab_labels()).toContain("Manage bot");
     });

@@ -14,12 +14,12 @@ import {
     user_local_time,
 } from "../popovers/user_card_data.ts";
 import type {ProfileFieldValue} from "../popovers/user_card_data.ts";
+import {UserCardTrigger} from "../popovers/user_card_trigger.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
 
 import {RenderedFieldValue} from "./rendered_field_value.tsx";
 import {bot_type_text, date_joined_text, profile_role_text} from "./user_profile_data.ts";
-import {user_profile_hash} from "./user_profile_route.ts";
 
 // How long a copy button shows that it copied.
 const COPIED_MS = 1500;
@@ -64,14 +64,14 @@ export function CopyButton(props: {text: string; label: string; is_link?: boolea
     );
 }
 
-// Users, as chips that open their profiles.
+// Users, as chips that open their cards.
 function UserChips(props: {user_ids: number[]}): JSX.Element {
     const {state} = use_app();
     return (
         <span class="user-profile-user-chips">
             <For each={props.user_ids}>
                 {(user_id) => (
-                    <a class="user-profile-user-chip" href={user_profile_hash(user_id)}>
+                    <UserCardTrigger class="user-profile-user-chip" user_id={user_id}>
                         <img
                             class="user-profile-user-chip-avatar"
                             src={state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`}
@@ -81,7 +81,7 @@ function UserChips(props: {user_ids: number[]}): JSX.Element {
                             {state.users[user_id]?.full_name ??
                                 $t({defaultMessage: "Unknown user"})}
                         </span>
-                    </a>
+                    </UserCardTrigger>
                 )}
             </For>
         </span>
