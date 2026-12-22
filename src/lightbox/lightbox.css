@@ -147,13 +147,10 @@
     min-height: 0;
     overflow: hidden;
     touch-action: none;
+    cursor: grab;
 
-    &.lightbox-zoomed {
-        cursor: grab;
-
-        &:active {
-            cursor: grabbing;
-        }
+    &:active {
+        cursor: grabbing;
     }
 }
 
