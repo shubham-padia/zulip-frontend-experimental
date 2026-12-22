@@ -22,6 +22,7 @@ import {
     make_direct_message,
     make_fake_actions,
     make_scheduled_message,
+    nobody_group,
 } from "../fixtures/app_state.ts";
 import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
@@ -1156,10 +1157,9 @@ describe("recipient fields", () => {
     });
 
     it("lists direct messages last where no one may send them", () => {
-        const {container} = mount(
-            {kind: "topic", channel_id: 9, topic: "lunch"},
-            {state: make_app_state()},
-        );
+        const state = make_app_state();
+        state.realm.realm_direct_message_permission_group = nobody_group;
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
         picker_popover(container).showPopover();
         flush();
         expect(options(container)).toEqual(["Denmark", "Verona", "Direct message"]);
