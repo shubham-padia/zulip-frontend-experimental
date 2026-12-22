@@ -16,6 +16,7 @@ import {
     make_user_group,
 } from "../fixtures/app_state.ts";
 import {text_with_emoji} from "../fixtures/emoji_text.ts";
+import {hover_tooltip} from "../fixtures/hover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let dispose: (() => void) | undefined;
@@ -458,6 +459,37 @@ it("shows the web app's tooltip on direct message rows", () => {
     expect(tooltip_text(hamlet!)).toBe("King Hamlet | Out sick | Not active in the last year");
     expect(tooltip_text(group!)).toBe("King Hamlet and Othello, the Moor of Venice");
     expect(document.querySelector("[role='tooltip']")).toBeNull();
+});
+
+it("says in a tooltip what a click on a section's heading does", () => {
+    vi.useFakeTimers();
+    try {
+        const {container} = render_sidebar(undefined);
+        const direct_messages = section_toggle(container, "Direct messages");
+        expect(hover_tooltip(direct_messages, 1400)).toBeUndefined();
+        expect(hover_tooltip(direct_messages, 1500)).toBe("Collapse direct messages");
+        direct_messages.click();
+        flush();
+        expect(hover_tooltip(direct_messages, 1500)).toBe("Expand direct messages");
+        expect(hover_tooltip(section_toggle(container, "Views"), 1500)).toBe("Collapse views");
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+it("shows a section's title that is cut off in a tooltip", () => {
+    vi.useFakeTimers();
+    try {
+        const {container} = render_sidebar(undefined);
+        const title = section_toggle(container, "Direct messages").querySelector(
+            ".left-sidebar-title",
+        )!;
+        expect(hover_tooltip(title, 750)).toBeUndefined();
+        vi.spyOn(title, "scrollWidth", "get").mockReturnValue(300);
+        expect(hover_tooltip(title, 750)).toBe("Direct messages");
+    } finally {
+        vi.useRealTimers();
+    }
 });
 
 it("marks bots in the direct message list", () => {
