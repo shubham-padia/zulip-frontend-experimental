@@ -11,6 +11,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, flush, onSettled} fr
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
+import {download_file} from "../links.ts";
 import {
     chevron_left_icon,
     chevron_right_icon,
@@ -119,10 +120,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
     async function open_upload(path: string, download: boolean): Promise<void> {
         const url = await props.get_upload_url(download ? download_path(path) : path);
         if (download) {
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = file_name(path);
-            link.click();
+            download_file(url, file_name(path));
         } else {
             window.open(url, "_blank", "noopener,noreferrer");
         }

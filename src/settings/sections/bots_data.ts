@@ -150,6 +150,7 @@ function config_section(heading: string, options: BotConfig): string {
     return `${lines.join("\n")}\n`;
 }
 
+// A zuliprc file, which signs API requests as a user or a bot.
 export function zuliprc_content(bot: BotConfig): string {
     return config_section("[api]", bot);
 }

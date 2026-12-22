@@ -9,10 +9,11 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 
 import {group_setting_value_schema} from "../../api/register.ts";
+import {reactivate_user} from "../../api/user_profile.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
-import {deactivate_own_user, deactivate_user, get_invites, reactivate_user} from "../api/users.ts";
+import {deactivate_own_user, deactivate_user, get_invites} from "../api/users.ts";
 import {bold, rich_t} from "../controls/rich_message.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsCheckbox} from "../settings_controls.tsx";

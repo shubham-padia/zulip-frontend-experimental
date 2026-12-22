@@ -12,6 +12,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {DownloadIcon, TrashIcon} from "../../icons.tsx";
+import {download_file, open_in_new_tab} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {ServerAttachment} from "../api/attachments.ts";
 import {delete_attachment, get_attachments} from "../api/attachments.ts";
@@ -158,15 +159,11 @@ export function UploadedFilesSection(): JSX.Element {
         set_failure(undefined);
         try {
             const url = await actions.get_upload_url(`/user_uploads/${attachment.path_id}`);
-            const link = document.createElement("a");
-            link.href = url;
             if (download) {
-                link.download = attachment.name;
+                download_file(url, attachment.name);
             } else {
-                link.target = "_blank";
-                link.rel = "noopener noreferrer";
+                open_in_new_tab(url);
             }
-            link.click();
         } catch {
             set_failure(
                 $t({defaultMessage: "Could not fetch {file_name}."}, {file_name: attachment.name}),

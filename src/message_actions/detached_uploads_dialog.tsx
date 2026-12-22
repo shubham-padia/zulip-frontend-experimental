@@ -10,6 +10,7 @@ import {For, Show, createSignal} from "solid-js";
 
 import type {DetachedUpload} from "../api/messages.ts";
 import {$t} from "../i18n.ts";
+import {open_in_new_tab} from "../links.ts";
 import {delete_attachment} from "../settings/api/attachments.ts";
 import {DialogError, SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
@@ -46,11 +47,7 @@ export function DetachedUploadsDialog(): JSX.Element {
     // Files need the API key, so they open from an object URL.
     async function open_upload(upload: DetachedUpload): Promise<void> {
         try {
-            const link = document.createElement("a");
-            link.href = await actions.get_upload_url(`/user_uploads/${upload.path_id}`);
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            link.click();
+            open_in_new_tab(await actions.get_upload_url(`/user_uploads/${upload.path_id}`));
         } catch {
             // The file stays in the list, to try again.
         }
