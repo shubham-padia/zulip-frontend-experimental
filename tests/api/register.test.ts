@@ -54,6 +54,7 @@ describe("register", () => {
             "alert_words",
             "giphy",
             "klipy",
+            "realm_billing",
             "realm_bot",
             "realm_domains",
             "realm_playgrounds",

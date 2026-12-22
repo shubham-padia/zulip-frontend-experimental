@@ -14,13 +14,13 @@
 }
 
 .gear-menu-realm-url,
-.gear-menu-server-version {
+.gear-menu-header-link {
     font-size: calc(var(--base-font-size-px) - 2px);
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
 }
 
-.gear-menu-server-version {
+.gear-menu-header-link {
     text-decoration: none;
 
     &:hover,

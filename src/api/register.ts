@@ -81,6 +81,9 @@ export const fetch_event_types = [
     // setting.
     "giphy",
     "klipy",
+    // From feature level 363. Whether a request for sponsorship is
+    // waiting, for the gear menu.
+    "realm_billing",
     "realm_bot",
     "realm_domains",
     "realm_playgrounds",
