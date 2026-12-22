@@ -10,8 +10,9 @@ import "./compose_gif_picker.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {For, Match, Show, Switch, createSignal, onCleanup, onSettled} from "solid-js";
+import {For, Match, Show, Switch, createEffect, createSignal, onCleanup, onSettled} from "solid-js";
 
+import {ResizeHandles} from "../controls/resize_handles.tsx";
 import {$t, intl} from "../i18n.ts";
 import {GifIcon, SearchIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
@@ -62,6 +63,8 @@ function GifPicker(props: {
     let search_input: HTMLInputElement | undefined;
     let grid: HTMLDivElement | undefined;
     let sentinel: HTMLDivElement | undefined;
+    let picker: HTMLDialogElement | undefined;
+    let observer: IntersectionObserver | undefined;
     // The search the grid shows, and where its next page starts;
     // undefined after the last page.
     let query = "";
@@ -157,7 +160,6 @@ function GifPicker(props: {
 
     onSettled(() => {
         void load(false);
-        let observer: IntersectionObserver | undefined;
         if (typeof IntersectionObserver !== "undefined" && sentinel !== undefined) {
             observer = new IntersectionObserver(
                 (entries) => {
@@ -177,6 +179,18 @@ function GifPicker(props: {
         };
     });
 
+    // The observer tells only of changes, so it is asked again after
+    // each page, which may have left room for another one.
+    createEffect(
+        () => gifs(),
+        () => {
+            if (observer !== undefined && sentinel !== undefined) {
+                observer.unobserve(sentinel);
+                observer.observe(sentinel);
+            }
+        },
+    );
+
     onCleanup(() => {
         clearTimeout(search_timer);
         controller?.abort();
@@ -186,7 +200,8 @@ function GifPicker(props: {
         <Modal
             class="gif-picker"
             label={$t({defaultMessage: "Add GIF"})}
-            on_open={() => {
+            on_open={(dialog) => {
+                picker = dialog;
                 search_input?.focus();
             }}
             on_close={props.on_close}
@@ -272,6 +287,7 @@ function GifPicker(props: {
                 {/* GIPHY requires its attribution in the picker. */}
                 <p class="gif-picker-attribution">{$t({defaultMessage: "Powered by GIPHY"})}</p>
             </Show>
+            <ResizeHandles box={() => picker} />
         </Modal>
     );
 }

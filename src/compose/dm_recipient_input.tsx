@@ -18,6 +18,7 @@ import {
     UserPillMarks,
     focus_last_pill,
 } from "../pills/pill_list.tsx";
+import {text_after_paste} from "../pills/pill_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
@@ -214,20 +215,15 @@ export function DmRecipientInput(props: {
                 }}
                 onKeyDown={on_input_keydown}
                 onPaste={(event) => {
-                    const text = event.clipboardData?.getData("text/plain");
+                    const text = text_after_paste(event);
                     if (text === undefined) {
                         return;
                     }
                     event.preventDefault();
-                    const field = event.currentTarget;
-                    const value =
-                        field.value.slice(0, field.selectionStart ?? field.value.length) +
-                        text +
-                        field.value.slice(field.selectionEnd ?? field.value.length);
                     // As input_pill, pasted text that is not a pill is
                     // left for the user to finish, without flagging it.
                     set_invalid(false);
-                    add_from_text(value);
+                    add_from_text(text);
                 }}
                 onBlur={() => {
                     set_browsing(false);

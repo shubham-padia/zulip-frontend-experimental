@@ -13,6 +13,7 @@ import {is_edit_conflict} from "../api/messages.ts";
 import type {QuoteOptions} from "../compose/compose_reply.ts";
 import {forward_messages, quote_messages, reply_options} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
+import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {$t} from "../i18n.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
@@ -600,7 +601,13 @@ export function create_message_actions(options: {
             const url = message_url(message, make_narrow_url_context(state), state.realm.realm_url);
             void (async () => {
                 try {
-                    await navigator.clipboard.writeText(url);
+                    await copy_conversation_link(
+                        state,
+                        url,
+                        message.type === "stream"
+                            ? {channel_id: message.stream_id, topic: message.topic, message_id}
+                            : undefined,
+                    );
                     show_notice($t({defaultMessage: "Message link copied!"}));
                 } catch {
                     show_notice($t({defaultMessage: "Could not copy the link."}));

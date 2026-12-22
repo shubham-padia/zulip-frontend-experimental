@@ -40,6 +40,7 @@ export function InviteEmailPillInput(props: {
             id={props.id}
             text={props.text}
             on_text_change={props.on_text_change}
+            flag_invalid_paste
             create_pills_from_text={(text) => {
                 const {pills, rest} = add_email_pills(props.pills, text);
                 props.on_change(pills);

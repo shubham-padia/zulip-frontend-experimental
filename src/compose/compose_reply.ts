@@ -13,12 +13,13 @@ import {sorted_other_user_ids} from "../narrow_url.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
+import {get_stream_topic_link_syntax} from "../topic_link_syntax.ts";
 
 import {message_recipient} from "./compose_fade.ts";
 import {paste_context, paste_handler_converter} from "./compose_paste.ts";
 import {same_recipient} from "./compose_recipient.ts";
 import type {ComposeController, ComposeStartOptions} from "./compose_state.ts";
-import {get_mention_syntax, get_stream_topic_link_syntax} from "./compose_typeahead.ts";
+import {get_mention_syntax} from "./compose_typeahead.ts";
 
 // As the web app's fenced_code.get_unused_fence: a fence of
 // backticks longer than any the content starts a line with. The

@@ -12,21 +12,25 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {PillItem, PillList, focus_last_pill} from "../../pills/pill_list.tsx";
+import {
+    PillItem,
+    PillList,
+    UserPillImage,
+    UserPillMarks,
+    focus_last_pill,
+} from "../../pills/pill_list.tsx";
+import {items_from_text, text_after_paste} from "../../pills/pill_text.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
-import {PersonTypeaheadItem, user_avatar_url} from "../../typeahead/person_typeahead_item.tsx";
+import type {MemberItem} from "../../typeahead/member_ranking.ts";
+import {PersonTypeaheadItem} from "../../typeahead/person_typeahead_item.tsx";
 import {
     TypeaheadList,
     create_typeahead_navigation,
     typeahead_option_id,
 } from "../../typeahead/typeahead_list.tsx";
 import {group_pill_card} from "../group_pills.ts";
-import type {
-    GroupSettingPill,
-    GroupSettingSuggestion,
-    PermissionSettingConfig,
-} from "../realm_settings_data.ts";
+import type {GroupSettingPill, PermissionSettingConfig} from "../realm_settings_data.ts";
 import {
     get_group_setting_suggestions,
     group_member_count,
@@ -64,15 +68,15 @@ export function GroupSettingPicker(props: {
     let pill_list: HTMLElement | undefined;
 
     const pills = createMemo(() => pills_from_value(props.value, state));
-    const suggestions = createMemo((): GroupSettingSuggestion[] =>
-        open() && props.disabled !== true
-            ? get_group_setting_suggestions(query(), {
-                  state,
-                  config: props.config,
-                  pills: pills(),
-                  waiting_period_threshold: props.waiting_period_threshold,
-              })
-            : [],
+    const get_suggestions = (text: string): MemberItem[] =>
+        get_group_setting_suggestions(text, {
+            state,
+            config: props.config,
+            pills: pills(),
+            waiting_period_threshold: props.waiting_period_threshold,
+        });
+    const suggestions = createMemo((): MemberItem[] =>
+        open() && props.disabled !== true ? get_suggestions(query()) : [],
     );
     const navigation = create_typeahead_navigation(suggestions);
 
@@ -90,12 +94,34 @@ export function GroupSettingPicker(props: {
         props.on_change(value_from_pills(next, state));
     }
 
-    function choose(item: GroupSettingSuggestion): void {
-        const pill: GroupSettingPill =
-            item.type === "user_group"
-                ? {type: "user_group", group_id: item.group.id}
-                : {type: "user", user_id: item.user.user_id};
-        change_pills([...pills(), pill]);
+    function add(items: readonly MemberItem[]): void {
+        change_pills([
+            ...pills(),
+            ...items.map((item): GroupSettingPill =>
+                item.type === "user_group"
+                    ? {type: "user_group", group_id: item.group.id}
+                    : {type: "user", user_id: item.user.user_id},
+            ),
+        ]);
+    }
+
+    function on_paste(event: ClipboardEvent): void {
+        const text = text_after_paste(event);
+        if (text === undefined) {
+            return;
+        }
+        event.preventDefault();
+        const {items, rest} = items_from_text(text, get_suggestions);
+        if (items.length > 0) {
+            add(items);
+        }
+        input!.value = rest;
+        set_text(rest);
+        set_open(rest !== "");
+    }
+
+    function choose(item: MemberItem): void {
+        add([item]);
         input!.value = "";
         set_text("");
         set_open(false);
@@ -152,21 +178,17 @@ export function GroupSettingPicker(props: {
         focus_last_pill(event, pill_list);
     }
 
-    // What a pill shows: a group's name and size, or a user's
-    // avatar and name.
-    const pill_view = (
-        pill: GroupSettingPill,
-    ): {label: string; avatar?: string; count?: number} => {
+    // What a pill shows: a group's name and size, or a user's name.
+    const pill_view = (pill: GroupSettingPill): {label: string; count?: number} => {
         if (pill.type === "user_group") {
             const group = state.user_groups[pill.group_id];
             return group === undefined
                 ? {label: $t({defaultMessage: "Unknown group"})}
                 : {label: pill_group_name(group), count: group_member_count(group, state)};
         }
-        const user = state.users[pill.user_id];
-        return user === undefined
-            ? {label: $t({defaultMessage: "Unknown user"})}
-            : {label: user.full_name, avatar: user_avatar_url(user)};
+        return {
+            label: state.users[pill.user_id]?.full_name ?? $t({defaultMessage: "Unknown user"}),
+        };
     };
 
     return (
@@ -198,9 +220,9 @@ export function GroupSettingPicker(props: {
                         <PillItem
                             name={pill_view(pill).label}
                             image={
-                                <Show when={pill_view(pill).avatar}>
-                                    {(avatar) => <img class="pill-image" src={avatar()} alt="" />}
-                                </Show>
+                                pill.type === "user" ? (
+                                    <UserPillImage user_id={pill.user_id} />
+                                ) : undefined
                             }
                             class="group-setting-pill"
                             disabled={props.disabled}
@@ -209,6 +231,7 @@ export function GroupSettingPicker(props: {
                                 remove(index());
                             }}
                         >
+                            {pill.type === "user" && <UserPillMarks user_id={pill.user_id} />}
                             <Show when={pill_view(pill).count !== undefined}>
                                 <span class="group-setting-pill-count">
                                     ({pill_view(pill).count})
@@ -252,6 +275,7 @@ export function GroupSettingPicker(props: {
                         set_open(true);
                     }}
                     onKeyDown={on_keydown}
+                    onPaste={on_paste}
                 />
                 <TypeaheadList
                     id={list_id}

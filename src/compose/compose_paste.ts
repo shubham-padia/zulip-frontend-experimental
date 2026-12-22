@@ -12,14 +12,14 @@ import type {NarrowUrlContext} from "../narrow_url.ts";
 import {narrow_to_hash, parse_narrow_terms} from "../narrow_url.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Linkifier} from "../state/types.ts";
+import {
+    escape_markdown_syntax_characters,
+    will_produce_broken_stream_topic_link,
+} from "../topic_link_syntax.ts";
 import {escape_html} from "../util.ts";
 
 import {minimum_paste_size_to_avoid_direct_paste} from "./compose_long_paste.ts";
 import {apply_selection, textarea_selection} from "./compose_textarea.ts";
-import {
-    escape_markdown_syntax_characters,
-    will_produce_broken_stream_topic_link,
-} from "./compose_typeahead.ts";
 import {is_url} from "./is_url.ts";
 import {reverse_linkify_text} from "./reverse_linkifier.ts";
 

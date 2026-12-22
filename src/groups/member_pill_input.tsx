@@ -8,27 +8,28 @@ import {createMemo, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {ChannelIcon, UserGroupIcon} from "../icons.tsx";
-import {visible_email} from "../people.ts";
 import type {Pill} from "../pills/pill_input.tsx";
 import {PillInput} from "../pills/pill_input.tsx";
 import {UserPillImage, UserPillMarks} from "../pills/pill_list.tsx";
+import {items_from_text} from "../pills/pill_text.ts";
 import type {ChannelItem} from "../settings/group_pills.ts";
 import {channel_suggestions} from "../settings/group_pills.ts";
 import {group_member_count} from "../settings/realm_settings_data.ts";
 import {use_help_url} from "../settings/sections/realm_section_shared.tsx";
 import {use_app} from "../state/app_context.ts";
-import type {User, UserGroup} from "../state/types.ts";
+import type {UserGroup} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
+import {
+    compare_added_members,
+    compare_permission_holders,
+    suggest_members,
+} from "../typeahead/member_ranking.ts";
 import type {GroupItem, UserItem} from "../typeahead/people_ranking.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
-import {clean_query_lowercase, query_matches_string_in_order} from "../typeahead/typeahead.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
 import {has_direct_members, replace_group_with_members} from "./browse_groups.ts";
-
-// As many suggestions as the web app's pill typeaheads show.
-const max_suggestions = 8;
 
 type Suggestion = UserItem | GroupItem | ChannelItem;
 
@@ -62,6 +63,9 @@ export function MemberPillInput(props: {
     // The groups that may be added, and whether users may be.
     groups: readonly UserGroup[];
     allow_users?: boolean;
+    // Whether the pills are who has a permission, for which Zulip
+    // suggests roles first.
+    for_permission?: boolean;
     // Whether "#" offers channels, to add their subscribers.
     allow_channels?: boolean;
     // Whether a group can be replaced by its members, to add those
@@ -90,63 +94,44 @@ export function MemberPillInput(props: {
         if (props.allow_channels === true && query.trimStart().startsWith("#")) {
             return channel_suggestions(query, state, new Set(channel_ids()));
         }
-        const text = clean_query_lowercase(query.trim());
-        if (text === "") {
-            return [];
-        }
-        const users: Suggestion[] =
-            props.allow_users === false
-                ? []
-                : Object.values(state.users)
-                      .filter(
-                          (user: User) =>
+        return suggest_members({
+            query,
+            groups: props.groups.filter((group) => !props.selection.group_ids.includes(group.id)),
+            users:
+                props.allow_users === false
+                    ? []
+                    : Object.values(state.users).filter(
+                          (user) =>
                               user.is_active &&
                               !props.selection.user_ids.includes(user.user_id) &&
-                              props.excluded_user_ids?.includes(user.user_id) !== true &&
-                              (query_matches_string_in_order(text, user.full_name, " ", true) ||
-                                  query_matches_string_in_order(
-                                      text,
-                                      visible_email(user),
-                                      "@",
-                                      false,
-                                  )),
-                      )
-                      .toSorted((a, b) => a.full_name.localeCompare(b.full_name))
-                      .map((user) => ({type: "user", user}));
-        const groups: Suggestion[] = props.groups
-            .filter(
-                (group) =>
-                    !props.selection.group_ids.includes(group.id) &&
-                    query_matches_string_in_order(
-                        text,
-                        get_display_group_name(group.name),
-                        " ",
-                        true,
-                    ),
-            )
-            .map((group) => ({type: "user_group", group}));
-        return [...users, ...groups].slice(0, max_suggestions);
+                              props.excluded_user_ids?.includes(user.user_id) !== true,
+                      ),
+            compare:
+                props.for_permission === true
+                    ? compare_permission_holders
+                    : (a, b) => compare_added_members(a, b, false),
+        });
     }
 
-    function choose(item: Suggestion): void {
+    function add(items: readonly Suggestion[]): void {
         const {user_ids, group_ids} = props.selection;
-        switch (item.type) {
-            case "user":
-                props.on_change({
-                    ...props.selection,
-                    user_ids: [...user_ids, item.user.user_id],
-                });
-                break;
-            case "user_group":
-                props.on_change({...props.selection, group_ids: [...group_ids, item.group.id]});
-                break;
-            case "channel":
-                props.on_change({
-                    ...props.selection,
-                    channel_ids: [...channel_ids(), item.channel.stream_id],
-                });
-                break;
-        }
+        const added_channel_ids = items.flatMap((item) =>
+            item.type === "channel" ? item.channel.stream_id : [],
+        );
+        props.on_change({
+            ...props.selection,
+            user_ids: [
+                ...user_ids,
+                ...items.flatMap((item) => (item.type === "user" ? item.user.user_id : [])),
+            ],
+            group_ids: [
+                ...group_ids,
+                ...items.flatMap((item) => (item.type === "user_group" ? item.group.id : [])),
+            ],
+            ...(added_channel_ids.length > 0 && {
+                channel_ids: [...channel_ids(), ...added_channel_ids],
+            }),
+        });
     }
 
     function user_name(user_id: number): string {
@@ -227,7 +212,16 @@ export function MemberPillInput(props: {
             on_remove={remove}
             on_expand={expand}
             get_suggestions={get_suggestions}
-            on_choose={choose}
+            on_choose={(item) => {
+                add([item]);
+            }}
+            create_pills_from_text={(text) => {
+                const {items, rest} = items_from_text(text, get_suggestions);
+                if (items.length > 0) {
+                    add(items);
+                }
+                return rest;
+            }}
             on_text_change={(text) => {
                 props.on_text_change?.(text.trim() !== "");
             }}

@@ -18,6 +18,7 @@ import {
     UserPillMarks,
     focus_last_pill,
 } from "../../pills/pill_list.tsx";
+import {items_from_text, text_after_paste} from "../../pills/pill_text.ts";
 import {use_app} from "../../state/app_context.ts";
 import {get_recursive_group_members} from "../../state/user_groups.ts";
 import {get_display_group_name} from "../../typeahead/people_ranking.ts";
@@ -76,8 +77,21 @@ export function SettingsGroupPillInput(props: {
         props.on_change([...props.pills, pill_of_suggestion(item)]);
     }
 
+    // Makes pills of what text names, and returns whether that was all
+    // of it. The rest stays in the input.
+    function add_from_text(text: string): boolean {
+        const {items, rest} = items_from_text(text, props.suggest);
+        if (items.length > 0) {
+            props.on_change([...props.pills, ...items.map((item) => pill_of_suggestion(item))]);
+        }
+        input!.value = rest;
+        set_text(rest);
+        return rest === "";
+    }
+
     function remove(index: number): void {
         props.on_change(props.pills.filter((_pill, other) => other !== index));
+        input?.focus();
     }
 
     function pill_label(pill: GroupPill): string {
@@ -215,7 +229,19 @@ export function SettingsGroupPillInput(props: {
                         }
                         return;
                     }
+                    if (event.key === "Enter" && query().trim() !== "") {
+                        event.preventDefault();
+                        set_invalid(!add_from_text(query()));
+                        return;
+                    }
                     focus_last_pill(event, pill_list);
+                }}
+                onPaste={(event) => {
+                    const text = text_after_paste(event);
+                    if (text !== undefined) {
+                        event.preventDefault();
+                        add_from_text(text);
+                    }
                 }}
                 onBlur={() => {
                     set_focused(false);
