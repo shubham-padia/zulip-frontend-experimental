@@ -64,6 +64,10 @@
     }
 }
 
+.recent-view {
+    container: recent-view / inline-size;
+}
+
 /* The table runs edge to edge across the sheet, as Frosted's. */
 .recent-view .view-page-content {
     max-width: none;
@@ -381,9 +385,10 @@
     }
 }
 
-/* On narrow screens, as in the prototype, only the conversation and
-   time columns stay. */
-@media (width <= 640px) {
+/* Where the view is narrow, as in the prototype, only the
+   conversation and time columns stay. On a tablet the sidebar takes
+   much of the screen, so this goes by the view's own width. */
+@container recent-view (width <= 640px) {
     .recent-grid {
         grid-template-columns: minmax(0, 1fr) 88px;
     }
@@ -407,7 +412,7 @@
 
 /* On a phone the channel takes a line of its own above the topic,
    which would otherwise get only a few letters. */
-@media (width < 480px) {
+@container recent-view (width < 464px) {
     .recent-cell-conversation:has(> .recent-narrow-channel-link) {
         flex-wrap: wrap;
         row-gap: 4px;
