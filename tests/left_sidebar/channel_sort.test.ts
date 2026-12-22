@@ -188,6 +188,7 @@ it("filters channels by the words of their names", () => {
 it("keeps every channel of a section whose title matches", () => {
     const state = make_state(folder_channels(), {folders, show_folders: true});
     expect(summarize(sort_channel_sections(state, "engineering"))).toEqual([
+        ["pinned: Pinned channels", "pinned"],
         ["1: Engineering", "devel", "muted errors"],
     ]);
     expect(summarize(sort_channel_sections(state, "pinned"))).toEqual([
@@ -196,7 +197,10 @@ it("keeps every channel of a section whose title matches", () => {
     expect(summarize(sort_channel_sections(state, "other"))).toEqual([
         ["normal: Other", "general", "lost"],
     ]);
-    // Without other sections, "Channels" matches every channel.
+    // "Channels" matches every channel, with other sections or not.
+    expect(summarize(sort_channel_sections(state, "chan"))).toEqual(
+        summarize(sort_channel_sections(state)),
+    );
     const unsorted = make_state([
         make_channel({stream_id: 1, name: "devel"}),
         make_channel({stream_id: 2, name: "errors"}),
