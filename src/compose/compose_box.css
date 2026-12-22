@@ -532,7 +532,7 @@
     flex: 1 1 auto;
     box-sizing: border-box;
     min-width: 0;
-    min-height: calc(var(--line-height-px) + 18px);
+    min-height: min(var(--message-text-height), 38vh);
     max-height: 38vh;
     padding: 9px 12px;
     overflow-y: auto;
