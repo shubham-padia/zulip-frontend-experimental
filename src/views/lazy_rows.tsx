@@ -1,10 +1,11 @@
 // A list that draws only the rows near the screen, for lists that may
 // have thousands: Inbox, Recent conversations, all the topics of a
-// channel in the left sidebar and the tables of the settings. As the web app's ListWidget, it draws
-// more rows as the user scrolls to them, and keeps those it has drawn,
-// so that a row never loses the focus or an open menu. Unlike there,
-// empty space stands in for the other rows, so that the scrollbar is
-// right and a jump to the end draws only the rows there.
+// channel in the left sidebar, the channels and user groups to browse
+// and the tables of the settings. As the web app's ListWidget, it
+// draws more rows as the user scrolls to them, and keeps those it has
+// drawn, so that a row never loses the focus or an open menu. Unlike
+// there, empty space stands in for the other rows, so that the
+// scrollbar is right and a jump to the end draws only the rows there.
 //
 // Unlike virtua's lists, which the message feed uses, the rows stay
 // ordinary children of their container, so these lists can be nested,
