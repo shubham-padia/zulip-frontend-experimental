@@ -111,9 +111,12 @@ function set_from_row(state: AppState, row: HTMLElement | undefined): void {
 // the row that took its place, or the one above at the end, as the
 // web app's inbox_ui and recent_view_ui revive their focus. With the
 // focus elsewhere, as in the compose box, only the target moves.
+// When only what was focused in the row goes, as its unread count, the
+// focus moves to the row's conversation.
 // Returns a function that stops it.
 export function track_reply_target(state: AppState, view: HTMLElement): () => void {
     let last_row: HTMLElement | undefined;
+    let last_element: HTMLElement | undefined;
     let last_index = 0;
     let last_column = 0;
 
@@ -124,11 +127,17 @@ export function track_reply_target(state: AppState, view: HTMLElement): () => vo
                 ? (element.closest<HTMLElement>("[data-nav-row]") ?? undefined)
                 : undefined;
         last_row = row;
+        last_element = element instanceof HTMLElement ? element : undefined;
         if (row !== undefined && element instanceof HTMLElement) {
             last_index = navigable_rows(view).indexOf(row);
             last_column = Math.max(0, columns_of(row).indexOf(element));
         }
         set_from_row(state, row);
+    }
+
+    // The browser gives the focus to the page when its element goes.
+    function had_focus(): boolean {
+        return document.activeElement === null || document.activeElement === document.body;
     }
 
     const observer = new MutationObserver(() => {
@@ -138,13 +147,14 @@ export function track_reply_target(state: AppState, view: HTMLElement): () => vo
         if (last_row.isConnected) {
             // Rows above it may have been drawn, or gone.
             last_index = navigable_rows(view).indexOf(last_row);
+            if (last_element?.isConnected === false && had_focus()) {
+                focus_row(last_row);
+            }
             return;
         }
         const rows = navigable_rows(view);
         const next = rows[Math.min(last_index, rows.length - 1)];
-        const had_focus =
-            document.activeElement === null || document.activeElement === document.body;
-        if (next !== undefined && had_focus) {
+        if (next !== undefined && had_focus()) {
             focus_row(next, {column: last_column});
             return;
         }

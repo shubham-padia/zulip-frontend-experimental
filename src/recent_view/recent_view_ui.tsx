@@ -41,7 +41,12 @@ import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
-import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
+import {
+    focus_first_row,
+    grid_key_of,
+    handle_view_keydown,
+    move_grid_focus,
+} from "../views/grid_navigation.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {
@@ -281,9 +286,29 @@ export function RecentView(): JSX.Element {
         };
     });
 
+    // As in the web app, Enter on an unread count goes on to the next
+    // row, to read conversations one after another. With only unread
+    // ones listed, the row goes, and the next takes its place.
+    function mark_as_read_and_move_on(event: KeyboardEvent, container: HTMLElement): boolean {
+        const target = event.target;
+        if (
+            event.key !== "Enter" ||
+            saved().unread ||
+            !(target instanceof HTMLElement) ||
+            !target.matches(".view-unread-count")
+        ) {
+            return false;
+        }
+        event.preventDefault();
+        target.click();
+        move_grid_focus(container, "down");
+        return true;
+    }
+
     function on_keydown(event: KeyboardEvent): void {
         if (
             view === undefined ||
+            mark_as_read_and_move_on(event, view) ||
             handle_view_keydown(event, view, {last_row: position.last_row}) ||
             go_to_focused_channel_topics(event, state)
         ) {

@@ -207,3 +207,27 @@ test("Recent conversations replies to the focused row's sender with Shift+R", as
     await page.keyboard.press("Shift+R");
     await expect(page.locator(".pill-name")).toHaveText(["Othello, the Moor of Venice"]);
 });
+
+test("Recent conversations keeps the focus when an unread count goes", async ({page, othello}) => {
+    const base = unique_topic("count");
+    for (const name of ["a", "b", "c"]) {
+        await send_channel_message(othello, {channel: CHANNEL, topic: `${base} ${name}`}, "Hi.");
+    }
+    await page.goto("/#recent");
+    await page.getByRole("textbox", {name: "Filter conversations"}).fill(base);
+    const rows = page.locator(".recent-row");
+    await expect(rows).toHaveCount(3);
+
+    // Enter marks a conversation as read and goes on to the next one.
+    await rows.nth(0).locator(".view-unread-count").focus();
+    await page.keyboard.press("Enter");
+    await expect(rows.nth(0).locator(".view-unread-count")).toHaveCount(0);
+    await expect(rows.nth(1).locator(".view-unread-count")).toBeFocused();
+
+    // After a click, or in the last row, the focus stays in the row.
+    await rows.nth(1).locator(".view-unread-count").click();
+    await expect(rows.nth(1).locator(".recent-conversation-link")).toBeFocused();
+    await rows.nth(2).locator(".view-unread-count").focus();
+    await page.keyboard.press("Enter");
+    await expect(rows.nth(2).locator(".recent-conversation-link")).toBeFocused();
+});
