@@ -22,6 +22,7 @@ import {
     StrikethroughIcon,
     TodoListIcon,
 } from "../icons.tsx";
+import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 
 import type {FormatType} from "./compose_format.ts";
@@ -135,7 +136,7 @@ function on_toolbar_keydown(event: KeyboardEvent & {currentTarget: HTMLElement})
     const buttons = enabled_buttons(event.currentTarget);
     const current = buttons.findIndex((button) => button === document.activeElement);
     let next: number;
-    switch (event.key) {
+    switch (reading_order_key(event.key)) {
         case "ArrowRight":
             next = (current + 1) % buttons.length;
             break;

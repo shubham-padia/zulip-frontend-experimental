@@ -7,11 +7,15 @@
 // keeps to the column of the same name, if the rows name them, or
 // else to the same position.
 
+import {reading_order_key} from "../layout/page_direction.ts";
+
 import {draw_rows_near} from "./lazy_rows.tsx";
 
 export type GridKey = "up" | "down" | "left" | "right" | "page_up" | "page_down";
 
-// The key's direction, or undefined for another key. The page and vim keys
+// The key's direction, or undefined for another key. "left" and
+// "right" are towards the start and the end of the row, whichever
+// way the page's language runs. The page and vim keys
 // count only outside text fields, and keys with a modifier never.
 export function grid_key_of(event: KeyboardEvent): GridKey | undefined {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -19,7 +23,7 @@ export function grid_key_of(event: KeyboardEvent): GridKey | undefined {
     }
     const in_text_field =
         event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
-    switch (event.key) {
+    switch (reading_order_key(event.key)) {
         case "ArrowUp":
             return "up";
         case "ArrowDown":

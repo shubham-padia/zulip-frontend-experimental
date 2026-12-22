@@ -23,6 +23,7 @@ import {
 
 import {$t} from "../../i18n.ts";
 import {ChannelIcon} from "../../icons.tsx";
+import {aligned_left} from "../../layout/page_direction.ts";
 import type {ChannelInfo} from "../../state/types.ts";
 import {SelectChevronIcon} from "../settings_controls.tsx";
 
@@ -255,10 +256,7 @@ export function SettingsDropdown<T extends number | string>(props: {
         }
         const rect = button.getBoundingClientRect();
         const position = place_dropdown_list(rect, window.innerHeight, show_search());
-        const left = Math.max(
-            WINDOW_EDGE_PX,
-            Math.min(rect.left, window.innerWidth - popover.offsetWidth - WINDOW_EDGE_PX),
-        );
+        const left = aligned_left(rect, popover.offsetWidth, "start", WINDOW_EDGE_PX);
         popover.style.setProperty("left", `${left}px`);
         popover.style.setProperty("top", position.top === undefined ? "auto" : `${position.top}px`);
         popover.style.setProperty(

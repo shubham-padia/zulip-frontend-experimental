@@ -7,6 +7,8 @@ import "./settings_tab_switcher.css";
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
+import {reading_order_key} from "../../layout/page_direction.ts";
+
 export function SettingsTabSwitcher<K extends string>(props: {
     label: string;
     value: K;
@@ -43,10 +45,11 @@ export function SettingsTabSwitcher<K extends string>(props: {
                             props.on_change(tab.key);
                         }}
                         onKeyDown={(event) => {
-                            if (event.key === "ArrowRight") {
+                            const key = reading_order_key(event.key);
+                            if (key === "ArrowRight") {
                                 event.preventDefault();
                                 move(index(), 1);
-                            } else if (event.key === "ArrowLeft") {
+                            } else if (key === "ArrowLeft") {
                                 event.preventDefault();
                                 move(index(), -1);
                             }

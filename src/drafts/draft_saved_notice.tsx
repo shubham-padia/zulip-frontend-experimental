@@ -9,6 +9,7 @@ import {Show, createSignal, onSettled} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
+import {is_page_rtl} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 
 // As Zulip's.
@@ -32,9 +33,9 @@ function anchor_element(): Element | undefined {
 
 export function DraftSavedNotice(): JSX.Element {
     const {state} = use_app();
-    const [position, set_position] = createSignal<{left: number; top: number} | undefined>(
-        undefined,
-    );
+    const [position, set_position] = createSignal<
+        {edge: "left" | "right"; distance: number; top: number} | undefined
+    >(undefined);
     onSettled(() => {
         let show_timer: ReturnType<typeof setTimeout> | undefined;
         let hide_timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,7 +48,12 @@ export function DraftSavedNotice(): JSX.Element {
                     return;
                 }
                 const rect = anchor.getBoundingClientRect();
-                set_position({left: rect.right + gap_px, top: rect.top + rect.height / 2});
+                const top = rect.top + rect.height / 2;
+                set_position(
+                    is_page_rtl()
+                        ? {edge: "right", distance: window.innerWidth - rect.left + gap_px, top}
+                        : {edge: "left", distance: rect.right + gap_px, top},
+                );
                 clearTimeout(hide_timer);
                 hide_timer = setTimeout(() => {
                     set_position(undefined);
@@ -66,7 +72,10 @@ export function DraftSavedNotice(): JSX.Element {
                 {(current) => (
                     <div
                         class="draft-saved-notice"
-                        style={{left: `${current().left}px`, top: `${current().top}px`}}
+                        style={{
+                            [current().edge]: `${current().distance}px`,
+                            top: `${current().top}px`,
+                        }}
                     >
                         {$t({defaultMessage: "Saved as draft"})}
                     </div>

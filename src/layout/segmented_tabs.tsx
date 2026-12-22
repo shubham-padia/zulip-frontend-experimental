@@ -7,6 +7,8 @@ import "./segmented_tabs.css";
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
+import {reading_order_key} from "./page_direction.ts";
+
 export function SegmentedTabs<K extends string>(props: {
     label: string;
     value: K;
@@ -31,9 +33,10 @@ export function SegmentedTabs<K extends string>(props: {
             role="tablist"
             aria-label={props.label}
             onKeyDown={(event) => {
-                if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+                const key = reading_order_key(event.key);
+                if (key === "ArrowRight" || key === "ArrowLeft") {
                     event.preventDefault();
-                    move(event.key === "ArrowRight" ? 1 : -1);
+                    move(key === "ArrowRight" ? 1 : -1);
                 }
             }}
         >
