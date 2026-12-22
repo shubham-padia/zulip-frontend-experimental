@@ -1,15 +1,10 @@
 /* Reactions as full pills. */
 
+/* The pills are laid out by the row, with the add reaction button
+   after them. */
 .message-reactions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 5px;
+    display: contents;
     user-select: none;
-
-    &:empty {
-        display: none;
-    }
 }
 
 .message-reaction {
@@ -19,6 +14,7 @@
     min-width: 0;
     max-width: 100%;
     height: max(24px, calc(var(--base-font-size-px) + 9px));
+    margin: 5px 0 0;
     padding: 0 9px 0 7px;
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 2.5px);
