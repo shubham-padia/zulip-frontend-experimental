@@ -4,6 +4,7 @@
 
 import {calendar_days_between} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
+import {time_zone_with_utc_offset} from "../rendered_markdown/postprocess_content.ts";
 
 export type RecipientDate = {
     text: string;
@@ -64,4 +65,22 @@ export function format_full_time(timestamp: number, twenty_four_hour_time: boole
         day: "numeric",
         ...time_format_options(twenty_four_hour_time),
     });
+}
+
+// Exactly when something was sent or saved, as the web app's
+// timerender.get_full_datetime_clarification: "7/27/2026 at 1:05:42 PM
+// IST (UTC+05:30)".
+export function format_exact_time(timestamp: number, twenty_four_hour_time: boolean): string {
+    const time = new Date(timestamp * 1000);
+    const time_of_day = intl.formatTime(time, {
+        ...time_format_options(twenty_four_hour_time),
+        second: "2-digit",
+    });
+    return $t(
+        {defaultMessage: "{date} at {time}"},
+        {
+            date: intl.formatDate(time),
+            time: `${time_of_day} ${time_zone_with_utc_offset(time)}`,
+        },
+    );
 }

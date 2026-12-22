@@ -30,7 +30,7 @@ import {MessageReactions} from "./message_reactions.tsx";
 import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
 import {SlowSendSpinner} from "./slow_send_spinner.tsx";
-import {format_full_time, format_message_time} from "./time_format.ts";
+import {format_exact_time, format_message_time} from "./time_format.ts";
 import "./message_row.css";
 
 // As Zulip's people.small_avatar_url: without an avatar URL, the
@@ -327,7 +327,7 @@ export function MessageRow(props: {
                 data-tooltip={
                     props.message.is_local_echo
                         ? undefined
-                        : format_full_time(
+                        : format_exact_time(
                               props.message.timestamp,
                               state.user_settings.twenty_four_hour_time,
                           )

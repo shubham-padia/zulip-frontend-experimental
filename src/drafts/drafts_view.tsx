@@ -28,7 +28,7 @@ import {
     HashtagIcon,
 } from "../icons.tsx";
 import {
-    format_full_time,
+    format_exact_time,
     format_message_time,
     format_recipient_date,
 } from "../message_feed/time_format.ts";
@@ -71,7 +71,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
     const time = (): JSX.Element => (
         <span
             class="recipient-header-date"
-            data-tooltip={format_full_time(
+            data-tooltip={format_exact_time(
                 props.draft.updated_at / 1000,
                 state.user_settings.twenty_four_hour_time,
             )}

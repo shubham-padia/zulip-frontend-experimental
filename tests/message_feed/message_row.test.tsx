@@ -70,7 +70,7 @@ it("shows the time in 24-hour time when the user prefers it", () => {
     const app = render_row(make_channel_message({id: 1, timestamp}), true, true);
     const time = app.container.querySelector(".message-time")!;
     expect(time.textContent).toBe("13:05");
-    expect(time.getAttribute("data-tooltip")).toBe("Monday, July 27, 2026 at 13:05");
+    expect(time.getAttribute("data-tooltip")).toMatch(/^7\/27\/2026 at 13:05:00 /);
     app.dispose();
 });
 
