@@ -25,6 +25,7 @@ import {load_first_narrow} from "./message_feed/first_narrow.ts";
 import {open_welcome_conversation} from "./onboarding/welcome_conversation.ts";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
 import {take_early_register} from "./state/early_register.ts";
+import {is_transient_error, wait_to_retry} from "./state/retry.ts";
 import {type Session, start_session} from "./state/session.ts";
 import {signed_out_language} from "./storage/spectator_settings_storage.ts";
 import {clear_stored_api_key} from "./storage/stored_api_key.ts";
@@ -33,8 +34,20 @@ type SessionState =
     | {kind: "loading"}
     | {kind: "ready"; context: AppContextValue}
     // Loading the app or logging out failed. message says so, and
-    // retry tries it again.
-    | {kind: "error"; message: string; retry: () => Promise<void>};
+    // retry tries it again. retries_itself is set if that also happens
+    // without the user.
+    | {kind: "error"; message: string; retries_itself: boolean; retry: () => Promise<void>};
+
+type Attempt = {
+    stopped: boolean;
+    session: Session | undefined;
+    // Aborted to end the wait for the next attempt.
+    wait: AbortController;
+};
+
+function new_attempt(): Attempt {
+    return {stopped: false, session: undefined, wait: new AbortController()};
+}
 
 function is_unauthorized(error: unknown): boolean {
     return error instanceof ApiError && error.http_status === 401;
@@ -71,24 +84,25 @@ function SessionView(props: {
 
     // The attempt in progress or running. A stopped attempt ignores
     // what its start_session call returns later.
-    let current: {stopped: boolean; session: Session | undefined} | undefined;
+    let current: Attempt | undefined;
 
     function stop_current(): void {
         if (current !== undefined) {
             current.stopped = true;
+            current.wait.abort();
             void current.session?.stop();
             current = undefined;
         }
     }
 
-    async function start(may_spectate: boolean): Promise<void> {
+    // failures counts the attempts just before that failed for a while.
+    async function start(may_spectate: boolean, failures = 0): Promise<void> {
         stop_current();
-        const attempt: {stopped: boolean; session: Session | undefined} = {
-            stopped: false,
-            session: undefined,
-        };
+        const attempt = new_attempt();
         current = attempt;
-        set_session_state({kind: "loading"});
+        if (failures === 0) {
+            set_session_state({kind: "loading"});
+        }
         try {
             const {account, response} = await take_early_register();
             if (attempt.stopped) {
@@ -154,11 +168,19 @@ function SessionView(props: {
                 window.location.assign(SERVER_PAGE_PATH);
                 return;
             }
+            const retries_itself = is_transient_error(error);
             set_session_state({
                 kind: "error",
                 message: session_error_message(error),
+                retries_itself,
                 retry: async () => start(may_spectate),
             });
+            if (retries_itself) {
+                await wait_to_retry(error, failures, attempt.wait.signal);
+                if (!attempt.stopped) {
+                    await start(may_spectate, failures + 1);
+                }
+            }
         }
     }
 
@@ -167,7 +189,7 @@ function SessionView(props: {
     async function end_session(): Promise<void> {
         const session = current?.session;
         stop_current();
-        const attempt = {stopped: false, session: undefined};
+        const attempt = new_attempt();
         current = attempt;
         set_session_state({kind: "loading"});
         try {
@@ -181,6 +203,7 @@ function SessionView(props: {
                     message: $t({
                         defaultMessage: "Could not log out. You may still be logged in.",
                     }),
+                    retries_itself: false,
                     retry: end_session,
                 });
             }
@@ -220,6 +243,14 @@ function SessionView(props: {
                         <p class="app-status-message app-status-error" role="alert">
                             {failure().message}
                         </p>
+                        <Show when={failure().retries_itself}>
+                            <p class="app-status-message">
+                                {$t({
+                                    defaultMessage:
+                                        "Zulip will load automatically once it is working again.",
+                                })}
+                            </p>
+                        </Show>
                         <div class="app-status-buttons">
                             <Button
                                 variant="primary"
