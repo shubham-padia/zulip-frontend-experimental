@@ -2,10 +2,12 @@ import {describe, expect, it} from "vitest";
 
 import {calendar_days_between} from "../../src/dates.ts";
 import {
+    format_exact_time,
     format_full_time,
     format_message_time,
     format_recipient_date,
 } from "../../src/message_feed/time_format.ts";
+import {time_zone_with_utc_offset} from "../../src/rendered_markdown/postprocess_content.ts";
 
 function seconds(date: Date): number {
     return date.getTime() / 1000;
@@ -53,6 +55,13 @@ describe("message times", () => {
         const timestamp = seconds(new Date(2026, 6, 27, 13, 5));
         expect(format_message_time(timestamp, false)).toBe("1:05 PM");
         expect(format_full_time(timestamp, false)).toBe("Monday, July 27, 2026 at 1:05 PM");
+    });
+
+    it("tells the exact time, with the time zone", () => {
+        const timestamp = seconds(new Date(2026, 6, 27, 13, 5, 42));
+        const zone = time_zone_with_utc_offset(new Date(timestamp * 1000));
+        expect(format_exact_time(timestamp, false)).toBe(`7/27/2026 at 1:05:42 PM ${zone}`);
+        expect(format_exact_time(timestamp, true)).toBe(`7/27/2026 at 13:05:42 ${zone}`);
     });
 
     it("follows the twenty_four_hour_time setting", () => {

@@ -26,7 +26,7 @@ import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, ClockIcon, DirectMessageIcon, SearchIcon} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
-import {format_full_time} from "../message_feed/time_format.ts";
+import {format_exact_time, format_full_time} from "../message_feed/time_format.ts";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_near_hash, narrow_permalink_hash, narrow_to_hash} from "../narrow_url.ts";
@@ -690,7 +690,7 @@ export function RecentView(): JSX.Element {
                 <div
                     class="recent-cell recent-cell-time"
                     role="cell"
-                    data-tooltip={format_full_time(
+                    data-tooltip={format_exact_time(
                         row_props.conversation.last_timestamp,
                         state.user_settings.twenty_four_hour_time,
                     )}

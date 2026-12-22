@@ -449,12 +449,23 @@ export function format_markdown_time(time: Date, twenty_four_hour_time: boolean)
     });
 }
 
+// Making a formatter is slow, and every message has a time.
+const time_zone_formatters = new Map<string, Intl.DateTimeFormat>();
+function time_zone_formatter(time_zone_name: "short" | "longOffset"): Intl.DateTimeFormat {
+    const key = `${intl.locale}:${time_zone_name}`;
+    const formatter =
+        time_zone_formatters.get(key) ??
+        new Intl.DateTimeFormat(intl.locale, {timeZoneName: time_zone_name});
+    time_zone_formatters.set(key, formatter);
+    return formatter;
+}
+
 // The user's time zone at a time, as Zulip's
 // timerender.get_tz_with_UTC_offset: "IST (UTC+05:30)", "(UTC+02:00)"
 // where the locale has no short name for it, or "UTC".
 export function time_zone_with_utc_offset(time: Date): string {
     const part = (time_zone_name: "short" | "longOffset"): string =>
-        new Intl.DateTimeFormat(intl.locale, {timeZoneName: time_zone_name})
+        time_zone_formatter(time_zone_name)
             .formatToParts(time)
             .find(({type}) => type === "timeZoneName")?.value ?? "";
     const short_name = part("short");
