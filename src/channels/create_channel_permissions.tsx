@@ -1,7 +1,8 @@
 // The "Advanced configuration" of a new channel, as the
 // channel_permissions.hbs that zulip/zulip's stream_create.ts shows
 // (Apache-2.0): who may subscribe to, post to, moderate and
-// administer the channel, starting from the server's defaults.
+// administer the channel, and for how long it keeps messages,
+// starting from the server's defaults.
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal} from "solid-js";
@@ -13,13 +14,31 @@ import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx"
 import {HelpLink} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
-import type {AppState, GroupSettingValue} from "../state/types.ts";
+import {is_organization_owner} from "../state/permissions.ts";
+import type {AppState, ChannelTopicsPolicy, GroupSettingValue} from "../state/types.ts";
 
 import {can_set_realm_limited_setting} from "./channel_permissions.ts";
-import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
-import {channel_permission_config} from "./channel_settings_data.ts";
+import {
+    AdministratorsTip,
+    MessageRetentionField,
+    TopicsPolicyField,
+} from "./channel_setting_fields.tsx";
+import type {ChannelGroupSettingName, RetentionChoice} from "./channel_settings_data.ts";
+import {
+    can_set_message_retention,
+    channel_permission_config,
+    channel_topics_policy_feature_level,
+} from "./channel_settings_data.ts";
 
 export type NewChannelGroupSettings = Record<string, GroupSettingValue>;
+
+// The settings of "Advanced configuration".
+export type NewChannelPermissions = {
+    group_settings: NewChannelGroupSettings;
+    topics_policy: ChannelTopicsPolicy;
+    retention_choice: RetentionChoice;
+    retention_days: string;
+};
 
 type GroupSettingField = {
     name: ChannelGroupSettingName;
@@ -27,13 +46,18 @@ type GroupSettingField = {
     help_url?: string;
 };
 
-type GroupSettingSection = {title: () => string; fields: GroupSettingField[]};
+type GroupSettingSection = {
+    key: "subscription" | "messaging" | "moderation" | "administrative";
+    title: () => string;
+    fields: GroupSettingField[];
+};
 
 // The channel group settings, by section, in the order the web app
 // lists them.
 export function channel_permission_sections(): GroupSettingSection[] {
     return [
         {
+            key: "subscription",
             title: () => $t({defaultMessage: "Subscription management"}),
             fields: [
                 {
@@ -52,6 +76,7 @@ export function channel_permission_sections(): GroupSettingSection[] {
             ],
         },
         {
+            key: "messaging",
             title: () => $t({defaultMessage: "Messaging permissions"}),
             fields: [
                 {
@@ -67,6 +92,7 @@ export function channel_permission_sections(): GroupSettingSection[] {
             ],
         },
         {
+            key: "moderation",
             title: () => $t({defaultMessage: "Moderation permissions"}),
             fields: [
                 {
@@ -93,6 +119,7 @@ export function channel_permission_sections(): GroupSettingSection[] {
             ],
         },
         {
+            key: "administrative",
             title: () => $t({defaultMessage: "Administrative permissions"}),
             fields: [
                 {
@@ -153,19 +180,64 @@ export function default_channel_group_settings(state: AppState): NewChannelGroup
     return settings;
 }
 
+export function default_channel_permissions(state: AppState): NewChannelPermissions {
+    return {
+        group_settings: default_channel_group_settings(state),
+        topics_policy: "inherit",
+        retention_choice: "realm_default",
+        retention_days: "",
+    };
+}
+
+function NewChannelGroupSettingField(props: {
+    field: GroupSettingField;
+    value: GroupSettingValue;
+    on_change: (value: GroupSettingValue) => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const id = (): string => `id_new_${props.field.name}`;
+    const waiting_period_threshold = (): number =>
+        read_setting(state.settings_data, "realm_waiting_period_threshold", z.number()) ?? 0;
+    return (
+        <div class="create-channel-field">
+            <div class="create-channel-label-row">
+                <label class="create-channel-label" for={id()}>
+                    {props.field.label()}
+                </label>
+                <Show when={props.field.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+            </div>
+            <GroupSettingPicker
+                id={id()}
+                label={props.field.label()}
+                value={props.value}
+                config={channel_permission_config(state, props.field.name)}
+                waiting_period_threshold={waiting_period_threshold()}
+                placeholder={$t({defaultMessage: "Add roles, groups or users"})}
+                on_change={props.on_change}
+            />
+        </div>
+    );
+}
+
 export function CreateChannelPermissions(props: {
-    settings: NewChannelGroupSettings;
-    on_change: (settings: NewChannelGroupSettings) => void;
+    permissions: NewChannelPermissions;
+    on_change: (changes: Partial<NewChannelPermissions>) => void;
 }): JSX.Element {
     const {state} = use_app();
     const [expanded, set_expanded] = createSignal(false);
-    const shown = (name: string): boolean => props.settings[name] !== undefined;
-    const waiting_period_threshold = (): number =>
-        read_setting(state.settings_data, "realm_waiting_period_threshold", z.number()) ?? 0;
+    const group_settings = (): NewChannelGroupSettings => props.permissions.group_settings;
+    const has_topics_policy = (): boolean =>
+        state.realm.zulip_feature_level >= channel_topics_policy_feature_level;
+    // As in the web app, only owners see the retention period.
+    const has_retention = (): boolean => is_organization_owner(state);
+    const is_shown = (section: GroupSettingSection): boolean =>
+        section.fields.some((field) => group_settings()[field.name] !== undefined) ||
+        (section.key === "messaging" && has_topics_policy()) ||
+        (section.key === "administrative" && has_retention());
 
     // A server that lists no channel settings gets its defaults.
     return (
-        <Show when={Object.keys(props.settings).length > 0}>
+        <Show when={Object.keys(group_settings()).length > 0}>
             <div class="create-channel-advanced">
                 <button
                     type="button"
@@ -179,56 +251,66 @@ export function CreateChannelPermissions(props: {
                     {$t({defaultMessage: "Advanced configuration"})}
                 </button>
                 <Show when={expanded()}>
-                    <For each={channel_permission_sections()}>
+                    <For
+                        each={channel_permission_sections().filter((section) => is_shown(section))}
+                    >
                         {(section) => (
-                            <Show when={section.fields.some((field) => shown(field.name))}>
-                                <section class="create-channel-permission-section">
-                                    <h3 class="create-channel-permission-title">
-                                        {section.title()}
-                                    </h3>
-                                    <For each={section.fields}>
-                                        {(field) => (
-                                            <Show when={props.settings[field.name]}>
-                                                {(value) => (
-                                                    <div class="create-channel-field">
-                                                        <div class="create-channel-label-row">
-                                                            <label
-                                                                class="create-channel-label"
-                                                                for={`id_new_${field.name}`}
-                                                            >
-                                                                {field.label()}
-                                                            </label>
-                                                            <Show when={field.help_url}>
-                                                                {(url) => <HelpLink url={url()} />}
-                                                            </Show>
-                                                        </div>
-                                                        <GroupSettingPicker
-                                                            id={`id_new_${field.name}`}
-                                                            label={field.label()}
-                                                            value={value()}
-                                                            config={channel_permission_config(
-                                                                state,
-                                                                field.name,
-                                                            )}
-                                                            waiting_period_threshold={waiting_period_threshold()}
-                                                            placeholder={$t({
-                                                                defaultMessage:
-                                                                    "Add roles, groups or users",
-                                                            })}
-                                                            on_change={(next) => {
-                                                                props.on_change({
-                                                                    ...props.settings,
-                                                                    [field.name]: next,
-                                                                });
-                                                            }}
-                                                        />
-                                                    </div>
-                                                )}
-                                            </Show>
-                                        )}
-                                    </For>
-                                </section>
-                            </Show>
+                            <section class="create-channel-permission-section">
+                                <h3 class="create-channel-permission-title">{section.title()}</h3>
+                                <Show when={section.key === "administrative"}>
+                                    <AdministratorsTip />
+                                </Show>
+                                <For each={section.fields}>
+                                    {(field) => (
+                                        <Show when={group_settings()[field.name]}>
+                                            {(value) => (
+                                                <NewChannelGroupSettingField
+                                                    field={field}
+                                                    value={value()}
+                                                    on_change={(next) => {
+                                                        props.on_change({
+                                                            group_settings: {
+                                                                ...group_settings(),
+                                                                [field.name]: next,
+                                                            },
+                                                        });
+                                                    }}
+                                                />
+                                            )}
+                                        </Show>
+                                    )}
+                                </For>
+                                <Show when={section.key === "messaging" && has_topics_policy()}>
+                                    <TopicsPolicyField
+                                        id="id_new_topics_policy"
+                                        value={props.permissions.topics_policy}
+                                        disabled={
+                                            !can_set_realm_limited_setting(
+                                                state,
+                                                undefined,
+                                                "realm_can_set_topics_policy_group",
+                                            )
+                                        }
+                                        on_change={(topics_policy) => {
+                                            props.on_change({topics_policy});
+                                        }}
+                                    />
+                                </Show>
+                                <Show when={section.key === "administrative" && has_retention()}>
+                                    <MessageRetentionField
+                                        id="id_new_message_retention_days"
+                                        choice={props.permissions.retention_choice}
+                                        custom_days={props.permissions.retention_days}
+                                        disabled={!can_set_message_retention(state)}
+                                        on_choice_change={(retention_choice) => {
+                                            props.on_change({retention_choice});
+                                        }}
+                                        on_custom_days_change={(retention_days) => {
+                                            props.on_change({retention_days});
+                                        }}
+                                    />
+                                </Show>
+                            </section>
                         )}
                     </For>
                 </Show>

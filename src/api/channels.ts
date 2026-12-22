@@ -4,7 +4,7 @@ import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
-import type {group_setting_value_schema} from "./register.ts";
+import type {channel_topics_policy_schema, group_setting_value_schema} from "./register.ts";
 
 const subscribers_response_schema = z.object({subscribers: z.array(z.number())});
 
@@ -119,6 +119,12 @@ export type NewChannel = {
     default_code_block_language?: string;
     // Whether new subscribers get mobile notifications.
     default_push_notifications?: boolean;
+    // Whether messages may have no topic, if not as the
+    // organization's.
+    topics_policy?: z.infer<typeof channel_topics_policy_schema>;
+    // How long the server keeps messages, if not as long as the
+    // organization's: a number of days, or forever.
+    message_retention_days?: number | "unlimited";
     // The channel's group settings, such as can_send_message_group;
     // the server uses its defaults for the others.
     group_settings: Record<string, z.infer<typeof group_setting_value_schema>>;
@@ -150,6 +156,13 @@ export async function create_channel(
             }),
             ...(channel.default_push_notifications !== undefined && {
                 default_push_notifications: channel.default_push_notifications,
+            }),
+            // The API takes these two as JSON, so also their strings.
+            ...(channel.topics_policy !== undefined && {
+                topics_policy: JSON.stringify(channel.topics_policy),
+            }),
+            ...(channel.message_retention_days !== undefined && {
+                message_retention_days: JSON.stringify(channel.message_retention_days),
             }),
             ...channel.group_settings,
         },

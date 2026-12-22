@@ -32,14 +32,16 @@ import {
     can_change_permissions_requiring_metadata_access,
     creatable_channel_privacies,
 } from "./channel_permissions.ts";
+import {retention_days_error} from "./channel_setting_fields.tsx";
 import {
     channel_code_language_feature_level,
     channel_default_push_feature_level,
+    retention_request_value,
 } from "./channel_settings_data.ts";
 import {channel_settings_hash, channels_tab_hash} from "./channels_route.ts";
 import {
     CreateChannelPermissions,
-    default_channel_group_settings,
+    default_channel_permissions,
 } from "./create_channel_permissions.tsx";
 import {CreateChannelSubscribers} from "./create_channel_subscribers.tsx";
 import {DefaultPushNotificationsField} from "./default_push_notifications_field.tsx";
@@ -209,8 +211,8 @@ export function CreateChannelForm(props: {
     const has_code_language = (): boolean =>
         state.realm.zulip_feature_level >= channel_code_language_feature_level;
     const [code_language, set_code_language] = createSignal("");
-    const [group_settings, set_group_settings] = create_form_value(() =>
-        default_channel_group_settings(state),
+    const [permissions, set_permissions] = create_form_value(() =>
+        default_channel_permissions(state),
     );
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
@@ -291,6 +293,11 @@ export function CreateChannelForm(props: {
             name_input?.focus();
             return false;
         }
+        const {retention_choice, retention_days} = permissions();
+        if (retention_request_value(retention_choice, retention_days) === undefined) {
+            set_request_error(retention_days_error());
+            return false;
+        }
         return true;
     }
 
@@ -321,6 +328,8 @@ export function CreateChannelForm(props: {
         const trimmed = name().trim();
         const chosen = privacy();
         const folder = folder_id();
+        const {group_settings, topics_policy, retention_choice, retention_days} = permissions();
+        const retention = retention_request_value(retention_choice, retention_days);
         if (chosen === undefined) {
             return;
         }
@@ -338,7 +347,10 @@ export function CreateChannelForm(props: {
                 ...(folder !== null && {folder_id: folder}),
                 ...(code_language() !== "" && {default_code_block_language: code_language()}),
                 ...(default_push() && {default_push_notifications: true}),
-                group_settings: group_settings(),
+                ...(topics_policy !== "inherit" && {topics_policy}),
+                ...(retention !== undefined &&
+                    retention !== "realm_default" && {message_retention_days: retention}),
+                group_settings,
             });
         } catch (error) {
             set_creating_name(undefined);
@@ -514,8 +526,11 @@ export function CreateChannelForm(props: {
                         />
                     </Show>
                     <CreateChannelPermissions
-                        settings={group_settings()}
-                        on_change={set_group_settings}
+                        permissions={permissions()}
+                        on_change={(changes) => {
+                            set_permissions({...permissions(), ...changes});
+                            set_request_error(undefined);
+                        }}
                     />
                 </div>
                 <Show when={step() === "subscribers"}>

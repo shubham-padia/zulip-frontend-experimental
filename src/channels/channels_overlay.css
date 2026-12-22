@@ -496,6 +496,11 @@
     flex-direction: column;
     gap: 14px;
 
+    .channel-settings-hint,
+    .settings-field {
+        margin: 0;
+    }
+
     .group-setting-picker,
     .settings-user-pill-input {
         width: 100%;

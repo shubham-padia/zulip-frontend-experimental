@@ -21,6 +21,9 @@ export const channel_code_language_feature_level = 530;
 // get mobile notifications.
 export const channel_default_push_feature_level = 507;
 
+// The feature level of a channel's topics_policy.
+export const channel_topics_policy_feature_level = 392;
+
 export function channel_privacy(channel: ChannelInfo): ChannelPrivacy {
     if (channel.is_web_public) {
         return "web_public";
