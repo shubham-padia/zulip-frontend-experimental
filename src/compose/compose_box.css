@@ -177,6 +177,24 @@
     line-height: 1;
 }
 
+/* As Zulip's low-attention-recipient-row: while the box replies to
+   the conversation in view, its recipient reads as plain text. It
+   shows as fields under the pointer, with the focus in the row, and
+   whenever the message goes elsewhere, which the user should notice. */
+.compose-recipient-row-quiet:not(:focus-within) {
+    :is(.channel-picker-button, .topic-input, .dm-recipient-field):not(
+        :hover,
+        [aria-expanded="true"]
+    ) {
+        background: transparent;
+        border-color: transparent;
+
+        .channel-picker-chevron {
+            opacity: 0;
+        }
+    }
+}
+
 .compose-close-button {
     display: grid;
     order: 1;
