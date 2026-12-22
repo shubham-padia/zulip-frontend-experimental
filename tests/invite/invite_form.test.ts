@@ -218,6 +218,19 @@ describe("add_email_pills", () => {
         ]);
         expect(rest).toBe("nobody, hamlet@zulip.com, othello@zulip.com");
     });
+
+    it("keeps the commas of a name in quotes", () => {
+        const {pills, rest} = add_email_pills(
+            [],
+            '"Doe, John" <john@zulip.com>, iago@zulip.com, "Lost, quote@zulip.com',
+        );
+        expect(pills.map(({name, address}) => [name, address])).toEqual([
+            ["Doe, John", "john@zulip.com"],
+            [undefined, "iago@zulip.com"],
+            [undefined, "quote@zulip.com"],
+        ]);
+        expect(rest).toBe('"Lost');
+    });
 });
 
 describe("guests_can_access_all_users", () => {

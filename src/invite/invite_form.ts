@@ -194,17 +194,21 @@ export function parse_email(text: string): EmailPill | undefined {
     return {email, address: match[3]!, name: name === "" ? undefined : name};
 }
 
-// Makes pills of the emails in text, one on each line or
-// comma-separated. Gives the new list of pills, and the text that
-// could not become one: what is not an email, or an email already
-// there, as the web app keeps it to fix.
+// Emails are one on each line or comma-separated. A name in quotes
+// may have commas of its own, as in "Doe, John" <john@example.com>.
+const email_part = /(?:"[^"\n]*"|[^\n,])+/g;
+
+// Makes pills of the emails in text. Gives the new list of pills, and
+// the text that could not become one: what is not an email, or an
+// email already there, as the web app keeps it to fix.
 export function add_email_pills(
     pills: readonly EmailPill[],
     text: string,
 ): {pills: EmailPill[]; rest: string} {
     const result = [...pills];
     const rest: string[] = [];
-    for (const part of text.split(/[\n,]/)) {
+    const parts = text.match(email_part) ?? [];
+    for (const part of parts) {
         if (part.trim() === "") {
             continue;
         }
