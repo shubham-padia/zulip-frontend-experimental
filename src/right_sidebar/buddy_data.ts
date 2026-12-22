@@ -32,6 +32,7 @@ type BuddyState = Pick<
     | "channel_subscribers"
     | "narrows"
     | "messages"
+    | "unread_direct_message_counts"
 >;
 
 export type BuddyListData = {
@@ -115,6 +116,10 @@ function level(state: BuddyState, user_id: number, is_searching: boolean): numbe
     return status_levels[presence_status(state, user_id)];
 }
 
+function has_unread_direct_messages(state: BuddyState, user_id: number): boolean {
+    return (state.unread_direct_message_counts[String(user_id)] ?? 0) > 0;
+}
+
 function subscriber_ids(state: BuddyState, channel_id: number): number[] {
     return Object.entries(state.channel_subscribers[channel_id]?.subscribed ?? {})
         .filter(([, is_subscribed]) => is_subscribed)
@@ -156,6 +161,7 @@ function list_user_ids(
             ...view.dm_user_ids,
             ...small_channel_ids,
             ...view.participant_ids,
+            ...listable_ids.filter((user_id) => has_unread_direct_messages(state, user_id)),
         ]);
         user_ids = listable_ids.filter((user_id) => candidates.has(user_id));
     }
@@ -167,7 +173,8 @@ function list_user_ids(
             level(state, user_id, false) <= 2 ||
             view.dm_user_ids.has(user_id) ||
             small_channel_ids.has(user_id) ||
-            view.participant_ids.has(user_id),
+            view.participant_ids.has(user_id) ||
+            has_unread_direct_messages(state, user_id),
     );
 }
 
@@ -205,6 +212,10 @@ export function get_buddy_list_data(
             level(state, user_id, is_searching),
         ]),
     );
+    // As buddy_data.compare_function, offline users who wait for an
+    // answer come before the other offline users.
+    const is_waiting = (user_id: number): boolean =>
+        levels.get(user_id) === status_levels.offline && has_unread_direct_messages(state, user_id);
     const collator = new Intl.Collator(intl.locale);
     const sorted_ids = levels
         .keys()
@@ -212,6 +223,7 @@ export function get_buddy_list_data(
         .toSorted(
             (a, b) =>
                 levels.get(a)! - levels.get(b)! ||
+                Number(is_waiting(b)) - Number(is_waiting(a)) ||
                 collator.compare(state.users[a]!.full_name, state.users[b]!.full_name),
         );
     const sections: Record<keyof BuddyListData["counts"], number[]> = {

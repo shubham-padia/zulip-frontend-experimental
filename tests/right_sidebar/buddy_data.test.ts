@@ -128,6 +128,16 @@ describe("get_buddy_list_data", () => {
         expect(with_self.users_matching_view).toEqual([11]);
     });
 
+    it("lists offline users with unread direct messages before other offline users", () => {
+        const state = make_state();
+        // Only whether there are unread messages matters, not how
+        // many, and only for offline users.
+        state.unread_direct_message_counts = {8: 1, 14: 1, "8,13": 3};
+        expect(get_buddy_list_data(state, combined_feed, "").others).toEqual([11, 12, 8, 14, 13]);
+        state.unread_direct_message_counts = {14: 1, 13: 5};
+        expect(get_buddy_list_data(state, combined_feed, "").others).toEqual([11, 12, 8, 13, 14]);
+    });
+
     it("filters by name, keeping sections and counts", () => {
         const data = get_buddy_list_data(make_state(), channel, "  o ");
         expect(data).toMatchObject({
@@ -178,6 +188,11 @@ describe("get_buddy_list_data in big organizations", () => {
         expect(get_buddy_list_data(state, {kind: "dm", user_ids: [1003]}, "")).toMatchObject({
             users_matching_view: [11, 1003],
         });
+        // Someone who wrote to the user is always listed.
+        state.unread_direct_message_counts = {1200: 2, 17: 1};
+        expect(get_buddy_list_data(state, combined_feed, "").others).toEqual([
+            11, 1001, 8, 1200, 1000,
+        ]);
         // A search looks through every user.
         expect(get_buddy_list_data(state, combined_feed, "user 1299").others).toEqual([1299]);
     });
@@ -205,6 +220,11 @@ describe("get_buddy_list_data in big organizations", () => {
         const state = big_state(max_size_before_shrinking + 1, presences);
         state.channel_subscribers[9] = {status: "loaded", subscribed: {1005: true}};
         expect(get_buddy_list_data(state, combined_feed, "").others).toEqual([11, 1000, 1001]);
+        state.unread_direct_message_counts = {1006: 1};
+        expect(get_buddy_list_data(state, combined_feed, "").others).toEqual([
+            11, 1000, 1001, 1006,
+        ]);
+        state.unread_direct_message_counts = {};
         expect(get_buddy_list_data(state, channel, "")).toMatchObject({
             users_matching_view: [1005],
             others: [11, 1000, 1001],
