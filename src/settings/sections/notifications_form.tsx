@@ -151,7 +151,7 @@ function NotificationTriggersSubsection(props: {source: SettingsSource}): JSX.El
                 <table class="notification-table">
                     <thead>
                         <tr>
-                            <th rowspan="2" class="notification-table-label-header" />
+                            <td rowspan="2" class="notification-table-label-header" />
                             <th colspan="2" id={`${id}-desktop`}>
                                 {$t({defaultMessage: "Desktop"})}
                             </th>

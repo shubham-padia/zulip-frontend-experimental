@@ -153,7 +153,6 @@
 .organization-level-user-defaults-intro a,
 .settings-subsection-description a {
     color: var(--color-accent-settings);
-    text-decoration: none;
 }
 
 .organization-level-user-defaults-intro a:hover,
