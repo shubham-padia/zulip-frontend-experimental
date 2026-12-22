@@ -754,6 +754,8 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                         <ButtonLink
                             variant="primary"
                             class="channels-overlay-create"
+                            data-tooltip={$t({defaultMessage: "Create new channel"})}
+                            data-tooltip-hotkey="N"
                             href={new_channel_hash}
                         >
                             <PlusIcon class="channels-overlay-create-icon" />
