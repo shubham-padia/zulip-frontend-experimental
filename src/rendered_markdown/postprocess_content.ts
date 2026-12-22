@@ -249,6 +249,14 @@ function process_media(
         );
     }
 
+    // Older messages have YouTube's smallest preview, which is blurry
+    // at the size we show it.
+    for (const wrapper of content.querySelectorAll(".youtube-video")) {
+        const img = wrapper.querySelector("img");
+        const source = img?.getAttribute("src") ?? "";
+        img?.setAttribute("src", source.replace(/\/default\.jpg$/, "/mqdefault.jpg"));
+    }
+
     const upload_media: UploadMedia[] = [];
     for (const img of content.querySelectorAll("img")) {
         if (img.classList.contains("emoji")) {

@@ -123,6 +123,15 @@ describe("postprocess_content", () => {
         expect(root.querySelector("a")!.title).toBe("Download my notes.pdf");
     });
 
+    it("shows a larger preview of YouTube videos in older messages", () => {
+        const {root} = process(
+            '<div class="youtube-video message_inline_image"><a href="https://www.youtube.com/watch?v=abc"><img src="https://i.ytimg.com/vi/abc/default.jpg"></a></div>',
+        );
+        expect(root.querySelector("img")!.getAttribute("src")).toBe(
+            "https://i.ytimg.com/vi/abc/mqdefault.jpg",
+        );
+    });
+
     it("prepares image previews of uploads for blob URLs", () => {
         const {root, upload_paths} = process(
             '<div class="message_inline_image"><a href="/user_uploads/2/ab/xyz/photo.png" title="photo.png"><img data-original-dimensions="1000x500" src="/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp"></a></div>',
