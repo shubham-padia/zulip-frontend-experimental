@@ -148,7 +148,7 @@ describe("TopicPopover actions", () => {
 
     describe("resolving for the first time", () => {
         const dialog = (): HTMLDialogElement | null =>
-            document.querySelector<HTMLDialogElement>(".settings-dialog");
+            document.querySelector<HTMLDialogElement>(".resolve-topic-dialog");
 
         function dialog_button(label: string): HTMLButtonElement {
             return [...dialog()!.querySelectorAll("button")].find(

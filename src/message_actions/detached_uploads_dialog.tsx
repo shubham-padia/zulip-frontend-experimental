@@ -11,9 +11,9 @@ import {For, Show, createSignal} from "solid-js";
 import {UserError} from "../api/error_text.ts";
 import type {DetachedUpload} from "../api/messages.ts";
 import {$t} from "../i18n.ts";
+import {FormDialog} from "../layout/dialog.tsx";
 import {open_in_new_tab} from "../links.ts";
 import {delete_attachment} from "../settings/api/attachments.ts";
-import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {$t_jsx} from "../settings/controls/t_jsx.tsx";
 import {use_app} from "../state/app_context.ts";
 
@@ -65,16 +65,16 @@ export function DetachedUploadsDialog(): JSX.Element {
     return (
         <Show when={detached_uploads().length > 0}>
             <Portal>
-                <SettingsDialog
+                <FormDialog
+                    class="detached-uploads-dialog"
                     title={$t({defaultMessage: "Delete uploaded files?"})}
                     submit_label={$t({defaultMessage: "Delete"})}
                     submit_variant="danger"
                     cancel_label={$t({defaultMessage: "Don't delete"})}
                     on_submit={delete_uploads}
                     on_close={close}
-                    over_feed
                 >
-                    <p class="settings-dialog-text">
+                    <p>
                         {state.realm.realm_message_edit_history_visibility_policy === "none"
                             ? $t_jsx(
                                   {
@@ -91,7 +91,7 @@ export function DetachedUploadsDialog(): JSX.Element {
                                   settings_link,
                               )}
                     </p>
-                    <ul class="settings-dialog-text">
+                    <ul>
                         <For each={detached_uploads()}>
                             {(upload) => (
                                 <li>
@@ -109,7 +109,7 @@ export function DetachedUploadsDialog(): JSX.Element {
                             )}
                         </For>
                     </ul>
-                </SettingsDialog>
+                </FormDialog>
             </Portal>
         </Show>
     );
