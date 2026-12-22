@@ -497,6 +497,7 @@ function NarrowFeed(props: {
         state,
         actions,
         selection,
+        revealed_messages,
     });
     use_message_hotkeys(message_actions, state, actions);
     use_user_card_hotkeys(message_actions, state);

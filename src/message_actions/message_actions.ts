@@ -17,6 +17,7 @@ import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {$t} from "../i18n.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
+import type {RevealedMessages} from "../message_feed/muted_messages.tsx";
 import {message_url} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
@@ -26,6 +27,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState, Message, Reaction} from "../state/types.ts";
 
 import {suggest_delete_uploads} from "./detached_uploads_dialog.tsx";
+import {can_toggle_link_previews} from "./link_previews.ts";
 import type {EditMode} from "./message_edits.ts";
 import {message_edits} from "./message_edits.ts";
 import type {QuoteTarget} from "./quote_selection.ts";
@@ -137,6 +139,7 @@ export type MessageActions = {
     resume_reading: () => void;
 
     toggle_starred: (message_id: number) => void;
+    can_toggle_link_previews: (message: Message) => boolean;
     toggle_hide_link_previews: (message_id: number) => void;
     toggle_reaction: (message_id: number, reaction: Omit<Reaction, "user_id">) => void;
     react_thumbs_up: (message_id: number) => void;
@@ -230,6 +233,8 @@ export function create_message_actions(options: {
     actions: AppActions;
     // The feed's selected message, which the feed keeps.
     selection: Pick<FeedSelection, "selected_id" | "set_selected_id">;
+    // The messages from muted users that the feed shows.
+    revealed_messages: Pick<RevealedMessages, "is_revealed">;
 }): MessageActions {
     const {narrow, state, actions} = options;
     const {selection} = options;
@@ -535,6 +540,12 @@ export function create_message_actions(options: {
                 $t({defaultMessage: "Could not star the message."}),
             );
         },
+        can_toggle_link_previews: (message) =>
+            can_toggle_link_previews(
+                state,
+                message,
+                options.revealed_messages.is_revealed(message.id),
+            ),
         toggle_hide_link_previews(message_id) {
             if (asked_to_log_in(state)) {
                 return;
