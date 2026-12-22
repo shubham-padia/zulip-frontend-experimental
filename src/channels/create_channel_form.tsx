@@ -15,6 +15,7 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {set_created_channel_id} from "../onboarding/first_channel.ts";
 import {rich_t} from "../settings/controls/rich_message.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -28,6 +29,7 @@ import {
     can_change_permissions_requiring_metadata_access,
     creatable_channel_privacies,
 } from "./channel_permissions.ts";
+import {channel_code_language_feature_level} from "./channel_settings_data.ts";
 import {channel_settings_hash, channels_tab_hash} from "./channels_route.ts";
 import {
     CreateChannelPermissions,
@@ -137,6 +139,7 @@ export function CreateChannelForm(props: {
     const name_error_id = createUniqueId();
     const description_id = createUniqueId();
     const folder_field_id = createUniqueId();
+    const code_language_id = createUniqueId();
     const privacies = createMemo(() => creatable_channel_privacies(state));
     const [name, set_name] = createSignal("");
     const [description, set_description] = createSignal("");
@@ -181,6 +184,9 @@ export function CreateChannelForm(props: {
             ? requested
             : null;
     });
+    const has_code_language = (): boolean =>
+        state.realm.zulip_feature_level >= channel_code_language_feature_level;
+    const [code_language, set_code_language] = createSignal("");
     const [group_settings, set_group_settings] = create_form_value(() =>
         default_channel_group_settings(state),
     );
@@ -303,6 +309,7 @@ export function CreateChannelForm(props: {
                 announce: announce(),
                 is_default_stream: is_default(),
                 ...(folder !== null && {folder_id: folder}),
+                ...(code_language() !== "" && {default_code_block_language: code_language()}),
                 group_settings: group_settings(),
             });
         } catch (error) {
@@ -450,6 +457,13 @@ export function CreateChannelForm(props: {
                             folder_id={folder_id()}
                             saved_folder_id={null}
                             on_change={set_folder_id}
+                        />
+                    </Show>
+                    <Show when={has_code_language()}>
+                        <CodeLanguageField
+                            id={code_language_id}
+                            value={code_language()}
+                            on_change={set_code_language}
                         />
                     </Show>
                     <CreateChannelPermissions

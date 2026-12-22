@@ -1,7 +1,7 @@
 // The "General" tab of a channel's settings, as zulip/zulip's
 // web/templates/stream_settings/stream_settings.hbs (Apache-2.0):
-// the channel's description, who created it and when, its id, and
-// its folder, and its email address.
+// the channel's description, who created it and when, its id, its
+// folder, the language of its code blocks, and its email address.
 
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
@@ -9,6 +9,7 @@ import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
 import {$t, intl} from "../i18n.ts";
+import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {
     SaveDiscardButtons,
     SettingsButton,
@@ -24,6 +25,7 @@ import type {ChannelInfo} from "../state/types.ts";
 import {ChannelDescription} from "./channel_description.tsx";
 import {ChannelEmailDialog} from "./channel_email_dialog.tsx";
 import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
+import {channel_code_language_feature_level} from "./channel_settings_data.ts";
 
 export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => void}): JSX.Element {
     const {state, account} = use_app();
@@ -51,6 +53,11 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
     const server_folder = (): number | null => props.channel.folder_id;
     const folder = (): number | null =>
         pending.value("folder_id", server_folder, z.nullable(z.number()));
+    const has_code_language = (): boolean =>
+        state.realm.zulip_feature_level >= channel_code_language_feature_level;
+    const server_code_language = (): string => props.channel.default_code_block_language;
+    const code_language = (): string =>
+        pending.value("default_code_block_language", server_code_language, z.string());
 
     return (
         <>
@@ -107,9 +114,7 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                         <SaveDiscardButtons
                             pending={pending}
                             on_save={async (changes) => {
-                                await update_channel(account, props.channel.stream_id, {
-                                    folder_id: changes["folder_id"],
-                                });
+                                await update_channel(account, props.channel.stream_id, changes);
                             }}
                         />
                     }
@@ -122,6 +127,20 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                             disabled={!may_edit()}
                             on_change={(folder_id) => {
                                 pending.set("folder_id", folder_id, server_folder());
+                            }}
+                        />
+                    </Show>
+                    <Show when={has_code_language()}>
+                        <CodeLanguageField
+                            id="channel_default_code_block_language"
+                            value={code_language()}
+                            disabled={!may_edit()}
+                            on_change={(language) => {
+                                pending.set(
+                                    "default_code_block_language",
+                                    language,
+                                    server_code_language(),
+                                );
                             }}
                         />
                     </Show>
