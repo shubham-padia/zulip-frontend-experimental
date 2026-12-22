@@ -734,6 +734,7 @@
     "Showing messages since {time_string}.": "{time_string} પછીના સંદેશો બતાવવામાં આવ્યા છે.",
     "Sign up": "સાઇન અપ",
     "Size": "સાઇઝ",
+    "Some older messages are unavailable. <z-link>Upgrade your organization</z-link> to access your full message history.": "કેટલાક જૂના સંદેશો અનુપલબ્ધ છે. તમારો પૂરો સંદેશ ઇતિહાસ ઍક્સેસ કરવા માટે તમારી સંસ્થાને <z-link>અપગ્રેડ કરો</z-link>.",
     "Sort by estimated weekly traffic": "અનુમાનિત સાપ્તાહિક ટ્રેફિક દ્વારા ક્રમબદ્ધ કરો",
     "Sort by name": "નામ દ્વારા ક્રમબદ્ધ કરો",
     "Sort by number of subscribers": "સબ્સ્ક્રાઇબર્સની સંખ્યા દ્વારા ક્રમબદ્ધ કરો",

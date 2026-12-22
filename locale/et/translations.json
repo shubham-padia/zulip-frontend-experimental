@@ -43,6 +43,7 @@
     "A poll must be an entire message.": "Küsitlus peab moodustama terve sõnumi.",
     "A to-do list must be an entire message.": "Ülesannete loend peab olema terve sõnum.",
     "A user group with this name already exists.": "Sellise nimega kasutajagrupp on juba olemas.",
+    "AI summaries may have errors.": "Tehisaru koostatud kokkuvõtetes võib olla vigu.",
     "API documentation": "API dokumentatsioon",
     "API key": "API võti",
     "API key for {bot_name}": "„{bot_name}“ roboti API-võti",
