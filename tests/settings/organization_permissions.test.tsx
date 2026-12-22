@@ -1,5 +1,6 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+import * as z from "zod/mini";
 
 import {OrganizationPermissions} from "../../src/settings/sections/organization_permissions.tsx";
 import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
@@ -20,6 +21,8 @@ import {
 } from "../fixtures/realm_sections.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
+
+const supported_settings_schema = z.looseObject({realm: z.record(z.string(), z.unknown())});
 
 let rendered: RenderedApp | undefined;
 
@@ -64,6 +67,18 @@ function select(container: HTMLElement, id: string): HTMLSelectElement {
 
 function pill_texts(field: HTMLElement): string[] {
     return [...field.querySelectorAll(".group-setting-pill")].map((pill) => pill.textContent ?? "");
+}
+
+// The recorded server is older than can_create_calls_group.
+function with_calls_group(permission_settings: unknown): unknown {
+    const settings = supported_settings_schema.parse(permission_settings);
+    return {
+        ...settings,
+        realm: {
+            ...settings.realm,
+            can_create_calls_group: settings.realm["can_create_groups"],
+        },
+    };
 }
 
 describe("OrganizationPermissions", () => {
@@ -512,5 +527,30 @@ describe("OrganizationPermissions", () => {
             video_chat_provider: "0",
             jitsi_server_url: '"default"',
         });
+    });
+
+    it("saves who may create calls, unless calls are disabled", async () => {
+        const fetch_mock = stub_fetch_routes({"/json/realm": () => success_response({})});
+        const label = "Who can create voice and video call links";
+        const state = dev_state(IAGO);
+        const permission_settings = state.settings_data["server_supported_permission_settings"];
+        const {container} = render(IAGO, {
+            realm_can_create_calls_group: 11,
+            server_supported_permission_settings: with_calls_group(permission_settings),
+        });
+        const section = subsection(container, "Call settings");
+        expect(pill_texts(picker(section, label))).toHaveLength(1);
+        picker(section, label)
+            .querySelector<HTMLElement>(":scope .group-setting-pill button")!
+            .click();
+        flush();
+        button(section, "Save changes").click();
+        await settle();
+        expect(request_params(fetch_mock)).toEqual({
+            // 9 is role:nobody.
+            can_create_calls_group: JSON.stringify({new: 9, old: 11}),
+        });
+        change_select(select(section, "id_realm_video_chat_provider"), "0");
+        expect(picker(section, label).querySelector("input")!.disabled).toBe(true);
     });
 });
