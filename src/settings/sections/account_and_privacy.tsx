@@ -7,7 +7,7 @@
 import "./account_and_privacy.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
 import {ApiError} from "../../api/client.ts";
@@ -524,6 +524,14 @@ export function AccountAndPrivacySection(): JSX.Element {
     const privacy_status = create_save_status();
     const [dialog, set_dialog] = createSignal<OpenDialog | undefined>(undefined);
     const [email_sent_to, set_email_sent_to] = createSignal<string | undefined>(undefined);
+    // Until the user confirms the new address.
+    createEffect(
+        () => delivery_email(state),
+        () => {
+            set_email_sent_to(undefined);
+        },
+        {defer: true},
+    );
     const email_id = createUniqueId();
     const role_id = createUniqueId();
     const visibility_id = createUniqueId();
