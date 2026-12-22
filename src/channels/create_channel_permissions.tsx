@@ -20,8 +20,10 @@ import type {AppState, ChannelTopicsPolicy, GroupSettingValue} from "../state/ty
 import {can_set_realm_limited_setting} from "./channel_permissions.ts";
 import {
     AdministratorsTip,
+    CanSubscribeLabel,
     MessageRetentionField,
     TopicsPolicyField,
+    topics_need_history_reason,
 } from "./channel_setting_fields.tsx";
 import type {ChannelGroupSettingName, RetentionChoice} from "./channel_settings_data.ts";
 import {
@@ -191,6 +193,9 @@ export function default_channel_permissions(state: AppState): NewChannelPermissi
 
 function NewChannelGroupSettingField(props: {
     field: GroupSettingField;
+    is_private: boolean;
+    // Why the setting cannot be changed, if so.
+    disabled_reason: string | undefined;
     value: GroupSettingValue;
     on_change: (value: GroupSettingValue) => void;
 }): JSX.Element {
@@ -199,10 +204,15 @@ function NewChannelGroupSettingField(props: {
     const waiting_period_threshold = (): number =>
         read_setting(state.settings_data, "realm_waiting_period_threshold", z.number()) ?? 0;
     return (
-        <div class="create-channel-field">
+        <div class="create-channel-field" data-tooltip={props.disabled_reason}>
             <div class="create-channel-label-row">
                 <label class="create-channel-label" for={id()}>
-                    {props.field.label()}
+                    <Show
+                        when={props.field.name === "can_subscribe_group"}
+                        fallback={props.field.label()}
+                    >
+                        <CanSubscribeLabel is_private={props.is_private} />
+                    </Show>
                 </label>
                 <Show when={props.field.help_url}>{(url) => <HelpLink url={url()} />}</Show>
             </div>
@@ -212,6 +222,7 @@ function NewChannelGroupSettingField(props: {
                 value={props.value}
                 config={channel_permission_config(state, props.field.name)}
                 waiting_period_threshold={waiting_period_threshold()}
+                disabled={props.disabled_reason !== undefined}
                 placeholder={$t({defaultMessage: "Add roles, groups or users"})}
                 on_change={props.on_change}
             />
@@ -221,6 +232,9 @@ function NewChannelGroupSettingField(props: {
 
 export function CreateChannelPermissions(props: {
     permissions: NewChannelPermissions;
+    is_private: boolean;
+    // Whether new subscribers see messages from before they joined.
+    history_public: boolean;
     on_change: (changes: Partial<NewChannelPermissions>) => void;
 }): JSX.Element {
     const {state} = use_app();
@@ -266,6 +280,13 @@ export function CreateChannelPermissions(props: {
                                             {(value) => (
                                                 <NewChannelGroupSettingField
                                                     field={field}
+                                                    is_private={props.is_private}
+                                                    disabled_reason={
+                                                        field.name === "can_create_topic_group" &&
+                                                        !props.history_public
+                                                            ? topics_need_history_reason()
+                                                            : undefined
+                                                    }
                                                     value={value()}
                                                     on_change={(next) => {
                                                         props.on_change({

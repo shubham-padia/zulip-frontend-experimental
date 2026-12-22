@@ -32,10 +32,11 @@ import {
     can_change_permissions_requiring_metadata_access,
     creatable_channel_privacies,
 } from "./channel_permissions.ts";
-import {retention_days_error} from "./channel_setting_fields.tsx";
+import {history_needs_topics_reason, retention_days_error} from "./channel_setting_fields.tsx";
 import {
     channel_code_language_feature_level,
     channel_default_push_feature_level,
+    everyone_can_create_topics,
     retention_request_value,
 } from "./channel_settings_data.ts";
 import {channel_settings_hash, channels_tab_hash} from "./channels_route.ts";
@@ -177,6 +178,7 @@ export function CreateChannelForm(props: {
     // As in the web app, only a private channel may hide its history
     // from new subscribers.
     const [history_public, set_history_public] = createSignal(true);
+    const is_history_public = (): boolean => privacy() !== "private" || history_public();
     // Checked at first, as in the web app; a private channel is
     // never announced.
     const [announce_chosen, set_announce_chosen] = createSignal(true);
@@ -215,6 +217,11 @@ export function CreateChannelForm(props: {
     const [permissions, set_permissions] = create_form_value(() =>
         default_channel_permissions(state),
     );
+    // The setting is missing on servers that do not have it.
+    const history_needs_topics_permission = (): boolean => {
+        const value = permissions().group_settings["can_create_topic_group"];
+        return value !== undefined && !everyone_can_create_topics(state, value);
+    };
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
     const [subscriber_ids, set_subscriber_ids] = create_form_value<number[]>(() => [
@@ -356,7 +363,7 @@ export function CreateChannelForm(props: {
                 description: description().trim(),
                 invite_only: chosen === "private",
                 is_web_public: chosen === "web_public",
-                history_public_to_subscribers: chosen !== "private" || history_public(),
+                history_public_to_subscribers: is_history_public(),
                 principals: subscriber_ids(),
                 announce: announce(),
                 is_default_stream: is_default(),
@@ -468,6 +475,9 @@ export function CreateChannelForm(props: {
                                         checked={option === privacy()}
                                         onChange={() => {
                                             set_chosen_privacy(option);
+                                            if (option !== "private") {
+                                                set_history_public(true);
+                                            }
                                         }}
                                     />
                                     <span class="create-channel-privacy-text">
@@ -504,6 +514,8 @@ export function CreateChannelForm(props: {
                             })}
                             help_url="/help/channel-permissions#private-channels"
                             checked={history_public()}
+                            disabled={history_needs_topics_permission()}
+                            disabled_reason={history_needs_topics_reason()}
                             on_change={set_history_public}
                         />
                     </Show>
@@ -543,6 +555,8 @@ export function CreateChannelForm(props: {
                     </Show>
                     <CreateChannelPermissions
                         permissions={permissions()}
+                        is_private={privacy() === "private"}
+                        history_public={is_history_public()}
                         on_change={(changes) => {
                             set_permissions({...permissions(), ...changes});
                             set_request_error(undefined);

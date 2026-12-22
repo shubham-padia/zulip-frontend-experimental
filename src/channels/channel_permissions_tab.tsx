@@ -43,16 +43,21 @@ import {
 } from "./channel_permissions.ts";
 import {
     AdministratorsTip,
+    CanSubscribeLabel,
     MessageRetentionField,
     TopicsPolicyField,
+    history_needs_topics_reason,
+    topics_need_history_reason,
 } from "./channel_setting_fields.tsx";
 import type {ChannelGroupSettingName, RetentionChoice} from "./channel_settings_data.ts";
 import {
     can_set_message_retention,
+    channel_create_topic_feature_level,
     channel_permission_config,
     channel_privacy,
     channel_privacy_options,
     channel_topics_policy_feature_level,
+    everyone_can_create_topics,
     is_default_channel,
     privacy_request_data,
     retention_choice,
@@ -161,13 +166,6 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
         can_change_permissions_requiring_content_access(state, props.channel);
     const feature_level = (): number => state.realm.zulip_feature_level;
 
-    const everyone_group_id = createMemo(
-        () =>
-            Object.values(state.user_groups).find(
-                (group) => group.is_system_group && group.name === "role:everyone",
-            )?.id,
-    );
-
     // Subscription management.
     const server_privacy = (): ChannelPrivacy => channel_privacy(props.channel);
     const privacy = (): ChannelPrivacy =>
@@ -180,12 +178,24 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
             () => props.channel.history_public_to_subscribers,
             z.boolean(),
         );
-    // As the web app, private channels whose history is protected
-    // need everyone to be able to start topics before it is shared.
+    // As the web app, this follows both the saved value and an unsaved
+    // one, since each section saves on its own.
     const history_needs_topics_permission = (): boolean =>
         is_private() &&
-        feature_level() >= 441 &&
-        props.channel.can_create_topic_group !== everyone_group_id();
+        feature_level() >= channel_create_topic_feature_level &&
+        !(
+            everyone_can_create_topics(state, props.channel.can_create_topic_group) &&
+            everyone_can_create_topics(
+                state,
+                messaging.value(
+                    "can_create_topic_group",
+                    () => props.channel.can_create_topic_group,
+                    group_setting_value_schema,
+                ),
+            )
+        );
+    const is_history_protected = (): boolean =>
+        !props.channel.history_public_to_subscribers || !history();
     const history_disabled = (): boolean =>
         !may_edit_content() || !is_private() || history_needs_topics_permission();
     const server_default = (): boolean => is_default_channel(state, props.channel.stream_id);
@@ -284,7 +294,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
         pending: PendingChanges,
         name: ChannelGroupSettingName,
         label: string,
-        options: {disabled?: boolean; disabled_reason?: string; help_url?: string} = {},
+        options: {disabled?: () => boolean; help_url?: string} = {},
     ): JSX.Element => (
         <GroupSettingField
             channel={props.channel}
@@ -293,8 +303,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
             label={label}
             text_label={label}
             {...(options.help_url !== undefined && {help_url: options.help_url})}
-            disabled={!may_edit() || options.disabled === true}
-            disabled_reason={options.disabled_reason}
+            disabled={!may_edit() || options.disabled?.() === true}
         />
     );
 
@@ -380,10 +389,7 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     disabled={history_disabled()}
                     disabled_reason={
                         history_needs_topics_permission()
-                            ? $t({
-                                  defaultMessage:
-                                      "This setting can be changed only in channels where everyone including guests can start new topics.",
-                              })
+                            ? history_needs_topics_reason()
                             : undefined
                     }
                     on_change={(checked) => {
@@ -416,29 +422,14 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     pending={subscription}
                     name="can_subscribe_group"
                     text_label={$t({defaultMessage: "Who can subscribe to this channel"})}
-                    label={
-                        <>
-                            {$t({defaultMessage: "Who can subscribe to this channel"})}
-                            <Show when={!is_private()}>
-                                {" "}
-                                <i>
-                                    (
-                                    {$t({
-                                        defaultMessage:
-                                            "everyone except guests can subscribe to any public channel",
-                                    })}
-                                    )
-                                </i>
-                            </Show>
-                        </>
-                    }
+                    label={<CanSubscribeLabel is_private={is_private()} />}
                     disabled={!may_edit_content()}
                 />
                 {group_field(
                     subscription,
                     "can_add_subscribers_group",
                     $t({defaultMessage: "Who can subscribe anyone to this channel"}),
-                    {disabled: !may_edit_content()},
+                    {disabled: () => !may_edit_content()},
                 )}
                 {group_field(
                     subscription,
@@ -471,22 +462,19 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     $t({defaultMessage: "Who can post to this channel"}),
                     {help_url: "/help/channel-posting-policy"},
                 )}
-                <Show when={feature_level() >= 441}>
-                    {group_field(
-                        messaging,
-                        "can_create_topic_group",
-                        $t({defaultMessage: "Who can start new topics"}),
-                        {
-                            help_url: "/help/configure-who-can-start-new-topics",
-                            disabled: !props.channel.history_public_to_subscribers,
-                            ...(!props.channel.history_public_to_subscribers && {
-                                disabled_reason: $t({
-                                    defaultMessage:
-                                        "This setting can be changed only in channels where subscribers can view messages sent before they joined.",
-                                }),
-                            }),
-                        },
-                    )}
+                <Show when={feature_level() >= channel_create_topic_feature_level}>
+                    <GroupSettingField
+                        channel={props.channel}
+                        pending={messaging}
+                        name="can_create_topic_group"
+                        label={$t({defaultMessage: "Who can start new topics"})}
+                        text_label={$t({defaultMessage: "Who can start new topics"})}
+                        help_url="/help/configure-who-can-start-new-topics"
+                        disabled={!may_edit() || is_history_protected()}
+                        disabled_reason={
+                            is_history_protected() ? topics_need_history_reason() : undefined
+                        }
+                    />
                 </Show>
                 <Show when={feature_level() >= channel_topics_policy_feature_level}>
                     <TopicsPolicyField
@@ -568,13 +556,13 @@ export function ChannelPermissionsTab(props: {channel: ChannelInfo}): JSX.Elemen
                     moderation,
                     "can_delete_any_message_group",
                     $t({defaultMessage: "Who can delete any message in this channel"}),
-                    {disabled: !may_set_delete_policy()},
+                    {disabled: () => !may_set_delete_policy()},
                 )}
                 {group_field(
                     moderation,
                     "can_delete_own_message_group",
                     $t({defaultMessage: "Who can delete their own messages in this channel"}),
-                    {disabled: !may_set_delete_policy()},
+                    {disabled: () => !may_set_delete_policy()},
                 )}
             </SettingsSubsection>
             <SettingsSubsection

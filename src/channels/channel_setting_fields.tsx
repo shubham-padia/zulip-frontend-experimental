@@ -29,6 +29,45 @@ export function AdministratorsTip(): JSX.Element {
     );
 }
 
+// The label of can_subscribe_group, as
+// stream_can_subscribe_group_label.hbs.
+export function CanSubscribeLabel(props: {is_private: boolean}): JSX.Element {
+    return (
+        <>
+            {$t({defaultMessage: "Who can subscribe to this channel"})}
+            <Show when={!props.is_private}>
+                {" "}
+                <i>
+                    (
+                    {$t({
+                        defaultMessage:
+                            "everyone except guests can subscribe to any public channel",
+                    })}
+                    )
+                </i>
+            </Show>
+        </>
+    );
+}
+
+// The server refuses a protected history together with a limit on who
+// may start topics, whose names would tell of topics that subscribers
+// cannot see. So each of the two is disabled while the other is set,
+// for these reasons.
+export function history_needs_topics_reason(): string {
+    return $t({
+        defaultMessage:
+            "This setting can be changed only in channels where everyone including guests can start new topics.",
+    });
+}
+
+export function topics_need_history_reason(): string {
+    return $t({
+        defaultMessage:
+            "This setting can be changed only in channels where subscribers can view messages sent before they joined.",
+    });
+}
+
 // Whether messages may go to the channel's topic without a name.
 export function TopicsPolicyField(props: {
     id: string;

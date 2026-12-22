@@ -8,7 +8,13 @@ import type {PermissionSettingConfig} from "../settings/realm_settings_data.ts";
 import {permission_setting_config_schema} from "../settings/realm_settings_data.ts";
 import {read_setting, read_user_setting} from "../settings/settings_data.ts";
 import {is_organization_owner} from "../state/permissions.ts";
-import type {AppState, Channel, ChannelInfo, ChannelNotificationSettings} from "../state/types.ts";
+import type {
+    AppState,
+    Channel,
+    ChannelInfo,
+    ChannelNotificationSettings,
+    GroupSettingValue,
+} from "../state/types.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
@@ -23,6 +29,8 @@ export const channel_default_push_feature_level = 507;
 
 // The feature level of a channel's topics_policy.
 export const channel_topics_policy_feature_level = 392;
+// Who can start new topics in a channel.
+export const channel_create_topic_feature_level = 441;
 
 export function channel_privacy(channel: ChannelInfo): ChannelPrivacy {
     if (channel.is_web_public) {
@@ -210,6 +218,15 @@ export function channel_permission_config(
 // Whether the user may change how long a channel keeps messages:
 // owners of organizations whose plan allows it, as the web app's
 // enable_or_disable_permission_settings_in_edit_panel.
+// Whether a value of can_create_topic_group lets everyone start
+// topics, guests too.
+export function everyone_can_create_topics(state: AppState, value: GroupSettingValue): boolean {
+    const everyone = Object.values(state.user_groups).find(
+        (group) => group.is_system_group && group.name === "role:everyone",
+    );
+    return value === everyone?.id;
+}
+
 export function can_set_message_retention(
     state: Pick<AppState, "settings_data" | "users" | "current_user_id">,
 ): boolean {
