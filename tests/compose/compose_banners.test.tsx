@@ -443,6 +443,10 @@ describe("notices after sending", () => {
         ).toBe("#narrow/channel/9-Denmark/topic/lunch");
         click_button(app, "automatic-new-visibility-policy", "Got it");
         expect(banners(app)).toEqual([]);
+        expect(app.actions.calls).toContainEqual([
+            "mark_one_time_notice_as_read",
+            "visibility_policy_banner",
+        ]);
     });
 
     it("offers to unmute a muted topic, until it is unmuted", async () => {

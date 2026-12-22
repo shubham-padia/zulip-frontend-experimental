@@ -594,6 +594,9 @@ export function create_compose_banners(options: {
                     <BannerButton
                         on_click={() => {
                             dismiss(banner.key);
+                            void run(async () =>
+                                actions.mark_one_time_notice_as_read(visibility_policy_notice),
+                            );
                             options.get_textarea()?.focus();
                         }}
                     >
