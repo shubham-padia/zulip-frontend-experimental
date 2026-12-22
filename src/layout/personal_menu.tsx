@@ -23,6 +23,7 @@ import {
 } from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
+import {last_seen_status} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {current_user_role} from "../state/permissions.ts";
@@ -37,7 +38,11 @@ import {AppearanceControls} from "./deferred_appearance_controls.tsx";
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink} from "./navbar_menu.tsx";
 
 // The user's avatar, with Zulip's presence circle.
-function PersonalAvatar(props: {class: string}): JSX.Element {
+function PersonalAvatar(props: {
+    class: string;
+    // Whether the circle's tooltip says what it means.
+    explains_presence?: boolean;
+}): JSX.Element {
     const {state} = use_app();
     const user = (): {avatar_url: string | null} | undefined => state.users[state.current_user_id];
     const status = createMemo(() => presence_status(state, state.current_user_id));
@@ -51,6 +56,11 @@ function PersonalAvatar(props: {class: string}): JSX.Element {
             <span
                 class={["personal-avatar-circle", `personal-avatar-circle-${status()}`]}
                 aria-hidden="true"
+                data-tooltip={
+                    props.explains_presence === true
+                        ? last_seen_status(state, state.current_user_id, new Date())
+                        : undefined
+                }
             />
         </span>
     );
@@ -87,7 +97,7 @@ export function PersonalMenu(props: {
                 button={<PersonalAvatar class="personal-avatar-navbar" />}
                 header={
                     <div class="personal-menu-header">
-                        <PersonalAvatar class="personal-avatar-large" />
+                        <PersonalAvatar class="personal-avatar-large" explains_presence />
                         <div class="personal-menu-header-text">
                             <div class="personal-menu-name">{user()?.full_name}</div>
                             <div class="personal-menu-role">
