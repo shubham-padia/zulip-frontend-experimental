@@ -19,8 +19,8 @@ export const draft_saved_notice_ms = 3000;
 const gap_px = 8;
 
 // The left sidebar's number of drafts, or its Drafts row while there
-// is no number yet. Undefined while the sidebar is hidden, as on a
-// phone.
+// is no number yet. Undefined while the sidebar is hidden, or past
+// the edge of the screen, as on a phone.
 function anchor_element(): Element | undefined {
     const row = document.querySelector(".left-sidebar [data-view='drafts'] .view-row");
     if (row === null) {
@@ -28,7 +28,9 @@ function anchor_element(): Element | undefined {
     }
     const count = row.querySelector(".unread-count:not(:empty)") ?? row;
     const rect = count.getBoundingClientRect();
-    return rect.width > 0 && rect.height > 0 ? count : undefined;
+    const is_shown =
+        rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.left < window.innerWidth;
+    return is_shown ? count : undefined;
 }
 
 export function DraftSavedNotice(): JSX.Element {
