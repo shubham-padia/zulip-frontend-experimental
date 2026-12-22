@@ -95,11 +95,19 @@ export function ChannelPopover(props: {
             : channel_popover_data(state, shown_channel, props.context);
     });
     let popover_root: HTMLElement | undefined;
+    let custom_color_input: HTMLInputElement | undefined;
 
     // A new view focuses its first item, as the menu did.
     function show_view(next: ChannelPopoverView): void {
         set_view(next);
         focus_first_item(() => popover_root?.closest<HTMLElement>(".popover-menu"));
+    }
+
+    function set_color(color: string): void {
+        void report_failure(
+            state,
+            actions.set_subscription_property(props.channel_id, {property: "color", value: color}),
+        );
     }
 
     function unsubscribe(): void {
@@ -335,17 +343,35 @@ export function ChannelPopover(props: {
                                             data-tooltip={color}
                                             style={{"--color-swatch": color}}
                                             onClick={() => {
-                                                void report_failure(
-                                                    state,
-                                                    actions.set_subscription_property(
-                                                        props.channel_id,
-                                                        {property: "color", value: color},
-                                                    ),
-                                                );
+                                                set_color(color);
                                             }}
                                         />
                                     )}
                                 </For>
+                            </div>
+                            <PopoverMenuSeparator />
+                            <div class="channel-custom-color">
+                                <PopoverMenuItem
+                                    icon={<PaletteIcon class="popover-menu-item-icon" />}
+                                    label={$t({defaultMessage: "Custom color"})}
+                                    keep_open
+                                    on_click={() => {
+                                        custom_color_input?.click();
+                                    }}
+                                />
+                                <input
+                                    ref={(element) => {
+                                        custom_color_input = element;
+                                    }}
+                                    type="color"
+                                    class="channel-custom-color-input"
+                                    tabindex={-1}
+                                    aria-label={$t({defaultMessage: "Custom color"})}
+                                    value={subscription()?.color ?? ""}
+                                    onChange={(event) => {
+                                        set_color(event.currentTarget.value);
+                                    }}
+                                />
                             </div>
                         </Match>
                         <Match when={view() === "confirm_unsubscribe"}>
