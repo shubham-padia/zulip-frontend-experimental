@@ -981,7 +981,10 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
     }
 
     // They have no operands to suggest, so say what to type.
-    if ((last.operator === "near" || last.operator === "id") && last.operand === "") {
+    if (
+        (last.operator === "near" || last.operator === "id" || last.operator === "with") &&
+        last.operand === ""
+    ) {
         lines.push([...base, unparse_search_terms([last])]);
     }
 

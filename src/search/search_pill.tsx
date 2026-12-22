@@ -317,6 +317,8 @@ const channels_descriptions: Record<string, Phrases> = {
     ],
 };
 
+const unknown_operator = (): string => $t({defaultMessage: "Unknown operator"});
+
 const operator_descriptions: Record<string, Phrases> = {
     channel: [
         () => $t({defaultMessage: "Messages in a specific channel"}),
@@ -352,6 +354,8 @@ const operator_descriptions: Record<string, Phrases> = {
         () => $t({defaultMessage: "Messages sent around a specific date"}),
         () => $t({defaultMessage: "Exclude messages sent around a specific date"}),
     ],
+    // As in Zulip, which means it only for links to topics.
+    with: [unknown_operator, unknown_operator],
 };
 
 function phrase(phrases: Phrases | undefined, negated: boolean): string | undefined {
@@ -460,6 +464,8 @@ export function describe_suggestion(
                       ),
                   );
         }
+        case "with":
+            return text_description(unknown_operator());
         case "id":
             return text_description(
                 $t({defaultMessage: "Message ID {message_id}"}, {message_id: term.operand}),
