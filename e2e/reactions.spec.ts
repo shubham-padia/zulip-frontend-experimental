@@ -40,8 +40,10 @@ test("names who reacted, and toggles reactions from pills and hotkeys", async ({
     );
 
     // = toggles the first reaction and + a thumbs up, on the
-    // selected message.
+    // selected message. The click also opens the compose box, which
+    // Esc closes.
     await row.locator(".message-body").click();
+    await page.keyboard.press("Escape");
     const removed = page.waitForResponse(`**/json/messages/${message_id}/reactions*`);
     await page.keyboard.press("=");
     await expect(pills).toHaveAttribute("aria-pressed", "false");

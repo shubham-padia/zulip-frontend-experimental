@@ -23,16 +23,19 @@ import {
 import {$t} from "../i18n.ts";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
 import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
+import {use_message_click} from "../message_actions/message_click.ts";
 import {use_message_hotkeys} from "../message_actions/message_hotkeys.ts";
 import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_touch} from "../message_actions/message_touch.ts";
+import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
 import {use_app} from "../state/app_context.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "../state/date_anchor.ts";
 import {on_messages_moved} from "../state/message_moves.ts";
+import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, SearchMatch} from "../state/types.ts";
@@ -596,22 +599,31 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             }
         }),
     );
-    // As in Zulip, clicking a message selects it, unless the click
-    // is on a control, or selects text.
-    function on_click(event: MouseEvent): void {
-        if (
-            !(event.target instanceof Element) ||
-            event.target.closest("a, button, input, textarea, summary, [role='button']") !== null ||
-            document.getSelection()?.type === "Range"
-        ) {
-            return;
-        }
-        const row = event.target.closest<HTMLElement>(".message-row[data-message-id]");
-        const message_id = Number(row?.dataset["messageId"]);
-        if (row !== null && message_ids().includes(message_id)) {
+    // As in Zulip, clicking a message replies to it, or from a view
+    // that may lack parts of its conversation, such as a search, goes
+    // to it there. A tap only selects it.
+    use_message_click(
+        () => root,
+        (message_id, {with_mouse}) => {
+            if (!message_ids().includes(message_id)) {
+                return;
+            }
             navigation.select(message_id, {scroll: false});
-        }
-    }
+            const message = state.messages[message_id];
+            if (
+                !with_mouse ||
+                message === undefined ||
+                message_actions.editing()?.message_id === message_id
+            ) {
+                return;
+            }
+            if (contains_no_partial_conversations(props.narrow)) {
+                message_actions.reply(message_id);
+            } else if (!message.is_local_echo) {
+                window.location.hash = message_hash(message, make_narrow_url_context(state));
+            }
+        },
+    );
 
     async function load_newer_near_bottom(can_load: boolean): Promise<void> {
         if (
@@ -970,7 +982,6 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                 }}
                 class="message-feed"
                 data-narrow-kind={props.narrow.kind}
-                onClick={on_click}
             >
                 <Show when={state_view() === "messages"}>
                     <VList
