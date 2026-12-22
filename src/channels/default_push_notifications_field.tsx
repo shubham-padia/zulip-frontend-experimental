@@ -28,7 +28,9 @@ export function DefaultPushNotificationsField(props: {
                           defaultMessage:
                               "Mobile push notifications are not enabled on this server.",
                       })
-                    : undefined
+                    : $t({
+                          defaultMessage: "Only organization administrators can edit this setting.",
+                      })
             }
             on_change={props.on_change}
         />
