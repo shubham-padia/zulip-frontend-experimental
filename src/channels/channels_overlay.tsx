@@ -412,11 +412,27 @@ function ChannelList(props: {
             });
         },
     );
+    // The folders to filter by, as the web app's
+    // get_folder_filter_dropdown_options: those with a channel to show.
+    const used_folder_ids = createMemo(
+        () =>
+            new Set(
+                [
+                    ...Object.values(state.channels),
+                    ...Object.values(state.unsubscribed_channels),
+                ].map((channel) => channel.folder_id),
+            ),
+    );
     const folders = createMemo(() =>
         Object.values(state.channel_folders)
-            .filter((each) => !each.is_archived)
+            .filter(
+                (each) =>
+                    !each.is_archived && (used_folder_ids().has(each.id) || each.id === folder()),
+            )
             .toSorted((a, b) => a.order - b.order),
     );
+    const offers_uncategorized = (): boolean =>
+        used_folder_ids().has(null) || folder() === "uncategorized";
     let filter_input: HTMLInputElement | undefined;
     onSettled(() => {
         if (highlighted_id() === undefined) {
@@ -696,10 +712,14 @@ function ChannelList(props: {
                                 value={String(folder())}
                                 options={[
                                     {value: "any", label: $t({defaultMessage: "Any folder"})},
-                                    {
-                                        value: "uncategorized",
-                                        label: $t({defaultMessage: "Uncategorized"}),
-                                    },
+                                    ...(offers_uncategorized()
+                                        ? [
+                                              {
+                                                  value: "uncategorized",
+                                                  label: $t({defaultMessage: "Uncategorized"}),
+                                              },
+                                          ]
+                                        : []),
                                     ...folders().map((each) => ({
                                         value: String(each.id),
                                         label: each.name,
