@@ -99,7 +99,8 @@ function setup(
     const [open, set_open] = createSignal(true);
     const closes: PopoverCloseReason[] = [];
     const chosen: string[] = [];
-    const popover_anchor: PopoverAnchor = anchor_kind === "element" ? anchor : {x: 40, y: 50};
+    const popover_anchor: PopoverAnchor =
+        anchor_kind === "element" ? anchor : {element: anchor, x: -60, y: -50};
     const root = mount(() => (
         <Show when={open()}>
             <Popover
@@ -280,6 +281,35 @@ describe("Popover", () => {
         anchor.remove();
         window.dispatchEvent(new Event("resize"));
         flush();
+        expect(closes).toEqual(["outside"]);
+    });
+
+    it("moves with the place it opened at", () => {
+        const {anchor, popover} = setup("point");
+        const top = Number.parseFloat(popover()!.style.top);
+        anchor.getBoundingClientRect = () => rect(100, 70);
+        window.dispatchEvent(new Event("scroll"));
+        expect(Number.parseFloat(popover()!.style.top)).toBe(top - 30);
+    });
+
+    it.each(["element", "point"] as const)("closes once its %s scrolls out of view", (kind) => {
+        const {anchor, popover, closes} = setup(kind);
+        const scroller = document.createElement("div");
+        scroller.getBoundingClientRect = () => rect(0, 0, 400, 400);
+        document.body.append(scroller);
+        scroller.append(anchor);
+        // Another list's scroll does not matter.
+        const other = document.createElement("div");
+        other.getBoundingClientRect = () => rect(500, 500);
+        document.body.append(other);
+        other.dispatchEvent(new Event("scroll"));
+        scroller.dispatchEvent(new Event("scroll"));
+        flush();
+        expect(popover()).not.toBeNull();
+        anchor.getBoundingClientRect = () => rect(100, -200);
+        scroller.dispatchEvent(new Event("scroll"));
+        flush();
+        expect(popover()).toBeNull();
         expect(closes).toEqual(["outside"]);
     });
 
