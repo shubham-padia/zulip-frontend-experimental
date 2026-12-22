@@ -14,6 +14,7 @@ import {InviteDialog} from "../invite/invite_dialog.tsx";
 import {LoginPromptDialog} from "../login/login_prompt_dialog.tsx";
 import {MessageEditHistory} from "../message_edit_history/message_edit_history.tsx";
 import {OnboardingDialogs} from "../onboarding/onboarding_dialogs.tsx";
+import {TryZulipDialog} from "../onboarding/try_zulip_dialog.tsx";
 import {PopoverLayer} from "../popovers/popover_layer.tsx";
 import {SettingsOverlay} from "../settings/settings_overlay.tsx";
 import type {SettingsRouteState} from "../settings/settings_route.ts";
@@ -40,6 +41,7 @@ export function OverlayLayer(props: {
             <LoginPromptDialog />
             <SelectLanguageDialog />
             <OnboardingDialogs view={props.view} />
+            <TryZulipDialog />
             <InfoOverlayDialog overlay={info_overlay(state)} />
             <Show when={props.settings.route()}>
                 {(settings_route) => (

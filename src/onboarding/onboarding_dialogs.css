@@ -31,6 +31,10 @@
     padding-inline-start: 20px;
 }
 
+.onboarding-dialog-list + p {
+    margin-top: 12px;
+}
+
 .onboarding-dialog-list li + li {
     margin-top: 4px;
 }
