@@ -1,0 +1,56 @@
+/* Labels and fields of forms, as Frosted's .cin. The settings
+   overlay has its own; see settings_controls.css. */
+
+/* In a layer, so that a component's own class overrides these
+   whatever the order the files load in. */
+@layer shared {
+    .field-label {
+        display: block;
+        margin: 0 0 6px;
+        font-size: calc(var(--base-font-size-px) - 2px);
+        font-weight: 600;
+        color: var(--color-text-muted);
+    }
+
+    .field-input {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 34px;
+        margin: 0;
+        padding: 0 10px;
+        font: inherit;
+        font-size: calc(var(--base-font-size-px) - 1.5px);
+        color: var(--color-text-default);
+        background-color: var(--color-background-input);
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--border-radius-button);
+        outline: 0;
+        transition:
+            border-color 150ms,
+            box-shadow 150ms;
+
+        &:focus-visible {
+            border-color: var(--color-border-input-focus);
+            box-shadow: var(--box-shadow-input-focus);
+        }
+
+        &::placeholder {
+            color: var(--color-text-muted);
+        }
+
+        &:disabled {
+            opacity: 0.55;
+        }
+    }
+
+    textarea.field-input {
+        padding-block: 7px;
+        resize: vertical;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .field-input {
+            transition: none;
+        }
+    }
+}
