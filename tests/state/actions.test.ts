@@ -2984,16 +2984,21 @@ describe("message edits, moves and deletes", () => {
             "Done! 20 messages marked as read.",
         ]);
 
-        // A failure takes the notice away.
+        // A failure takes the notice away, and may have left older
+        // messages unread.
+        state.old_unreads_missing = true;
         stub_fetch_sequence([batch(false), [400, {result: "error", msg: "", code: "BAD_REQUEST"}]]);
         await expect(actions.mark_all_as_read("all_messages")).rejects.toThrow();
         flush();
         expect(feedback.current()).toBeUndefined();
+        expect(state.old_unreads_missing).toBe(true);
 
         // A single batch needs none.
         shown.mockClear();
         stub_fetch_sequence([batch(true)]);
         await actions.mark_all_as_read("all_messages");
+        flush();
+        expect(state.old_unreads_missing).toBe(false);
         expect(shown).not.toHaveBeenCalled();
     });
 
