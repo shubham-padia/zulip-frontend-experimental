@@ -11,6 +11,7 @@ const state = make_app_state({
         13: make_user({user_id: 13, full_name: "Polonius", is_guest: true}),
         20: make_user({user_id: 20, full_name: "Welcome Bot", is_bot: true}),
         21: make_user({user_id: 21, full_name: "Old Bot", is_bot: true, is_active: false}),
+        22: make_user({user_id: 22, full_name: "Cron Bot", is_bot: true, bot_owner_id: 12}),
     },
     user_status_texts: {12: "In a meeting"},
 });
@@ -57,6 +58,10 @@ describe("get_user_tooltip_data", () => {
             lines: ["This bot has been deactivated."],
             is_deactivated: true,
         });
+    });
+
+    it("names a bot's owner", () => {
+        expect(get_user_tooltip_data(state, [22], options).lines).toEqual(["Owner: Othello"]);
     });
 
     it("names unknown users", () => {
