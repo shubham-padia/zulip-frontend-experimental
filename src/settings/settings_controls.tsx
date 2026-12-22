@@ -409,6 +409,7 @@ export function SettingsField(props: {
     for_id?: string;
     description?: string;
     help_url?: string;
+    label_tooltip?: string | undefined;
     // After the label and help link, such as a reset button.
     label_extra?: JSX.Element;
     class?: string;
@@ -417,7 +418,11 @@ export function SettingsField(props: {
     return (
         <div class={["settings-field", props.class]}>
             <div class="settings-field-label-row">
-                <label class="settings-field-label" for={props.for_id}>
+                <label
+                    class="settings-field-label"
+                    for={props.for_id}
+                    data-tooltip={props.label_tooltip}
+                >
                     {props.label}
                 </label>
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>

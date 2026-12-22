@@ -410,29 +410,37 @@ function OnboardingSettings(): JSX.Element {
                         }}
                     />
                     <div class="realm-welcome-message-buttons">
-                        <SettingsButton
-                            variant="neutral"
-                            size="compact"
-                            disabled={!can_edit() || custom_text.value().trim() === ""}
-                            on_click={() => {
-                                void (async () => {
-                                    try {
-                                        const message_id = await send_test_welcome_bot_message(
-                                            account,
-                                            custom_text.value().trim(),
-                                        );
-                                        set_test_result({kind: "sent", message_id});
-                                    } catch (error) {
-                                        set_test_result({
-                                            kind: "error",
-                                            text: error_message(error),
-                                        });
-                                    }
-                                })();
-                            }}
+                        <span
+                            data-tooltip={
+                                custom_text.value().trim() === ""
+                                    ? $t({defaultMessage: "Welcome Bot message text is required."})
+                                    : undefined
+                            }
                         >
-                            {$t({defaultMessage: "Send me a test message"})}
-                        </SettingsButton>
+                            <SettingsButton
+                                variant="neutral"
+                                size="compact"
+                                disabled={!can_edit() || custom_text.value().trim() === ""}
+                                on_click={() => {
+                                    void (async () => {
+                                        try {
+                                            const message_id = await send_test_welcome_bot_message(
+                                                account,
+                                                custom_text.value().trim(),
+                                            );
+                                            set_test_result({kind: "sent", message_id});
+                                        } catch (error) {
+                                            set_test_result({
+                                                kind: "error",
+                                                text: error_message(error),
+                                            });
+                                        }
+                                    })();
+                                }}
+                            >
+                                {$t({defaultMessage: "Send me a test message"})}
+                            </SettingsButton>
+                        </span>
                         <Show when={test_error()}>
                             {(text) => (
                                 <span class="realm-welcome-message-error" data-tooltip={text()}>
