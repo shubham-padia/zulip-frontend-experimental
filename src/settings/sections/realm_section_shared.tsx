@@ -194,26 +194,6 @@ export function OwnerOnlyBanner(): JSX.Element {
     );
 }
 
-// Shown where a setting needs a paid plan, as the web app's
-// upgrade_tip_widget.hbs. Guests do not see it.
-export function UpgradeBanner(): JSX.Element {
-    const {state} = use_app();
-    const plan_is_not_limited = use_realm_setting("zulip_plan_is_not_limited", z.boolean(), true);
-    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
-    return (
-        <Show when={!plan_is_not_limited() && !is_guest()}>
-            <SettingsBanner variant="info">
-                <span class="realm-upgrade-banner">
-                    {$t({defaultMessage: "Available on Zulip Cloud Standard."})}{" "}
-                    <a href="/upgrade/" target="_blank" rel="noopener noreferrer">
-                        {$t({defaultMessage: "Upgrade"})}
-                    </a>
-                </span>
-            </SettingsBanner>
-        </Show>
-    );
-}
-
 // A select of a numeric setting.
 export function NumberSelect(props: {
     id: string;

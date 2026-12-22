@@ -43,6 +43,7 @@ import {
     SettingsTextarea,
     error_message,
 } from "../settings_controls.tsx";
+import {UpgradeBanner} from "../upgrade_banner.tsx";
 
 import {CodeLanguageField} from "./code_language_field.tsx";
 import type {RealmField} from "./realm_section_shared.tsx";
@@ -53,7 +54,6 @@ import {
     NumberSelect,
     RealmSubsection,
     TimeLimitField,
-    UpgradeBanner,
     create_group_field,
     create_input_field,
     create_realm_field,

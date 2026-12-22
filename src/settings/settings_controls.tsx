@@ -633,9 +633,9 @@ export function SettingsButton(props: {
 
 // A message above a section's content, such as a permission note.
 export function SettingsBanner(props: {
-    variant: "info" | "warning" | "danger" | "success";
+    variant: "info" | "neutral" | "warning" | "danger" | "success";
     // At the right, or below on a narrow screen.
-    buttons?: JSX.Element;
+    buttons?: JSX.Element | undefined;
     children: JSX.Element;
 }): JSX.Element {
     return (
