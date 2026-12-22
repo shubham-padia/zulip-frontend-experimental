@@ -39,6 +39,7 @@ import {is_organization_admin} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {Message, User} from "../state/types.ts";
 import {LargeAvatar} from "../user_profile/large_avatar.tsx";
+import {RenderedFieldValue} from "../user_profile/rendered_field_value.tsx";
 import {date_joined_text, reactivation_text} from "../user_profile/user_profile_data.ts";
 import {open_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
@@ -537,7 +538,21 @@ export function UserCard(props: {
                                     <Show
                                         when={field.url}
                                         fallback={
-                                            <span class="user-card-meta-text">{field.text}</span>
+                                            <Show
+                                                when={field.rendered_value}
+                                                fallback={
+                                                    <span class="user-card-meta-text">
+                                                        {field.text}
+                                                    </span>
+                                                }
+                                            >
+                                                {(html) => (
+                                                    <RenderedFieldValue
+                                                        html={html()}
+                                                        class="user-card-meta-text"
+                                                    />
+                                                )}
+                                            </Show>
                                         }
                                     >
                                         {(url) => (
