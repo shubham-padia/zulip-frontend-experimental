@@ -565,6 +565,17 @@ describe("UserCard", () => {
         expect(text_of(card()!, ".user-card-status")).toBe("No status text");
     });
 
+    it("formats short text fields", () => {
+        const state = make_app_state({custom_profile_fields: [field({id: 1})]});
+        state.users[8]!.profile_data = {
+            1: {value: "A *prince*", rendered_value: "<p>A <em>prince</em></p>"},
+        };
+        const {card} = open_card(8, {state});
+        expect(card()!.querySelector(":scope .user-card-profile-field em")!.textContent).toBe(
+            "prince",
+        );
+    });
+
     it("copies the user's mention syntax", async () => {
         const write_text = vi.fn(async () => {
             await Promise.resolve();
