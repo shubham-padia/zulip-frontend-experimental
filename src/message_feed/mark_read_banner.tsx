@@ -8,24 +8,44 @@ import "./mark_read_banner.css";
 import type {JSX} from "@solidjs/web";
 
 import {Button} from "../controls/button.tsx";
-import {$t} from "../i18n.ts";
+import {$t, $t_parts} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 
+import type {BannerPart} from "./empty_narrow.ts";
+import {help_link, narrow_link} from "./empty_narrow.ts";
+import {BannerParts} from "./empty_narrow_help.tsx";
 import type {NotMarkingReason} from "./read_policy.ts";
 
-function banner_text(reason: NotMarkingReason): string {
+const setting_link = narrow_link("#settings/preferences");
+
+function banner_text(reason: NotMarkingReason): BannerPart[] {
     if (reason === "setting_never") {
-        return $t({defaultMessage: "Messages will not be automatically marked as read."});
+        return $t_parts<BannerPart>(
+            {
+                defaultMessage:
+                    "Messages will not be automatically marked as read. <z-link>Change setting</z-link>",
+            },
+            {"z-link": setting_link},
+        );
     }
     if (reason === "not_conversation_view") {
-        return $t({
-            defaultMessage:
-                "Messages will not be automatically marked as read because this is not a conversation view.",
-        });
+        return $t_parts<BannerPart>(
+            {
+                defaultMessage:
+                    "Messages will not be automatically marked as read because this is not a <z-conversation-view>conversation</z-conversation-view> view. <z-link>Change setting</z-link>",
+            },
+            {
+                "z-conversation-view": help_link("/help/reading-conversations"),
+                "z-link": setting_link,
+            },
+        );
     }
-    return $t({
-        defaultMessage: "To preserve your reading state, this view does not mark messages as read.",
-    });
+    return [
+        $t({
+            defaultMessage:
+                "To preserve your reading state, this view does not mark messages as read.",
+        }),
+    ];
 }
 
 export function MarkReadBanner(props: {
@@ -35,7 +55,9 @@ export function MarkReadBanner(props: {
 }): JSX.Element {
     return (
         <div class="mark-read-banner" role="status">
-            <p class="mark-read-banner-text">{banner_text(props.reason)}</p>
+            <p class="mark-read-banner-text">
+                <BannerParts parts={banner_text(props.reason)} />
+            </p>
             <Button
                 variant="quiet"
                 size="small"

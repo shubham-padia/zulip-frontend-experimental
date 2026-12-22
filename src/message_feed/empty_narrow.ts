@@ -66,6 +66,10 @@ export function help_link(path: string): (chunks: Chunks) => BannerPart {
     return (chunks) => ({kind: "help_link", path, text: text_of(chunks)});
 }
 
+export function narrow_link(hash: string): (chunks: Chunks) => BannerPart {
+    return (chunks) => ({kind: "narrow_link", hash, text: text_of(chunks)});
+}
+
 function compose_link(message_type: "channel" | "dm"): (chunks: Chunks) => BannerPart {
     return (chunks) => ({kind: "compose_link", message_type, text: text_of(chunks)});
 }

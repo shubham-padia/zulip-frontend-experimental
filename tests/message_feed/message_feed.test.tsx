@@ -826,7 +826,12 @@ it("marks nothing as read with the setting at never, and says so", async () => {
     expect(banner_text(app)).toBeUndefined();
     await see_rows(app, [1, 2, 3]);
     expect(read_calls(app)).toEqual([]);
-    expect(banner_text(app)).toBe("Messages will not be automatically marked as read.");
+    expect(banner_text(app)).toBe(
+        "Messages will not be automatically marked as read. Change setting",
+    );
+    expect(
+        app.container.querySelector(":scope .mark-read-banner-text a")?.getAttribute("href"),
+    ).toBe("#settings/preferences");
 
     // Its button marks the whole view as read on the server.
     app.container
@@ -860,7 +865,7 @@ it("marks as read only in conversation views with that setting", async () => {
     await see_rows(app, [1]);
     expect(read_calls(app)).toEqual([]);
     expect(banner_text(app)).toBe(
-        "Messages will not be automatically marked as read because this is not a conversation view.",
+        "Messages will not be automatically marked as read because this is not a conversation view. Change setting",
     );
     // A dismissed banner stays away.
     app.container.querySelector<HTMLButtonElement>(".mark-read-banner-dismiss")!.click();
