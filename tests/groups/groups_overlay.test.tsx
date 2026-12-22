@@ -459,6 +459,19 @@ describe("GroupsOverlay", () => {
         expect(actions.calls).toEqual([request, request]);
     });
 
+    it("tells whether the user has a role", async () => {
+        const {container} = await render_overlay("#groups/11/role.3Aadministrators/members");
+        const status = (): string | undefined =>
+            container.querySelector(".group-membership-status")?.textContent;
+        expect(status()).toBe("You have this role.");
+        await go_to("#groups/12/role.3Amoderators/members");
+        expect(status()).toBe(
+            "You have this role because you have a higher role (Administrators).",
+        );
+        await go_to("#groups/10/role.3Aowners/members");
+        expect(status()).toBe("You do not have this role.");
+    });
+
     it("lists the permissions given to a group", async () => {
         const state = groups_state();
         state.settings_data["realm_can_create_groups"] = {
