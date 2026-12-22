@@ -11,7 +11,7 @@ import {Show, createMemo, createSignal, createUniqueId, onCleanup, onSettled} fr
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
-import {UserError} from "../../api/error_text.ts";
+import {UserError, error_text} from "../../api/error_text.ts";
 import {reactivate_user} from "../../api/user_profile.ts";
 import {AddEmailBanner} from "../../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
@@ -381,7 +381,7 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
         try {
             set_api_key(await fetch_api_key(state, account, props.bot.user_id));
         } catch (error) {
-            set_failure(error_message(error));
+            set_failure(error_text(error));
         }
     }
     onSettled(() => {

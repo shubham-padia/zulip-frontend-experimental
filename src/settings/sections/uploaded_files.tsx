@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
+import {error_text} from "../../api/error_text.ts";
 import {ButtonLink} from "../../controls/button.tsx";
 import {$t} from "../../i18n.ts";
 import {DownloadIcon, TrashIcon} from "../../icons.tsx";
@@ -23,7 +24,7 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {PLAN_TYPE_LIMITED, realm_plan_type} from "../realm_plan.ts";
-import {SettingsBanner, SettingsFilterInput, error_message} from "../settings_controls.tsx";
+import {SettingsBanner, SettingsFilterInput} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
@@ -124,7 +125,7 @@ export function UploadedFilesSection(): JSX.Element {
             const response = await get_attachments(account);
             set_loaded({kind: "loaded", ...response});
         } catch (error) {
-            set_loaded({kind: "failed", message: error_message(error)});
+            set_loaded({kind: "failed", message: error_text(error)});
         }
     })();
 
