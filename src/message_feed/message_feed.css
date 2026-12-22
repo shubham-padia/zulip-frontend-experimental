@@ -61,6 +61,17 @@
     }
 }
 
+/* A conversation other than the one the user is composing to, as
+   Zulip's message-fade. The header keeps its background, which covers
+   the messages that scroll under it. */
+.recipient-block-faded {
+    > .recipient-block-messages,
+    > .recipient-header > *,
+    > .recipient-block-stuck-header > .recipient-header > * {
+        opacity: 0.4;
+    }
+}
+
 .message-feed-status {
     display: flex;
     flex-direction: column;

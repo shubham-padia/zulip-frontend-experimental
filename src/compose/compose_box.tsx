@@ -1475,6 +1475,12 @@ export function ComposeBox(props: {
                 },
             ]}
             aria-label={$t({defaultMessage: "Compose"})}
+            onFocusIn={(event) => {
+                compose.set_topic_focused(event.target === topic_input);
+            }}
+            onFocusOut={() => {
+                compose.set_topic_focused(false);
+            }}
         >
             <Show when={!open()}>
                 <div class="compose-bar">

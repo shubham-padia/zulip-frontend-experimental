@@ -15,6 +15,7 @@ import type {VListHandle} from "virtua/solid";
 
 import {create_selection_announcer} from "../a11y/selection_announcer.ts";
 import {error_text} from "../api/error_text.ts";
+import {create_compose_fade} from "../compose/compose_fade.ts";
 import {deferred_component} from "../deferred_component.tsx";
 import {has_next_unread_topic, next_unread_direct_message} from "../hotkeys/next_unread.ts";
 import {
@@ -170,6 +171,8 @@ function BlockView(props: {
     narrow: Narrow;
     now: Date;
     selected_id: number | undefined;
+    // The user is composing to another conversation.
+    faded: boolean;
     read_tracker: ReadTracker;
     revealed_messages: RevealedMessages;
     // The server's search highlights, by message id.
@@ -209,6 +212,7 @@ function BlockView(props: {
                     "recipient-block-first": props.first,
                     "recipient-block-continued": props.block.continued,
                     "recipient-block-continues": props.block.continues,
+                    "recipient-block-faded": props.faded,
                 },
             ]}
         >
@@ -427,6 +431,7 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
     }
 
     const selection = feed_selection(state);
+    const compose_fade = create_compose_fade(state);
     const selection_owner = selection.take();
     // The narrow once, since MessageFeed opens a new feed for another
     // narrow, and the actions only need its key and its operands.
@@ -1047,6 +1052,9 @@ function NarrowFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
                                                 narrow={props.narrow}
                                                 now={now()}
                                                 selected_id={selection.selected_id()}
+                                                faded={compose_fade.is_faded(
+                                                    block().header_message_id,
+                                                )}
                                                 read_tracker={read_tracker}
                                                 revealed_messages={revealed_messages}
                                                 search_matches={narrow_messages()?.search_matches}
