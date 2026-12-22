@@ -24,3 +24,18 @@
     font-style: italic;
     color: var(--color-text-muted);
 }
+
+.channel-popover-description {
+    max-height: 200px;
+    overflow-y: auto;
+    padding-block-end: 4px;
+    padding-inline: 30px 10px;
+    font-size: calc(var(--base-font-size-px) - 1px);
+    overflow-wrap: anywhere;
+}
+
+.channel-popover-no-description {
+    margin: 0;
+    font-style: italic;
+    color: var(--color-text-muted);
+}

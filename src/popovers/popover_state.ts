@@ -14,11 +14,16 @@ import type {PlaygroundLink} from "./playground_links_popover.tsx";
 import type {PopoverAnchor} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 
-// A user card's message_id is the message it opened from, such as
+// What a name in a list, a pill or a message tells about. A user
+// card's message_id is the message it opened from, such as
 // from its sender's name or a mention in it.
-export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement} & (
+export type CardTarget =
     | {kind: "user_card"; user_id: number; message_id?: number | undefined}
     | {kind: "user_group"; group_id: number}
+    | {kind: "channel_card"; channel_id: number};
+
+export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement} & (
+    | CardTarget
     | {kind: "channel"; channel_id: number; context?: ChannelPopoverContext | undefined}
     | {kind: "topic"; channel_id: number; topic: string}
     | {kind: "topic_links"; channel_id: number; topic: string}
@@ -75,6 +80,11 @@ export function toggle_popover(next: PopoverRequest): void {
         return;
     }
     set_open_popover(next);
+}
+
+// Opens or closes the card of a name, beside it.
+export function toggle_card(card: CardTarget, anchor: HTMLElement): void {
+    toggle_popover({...card, anchor, placement: "right-start"});
 }
 
 // Moves the open popover from an anchor that was drawn again to the
