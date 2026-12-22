@@ -67,7 +67,7 @@ export function parse_route(hash: string, context: NarrowUrlContext): NarrowRout
 
 // An overlay, such as #channels/all, #settings/profile or #user/8,
 // opens over the view before it, which stays.
-function is_overlay_hash(hash: string): boolean {
+export function is_overlay_hash(hash: string): boolean {
     return (
         parse_channels_hash(hash) !== undefined ||
         parse_settings_hash(hash) !== undefined ||

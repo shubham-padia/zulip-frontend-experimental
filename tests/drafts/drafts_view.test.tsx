@@ -7,6 +7,7 @@ import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {DraftsView} from "../../src/drafts/drafts_view.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {create_history_depth} from "../../src/routing/history_depth.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -275,18 +276,22 @@ it("works from the keyboard", () => {
     expect(window.location.hash).toBe("#narrow/dm/12-Othello.2C-the-Moor-of-Venice");
 });
 
-it("goes back to the previous narrow on Escape", () => {
-    mount([], {kind: "channel", channel_id: 10});
-    document.dispatchEvent(
-        new KeyboardEvent("keydown", {key: "Escape", bubbles: true, cancelable: true}),
-    );
-    expect(window.location.hash).toBe("#narrow/channel/10-Verona");
-});
-
-it("goes back on d, as it came", () => {
-    mount([], {kind: "channel", channel_id: 9});
-    document.dispatchEvent(
-        new KeyboardEvent("keydown", {key: "d", bubbles: true, cancelable: true}),
-    );
-    expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
+it.each(["Escape", "d"])("goes back to the view before on %s", async (key) => {
+    window.location.hash = "#recent";
+    await new Promise((resolve) => {
+        window.addEventListener("hashchange", resolve, {once: true});
+    });
+    window.history.replaceState(null, "");
+    app = render_with_app(() => {
+        create_history_depth();
+        return <DraftsView previous_narrow={{kind: "channel", channel_id: 9}} />;
+    });
+    window.location.hash = "#drafts";
+    await new Promise((resolve) => {
+        window.addEventListener("hashchange", resolve, {once: true});
+    });
+    document.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true, cancelable: true}));
+    await vi.waitFor(() => {
+        expect(window.location.hash).toBe("#recent");
+    });
 });
