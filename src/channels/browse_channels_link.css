@@ -29,6 +29,10 @@
     .left-sidebar-section-header:is(:hover, :focus-within) > & {
         opacity: 1;
     }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
 }
 
 .browse-channels-button-icon {
