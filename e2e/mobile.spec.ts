@@ -219,3 +219,26 @@ test("two fingers zoom an image in the media viewer", async ({page, me, othello}
     // The page itself stays as it was.
     expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
 });
+
+test("a channel's menu button shows without hovering, beside its unread count", async ({
+    page,
+    me,
+    othello,
+}) => {
+    const topic = unique_topic("touch menu");
+    await open_topic(page, me, topic);
+    await send_channel_message(othello, {channel: CHANNEL, topic: unique_topic("unread")}, "New.");
+    await page.locator(".left-sidebar-toggle-button").tap();
+    const channel = page.locator(".left-sidebar .channel-item", {
+        has: page.locator(".channel-row", {hasText: CHANNEL}),
+    });
+    const count = channel.locator("> .channel-row > .unread-count");
+    await expect(count).toBeVisible();
+    const menu_button = channel.locator("> .sidebar-popover-trigger");
+    await expect(menu_button).not.toHaveCSS("opacity", "0");
+    const count_box = await count.boundingBox();
+    const button_box = await menu_button.boundingBox();
+    expect(count_box!.x + count_box!.width).toBeLessThanOrEqual(button_box!.x + 2);
+    await menu_button.tap();
+    await expect_sheet(page, page.locator(".popover-menu:popover-open"));
+});

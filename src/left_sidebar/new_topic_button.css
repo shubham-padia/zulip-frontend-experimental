@@ -45,6 +45,14 @@
     height: 15px;
 }
 
+/* A tap on a touch screen leaves its row hovered, and the button over
+   the unread count. */
+@media (hover: none) {
+    .channel-row:hover:has(~ .channel-new-topic-button) > .unread-count {
+        visibility: hidden;
+    }
+}
+
 /* The unread count stays hidden while the button is used. */
 .channel-item:has(> .channel-new-topic-button:is(:hover, :focus-visible))
     > .channel-row
