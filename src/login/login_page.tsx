@@ -7,28 +7,45 @@ import {Match, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
 
+import {CodeForm} from "./code_form.tsx";
 import {DevLogin} from "./dev_login.tsx";
-import type {LoginOptions} from "./login_api.ts";
+import type {CodeStep, LoginOptions} from "./login_api.ts";
 import {DeactivatedRealmError, fetch_login_options} from "./login_api.ts";
 import {LoginCard, LoginStatus} from "./login_card.tsx";
 import {LoginForm} from "./login_form.tsx";
 
-type View = "dev_login" | "login";
+type View =
+    | {kind: "dev_login"}
+    // errors is why the last attempt ended, if another view ended it.
+    | {kind: "login"; errors: string[]}
+    | {kind: "code"; step: CodeStep};
 type OptionsState = {kind: "loading"} | {kind: "loaded"; options: LoginOptions} | {kind: "failed"};
 
 export function LoginPage(props: {on_login: () => void}): JSX.Element {
     const [options_state, set_options_state] = createSignal<OptionsState>({kind: "loading"});
-    const [view, set_view] = createSignal<View>("login");
+    const [view, set_view] = createSignal<View>({kind: "login", errors: []});
     const options = createMemo(() => {
         const state = options_state();
         return state.kind === "loaded" ? state.options : undefined;
     });
 
+    const login_view = createMemo(() => {
+        const current = view();
+        return current.kind === "login" ? current : undefined;
+    });
+    const code_view = createMemo(() => {
+        const current = view();
+        return current.kind === "code" ? current : undefined;
+    });
+    const show_login = (errors: string[]): void => {
+        set_view({kind: "login", errors});
+    };
+
     async function load_options(): Promise<void> {
         set_options_state({kind: "loading"});
         try {
             const loaded = await fetch_login_options();
-            set_view(loaded.dev_login ? "dev_login" : "login");
+            set_view(loaded.dev_login ? {kind: "dev_login"} : {kind: "login", errors: []});
             set_options_state({kind: "loaded", options: loaded});
         } catch (error) {
             if (error instanceof DeactivatedRealmError) {
@@ -61,19 +78,45 @@ export function LoginPage(props: {on_login: () => void}): JSX.Element {
                     />
                 </LoginCard>
             </Match>
-            <Match when={view() === "dev_login" && options()}>
-                {(loaded) => (
-                    <DevLogin
-                        realm={loaded().realm}
-                        on_login={props.on_login}
-                        on_normal_login={() => {
-                            set_view("login");
-                        }}
-                    />
-                )}
-            </Match>
             <Match when={options()}>
-                {(loaded) => <LoginForm options={loaded()} on_login={props.on_login} />}
+                {(loaded) => (
+                    <Switch>
+                        <Match when={view().kind === "dev_login"}>
+                            <DevLogin
+                                realm={loaded().realm}
+                                on_login={props.on_login}
+                                on_normal_login={() => {
+                                    show_login([]);
+                                }}
+                            />
+                        </Match>
+                        <Match when={login_view()}>
+                            {(login) => (
+                                <LoginForm
+                                    options={loaded()}
+                                    initial_errors={login().errors}
+                                    on_login={props.on_login}
+                                    on_code_needed={(step) => {
+                                        set_view({kind: "code", step});
+                                    }}
+                                />
+                            )}
+                        </Match>
+                        <Match when={code_view()}>
+                            {(code) => (
+                                <CodeForm
+                                    realm={loaded().realm}
+                                    step={code().step}
+                                    on_login={props.on_login}
+                                    on_refused={show_login}
+                                    on_back={() => {
+                                        show_login([]);
+                                    }}
+                                />
+                            )}
+                        </Match>
+                    </Switch>
+                )}
             </Match>
         </Switch>
     );

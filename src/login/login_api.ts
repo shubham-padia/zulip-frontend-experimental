@@ -143,8 +143,19 @@ export function external_login_href(method: ExternalLoginMethod, location: Locat
     return url.href;
 }
 
+// A step of the server's two-factor login (django-two-factor-auth's
+// LoginView), which asks for a code.
+export type CodeStep = {
+    name: string;
+    // The form field for the code.
+    code_field: string;
+};
+
 export type LoginResult =
     | {kind: "logged_in"}
+    // The password is right, and the user has two-factor
+    // authentication. errors is about the last code sent, if any.
+    | {kind: "code_needed"; step: CodeStep; errors: string[]}
     // Translated by the server. Empty if it gave no reason.
     | {kind: "refused"; errors: string[]};
 
@@ -155,6 +166,16 @@ function page_errors(page: Document): string[] {
         .flatMap((alert) => [...(alert.children.length > 0 ? alert.children : [alert])])
         .map((element) => element.textContent.trim())
         .filter((text) => text !== "");
+}
+
+const step_field = "two_factor_login_view-current_step";
+
+function page_code_step(page: Document): CodeStep | undefined {
+    const name = page.querySelector<HTMLInputElement>(
+        `input[name="${CSS.escape(step_field)}"]`,
+    )?.value;
+    const code_field = page.querySelector<HTMLInputElement>('input[name$="-otp_token"]')?.name;
+    return name === undefined || code_field === undefined ? undefined : {name, code_field};
 }
 
 async function read_login_response(response: Response, csrf_token: string): Promise<LoginResult> {
@@ -171,18 +192,31 @@ async function read_login_response(response: Response, csrf_token: string): Prom
             http_status: response.status,
         });
     }
-    return {kind: "refused", errors: page_errors(await read_page(response))};
+    const page = await read_page(response);
+    const errors = page_errors(page);
+    const step = page_code_step(page);
+    return step === undefined ? {kind: "refused", errors} : {kind: "code_needed", step, errors};
 }
 
-export async function log_in(username: string, password: string): Promise<LoginResult> {
+async function submit_login(fields: Record<string, string>): Promise<LoginResult> {
     // Fetched now, since logging in or out in another tab replaces
     // the token.
     const csrf_token = await fetch_csrf_token();
     const response = await post_form("/accounts/login/", {
         csrfmiddlewaretoken: csrf_token,
         next: "/",
-        username,
-        password,
+        ...fields,
     });
     return read_login_response(response, csrf_token);
+}
+
+export async function log_in(username: string, password: string): Promise<LoginResult> {
+    return submit_login({username, password});
+}
+
+// Sends the code that the server asked for after the password. If the
+// user took too long, the server refuses it, and starts over with the
+// password.
+export async function send_login_code(step: CodeStep, code: string): Promise<LoginResult> {
+    return submit_login({[step_field]: step.name, [step.code_field]: code});
 }

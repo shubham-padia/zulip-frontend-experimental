@@ -141,3 +141,9 @@
         text-decoration: underline;
     }
 }
+
+.login-card-footer {
+    margin: 1.25em 0 0;
+    text-align: center;
+    color: var(--color-text-muted);
+}
