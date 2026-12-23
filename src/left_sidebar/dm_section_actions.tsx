@@ -8,6 +8,7 @@ import type {JSX} from "@solidjs/web";
 
 import type {ComposeRequest} from "../compose/compose_state.ts";
 import {compose_controller} from "../compose/compose_state.ts";
+import {IconButton, IconButtonLink} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {AllMessagesIcon, PlusIcon} from "../icons.tsx";
 import {is_dm_feed} from "../narrow_place.ts";
@@ -23,21 +24,20 @@ export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Eleme
     const new_label = (): string => $t({defaultMessage: "Start a new DM"});
     return (
         <span class="dm-section-actions">
-            <a
+            <IconButtonLink
+                icon={AllMessagesIcon}
+                size="small"
                 class="dm-section-action"
                 href={dm_feed_hash}
-                aria-label={feed_label()}
-                data-tooltip={feed_label()}
+                label={feed_label()}
                 data-tooltip-hotkey="Shift P"
                 aria-current={is_dm_feed(props.narrow) ? "page" : undefined}
-            >
-                <AllMessagesIcon class="dm-section-action-icon" />
-            </a>
-            <button
-                type="button"
+            />
+            <IconButton
+                icon={PlusIcon}
+                size="small"
                 class="dm-section-action dm-section-new-dm"
-                aria-label={new_label()}
-                data-tooltip={new_label()}
+                label={new_label()}
                 data-tooltip-hotkey="X"
                 onClick={() => {
                     const request: ComposeRequest = {
@@ -60,9 +60,7 @@ export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Eleme
                     }
                     controller.request_when_shown(request);
                 }}
-            >
-                <PlusIcon class="dm-section-action-icon" />
-            </button>
+            />
         </span>
     );
 }

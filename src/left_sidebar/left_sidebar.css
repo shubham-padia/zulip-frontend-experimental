@@ -254,6 +254,16 @@
     }
 }
 
+:is(.dm-section-action, .browse-channels-button) > .icon-button-icon {
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
+}
+
+.left-sidebar-menu-button > .icon-button-icon {
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+}
+
 /* Section headings are muted sentence-case labels. */
 .left-sidebar-section-toggle {
     display: flex;
