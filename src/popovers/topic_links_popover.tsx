@@ -16,9 +16,8 @@ import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {TopicLabel} from "../topic_label.tsx";
 
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuSeparator} from "./popover.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 import type {TopicLink} from "./topic_links_data.ts";
 import {topic_links_from, topic_links_to} from "./topic_links_data.ts";
 
@@ -70,13 +69,12 @@ function TopicLinkList(props: {links: TopicLink[]}): JSX.Element {
     );
 }
 
-export function TopicLinksPopover(props: {
-    channel_id: number;
-    topic: string;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function TopicLinksPopover(
+    props: PopoverFrame & {
+        channel_id: number;
+        topic: string;
+    },
+): JSX.Element {
     const {state} = use_app();
     const links_from = createMemo(() => topic_links_from(state, props.channel_id, props.topic));
     const links_to = createMemo(() => topic_links_to(state, props.channel_id, props.topic));

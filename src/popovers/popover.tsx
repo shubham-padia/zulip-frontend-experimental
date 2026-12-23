@@ -104,25 +104,32 @@ function shows_focus(element: Element): boolean {
     }
 }
 
-export function Popover(props: {
+// What the layer that shows the open popover gives each of them, to
+// pass on to Popover.
+export type PopoverFrame = {
     anchor: PopoverAnchor;
     placement: PopoverPlacement;
-    label: string;
-    // "menu" for a list of actions, "dialog" for a card.
-    role: "menu" | "dialog";
-    class: string;
-    // Starts at the checked item, for a menu that is one list of
-    // choices.
-    focus_checked?: boolean;
     on_close: (reason: PopoverCloseReason) => void;
-    // Whether a key, such as the shortcut that opened the popover,
-    // closes it as Esc does.
-    closes_on_key?: (event: KeyboardEvent) => boolean;
-    // Gives the focus back in the anchor's place, unless a press
-    // outside closed the popover.
-    return_focus?: (by_keyboard: boolean) => void;
-    children: JSX.Element;
-}): JSX.Element {
+};
+
+export function Popover(
+    props: PopoverFrame & {
+        label: string;
+        // "menu" for a list of actions, "dialog" for a card.
+        role: "menu" | "dialog";
+        class: string;
+        // Starts at the checked item, for a menu that is one list of
+        // choices.
+        focus_checked?: boolean;
+        // Whether a key, such as the shortcut that opened the popover,
+        // closes it as Esc does.
+        closes_on_key?: (event: KeyboardEvent) => boolean;
+        // Gives the focus back in the anchor's place, unless a press
+        // outside closed the popover.
+        return_focus?: (by_keyboard: boolean) => void;
+        children: JSX.Element;
+    },
+): JSX.Element {
     let popover: HTMLDivElement | undefined;
     let shown = false;
     // The item focused on opening, while the user has not seen that

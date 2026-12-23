@@ -21,9 +21,8 @@ import type {AppState, User, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem} from "./popover.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 
 // As the web app, the popover lists at most this many subgroups and
 // members.
@@ -129,12 +128,11 @@ function ViewAllLinks(props: {group: UserGroup; has_bots: boolean}): JSX.Element
 // Between a tagged link's URL and its text.
 const link_separator = "\u{2}";
 
-export function UserGroupPopover(props: {
-    group_id: number;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function UserGroupPopover(
+    props: PopoverFrame & {
+        group_id: number;
+    },
+): JSX.Element {
     const {state} = use_app();
     const is_guest = (): boolean => is_current_user_guest(state);
     const group = createMemo(() => state.user_groups[props.group_id]);

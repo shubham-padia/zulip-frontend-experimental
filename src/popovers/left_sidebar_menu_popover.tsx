@@ -32,11 +32,10 @@ import type {
 } from "../state/types.ts";
 
 import {open_folder_manage} from "./folder_manage_dialog.tsx";
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverChoice} from "./popover_choices.tsx";
 import {PopoverChoiceGroup} from "./popover_choices.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 
 // As the web app's settings_config.
 function unread_count_choices(): PopoverChoice<StreamUnreadsCountDisplayPolicy>[] {
@@ -59,12 +58,11 @@ function channel_view_choices(): PopoverChoice<WebChannelDefaultView>[] {
     ];
 }
 
-export function LeftSidebarMenuPopover(props: {
-    set_all_collapsed: (collapsed: boolean) => void;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function LeftSidebarMenuPopover(
+    props: PopoverFrame & {
+        set_all_collapsed: (collapsed: boolean) => void;
+    },
+): JSX.Element {
     const {state, actions} = use_app();
     const change = (settings: ViewSettingsChange): void => {
         void report_failure(state, actions.update_view_settings(settings));
@@ -130,12 +128,11 @@ export function LeftSidebarMenuPopover(props: {
 
 // A channel folder's menu. As the web app, only administrators may
 // manage a folder.
-export function ChannelFolderPopover(props: {
-    folder_id: number;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function ChannelFolderPopover(
+    props: PopoverFrame & {
+        folder_id: number;
+    },
+): JSX.Element {
     const {state} = use_app();
     const is_guest = (): boolean => is_current_user_guest(state);
     return (
@@ -173,11 +170,7 @@ export function ChannelFolderPopover(props: {
 
 // The menu of the plus beside the filter, for users who may create
 // channels; for others, the plus browses channels at once.
-export function AddChannelsPopover(props: {
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function AddChannelsPopover(props: PopoverFrame): JSX.Element {
     return (
         <Popover
             anchor={props.anchor}

@@ -21,9 +21,8 @@ import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState} from "../state/types.ts";
 
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 import type {TimedMessage} from "./scroll_to_time_data.ts";
 import {loaded_message_at, scroll_to_date_suggestions} from "./scroll_to_time_data.ts";
 
@@ -43,14 +42,13 @@ function loaded_messages(state: AppState, narrow: Narrow): TimedMessage[] {
     });
 }
 
-export function ScrollToTimePopover(props: {
-    narrow: Narrow;
-    // The timestamp of the date that was clicked.
-    timestamp: number;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function ScrollToTimePopover(
+    props: PopoverFrame & {
+        narrow: Narrow;
+        // The timestamp of the date that was clicked.
+        timestamp: number;
+    },
+): JSX.Element {
     const {state, actions} = use_app();
     const now = new Date();
     const date_input_id = createUniqueId();

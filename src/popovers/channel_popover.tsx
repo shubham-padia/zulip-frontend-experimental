@@ -33,11 +33,10 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {ChannelInfoHeader} from "./channel_info_header.tsx";
 import type {ChannelPopoverContext} from "./channel_popover_data.ts";
 import {channel_popover_data, channel_settings_hash} from "./channel_popover_data.ts";
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import "./channel_popover.css";
 import {PopoverConfirm} from "./popover_confirm.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 import {ShownChannel} from "./shown_channel.tsx";
 
 // Zulip's channel color palette, from stream_color.ts, by rows.
@@ -55,13 +54,12 @@ export function narrow_link(realm_url: string, hash: string): string {
     return `${realm_url.replace(/\/$/, "")}/${hash}`;
 }
 
-export function ChannelPopover(props: {
-    channel_id: number;
-    context?: ChannelPopoverContext | undefined;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function ChannelPopover(
+    props: PopoverFrame & {
+        channel_id: number;
+        context?: ChannelPopoverContext | undefined;
+    },
+): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
     const [view, set_view] = createSignal<ChannelPopoverView>("menu");

@@ -12,17 +12,12 @@ import {can_invite_to_organization} from "../right_sidebar/buddy_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {UserListStyle} from "../state/types.ts";
 
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverChoice} from "./popover_choices.tsx";
 import {PopoverChoiceGroup} from "./popover_choices.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 
-export function BuddyListPopover(props: {
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function BuddyListPopover(props: PopoverFrame): JSX.Element {
     const {state, actions} = use_app();
     // As the web app's settings_config.user_list_style_values.
     const styles: PopoverChoice<UserListStyle>[] = [

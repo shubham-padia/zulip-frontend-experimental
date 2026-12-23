@@ -14,17 +14,15 @@ import {find_channel} from "../state/channel_info.ts";
 
 import {ChannelInfoHeader} from "./channel_info_header.tsx";
 import {channel_settings_hash} from "./channel_popover_data.ts";
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 import {ShownChannel} from "./shown_channel.tsx";
 
-export function ChannelCard(props: {
-    channel_id: number;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function ChannelCard(
+    props: PopoverFrame & {
+        channel_id: number;
+    },
+): JSX.Element {
     const {state} = use_app();
     const channel = createMemo(() => find_channel(state, props.channel_id));
     return (

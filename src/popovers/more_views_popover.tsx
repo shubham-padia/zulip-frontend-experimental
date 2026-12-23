@@ -26,18 +26,16 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {get_unread_counts} from "../state/unread_counts.ts";
 
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 import {open_view_confirm} from "./view_confirm_dialog.tsx";
 
-export function MoreViewsPopover(props: {
-    condensed: boolean;
-    in_home_view: boolean;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function MoreViewsPopover(
+    props: PopoverFrame & {
+        condensed: boolean;
+        in_home_view: boolean;
+    },
+): JSX.Element {
     const {state, actions} = use_app();
     const drafts = compose_drafts(state);
     const url_context = make_narrow_url_context(state);
