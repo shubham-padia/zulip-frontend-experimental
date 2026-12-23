@@ -107,6 +107,10 @@
     align-items: center;
 }
 
+.recent-table.is-empty {
+    display: none;
+}
+
 .recent-head {
     position: sticky;
     top: 0;

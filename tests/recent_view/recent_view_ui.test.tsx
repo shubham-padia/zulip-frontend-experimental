@@ -1,6 +1,7 @@
 import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import {format_full_time} from "../../src/message_feed/time_format.ts";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, open_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
@@ -256,6 +257,35 @@ describe("RecentView", () => {
             Reflect.deleteProperty(draft.muted_user_ids, 8);
         });
         expect(lunch().querySelector("img[alt='King Hamlet']")).not.toBeNull();
+    });
+
+    it("offers to start a conversation when there is none", () => {
+        const {state, container} = render_recent(
+            make_state({
+                messages: {},
+                recent_view_history: {
+                    status: "loaded",
+                    oldest_message_id: undefined,
+                    found_oldest: true,
+                },
+            }),
+        );
+        const requests: unknown[] = [];
+        compose_controller(state).handle_requests((request) => {
+            requests.push(request);
+        });
+        expect(container.querySelector(".empty-state")?.textContent).toContain("No conversations.");
+        click(container.querySelector(":scope .empty-state button"));
+        expect(requests).toEqual([
+            {
+                kind: "start",
+                options: {
+                    message_type: "channel",
+                    trigger: "new_conversation",
+                    keep_composebox_empty: true,
+                },
+            },
+        ]);
     });
 
     it("loads the history when it is not loaded", () => {
