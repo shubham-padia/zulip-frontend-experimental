@@ -13,7 +13,6 @@ import {
     untrack,
 } from "solid-js";
 
-import {error_text} from "../api/error_text.ts";
 import {IconButton} from "../controls/icon_button.tsx";
 import {ComposeDraftsLink, use_compose_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {stop_tab_at_ends} from "../focus_trap.ts";
@@ -25,11 +24,6 @@ import {min_width_query, user_font_size_px} from "../layout/information_density.
 import {create_media_query} from "../layout/media_query.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import type {Narrow} from "../narrow_url.ts";
-import type {ScheduleBannerState} from "../scheduled_messages/schedule_banner.tsx";
-import {ScheduleBanner} from "../scheduled_messages/schedule_banner.tsx";
-import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
-import {scheduled_message_editing} from "../scheduled_messages/scheduled_message_editing.ts";
-import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -56,6 +50,7 @@ import {compose_placeholder} from "./compose_placeholder.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {same_recipient_exactly} from "./compose_recipient.ts";
 import {create_compose_replies} from "./compose_replies.ts";
+import {create_compose_scheduling} from "./compose_scheduling.tsx";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
@@ -171,22 +166,6 @@ export function ComposeBox(props: {
         field === "content" ? content_hint_id : recipient_hint_id;
     const recipient_error = (): string | undefined => hint("channel", "dm", "topic") ?? dm_error();
     const [shaking, set_shaking] = createSignal(false);
-    // A banner about scheduling the message.
-    const [schedule_banner, set_schedule_banner] = createSignal<ScheduleBannerState | undefined>(
-        undefined,
-    );
-    // When to send a message whose wildcard mention the user has yet to
-    // confirm, rather than now.
-    const [schedule_to_confirm, set_schedule_to_confirm] = createSignal<ScheduleChoice | undefined>(
-        undefined,
-    );
-    // The scheduled message that the box edits: saving it, or
-    // scheduling it at another time, changes it rather than
-    // scheduling a new one.
-    const [editing, set_editing] = createSignal<
-        {scheduled_message_id: number; timestamp: number} | undefined
-    >(undefined);
-
     const [topic_focused, set_topic_focused] = createSignal(false);
 
     // A field to focus once the box has rendered it.
@@ -350,7 +329,7 @@ export function ComposeBox(props: {
         const had_focus =
             compose_element !== undefined && compose_element.contains(document.activeElement);
         set_error(undefined);
-        set_schedule_banner(undefined);
+        scheduling.forget();
         preview.hide();
         set_widget_dialog(undefined);
         // The draft has no placeholders of files that did not upload.
@@ -588,7 +567,7 @@ export function ComposeBox(props: {
     }
 
     async function send(wildcard_acknowledged = false): Promise<void> {
-        set_schedule_to_confirm(undefined);
+        scheduling.forget_to_confirm();
         if (run_command()) {
             return;
         }
@@ -598,25 +577,12 @@ export function ComposeBox(props: {
             return;
         }
         const sent_to = banner_recipient();
-        // Sending a scheduled message that the box edits sends it
-        // now, so it is no longer scheduled.
-        const edited = editing();
-        if (edited !== undefined) {
-            try {
-                await actions.delete_scheduled_message(edited.scheduled_message_id);
-            } catch (request_error) {
-                set_schedule_banner({
-                    kind: "error",
-                    message: error_text(
-                        request_error,
-                        $t({defaultMessage: "An unknown error occurred."}),
-                    ),
-                });
-                return;
-            }
-            set_editing(undefined);
+        // Without a scheduled message, sending does not wait, so that the
+        // message shows at once.
+        if (scheduling.is_editing() && !(await scheduling.unschedule_edited())) {
+            return;
         }
-        set_schedule_banner(undefined);
+        scheduling.forget();
 
         const message_content = content_to_send(typed);
         // The local echo shows the message at once, so clear the box
@@ -654,141 +620,18 @@ export function ComposeBox(props: {
         }
     }
 
-    // Scheduling, as Zulip's compose.schedule_message_to_custom_date:
-    // the box empties once the server has the message.
-    async function schedule(choice: ScheduleChoice, wildcard_acknowledged = false): Promise<void> {
-        if (run_command()) {
-            return;
-        }
-        const to = validated_recipient(wildcard_acknowledged);
-        if (to === undefined) {
-            set_schedule_to_confirm(choice);
-            return;
-        }
-        set_schedule_to_confirm(undefined);
-        set_error(undefined);
-        set_schedule_banner(undefined);
-        const edited = editing();
-        try {
-            let scheduled_message_id: number;
-            if (edited === undefined) {
-                scheduled_message_id = await actions.schedule_message(
-                    to,
-                    content_to_send(content()),
-                    choice.timestamp,
-                );
-            } else {
-                scheduled_message_id = edited.scheduled_message_id;
-                await actions.update_scheduled_message(
-                    scheduled_message_id,
-                    to,
-                    content_to_send(content()),
-                    choice.timestamp,
-                );
-                set_editing(undefined);
-            }
-            clear_sent();
-            set_schedule_banner({
-                kind: "scheduled",
-                scheduled_message_id,
-                timestamp: choice.timestamp,
-                below_minimum: choice.below_minimum,
-            });
-        } catch (request_error) {
-            set_schedule_banner({
-                kind: "error",
-                message: error_text(
-                    request_error,
-                    $t({defaultMessage: "An unknown error occurred."}),
-                ),
-            });
-        }
-        textarea?.focus();
-    }
-
-    // As Zulip's undo_scheduled_message: the message goes back to
-    // the box, no longer scheduled.
-    async function undo_schedule(scheduled_message_id: number): Promise<void> {
-        const scheduled_message = state.scheduled_messages[scheduled_message_id];
-        try {
-            await actions.delete_scheduled_message(scheduled_message_id);
-        } catch (request_error) {
-            set_schedule_banner({
-                kind: "error",
-                message: error_text(
-                    request_error,
-                    $t({defaultMessage: "An unknown error occurred."}),
-                ),
-            });
-            return;
-        }
-        if (scheduled_message === undefined) {
-            set_schedule_banner(undefined);
-            return;
-        }
-        start(scheduled_message_compose_options(scheduled_message, state));
-        set_schedule_banner({
-            kind: "unscheduled",
-            timestamp: scheduled_message.scheduled_delivery_timestamp,
-        });
-    }
-
-    // Edits a scheduled message, such as one clicked in the scheduled
-    // messages view, as the web app's open_scheduled_message_in_compose.
-    const edit_requests = scheduled_message_editing(state);
-    createEffect(
-        () => edit_requests.request_count(),
-        () => {
-            const requested_id = edit_requests.take_request();
-            if (requested_id === undefined) {
-                return;
-            }
-            untrack(() => {
-                const scheduled_message = state.scheduled_messages[requested_id];
-                if (scheduled_message === undefined) {
-                    return;
-                }
-                start(scheduled_message_compose_options(scheduled_message, state));
-                set_editing({
-                    scheduled_message_id: requested_id,
-                    timestamp: scheduled_message.scheduled_delivery_timestamp,
-                });
-                set_schedule_banner({
-                    kind: "editing",
-                    timestamp: scheduled_message.scheduled_delivery_timestamp,
-                });
-            });
+    const scheduling = create_compose_scheduling({
+        is_open: open,
+        start,
+        focus_message: () => textarea?.focus(),
+        run_command,
+        validated_recipient,
+        get_content: () => content_to_send(content()),
+        clear_error() {
+            set_error(undefined);
         },
-    );
-    // A scheduled message that is sent or deleted while the box edits
-    // it is no longer scheduled, so scheduling the box's message again
-    // makes a new one.
-    createEffect(
-        () => {
-            const edited = editing();
-            return edited !== undefined &&
-                state.scheduled_messages[edited.scheduled_message_id] === undefined
-                ? edited
-                : undefined;
-        },
-        (gone) => {
-            if (gone !== undefined) {
-                set_editing(undefined);
-                set_schedule_banner({kind: "unscheduled", timestamp: gone.timestamp});
-            }
-        },
-    );
-    // Closing the box, such as for a narrow, ends editing and its
-    // banners.
-    createEffect(
-        () => open(),
-        (is_open) => {
-            if (!is_open) {
-                set_editing(undefined);
-                set_schedule_banner(undefined);
-            }
-        },
-    );
+        clear_sent,
+    });
 
     const is_mac = has_mac_keyboard();
     // Zulip's sm breakpoint. Below, the drafts link moves into the send
@@ -808,8 +651,7 @@ export function ComposeBox(props: {
     function start_new_message(): void {
         compose.start_new_message();
         // The draft is no longer the scheduled message.
-        set_editing(undefined);
-        set_schedule_banner(undefined);
+        scheduling.forget();
         preview.hide();
         update_typing(undefined);
         set_error(undefined);
@@ -920,10 +762,10 @@ export function ComposeBox(props: {
         clear_error() {
             set_error(undefined);
         },
-        is_scheduling: () => schedule_to_confirm() !== undefined,
+        is_scheduling: () => scheduling.to_confirm() !== undefined,
         confirm_wildcard() {
-            const choice = schedule_to_confirm();
-            void (choice === undefined ? send(true) : schedule(choice, true));
+            const choice = scheduling.to_confirm();
+            void (choice === undefined ? send(true) : scheduling.schedule(choice, true));
         },
         go_to_conversation: target.go,
         upload_file(file) {
@@ -1167,23 +1009,7 @@ export function ComposeBox(props: {
                             </p>
                         )}
                     </Show>
-                    <Show when={schedule_banner()}>
-                        {(banner) => (
-                            <ScheduleBanner
-                                banner={banner()}
-                                on_undo={(scheduled_message_id) => {
-                                    void undo_schedule(scheduled_message_id);
-                                }}
-                                on_schedule={(timestamp) => {
-                                    void schedule({timestamp, below_minimum: false});
-                                }}
-                                on_dismiss={() => {
-                                    set_schedule_banner(undefined);
-                                    textarea?.focus();
-                                }}
-                            />
-                        )}
-                    </Show>
+                    {scheduling.view()}
                     {uploads.view()}
                     <div class="compose-main">
                         <div
@@ -1336,18 +1162,12 @@ export function ComposeBox(props: {
                             }}
                             schedule={{
                                 twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
-                                schedule_for: (() => {
-                                    const banner = schedule_banner();
-                                    return banner?.kind === "unscheduled" ||
-                                        banner?.kind === "editing"
-                                        ? banner.timestamp
-                                        : undefined;
-                                })(),
+                                schedule_for: scheduling.earlier_time(),
                                 // A mention of everyone in a large channel
                                 // is confirmed after choosing the time.
                                 can_schedule: () => validated_recipient(true) !== undefined,
                                 on_schedule(choice) {
-                                    void schedule(choice);
+                                    void scheduling.schedule(choice);
                                 },
                             }}
                             on_new_message={
