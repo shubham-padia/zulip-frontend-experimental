@@ -70,4 +70,9 @@
     .presence-dot-deactivated {
         color: GrayText;
     }
+
+    /* The bar beside a quote is a background. */
+    .rendered-markdown :is(blockquote, .quote-source)::before {
+        background-color: CanvasText;
+    }
 }
