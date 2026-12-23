@@ -430,6 +430,7 @@ describe("RightSidebar", () => {
         expect(former.querySelector(".user-circle")?.className).toBe(
             "user-circle user-circle-deactivated",
         );
+        expect(former.querySelector(".zulip-icon-deactivated-circle")).not.toBeNull();
     });
 
     it("filters users, opening every section, and clears on Escape", () => {

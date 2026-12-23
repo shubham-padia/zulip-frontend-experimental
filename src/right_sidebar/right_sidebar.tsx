@@ -21,7 +21,7 @@ import {channel_settings_hash} from "../channels/channels_route.ts";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t, intl} from "../i18n.ts";
-import {ChevronDownIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
+import {ChevronDownIcon, DeactivatedIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
 import {invite_hash} from "../invite/invite_state.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -143,8 +143,6 @@ function BuddyRow(props: {
     const unread_count = (): number =>
         state.unread_direct_message_counts[String(props.user_id)] ?? 0;
     const style = (): UserListStyle => state.user_settings.user_list_style;
-    const circle_class = (): PresenceStatus | "deactivated" =>
-        is_deactivated() ? "deactivated" : status();
     // As the web app's presence_row, the "with status" style shows
     // the user's status text under their name.
     const shown_status_text = (): string | undefined =>
@@ -217,7 +215,7 @@ function BuddyRow(props: {
                     when={style() === "with_avatar"}
                     fallback={
                         <span class="buddy-presence-slot">
-                            <PresenceDot status={circle_class()} />
+                            <PresenceDot status={is_deactivated() ? "deactivated" : status()} />
                         </span>
                     }
                 >
@@ -228,10 +226,19 @@ function BuddyRow(props: {
                             alt=""
                             loading="lazy"
                         />
-                        <span
-                            class={["user-circle", `user-circle-${circle_class()}`]}
-                            aria-hidden="true"
-                        />
+                        <Show
+                            when={is_deactivated()}
+                            fallback={
+                                <span
+                                    class={["user-circle", `user-circle-${status()}`]}
+                                    aria-hidden="true"
+                                />
+                            }
+                        >
+                            <span class="user-circle user-circle-deactivated" aria-hidden="true">
+                                <DeactivatedIcon class="user-circle-deactivated-icon" />
+                            </span>
+                        </Show>
                     </span>
                 </Show>
                 <span dir="auto" class="buddy-label">

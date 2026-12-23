@@ -255,7 +255,21 @@
 }
 
 .user-circle-deactivated {
-    background-color: var(--color-user-circle-deactivated);
+    inset-inline-end: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+    border: none;
+    color: var(--color-user-circle-deactivated);
+    background-color: var(--color-background-sheet);
+}
+
+.user-circle-deactivated-icon {
+    width: calc(var(--scaled-px) * 12);
+    height: calc(var(--scaled-px) * 12);
+    stroke-width: 2.4;
 }
 
 .buddy-label {
