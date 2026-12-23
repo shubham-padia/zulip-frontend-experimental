@@ -298,6 +298,11 @@ export function EmojiPicker(props: {
                         />
                     )}
                 </For>
+                <Show when={emoji_data() !== undefined && first_emoji() === undefined}>
+                    <p class="emoji-picker-no-results" role="status">
+                        {$t({defaultMessage: "No matching results"})}
+                    </p>
+                </Show>
             </div>
             <div class="emoji-picker-showcase" aria-hidden="true">
                 <Show when={showcase() ?? first_emoji()}>
