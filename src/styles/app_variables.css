@@ -236,7 +236,7 @@
     /* Tabs and other choices of one of a few. */
     --color-text-segmented-control-selected: var(--color-text-default);
     --color-background-segmented-control: light-dark(
-        hsl(0deg 0% 0% / 6%),
+        hsl(225deg 45% 25% / 8%),
         hsl(220deg 60% 85% / 8%)
     );
     --color-background-segmented-control-selected: light-dark(

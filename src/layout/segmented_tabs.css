@@ -44,18 +44,18 @@
             color: var(--color-text-default);
         }
 
-        &:focus-visible {
-            outline: var(--focus-ring-outline);
-            /* Outside, it would cover the next tab. */
-            outline-offset: -2px;
-        }
-
         &:is([aria-selected="true"], [aria-current="page"]) {
             color: var(--color-text-segmented-control-selected);
             background-color: var(
                 --color-background-segmented-control-selected
             );
             box-shadow: var(--box-shadow-segmented-control-selected);
+        }
+
+        .keyboard-used &:focus-visible {
+            outline: var(--focus-ring-outline);
+            /* Outside, it would cover the next tab. */
+            outline-offset: -2px;
         }
 
         &[aria-disabled="true"],
