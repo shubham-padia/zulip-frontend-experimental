@@ -507,7 +507,7 @@
         height: 0.4em;
         border-radius: 50%;
         background-color: currentcolor;
-        font-size: calc(var(--scaled-px) * 11.5);
+        font-size: calc(var(--scaled-px) * 12);
     }
 }
 

@@ -1,7 +1,7 @@
 /* The view's name in "Make ... my home view", in bold as in the web
    app. */
 .popover-menu-item-highlight {
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-text-default);
 }
 

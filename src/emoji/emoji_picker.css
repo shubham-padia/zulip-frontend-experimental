@@ -13,7 +13,7 @@
     width: calc(6 * var(--scaled-px) * 38 + 5 * 2px + 2 * 2px + 2 * 6px + 2px);
     max-width: calc(100vw - 16px);
     padding: 6px;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.35;
     color: var(--color-text-default);
     background-color: var(--color-background-popover-menu);

@@ -241,7 +241,7 @@
     padding: 0 7px;
     border-radius: 8px;
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 500;
     cursor: pointer;
     transition:
@@ -337,7 +337,7 @@
         transparent
     );
     color: var(--color-text-default);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4286;
 }
 

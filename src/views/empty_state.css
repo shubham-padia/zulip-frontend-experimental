@@ -30,7 +30,7 @@
 
 .empty-state-title {
     font-size: calc(var(--scaled-px) * 17);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-text-default);
 }
 

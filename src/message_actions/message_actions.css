@@ -341,7 +341,7 @@
 .message-move-warning {
     margin: 0 0 12px;
     padding: 8px 10px;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-move-warning);
     background-color: var(--color-background-move-warning);
     border-radius: 9px;
