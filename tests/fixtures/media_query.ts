@@ -1,5 +1,6 @@
 // jsdom has no matchMedia. This stands in for it, for queries of the
-// form "(width >= 768px)", against a window width the test sets, the
+// form "(width >= 768px)" or "(width < 576px)", also joined with "and"
+// in parentheses and "or", against a window width the test sets, the
 // system's theme, which is light, and reduced motion, which is on so
 // that tooltips hide at once.
 
@@ -21,11 +22,19 @@ function matches(query: string): boolean {
     ) {
         return false;
     }
-    const match = /^\(width >= ([\d.]+)px\)$/.exec(query);
+    if (query.includes(" or ")) {
+        return query.split(" or ").some((part) => matches(part));
+    }
+    const joined = /^\((\(.+\)) and (\(.+\))\)$/.exec(query);
+    if (joined !== null) {
+        return matches(joined[1]!) && matches(joined[2]!);
+    }
+    const match = /^\(width (>=|<) ([\d.]+)px\)$/.exec(query);
     if (match === null) {
         throw new Error(`Unsupported media query: ${query}`);
     }
-    return window_width >= Number(match[1]);
+    const is_wide = window_width >= Number(match[2]);
+    return match[1] === ">=" ? is_wide : !is_wide;
 }
 
 export function stub_media_queries(width: number): void {

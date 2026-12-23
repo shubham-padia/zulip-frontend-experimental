@@ -58,7 +58,7 @@ import {
 import type {AppState, Message} from "../state/types.ts";
 
 import type {MenuPoint, MenuView, MessageActions} from "./message_actions.ts";
-import {first_control} from "./message_controls.tsx";
+import {first_control, hides_first_control} from "./message_controls.tsx";
 import {can_report_messages} from "./message_report.ts";
 import type {QuoteMenuTarget} from "./quote_selection.ts";
 import {quote_menu_target, selected_quote_target} from "./quote_selection.ts";
@@ -293,7 +293,7 @@ export function menu_items(
         has_account &&
         !message.is_me_message &&
         !is_in_archived_channel(state, message) &&
-        first_control(message, state) !== "react"
+        (first_control(message, state) !== "react" || hides_first_control())
     ) {
         groups.push([
             {
@@ -828,7 +828,9 @@ export function MessagePopovers(props: {
                       props.root(),
                       current.message_id,
                       current.anchor,
-                      ".message-control-react, .message-control-menu",
+                      hides_first_control()
+                          ? ".message-control-menu"
+                          : ".message-control-react, .message-control-menu",
                   );
         return current === undefined || anchor === undefined
             ? undefined
