@@ -1,6 +1,7 @@
 // The message field's placeholders, the same as the Zulip web app's.
 
 import {$t, intl} from "../i18n.ts";
+import {isolated_name} from "../layout/page_direction.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
@@ -34,10 +35,13 @@ export function compose_placeholder(
                 ? state.user_status_texts[user_id]
                 : undefined;
         return status === undefined || status === ""
-            ? $t({defaultMessage: "Message {recipient_names}"}, {recipient_names: names})
+            ? $t(
+                  {defaultMessage: "Message {recipient_names}"},
+                  {recipient_names: isolated_name(names)},
+              )
             : $t(
                   {defaultMessage: "Message {recipient_name} ({recipient_status})"},
-                  {recipient_name: names, recipient_status: status},
+                  {recipient_name: isolated_name(names), recipient_status: isolated_name(status)},
               );
     }
     const channel_name = options.channel?.name;
@@ -48,12 +52,15 @@ export function compose_placeholder(
     if (topic_name === "") {
         // While the user may be about to type a topic, too.
         if (!can_use_empty_topic(state, options.channel) || options.topic_focused) {
-            return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
+            return $t(
+                {defaultMessage: "Message #{channel_name}"},
+                {channel_name: isolated_name(channel_name)},
+            );
         }
         topic_name = state.realm.realm_empty_topic_display_name;
     }
     return $t(
         {defaultMessage: "Message #{channel_name} > {topic_name}"},
-        {channel_name, topic_name},
+        {channel_name: isolated_name(channel_name), topic_name: isolated_name(topic_name)},
     );
 }
