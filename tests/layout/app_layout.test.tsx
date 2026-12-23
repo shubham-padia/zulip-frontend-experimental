@@ -56,8 +56,8 @@ vi.mock("../../src/scheduled_messages/scheduled_messages_view.tsx", () => ({
     ScheduledMessagesView: () => <div class="stub-scheduled-messages" />,
 }));
 vi.mock("../../src/compose/compose_box.tsx", () => ({
-    ComposeBox: (props: {narrow: unknown}) => (
-        <div class="stub-compose-box">{JSON.stringify(props.narrow)}</div>
+    ComposeBox: (props: {narrow: unknown; start_narrow?: unknown}) => (
+        <div class="stub-compose-box">{JSON.stringify(props.narrow ?? props.start_narrow)}</div>
     ),
 }));
 
@@ -234,6 +234,14 @@ describe("AppLayout", () => {
             "Messages you started but have not sent yet.",
         );
         expect(document.title).toBe("Drafts - Zulip Dev - Zulip");
+    });
+
+    it("has a compose box in a channel's list of topics, for that channel", async () => {
+        const {container} = await render_at("#topics/channel/9-Denmark");
+        expect(narrow_shown(container, ".stub-compose-box")).toEqual({
+            kind: "channel",
+            channel_id: 9,
+        });
     });
 
     it("shows Scheduled messages on the message sheet, with no description", async () => {

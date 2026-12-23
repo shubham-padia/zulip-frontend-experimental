@@ -287,7 +287,10 @@ export function AppLayout(): JSX.Element {
     // As in the web app, the closed compose box shows in these views
     // too, to start a new conversation.
     const has_compose_view = (): boolean =>
-        view() === "inbox" || view() === "recent" || view() === "drafts";
+        view() === "inbox" ||
+        view() === "recent" ||
+        view() === "drafts" ||
+        channel_topics() !== undefined;
     // As in the web app, an organization that turned off presence
     // has no user list, and spectators see none.
     const show_user_list = (): boolean =>
@@ -469,6 +472,7 @@ export function AppLayout(): JSX.Element {
                                     <div class="compose-area">
                                         <ComposeBox
                                             narrow={undefined}
+                                            start_narrow={channel_topics_narrow()}
                                             on_emoji_button={emoji_picker.open}
                                         />
                                         {emoji_picker.view()}

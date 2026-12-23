@@ -171,6 +171,9 @@ export type EmojiButtonContext = {
 export function ComposeBox(props: {
     // Undefined in a view that is not a narrow, such as Inbox.
     narrow: Narrow | undefined;
+    // In a view that is not a narrow, where a new message starts: in
+    // the list of topics of a channel, that channel, as in Zulip.
+    start_narrow?: Narrow | undefined;
     // Opens an emoji picker. Without one, the emoji button types
     // the colon that starts emoji syntax.
     on_emoji_button?: (context: EmojiButtonContext) => void;
@@ -525,8 +528,11 @@ export function ComposeBox(props: {
         };
     });
 
+    // Where a message starts, if not from a focused row.
+    const place = (): Narrow | undefined => props.narrow ?? props.start_narrow;
+
     // Returns whether the box opened.
-    function start(options: ComposeStartOptions, narrow = props.narrow): boolean {
+    function start(options: ComposeStartOptions, narrow = place()): boolean {
         preview.hide();
         set_error(undefined);
         const field = compose.start(options, narrow);
@@ -568,7 +574,7 @@ export function ComposeBox(props: {
             ? $t({defaultMessage: "Reply to selected conversation"})
             : $t({defaultMessage: "Reply to selected message"});
     const new_conversation_tooltip = (): string => {
-        const {channel_id} = narrow_place(props.narrow);
+        const {channel_id} = narrow_place(place());
         const channel = channel_id === undefined ? undefined : state.channels[channel_id];
         if (channel === undefined) {
             return $t({defaultMessage: "New channel message"});
@@ -583,13 +589,19 @@ export function ComposeBox(props: {
             reply_to_message(message, "reply_button");
             return;
         }
-        const narrow = props.narrow ?? reply_target.current();
+        const narrow = props.narrow ?? reply_target.current() ?? props.start_narrow;
         if (is_topic_reply_blocked(narrow, state)) {
             show_reply_not_allowed();
             return;
         }
+        // As Zulip's "inbox_nofocus": from a channel's row or its list of
+        // topics, the message starts at its topic.
+        const is_new_topic = props.narrow === undefined && narrow?.kind === "channel";
         start(
-            {message_type: narrow?.kind === "dm" ? "dm" : "channel", trigger: "reply_button"},
+            {
+                message_type: narrow?.kind === "dm" ? "dm" : "channel",
+                trigger: is_new_topic ? "new_conversation" : "reply_button",
+            },
             narrow,
         );
     }

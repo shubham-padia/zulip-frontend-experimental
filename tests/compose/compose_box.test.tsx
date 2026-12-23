@@ -70,6 +70,7 @@ function mount(
         actions?: AppActions & {calls: unknown[][]};
         open?: boolean;
         on_emoji_button?: (context: EmojiButtonContext) => void;
+        start_narrow?: Narrow;
     } = {},
 ): {
     container: HTMLElement;
@@ -84,6 +85,7 @@ function mount(
         () => (
             <ComposeBox
                 narrow={current_narrow()}
+                start_narrow={options.start_narrow}
                 {...(options.on_emoji_button !== undefined && {
                     on_emoji_button: options.on_emoji_button,
                 })}
@@ -928,6 +930,29 @@ describe("opening and closing", () => {
         click(container, ".compose-close-button");
         click(container, ".compose-new-dm-button");
         expect(pills(container)).toEqual([]);
+    });
+
+    it("starts in the channel whose list of topics is shown", () => {
+        const {container, app} = mount(undefined, {
+            open: false,
+            start_narrow: {kind: "channel", channel_id: 9},
+        });
+        view_reply_target(app.state).take();
+        expect(container.querySelector(".compose-reply-button")!.textContent).toBe(
+            "Compose message",
+        );
+        for (const start of [
+            () => {
+                click(container, ".compose-reply-button");
+            },
+            () => press_key(document.body, "r"),
+            () => press_key(document.body, "c"),
+        ]) {
+            start();
+            expect(container.querySelector(".channel-picker-button")!.textContent).toBe("Denmark");
+            expect(document.activeElement).toBe(topic_input(container));
+            click(container, ".compose-close-button");
+        }
     });
 
     it("replies to the focused row's conversation in a view that is not a narrow", () => {
