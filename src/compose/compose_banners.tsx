@@ -6,40 +6,35 @@
 // Frosted look.
 
 import type {JSX} from "@solidjs/web";
-import {Portal} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
-import {$t, intl} from "../i18n.ts";
-import {feed_end} from "../message_feed/feed_end.ts";
+import {$t} from "../i18n.ts";
 import {is_conversation_view} from "../message_feed/read_policy.ts";
-import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import type {TopicRef} from "../popovers/topic_actions.ts";
 import {toggle_topic_resolved} from "../popovers/topic_actions.ts";
 import {unresolve_name} from "../resolved_topic.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {can_resolve_topics} from "../state/message_permissions.ts";
-import {can_apply_locally, contains_no_partial_conversations} from "../state/narrow_filter.ts";
+import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {Message, SentMessage} from "../state/types.ts";
-import {$t_jsx} from "../t_jsx.tsx";
-import {topic_display_name, topic_key} from "../topics.ts";
+import type {SentMessage} from "../state/types.ts";
+import {topic_key} from "../topics.ts";
 
-import type {BannerType} from "./compose_banner_row.tsx";
 import {ComposeBannerRow} from "./compose_banner_row.tsx";
+import type {ComposeBanner} from "./compose_banner_text.tsx";
+import {banner_kind, banner_text, banner_type} from "./compose_banner_text.tsx";
 import "./compose_banners.css";
 import {create_compose_fade} from "./compose_fade.ts";
 import type {SentNotice} from "./compose_notifications.ts";
 import {
     fading_notices,
     get_muted_narrow,
-    is_outside_narrow,
     jump_to_conversation_notice,
     notice_after_send,
     sent_message_conversation,
@@ -48,36 +43,13 @@ import {
 } from "./compose_notifications.ts";
 import {paste_context} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
-import type {MovedFrom} from "./compose_state.ts";
 import {compose_controller} from "./compose_state.ts";
 import type {ComposeError, ComposeErrorBanner} from "./compose_validate.ts";
 import type {ComposeWarning} from "./compose_warnings.ts";
 import {channels_needing_subscribers, compose_warnings, warning_key} from "./compose_warnings.ts";
-import type {LongPaste} from "./long_paste_banner.tsx";
 import {create_long_paste_banner} from "./long_paste_banner.tsx";
-import {
-    SubscribeThemButton,
-    banner_highlight,
-    mention_warning_text,
-    wildcard_text,
-} from "./mention_warnings.tsx";
-
-// How long the toast for a sent message that is not on screen stays,
-// as Frosted's toast with an action.
-const sent_toast_duration_ms = 5000;
-
-type ComposeBanner =
-    | {key: string; source: "error"; banner: ComposeErrorBanner}
-    | {key: string; source: "warning"; warning: ComposeWarning}
-    | {key: string; source: "notice"; notice: SentNotice}
-    | {key: string; source: "topic_moved"; from: MovedFrom}
-    | {key: string; source: "jumped_to_conversation"}
-    | {key: string; source: "partial_conversation"}
-    | {key: string; source: "messages_faded"; view: keyof typeof fading_notices}
-    | {key: string; source: "long_paste"; long_paste: LongPaste};
-
-// The message is outside the view, or in it below the screen.
-type SentToast = {id: number; message: Message; place: "outside" | "below"};
+import {SubscribeThemButton} from "./mention_warnings.tsx";
+import {create_sent_toast} from "./sent_toast.tsx";
 
 // The errors that come with a banner of their own; Zulip shows
 // the others next to a field. A missing subscription and a missing
@@ -97,42 +69,6 @@ const unclosable_banners = new Set<string>([
     "jumped_to_conversation",
     "messages_faded",
 ]);
-
-function banner_type(banner: ComposeBanner): BannerType {
-    switch (banner.source) {
-        case "error":
-            return banner.banner.kind === "wildcard_warning" ? "warning" : "error";
-        case "warning":
-            return banner.warning.kind === "not_subscribed" ||
-                banner.warning.kind === "channel_does_not_exist"
-                ? "error"
-                : "warning";
-        case "notice":
-            return banner.notice.kind === "unmute" ? "warning" : "success";
-        case "jumped_to_conversation":
-            return "success";
-        case "partial_conversation":
-            return "warning";
-        // "messages_faded", "topic_moved", "long_paste"
-        default:
-            return "info";
-    }
-}
-
-function banner_kind(banner: ComposeBanner): string {
-    switch (banner.source) {
-        case "error":
-            return banner.banner.kind;
-        case "warning":
-            return banner.warning.kind;
-        case "notice":
-            return banner.notice.kind;
-        // "messages_faded", "partial_conversation", "topic_moved",
-        // "long_paste"
-        default:
-            return banner.source;
-    }
-}
 
 export type ComposeBanners = {
     view: () => JSX.Element;
@@ -175,9 +111,7 @@ export function create_compose_banners(options: {
         upload_file: options.upload_file,
         paste_context: () => paste_context(state),
     });
-    const [sent_toast, set_sent_toast] = createSignal<SentToast | undefined>(undefined);
-    let toast_count = 0;
-    const end = feed_end(state);
+    const sent_toast = create_sent_toast({narrow: options.narrow, channel_name});
     // The names of channels the user composed to, for when one is
     // archived.
     const known_channel_names = new Map<number, string>();
@@ -197,18 +131,8 @@ export function create_compose_banners(options: {
     // And the notices about a sent message when the view changes.
     createEffect(options.narrow, () => {
         set_notice(undefined);
-        set_sent_toast(undefined);
+        sent_toast.clear();
     });
-
-    // Scrolled to, the message needs no more pointing at.
-    createEffect(
-        () => sent_toast()?.place === "below" && !end.is_above_end(),
-        (is_seen) => {
-            if (is_seen) {
-                set_sent_toast(undefined);
-            }
-        },
-    );
 
     const warnings = createMemo(() =>
         options.open() ? compose_warnings(options.recipient(), options.content(), state) : [],
@@ -393,185 +317,10 @@ export function create_compose_banners(options: {
         await report_failure(state, action());
     }
 
-    function topic_url(channel_id: number, topic: string, message_id: number): string {
-        const message = state.messages[message_id];
-        const context = make_narrow_url_context(state);
-        return message === undefined
-            ? narrow_to_hash({kind: "topic", channel_id, topic}, context)
-            : message_hash(message, context);
-    }
-
-    function render_content(banner: ComposeBanner): JSX.Element {
-        switch (banner.source) {
-            case "error":
-                return render_error(banner.banner);
-            case "warning":
-                return render_warning(banner.warning);
-            case "notice":
-                return render_notice(banner.notice);
-            case "topic_moved":
-                return render_topic_moved(banner.from);
-            case "jumped_to_conversation":
-                return $t_jsx(
-                    {
-                        defaultMessage:
-                            "Viewing the conversation where you sent your message. To go back, use the <z-highlight>back</z-highlight> button in your browser or desktop app.",
-                    },
-                    {"z-highlight": banner_highlight},
-                );
-            case "partial_conversation":
-                return $t({
-                    defaultMessage:
-                        "This conversation may have additional messages not shown in this view.",
-                });
-            case "messages_faded":
-                return banner.view === "conversation"
-                    ? $t({
-                          defaultMessage:
-                              "Messages in your view are faded to remind you that you are viewing a different conversation from the one you are composing to.",
-                      })
-                    : $t({
-                          defaultMessage:
-                              "To make it easier to tell where your message will be sent, messages in conversations you are not composing to are faded.",
-                      });
-            // "long_paste"
-            default:
-                return long_paste.text(banner.long_paste);
-        }
-    }
-
-    function render_error(error_banner: ComposeErrorBanner): JSX.Element {
-        switch (error_banner.kind) {
-            case "topic_missing":
-                return $t_jsx(
-                    {
-                        defaultMessage:
-                            "Sending messages to the <z-empty-topic>{empty_topic_display_name}</z-empty-topic> topic is not allowed in this channel.",
-                    },
-                    {
-                        empty_topic_display_name: state.realm.realm_empty_topic_display_name,
-                        "z-empty-topic": (chunks) => (
-                            <span class="compose-banner-empty-topic">{chunks}</span>
-                        ),
-                    },
-                );
-            case "wildcard_not_allowed":
-            case "wildcard_warning":
-                return wildcard_text(error_banner, channel_name);
-            // "not_subscribed", "channel_does_not_exist"
-            default:
-                return undefined;
-        }
-    }
-
-    function render_warning(warning: ComposeWarning): JSX.Element {
-        switch (warning.kind) {
-            case "not_subscribed":
-                return $t({
-                    defaultMessage:
-                        "You're not subscribed to this channel. You will not be notified if other users reply to your message.",
-                });
-            case "channel_does_not_exist":
-                return $t_jsx(
-                    {
-                        defaultMessage:
-                            "The channel <b>#{channel_name}</b> does not exist. Manage your subscriptions <z-link>on your Channels page</z-link>.",
-                    },
-                    {
-                        channel_name: channel_name(warning.channel_id),
-                        b: banner_highlight,
-                        "z-link": (chunks) => (
-                            <a class="compose-banner-link" href="#channels/all">
-                                {chunks}
-                            </a>
-                        ),
-                    },
-                );
-            case "recipient_not_subscribed":
-            case "group_not_subscribed":
-            case "private_channel_link":
-                return mention_warning_text(state, warning, channel_name);
-            case "guest_in_dm": {
-                const names = warning.user_ids.map(
-                    (user_id) => state.users[user_id]?.full_name ?? "",
-                );
-                return names.length === 1
-                    ? $t(
-                          {defaultMessage: "{name} is a guest in this organization."},
-                          {name: names[0]},
-                      )
-                    : $t(
-                          {defaultMessage: "{names} are guests in this organization."},
-                          {names: intl.formatList(names, {type: "conjunction"})},
-                      );
-            }
-            // "topic_resolved"
-            default:
-                return $t({
-                    defaultMessage:
-                        "You are sending a message to a resolved topic. You can send as-is or unresolve the topic first.",
-                });
-        }
-    }
-
-    function render_notice(sent_notice: SentNotice): JSX.Element {
-        if (sent_notice.kind === "unmute") {
-            return (
-                <>
-                    {sent_notice.muted_narrow === "channel"
-                        ? $t({defaultMessage: "Your message was sent to a channel you have muted."})
-                        : $t({
-                              defaultMessage: "Your message was sent to a topic you have muted.",
-                          })}{" "}
-                    {$t({defaultMessage: "You will not receive notifications about new messages."})}
-                </>
-            );
-        }
-        const link = (chunks: JSX.Element[]): JSX.Element => (
-            <a
-                class="compose-banner-link"
-                href={topic_url(sent_notice.channel_id, sent_notice.topic, sent_notice.message_id)}
-            >
-                {chunks}
-            </a>
-        );
-        const values = {
-            channel_name: channel_name(sent_notice.channel_id),
-            topic_name: topic_display_name(sent_notice.topic, state.realm),
-            "z-link": link,
-        };
-        return sent_notice.followed
-            ? $t_jsx(
-                  {
-                      defaultMessage:
-                          "Now following <z-link>#{channel_name} > {topic_name}</z-link>.",
-                  },
-                  values,
-              )
-            : $t_jsx(
-                  {defaultMessage: "Unmuted <z-link>#{channel_name} > {topic_name}</z-link>."},
-                  values,
-              );
-    }
-
-    function render_topic_moved(from: MovedFrom): JSX.Element {
-        const href = narrow_to_hash(
-            {kind: "topic", channel_id: from.channel_id, topic: from.topic},
-            make_narrow_url_context(state),
-        );
-        return $t_jsx(
-            {
-                defaultMessage:
-                    "The topic you were composing to (<z-link></z-link>) was moved, and the destination for your message has been updated to its new location.",
-            },
-            {
-                "z-link": () => (
-                    <a class="compose-banner-link" href={href}>
-                        {`#${channel_name(from.channel_id)} > ${topic_display_name(from.topic, state.realm)}`}
-                    </a>
-                ),
-            },
-        );
+    function render_text(banner: ComposeBanner): JSX.Element {
+        return banner.source === "long_paste"
+            ? long_paste.text(banner.long_paste)
+            : banner_text(banner, channel_name, state);
     }
 
     // Never shows the one-time notice again.
@@ -711,69 +460,6 @@ export function create_compose_banners(options: {
         }
     }
 
-    function show_sent_toast(message: Message, place: SentToast["place"]): void {
-        toast_count += 1;
-        set_sent_toast({id: toast_count, message, place});
-    }
-
-    // Points to a sent message that the user can't see where they are.
-    function note_sent_message(message_id: number, narrow: Narrow | undefined): void {
-        const message = state.messages[message_id];
-        if (message === undefined) {
-            return;
-        }
-        // A view that is not a narrow shows no messages.
-        if (narrow === undefined || is_outside_narrow(message, narrow, state)) {
-            show_sent_toast(message, "outside");
-        } else if (untrack(end.is_above_end)) {
-            show_sent_toast(message, "below");
-        }
-    }
-
-    // Only the server knows if a message belongs in a search, as in
-    // the web app's notify_messages_outside_current_search.
-    async function note_sent_from_search(message_id: number, narrow: Narrow): Promise<void> {
-        const key = narrow_key(narrow);
-        let matches: ReadonlySet<number> | undefined;
-        try {
-            matches = await actions.check_narrow_matches(key, [message_id]);
-        } catch {
-            // The message was sent, and only this notice is lost.
-            return;
-        }
-        const current = untrack(options.narrow);
-        if (matches === undefined || current === undefined || narrow_key(current) !== key) {
-            return;
-        }
-        const message = state.messages[message_id];
-        if (message !== undefined && !matches.has(message_id)) {
-            show_sent_toast(message, "outside");
-        } else {
-            note_sent_message(message_id, narrow);
-        }
-    }
-
-    function sent_toast_label(message: Message): string {
-        if (message.type === "stream") {
-            return $t(
-                {defaultMessage: "Message sent to #{channel_name} › {topic_name}"},
-                {
-                    channel_name: channel_name(message.stream_id),
-                    topic_name: topic_display_name(message.topic, state.realm),
-                },
-            );
-        }
-        if (is_conversation_with_self(message.recipient_ids, state)) {
-            return $t({defaultMessage: "Message sent to yourself"});
-        }
-        return $t(
-            {defaultMessage: "Message sent to {recipient_names}"},
-            {
-                recipient_names: intl.formatList(get_recipient_names(message.recipient_ids, state)),
-            },
-        );
-    }
-
     return {
         are_shown: () => banner_keys().length > 0,
         view: () => (
@@ -803,7 +489,7 @@ export function create_compose_banners(options: {
                                                 on_close={() => {
                                                     close(current());
                                                 }}
-                                                text={render_content(current())}
+                                                text={render_text(current())}
                                                 actions={render_actions(current())}
                                             />
                                         )}
@@ -813,15 +499,7 @@ export function create_compose_banners(options: {
                         </For>
                     </div>
                 </Show>
-                <SentToastView
-                    toast={sent_toast()}
-                    label={(message) => sent_toast_label(message)}
-                    href={(message) => message_hash(message, make_narrow_url_context(state))}
-                    on_scroll_down={end.scroll_to_end}
-                    on_done={() => {
-                        set_sent_toast(undefined);
-                    }}
-                />
+                {sent_toast.view()}
             </>
         ),
         on_paste: long_paste.on_paste,
@@ -829,7 +507,7 @@ export function create_compose_banners(options: {
         on_sending() {
             // As Zulip's clear_message_sent_banners.
             set_notice(undefined);
-            set_sent_toast(undefined);
+            sent_toast.clear();
         },
         on_sent(to, sent) {
             if (to.kind === "channel" && to.channel_id !== undefined) {
@@ -858,102 +536,7 @@ export function create_compose_banners(options: {
                 )}/near/${sent.message_id}`;
                 return;
             }
-            if (narrow !== undefined && !can_apply_locally(narrow)) {
-                void note_sent_from_search(sent.message_id, narrow);
-                return;
-            }
-            note_sent_message(sent.message_id, narrow);
+            sent_toast.show_if_out_of_view(sent.message_id);
         },
     };
-}
-
-// The Frosted toast for a sent message that is not on screen, with a
-// link to its conversation if it is outside the view, or a button that
-// scrolls to it if it is further down. It stays while the pointer or focus is on it.
-function SentToastView(props: {
-    toast: SentToast | undefined;
-    label: (message: Message) => string;
-    href: (message: Message) => string;
-    on_scroll_down: () => void;
-    on_done: () => void;
-}): JSX.Element {
-    const [held, set_held] = createSignal(false);
-    function finish(): void {
-        set_held(false);
-        props.on_done();
-    }
-    createEffect(
-        () => [props.toast, held()] as const,
-        ([toast, is_held]) => {
-            if (toast === undefined || is_held) {
-                return undefined;
-            }
-            const timer = setTimeout(() => {
-                props.on_done();
-            }, sent_toast_duration_ms);
-            return () => {
-                clearTimeout(timer);
-            };
-        },
-    );
-    return (
-        <Portal>
-            <div class="compose-sent-toast-region" role="status" aria-live="polite">
-                <Show when={props.toast} keyed>
-                    {(toast) => (
-                        <div
-                            class="compose-sent-toast"
-                            onPointerEnter={() => {
-                                set_held(true);
-                            }}
-                            onPointerLeave={() => {
-                                set_held(false);
-                            }}
-                            onFocusIn={() => {
-                                set_held(true);
-                            }}
-                            onFocusOut={() => {
-                                set_held(false);
-                            }}
-                        >
-                            <Show
-                                when={toast.place === "outside"}
-                                fallback={
-                                    <>
-                                        <span class="compose-sent-toast-text">
-                                            {$t({
-                                                defaultMessage:
-                                                    "Sent! Scroll down to view your message.",
-                                            })}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            class="compose-sent-toast-action"
-                                            onClick={() => {
-                                                finish();
-                                                props.on_scroll_down();
-                                            }}
-                                        >
-                                            {$t({defaultMessage: "Scroll down"})}
-                                        </button>
-                                    </>
-                                }
-                            >
-                                <span class="compose-sent-toast-text">
-                                    {props.label(toast.message)}
-                                </span>
-                                <a
-                                    class="compose-sent-toast-action"
-                                    href={props.href(toast.message)}
-                                    onClick={finish}
-                                >
-                                    {$t({defaultMessage: "Go to conversation"})}
-                                </a>
-                            </Show>
-                        </div>
-                    )}
-                </Show>
-            </div>
-        </Portal>
-    );
 }
