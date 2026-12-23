@@ -27,9 +27,8 @@ import {
 import {view_fragment} from "../left_sidebar/navigation_views.ts";
 import {use_app} from "../state/app_context.ts";
 
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 import type {SidebarMenuView} from "./popover_state.ts";
 import {open_view_confirm} from "./view_confirm_dialog.tsx";
 import type {ViewMenuItem} from "./view_popover_data.ts";
@@ -132,12 +131,11 @@ function item_icon(item: ViewMenuItem): IconComponent {
     return TrashIcon;
 }
 
-export function ViewPopover(props: {
-    view: SidebarMenuView;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function ViewPopover(
+    props: PopoverFrame & {
+        view: SidebarMenuView;
+    },
+): JSX.Element {
     const {state, actions} = use_app();
     const drafts = compose_drafts(state);
     const items = createMemo(() => view_menu_items(state, props.view, drafts.count()));

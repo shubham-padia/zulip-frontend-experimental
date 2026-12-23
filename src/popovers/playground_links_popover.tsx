@@ -9,19 +9,17 @@ import {For, onSettled} from "solid-js";
 import {$t} from "../i18n.ts";
 import {ExternalLinkIcon} from "../icons.tsx";
 
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover} from "./popover.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 
 // A playground, with the URL that opens the block's code in it.
 export type PlaygroundLink = {id: number; name: string; url: string};
 
-export function PlaygroundLinksPopover(props: {
-    links: readonly PlaygroundLink[];
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function PlaygroundLinksPopover(
+    props: PopoverFrame & {
+        links: readonly PlaygroundLink[];
+    },
+): JSX.Element {
     // The button stays shown, and says it is expanded, while its
     // menu is open.
     onSettled(() => {

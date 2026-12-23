@@ -19,22 +19,20 @@ import type {User} from "../state/types.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 import {LargeAvatar} from "../user_profile/large_avatar.tsx";
 
-import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
+import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem} from "./popover.tsx";
-import type {PopoverPlacement} from "./popover_position.ts";
 import {UserCardActions, sent_by_hash, user_dm_hash} from "./user_card_actions.tsx";
 import {UserCardDetails} from "./user_card_details.tsx";
 
 // The card of a user the client does not know, such as one that the
 // organization's settings keep the current user from seeing, as
 // user_card_popover_for_unknown_user.hbs.
-function UnknownUserCard(props: {
-    user_id: number;
-    sent_by_hash: string;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+function UnknownUserCard(
+    props: PopoverFrame & {
+        user_id: number;
+        sent_by_hash: string;
+    },
+): JSX.Element {
     const {state} = use_app();
     return (
         <Popover
@@ -72,12 +70,11 @@ function UnknownUserCard(props: {
 
 // The card of a deleted user, of whom only the name is left, as
 // user_card_popover_for_deleted_user.hbs.
-function DeletedUserCard(props: {
-    user: User;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+function DeletedUserCard(
+    props: PopoverFrame & {
+        user: User;
+    },
+): JSX.Element {
     return (
         <Popover
             anchor={props.anchor}
@@ -107,16 +104,15 @@ function DeletedUserCard(props: {
     );
 }
 
-export function UserCard(props: {
-    user_id: number;
-    // The message the card opened from, if any.
-    message_id?: number | undefined;
-    anchor: PopoverAnchor;
-    placement: PopoverPlacement;
-    // Shows another user's card in place of this one.
-    on_show_user: (user_id: number) => void;
-    on_close: (reason: PopoverCloseReason) => void;
-}): JSX.Element {
+export function UserCard(
+    props: PopoverFrame & {
+        user_id: number;
+        // The message the card opened from, if any.
+        message_id?: number | undefined;
+        // Shows another user's card in place of this one.
+        on_show_user: (user_id: number) => void;
+    },
+): JSX.Element {
     const {state} = use_app();
     const user = createMemo(() => state.users[props.user_id]);
     // As in the user list, bots have none.
