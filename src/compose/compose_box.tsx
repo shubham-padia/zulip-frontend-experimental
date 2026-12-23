@@ -98,7 +98,6 @@ import {
     content_to_send,
     dm_permission_error,
     dm_recipient_error,
-    message_too_long_text,
     topic_to_send,
     validate_compose,
 } from "./compose_validate.ts";
@@ -973,14 +972,13 @@ export function ComposeBox(props: {
         set_shaking(true);
     }
 
-    // Where the message goes, once the box passes Zulip's checks,
-    // or undefined after showing what is wrong. wildcard_acknowledged:
-    // the user confirmed the warning about a wildcard mention in a
-    // large channel.
-    function validated_recipient(wildcard_acknowledged = false): MessageRecipient | undefined {
+    // Why the message can't be sent now, if it can't.
+    // wildcard_acknowledged: the user confirmed the warning about a
+    // wildcard mention in a large channel.
+    function find_error(wildcard_acknowledged: boolean): ComposeError | undefined {
         const current = recipient();
         const channel_id = current.kind === "channel" ? current.channel_id : undefined;
-        const invalid = validate_compose({
+        return validate_compose({
             kind: current.kind,
             channel_id,
             channel: channel_id === undefined ? undefined : state.channels[channel_id],
@@ -997,6 +995,12 @@ export function ComposeBox(props: {
             mention_state: state,
             wildcard_acknowledged,
         });
+    }
+
+    // Where the message goes, once the box passes Zulip's checks,
+    // or undefined after showing what is wrong.
+    function validated_recipient(wildcard_acknowledged = false): MessageRecipient | undefined {
+        const invalid = find_error(wildcard_acknowledged);
         if (invalid !== undefined) {
             set_error(invalid);
             if (invalid.banner?.kind === "wildcard_warning") {
@@ -1008,6 +1012,7 @@ export function ComposeBox(props: {
             focus_field(invalid.field);
             return undefined;
         }
+        const current = recipient();
         if (current.kind === "dm") {
             return {kind: "dm", user_ids: current.user_ids};
         }
@@ -1286,23 +1291,16 @@ export function ComposeBox(props: {
     const length_level = (): ReturnType<typeof message_length_status>["level"] =>
         message_length_status(content(), state.realm.max_message_length).level;
 
-    // As in Zulip, Send looks disabled while there is nothing to
-    // send, and its tooltip says why. A click still shows the error.
-    const content_is_empty = (): boolean => /^\s*$/.test(content());
-    // Why Send is disabled, which its tooltip shows instead of the
-    // key that sends, as the web app's.
-    const send_disabled_reason = (): string | undefined => {
-        if (content_is_empty()) {
-            return $t({defaultMessage: "Compose a message."});
-        }
-        if (length_level() === "over") {
-            return message_too_long_text(state.realm.max_message_length);
-        }
-        if (is_uploading()) {
-            return $t({defaultMessage: "Cannot send message while files are being uploaded."});
-        }
-        return undefined;
-    };
+    // Why Send looks disabled, which its tooltip says instead of the
+    // key that sends, as the web app's
+    // validate_and_update_send_button_status. A click still shows the
+    // error.
+    const send_disabled_reason = createMemo((): string | undefined => {
+        // The user can only confirm a wildcard mention once sending
+        // has shown the warning about it.
+        const wildcard_warning_shown = error()?.banner?.kind === "wildcard_warning";
+        return find_error(!wildcard_warning_shown)?.message;
+    });
     const send_tooltip = (): string => send_disabled_reason() ?? $t({defaultMessage: "Send"});
 
     function close_widget_dialog(): void {
