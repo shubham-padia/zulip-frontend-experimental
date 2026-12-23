@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createStore, createUniqueId, untrack} from "solid-js";
 
 import {UserError} from "../api/error_text.ts";
+import {IconButton} from "../controls/icon_button.tsx";
 import {create_row_reorder} from "../controls/row_reorder.tsx";
 import {$t} from "../i18n.ts";
 import {TrashIcon} from "../icons.tsx";
@@ -226,11 +227,11 @@ export function ComposeWidgetDialog(props: {
                                     }}
                                 />
                             </Show>
-                            <button
-                                type="button"
+                            <IconButton
                                 class="compose-widget-row-delete"
-                                aria-label={$t({defaultMessage: "Delete"})}
-                                data-tooltip={$t({defaultMessage: "Delete"})}
+                                label={$t({defaultMessage: "Delete"})}
+                                icon={TrashIcon}
+                                tone="danger"
                                 onClick={() => {
                                     set_rows((draft) => {
                                         const index = draft.findIndex(
@@ -239,9 +240,7 @@ export function ComposeWidgetDialog(props: {
                                         draft.splice(index, 1);
                                     });
                                 }}
-                            >
-                                <TrashIcon class="compose-widget-row-delete-icon" />
-                            </button>
+                            />
                         </li>
                     )}
                 </For>

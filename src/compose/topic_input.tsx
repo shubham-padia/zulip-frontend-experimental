@@ -9,6 +9,7 @@ import "./topic_input.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CornerDownRightIcon, SquarePlusIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -314,13 +315,13 @@ export function TopicInput(props: {
                     props.disabled !== true
                 }
             >
-                <button
-                    type="button"
+                <IconButton
                     class="topic-input-new-button"
+                    label={new_topic_label()}
+                    icon={SquarePlusIcon}
+                    size="small"
                     // As in Zulip, Tab goes from the topic to the message.
                     tabindex="-1"
-                    aria-label={new_topic_label()}
-                    data-tooltip={new_topic_label()}
                     onMouseDown={(event) => {
                         event.preventDefault();
                     }}
@@ -328,9 +329,7 @@ export function TopicInput(props: {
                         props.on_input("");
                         input?.focus();
                     }}
-                >
-                    <SquarePlusIcon class="topic-input-new-icon" />
-                </button>
+                />
             </Show>
         </div>
     );

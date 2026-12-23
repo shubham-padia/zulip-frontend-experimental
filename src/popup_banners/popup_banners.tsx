@@ -7,6 +7,7 @@ import "./popup_banners.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -115,16 +116,14 @@ export function PopupBanners(): JSX.Element {
                             role="alert"
                         >
                             <ConnectionErrorBanner failure={status()} />
-                            <button
-                                type="button"
+                            <IconButton
                                 class="popup-banner-close"
-                                aria-label={$t({defaultMessage: "Close"})}
+                                label={$t({defaultMessage: "Close"})}
+                                icon={CloseIcon}
                                 onClick={() => {
                                     set_closed_status(connection.status());
                                 }}
-                            >
-                                <CloseIcon class="popup-banner-close-icon" />
-                            </button>
+                            />
                         </div>
                     )}
                 </Match>

@@ -13,6 +13,7 @@ import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, SearchIcon} from "../icons.tsx";
 import {CardButton} from "../popovers/card_button.tsx";
@@ -85,16 +86,15 @@ function ListFilter(props: {value: string; on_input: (value: string) => void}): 
                 }}
             />
             <Show when={props.value !== ""}>
-                <button
-                    type="button"
+                <IconButton
                     class="user-profile-filter-clear"
-                    aria-label={$t({defaultMessage: "Clear filter"})}
+                    label={$t({defaultMessage: "Clear filter"})}
+                    icon={CloseIcon}
+                    size="small"
                     onClick={() => {
                         props.on_input("");
                     }}
-                >
-                    <CloseIcon class="user-profile-filter-clear-icon" />
-                </button>
+                />
             </Show>
         </div>
     );

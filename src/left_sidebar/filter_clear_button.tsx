@@ -3,20 +3,20 @@
 
 import type {JSX} from "@solidjs/web";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 
 export function FilterClearButton(props: {on_clear: () => void}): JSX.Element {
     return (
-        <button
-            type="button"
+        <IconButton
             class="left-sidebar-filter-clear"
-            aria-label={$t({defaultMessage: "Clear filter"})}
+            label={$t({defaultMessage: "Clear filter"})}
+            icon={CloseIcon}
+            size="small"
             onClick={() => {
                 props.on_clear();
             }}
-        >
-            <CloseIcon class="left-sidebar-filter-clear-icon" />
-        </button>
+        />
     );
 }

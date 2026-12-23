@@ -108,34 +108,6 @@
     }
 }
 
-.popup-banner-close {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: calc(var(--scaled-px) * 30);
-    height: calc(var(--scaled-px) * 30);
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: none;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition:
-        color 150ms,
-        background-color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.popup-banner-close-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-}
-
 @keyframes popup-banner-enter {
     from {
         opacity: 0;

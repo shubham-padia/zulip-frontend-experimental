@@ -48,6 +48,7 @@ import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {create_message_preview} from "../compose/message_preview.tsx";
 import {handle_tab_to_submit} from "../compose/tab_to_submit.ts";
 import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {AttachmentIcon, CheckIcon, CloseIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
@@ -546,16 +547,16 @@ export function MessageEditForm(props: {
                         {(upload_failure) => (
                             <li class="compose-upload compose-upload-error" role="alert">
                                 <span class="compose-upload-text">{upload_failure.message}</span>
-                                <button
-                                    type="button"
+                                <IconButton
                                     class="compose-upload-dismiss"
-                                    aria-label={$t({defaultMessage: "Dismiss"})}
+                                    label={$t({defaultMessage: "Dismiss"})}
+                                    icon={CloseIcon}
+                                    size="small"
+                                    tone="inherit"
                                     onClick={() => {
                                         uploads.dismiss_error(upload_failure.id);
                                     }}
-                                >
-                                    <CloseIcon class="compose-upload-dismiss-icon" />
-                                </button>
+                                />
                             </li>
                         )}
                     </For>
@@ -610,23 +611,15 @@ export function MessageEditForm(props: {
                     onKeyDown={on_textarea_keydown}
                 />
                 <Show when={read_only()}>
-                    <button
-                        type="button"
+                    <IconButton
                         class="message-edit-copy"
-                        aria-label={$t({defaultMessage: "Copy and close"})}
-                        data-tooltip={$t({defaultMessage: "Copy and close"})}
+                        label={$t({defaultMessage: "Copy and close"})}
+                        icon={copied() ? CheckIcon : CopyIcon}
                         disabled={original() === undefined}
                         onClick={() => {
                             void copy_and_close();
                         }}
-                    >
-                        <Show
-                            when={copied()}
-                            fallback={<CopyIcon class="message-edit-copy-icon" />}
-                        >
-                            <CheckIcon class="message-edit-copy-icon" />
-                        </Show>
-                    </button>
+                    />
                 </Show>
             </div>
             <Show when={error()}>

@@ -882,28 +882,7 @@
 }
 
 .left-sidebar-filter-clear {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 20);
-    height: calc(var(--scaled-px) * 20);
-    margin-inline-end: -6px;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: var(--color-text-muted);
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-glass);
-    }
-}
-
-.left-sidebar-filter-clear-icon {
-    width: calc(var(--scaled-px) * 13);
-    height: calc(var(--scaled-px) * 13);
+    margin-inline-end: -8px;
 }
 
 /* The zoomed-in channel's row keeps its place at the top while its

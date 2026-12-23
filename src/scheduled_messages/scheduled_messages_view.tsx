@@ -8,6 +8,7 @@ import "./scheduled_messages.css";
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, onSettled} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, intl} from "../i18n.ts";
 import {
@@ -180,19 +181,18 @@ function ScheduledMessageCard(props: {
                         state.user_settings.twenty_four_hour_time,
                     )}
                 </time>
-                <button
-                    type="button"
+                <IconButton
                     class="scheduled-message-delete"
+                    label={$t({defaultMessage: "Delete"})}
+                    tooltip={$t({defaultMessage: "Delete scheduled message"})}
+                    icon={TrashIcon}
+                    tone="danger"
                     data-nav-col="delete"
-                    aria-label={$t({defaultMessage: "Delete"})}
-                    data-tooltip={$t({defaultMessage: "Delete scheduled message"})}
                     data-tooltip-hotkey="Backspace"
                     onClick={() => {
                         props.on_delete();
                     }}
-                >
-                    <TrashIcon class="app-icon" />
-                </button>
+                />
             </div>
             {/* As the web app's overlay, a click or Enter edits the
                 message; its links still open. */}

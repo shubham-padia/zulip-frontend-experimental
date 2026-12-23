@@ -105,43 +105,6 @@
     margin-inline-start: auto;
 }
 
-.compose-banner-close {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 28);
-    margin: 0;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 8px;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: color-mix(
-            in srgb,
-            var(--compose-banner-color) 14%,
-            transparent
-        );
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-}
-
-.compose-banner-close-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-}
-
 /* Frosted's toast. */
 .compose-sent-toast-region {
     position: fixed;
@@ -206,9 +169,5 @@
     .compose-banner,
     .compose-sent-toast {
         animation: none;
-    }
-
-    .compose-banner-close {
-        transition: none;
     }
 }

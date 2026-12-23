@@ -10,6 +10,7 @@ import "./reminders.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, onSettled} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {AlarmClockIcon, CircleAlertIcon, DirectMessageIcon, TrashIcon} from "../icons.tsx";
@@ -83,19 +84,18 @@ function ReminderCard(props: {reminder: Reminder; on_delete: () => void}): JSX.E
                         state.user_settings.twenty_four_hour_time,
                     )}
                 </time>
-                <button
-                    type="button"
+                <IconButton
                     class="scheduled-message-delete"
+                    label={$t({defaultMessage: "Delete"})}
+                    tooltip={$t({defaultMessage: "Delete reminder"})}
+                    icon={TrashIcon}
+                    tone="danger"
                     data-nav-col="delete"
-                    aria-label={$t({defaultMessage: "Delete"})}
-                    data-tooltip={$t({defaultMessage: "Delete reminder"})}
                     data-tooltip-hotkey="Backspace"
                     onClick={() => {
                         props.on_delete();
                     }}
-                >
-                    <TrashIcon class="app-icon" />
-                </button>
+                />
             </div>
             {/* As the web app's overlay, a reminder cannot be edited;
                 its body takes the focus so that the arrow keys and

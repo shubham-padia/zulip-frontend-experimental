@@ -1,5 +1,5 @@
-// The app's text buttons. Icon buttons keep the styles of the bar or
-// row they are in.
+// The app's text buttons. A button that is only an icon is an
+// IconButton.
 
 import "./button.css";
 

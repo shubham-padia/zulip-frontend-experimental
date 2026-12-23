@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 
@@ -36,17 +37,15 @@ export function ComposeBannerRow(props: {
             <div class="compose-banner-actions">
                 {props.actions}
                 <Show when={props.closable}>
-                    <button
-                        type="button"
+                    <IconButton
                         class="compose-banner-close"
-                        aria-label={$t({defaultMessage: "Dismiss"})}
-                        data-tooltip={$t({defaultMessage: "Dismiss"})}
+                        label={$t({defaultMessage: "Dismiss"})}
+                        icon={CloseIcon}
+                        tone="inherit"
                         onClick={() => {
                             props.on_close();
                         }}
-                    >
-                        <CloseIcon class="compose-banner-close-icon" />
-                    </button>
+                    />
                 </Show>
             </div>
         </div>

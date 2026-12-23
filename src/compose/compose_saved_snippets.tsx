@@ -21,6 +21,7 @@ import {
     onSettled,
 } from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -372,28 +373,23 @@ function SavedSnippetsList(props: {
                                     </span>
                                 </span>
                             </button>
-                            <button
-                                type="button"
-                                class="saved-snippet-icon-button"
-                                aria-label={$t({defaultMessage: "Edit snippet"})}
-                                data-tooltip={$t({defaultMessage: "Edit snippet"})}
+                            <IconButton
+                                class="saved-snippet-edit"
+                                label={$t({defaultMessage: "Edit snippet"})}
+                                icon={EditIcon}
                                 onClick={() => {
                                     props.on_edit(snippet);
                                 }}
-                            >
-                                <EditIcon class="saved-snippet-icon" />
-                            </button>
-                            <button
-                                type="button"
-                                class="saved-snippet-icon-button saved-snippet-delete"
-                                aria-label={$t({defaultMessage: "Delete snippet"})}
-                                data-tooltip={$t({defaultMessage: "Delete snippet"})}
+                            />
+                            <IconButton
+                                class="saved-snippet-delete"
+                                label={$t({defaultMessage: "Delete snippet"})}
+                                icon={TrashIcon}
+                                tone="danger"
                                 onClick={() => {
                                     props.on_delete(snippet);
                                 }}
-                            >
-                                <TrashIcon class="saved-snippet-icon" />
-                            </button>
+                            />
                         </div>
                     )}
                 </For>

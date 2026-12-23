@@ -129,36 +129,6 @@
     color: var(--color-text-muted);
 }
 
-.scheduled-message-delete {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 26);
-    height: calc(var(--scaled-px) * 26);
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 7px;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-        color: var(--color-danger);
-        background-color: var(--color-background-hover-glass);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: -2px;
-    }
-
-    .app-icon {
-        width: calc(var(--scaled-px) * 15);
-        height: calc(var(--scaled-px) * 15);
-    }
-}
-
 .scheduled-message-body {
     display: block;
     padding: 8px 14px 10px;

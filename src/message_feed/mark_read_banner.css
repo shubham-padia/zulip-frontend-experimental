@@ -19,31 +19,3 @@
     min-width: 0;
     margin: 0;
 }
-
-.mark-read-banner-dismiss {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 28);
-    margin: 0;
-    padding: 0;
-    color: inherit;
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    cursor: pointer;
-
-    &:hover {
-        background-color: color-mix(
-            in srgb,
-            var(--color-accent) 12%,
-            transparent
-        );
-    }
-}
-
-.mark-read-banner-dismiss-icon {
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
-}

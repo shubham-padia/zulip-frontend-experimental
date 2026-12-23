@@ -20,6 +20,7 @@ import {
 import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {Button, ButtonLink} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
@@ -873,16 +874,15 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                             {$t({defaultMessage: "Create channel"})}
                         </ButtonLink>
                     </Show>
-                    <button
-                        type="button"
+                    <IconButton
                         class="channels-overlay-close"
-                        aria-label={$t({defaultMessage: "Close"})}
+                        label={$t({defaultMessage: "Close"})}
+                        icon={CloseIcon}
+                        size="large"
                         onClick={() => {
                             props.on_close();
                         }}
-                    >
-                        <CloseIcon class="channels-overlay-close-icon" />
-                    </button>
+                    />
                 </header>
                 <Show
                     when={is_creating()}

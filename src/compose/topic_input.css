@@ -54,28 +54,8 @@
 /* Zulip's "New topic" button, inside the field's right end. */
 .topic-input-new-button {
     position: absolute;
-    top: 3px;
-    inset-inline-end: 3px;
-    display: grid;
-    place-items: center;
-    width: calc(var(--scaled-px) * 26);
-    height: calc(var(--scaled-px) * 26);
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.topic-input-new-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
+    top: 4px;
+    inset-inline-end: 4px;
 }
 
 /* Room for the button, so that a long topic ends before it. */

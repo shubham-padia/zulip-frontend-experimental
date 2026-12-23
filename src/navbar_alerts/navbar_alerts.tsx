@@ -15,6 +15,7 @@ import {
     untrack,
 } from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {
     DEMO_ORGANIZATIONS_HELP_URL,
     demo_deadline_intent,
@@ -451,16 +452,14 @@ export function NavbarAlerts(): JSX.Element {
                                 </Match>
                             </Switch>
                         </div>
-                        <button
-                            type="button"
+                        <IconButton
                             class="navbar-alert-close"
-                            aria-label={$t({defaultMessage: "Close"})}
+                            label={$t({defaultMessage: "Close"})}
+                            icon={CloseIcon}
                             onClick={() => {
                                 set_closed(true);
                             }}
-                        >
-                            <CloseIcon class="navbar-alert-close-icon" />
-                        </button>
+                        />
                     </div>
                 )}
             </Show>

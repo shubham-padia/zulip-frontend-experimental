@@ -329,16 +329,6 @@
     }
 }
 
-.group-settings-edit {
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 28);
-}
-
-.group-settings-edit-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
-}
-
 .group-settings-description {
     margin: 0;
     overflow-wrap: anywhere;

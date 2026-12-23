@@ -15,6 +15,7 @@ import {move_time_limit_of} from "../api/messages.ts";
 import {can_subscribe_others} from "../channels/channel_permissions.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
 import {TopicInput} from "../compose/topic_input.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
@@ -591,18 +592,15 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                         {/* As the web app's move dialog, a
                                         button empties the topic. */}
                         <Show when={can_change_topic() && typed_topic() !== ""}>
-                            <button
-                                type="button"
+                            <IconButton
                                 class="message-move-clear-topic"
-                                aria-label={$t({defaultMessage: "Clear topic"})}
-                                data-tooltip={$t({defaultMessage: "Clear topic"})}
+                                label={$t({defaultMessage: "Clear topic"})}
+                                icon={CloseIcon}
                                 onClick={() => {
                                     set_topic("");
                                     topic_input?.focus();
                                 }}
-                            >
-                                <CloseIcon class="message-move-clear-topic-icon" />
-                            </button>
+                            />
                         </Show>
                     </div>
                     <Show when={blocker() === "new_topic_not_allowed"}>

@@ -22,6 +22,7 @@ import {
 } from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, EditIcon} from "../icons.tsx";
@@ -95,17 +96,14 @@ function ProfileHeader(props: {
                             is_link
                         />
                         <Show when={can_edit()}>
-                            <button
-                                type="button"
+                            <IconButton
                                 class="user-profile-copy"
-                                aria-label={manage_tab_label(state, user())}
-                                data-tooltip={manage_tab_label(state, user())}
+                                label={manage_tab_label(state, user())}
+                                icon={EditIcon}
                                 onClick={() => {
                                     props.on_edit();
                                 }}
-                            >
-                                <EditIcon class="user-profile-copy-icon" />
-                            </button>
+                            />
                         </Show>
                     </span>
                 </div>
@@ -259,16 +257,15 @@ function UserProfileDialog(props: {
             on_close={props.on_close}
         >
             <div class="user-profile-sheet">
-                <button
-                    type="button"
+                <IconButton
                     class="user-profile-close"
-                    aria-label={$t({defaultMessage: "Close"})}
+                    label={$t({defaultMessage: "Close"})}
+                    icon={CloseIcon}
+                    size="large"
                     onClick={() => {
                         props.on_close();
                     }}
-                >
-                    <CloseIcon class="user-profile-close-icon" />
-                </button>
+                />
                 <Show
                     when={user()}
                     fallback={
