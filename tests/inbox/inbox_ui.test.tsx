@@ -118,9 +118,13 @@ describe("InboxView", () => {
         const toggle = [
             ...container.querySelectorAll<HTMLButtonElement>(".inbox-folder-toggle"),
         ].find((button) => button.textContent === "Engineering")!;
+        // As the web app, its count shows only while it is collapsed.
+        const header = toggle.closest(".inbox-folder-header")!;
+        expect(header.querySelector(".view-unread-count")).toBeNull();
         toggle.click();
         flush();
         expect(toggle.getAttribute("aria-expanded")).toBe("false");
+        expect(header.querySelector(".view-unread-count")!.textContent).toBe("2");
         expect(JSON.parse(localStorage.getItem(INBOX_COLLAPSED_KEY)!)).toEqual([
             "inbox-channel-folder-header-1",
         ]);
