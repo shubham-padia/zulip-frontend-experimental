@@ -42,35 +42,6 @@
     border-radius: 13px;
 }
 
-/* Zulip's presence circle. The current user is active, or offline
-   when invisible, which shows no circle. */
-.personal-avatar-circle {
-    position: absolute;
-    inset-inline-end: -2px;
-    bottom: -2px;
-    box-sizing: border-box;
-    width: calc(var(--scaled-px) * 10);
-    height: calc(var(--scaled-px) * 10);
-    border: 1.5px solid var(--color-background-sheet);
-    border-radius: 50%;
-}
-
-.personal-avatar-circle-active {
-    background-color: var(--color-user-circle-active);
-}
-
-.personal-avatar-circle-idle {
-    background: linear-gradient(
-        to right,
-        var(--color-user-circle-idle) 50%,
-        color-mix(in srgb, var(--color-user-circle-idle) 35%, transparent) 50%
-    );
-}
-
-.personal-avatar-circle-offline {
-    display: none;
-}
-
 .personal-menu {
     width: calc(var(--scaled-px) * 290);
 }

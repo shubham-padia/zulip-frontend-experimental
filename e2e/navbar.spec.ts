@@ -50,10 +50,10 @@ test("the navbar menus work from the keyboard", async ({page, me}) => {
     const personal = navbar.getByRole("button", {name: "Personal menu"});
     await personal.click();
     await page.getByRole("menuitem", {name: "Go invisible"}).click();
-    await expect(personal.locator(".personal-avatar-circle-offline")).toBeAttached();
+    await expect(personal.locator(".presence-dot-offline")).toBeAttached();
     await personal.click();
     await page.getByRole("menuitem", {name: "Turn off invisible mode"}).click();
-    await expect(personal.locator(".personal-avatar-circle-active")).toBeAttached();
+    await expect(personal.locator(".presence-dot-active")).toBeAttached();
 });
 
 test.describe("at 800px wide", () => {

@@ -9,6 +9,7 @@ import {For, Show, createMemo, createSignal, onSettled, untrack} from "solid-js"
 import {create_clock} from "../clock.ts";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
+import {PresenceDot} from "../controls/presence_dot.tsx";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
@@ -239,13 +240,7 @@ export function UserCardDetails(props: {
                 >
                     <Show when={!props.user.is_bot && !props.user.is_imported_stub}>
                         <div class="user-card-meta-row user-card-last-seen">
-                            <span
-                                class={[
-                                    "user-card-presence-dot",
-                                    `user-card-presence-dot-${status()}`,
-                                ]}
-                                aria-hidden="true"
-                            />
+                            <PresenceDot class="user-card-presence-dot" status={status()} />
                             <span class="user-card-meta-text">
                                 {presence_loading()
                                     ? $t({defaultMessage: "Loading…"})

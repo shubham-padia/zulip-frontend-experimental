@@ -552,7 +552,7 @@ it("lists direct message conversations with presence and unread counts", () => {
     });
     const icon = container.querySelector(":scope .dm-row .dm-icon")!;
     expect(icon.querySelector(".zulip-icon-deactivated-circle")).not.toBeNull();
-    expect(icon.querySelector(".presence-dot")).toBeNull();
+    expect(icon.querySelector(".presence-dot-deactivated")).not.toBeNull();
 });
 
 it("highlights the conversation that a search looks in", () => {

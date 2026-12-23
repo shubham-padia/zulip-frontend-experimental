@@ -118,30 +118,6 @@
     color: var(--color-text-muted);
 }
 
-/* Zulip's presence circle, as the user card's. */
-.user-profile-presence {
-    flex: none;
-    box-sizing: border-box;
-    width: calc(var(--scaled-px) * 10);
-    height: calc(var(--scaled-px) * 10);
-    border: 1.5px solid var(--color-text-muted);
-    border-radius: 50%;
-}
-
-.user-profile-presence-active {
-    background-color: var(--color-user-circle-active);
-    border-color: var(--color-user-circle-active);
-}
-
-.user-profile-presence-idle {
-    background: linear-gradient(
-        to right,
-        var(--color-user-circle-idle) 50%,
-        color-mix(in srgb, var(--color-user-circle-idle) 35%, transparent) 50%
-    );
-    border-color: var(--color-user-circle-idle);
-}
-
 .user-profile-header-actions {
     display: flex;
     flex: none;

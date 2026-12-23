@@ -33,8 +33,8 @@ test("the user list shows presence, filters, and opens a conversation", async ({
     const row = (user_id: number): ReturnType<typeof page.locator> =>
         user_list.locator(`.buddy-row[data-user-id="${String(user_id)}"]`);
     await expect(row(othello.user_id)).toContainText("Active now");
-    await expect(row(othello.user_id).locator(".user-circle-active")).toBeVisible();
-    await expect(row(hamlet.user_id).locator(".user-circle-idle")).toBeVisible();
+    await expect(row(othello.user_id).locator(".presence-dot-active")).toBeVisible();
+    await expect(row(hamlet.user_id).locator(".presence-dot-idle")).toBeVisible();
     await expect(row(othello.user_id).locator(".buddy-unread-count")).not.toHaveText("");
     await expect(user_list.getByText("(you)")).toBeVisible();
 

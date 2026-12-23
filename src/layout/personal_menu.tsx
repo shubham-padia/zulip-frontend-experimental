@@ -8,6 +8,7 @@ import "./personal_menu.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
+import {PresenceDot} from "../controls/presence_dot.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
@@ -37,26 +38,25 @@ import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {AppearanceControls} from "./deferred_appearance_controls.tsx";
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink} from "./navbar_menu.tsx";
 
-// The user's avatar, with Zulip's presence circle.
+// The user's avatar, with a presence dot.
 function PersonalAvatar(props: {
     class: string;
-    // Whether the circle's tooltip says what it means.
+    // Whether the dot's tooltip says what it means.
     explains_presence?: boolean;
 }): JSX.Element {
     const {state} = use_app();
     const user = (): {avatar_url: string | null} | undefined => state.users[state.current_user_id];
     const status = createMemo(() => presence_status(state, state.current_user_id));
     return (
-        <span class={["personal-avatar", props.class]}>
+        <span class={["personal-avatar presence-holder", props.class]}>
             <img
                 class="personal-avatar-image"
                 src={user()?.avatar_url ?? `/avatar/${state.current_user_id}`}
                 alt=""
             />
-            <span
-                class={["personal-avatar-circle", `personal-avatar-circle-${status()}`]}
-                aria-hidden="true"
-                data-tooltip={
+            <PresenceDot
+                status={status()}
+                tooltip={
                     props.explains_presence === true
                         ? last_seen_status(state, state.current_user_id, new Date())
                         : undefined

@@ -121,29 +121,9 @@
     color: var(--color-text-muted);
 }
 
-/* Zulip's presence circle, in the place of an icon. */
+/* In the place of an icon. */
 .user-card-presence-dot {
-    flex: none;
-    box-sizing: border-box;
-    width: calc(var(--scaled-px) * 10);
-    height: calc(var(--scaled-px) * 10);
-    margin: 0 2px;
-    border: 1.5px solid var(--color-text-muted);
-    border-radius: 50%;
-}
-
-.user-card-presence-dot-active {
-    background-color: var(--color-user-circle-active);
-    border-color: var(--color-user-circle-active);
-}
-
-.user-card-presence-dot-idle {
-    background: linear-gradient(
-        to right,
-        var(--color-user-circle-idle) 50%,
-        color-mix(in srgb, var(--color-user-circle-idle) 35%, transparent) 50%
-    );
-    border-color: var(--color-user-circle-idle);
+    margin: 0 calc(var(--scaled-px) * 2.5);
 }
 
 .user-card-email-text {
