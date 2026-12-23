@@ -16,13 +16,12 @@ import type {ServerEvent} from "../api/server_events.ts";
 import {update_user_topic} from "../api/user_topics.ts";
 
 import type {ActionContext} from "./action_types.ts";
-import {get_channel_info} from "./channel_info.ts";
+import {get_channel_info, is_subscribed_channel} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import type {Echo} from "./echo_changes.ts";
-import {is_subscribed_channel} from "./initial_state.ts";
 import {retry_in_background} from "./retry.ts";
 import type {AppActions} from "./types.ts";
-import {get_visibility_policy, visibility_policy_number} from "./user_topics.ts";
+import {get_topic_visibility_policy, visibility_policy_number} from "./user_topics.ts";
 
 export function create_channel_actions(
     context: ActionContext,
@@ -125,7 +124,7 @@ export function create_channel_actions(
             });
             const visibility_policy = visibility_policy_number(policy);
             const previous = visibility_policy_number(
-                get_visibility_policy(state, channel_id, topic),
+                get_topic_visibility_policy(state, channel_id, topic),
             );
             await echo_events([event_for(visibility_policy)], [event_for(previous)], async () =>
                 update_user_topic({

@@ -1,3 +1,4 @@
+import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {create_row_reorder, move_id} from "../../src/controls/row_reorder.tsx";
@@ -42,5 +43,31 @@ describe("create_row_reorder", () => {
         expect(on_reorder).not.toHaveBeenCalled();
         handle.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
         expect(on_reorder).toHaveBeenCalledWith([2, 1]);
+    });
+
+    it("shows the new order until it turns out not to be saved", async () => {
+        const saving = Promise.withResolvers<boolean>();
+        rendered = render_with_app(() => {
+            const reorder = create_row_reorder({
+                ids: () => ["a", "b"],
+                on_reorder: async () => saving.promise,
+            });
+            return (
+                <>
+                    <output>{reorder.order().join(" ")}</output>
+                    <reorder.Handle id="a" label="Move" />
+                </>
+            );
+        });
+        const order = rendered.container.querySelector("output")!;
+        const handle = rendered.container.querySelector(".row-move-handle")!;
+        handle.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+        flush();
+        expect(order.textContent).toBe("b a");
+        saving.resolve(false);
+        await vi.waitFor(() => {
+            flush();
+            expect(order.textContent).toBe("a b");
+        });
     });
 });

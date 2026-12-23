@@ -2,7 +2,7 @@
 // it: a rename, a move to another channel, or resolving the topic.
 
 import type {UpdateMessageEvent} from "../api/server_events.ts";
-import {lower_same} from "../util.ts";
+import {same_stream_and_topic} from "../util.ts";
 
 import {apply_move, new_event_effects} from "./events.ts";
 import type {MessagesMoved, TopicPlace} from "./message_moves.ts";
@@ -10,14 +10,14 @@ import {refresh_narrows, topic_in_list} from "./messages.ts";
 import {narrow_key} from "./narrow_key.ts";
 import type {AppState, NarrowMessages, TopicSummary} from "./types.ts";
 import {set_unread_channel} from "./unread.ts";
-import {get_visibility_policy, set_visibility_policy} from "./user_topics.ts";
+import {get_topic_visibility_policy, set_visibility_policy} from "./user_topics.ts";
 
 function key_of(place: TopicPlace): string {
     return narrow_key({kind: "topic", channel_id: place.stream_id, topic: place.topic});
 }
 
 function is_in(place: TopicPlace | undefined, topic: TopicPlace): boolean {
-    return place?.stream_id === topic.stream_id && lower_same(place.topic, topic.topic);
+    return place !== undefined && same_stream_and_topic(place, topic);
 }
 
 function copy_narrow(narrow: NarrowMessages): NarrowMessages {
@@ -76,7 +76,7 @@ export function echo_move(draft: AppState, move: MessagesMoved): (draft: AppStat
     const old_narrow = narrow && copy_narrow(narrow);
     const channel_ids = [...new Set([from.stream_id, to.stream_id])];
     const old_topics = channel_ids.map((id) => ({id, topics: copy_topics(draft.topics[id])}));
-    const policy = get_visibility_policy(draft, from.stream_id, from.topic);
+    const policy = get_topic_visibility_policy(draft, from.stream_id, from.topic);
 
     // The view of the topic under its new name has the same messages.
     if (narrow !== undefined && !narrow.failed) {

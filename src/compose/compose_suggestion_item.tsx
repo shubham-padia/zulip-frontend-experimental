@@ -7,7 +7,7 @@ import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {ClockIcon, CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {ChannelTypeaheadItem} from "../typeahead/channel_typeahead_item.tsx";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {TypeaheadItem} from "../typeahead/typeahead_list.tsx";
@@ -60,7 +60,7 @@ export function ComposeSuggestionItem(props: {
                     >
                         <TypeaheadItem
                             image={<CornerDownRightIcon class="typeahead-item-icon" />}
-                            primary={topic_display_name(topic().topic, state.realm)}
+                            primary={get_final_topic_display_name(topic().topic, state.realm)}
                             primary_class={topic().topic === "" ? "typeahead-empty-topic" : ""}
                         />
                     </Show>

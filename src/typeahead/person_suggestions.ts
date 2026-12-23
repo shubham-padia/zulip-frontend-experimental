@@ -10,8 +10,10 @@ import {can_mention_many_users} from "../state/permissions.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {
     get_all_realm_user_groups,
+    get_realm_user_groups,
     get_recursive_group_members,
     get_user_ids_in_setting_group,
+    is_group_larger_than,
     is_user_in_setting_group,
 } from "../state/user_groups.ts";
 import {topic_key} from "../topics.ts";
@@ -185,27 +187,23 @@ export function query_matches_group_name(query: string, group: UserGroup): boole
 // Groups the current user may mention: those that are not system
 // groups or deactivated, and whose can_mention_group holds the user.
 export function get_user_groups_allowed_to_mention(state: SuggestionState): UserGroup[] {
-    return Object.values(state.user_groups)
-        .filter(
-            (group) =>
-                !group.is_system_group &&
-                !group.deactivated &&
-                is_user_in_setting_group(group.can_mention_group, state.current_user_id, state),
-        )
-        .toSorted((a, b) => a.id - b.id);
+    return get_realm_user_groups(state).filter((group) =>
+        is_user_in_setting_group(group.can_mention_group, state.current_user_id, state),
+    );
 }
 
 // Groups offered as direct message recipients: those small enough
 // to message together.
 export function get_user_groups_for_dm(state: SuggestionState): UserGroup[] {
-    return Object.values(state.user_groups)
-        .filter(
-            (group) =>
-                !group.deactivated &&
-                group.name !== "role:internet" &&
-                get_recursive_group_members(group, state).size <= MAX_GROUP_SIZE_FOR_DM,
-        )
-        .toSorted((a, b) => a.id - b.id);
+    return get_all_realm_user_groups(state).filter((group) => {
+        if (is_group_larger_than(group, MAX_GROUP_SIZE_FOR_DM, state)) {
+            return false;
+        }
+        // Some guests do not see everyone.
+        return [...get_recursive_group_members(group, state)].every(
+            (user_id) => state.users[user_id] !== undefined,
+        );
+    });
 }
 
 // A check of whether the user may send a direct message to the

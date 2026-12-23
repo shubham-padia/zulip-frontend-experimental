@@ -6,9 +6,45 @@ export function lower_same(a: string, b: string): boolean {
     return a.toLowerCase() === b.toLowerCase();
 }
 
-// Whether two lists hold the same ids in the same order.
-export function same_ids(a: readonly number[], b: readonly number[]): boolean {
-    return a.length === b.length && a.every((id, index) => id === b[index]);
+type StreamTopic = {stream_id: number; topic: string};
+
+// Topics are case-insensitive.
+export function same_stream_and_topic(a: StreamTopic, b: StreamTopic): boolean {
+    return a.stream_id === b.stream_id && lower_same(a.topic, b.topic);
+}
+
+// Orders texts as the browser's language does, which puts "apple" next
+// to "Apple" rather than after "Zebra". One collator for all, as
+// localeCompare is slow in long lists.
+const collator = new Intl.Collator();
+export function strcmp(a: string, b: string): number {
+    return collator.compare(a, b);
+}
+
+// Whether two lists hold the same items in the same order.
+export function array_compare<T>(a: readonly T[], b: readonly T[]): boolean {
+    return a.length === b.length && a.every((item, index) => item === b[index]);
+}
+
+// A sorted copy, with each id once.
+export function sorted_ids(ids: Iterable<number>): number[] {
+    return [...new Set(ids)].toSorted((a, b) => a - b);
+}
+
+// The number in an input for a length of time, whole or with one
+// decimal; NaN for input that is not a number, such as "24a", which
+// parseInt and parseFloat would take for 24.
+export function check_time_input(input_value: string, keep_number_as_float = false): number {
+    if (Number.isNaN(Number(input_value))) {
+        return NaN;
+    }
+    return keep_number_as_float
+        ? Number.parseFloat(Number.parseFloat(input_value).toFixed(1))
+        : Number.parseInt(input_value, 10);
+}
+
+export function is_numeric_string(text: string): boolean {
+    return /^\d+$/.test(text);
 }
 
 // The value, or the nearest end of the range it is outside of.

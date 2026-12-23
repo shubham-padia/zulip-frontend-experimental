@@ -8,11 +8,17 @@
 
 import * as z from "zod/mini";
 
+import type {GroupPermissionSettingConfig} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {build_people_matcher} from "../people.ts";
+import {get_group_setting_members, get_group_setting_value} from "../state/group_setting_value.ts";
 import {plain_users} from "../state/plain_state.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
-import {get_recursive_group_members} from "../state/user_groups.ts";
+import {
+    get_realm_user_groups,
+    get_recursive_group_members,
+    get_user_group_from_name,
+} from "../state/user_groups.ts";
 import type {MemberItem} from "../typeahead/member_ranking.ts";
 import {compare_permission_holders, rank_members} from "../typeahead/member_ranking.ts";
 import {group_matching_names} from "../typeahead/people_ranking.ts";
@@ -21,41 +27,13 @@ import {
     contains_diacritics,
     query_matches_string_in_order,
 } from "../typeahead/typeahead.ts";
+import {check_time_input, strcmp} from "../util.ts";
 
 import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
 import type {SelectOption} from "./settings_controls.tsx";
-import type {SettingsData} from "./settings_data.ts";
-import {read_setting} from "./settings_data.ts";
 
 type GroupsState = Pick<AppState, "user_groups">;
 type PeopleState = Pick<AppState, "users" | "user_groups">;
-
-// What the server allows in a group setting; see
-// server_supported_permission_settings in
-// https://zulip.com/api/register-queue.
-export const permission_setting_config_schema = z.object({
-    require_system_group: z.boolean(),
-    allow_internet_group: z.boolean(),
-    allow_nobody_group: z.boolean(),
-    allow_everyone_group: z.boolean(),
-    allowed_system_groups: z.array(z.string()),
-});
-export type PermissionSettingConfig = z.infer<typeof permission_setting_config_schema>;
-
-const supported_permission_settings_schema = z.object({
-    realm: z.record(z.string(), permission_setting_config_schema),
-});
-
-export function get_realm_permission_config(
-    data: SettingsData,
-    setting_name: string,
-): PermissionSettingConfig | undefined {
-    return read_setting(
-        data,
-        "server_supported_permission_settings",
-        supported_permission_settings_schema,
-    )?.realm[setting_name];
-}
 
 // The system groups, in the order the web app lists them.
 export const system_group_names = [
@@ -93,16 +71,12 @@ export function system_group_option_name(group_name: string): string {
     return group_name;
 }
 
-export function find_group_by_name(state: GroupsState, name: string): UserGroup | undefined {
-    return Object.values(state.user_groups).find((group) => group.name === name);
-}
-
-// As the web app's check_system_user_group_allowed_for_setting. The
+// Whether a setting may name a system group. The
 // pill picker never offers "Nobody", which is an empty picker, and
 // hides full members while every member is a full member.
-export function is_system_group_allowed(
+export function check_system_user_group_allowed_for_setting(
     group_name: string,
-    config: PermissionSettingConfig,
+    config: GroupPermissionSettingConfig,
     options: {for_picker: boolean; waiting_period_threshold: number},
 ): boolean {
     if (!config.allow_internet_group && group_name === "role:internet") {
@@ -131,15 +105,18 @@ export function is_system_group_allowed(
 // can create web-public channels.
 export function system_group_options(
     state: GroupsState,
-    config: PermissionSettingConfig,
+    config: GroupPermissionSettingConfig,
     waiting_period_threshold: number,
 ): SelectOption[] {
     const options: SelectOption[] = [];
     for (const name of system_group_names) {
-        const group = find_group_by_name(state, name);
+        const group = get_user_group_from_name(name, state);
         if (
             group !== undefined &&
-            is_system_group_allowed(name, config, {for_picker: false, waiting_period_threshold})
+            check_system_user_group_allowed_for_setting(name, config, {
+                for_picker: false,
+                waiting_period_threshold,
+            })
         ) {
             options.push({value: String(group.id), label: system_group_option_name(name)});
         }
@@ -153,50 +130,17 @@ export type GroupSettingPill =
 // The pills of a value: its groups, then its users. "Nobody" shows
 // as no pills.
 export function pills_from_value(value: GroupSettingValue, state: GroupsState): GroupSettingPill[] {
-    const group_ids = typeof value === "number" ? [value] : value.direct_subgroups;
-    const pills: GroupSettingPill[] = group_ids
-        .filter((group_id) => state.user_groups[group_id]?.name !== "role:nobody")
-        .map((group_id) => ({type: "user_group", group_id}));
-    if (typeof value !== "number") {
-        for (const user_id of value.direct_members) {
-            pills.push({type: "user", user_id});
-        }
-    }
-    return pills;
+    const {user_ids, group_ids} = get_group_setting_members(value, state);
+    return [
+        ...group_ids.map((group_id) => ({type: "user_group" as const, group_id})),
+        ...user_ids.map((user_id) => ({type: "user" as const, user_id})),
+    ];
 }
 
-// As the web app's get_group_setting_widget_value: no pills is the
-// "Nobody" group, one group pill is that group, and anything else
-// lists its users and groups, sorted.
 export function value_from_pills(pills: GroupSettingPill[], state: GroupsState): GroupSettingValue {
-    const direct_subgroups: number[] = [];
-    const direct_members: number[] = [];
-    for (const pill of pills) {
-        if (pill.type === "user_group") {
-            direct_subgroups.push(pill.group_id);
-        } else {
-            direct_members.push(pill.user_id);
-        }
-    }
-    if (direct_members.length === 0 && direct_subgroups.length === 0) {
-        return find_group_by_name(state, "role:nobody")?.id ?? {direct_members, direct_subgroups};
-    }
-    const [only_group] = direct_subgroups;
-    if (direct_members.length === 0 && direct_subgroups.length === 1 && only_group !== undefined) {
-        return only_group;
-    }
-    direct_subgroups.sort((a, b) => a - b);
-    direct_members.sort((a, b) => a - b);
-    return {direct_subgroups, direct_members};
-}
-
-// A value in the form the pill picker gives it, so that values
-// compare equal whenever they show the same pills.
-export function normalize_group_setting_value(
-    value: GroupSettingValue,
-    state: GroupsState,
-): GroupSettingValue {
-    return value_from_pills(pills_from_value(value, state), state);
+    const group_ids = pills.flatMap((pill) => (pill.type === "user_group" ? pill.group_id : []));
+    const user_ids = pills.flatMap((pill) => (pill.type === "user" ? pill.user_id : []));
+    return get_group_setting_value({user_ids, group_ids}, state);
 }
 
 // The active users in a group and its subgroups, as a pill counts
@@ -218,7 +162,7 @@ export function get_group_setting_suggestions(
     query: string,
     options: {
         state: PeopleState;
-        config: PermissionSettingConfig;
+        config: GroupPermissionSettingConfig;
         pills: GroupSettingPill[];
         waiting_period_threshold: number;
     },
@@ -235,10 +179,10 @@ export function get_group_setting_suggestions(
     }
     const system_groups: UserGroup[] = [];
     for (const name of system_group_names) {
-        const group = find_group_by_name(state, name);
+        const group = get_user_group_from_name(name, state);
         if (
             group !== undefined &&
-            is_system_group_allowed(name, config, {
+            check_system_user_group_allowed_for_setting(name, config, {
                 for_picker: true,
                 waiting_period_threshold: options.waiting_period_threshold,
             })
@@ -246,11 +190,7 @@ export function get_group_setting_suggestions(
             system_groups.push(group);
         }
     }
-    const other_groups = config.require_system_group
-        ? []
-        : Object.values(state.user_groups).filter(
-              (group) => !group.is_system_group && !group.deactivated,
-          );
+    const other_groups = config.require_system_group ? [] : get_realm_user_groups(state);
     const groups = [...system_groups, ...other_groups].filter(
         (group) => !taken_groups.has(group.id),
     );
@@ -285,16 +225,9 @@ export function get_group_setting_suggestions(
 // The largest custom time limit the server takes, in seconds.
 export const MAX_CUSTOM_TIME_LIMIT = 2_147_483_647;
 
-// As the web app's util.check_time_input: NaN for input that is not
-// a number, such as "24a"; whole numbers, or one decimal.
-function parse_time_input(input: string, keep_decimal = false): number {
-    if (Number.isNaN(Number(input))) {
-        return NaN;
-    }
-    if (keep_decimal) {
-        return Number.parseFloat(Number.parseFloat(input).toFixed(1));
-    }
-    return Number.parseInt(input, 10);
+// Seconds from an input in minutes; NaN if it has no number.
+export function parse_time_limit(input: string): number {
+    return Math.floor(check_time_input(input, true) * 60);
 }
 
 // A time limit select and its custom input, such as "Time limit for
@@ -343,12 +276,8 @@ export function time_limit_seconds(input: TimeLimitInput): number | null | undef
     if (input.choice !== "custom_period") {
         return Number.parseInt(input.choice, 10);
     }
-    const minutes = parse_time_input(input.custom, true);
-    if (Number.isNaN(minutes) || minutes <= 0) {
-        return undefined;
-    }
-    const seconds = Math.floor(minutes * 60);
-    return seconds <= MAX_CUSTOM_TIME_LIMIT ? seconds : undefined;
+    const seconds = parse_time_limit(input.custom);
+    return seconds > 0 && seconds <= MAX_CUSTOM_TIME_LIMIT ? seconds : undefined;
 }
 
 // The value PATCH /realm takes for a time limit.
@@ -379,7 +308,7 @@ export function waiting_period_days(input: TimeLimitInput): number | undefined {
     if (input.choice !== "custom_period") {
         return Number.parseInt(input.choice, 10);
     }
-    const days = parse_time_input(input.custom);
+    const days = check_time_input(input.custom);
     if (Number.isNaN(days) || days < 0 || days > MAX_CUSTOM_TIME_LIMIT) {
         return undefined;
     }
@@ -402,7 +331,7 @@ export function message_retention_days(input: TimeLimitInput): number | undefine
     if (input.choice === "unlimited") {
         return RETAIN_MESSAGES_FOREVER;
     }
-    const days = parse_time_input(input.custom);
+    const days = check_time_input(input.custom);
     if (Number.isNaN(days) || days <= 0 || days > MAX_CUSTOM_TIME_LIMIT) {
         return undefined;
     }
@@ -513,7 +442,7 @@ export function announcement_channel_options(
 ): SettingsDropdownOption<number>[] {
     const options: SettingsDropdownOption<number>[] = channels
         .filter((channel) => !private_only || channel.invite_only)
-        .toSorted((a, b) => a.name.localeCompare(b.name))
+        .toSorted((a, b) => strcmp(a.name, b.name))
         .map((channel) => ({
             value: channel.stream_id,
             name: channel.name,

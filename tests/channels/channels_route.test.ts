@@ -1,8 +1,8 @@
 import {expect, it} from "vitest";
 
 import {
-    channel_settings_hash,
-    channels_tab_hash,
+    channels_settings_edit_url,
+    channels_settings_section_url,
     new_channel_in_folder_hash,
     parse_channels_hash,
 } from "../../src/channels/channels_route.ts";
@@ -36,8 +36,8 @@ it("parses the web app's Channels overlay URLs", () => {
     for (const hash of ["", "#feed", "#narrow/channel/42", "#channelsx/all", "#settings"]) {
         expect(parse_channels_hash(hash)).toBeUndefined();
     }
-    expect(channels_tab_hash("available")).toBe("#channels/available");
-    expect(channel_settings_hash({stream_id: 42, name: "Den mark"}, "personal")).toBe(
+    expect(channels_settings_section_url("available")).toBe("#channels/available");
+    expect(channels_settings_edit_url({stream_id: 42, name: "Den mark"}, "personal")).toBe(
         "#channels/42/Den.20mark/personal",
     );
 });

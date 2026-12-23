@@ -15,11 +15,17 @@ import {
     can_manage_user_group,
 } from "../groups/group_permissions.ts";
 import {$t, intl} from "../i18n.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {find_channel, subscribed_channels} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, User, UserGroup} from "../state/types.ts";
-import {is_user_in_group} from "../state/user_groups.ts";
+import {
+    get_display_group_name,
+    get_realm_user_groups,
+    get_user_groups_of_user,
+    is_user_in_group,
+} from "../state/user_groups.ts";
 import {role_name} from "../user_roles.ts";
+import {strcmp} from "../util.ts";
 
 type ProfileState = Pick<
     AppState,
@@ -30,6 +36,7 @@ type ProfileState = Pick<
     | "user_groups"
     | "channels"
     | "unsubscribed_channels"
+    | "archived_channels"
     | "user_subscriptions"
 >;
 
@@ -124,19 +131,19 @@ export function manage_tab_label(state: ProfileState, user: User): string {
 }
 
 function compare_by_name(a: {name: string}, b: {name: string}): number {
-    return a.name.localeCompare(b.name);
+    return strcmp(a.name, b.name);
 }
 
 export type UserChannels =
     {status: "loading" | "failed"} | {status: "loaded"; channels: ChannelInfo[]};
 
-// The channels the user is subscribed to, by name. The current
-// user's are the store's; others' must be fetched.
+// The channels the user is subscribed to, archived ones included, by
+// name. The current user's are the store's; others' must be fetched.
 export function user_channels(state: ProfileState, user_id: number): UserChannels {
     if (user_id === state.current_user_id) {
         return {
             status: "loaded",
-            channels: Object.values(state.channels).toSorted(compare_by_name),
+            channels: subscribed_channels(state).toSorted(compare_by_name),
         };
     }
     const subscriptions = state.user_subscriptions[user_id];
@@ -148,7 +155,7 @@ export function user_channels(state: ProfileState, user_id: number): UserChannel
     }
     const channels: ChannelInfo[] = [];
     for (const [channel_id, is_subscribed] of Object.entries(subscriptions.subscribed)) {
-        const channel = is_subscribed ? get_channel_info(state, Number(channel_id)) : undefined;
+        const channel = is_subscribed ? find_channel(state, Number(channel_id)) : undefined;
         if (channel !== undefined) {
             channels.push(channel);
         }
@@ -213,13 +220,7 @@ export type UserGroupRow = {
 // groups and deactivated groups are left out.
 export function user_group_rows(state: ProfileState, user: User): UserGroupRow[] {
     const is_me = user.user_id === state.current_user_id;
-    return Object.values(state.user_groups)
-        .filter(
-            (group) =>
-                !group.is_system_group &&
-                !group.deactivated &&
-                is_user_in_group(group.id, user.user_id, state),
-        )
+    return get_user_groups_of_user(user.user_id, state)
         .toSorted(compare_by_name)
         .map((group) => {
             const is_direct_member = group.members.includes(user.user_id);
@@ -229,10 +230,10 @@ export function user_group_rows(state: ProfileState, user: User): UserGroupRow[]
                       .flatMap((id) => {
                           const subgroup = state.user_groups[id];
                           return subgroup !== undefined && is_user_in_group(id, user.user_id, state)
-                              ? subgroup.name
+                              ? get_display_group_name(subgroup.name)
                               : [];
                       })
-                      .toSorted((a, b) => a.localeCompare(b));
+                      .toSorted(strcmp);
             return {
                 group,
                 is_direct_member,
@@ -251,11 +252,9 @@ export function groups_to_join(state: ProfileState, user: User): UserGroup[] {
     if (!user.is_active) {
         return [];
     }
-    return Object.values(state.user_groups)
+    return get_realm_user_groups(state)
         .filter(
             (group) =>
-                !group.is_system_group &&
-                !group.deactivated &&
                 !group.members.includes(user.user_id) &&
                 can_add_members_to_user_group(state, group),
         )

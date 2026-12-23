@@ -24,7 +24,7 @@ import {use_app} from "../state/app_context.ts";
 import {find_channel, get_channel_info} from "../state/channel_info.ts";
 import {can_resolve_topics, is_topic_editable} from "../state/message_permissions.ts";
 import type {ChannelMessage} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {get_topic_visibility_policy} from "../state/user_topics.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 
 import {RecipientHeaderButton} from "./recipient_header_button.tsx";
@@ -140,7 +140,7 @@ export function TopicControls(props: {
             <Show when={!state.is_spectator && subscription()}>
                 {(current) => (
                     <VisibilityPolicyButton
-                        policy={get_visibility_policy(
+                        policy={get_topic_visibility_policy(
                             state,
                             props.message.stream_id,
                             props.message.topic,

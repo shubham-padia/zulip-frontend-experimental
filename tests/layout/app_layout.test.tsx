@@ -407,6 +407,12 @@ describe("AppLayout", () => {
         flush();
     });
 
+    it("does not name a phone's screen after the topic of an unknown channel", async () => {
+        const {container} = await render_at("#narrow/channel/999-x/topic/secret");
+        flush();
+        expect(container.querySelector(".phone-bar-name")!.textContent).toBe("Unknown channel");
+    });
+
     it("names the list of a phone's Channels tab, and what its button adds", async () => {
         const {container} = await render_at("#inbox");
         const title = (): string | null | undefined => {

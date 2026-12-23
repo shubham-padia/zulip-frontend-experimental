@@ -7,7 +7,7 @@ import {createEffect, createSignal} from "solid-js";
 import {error_text} from "../api/error_text.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
-import {is_subscribed_to} from "../state/channel_info.ts";
+import {is_subscribed} from "../state/channel_info.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 export type SubscriptionToggles = {
@@ -24,12 +24,12 @@ export function create_subscription_toggles(): SubscriptionToggles {
     // subscription event makes the store agree.
     const [pending, set_pending] = createSignal<Readonly<Record<number, boolean>>>({});
     const [error, set_error] = createSignal<string>();
-    const is_subscribed = (channel_id: number): boolean => is_subscribed_to(state, channel_id);
     createEffect(
         () =>
             Object.entries(pending())
                 .filter(
-                    ([channel_id, subscribe]) => is_subscribed(Number(channel_id)) === subscribe,
+                    ([channel_id, subscribe]) =>
+                        is_subscribed(state, Number(channel_id)) === subscribe,
                 )
                 .map(([channel_id]) => Number(channel_id)),
         (settled_ids) => {
@@ -47,7 +47,7 @@ export function create_subscription_toggles(): SubscriptionToggles {
 
     async function toggle(channel: ChannelInfo): Promise<void> {
         const channel_id = channel.stream_id;
-        const subscribe = !is_subscribed(channel_id);
+        const subscribe = !is_subscribed(state, channel_id);
         set_error(undefined);
         set_pending((current) => ({...current, [channel_id]: subscribe}));
         try {
@@ -76,7 +76,7 @@ export function create_subscription_toggles(): SubscriptionToggles {
 
     return {
         toggle,
-        shows_subscribed: (channel_id) => pending()[channel_id] ?? is_subscribed(channel_id),
+        shows_subscribed: (channel_id) => pending()[channel_id] ?? is_subscribed(state, channel_id),
         is_pending: (channel_id) => pending()[channel_id] !== undefined,
         error,
     };

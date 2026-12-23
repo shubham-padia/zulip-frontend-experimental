@@ -209,6 +209,12 @@ describe("groups", () => {
         ]);
     });
 
+    it("leaves out groups for direct messages with people a guest does not see", () => {
+        state.user_groups[7]!.members = [404];
+        expect(get_user_groups_for_dm(state).map((group) => group.name)).not.toContain("design");
+        state.user_groups[7]!.members = [];
+    });
+
     it("offers small groups as direct message recipients", () => {
         expect(get_user_groups_for_dm(state).map((group) => group.name)).toEqual([
             "role:members",

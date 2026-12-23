@@ -28,6 +28,9 @@ async function long_press(
     element: Locator,
     while_held?: () => Promise<void>,
 ): Promise<void> {
+    // Waits until the element stands still, since a message moves when its
+    // reactions go away.
+    await element.tap({trial: true});
     const box = await element.boundingBox();
     if (box === null) {
         throw new Error("The element is not visible.");

@@ -3,11 +3,13 @@
 // so that people come in the same order as in the Zulip web app.
 
 import {$t} from "../i18n.ts";
+import {sorted_other_user_ids, user_ids_string_to_ids_array} from "../people.ts";
 import {message_outlines} from "../state/message_outlines.ts";
 import type {MessageOutline} from "../state/message_outlines.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
-import {get_recursive_group_members} from "../state/user_groups.ts";
+import {get_display_group_name, get_recursive_group_members} from "../state/user_groups.ts";
 import {topic_key} from "../topics.ts";
+import {strcmp} from "../util.ts";
 
 import {create_lazy_snapshot} from "./lazy_snapshot.ts";
 import type {LazySnapshot} from "./lazy_snapshot.ts";
@@ -73,10 +75,8 @@ export function build_recency(
         message_user_ids: new Set(),
     };
     for (const [key, message_id] of Object.entries(state.recent_dm_conversations)) {
-        for (const user_id of key.split(",")) {
-            if (user_id !== "") {
-                note_max(recency.latest_dm_message_id, Number(user_id), message_id);
-            }
+        for (const user_id of user_ids_string_to_ids_array(key)) {
+            note_max(recency.latest_dm_message_id, user_id, message_id);
         }
     }
     for (const message of messages) {
@@ -98,10 +98,11 @@ export function build_recency(
             continue;
         }
         if (message.type === "private") {
-            for (const user_id of message.recipient_ids) {
-                if (user_id !== state.current_user_id) {
-                    note_max(recency.latest_dm_message_id, user_id, message.id);
-                }
+            for (const user_id of sorted_other_user_ids(
+                message.recipient_ids,
+                state.current_user_id,
+            )) {
+                note_max(recency.latest_dm_message_id, user_id, message.id);
             }
         } else {
             const channel_senders = entries_of(recency.channel_senders, message.stream_id);
@@ -193,7 +194,7 @@ export function compare_users_for_dms(
             return name_len_diff < 0 ? -1 : 1;
         }
     }
-    return user_a.full_name.localeCompare(user_b.full_name);
+    return strcmp(user_a.full_name, user_b.full_name);
 }
 
 // The channel's subscribers first, then users who sent to the topic,
@@ -263,29 +264,6 @@ export function compare_people_for_relevance(
         return -compare_user_with_wildcard(person_b.user, context);
     }
     return person_a.idx - person_b.idx;
-}
-
-// The names of the system groups, as the web app shows them.
-export function get_display_group_name(group_name: string): string {
-    switch (group_name) {
-        case "role:internet":
-            return $t({defaultMessage: "Everyone on the internet"});
-        case "role:everyone":
-            return $t({defaultMessage: "Everyone including guests"});
-        case "role:members":
-            return $t({defaultMessage: "Everyone except guests"});
-        case "role:fullmembers":
-            return $t({defaultMessage: "Full members"});
-        case "role:moderators":
-            return $t({defaultMessage: "Moderators"});
-        case "role:administrators":
-            return $t({defaultMessage: "Administrators"});
-        case "role:owners":
-            return $t({defaultMessage: "Owners"});
-        case "role:nobody":
-            return $t({defaultMessage: "Nobody"});
-    }
-    return group_name;
 }
 
 // The names a group matches: its display name, and "Members" for

@@ -9,6 +9,7 @@ import {
     toggle_popover,
 } from "../popovers/popover_state.ts";
 import type {AppState} from "../state/types.ts";
+import {is_numeric_string} from "../util.ts";
 
 // Whether the click was on a mention that opens a popover.
 export function open_mention_popover(
@@ -22,7 +23,7 @@ export function open_mention_popover(
     }
     const user_mention = target.closest<HTMLElement>(".user-mention");
     const user_id = user_mention?.dataset["userId"];
-    if (user_mention !== null && user_id !== undefined && /^\d+$/.test(user_id)) {
+    if (user_mention !== null && user_id !== undefined && is_numeric_string(user_id)) {
         // A user the client does not know gets the "Unknown user"
         // card. The message is the card's context, for "Reply
         // mentioning user".
@@ -39,7 +40,7 @@ export function open_mention_popover(
     }
     const group_mention = target.closest<HTMLElement>(".user-group-mention");
     const group_id = group_mention?.dataset["userGroupId"];
-    if (group_mention !== null && group_id !== undefined && /^\d+$/.test(group_id)) {
+    if (group_mention !== null && group_id !== undefined && is_numeric_string(group_id)) {
         // A deleted group has no popover.
         if (state.user_groups[Number(group_id)] === undefined) {
             return false;

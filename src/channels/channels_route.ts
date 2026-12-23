@@ -5,6 +5,7 @@
 import {createSignal} from "solid-js";
 
 import {encode_hash_component} from "../narrow_url.ts";
+import {is_numeric_string} from "../util.ts";
 
 // Which channels the list shows: those the user is subscribed to,
 // those they may subscribe to, or all they can see.
@@ -44,12 +45,12 @@ export function parse_channels_hash(hash: string): ChannelsRoute | undefined {
             return {kind: "new"};
         // As the web app, only for a new channel.
         case "folders":
-            if (name !== undefined && /^\d+$/.test(name) && tab === "new") {
+            if (name !== undefined && is_numeric_string(name) && tab === "new") {
                 return {kind: "new", folder_id: Number.parseInt(name, 10)};
             }
             break;
     }
-    if (section !== undefined && /^\d+$/.test(section)) {
+    if (section !== undefined && is_numeric_string(section)) {
         return {
             kind: "channel",
             channel_id: Number.parseInt(section, 10),
@@ -59,7 +60,7 @@ export function parse_channels_hash(hash: string): ChannelsRoute | undefined {
     return {kind: "list", tab: "subscribed"};
 }
 
-export function channels_tab_hash(tab: ChannelsTab): string {
+export function channels_settings_section_url(tab: ChannelsTab): string {
     return `#channels/${tab}`;
 }
 
@@ -69,7 +70,7 @@ export function new_channel_in_folder_hash(folder_id: number): string {
     return `#channels/folders/${folder_id}/new`;
 }
 
-export function channel_settings_hash(
+export function channels_settings_edit_url(
     channel: {stream_id: number; name: string},
     tab: ChannelSettingsTab,
 ): string {

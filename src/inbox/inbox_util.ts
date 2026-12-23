@@ -16,17 +16,17 @@ import type {
     TopicSummary,
     VisibilityPolicy,
 } from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
-import {topic_display_name, topic_key} from "../topics.ts";
-import {strcmp} from "../typeahead/typeahead.ts";
-import {name_key} from "../util.ts";
+import {get_topics_with_unread_mentions} from "../state/unread_counts.ts";
+import {get_topic_visibility_policy} from "../state/user_topics.ts";
+import {get_final_topic_display_name, topic_key} from "../topics.ts";
+import {name_key, strcmp} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topic_passes_filter} from "../views/views_util.ts";
 
 import type {OpenedConversations} from "./opened_conversations.ts";
 
 export type InboxDirectMessageRow = {
-    // As direct_message_key(): the other participants, sorted and
+    // As pm_lookup_key_from_user_ids(): the other participants, sorted and
     // joined with ",", or the current user's own id.
     key: string;
     user_ids: number[];
@@ -145,7 +145,7 @@ export function get_unread_rows(state: InboxState): UnreadRows {
                 unread_count: 0,
                 has_unread_mention: false,
                 latest_message_id: 0,
-                visibility_policy: get_visibility_policy(state, stream_id, topic),
+                visibility_policy: get_topic_visibility_policy(state, stream_id, topic),
             };
             topics.set(key, row);
         }
@@ -202,7 +202,7 @@ export function get_inbox_data(
                 unread_count: 0,
                 has_unread_mention: false,
                 latest_message_id,
-                visibility_policy: get_visibility_policy(state, channel_id, topic),
+                visibility_policy: get_topic_visibility_policy(state, channel_id, topic),
             });
         }
     }
@@ -213,7 +213,10 @@ export function get_inbox_data(
         if (
             channel === undefined ||
             !topic_passes_filter(state, filter, row.channel_id, row.topic) ||
-            !matches_search(search, `${channel.name} ${topic_display_name(row.topic, state.realm)}`)
+            !matches_search(
+                search,
+                `${channel.name} ${get_final_topic_display_name(row.topic, state.realm)}`,
+            )
         ) {
             continue;
         }
@@ -335,21 +338,18 @@ export function get_channel_view_rows(
     search: string,
 ): InboxTopicRow[] {
     const channel_id = channel.stream_id;
-    const mentioned_topics = new Set<string>();
-    for (const id_key of Object.keys(state.unread_mention_ids)) {
-        const message = state.unread_channel_messages[Number(id_key)];
-        if (message?.stream_id === channel_id) {
-            mentioned_topics.add(message.topic.toLowerCase());
-        }
-    }
+    const mentioned_topics = get_topics_with_unread_mentions(state, channel_id);
     const unread_counts = state.unread_topic_counts[channel_id] ?? {};
     const rows: InboxTopicRow[] = [];
     for (const {topic, max_message_id} of topics) {
-        const policy = get_visibility_policy(state, channel_id, topic);
+        const policy = get_topic_visibility_policy(state, channel_id, topic);
         if (
             (filter === "followed_topics" && policy !== "followed") ||
             (filter === "unmuted_topics" && policy === "muted") ||
-            !matches_search(search, `${channel.name} ${topic_display_name(topic, state.realm)}`)
+            !matches_search(
+                search,
+                `${channel.name} ${get_final_topic_display_name(topic, state.realm)}`,
+            )
         ) {
             continue;
         }

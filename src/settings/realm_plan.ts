@@ -3,7 +3,7 @@
 import * as z from "zod/mini";
 
 import {group_setting_value_schema} from "../api/register.ts";
-import {has_group_permission} from "../state/permissions.ts";
+import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
 
 import type {SettingsData} from "./settings_data.ts";
@@ -34,7 +34,10 @@ export function has_billing_access(state: AppState): boolean {
         "realm_can_manage_billing_group",
         group_setting_value_schema,
     );
-    return group !== undefined && has_group_permission(state, group);
+    return (
+        group !== undefined &&
+        user_has_permission_for_group_setting(group, "can_manage_billing_group", "realm", state)
+    );
 }
 
 // Whether some features need a better plan.

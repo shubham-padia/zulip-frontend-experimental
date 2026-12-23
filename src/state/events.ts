@@ -7,11 +7,13 @@ import * as z from "zod/mini";
 import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
 import {narrow_place} from "../narrow_place.ts";
+import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
-import {lower_same, name_key} from "../util.ts";
+import {lower_same, name_key, same_stream_and_topic} from "../util.ts";
 
+import {is_subscribed_channel} from "./channel_info.ts";
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
-import {dm_conversation_key, has_loaded_dm, note_dm_conversation} from "./dm_conversations.ts";
+import {has_loaded_dm, note_dm_conversation} from "./dm_conversations.ts";
 import {
     channel_info_of,
     convert_channel,
@@ -26,7 +28,6 @@ import {
     convert_user_list_style,
     convert_web_channel_default_view,
     convert_web_home_view,
-    is_subscribed_channel,
 } from "./initial_state.ts";
 import {remove_local_echo} from "./local_echoes.ts";
 import {
@@ -56,7 +57,6 @@ import type {UnreadPlace} from "./unread.ts";
 import {
     add_unread,
     counts_as_unread_mention,
-    direct_message_key,
     mention_kinds_of_flags,
     mention_kinds_of_message,
     remove_all_unreads,
@@ -81,7 +81,7 @@ export type EventEffects = {
     // Channels whose topic lists may be out of date, because the
     // newest message of one of their topics was deleted or moved.
     stale_topic_channel_ids: Set<number>;
-    // Direct message conversations, by dm_conversation_key(), whose
+    // Direct message conversations, by pm_lookup_key_from_user_ids(), whose
     // known messages were all deleted. The server may have older ones.
     emptied_dm_conversations: Set<string>;
     // Loaded narrows that now miss messages the client never
@@ -172,7 +172,10 @@ export function apply_move(
         }
     }
 
-    const only_case_changed = new_stream_id === old_stream_id && lower_same(new_topic, orig_topic);
+    const only_case_changed = same_stream_and_topic(
+        {stream_id: new_stream_id, topic: new_topic},
+        {stream_id: old_stream_id, topic: orig_topic},
+    );
     if (only_case_changed) {
         const summary = draft.topics[old_stream_id]?.find((topic) =>
             lower_same(topic.topic, orig_topic),
@@ -260,7 +263,9 @@ function apply_delete_message(
     for (const message_id of event.message_ids) {
         const message = draft.messages[message_id];
         if (message?.type === "private") {
-            dm_conversations.add(dm_conversation_key(message.recipient_ids, draft.current_user_id));
+            dm_conversations.add(
+                pm_lookup_key_from_user_ids(message.recipient_ids, draft.current_user_id),
+            );
         }
         if (event.stream_id !== undefined && event.topic !== undefined) {
             draft.topics_of_deleted_messages[message_id] = {
@@ -321,7 +326,7 @@ function unread_place_from_details(
     if (detail !== undefined) {
         return detail.type === "stream"
             ? {stream_id: detail.stream_id, topic: detail.topic}
-            : {conversation: direct_message_key(detail.user_ids, draft.current_user_id)};
+            : {conversation: pm_lookup_key_from_user_ids(detail.user_ids, draft.current_user_id)};
     }
     const message = draft.messages[message_id];
     return message === undefined ? null : unread_place_of(message, draft.current_user_id);
@@ -1275,6 +1280,8 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "enable_sounds":
         case "enable_stream_desktop_notifications":
         case "enable_stream_audible_notifications":
+        case "enable_stream_push_notifications":
+        case "enable_stream_email_notifications":
         case "wildcard_mentions_notify":
         case "enable_followed_topic_desktop_notifications":
         case "enable_followed_topic_audible_notifications":

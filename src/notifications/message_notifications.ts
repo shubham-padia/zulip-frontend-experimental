@@ -6,9 +6,10 @@
 import {$t, intl} from "../i18n.ts";
 import {get_recipient_names} from "../people.ts";
 import {message_text} from "../rendered_markdown/message_text.ts";
+import {receives_notifications} from "../state/channel_notifications.ts";
 import type {AppState, Message} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_topic_visibility_policy, is_topic_followed} from "../state/user_topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 export type NotificationState = Pick<
     AppState,
@@ -22,31 +23,8 @@ export type NotificationState = Pick<
     | "realm"
 >;
 
-// A channel's own setting, or the user's setting for all channels
-// when the channel follows it.
-const general_setting = {
-    desktop_notifications: "enable_stream_desktop_notifications",
-    audible_notifications: "enable_stream_audible_notifications",
-    wildcard_mentions_notify: "wildcard_mentions_notify",
-} as const;
-
-function receives_notifications(
-    state: NotificationState,
-    channel_id: number,
-    setting: keyof typeof general_setting,
-): boolean {
-    const channel = state.channels[channel_id];
-    if (channel === undefined) {
-        return false;
-    }
-    return channel[setting] ?? state.user_settings[general_setting[setting]];
-}
-
 function is_followed(state: NotificationState, message: Message): boolean {
-    return (
-        message.type === "stream" &&
-        get_visibility_policy(state, message.stream_id, message.topic) === "followed"
-    );
+    return message.type === "stream" && is_topic_followed(state, message.stream_id, message.topic);
 }
 
 // As alert_words.notifies: the user's own alert words in their own
@@ -73,7 +51,7 @@ export function message_is_notifiable(state: NotificationState, message: Message
     if (message.type === "private") {
         return true;
     }
-    const policy = get_visibility_policy(state, message.stream_id, message.topic);
+    const policy = get_topic_visibility_policy(state, message.stream_id, message.topic);
     if (policy === "followed") {
         return true;
     }
@@ -104,7 +82,7 @@ function should_notify(
 ): boolean {
     if (
         message.type === "stream" &&
-        receives_notifications(state, message.stream_id, settings.channel)
+        receives_notifications(message.stream_id, settings.channel, state)
     ) {
         return true;
     }
@@ -126,7 +104,7 @@ function should_notify(
         return false;
     }
     return (
-        receives_notifications(state, message.stream_id, "wildcard_mentions_notify") ||
+        receives_notifications(message.stream_id, "wildcard_mentions_notify", state) ||
         (is_followed(state, message) &&
             state.user_settings.enable_followed_topic_wildcard_mentions_notify)
     );
@@ -185,7 +163,7 @@ export function notification_title(
             : message.sender_full_name;
     if (message.type === "stream") {
         const channel_name = state.channels[message.stream_id]?.name ?? "";
-        const topic = topic_display_name(message.topic, state.realm);
+        const topic = get_final_topic_display_name(message.topic, state.realm);
         return `${prefix} (#${channel_name} > ${topic})`;
     }
     const other_ids = message.recipient_ids.filter(

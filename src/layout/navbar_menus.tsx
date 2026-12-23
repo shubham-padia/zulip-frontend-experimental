@@ -10,7 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 import * as z from "zod/mini";
 
-import {channels_tab_hash} from "../channels/channels_route.ts";
+import {channels_settings_section_url} from "../channels/channels_route.ts";
 import {
     DEMO_ORGANIZATIONS_HELP_URL,
     open_convert_dialog,
@@ -111,11 +111,11 @@ export function HelpMenu(props: {
                 <NavbarMenuLink
                     href={server_page_url("/help/")}
                     external
-                    icon={<HelpIcon class="popover-menu-item-icon" />}
+                    icon={HelpIcon}
                     label={$t({defaultMessage: "Help center"})}
                 />
                 <NavbarMenuButton
-                    icon={<KeyboardIcon class="popover-menu-item-icon" />}
+                    icon={KeyboardIcon}
                     label={$t({defaultMessage: "Keyboard shortcuts"})}
                     on_click={() => {
                         overlay.open("keyboard-shortcuts");
@@ -123,7 +123,7 @@ export function HelpMenu(props: {
                 />
                 <Show when={!state.is_spectator}>
                     <NavbarMenuButton
-                        icon={<EditIcon class="popover-menu-item-icon" />}
+                        icon={EditIcon}
                         label={$t({defaultMessage: "Message formatting"})}
                         on_click={() => {
                             overlay.open("message-formatting");
@@ -131,14 +131,14 @@ export function HelpMenu(props: {
                     />
                 </Show>
                 <NavbarMenuButton
-                    icon={<SearchIcon class="popover-menu-item-icon" />}
+                    icon={SearchIcon}
                     label={$t({defaultMessage: "Search filters"})}
                     on_click={() => {
                         overlay.open("search-filters");
                     }}
                 />
                 <NavbarMenuButton
-                    icon={<InfoIcon class="popover-menu-item-icon" />}
+                    icon={InfoIcon}
                     label={$t({defaultMessage: "About Zulip"})}
                     on_click={() => {
                         set_about_open(true);
@@ -148,14 +148,14 @@ export function HelpMenu(props: {
                     <NavbarMenuLink
                         href={server_page_url("/help/contact-support")}
                         external
-                        icon={<LifeBuoyIcon class="popover-menu-item-icon" />}
+                        icon={LifeBuoyIcon}
                         label={$t({defaultMessage: "Contact support"})}
                     />
                     <Show when={is_organization_admin(state)}>
                         <NavbarMenuLink
                             href={server_page_url("/contact-sales")}
                             external
-                            icon={<HandshakeIcon class="popover-menu-item-icon" />}
+                            icon={HandshakeIcon}
                             label={$t({defaultMessage: "Contact sales"})}
                         />
                     </Show>
@@ -262,7 +262,7 @@ export function GearMenu(props: {
                 <NavbarMenuLink
                     href={SERVER_UPGRADE_URL}
                     external
-                    icon={<ArrowUpToLineIcon class="popover-menu-item-icon" />}
+                    icon={ArrowUpToLineIcon}
                     label={$t({defaultMessage: "Upgrade to the latest release"})}
                 />
                 <PopoverMenuSeparator />
@@ -271,12 +271,12 @@ export function GearMenu(props: {
                 <NavbarMenuLink
                     href={DEMO_ORGANIZATIONS_HELP_URL}
                     external
-                    icon={<InfoIcon class="popover-menu-item-icon" />}
+                    icon={InfoIcon}
                     label={$t({defaultMessage: "Demo organization"})}
                 />
                 <Show when={is_organization_owner(state)}>
                     <NavbarMenuButton
-                        icon={<HouseIcon class="popover-menu-item-icon" />}
+                        icon={HouseIcon}
                         label={$t({defaultMessage: "Convert into permanent organization"})}
                         on_click={open_convert_dialog}
                     />
@@ -294,7 +294,7 @@ export function GearMenu(props: {
                             <AppearanceControls />
                         </Show>
                         <NavbarMenuButton
-                            icon={<GlobeIcon class="popover-menu-item-icon" />}
+                            icon={GlobeIcon}
                             label={$t({defaultMessage: "Select language"})}
                             on_click={open_select_language}
                         />
@@ -302,32 +302,32 @@ export function GearMenu(props: {
                 }
             >
                 <NavbarMenuLink
-                    href={channels_tab_hash("subscribed")}
-                    icon={<HashtagIcon class="popover-menu-item-icon" />}
+                    href={channels_settings_section_url("subscribed")}
+                    icon={HashtagIcon}
                     label={$t({defaultMessage: "Channel settings"})}
                 />
                 <NavbarMenuLink
                     href="#organization"
-                    icon={<SettingsIcon name="building" class="popover-menu-item-icon" />}
+                    icon={(icon) => <SettingsIcon name="building" class={icon.class} />}
                     label={$t({defaultMessage: "Organization settings"})}
                 />
                 <Show when={!is_guest()}>
                     <NavbarMenuLink
                         href={groups_tab_hash("your")}
-                        icon={<UserGroupIcon class="popover-menu-item-icon" />}
+                        icon={UserGroupIcon}
                         label={$t({defaultMessage: "Group settings"})}
                     />
                 </Show>
                 <NavbarMenuLink
                     href="#settings"
-                    icon={<GearIcon class="popover-menu-item-icon" />}
+                    icon={GearIcon}
                     label={$t({defaultMessage: "Personal settings"})}
                 />
                 <Show when={!is_guest()}>
                     <NavbarMenuLink
                         href={server_page_url("/stats")}
                         external
-                        icon={<PollIcon class="popover-menu-item-icon" />}
+                        icon={PollIcon}
                         label={$t({defaultMessage: "Usage statistics"})}
                     />
                 </Show>
@@ -336,26 +336,26 @@ export function GearMenu(props: {
             <NavbarMenuLink
                 href={server_page_url(state.page_params.apps_page_url)}
                 external
-                icon={<MonitorIcon class="popover-menu-item-icon" />}
+                icon={MonitorIcon}
                 label={$t({defaultMessage: "Desktop & mobile apps"})}
             />
             <NavbarMenuLink
                 href={server_page_url("/integrations/")}
                 external
-                icon={<GitPullRequestIcon class="popover-menu-item-icon" />}
+                icon={GitPullRequestIcon}
                 label={$t({defaultMessage: "Integrations"})}
             />
             <NavbarMenuLink
                 href={server_page_url("/api/")}
                 external
-                icon={<FileTextIcon class="popover-menu-item-icon" />}
+                icon={FileTextIcon}
                 label={$t({defaultMessage: "API documentation"})}
             />
             <GearMenuBillingItems />
             <Show when={can_invite_users(state)}>
                 <PopoverMenuSeparator />
                 <NavbarMenuButton
-                    icon={<UserPlusIcon class="popover-menu-item-icon" />}
+                    icon={UserPlusIcon}
                     label={$t({defaultMessage: "Invite users"})}
                     on_click={open_invite_dialog}
                 />
@@ -363,7 +363,7 @@ export function GearMenu(props: {
             <Show when={state.is_spectator}>
                 <PopoverMenuSeparator />
                 <NavbarMenuButton
-                    icon={<LogInIcon class="popover-menu-item-icon" />}
+                    icon={LogInIcon}
                     label={$t({defaultMessage: "Log in"})}
                     on_click={actions.log_in}
                 />

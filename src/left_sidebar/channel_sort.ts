@@ -4,10 +4,7 @@
 import {$t} from "../i18n.ts";
 import type {AppState, Channel} from "../state/types.ts";
 import {query_matches_string_in_any_order} from "../typeahead/typeahead.ts";
-
-// Zulip compares channel names with the default locale's collation,
-// which puts "apple" next to "Apple" rather than after "Zebra".
-const collator = new Intl.Collator();
+import {is_numeric_string, strcmp} from "../util.ts";
 
 // With demote_inactive_streams set to automatic, inactive channels
 // are demoted once the user has this many channels.
@@ -46,7 +43,7 @@ export function title_matches_search_term(title: string, search_term: string): b
 }
 
 function by_name(a: Channel, b: Channel): number {
-    return collator.compare(a.name, b.name);
+    return strcmp(a.name, b.name);
 }
 
 // As stream_list_sort.has_recent_activity: whether a channel is shown
@@ -206,5 +203,5 @@ export function sort_channel_sections(
 
 // The folder of a section of a channel folder, for its menu.
 export function folder_id_of(section: ChannelSection): number | undefined {
-    return /^\d+$/.test(section.id) ? Number(section.id) : undefined;
+    return is_numeric_string(section.id) ? Number(section.id) : undefined;
 }

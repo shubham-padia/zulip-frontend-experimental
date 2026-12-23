@@ -98,7 +98,7 @@ describe("the home view's menu", () => {
         expect(labels(menu)).toEqual(["Show unread counter"]);
         click_item(menu, "Show unread counter");
         expect(app.actions.calls).toEqual([
-            ["update_view_settings", {web_left_sidebar_unreads_count_summary: true}],
+            ["change_settings", {web_left_sidebar_unreads_count_summary: true}],
         ]);
         expect(document.querySelector(".view-popover")).toBeNull();
     });
@@ -113,8 +113,8 @@ describe("the home view's menu", () => {
         click_item(menu, "Make recent conversations my home view");
         click_item(open_view("combined_feed")!, "Make combined feed my home view");
         expect(app.actions.calls).toEqual([
-            ["update_view_settings", {web_home_view: "recent_topics"}],
-            ["update_view_settings", {web_home_view: "all_messages"}],
+            ["change_settings", {web_home_view: "recent_topics"}],
+            ["change_settings", {web_home_view: "all_messages"}],
         ]);
     });
 
@@ -174,7 +174,7 @@ describe("the starred messages' menu", () => {
         click_item(open_view("starred")!, "Hide starred message count");
         expect(app.actions.calls).toEqual([
             ["unstar_all_messages"],
-            ["update_view_settings", {starred_message_counts: false}],
+            ["change_settings", {starred_message_counts: false}],
         ]);
     });
 

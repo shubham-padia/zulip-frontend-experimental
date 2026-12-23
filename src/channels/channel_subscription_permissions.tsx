@@ -19,7 +19,7 @@ import {
     SettingsSubsection,
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
-import {is_subscribed_channel} from "../state/initial_state.ts";
+import {is_subscribed_channel} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 

@@ -3,12 +3,12 @@
 // followed or unmuted its topic, that it went to a muted topic or
 // channel, and that it went outside the current view.
 
-import {sorted_other_user_ids} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {sorted_other_user_ids} from "../people.ts";
 import {can_apply_locally, message_matches_narrow} from "../state/narrow_filter.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, Message, SentMessage} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
-import {lower_same} from "../util.ts";
+import {get_topic_visibility_policy} from "../state/user_topics.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -50,7 +50,7 @@ export function get_muted_narrow(
     topic: string,
     state: Pick<AppState, "channels" | "user_topics">,
 ): MutedNarrow | undefined {
-    const policy = get_visibility_policy(state, channel_id, topic);
+    const policy = get_topic_visibility_policy(state, channel_id, topic);
     if (state.channels[channel_id]?.is_muted === true && policy === undefined) {
         return "channel";
     }
@@ -108,22 +108,6 @@ export function sent_message_conversation(
         : {kind: "topic", channel_id: to.channel_id, topic: to.topic};
 }
 
-function is_same_conversation(conversation: Narrow, narrow: Narrow): boolean {
-    if (conversation.kind === "topic" && narrow.kind === "topic") {
-        return (
-            conversation.channel_id === narrow.channel_id &&
-            lower_same(conversation.topic, narrow.topic)
-        );
-    }
-    if (conversation.kind === "dm" && narrow.kind === "dm") {
-        return (
-            conversation.user_ids.length === narrow.user_ids.length &&
-            conversation.user_ids.every((user_id, index) => user_id === narrow.user_ids[index])
-        );
-    }
-    return false;
-}
-
 // As Zulip's should_jump_to_sent_message_conversation: whether to
 // move to the conversation a message was sent to, as the user's
 // web_navigate_to_sent_message setting asks. The move happens unless
@@ -137,5 +121,5 @@ export function should_jump_to_sent_message(
     if (!state.user_settings.web_navigate_to_sent_message) {
         return false;
     }
-    return narrow === undefined || !is_same_conversation(conversation, narrow);
+    return narrow === undefined || narrow_key(conversation) !== narrow_key(narrow);
 }

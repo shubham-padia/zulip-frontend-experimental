@@ -9,7 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {
-    channels_tab_hash,
+    channels_settings_section_url,
     new_channel_hash,
     request_folder_filter,
 } from "../channels/channels_route.ts";
@@ -26,8 +26,8 @@ import {
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest, is_organization_admin} from "../state/permissions.ts";
 import type {
+    SettingsChange,
     StreamUnreadsCountDisplayPolicy,
-    ViewSettingsChange,
     WebChannelDefaultView,
 } from "../state/types.ts";
 
@@ -64,8 +64,8 @@ export function LeftSidebarMenuPopover(
     },
 ): JSX.Element {
     const {state, actions} = use_app();
-    const change = (settings: ViewSettingsChange): void => {
-        void report_failure(state, actions.update_view_settings(settings));
+    const change = (settings: SettingsChange): void => {
+        void report_failure(state, actions.change_settings(settings));
     };
     return (
         <Popover
@@ -77,21 +77,21 @@ export function LeftSidebarMenuPopover(
             on_close={props.on_close}
         >
             <PopoverMenuItem
-                icon={<ExpandIcon class="popover-menu-item-icon" />}
+                icon={ExpandIcon}
                 label={$t({defaultMessage: "Expand all sections"})}
                 on_click={() => {
                     props.set_all_collapsed(false);
                 }}
             />
             <PopoverMenuItem
-                icon={<CollapseIcon class="popover-menu-item-icon" />}
+                icon={CollapseIcon}
                 label={$t({defaultMessage: "Collapse all sections"})}
                 on_click={() => {
                     props.set_all_collapsed(true);
                 }}
             />
             <PopoverMenuItem
-                icon={<FolderIcon class="popover-menu-item-icon" />}
+                icon={FolderIcon}
                 label={
                     state.user_settings.web_left_sidebar_show_channel_folders
                         ? $t({defaultMessage: "Don't group channels by folder"})
@@ -145,16 +145,16 @@ export function ChannelFolderPopover(
             on_close={props.on_close}
         >
             <PopoverMenuItem
-                icon={<HashtagIcon class="popover-menu-item-icon" />}
+                icon={HashtagIcon}
                 label={$t({defaultMessage: "View channels"})}
-                href={channels_tab_hash(is_guest() ? "subscribed" : "all")}
+                href={channels_settings_section_url(is_guest() ? "subscribed" : "all")}
                 on_click={() => {
                     request_folder_filter(props.folder_id);
                 }}
             />
             <Show when={is_organization_admin(state)}>
                 <PopoverMenuItem
-                    icon={<FolderCogIcon class="popover-menu-item-icon" />}
+                    icon={FolderCogIcon}
                     label={$t({defaultMessage: "Manage folder"})}
                     on_click={() => {
                         open_folder_manage(
@@ -181,12 +181,12 @@ export function AddChannelsPopover(props: PopoverFrame): JSX.Element {
             on_close={props.on_close}
         >
             <PopoverMenuItem
-                icon={<HashtagIcon class="popover-menu-item-icon" />}
+                icon={HashtagIcon}
                 label={$t({defaultMessage: "Browse channels"})}
-                href={channels_tab_hash("available")}
+                href={channels_settings_section_url("available")}
             />
             <PopoverMenuItem
-                icon={<PlusIcon class="popover-menu-item-icon" />}
+                icon={PlusIcon}
                 label={$t({defaultMessage: "Create a channel"})}
                 href={new_channel_hash}
             />

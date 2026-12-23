@@ -1,9 +1,10 @@
 // The people a direct message conversation's recipient header names.
 
-import {$t, intl} from "../i18n.ts";
+import {$t} from "../i18n.ts";
 import {is_user_muted} from "../muted_users.ts";
 import {is_conversation_with_self} from "../people.ts";
 import type {AppState} from "../state/types.ts";
+import {strcmp} from "../util.ts";
 
 export type DirectMessageRecipient = {
     name: string;
@@ -17,7 +18,6 @@ export function direct_message_recipients(
     recipient_ids: readonly number[],
     state: AppState,
 ): DirectMessageRecipient[] {
-    const collator = new Intl.Collator(intl.locale);
     return recipient_ids
         .filter((user_id) => user_id !== state.current_user_id)
         .map((user_id) => {
@@ -31,7 +31,7 @@ export function direct_message_recipients(
                 is_guest: user?.is_guest === true && state.realm.realm_enable_guest_user_indicator,
             };
         })
-        .toSorted((a, b) => collator.compare(a.name, b.name));
+        .toSorted((a, b) => strcmp(a.name, b.name));
 }
 
 // The header's text, such as "You and Iago".

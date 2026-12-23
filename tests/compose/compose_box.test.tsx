@@ -2151,13 +2151,13 @@ describe("enter_sends menu", () => {
         const {container, calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
         click(container, ".compose-send-options");
         click(document.body, '[role="menuitemradio"]');
-        expect(calls).toContainEqual(["set_enter_sends", true]);
+        expect(calls).toContainEqual(["change_settings", {enter_sends: true}]);
         expect(document.activeElement).toBe(textarea(container));
     });
 
     it("keeps going when the change fails", async () => {
         const actions = make_fake_actions();
-        actions.set_enter_sends = async () => {
+        actions.change_settings = async () => {
             await Promise.resolve();
             throw new Error("offline");
         };

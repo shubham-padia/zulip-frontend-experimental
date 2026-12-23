@@ -24,7 +24,7 @@ import {
 import {UnreadCount} from "../left_sidebar/sidebar_row_parts.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import {get_unread_counts} from "../state/unread_counts.ts";
+import {get_counts} from "../state/unread_counts.ts";
 
 import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
@@ -41,7 +41,7 @@ export function MoreViewsPopover(
     const url_context = make_narrow_url_context(state);
     const all_views = createMemo((): SidebarView[] =>
         get_sidebar_views(state, {
-            counts: get_unread_counts(state),
+            counts: get_counts(state),
             draft_count: drafts.count(),
             url_context,
         }),
@@ -73,7 +73,7 @@ export function MoreViewsPopover(
                             <PopoverMenuItem
                                 class="more-views-link"
                                 href={view().href}
-                                icon={view().icon({class: "popover-menu-item-icon"})}
+                                icon={view().icon}
                                 label={
                                     <>
                                         <span class="more-views-label">{view().label}</span>
@@ -113,7 +113,7 @@ export function MoreViewsPopover(
                     </Show>
                     <Show when={Object.keys(state.unread_message_ids).length > 0}>
                         <PopoverMenuItem
-                            icon={<MarkAsReadIcon class="popover-menu-item-icon" />}
+                            icon={MarkAsReadIcon}
                             label={$t({defaultMessage: "Mark messages as read"})}
                             on_click={() => {
                                 open_view_confirm("mark_all_as_read", anchor_element());
@@ -122,11 +122,9 @@ export function MoreViewsPopover(
                     </Show>
                     <PopoverMenuItem
                         icon={
-                            state.user_settings.web_left_sidebar_unreads_count_summary ? (
-                                <EyeOffIcon class="popover-menu-item-icon" />
-                            ) : (
-                                <EyeIcon class="popover-menu-item-icon" />
-                            )
+                            state.user_settings.web_left_sidebar_unreads_count_summary
+                                ? EyeOffIcon
+                                : EyeIcon
                         }
                         label={
                             state.user_settings.web_left_sidebar_unreads_count_summary
@@ -136,7 +134,7 @@ export function MoreViewsPopover(
                         on_click={() => {
                             void report_failure(
                                 state,
-                                actions.update_view_settings({
+                                actions.change_settings({
                                     web_left_sidebar_unreads_count_summary:
                                         !state.user_settings.web_left_sidebar_unreads_count_summary,
                                 }),

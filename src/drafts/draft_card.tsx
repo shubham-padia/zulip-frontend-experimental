@@ -12,7 +12,7 @@ import type {Draft} from "../compose/compose_drafts.ts";
 import {Button} from "../controls/button.tsx";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {ConversationIcon} from "../conversation_icon.tsx";
-import {calendar_days_between} from "../dates.ts";
+import {is_same_day} from "../dates.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, ChevronRightIcon} from "../icons.tsx";
 import {
@@ -25,6 +25,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {is_click_in_message} from "../views/card_list.ts";
 
 import {render_draft_preview} from "./draft_preview.ts";
@@ -34,7 +35,7 @@ import type {DraftEntry} from "./drafts_data.ts";
 // day.
 function draft_time(updated_at: number, twenty_four_hour_time: boolean): string {
     const seconds = updated_at / 1000;
-    if (calendar_days_between(new Date(updated_at), new Date()) === 0) {
+    if (is_same_day(new Date(updated_at), new Date())) {
         return format_message_time(seconds, twenty_four_hour_time);
     }
     return format_recipient_date(seconds, new Date(), false).text;
@@ -107,7 +108,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                     // As Zulip, which can name the empty topic only
                     // in a channel that allows it.
                     return can_use_empty_topic(state, channel())
-                        ? {text: state.realm.realm_empty_topic_display_name, empty: true}
+                        ? {text: get_final_topic_display_name("", state.realm), empty: true}
                         : {text: $t({defaultMessage: "No topic entered"}), empty: true};
                 });
                 return (

@@ -3,12 +3,26 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {retry_delay_seconds, wait_to_retry} from "../../src/state/retry.ts";
+import {get_retry_backoff_seconds, wait_to_retry} from "../../src/state/retry.ts";
 
-describe("retry_delay_seconds", () => {
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe("get_retry_backoff_seconds", () => {
     it("caps the backoff at 45 to 90 seconds", () => {
-        expect(retry_delay_seconds(new TypeError("x"), 20, () => 0)).toBe(45);
-        expect(retry_delay_seconds(new TypeError("x"), 20, () => 1)).toBe(90);
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        expect(get_retry_backoff_seconds(new TypeError("x"), 20)).toBe(45);
+        vi.spyOn(Math, "random").mockReturnValue(1);
+        expect(get_retry_backoff_seconds(new TypeError("x"), 20)).toBe(90);
+    });
+
+    it("reaches the cap by the fourth attempt with the slower backoff", () => {
+        vi.spyOn(Math, "random").mockReturnValue(1);
+        const delays = [1, 2, 3, 4].map((attempts) =>
+            get_retry_backoff_seconds(undefined, attempts, true),
+        );
+        expect(delays).toEqual([4, 16, 64, 90]);
     });
 
     it("keeps the backoff when it is longer than retry-after", () => {
@@ -18,7 +32,8 @@ describe("retry_delay_seconds", () => {
             http_status: 429,
             retry_after: 1,
         });
-        expect(retry_delay_seconds(error, 20, () => 0)).toBe(45);
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        expect(get_retry_backoff_seconds(error, 20)).toBe(45);
     });
 
     it("ignores retry-after outside a 429 response", () => {
@@ -28,7 +43,8 @@ describe("retry_delay_seconds", () => {
             http_status: 400,
             retry_after: 100,
         });
-        expect(retry_delay_seconds(error, 0, () => 0)).toBeCloseTo(0.707);
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        expect(get_retry_backoff_seconds(error, 0)).toBeCloseTo(0.707);
     });
 });
 
@@ -48,7 +64,9 @@ describe("wait_to_retry", () => {
     ): () => Promise<boolean> {
         let is_over = false;
         void (async () => {
-            await wait_to_retry(error, failures, new AbortController().signal, changes);
+            await wait_to_retry(error, failures, new AbortController().signal, {
+                user_changes: changes,
+            });
             is_over = true;
         })();
         return async () => {

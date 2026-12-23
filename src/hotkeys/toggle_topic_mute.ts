@@ -3,7 +3,7 @@
 
 import {$t} from "../i18n.ts";
 import type {AppActions, AppState} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {toggled_visibility_policy} from "../views/views_util.ts";
 
 import {hotkey_feedback} from "./hotkey_feedback.ts";
@@ -35,7 +35,7 @@ export async function toggle_topic_mute(
                     {defaultMessage: "You have muted {channel_name} > {topic_name}."},
                     {
                         channel_name: state.channels[channel_id]?.name ?? "",
-                        topic_name: topic_display_name(topic, state.realm),
+                        topic_name: get_final_topic_display_name(topic, state.realm),
                     },
                 ),
                 action: {

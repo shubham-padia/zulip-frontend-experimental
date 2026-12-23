@@ -25,7 +25,7 @@ import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {KeptChangesContext, create_kept_changes} from "../settings/pending_changes.tsx";
 import {SettingsBanner, SettingsButton} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
-import {is_subscribed_channel} from "../state/initial_state.ts";
+import {is_subscribed_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_administer_channel} from "../state/permissions.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
@@ -47,7 +47,7 @@ import {channel_announcement_roles} from "./channel_settings_data.ts";
 import {ChannelSubscribersTab} from "./channel_subscribers_tab.tsx";
 import {ChannelTile} from "./channel_tile.tsx";
 import type {ChannelSettingsTab} from "./channels_route.ts";
-import {channel_settings_hash} from "./channels_route.ts";
+import {channels_settings_edit_url} from "./channels_route.ts";
 import {
     set_unsubscribed_created_channel_id,
     unsubscribed_created_channel_id,
@@ -122,7 +122,7 @@ export function ChannelSettingsPane(props: {
     const subscribers_url = (): string | undefined =>
         disabled_tabs().has("subscribers")
             ? undefined
-            : channel_settings_hash(props.channel, "subscribers");
+            : channels_settings_edit_url(props.channel, "subscribers");
     const can_edit = (): boolean =>
         can_change_permissions_requiring_metadata_access(state, props.channel);
     const can_unarchive = (): boolean =>
@@ -263,7 +263,7 @@ export function ChannelSettingsPane(props: {
                         <Show when={can_edit()}>
                             <PopoverMenuItem
                                 class="channel-settings-edit-button"
-                                icon={<EditIcon class="popover-menu-item-icon" />}
+                                icon={EditIcon}
                                 label={$t({defaultMessage: "Edit channel name and description"})}
                                 on_click={() => {
                                     set_dialog("edit_name");
@@ -273,7 +273,7 @@ export function ChannelSettingsPane(props: {
                         <Show when={can_archive_channel(state, props.channel)}>
                             <PopoverMenuItem
                                 class="channel-settings-archive-button"
-                                icon={<ArchiveIcon class="popover-menu-item-icon" />}
+                                icon={ArchiveIcon}
                                 label={$t({defaultMessage: "Archive channel"})}
                                 danger
                                 on_click={() => {
@@ -284,7 +284,7 @@ export function ChannelSettingsPane(props: {
                         <Show when={can_unarchive()}>
                             <PopoverMenuItem
                                 class="channel-settings-unarchive-button"
-                                icon={<UnarchiveIcon class="popover-menu-item-icon" />}
+                                icon={UnarchiveIcon}
                                 label={$t({defaultMessage: "Unarchive channel"})}
                                 on_click={() => {
                                     set_dialog("unarchive");
@@ -311,7 +311,7 @@ export function ChannelSettingsPane(props: {
                 tabs={tabs().map((item) => ({
                     key: item.tab,
                     label: item.label,
-                    href: channel_settings_hash(props.channel, item.tab),
+                    href: channels_settings_edit_url(props.channel, item.tab),
                     disabled: disabled_tabs().has(item.tab),
                 }))}
                 on_click={remember_channel_settings_tab}

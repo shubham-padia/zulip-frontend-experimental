@@ -24,8 +24,7 @@ import {UpgradeBanner} from "../settings/upgrade_banner.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {UserGroup} from "../state/types.ts";
-import {is_user_in_group} from "../state/user_groups.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name, is_user_in_group} from "../state/user_groups.ts";
 import {EmptyStateIcon} from "../views/empty_state.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
 
@@ -46,7 +45,7 @@ import {GroupSettings, remembered_tab} from "./group_settings.tsx";
 import {GroupTile} from "./group_tile.tsx";
 import type {GroupsRoute, GroupsTab} from "./groups_route.ts";
 import {
-    group_edit_hash,
+    group_edit_url,
     groups_tab_hash,
     new_group_hash,
     parse_groups_hash,
@@ -90,7 +89,7 @@ function GroupRow(props: {
                         defaultMessage:
                             "You are a member of this group because you are a member of a subgroup ({subgroup_names}).",
                     },
-                    {subgroup_names: associated_subgroup_names(state, props.group)},
+                    {subgroup_names: associated_subgroup_names(props.group, state)},
                 );
             }
             return can_toggle()
@@ -117,7 +116,7 @@ function GroupRow(props: {
             );
             // As the web app, joining a group opens it.
             if (joins && !props.is_active && overlay_shows_both_panes(state.settings_data)) {
-                window.location.hash = group_edit_hash(props.group, remembered_tab());
+                window.location.hash = group_edit_url(props.group, remembered_tab());
             }
         } catch (error) {
             props.on_error(error_text(error));
@@ -145,7 +144,7 @@ function GroupRow(props: {
                     link = element;
                 }}
                 class="channels-overlay-row-link"
-                href={group_edit_hash(props.group, remembered_tab())}
+                href={group_edit_url(props.group, remembered_tab())}
                 aria-current={props.is_active ? "true" : undefined}
             >
                 <GroupTile />
@@ -303,7 +302,7 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
                 when={groups().length > 0}
                 fallback={
                     <div class="channels-overlay-empty">
-                        <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} />
+                        <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} quiet />
                         <p class="channels-overlay-empty-message">{empty_message()}</p>
                         <Show
                             when={
@@ -398,7 +397,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                     when={active_group()}
                     fallback={
                         <div class="channels-overlay-settings-empty">
-                            <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} />
+                            <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} quiet />
                             <Show when={props.route.kind !== "group"}>
                                 <h3 class="channels-overlay-settings-empty-title">
                                     {$t({defaultMessage: "Group settings"})}

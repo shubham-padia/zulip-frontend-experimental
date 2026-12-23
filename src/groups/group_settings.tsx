@@ -16,8 +16,7 @@ import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {KeptChangesContext, create_kept_changes} from "../settings/pending_changes.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
-import {is_user_in_group} from "../state/user_groups.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name, is_user_in_group} from "../state/user_groups.ts";
 
 import {associated_subgroup_names} from "./browse_groups.ts";
 import {DeactivateGroupDialog} from "./deactivate_group_dialog.tsx";
@@ -33,7 +32,7 @@ import {GroupPermissionsTab} from "./group_permissions_tab.tsx";
 import {RequestError, create_request} from "./group_request.tsx";
 import {GroupTile} from "./group_tile.tsx";
 import type {GroupSettingsTab} from "./groups_route.ts";
-import {group_edit_hash} from "./groups_route.ts";
+import {group_edit_url} from "./groups_route.ts";
 
 // Asks before joining a group directly that the user is already in
 // through a subgroup, as the web app's
@@ -57,7 +56,7 @@ function JoinGroupDialog(props: {
                         defaultMessage:
                             "You are already a member of this group because you are a member of a subgroup ({subgroup_names}). Are you sure you want to join it directly as well?",
                     },
-                    {subgroup_names: associated_subgroup_names(state, props.group)},
+                    {subgroup_names: associated_subgroup_names(props.group, state)},
                 )}
             </p>
         </SettingsDialog>
@@ -250,7 +249,7 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
                 tabs={tabs().map(({tab, label}) => ({
                     key: tab,
                     label,
-                    href: group_edit_hash(props.group, tab),
+                    href: group_edit_url(props.group, tab),
                     disabled: is_disabled(tab),
                 }))}
                 on_click={remember_group_settings_tab}

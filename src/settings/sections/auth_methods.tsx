@@ -11,6 +11,7 @@ import * as z from "zod/mini";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_owner} from "../../state/permissions.ts";
+import {strcmp} from "../../util.ts";
 import {update_realm} from "../api/realm.ts";
 import {SaveDiscardButtons, create_pending_changes} from "../pending_changes.tsx";
 import {SettingsCheckbox, SettingsSubsection} from "../settings_controls.tsx";
@@ -45,7 +46,7 @@ export function AuthMethodsSection(): JSX.Element {
         );
     const enabled = (): Record<string, boolean> =>
         pending.value("authentication_methods", server_enabled, enabled_schema);
-    const names = createMemo(() => Object.keys(methods()).toSorted((a, b) => a.localeCompare(b)));
+    const names = createMemo(() => Object.keys(methods()).toSorted(strcmp));
     const enabled_count = (): number => Object.values(enabled()).filter(Boolean).length;
 
     return (

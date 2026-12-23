@@ -9,7 +9,6 @@ import {
     apply_suggestion,
     apply_time,
     get_candidates,
-    get_mention_syntax,
     get_slash_commands,
     tokenize_compose_str,
     typed_time,
@@ -160,14 +159,6 @@ describe("tokenize_compose_str", () => {
         expect(tokenize_compose_str("a < b")).toBe("");
         expect(tokenize_compose_str(`@${"x".repeat(100)}`)).toBe("");
     });
-});
-
-it("writes mentions", () => {
-    expect(get_mention_syntax("Iago", 11, false, false)).toBe("@**Iago**");
-    expect(get_mention_syntax("Hamlet", 21, true, true)).toBe("@_**Hamlet|21**");
-    expect(get_mention_syntax("all", 23, false, false)).toBe("@**all|23**");
-    expect(get_mention_syntax("stream", undefined, false, false)).toBe("@**channel**");
-    expect(get_mention_syntax("topic", undefined, false, false)).toBe("@**topic**");
 });
 
 describe("get_candidates", () => {

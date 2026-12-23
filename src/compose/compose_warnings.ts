@@ -8,10 +8,11 @@
 // text, so that typed and pasted mentions count too.
 
 import {can_subscribe_others, has_content_access} from "../channels/channel_permissions.ts";
+import {full_name_matches_wildcard_mention} from "../people.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
-import {find_channel_by_name, find_users_by_name} from "../state/find_by_name.ts";
+import {find_users_by_name, get_sub_by_name} from "../state/find_by_name.ts";
 import type {AppState} from "../state/types.ts";
-import {get_recursive_group_members} from "../state/user_groups.ts";
+import {get_recursive_group_members, get_user_group_from_name} from "../state/user_groups.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -24,6 +25,7 @@ export type WarningState = Pick<
     | "channels"
     | "unsubscribed_channels"
     | "archived_channels"
+    | "channel_ids_by_old_name"
     | "channel_subscribers"
 >;
 
@@ -46,8 +48,6 @@ export type ComposeWarning =
 
 // As Zulip's resolved_topic.RESOLVED_TOPIC_PREFIX.
 export const resolved_topic_prefix = "✔ ";
-
-const wildcard_names = new Set(["all", "everyone", "stream", "channel", "topic"]);
 
 // A mention or link starts the text or follows a space or an
 // opening mark, as in the server's markdown/mention.py. A silent
@@ -78,7 +78,7 @@ export function find_user_mentions(content: string, state: Pick<AppState, "users
             }
             continue;
         }
-        if (wildcard_names.has(text)) {
+        if (full_name_matches_wildcard_mention(text)) {
             continue;
         }
         const matches = find_users_by_name(state, text).filter((user) => user.is_active);
@@ -96,11 +96,8 @@ export function find_group_mentions(
 ): number[] {
     const group_ids = new Set<number>();
     for (const text of match_texts(group_mention_pattern, content)) {
-        const name = text.toLowerCase();
-        const group = Object.values(state.user_groups).find(
-            (candidate) => !candidate.deactivated && candidate.name.toLowerCase() === name,
-        );
-        if (group !== undefined) {
+        const group = get_user_group_from_name(text, state);
+        if (group !== undefined && !group.deactivated) {
             group_ids.add(group.id);
         }
     }
@@ -111,8 +108,8 @@ export function find_group_mentions(
 export function find_channel_links(content: string, state: WarningState): number[] {
     const channel_ids = new Set<number>();
     for (const text of match_texts(channel_link_pattern, content)) {
-        const channel = find_channel_by_name(state, text);
-        if (channel !== undefined && !channel.is_archived) {
+        const channel = get_sub_by_name(text, state);
+        if (channel !== undefined) {
             channel_ids.add(channel.stream_id);
         }
     }

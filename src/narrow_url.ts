@@ -4,11 +4,9 @@
 // web/src/internal_url.ts and web/src/hash_util.ts (Apache-2.0).
 
 import type {NarrowCanonicalTerm} from "./narrow_terms.ts";
-import {
-    canonicalize_operator,
-    convert_suggestion_to_term,
-    sorted_other_user_ids,
-} from "./narrow_terms.ts";
+import {canonicalize_operator, convert_suggestion_to_term} from "./narrow_terms.ts";
+import {sorted_other_user_ids} from "./people.ts";
+import {is_numeric_string} from "./util.ts";
 
 export type Narrow =
     | {kind: "combined_feed"}
@@ -278,7 +276,7 @@ function decode_user_ids(slug: string, context: NarrowUrlContext): number[] {
     const id_list = slug.replace(/(\d)-.*/, "$1").split(",");
     const user_ids = id_list.map((member) => {
         const id = Number(member);
-        return /^\d+$/.test(member) && Number.isSafeInteger(id) ? id : UNKNOWN_ID;
+        return is_numeric_string(member) && Number.isSafeInteger(id) ? id : UNKNOWN_ID;
     });
     return sorted_other_user_ids(user_ids, context.current_user_id);
 }

@@ -6,6 +6,7 @@ import "./onboarding_dialogs.css";
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
+import {KeyboardKey} from "../controls/keyboard_key.tsx";
 import {$t} from "../i18n.ts";
 import {navigation_icons} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
@@ -110,9 +111,7 @@ export function ViewIntroDialog(props: {
                                     "Use <z-button>Esc</z-button> to go to your home view.",
                             },
                             {
-                                "z-button": (chunks) => (
-                                    <kbd class="onboarding-dialog-key">{chunks}</kbd>
-                                ),
+                                "z-button": (chunks) => <KeyboardKey>{chunks}</KeyboardKey>,
                             },
                         )}
                     </li>

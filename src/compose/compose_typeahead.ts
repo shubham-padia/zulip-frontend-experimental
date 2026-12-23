@@ -11,14 +11,13 @@ import type {EmojiItem, EmojiSuggestion} from "../emoji/emoji_matching.ts";
 import {get_emoji_collection, get_emoji_matcher, sort_emojis} from "../emoji/emoji_matching.ts";
 import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
+import {get_mention_syntax} from "../people.ts";
 import {
     default_code_block_language,
-    find_channel,
     get_channel_info,
-    subscribed_channels,
+    get_unsorted_subs,
 } from "../state/channel_info.ts";
-import {is_duplicate_full_name} from "../state/find_by_name.ts";
-import {is_subscribed_channel} from "../state/initial_state.ts";
+import {get_sub_by_name} from "../state/find_by_name.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
 import {
@@ -27,7 +26,7 @@ import {
     unescape_markdown_syntax_characters,
     will_produce_broken_stream_topic_link,
 } from "../topic_link_syntax.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, known_topics} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
@@ -133,27 +132,15 @@ export function get_slash_commands(is_development: boolean): SlashCommand[] {
     ];
 }
 
-const wildcard_mention_names = new Set(["all", "everyone", "stream", "channel", "topic"]);
-
-// The mention syntax for a user or wildcard, with the user's id when
-// another user has the same name, or the name is a wildcard's.
-// Picking the "stream" wildcard inserts "channel", its new name.
-export function get_mention_syntax(
-    full_name: string,
-    user_id: number | undefined,
-    silent: boolean,
-    is_duplicate_full_name: boolean,
-): string {
-    const is_wildcard = wildcard_mention_names.has(full_name);
-    const name =
-        is_wildcard && user_id === undefined && full_name === "stream" ? "channel" : full_name;
-    const id_part =
-        user_id !== undefined && (is_duplicate_full_name || is_wildcard) ? `|${user_id}` : "";
-    return `${silent ? "@_**" : "@**"}${name}${id_part}**`;
-}
-
 export type ComposeTypeaheadState = SuggestionState &
-    Pick<AppState, "unsubscribed_channels" | "archived_channels" | "topics" | "page_params">;
+    Pick<
+        AppState,
+        | "unsubscribed_channels"
+        | "archived_channels"
+        | "channel_ids_by_old_name"
+        | "topics"
+        | "page_params"
+    >;
 
 export type ComposeTypeaheadContext = {
     state: ComposeTypeaheadState;
@@ -237,16 +224,6 @@ function starts_with_terminating_punctuation(tokens: RegExpExecArray | null): bo
     return /^\p{P}/u.test(tokens?.at(-1) ?? "");
 }
 
-function find_channel_by_name(
-    name: string,
-    context: ComposeTypeaheadContext,
-): ChannelInfo | undefined {
-    const channel_id =
-        context.url_context.channel_id_by_name(name) ??
-        context.url_context.channel_id_by_old_name(name);
-    return channel_id === undefined ? undefined : find_channel(context.state, channel_id);
-}
-
 function get_topic_candidates(
     before: string,
     context: ComposeTypeaheadContext,
@@ -299,10 +276,10 @@ function get_topic_candidates(
         token = tokens[2]!;
     } else if (tokens[1] === "[#") {
         used_syntax_prefix = "[#";
-        channel = find_channel_by_name(unescape_markdown_syntax_characters(tokens[2]!), context);
+        channel = get_sub_by_name(unescape_markdown_syntax_characters(tokens[2]!), context.state);
         token = tokens[3]!;
     } else {
-        channel = find_channel_by_name(tokens[1]!, context);
+        channel = get_sub_by_name(tokens[1]!, context.state);
         token = tokens[2]!;
     }
     const completion: Completion = {completing: "topic_list", token, items: []};
@@ -339,7 +316,7 @@ function get_topic_candidates(
     const items: ComposeSuggestion[] = sorter(
         token,
         topics.filter((topic) => matcher(topic)),
-        (topic) => topic_display_name(topic, realm),
+        (topic) => get_final_topic_display_name(topic, realm),
     ).map((topic) => make_item(topic, false, is_new_topic && topic === token));
     if (token === "") {
         items.unshift(make_item(channel.name, true, false));
@@ -490,20 +467,11 @@ function get_all_candidates(
         const matcher = get_stream_matcher(token);
         // As in the web app, also the channels the user could join, and
         // archived ones.
-        const channels = [
-            ...subscribed_channels(context.state).filter((channel) => matcher(channel)),
-            ...[
-                ...Object.values(context.state.unsubscribed_channels),
-                ...Object.values(context.state.archived_channels),
-            ].filter(
-                // The name first, as it leaves few of the channels of a
-                // large organization to check.
-                (channel) =>
-                    matcher(channel) &&
-                    !is_subscribed_channel(channel) &&
-                    has_content_access(context.state, channel),
-            ),
-        ];
+        const channels = get_unsorted_subs(context.state).filter(
+            // The name first, as it leaves few of the channels of a large
+            // organization to check.
+            (channel) => matcher(channel) && has_content_access(context.state, channel),
+        );
         return {
             completing: "stream",
             token,
@@ -556,7 +524,7 @@ function mention_text(
         return `${is_silent ? "@_*" : "@*"}${item.group.name}* `;
     }
     if (item.type === "broadcast") {
-        return `${get_mention_syntax(item.name, undefined, is_silent, false)} `;
+        return `${get_mention_syntax(item.name, undefined, is_silent, context.state)} `;
     }
     const {user} = item;
     // Mentioning the only other person of a direct message notifies
@@ -565,8 +533,7 @@ function mention_text(
     const is_dm_recipient =
         context.dm_user_ids?.length === 1 && context.dm_user_ids[0] === user.user_id;
     const silent = is_silent || (is_dm_recipient && !user.is_bot);
-    const duplicate = is_duplicate_full_name(context.state, user.full_name);
-    return `${get_mention_syntax(user.full_name, user.user_id, silent, duplicate)} `;
+    return `${get_mention_syntax(user.full_name, user.user_id, silent, context.state)} `;
 }
 
 // The text after picking a suggestion. With escape, a topic link
@@ -670,7 +637,7 @@ export function apply_suggestion(
                 : get_stream_topic_link_syntax(
                       selected.channel,
                       selected.topic,
-                      context.state.realm.realm_empty_topic_display_name,
+                      get_final_topic_display_name("", context.state.realm),
                       context.url_context,
                   );
             beginning = `${beginning.slice(0, start)}${link} `;

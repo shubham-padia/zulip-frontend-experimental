@@ -83,7 +83,7 @@ export function use_personal_account(): {
         },
         invisible,
         async toggle_invisible() {
-            await report_failure(state, actions.set_presence_enabled(invisible()));
+            await report_failure(state, actions.change_settings({presence_enabled: invisible()}));
         },
         own_messages_hash: () =>
             narrow_to_hash({kind: "dm", user_ids: [state.current_user_id]}, url_context),

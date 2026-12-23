@@ -34,7 +34,7 @@ import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
 import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 import {$t_jsx} from "../t_jsx.tsx";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import type {MessageActions} from "./message_actions.ts";
 import type {MessagePlacement, PropagateMode, TopicRef} from "./message_move.ts";
@@ -87,7 +87,7 @@ function show_message_moved(state: AppState, to: TopicRef): void {
                 {
                     "z-link": () => (
                         <a href={narrow_to_hash(place, make_narrow_url_context(state))}>
-                            {`#${get_channel_info(state, to.stream_id)?.name ?? ""} › ${topic_display_name(to.topic, state.realm)}`}
+                            {`#${get_channel_info(state, to.stream_id)?.name ?? ""} › ${get_final_topic_display_name(to.topic, state.realm)}`}
                         </a>
                     ),
                 },
@@ -233,7 +233,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
     const title = (): string => {
         const names = {
             channel: from_channel?.name ?? "",
-            topic: topic_display_name(from.topic, state.realm),
+            topic: get_final_topic_display_name(from.topic, state.realm),
         };
         if (message !== undefined) {
             return $t({defaultMessage: "Move messages from #{channel} › {topic}"}, names);
@@ -402,7 +402,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                             disabled={!can_change_topic()}
                             placeholder={
                                 can_use_empty_topic(state, channel())
-                                    ? state.realm.realm_empty_topic_display_name
+                                    ? get_final_topic_display_name("", state.realm)
                                     : $t({defaultMessage: "Topic"})
                             }
                             error_id={

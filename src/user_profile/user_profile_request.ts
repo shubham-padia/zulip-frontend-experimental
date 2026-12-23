@@ -21,7 +21,7 @@ export const [requested_tab, set_requested_tab] = createSignal<ProfileRequest>()
 
 // The overlays that the profile opens over, as a modal, keeping
 // their hash: the channels, groups and settings overlays.
-export function is_overlay_hash(hash: string): boolean {
+export function opens_profile_as_modal(hash: string): boolean {
     return (
         parse_channels_hash(hash) !== undefined ||
         parse_groups_hash(hash) !== undefined ||
@@ -31,7 +31,7 @@ export function is_overlay_hash(hash: string): boolean {
 
 // Opens a user's profile at a tab, as user_profile.show_user_profile.
 export function open_user_profile(user_id: number, tab: ProfileTab = "profile"): void {
-    if (is_overlay_hash(window.location.hash)) {
+    if (opens_profile_as_modal(window.location.hash)) {
         set_modal_request({user_id, tab});
         return;
     }

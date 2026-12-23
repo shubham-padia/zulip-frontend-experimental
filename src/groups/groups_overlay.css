@@ -135,11 +135,21 @@
     color: var(--color-accent-text);
 }
 
+/* As a settings table without rows. */
 .group-settings-empty {
-    margin: 0;
-    padding: 24px 0;
-    color: var(--color-text-empty-list-message);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    padding: 36px 24px;
     text-align: center;
+    background-color: var(--color-background-dialog);
+    border-radius: 10px;
+    box-shadow: var(--box-shadow-card);
+
+    & > .settings-empty-state {
+        padding: 0;
+    }
 }
 
 .group-assigned-permissions {

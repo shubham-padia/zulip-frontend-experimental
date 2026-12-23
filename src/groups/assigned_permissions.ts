@@ -3,8 +3,6 @@
 // of the organization, of channels and of other groups that name the
 // group, or a group that contains it.
 
-import * as z from "zod/mini";
-
 import {group_setting_value_schema} from "../api/register.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {
@@ -18,10 +16,14 @@ import {
     realm_group_setting_sections,
 } from "../settings/realm_group_setting_labels.ts";
 import {read_setting} from "../settings/settings_data.ts";
+import {get_unsorted_subs} from "../state/channel_info.ts";
+import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
 import {is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
+import {get_user_group_from_name, is_subgroup_of_target_group} from "../state/user_groups.ts";
+import {strcmp} from "../util.ts";
 
-import {get_recursive_subgroup_ids, get_system_group, get_tab_groups} from "./browse_groups.ts";
+import {get_tab_groups} from "./browse_groups.ts";
 import {can_manage_user_group, group_permission_settings} from "./group_permissions.ts";
 
 // Why a permission cannot be taken from the group.
@@ -63,26 +65,7 @@ export function value_without_group(
               };
     return rest.direct_members.length + rest.direct_subgroups.length > 0
         ? rest
-        : (get_system_group(state, "role:nobody")?.id ?? rest);
-}
-
-const allows_nobody_schema = z.record(
-    z.string(),
-    z.record(z.string(), z.object({allow_nobody_group: z.boolean()})),
-);
-
-function allows_nobody(
-    state: AppState,
-    setting_type: "realm" | "stream" | "group",
-    setting: string,
-): boolean {
-    return (
-        read_setting(
-            state.settings_data,
-            "server_supported_permission_settings",
-            allows_nobody_schema,
-        )?.[setting_type]?.[setting]?.allow_nobody_group ?? true
-    );
+        : (get_user_group_from_name("role:nobody", state)?.id ?? rest);
 }
 
 // The group that contains this one and is given the permission.
@@ -93,11 +76,9 @@ function find_supergroup(
 ): UserGroup | undefined {
     const assigned_ids = typeof value === "number" ? [value] : value.direct_subgroups;
     return assigned_ids
+        .filter((group_id) => is_subgroup_of_target_group(group_id, group.id, state))
         .map((group_id) => state.user_groups[group_id])
-        .find(
-            (assigned) =>
-                assigned !== undefined && get_recursive_subgroup_ids(state, assigned).has(group.id),
-        );
+        .at(0);
 }
 
 // The settings that give the group a permission.
@@ -129,7 +110,9 @@ function assigned_permissions<Setting extends string>(
             return {
                 ...permission,
                 kept_because:
-                    is_sole_holder && !allows_nobody(state, setting_type, setting)
+                    is_sole_holder &&
+                    get_group_permission_setting_config(setting, setting_type, state)
+                        ?.allow_nobody_group === false
                         ? {type: "sole_holder"}
                         : undefined,
             };
@@ -215,11 +198,7 @@ export function get_assigned_channel_permissions(
                 state.realm.zulip_feature_level >= (channel_setting_feature_levels[name] ?? 0),
         )
         .map(({name, label}) => ({name, label: label()}));
-    return [
-        ...Object.values(state.channels),
-        ...Object.values(state.unsubscribed_channels),
-        ...Object.values(state.archived_channels),
-    ]
+    return get_unsorted_subs(state)
         .map((channel) => ({
             channel,
             permissions: assigned_permissions(
@@ -237,7 +216,7 @@ export function get_assigned_channel_permissions(
             ),
         }))
         .filter(({permissions}) => permissions.length > 0)
-        .toSorted((a, b) => a.channel.name.localeCompare(b.channel.name));
+        .toSorted((a, b) => strcmp(a.channel.name, b.channel.name));
 }
 
 export function get_assigned_group_permissions(

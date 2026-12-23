@@ -6,10 +6,12 @@ import type {GetMessagesResponse} from "../api/messages.ts";
 import {get_messages, get_messages_matching_narrow} from "../api/messages.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {user_ids_string_to_ids_array} from "../people.ts";
+import {sorted_ids} from "../util.ts";
 
 import type {ActionContext, DataActions} from "./action_types.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
-import {dm_conversation_user_ids, note_dm_conversation} from "./dm_conversations.ts";
+import {note_dm_conversation} from "./dm_conversations.ts";
 import {move_places} from "./message_changes.ts";
 import type {FetchedMessages, MessageStore} from "./message_store.ts";
 import {
@@ -94,7 +96,7 @@ export function create_message_fetch(
     }
 
     async function find_dm_conversation(key: string): Promise<void> {
-        const user_ids = dm_conversation_user_ids(key, state.current_user_id);
+        const user_ids = user_ids_string_to_ids_array(key);
         const message_id = await newest_message_id({kind: "dm", user_ids});
         if (message_id !== undefined) {
             update((draft) => {
@@ -223,7 +225,7 @@ export function create_message_fetch(
         narrow_messages.message_ids.splice(
             0,
             narrow_messages.message_ids.length,
-            ...[...ids, ...arrived].toSorted((a, b) => a - b),
+            ...sorted_ids([...ids, ...arrived]),
         );
         narrow_messages.found_oldest = response.found_oldest;
         narrow_messages.history_limited = response.history_limited === true;
@@ -659,6 +661,38 @@ export function create_message_fetch(
         }
     }
 
+    // Fetches more of a loaded narrow. On failure, the narrow keeps
+    // what it has.
+    async function fetch_more(
+        key: string,
+        request: () => Promise<FetchedMessages>,
+        store: (
+            draft: AppState,
+            narrow_messages: NarrowMessages,
+            response: FetchedMessages,
+        ) => void,
+    ): Promise<void> {
+        update((draft) => {
+            draft.narrows[key]!.loading = true;
+        });
+        try {
+            const response = await request();
+            store_fetched(key, response, (draft) => {
+                const narrow_messages = draft.narrows[key];
+                if (narrow_messages !== undefined) {
+                    store(draft, narrow_messages, response);
+                }
+            });
+        } finally {
+            update((draft) => {
+                const narrow_messages = draft.narrows[key];
+                if (narrow_messages !== undefined) {
+                    narrow_messages.loading = false;
+                }
+            });
+        }
+    }
+
     async function load_older(narrow: Narrow): Promise<void> {
         const key = narrow_key(narrow);
         const current = state.narrows[key];
@@ -671,39 +705,24 @@ export function create_message_fetch(
         ) {
             return;
         }
-        update((draft) => {
-            draft.narrows[key]!.loading = true;
-        });
-        try {
-            const response = await fetch_messages({
-                narrow: narrow_terms(narrow, state.current_user_id),
-                anchor: oldest,
-                num_before: fetch_batch_size,
-                num_after: 0,
-            });
-            store_fetched(key, response, (draft) => {
-                const ids = store_messages(draft, response);
-                const narrow_messages = draft.narrows[key];
-                if (narrow_messages === undefined) {
-                    return;
-                }
-                for (const id of ids) {
+        await fetch_more(
+            key,
+            async () =>
+                fetch_messages({
+                    narrow: narrow_terms(narrow, state.current_user_id),
+                    anchor: oldest,
+                    num_before: fetch_batch_size,
+                    num_after: 0,
+                }),
+            (draft, narrow_messages, response) => {
+                for (const id of store_messages(draft, response)) {
                     insert_sorted(narrow_messages.message_ids, id);
                 }
                 store_search_matches(narrow_messages, response);
                 narrow_messages.found_oldest = response.found_oldest;
                 narrow_messages.history_limited = response.history_limited === true;
-                narrow_messages.loading = false;
-            });
-        } catch (error) {
-            update((draft) => {
-                const narrow_messages = draft.narrows[key];
-                if (narrow_messages !== undefined) {
-                    narrow_messages.loading = false;
-                }
-            });
-            throw error;
-        }
+            },
+        );
     }
 
     async function load_newer(narrow: Narrow): Promise<void> {
@@ -718,22 +737,17 @@ export function create_message_fetch(
         ) {
             return;
         }
-        update((draft) => {
-            draft.narrows[key]!.loading = true;
-        });
-        try {
-            const response = await fetch_messages({
-                narrow: narrow_terms(narrow, state.current_user_id),
-                anchor: newest,
-                num_before: 0,
-                num_after: fetch_batch_size,
-            });
-            store_fetched(key, response, (draft) => {
+        await fetch_more(
+            key,
+            async () =>
+                fetch_messages({
+                    narrow: narrow_terms(narrow, state.current_user_id),
+                    anchor: newest,
+                    num_before: 0,
+                    num_after: fetch_batch_size,
+                }),
+            (draft, narrow_messages, response) => {
                 const ids = store_messages(draft, response);
-                const narrow_messages = draft.narrows[key];
-                if (narrow_messages === undefined) {
-                    return;
-                }
                 const arrived = messages_after_response(
                     draft,
                     narrow,
@@ -745,22 +759,12 @@ export function create_message_fetch(
                 }
                 store_search_matches(narrow_messages, response);
                 narrow_messages.found_newest = response.found_newest;
-                narrow_messages.loading = false;
-            });
-        } catch (error) {
-            update((draft) => {
-                const narrow_messages = draft.narrows[key];
-                if (narrow_messages !== undefined) {
-                    narrow_messages.loading = false;
-                }
-            });
-            throw error;
-        }
+            },
+        );
     }
 
     // Replaces a narrow's messages with its oldest or newest ones, as
-    // the web app's fast_track_current_msg_list_to_anchor. On failure,
-    // the narrow keeps what it has.
+    // the web app's fast_track_current_msg_list_to_anchor.
     async function load_narrow_edge(narrow: Narrow, edge: "oldest" | "newest"): Promise<void> {
         const key = narrow_key(narrow);
         const current = state.narrows[key];
@@ -771,33 +775,21 @@ export function create_message_fetch(
         ) {
             return;
         }
-        update((draft) => {
-            draft.narrows[key]!.loading = true;
-        });
-        try {
-            const response =
+        await fetch_more(
+            key,
+            async () =>
                 edge === "newest"
-                    ? await get_newest(narrow)
-                    : await fetch_messages({
+                    ? get_newest(narrow)
+                    : fetch_messages({
                           narrow: narrow_terms(narrow, state.current_user_id),
                           anchor: 0,
                           num_before: 0,
                           num_after: fetch_batch_size,
-                      });
-            store_fetched(key, response, (draft) => {
-                if (draft.narrows[key] !== undefined) {
-                    store_newest(draft, narrow, response);
-                }
-            });
-        } catch (error) {
-            update((draft) => {
-                const narrow_messages = draft.narrows[key];
-                if (narrow_messages !== undefined) {
-                    narrow_messages.loading = false;
-                }
-            });
-            throw error;
-        }
+                      }),
+            (draft, _narrow_messages, response) => {
+                store_newest(draft, narrow, response);
+            },
+        );
     }
 
     return {

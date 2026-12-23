@@ -14,7 +14,7 @@ import {can_toggle_subscription} from "./channel_permissions.ts";
 import {remember_channel_settings_tab, remembered_tab} from "./channel_settings_pane.tsx";
 import {ChannelTile} from "./channel_tile.tsx";
 import {TrafficIcon} from "./channels_overlay_icons.tsx";
-import {channel_settings_hash} from "./channels_route.ts";
+import {channels_settings_edit_url} from "./channels_route.ts";
 import {SubscriberCount} from "./subscriber_count.tsx";
 
 // As the web app's row: the estimated messages per week, or "New"
@@ -83,7 +83,7 @@ export function ChannelRow(props: {
     );
     // As the web app, a row opens the channel's settings, at the tab
     // the user last chose.
-    const url = (): string => channel_settings_hash(props.channel, remembered_tab());
+    const url = (): string => channels_settings_edit_url(props.channel, remembered_tab());
     return (
         <li
             class={["channels-overlay-row", {"is-highlighted": props.is_highlighted}]}
@@ -121,7 +121,7 @@ export function ChannelRow(props: {
                             onClick={(event) => {
                                 event.preventDefault();
                                 remember_channel_settings_tab("subscribers");
-                                window.location.hash = channel_settings_hash(
+                                window.location.hash = channels_settings_edit_url(
                                     props.channel,
                                     "subscribers",
                                 );

@@ -1,7 +1,7 @@
 import {createStore, flush, untrack} from "solid-js";
 import {expect, it} from "vitest";
 
-import {find_channel_by_name, find_users_by_name} from "../../src/state/find_by_name.ts";
+import {find_users_by_name, get_sub, get_sub_by_name} from "../../src/state/find_by_name.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user} from "../fixtures/example_user.ts";
@@ -39,7 +39,7 @@ it("finds a channel by name, in any case", () => {
         }),
     );
     const id_named = (name: string): number | undefined =>
-        untrack(() => find_channel_by_name(state, name)?.stream_id);
+        untrack(() => get_sub(name, state)?.stream_id);
     expect(id_named("denmark")).toBe(9);
     expect(id_named("VERONA")).toBe(10);
     expect(id_named("Rome")).toBe(11);
@@ -51,4 +51,16 @@ it("finds a channel by name, in any case", () => {
     flush();
     expect(id_named("Scotland")).toBe(9);
     expect(id_named("Denmark")).toBeUndefined();
+});
+
+it("finds a channel by a name it had before", () => {
+    const state = make_app_state({
+        channels: {9: make_channel({stream_id: 9, name: "Denmark"})},
+        archived_channels: {12: make_channel_info({stream_id: 12, name: "Old"})},
+        channel_ids_by_old_name: {danmark: 9, old: 9},
+    });
+    expect(get_sub("Danmark", state)).toBeUndefined();
+    expect(get_sub_by_name("Danmark", state)?.stream_id).toBe(9);
+    expect(get_sub_by_name("old", state)?.stream_id).toBe(12);
+    expect(get_sub_by_name("Rome", state)).toBeUndefined();
 });

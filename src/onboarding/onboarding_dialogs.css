@@ -51,11 +51,3 @@
     height: calc(var(--scaled-px) * 16);
     vertical-align: -3px;
 }
-
-.onboarding-dialog-key {
-    padding: 1px 5px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 5px;
-    font-family: inherit;
-    font-size: 0.9em;
-}

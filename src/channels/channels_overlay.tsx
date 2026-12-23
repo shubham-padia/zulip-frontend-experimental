@@ -4,7 +4,6 @@
 // behind it, and closing it goes back to that view.
 
 import "./channels_overlay.css";
-
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal} from "solid-js";
 
@@ -13,7 +12,7 @@ import {$t} from "../i18n.ts";
 import {HashtagIcon, PlusIcon} from "../icons.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, is_subscribed_to} from "../state/channel_info.ts";
+import {find_channel, is_subscribed} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {EmptyStateIcon} from "../views/empty_state.tsx";
@@ -23,7 +22,11 @@ import {can_create_channels} from "./channel_permissions.ts";
 import {ChannelSettingsPane} from "./channel_settings_pane.tsx";
 import {ChannelList} from "./channels_list.tsx";
 import type {ChannelsRoute} from "./channels_route.ts";
-import {channels_tab_hash, new_channel_hash, parse_channels_hash} from "./channels_route.ts";
+import {
+    channels_settings_section_url,
+    new_channel_hash,
+    parse_channels_hash,
+} from "./channels_route.ts";
 import {CreateChannelForm} from "./create_channel_form.tsx";
 import {OverlayBackLink} from "./overlay_back_link.tsx";
 
@@ -38,7 +41,7 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
             when={channel()}
             fallback={
                 <div class="channels-overlay-settings-empty">
-                    <EmptyStateIcon icon={<HashtagIcon class="app-icon" />} />
+                    <EmptyStateIcon icon={<HashtagIcon class="app-icon" />} quiet />
                     <Show when={props.route.kind !== "channel"}>
                         <h3 class="channels-overlay-settings-empty-title">
                             {$t({defaultMessage: "Channel settings"})}
@@ -125,8 +128,8 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                     <Show when={open_channel_id()}>
                         {(channel_id) => (
                             <OverlayBackLink
-                                href={channels_tab_hash(
-                                    is_subscribed_to(state, channel_id()) ? "subscribed" : "all",
+                                href={channels_settings_section_url(
+                                    is_subscribed(state, channel_id()) ? "subscribed" : "all",
                                 )}
                                 label={$t({defaultMessage: "Back"})}
                             />
@@ -160,7 +163,7 @@ function allowed_route(state: AppState, route: ChannelsRoute): ChannelsRoute {
     const is_allowed =
         !is_current_user_guest(state) ||
         (route.kind === "list" && route.tab === "subscribed") ||
-        (route.kind === "channel" && is_subscribed_to(state, route.channel_id));
+        (route.kind === "channel" && is_subscribed(state, route.channel_id));
     return is_allowed ? route : {kind: "list", tab: "subscribed"};
 }
 
@@ -185,7 +188,7 @@ export function ChannelsOverlay(): JSX.Element {
         },
         (is_redirected) => {
             if (is_redirected) {
-                window.location.replace(channels_tab_hash("subscribed"));
+                window.location.replace(channels_settings_section_url("subscribed"));
             }
         },
     );

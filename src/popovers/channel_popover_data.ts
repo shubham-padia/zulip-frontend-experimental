@@ -3,8 +3,8 @@
 // left_sidebar_stream_actions_popover.hbs (Apache-2.0), with the
 // items this client supports.
 
-import {channel_settings_hash as channel_tab_hash} from "../channels/channels_route.ts";
-import {is_subscribed_to} from "../state/channel_info.ts";
+import {channels_settings_edit_url} from "../channels/channels_route.ts";
+import {is_subscribed} from "../state/channel_info.ts";
 import {can_administer_channel} from "../state/permissions.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
@@ -30,15 +30,18 @@ type ChannelPopoverState = Pick<
     | "users"
 >;
 
-// As hash_util.channels_settings_edit_url. Subscribers who may not
-// administer the channel get their personal settings for it, which
-// others don't have.
-export function channel_settings_hash(state: ChannelPopoverState, channel: ChannelInfo): string {
+// Where the menu's "Channel settings" leads, as in the web app.
+// Subscribers who may not administer the channel get their personal
+// settings for it, which others don't have.
+export function channel_popover_settings_url(
+    state: ChannelPopoverState,
+    channel: ChannelInfo,
+): string {
     const section =
-        can_administer_channel(state, channel) || !is_subscribed_to(state, channel.stream_id)
+        can_administer_channel(state, channel) || !is_subscribed(state, channel.stream_id)
             ? "general"
             : "personal";
-    return channel_tab_hash(channel, section);
+    return channels_settings_edit_url(channel, section);
 }
 
 // Where the menu opened from. As in the web app, the menus of an

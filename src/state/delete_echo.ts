@@ -10,7 +10,7 @@ import {add_unread, set_unread_mention, unread_entry} from "./unread.ts";
 export type DeleteEcho = {
     // Puts the message back.
     undo: (draft: AppState) => void;
-    // The direct message conversation, by dm_conversation_key(), that
+    // The direct message conversation, by pm_lookup_key_from_user_ids(), that
     // has no other known message, to look for on the server.
     emptied_dm_conversation: string | undefined;
 };

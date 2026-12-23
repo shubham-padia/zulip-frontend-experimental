@@ -11,6 +11,7 @@ import {For, Show, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {has_mac_keyboard} from "../../compose/compose_textarea.ts";
+import {KeyboardKey} from "../../controls/keyboard_key.tsx";
 import {$t} from "../../i18n.ts";
 import {reload_page} from "../../leave_page.ts";
 import {use_app} from "../../state/app_context.ts";
@@ -145,9 +146,7 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
                     {
                         // The web app names the key as Mac keyboards do.
                         kbd: (chunks) => (
-                            <kbd class="preferences-kbd">
-                                {has_mac_keyboard() ? "Return" : chunks}
-                            </kbd>
+                            <KeyboardKey>{has_mac_keyboard() ? "Return" : chunks}</KeyboardKey>
                         ),
                     },
                 )}

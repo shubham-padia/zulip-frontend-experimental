@@ -97,7 +97,7 @@ describe("BuddyListPopover", () => {
         const compact = [...menu.querySelectorAll<HTMLElement>('[role="menuitemradio"]')][0]!;
         compact.click();
         flush();
-        expect(app.actions.calls).toEqual([["set_user_list_style", "compact"]]);
+        expect(app.actions.calls).toEqual([["change_settings", {user_list_style: "compact"}]]);
         expect(app.container.querySelector(".buddy-list-popover")).toBeNull();
         expect(document.activeElement).toBe(menu_button(app));
 
@@ -115,7 +115,7 @@ describe("BuddyListPopover", () => {
         const current = app.container.querySelector<HTMLElement>('[aria-checked="true"]')!;
         current.click();
         flush();
-        expect(app.actions.calls).toEqual([["set_user_list_style", "compact"]]);
+        expect(app.actions.calls).toEqual([["change_settings", {user_list_style: "compact"}]]);
     });
 
     it("offers the invitation only to users who may invite, live", () => {

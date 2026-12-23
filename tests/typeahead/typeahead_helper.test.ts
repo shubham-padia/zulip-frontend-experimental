@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import {topic_display_name} from "../../src/topics.ts";
+import {get_final_topic_display_name} from "../../src/topics.ts";
 import type {SlashCommand} from "../../src/typeahead/typeahead_helper.ts";
 import {
     compare_by_activity,
@@ -147,8 +147,8 @@ describe("channels", () => {
 
 describe("topics", () => {
     it("shows and matches the empty topic by its display name", () => {
-        expect(topic_display_name("", realm)).toBe("general chat");
-        expect(topic_display_name("lunch", realm)).toBe("lunch");
+        expect(get_final_topic_display_name("", realm)).toBe("general chat");
+        expect(get_final_topic_display_name("lunch", realm)).toBe("lunch");
         expect(get_topic_matcher("gen", realm)("")).toBe(true);
         expect(get_topic_matcher("lu", realm)("Lunch")).toBe(true);
         expect(get_topic_matcher("Lünch", realm)("Lunch")).toBe(false);

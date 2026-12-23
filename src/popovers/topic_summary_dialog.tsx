@@ -12,11 +12,12 @@ import {$t} from "../i18n.ts";
 import {FormDialog} from "../layout/dialog.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {name_key} from "../util.ts";
 
 import type {TopicRef} from "./topic_actions.ts";
 import {stop_topic_summary, summarized_topic} from "./topic_actions.ts";
+
 import "./topic_summary_dialog.css";
 
 type Summary = {kind: "loading"} | {kind: "loaded"; html: string} | {kind: "failed"; error: string};
@@ -68,7 +69,7 @@ function SummaryDialog(props: {topic: TopicRef}): JSX.Element {
 
     return (
         <FormDialog
-            title={topic_display_name(props.topic.topic, state.realm)}
+            title={get_final_topic_display_name(props.topic.topic, state.realm)}
             submit_label={
                 offers_mark_as_read
                     ? $t({defaultMessage: "Mark topic as read"})

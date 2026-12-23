@@ -103,13 +103,16 @@ export function LinkifierSettings(): JSX.Element {
     const shows_examples = createMemo(() =>
         linkifiers().some((linkifier) => (linkifier.example_input ?? "") !== ""),
     );
+    // Without examples, the column holds only the handles that move the
+    // rows.
+    const shows_example_column = (): boolean => has_examples() && (shows_examples() || is_admin());
     const query = (): string => filter().trim().toLowerCase();
 
     const reorder = create_row_reorder({
         ids: () => linkifiers().map((linkifier) => linkifier.id),
-        on_reorder(ids) {
+        async on_reorder(ids) {
             set_added(false);
-            void order_status.run(async () => {
+            return order_status.run(async () => {
                 await reorder_linkifiers(account, ids);
             });
         },
@@ -129,7 +132,7 @@ export function LinkifierSettings(): JSX.Element {
     const can_drag = (): boolean => is_admin() && query() === "";
 
     const columns = createMemo(() => [
-        ...(has_examples()
+        ...(shows_example_column()
             ? [
                   {
                       label: shows_examples() ? (
@@ -235,7 +238,7 @@ export function LinkifierSettings(): JSX.Element {
                             data-linkifier-id={linkifier().id}
                             {...(can_drag() ? reorder.row_props(linkifier().id) : {})}
                         >
-                            <Show when={has_examples()}>
+                            <Show when={shows_example_column()}>
                                 <td
                                     class={[
                                         "settings-table-cell linkifier-example-cell",

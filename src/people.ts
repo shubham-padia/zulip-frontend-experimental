@@ -4,11 +4,14 @@
 
 import {$t, intl} from "./i18n.ts";
 import {is_user_muted} from "./muted_users.ts";
+import {find_users_by_name} from "./state/find_by_name.ts";
 import {plain_users} from "./state/plain_state.ts";
 import type {AppState, User} from "./state/types.ts";
-import {remove_diacritics} from "./util.ts";
+import {lower_same, remove_diacritics, sorted_ids, strcmp} from "./util.ts";
 
 type DisplayNameState = Pick<AppState, "users" | "muted_user_ids" | "realm">;
+
+type UsersState = Pick<AppState, "users">;
 
 type PeopleState = DisplayNameState & Pick<AppState, "current_user_id">;
 
@@ -19,6 +22,74 @@ export function is_conversation_with_self(
     state: Pick<AppState, "current_user_id">,
 ): boolean {
     return user_ids.length > 0 && user_ids.every((user_id) => user_id === state.current_user_id);
+}
+
+// The participants other than the current user, or just the current
+// user for a conversation with themselves.
+export function sorted_other_user_ids(
+    user_ids: readonly number[],
+    current_user_id: number,
+): number[] {
+    const others = user_ids.filter((user_id) => user_id !== current_user_id);
+    return sorted_ids(others.length > 0 ? others : [current_user_id]);
+}
+
+// Names a direct message conversation by the ids of its participants.
+// They may include the current user, who is only in the name of the
+// conversation with themselves.
+export function pm_lookup_key_from_user_ids(
+    user_ids: readonly number[],
+    current_user_id: number,
+): string {
+    return sorted_other_user_ids(user_ids, current_user_id).join(",");
+}
+
+export function user_ids_string_to_ids_array(user_ids_string: string): number[] {
+    return user_ids_string.split(",").map(Number);
+}
+
+// Zulip looks up emails and names without regard to case.
+export function get_by_email(email: string, state: UsersState): User | undefined {
+    return Object.values(plain_users(state)).find(
+        (user) =>
+            lower_same(user.email, email) ||
+            (user.delivery_email !== null && lower_same(user.delivery_email, email)),
+    );
+}
+
+export function is_duplicate_full_name(full_name: string, state: UsersState): boolean {
+    return find_users_by_name(state, full_name).length > 1;
+}
+
+// Undefined for a name that several users have.
+export function get_user_id_from_name(full_name: string, state: UsersState): number | undefined {
+    const users = find_users_by_name(state, full_name);
+    return users.length === 1 ? users[0]!.user_id : undefined;
+}
+
+const wildcard_mentions = new Set(["all", "everyone", "stream", "channel", "topic"]);
+
+export function full_name_matches_wildcard_mention(full_name: string): boolean {
+    return wildcard_mentions.has(full_name);
+}
+
+// The mention syntax for a user or wildcard, with the user's id when
+// another user has the same name, or the name is a wildcard's.
+// Picking the "stream" wildcard inserts "channel", its new name.
+export function get_mention_syntax(
+    full_name: string,
+    user_id: number | undefined,
+    silent: boolean,
+    state: UsersState,
+): string {
+    const is_wildcard = full_name_matches_wildcard_mention(full_name);
+    const name =
+        is_wildcard && user_id === undefined && full_name === "stream" ? "channel" : full_name;
+    const id_part =
+        user_id !== undefined && (is_wildcard || is_duplicate_full_name(full_name, state))
+            ? `|${user_id}`
+            : "";
+    return `${silent ? "@_**" : "@**"}${name}${id_part}**`;
 }
 
 // As people.is_valid_user_id: whether the user exists. The server
@@ -76,10 +147,9 @@ export function get_recipients(
 ): Recipient[] {
     const others = user_ids.filter((user_id) => user_id !== state.current_user_id);
     const ids = others.length > 0 ? others : [state.current_user_id];
-    const collator = new Intl.Collator(intl.locale);
     return ids
         .map((user_id) => ({user_id, name: get_display_full_name(user_id, state, options)}))
-        .toSorted((a, b) => collator.compare(a.name, b.name));
+        .toSorted((a, b) => strcmp(a.name, b.name));
 }
 
 // Only their names. Format them with intl.formatList, as Zulip's
@@ -136,7 +206,7 @@ function build_person_matcher(query: string): (user: User) => boolean {
     const termlet_matchers = query.split(/\s+/).map((termlet) => build_termlet_matcher(termlet));
     return (user) =>
         String(user.user_id) === query ||
-        visible_email(user).toLowerCase().startsWith(query) ||
+        get_visible_email(user).toLowerCase().startsWith(query) ||
         termlet_matchers.every((matcher) => matcher(user));
 }
 
@@ -153,16 +223,18 @@ export function build_people_matcher(search_text: string): (user: User) => boole
 
 // The email address to show for a user: the real one, if the user
 // may see it.
-export function visible_email(user: Pick<User, "delivery_email" | "email">): string {
-    return user.delivery_email ?? user.email;
+export function get_visible_email(user: Pick<User, "delivery_email" | "email">): string {
+    // The email is "" for someone who has none.
+    return user.delivery_email === null || user.delivery_email === ""
+        ? user.email
+        : user.delivery_email;
 }
 
-// As Zulip's people.small_avatar_url_for_person: without an avatar
-// URL, the server's /avatar/{user_id} redirects to the avatar.
-export function user_avatar_url(user: Pick<User, "user_id" | "avatar_url">): string {
+// Without an avatar URL, the server's /avatar/{user_id} redirects to the avatar.
+export function small_avatar_url_for_person(user: Pick<User, "user_id" | "avatar_url">): string {
     return user.avatar_url ?? `/avatar/${user.user_id}`;
 }
 
-export function avatar_url_by_id(user_id: number, users: AppState["users"]): string {
-    return users[user_id]?.avatar_url ?? `/avatar/${user_id}`;
+export function small_avatar_url_for_user_id(user_id: number, state: UsersState): string {
+    return state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`;
 }

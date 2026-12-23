@@ -19,6 +19,7 @@ export function NoConversationOpen(): JSX.Element {
         <div class="no-conversation-open">
             <EmptyState
                 icon={<navigation_icons.inbox class="app-icon" />}
+                quiet_icon
                 title={$t({defaultMessage: "No conversation open"})}
                 description={
                     has_unread() ? $t({defaultMessage: "Click one to read it here."}) : undefined

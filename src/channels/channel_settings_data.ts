@@ -4,17 +4,11 @@
 
 import * as z from "zod/mini";
 
-import type {PermissionSettingConfig} from "../settings/realm_settings_data.ts";
-import {permission_setting_config_schema} from "../settings/realm_settings_data.ts";
-import {read_setting, read_user_setting} from "../settings/settings_data.ts";
+import {read_setting} from "../settings/settings_data.ts";
 import {is_organization_owner} from "../state/permissions.ts";
-import type {
-    AppState,
-    Channel,
-    ChannelInfo,
-    ChannelNotificationSettings,
-    GroupSettingValue,
-} from "../state/types.ts";
+import type {AppState, ChannelInfo, GroupSettingValue} from "../state/types.ts";
+import {get_user_group_from_name} from "../state/user_groups.ts";
+import {is_numeric_string} from "../util.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
@@ -61,46 +55,6 @@ export function privacy_request_data(
         is_web_public: privacy === "web_public",
         history_public_to_subscribers: privacy !== "private" || history_public_to_subscribers,
     };
-}
-
-export type NotificationSetting = keyof ChannelNotificationSettings;
-
-export const notification_settings: readonly NotificationSetting[] = [
-    "desktop_notifications",
-    "audible_notifications",
-    "push_notifications",
-    "email_notifications",
-    "wildcard_mentions_notify",
-];
-
-// The user's global setting for channels that a channel's
-// notification setting falls back to.
-const global_notification_setting: Record<NotificationSetting, string> = {
-    desktop_notifications: "enable_stream_desktop_notifications",
-    audible_notifications: "enable_stream_audible_notifications",
-    push_notifications: "enable_stream_push_notifications",
-    email_notifications: "enable_stream_email_notifications",
-    wildcard_mentions_notify: "wildcard_mentions_notify",
-};
-
-export function global_notification_value(
-    state: Pick<AppState, "settings_data">,
-    setting: NotificationSetting,
-): boolean {
-    return (
-        read_user_setting(state.settings_data, global_notification_setting[setting], z.boolean()) ??
-        false
-    );
-}
-
-// Whether the user gets a kind of notification for the channel, as
-// the web app's receives_notifications.
-export function receives_notifications(
-    state: Pick<AppState, "settings_data">,
-    channel: Channel,
-    setting: NotificationSetting,
-): boolean {
-    return channel[setting] ?? global_notification_value(state, setting);
 }
 
 // Whether the organization turned off mobile notifications, which
@@ -153,7 +107,7 @@ export function retention_request_value(
         return choice;
     }
     const text = custom_days.trim();
-    return /^\d+$/.test(text) && Number(text) > 0 ? Number(text) : undefined;
+    return is_numeric_string(text) && Number(text) > 0 ? Number(text) : undefined;
 }
 
 // The ids of the realm's announcement channels, to name in the
@@ -189,44 +143,15 @@ export type ChannelGroupSettingName =
     | "can_delete_own_message_group"
     | "can_administer_channel_group";
 
-const channel_permission_settings_schema = z.object({
-    stream: z.record(z.string(), permission_setting_config_schema),
-});
-
-// What the server allows in a channel group setting, from its
-// server_supported_permission_settings. A server that does not say
-// allows any group but everyone's and the internet's.
-export function channel_permission_config(
-    state: Pick<AppState, "settings_data">,
-    setting_name: string,
-): PermissionSettingConfig {
-    return (
-        read_setting(
-            state.settings_data,
-            "server_supported_permission_settings",
-            channel_permission_settings_schema,
-        )?.stream[setting_name] ?? {
-            require_system_group: false,
-            allow_internet_group: false,
-            allow_nobody_group: true,
-            allow_everyone_group: false,
-            allowed_system_groups: [],
-        }
-    );
+// Whether a value of can_create_topic_group lets everyone start
+// topics, guests too.
+export function everyone_can_create_topics(state: AppState, value: GroupSettingValue): boolean {
+    return value === get_user_group_from_name("role:everyone", state)?.id;
 }
 
 // Whether the user may change how long a channel keeps messages:
 // owners of organizations whose plan allows it, as the web app's
 // enable_or_disable_permission_settings_in_edit_panel.
-// Whether a value of can_create_topic_group lets everyone start
-// topics, guests too.
-export function everyone_can_create_topics(state: AppState, value: GroupSettingValue): boolean {
-    const everyone = Object.values(state.user_groups).find(
-        (group) => group.is_system_group && group.name === "role:everyone",
-    );
-    return value === everyone?.id;
-}
-
 export function can_set_message_retention(
     state: Pick<AppState, "settings_data" | "users" | "current_user_id">,
 ): boolean {

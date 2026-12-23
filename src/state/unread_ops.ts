@@ -2,11 +2,7 @@
 // message_flags.ts (Apache-2.0).
 
 import {ApiError} from "../api/client.ts";
-import {
-    add_read_flag,
-    update_message_flags,
-    update_message_flags_for_narrow,
-} from "../api/messages.ts";
+import {update_message_flags, update_message_flags_for_narrow} from "../api/messages.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t, intl} from "../i18n.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
@@ -17,7 +13,7 @@ import {get_channel_info} from "./channel_info.ts";
 import {refresh_narrows} from "./messages.ts";
 import {narrow_terms, place_matches_narrow} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
-import {is_transient_error, wait_to_retry} from "./retry.ts";
+import {is_rate_limit, is_transient_error, wait_to_retry} from "./retry.ts";
 import type {AppActions, AppState, MarkAllAsReadScope, Message} from "./types.ts";
 import type {UnreadEntry} from "./unread.ts";
 import {
@@ -101,6 +97,39 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
         });
     }
 
+    // Sends queued changes in batches, as the web app's message_flags.ts.
+    // After losing the connection it tries again, and keeps meanwhile
+    // what the user already sees.
+    async function send_queue(
+        queue: Map<number, UnreadEntry> | Set<number>,
+        op: "add" | "remove",
+    ): Promise<void> {
+        let failures = 0;
+        while (queue.size > 0) {
+            const batch = queue.keys().take(read_batch_size).toArray();
+            try {
+                await update_message_flags({
+                    account,
+                    message_ids: batch,
+                    op,
+                    flag: "read",
+                    signal,
+                });
+            } catch (error) {
+                if (!is_transient_error(error)) {
+                    throw error;
+                }
+                await wait_to_retry(error, failures, signal, {user_changes: read_flag_changes});
+                failures += 1;
+                continue;
+            }
+            failures = 0;
+            for (const id of batch) {
+                queue.delete(id);
+            }
+        }
+    }
+
     // As the web app's do_mark_unread_by_ids: shows the messages as
     // unread at once, then tells the server. A failed request makes
     // them read again, except after losing the connection, which it
@@ -133,30 +162,7 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
                 // The server applies changes in the order they come,
                 // so earlier ones go first.
                 await Promise.allSettled([read_sending]);
-                let failures = 0;
-                while (unread_queue.size > 0) {
-                    const batch = unread_queue.keys().take(read_batch_size).toArray();
-                    try {
-                        await update_message_flags({
-                            account,
-                            message_ids: batch,
-                            op: "remove",
-                            flag: "read",
-                            signal,
-                        });
-                    } catch (error) {
-                        if (!is_transient_error(error)) {
-                            throw error;
-                        }
-                        await wait_to_retry(error, failures, signal, read_flag_changes);
-                        failures += 1;
-                        continue;
-                    }
-                    failures = 0;
-                    for (const id of batch) {
-                        unread_queue.delete(id);
-                    }
-                }
+                await send_queue(unread_queue, "remove");
             } catch (error) {
                 const failed = [...unread_queue];
                 unread_queue.clear();
@@ -247,16 +253,17 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
                     signal,
                 });
             } catch (error) {
-                if (error instanceof ApiError && is_transient_error(error)) {
-                    const is_rate_limit = error.http_status === 429;
-                    if (is_rate_limit || failures < max_read_flag_retries) {
-                        await wait_to_retry(error, failures, signal);
-                        if (!is_rate_limit) {
-                            failures += 1;
-                        }
-                        if (!signal.aborted) {
-                            continue;
-                        }
+                if (
+                    error instanceof ApiError &&
+                    is_transient_error(error) &&
+                    (is_rate_limit(error) || failures < max_read_flag_retries)
+                ) {
+                    await wait_to_retry(error, failures, signal);
+                    if (!is_rate_limit(error)) {
+                        failures += 1;
+                    }
+                    if (!signal.aborted) {
+                        continue;
                     }
                 }
                 if (shows_progress) {
@@ -408,26 +415,7 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
                     // Let calls made in the same task join this batch,
                     // and changes made before it reach the server first.
                     await Promise.allSettled([unread_sending]);
-                    let failures = 0;
-                    while (read_queue.size > 0) {
-                        const batch = read_queue.keys().take(read_batch_size).toArray();
-                        try {
-                            await add_read_flag(account, batch, signal);
-                        } catch (error) {
-                            if (!is_transient_error(error)) {
-                                throw error;
-                            }
-                            // As the web app's message_flags.ts, keep
-                            // what the user already sees as read.
-                            await wait_to_retry(error, failures, signal, read_flag_changes);
-                            failures += 1;
-                            continue;
-                        }
-                        failures = 0;
-                        for (const id of batch) {
-                            read_queue.delete(id);
-                        }
-                    }
+                    await send_queue(read_queue, "add");
                 } catch (error) {
                     // Show as unread what the server still has as
                     // unread. A later call marks them again.

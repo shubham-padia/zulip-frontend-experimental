@@ -19,7 +19,7 @@ import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {SettingsFilterInput} from "../settings/settings_controls.tsx";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
 import {use_app} from "../state/app_context.ts";
-import {is_subscribed_to} from "../state/channel_info.ts";
+import {is_subscribed} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {EmptyStateIcon} from "../views/empty_state.tsx";
@@ -35,7 +35,11 @@ import {ChannelRow} from "./channels_list_row.tsx";
 import {ChannelListSelects} from "./channels_list_selects.tsx";
 import {ChannelsTabs, SortToggle} from "./channels_list_toolbar.tsx";
 import type {ChannelsRoute, ChannelsTab} from "./channels_route.ts";
-import {channel_settings_hash, channels_tab_hash, new_channel_hash} from "./channels_route.ts";
+import {
+    channels_settings_edit_url,
+    channels_settings_section_url,
+    new_channel_hash,
+} from "./channels_route.ts";
 import {create_subscription_toggles} from "./subscription_toggles.ts";
 import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 
@@ -90,7 +94,7 @@ export function ChannelList(props: {
                     open_id !== undefined &&
                     channels().every((channel) => channel.stream_id !== open_id)
                 ) {
-                    window.location.hash = channels_tab_hash(tab());
+                    window.location.hash = channels_settings_section_url(tab());
                 }
             });
         },
@@ -101,7 +105,7 @@ export function ChannelList(props: {
     const [confirming_unsubscribe, set_confirming_unsubscribe] = createSignal<ChannelInfo>();
 
     function on_toggle(channel: ChannelInfo): void {
-        if (is_subscribed_to(state, channel.stream_id) && would_lose_access(state, channel)) {
+        if (is_subscribed(state, channel.stream_id) && would_lose_access(state, channel)) {
             set_confirming_unsubscribe(channel);
             return;
         }
@@ -111,10 +115,10 @@ export function ChannelList(props: {
     // As the web app, subscribing from the list opens the channel.
     function on_row_button(channel: ChannelInfo): void {
         if (
-            !is_subscribed_to(state, channel.stream_id) &&
+            !is_subscribed(state, channel.stream_id) &&
             overlay_shows_both_panes(state.settings_data)
         ) {
-            window.location.hash = channel_settings_hash(channel, remembered_tab());
+            window.location.hash = channels_settings_edit_url(channel, remembered_tab());
         }
         on_toggle(channel);
     }
@@ -219,7 +223,10 @@ export function ChannelList(props: {
                                 !is_current_user_guest(state)
                             }
                         >
-                            <a class="channels-overlay-empty-link" href={channels_tab_hash("all")}>
+                            <a
+                                class="channels-overlay-empty-link"
+                                href={channels_settings_section_url("all")}
+                            >
                                 {$t({defaultMessage: "View all channels"})}
                             </a>
                         </Show>

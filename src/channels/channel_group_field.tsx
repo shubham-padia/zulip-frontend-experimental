@@ -1,20 +1,21 @@
 // A group setting among a channel's permissions.
 
 import type {JSX} from "@solidjs/web";
+import {Show} from "solid-js";
 
 import {group_setting_value_schema} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
 import type {PickerTexts} from "../settings/controls/picker_texts.ts";
 import type {PendingChanges} from "../settings/pending_changes.tsx";
-import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
 import {SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
+import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
+import {normalize_group_setting_value} from "../state/group_setting_value.ts";
 import type {ChannelInfo, GroupSettingValue} from "../state/types.ts";
 
 import {can_change_permissions_requiring_metadata_access} from "./channel_permissions.ts";
 import type {ChannelGroupSettingName} from "./channel_settings_data.ts";
-import {channel_permission_config} from "./channel_settings_data.ts";
 
 // A setting that names a role, a group or people, for those who may
 // change the channel's permissions.
@@ -50,22 +51,26 @@ export function ChannelGroupField(props: {
             help_url={props.help_url}
             tooltip={disabled() ? props.disabled_reason : undefined}
         >
-            <GroupSettingPicker
-                id={id()}
-                label={props.label}
-                value={value()}
-                config={channel_permission_config(state, props.name)}
-                disabled={disabled()}
-                placeholder={
-                    disabled()
-                        ? $t({defaultMessage: "Nobody"})
-                        : $t({defaultMessage: "Add roles, groups or users"})
-                }
-                on_change={(next) => {
-                    props.pending.set(props.name, next, server_value());
-                }}
-                on_text_change={props.texts.on_text_change(props.name)}
-            />
+            <Show when={get_group_permission_setting_config(props.name, "stream", state)}>
+                {(config) => (
+                    <GroupSettingPicker
+                        id={id()}
+                        label={props.label}
+                        value={value()}
+                        config={config()}
+                        disabled={disabled()}
+                        placeholder={
+                            disabled()
+                                ? $t({defaultMessage: "Nobody"})
+                                : $t({defaultMessage: "Add roles, groups or users"})
+                        }
+                        on_change={(next) => {
+                            props.pending.set(props.name, next, server_value());
+                        }}
+                        on_text_change={props.texts.on_text_change(props.name)}
+                    />
+                )}
+            </Show>
         </SettingsField>
     );
 }

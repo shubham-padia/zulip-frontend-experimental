@@ -30,6 +30,7 @@ describe("build_initial_state", () => {
             realm_waiting_period_threshold: 0,
             realm_enable_guest_user_dm_warning: true,
             realm_presence_disabled: false,
+            server_supported_permission_settings: {realm: {}, stream: {}, group: {}},
             demo_organization_scheduled_deletion_date: undefined,
             server_needs_upgrade: false,
             server_presence_ping_interval_seconds: 60,
@@ -400,7 +401,7 @@ describe("build_initial_state", () => {
     });
 
     it("takes the recent direct message conversations", () => {
-        expect(build().recent_dm_conversations).toEqual({"8": 35, "8,12": 20, "": 5});
+        expect(build().recent_dm_conversations).toEqual({"8": 35, "8,12": 20, "11": 5});
     });
 
     it("takes the user settings the client uses", () => {
@@ -426,6 +427,8 @@ describe("build_initial_state", () => {
             enable_sounds: true,
             enable_stream_desktop_notifications: false,
             enable_stream_audible_notifications: false,
+            enable_stream_push_notifications: false,
+            enable_stream_email_notifications: false,
             wildcard_mentions_notify: true,
             enable_followed_topic_desktop_notifications: true,
             enable_followed_topic_audible_notifications: true,

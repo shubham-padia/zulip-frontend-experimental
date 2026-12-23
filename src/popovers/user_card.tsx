@@ -58,7 +58,7 @@ function UnknownUserCard(
                     aria-label={$t({defaultMessage: "User actions"})}
                 >
                     <PopoverMenuItem
-                        icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                        icon={MessageSquareIcon}
                         label={$t({defaultMessage: "View messages sent"})}
                         href={props.sent_by_hash}
                     />

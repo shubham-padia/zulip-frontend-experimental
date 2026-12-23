@@ -7,15 +7,16 @@ import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
 import type {Params} from "../api/client.ts";
-import {channel_settings_hash} from "../channels/channels_route.ts";
+import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
-import {ChannelIcon} from "../icons.tsx";
+import {ChannelIcon, LockIcon} from "../icons.tsx";
 import {update_realm} from "../settings/api/realm.ts";
 import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
-import {SettingsCheckbox} from "../settings/settings_controls.tsx";
+import {SettingsCheckbox, SettingsEmptyState} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name} from "../state/user_groups.ts";
+import {EmptyStateIcon} from "../views/empty_state.tsx";
 
 import type {AssignedPermission, KeptPermissionReason} from "./assigned_permissions.ts";
 import {
@@ -25,7 +26,7 @@ import {
     value_without_group,
 } from "./assigned_permissions.ts";
 import {group_setting_label} from "./group_permission_fields.tsx";
-import {group_edit_hash} from "./groups_route.ts";
+import {group_edit_url} from "./groups_route.ts";
 
 function kept_permission_text(reason: KeptPermissionReason): string {
     switch (reason.type) {
@@ -156,11 +157,14 @@ export function GroupPermissionsTab(props: {group: UserGroup}): JSX.Element {
             <Show
                 when={all_permissions().length > 0}
                 fallback={
-                    <p class="group-settings-empty">
-                        {props.group.is_system_group
-                            ? $t({defaultMessage: "This role has no assigned permissions."})
-                            : $t({defaultMessage: "This group has no assigned permissions."})}
-                    </p>
+                    <div class="group-settings-empty">
+                        <EmptyStateIcon icon={<LockIcon class="app-icon" />} />
+                        <SettingsEmptyState>
+                            {props.group.is_system_group
+                                ? $t({defaultMessage: "This role has no assigned permissions."})
+                                : $t({defaultMessage: "This group has no assigned permissions."})}
+                        </SettingsEmptyState>
+                    </div>
                 }
             >
                 <Show when={none_allowed()}>
@@ -204,7 +208,7 @@ export function GroupPermissionsTab(props: {group: UserGroup}): JSX.Element {
                                     group={props.group}
                                     title={
                                         <a
-                                            href={channel_settings_hash(
+                                            href={channels_settings_edit_url(
                                                 entry().channel,
                                                 "permissions",
                                             )}
@@ -241,7 +245,7 @@ export function GroupPermissionsTab(props: {group: UserGroup}): JSX.Element {
                                     changes_key={`group:${entry().group.id}`}
                                     group={props.group}
                                     title={
-                                        <a href={group_edit_hash(entry().group)}>
+                                        <a href={group_edit_url(entry().group)}>
                                             {get_display_group_name(entry().group.name)}
                                         </a>
                                     }

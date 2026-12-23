@@ -13,6 +13,7 @@ import {
     narrow_permalink_hash,
     narrow_to_hash,
 } from "../narrow_url.ts";
+import {sorted_other_user_ids} from "../people.ts";
 import {find_channel, newest_known_message_id} from "../state/channel_info.ts";
 import {type MessagesMoved, on_messages_moved} from "../state/message_moves.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -33,8 +34,7 @@ function conversation_of(
     if (location.type === "stream") {
         return {kind: "topic", channel_id: location.stream_id, topic: location.topic};
     }
-    const others = location.user_ids.filter((user_id) => user_id !== current_user_id);
-    return {kind: "dm", user_ids: others.length > 0 ? others : [current_user_id]};
+    return {kind: "dm", user_ids: sorted_other_user_ids(location.user_ids, current_user_id)};
 }
 
 function loaded_message_conversation(message: Message, current_user_id: number): Narrow {

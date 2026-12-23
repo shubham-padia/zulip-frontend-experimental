@@ -2,22 +2,21 @@
 // web/src/stream_data.ts and settings_data.ts (Apache-2.0) decide.
 // See https://zulip.com/help/channel-permissions.
 
-import * as z from "zod/mini";
-
 import {group_setting_value_schema} from "../api/register.ts";
 import {read_setting} from "../settings/settings_data.ts";
+import {is_subscribed} from "../state/channel_info.ts";
 import {
     can_administer_channel,
-    has_group_permission,
     is_current_user_guest,
     is_organization_admin,
+    user_has_permission_for_group_setting,
 } from "../state/permissions.ts";
-import type {AppState, ChannelInfo, GroupSettingValue} from "../state/types.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
+import type {AppState, ChannelInfo} from "../state/types.ts";
+import {is_setting_group_set_to_nobody_group} from "../state/user_groups.ts";
 
 type PermissionState = Pick<
     AppState,
-    "realm" | "current_user_id" | "users" | "user_groups" | "channels"
+    "realm" | "current_user_id" | "users" | "user_groups" | "channels" | "archived_channels"
 >;
 
 // Whether the channel lets the user subscribe, or subscribe others,
@@ -27,17 +26,27 @@ export function has_content_access_via_group_permissions(
     channel: ChannelInfo,
 ): boolean {
     return (
-        has_group_permission(state, channel.can_subscribe_group) ||
-        has_group_permission(state, channel.can_add_subscribers_group)
+        user_has_permission_for_group_setting(
+            channel.can_subscribe_group,
+            "can_subscribe_group",
+            "stream",
+            state,
+        ) ||
+        user_has_permission_for_group_setting(
+            channel.can_add_subscribers_group,
+            "can_add_subscribers_group",
+            "stream",
+            state,
+        )
     );
 }
 
-// Whether the user may read a channel's messages without being
-// subscribed, and so subscribe to it: any web-public channel, other
-// public channels unless they are a guest, and private channels
-// that let them subscribe.
+// Whether the user may read a channel's messages: those of channels
+// they are subscribed to, and those they could subscribe to, which are
+// any web-public channel, other public channels unless they are a
+// guest, and private channels that let them subscribe.
 export function has_content_access(state: PermissionState, channel: ChannelInfo): boolean {
-    if (channel.is_web_public) {
+    if (channel.is_web_public || is_subscribed(state, channel.stream_id)) {
         return true;
     }
     if (is_current_user_guest(state)) {
@@ -49,7 +58,7 @@ export function has_content_access(state: PermissionState, channel: ChannelInfo)
 // Whether the user may subscribe to the channel, or unsubscribe from
 // it, which a subscriber always may.
 export function can_toggle_subscription(state: PermissionState, channel: ChannelInfo): boolean {
-    return state.channels[channel.stream_id] !== undefined || has_content_access(state, channel);
+    return is_subscribed(state, channel.stream_id) || has_content_access(state, channel);
 }
 
 // Whether the user could not subscribe again after unsubscribing, as
@@ -67,15 +76,11 @@ export function organization_would_lose_access(
     state: Pick<PermissionState, "user_groups">,
     channel: ChannelInfo,
 ): boolean {
-    const is_nobody = (value: GroupSettingValue): boolean =>
-        typeof value === "number"
-            ? state.user_groups[value]?.name === "role:nobody"
-            : value.direct_members.length === 0 && value.direct_subgroups.length === 0;
     return (
         channel.invite_only &&
         channel.subscriber_count === 1 &&
-        is_nobody(channel.can_subscribe_group) &&
-        is_nobody(channel.can_add_subscribers_group)
+        is_setting_group_set_to_nobody_group(channel.can_subscribe_group, state) &&
+        is_setting_group_set_to_nobody_group(channel.can_add_subscribers_group, state)
     );
 }
 
@@ -84,14 +89,23 @@ export function organization_would_lose_access(
 // read it, with the organization's permission, the channel's own, or
 // as one of its administrators.
 export function can_subscribe_others(state: PermissionState, channel: ChannelInfo): boolean {
-    if (state.channels[channel.stream_id] === undefined && !has_content_access(state, channel)) {
+    if (!has_content_access(state, channel)) {
         return false;
     }
     return (
-        is_organization_admin(state) ||
-        has_group_permission(state, state.realm.realm_can_add_subscribers_group) ||
-        has_group_permission(state, channel.can_administer_channel_group) ||
-        has_group_permission(state, channel.can_add_subscribers_group)
+        can_administer_channel(state, channel) ||
+        user_has_permission_for_group_setting(
+            state.realm.realm_can_add_subscribers_group,
+            "can_add_subscribers_group",
+            "realm",
+            state,
+        ) ||
+        user_has_permission_for_group_setting(
+            channel.can_add_subscribers_group,
+            "can_add_subscribers_group",
+            "stream",
+            state,
+        )
     );
 }
 
@@ -101,16 +115,35 @@ export type ChannelPrivacy = "public" | "private" | "web_public";
 export function creatable_channel_privacies(state: PermissionState): ChannelPrivacy[] {
     const realm = state.realm;
     const privacies: ChannelPrivacy[] = [];
-    if (has_group_permission(state, realm.realm_can_create_public_channel_group)) {
+    if (
+        user_has_permission_for_group_setting(
+            realm.realm_can_create_public_channel_group,
+            "can_create_public_channel_group",
+            "realm",
+            state,
+        )
+    ) {
         privacies.push("public");
     }
-    if (has_group_permission(state, realm.realm_can_create_private_channel_group)) {
+    if (
+        user_has_permission_for_group_setting(
+            realm.realm_can_create_private_channel_group,
+            "can_create_private_channel_group",
+            "realm",
+            state,
+        )
+    ) {
         privacies.push("private");
     }
     if (
         realm.server_web_public_streams_enabled &&
         realm.realm_enable_spectator_access &&
-        has_group_permission(state, realm.realm_can_create_web_public_channel_group)
+        user_has_permission_for_group_setting(
+            realm.realm_can_create_web_public_channel_group,
+            "can_create_web_public_channel_group",
+            "realm",
+            state,
+        )
     ) {
         privacies.push("web_public");
     }
@@ -126,34 +159,6 @@ export function can_create_channels(state: PermissionState): boolean {
 
 type SettingsPermissionState = PermissionState & Pick<AppState, "settings_data">;
 
-function is_subscribed(state: PermissionState, channel: ChannelInfo): boolean {
-    return state.channels[channel.stream_id] !== undefined || "color" in channel;
-}
-
-const permission_config_schema = z.object({allow_everyone_group: z.boolean()});
-
-// Whether the user is in a channel or realm group setting, which
-// lets guests in only where the server's configuration of the
-// setting allows everyone's group.
-function in_group_setting(
-    state: SettingsPermissionState,
-    setting_value: GroupSettingValue,
-    setting_name: string,
-    setting_type: "stream" | "realm",
-): boolean {
-    const configs = read_setting(
-        state.settings_data,
-        "server_supported_permission_settings",
-        z.record(z.string(), z.record(z.string(), permission_config_schema)),
-    );
-    const allow_everyone_group =
-        configs?.[setting_type]?.[setting_name]?.allow_everyone_group ?? false;
-    if (!allow_everyone_group && is_current_user_guest(state)) {
-        return false;
-    }
-    return is_user_in_setting_group(setting_value, state.current_user_id, state);
-}
-
 // Whether the user may see the channel's name, description and
 // subscribers.
 export function has_metadata_access(state: SettingsPermissionState, channel: ChannelInfo): boolean {
@@ -164,19 +169,21 @@ export function has_metadata_access(state: SettingsPermissionState, channel: Cha
         return true;
     }
     return (
-        is_subscribed(state, channel) ||
+        is_subscribed(state, channel.stream_id) ||
         can_administer_channel(state, channel) ||
-        has_group_permission(state, channel.can_add_subscribers_group) ||
-        has_group_permission(state, channel.can_subscribe_group)
+        user_has_permission_for_group_setting(
+            channel.can_add_subscribers_group,
+            "can_add_subscribers_group",
+            "stream",
+            state,
+        ) ||
+        user_has_permission_for_group_setting(
+            channel.can_subscribe_group,
+            "can_subscribe_group",
+            "stream",
+            state,
+        )
     );
-}
-
-// Whether the user may read the channel's messages.
-export function has_settings_content_access(
-    state: SettingsPermissionState,
-    channel: ChannelInfo,
-): boolean {
-    return is_subscribed(state, channel) || has_content_access(state, channel);
 }
 
 // Settings that grant access to the channel's messages, such as its
@@ -185,7 +192,7 @@ export function can_change_permissions_requiring_content_access(
     state: SettingsPermissionState,
     channel: ChannelInfo,
 ): boolean {
-    return has_settings_content_access(state, channel) && can_administer_channel(state, channel);
+    return has_content_access(state, channel) && can_administer_channel(state, channel);
 }
 
 // The others, such as its name, description and folder, need
@@ -203,7 +210,7 @@ export function can_archive_channel(state: SettingsPermissionState, channel: Cha
 
 // Whether "View channel" can show the channel's messages.
 export function can_preview_channel(state: SettingsPermissionState, channel: ChannelInfo): boolean {
-    return channel.history_public_to_subscribers && has_settings_content_access(state, channel);
+    return channel.history_public_to_subscribers && has_content_access(state, channel);
 }
 
 export function can_unsubscribe_others(
@@ -215,11 +222,11 @@ export function can_unsubscribe_others(
     }
     return (
         can_administer_channel(state, channel) ||
-        in_group_setting(
-            state,
+        user_has_permission_for_group_setting(
             channel.can_remove_subscribers_group,
             "can_remove_subscribers_group",
             "stream",
+            state,
         )
     );
 }
@@ -244,7 +251,12 @@ export function can_set_realm_limited_setting(
     );
     return (
         realm_group !== undefined &&
-        in_group_setting(state, realm_group, realm_setting.replace(/^realm_/, ""), "realm") &&
+        user_has_permission_for_group_setting(
+            realm_group,
+            realm_setting.replace(/^realm_/, ""),
+            "realm",
+            state,
+        ) &&
         (channel === undefined || can_administer_channel(state, channel))
     );
 }

@@ -7,7 +7,7 @@ import {$t} from "../i18n.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
 import {format_quoted_time} from "../message_feed/time_format.ts";
-import {user_avatar_url} from "../people.ts";
+import {small_avatar_url_for_person} from "../people.ts";
 import {read_playgrounds} from "../settings/api/playgrounds.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -242,7 +242,10 @@ export function RenderedContent(props: {
                     ? []
                     : {
                           source,
-                          author: {picture_url: user_avatar_url(author), name: author.full_name},
+                          author: {
+                              picture_url: small_avatar_url_for_person(author),
+                              name: author.full_name,
+                          },
                       };
             }),
         (quotes) => {

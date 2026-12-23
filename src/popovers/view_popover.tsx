@@ -152,7 +152,7 @@ export function ViewPopover(
             case "show_unread_count":
                 void report_failure(
                     state,
-                    actions.update_view_settings({
+                    actions.change_settings({
                         web_left_sidebar_unreads_count_summary: item === "show_unread_count",
                     }),
                 );
@@ -161,7 +161,7 @@ export function ViewPopover(
             case "show_starred_count":
                 void report_failure(
                     state,
-                    actions.update_view_settings({
+                    actions.change_settings({
                         starred_message_counts: item === "show_starred_count",
                     }),
                 );
@@ -179,7 +179,7 @@ export function ViewPopover(
             case "make_home_view": {
                 const web_home_view = home_view_of[props.view];
                 if (web_home_view !== undefined) {
-                    void report_failure(state, actions.update_view_settings({web_home_view}));
+                    void report_failure(state, actions.change_settings({web_home_view}));
                 }
             }
         }
@@ -209,7 +209,7 @@ export function ViewPopover(
                                     <PopoverMenuSeparator />
                                 </Show>
                                 <PopoverMenuItem
-                                    icon={<Icon class="popover-menu-item-icon" />}
+                                    icon={Icon}
                                     label={item_label(item, props.view)}
                                     on_click={() => {
                                         run(item);

@@ -17,7 +17,8 @@
         height: calc(var(--scaled-px) * 24);
         padding-block: 0;
         padding-inline: 2px 4px;
-        border-radius: 99px;
+        /* Around a picture's own corners. */
+        border-radius: calc(var(--scaled-px) * 7);
         background-color: color-mix(
             in srgb,
             var(--color-accent) 10%,

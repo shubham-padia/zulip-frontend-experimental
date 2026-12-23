@@ -3,15 +3,20 @@
 import {afterEach, expect, it, vi} from "vitest";
 
 import {
+    array_compare,
+    check_time_input,
     clamp,
     escape_html,
     escape_regexp,
+    is_numeric_string,
     lower_same,
     name_key,
     parse_json,
     robust_url_decode,
-    same_ids,
+    same_stream_and_topic,
     sha256_hash,
+    sorted_ids,
+    strcmp,
 } from "../src/util.ts";
 
 afterEach(() => {
@@ -23,11 +28,36 @@ it("compares texts without case", () => {
     expect(lower_same("abc", "abcd")).toBe(false);
 });
 
+it("compares topics without case", () => {
+    const lunch = {stream_id: 9, topic: "Lunch"};
+    expect(same_stream_and_topic(lunch, {stream_id: 9, topic: "lunch"})).toBe(true);
+    expect(same_stream_and_topic(lunch, {stream_id: 10, topic: "lunch"})).toBe(false);
+    expect(same_stream_and_topic(lunch, {stream_id: 9, topic: "dinner"})).toBe(false);
+});
+
+it("compares strings by locale", () => {
+    expect(strcmp("a", "B")).toBeLessThan(0);
+    expect(strcmp("b", "b")).toBe(0);
+});
+
 it("compares lists of ids in order", () => {
-    expect(same_ids([], [])).toBe(true);
-    expect(same_ids([1, 2], [1, 2])).toBe(true);
-    expect(same_ids([1, 2], [2, 1])).toBe(false);
-    expect(same_ids([1], [1, 2])).toBe(false);
+    expect(array_compare([], [])).toBe(true);
+    expect(array_compare([1, 2], [1, 2])).toBe(true);
+    expect(array_compare([1, 2], [2, 1])).toBe(false);
+    expect(array_compare([1], [1, 2])).toBe(false);
+});
+
+it("sorts ids and leaves out repeated ones", () => {
+    const ids = [31, 4, 2, 4];
+    expect(sorted_ids(ids)).toEqual([2, 4, 31]);
+    expect(ids).toEqual([31, 4, 2, 4]);
+});
+
+it("knows texts that are a number", () => {
+    expect(is_numeric_string("0123")).toBe(true);
+    expect(is_numeric_string("")).toBe(false);
+    expect(is_numeric_string("-1")).toBe(false);
+    expect(is_numeric_string("1a")).toBe(false);
 });
 
 it("decodes what it can of malformed URL-encoded text", () => {
@@ -78,4 +108,12 @@ it("makes keys of names that are not what every object has", () => {
     }
     expect(Object.keys(record)).toHaveLength(3);
     expect(record[name_key("Constructor")]).toBe(1);
+});
+
+it("reads the number in an input for a length of time", () => {
+    expect(check_time_input(" 24 ")).toBe(24);
+    expect(check_time_input("2.5")).toBe(2);
+    expect(check_time_input("2.55", true)).toBe(2.5);
+    expect(check_time_input("24a")).toBeNaN();
+    expect(check_time_input("")).toBeNaN();
 });

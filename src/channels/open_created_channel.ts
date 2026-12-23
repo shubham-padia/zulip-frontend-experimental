@@ -3,10 +3,10 @@ import {createEffect} from "solid-js";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {set_created_channel_id} from "../onboarding/first_channel.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel_by_name} from "../state/find_by_name.ts";
+import {get_sub} from "../state/find_by_name.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 
-import {channel_settings_hash} from "./channels_route.ts";
+import {channels_settings_edit_url} from "./channels_route.ts";
 import {set_unsubscribed_created_channel_id} from "./created_channel.ts";
 
 // Goes to the new channel, or for a user who is not among its
@@ -25,7 +25,7 @@ export function open_channel_once_created(options: {
                 return undefined;
             }
             const is_subscriber = options.is_subscriber();
-            const channel = find_channel_by_name(state, created);
+            const channel = get_sub(created, state);
             return channel === undefined ||
                 (is_subscriber && state.channels[channel.stream_id] === undefined)
                 ? undefined
@@ -37,7 +37,7 @@ export function open_channel_once_created(options: {
                                 {kind: "channel", channel_id: channel.stream_id},
                                 make_narrow_url_context(state),
                             )
-                          : channel_settings_hash(channel, "general"),
+                          : channels_settings_edit_url(channel, "general"),
                   };
         },
         (created) => {

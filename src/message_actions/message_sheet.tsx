@@ -241,7 +241,7 @@ export function MessageSheet(props: {
                             {(item) => (
                                 <PopoverMenuItem
                                     class={`message-menu-${item().key}`}
-                                    icon={item().icon({class: "popover-menu-item-icon"})}
+                                    icon={item().icon}
                                     label={item().label}
                                     danger={item().key === "delete" || item().key === "report"}
                                     keep_open={item().keep_open === true}

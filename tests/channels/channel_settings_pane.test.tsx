@@ -91,10 +91,6 @@ function admin_state(fields: Partial<AppState> = {}): AppState {
         },
         settings_data: {
             realm_push_notifications_enabled: true,
-            user_settings: {enable_stream_desktop_notifications: true},
-            server_supported_permission_settings: {
-                stream: {can_send_message_group: {allow_everyone_group: true}},
-            },
         },
         ...fields,
     });
@@ -628,7 +624,10 @@ describe("ChannelSettingsPane", () => {
 
     it("changes personal settings and resets notifications", async () => {
         const fetch_mock = stub_fetch_sequence([success()]);
-        const {container, actions} = await render_pane("#channels/9/Denmark/personal");
+        const state = admin_state();
+        state.user_settings.enable_stream_desktop_notifications = true;
+        state.user_settings.wildcard_mentions_notify = false;
+        const {container, actions} = await render_pane("#channels/9/Denmark/personal", state);
         checkbox_with_label(pane(container), "Pin channel to top").click();
         pane(container)
             .querySelector<HTMLButtonElement>(

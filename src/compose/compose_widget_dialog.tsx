@@ -72,6 +72,7 @@ export function ComposeWidgetDialog(props: {
             set_rows((draft) => {
                 draft.sort((a, b) => position(a) - position(b));
             });
+            return true;
         },
     });
     // As they show while one of them is dragged.

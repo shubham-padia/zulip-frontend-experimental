@@ -5,7 +5,8 @@
 // https://zulip.com/help/search-for-messages and
 // https://zulip.com/api/construct-narrow.
 
-import {robust_url_decode} from "./util.ts";
+import {sorted_other_user_ids} from "./people.ts";
+import {is_numeric_string, robust_url_decode} from "./util.ts";
 
 export type NarrowCanonicalTerm =
     | {operator: "channel"; operand: number; negated: boolean}
@@ -204,7 +205,7 @@ function resolve_user_id(text: string, context: NarrowTermContext): number | und
     if (trimmed.toLowerCase() === "me") {
         return context.current_user_id;
     }
-    const user_id = /^\d+$/.test(trimmed)
+    const user_id = is_numeric_string(trimmed)
         ? Number(trimmed)
         : context.user_id_by_email_or_name(trimmed);
     return user_id !== undefined && context.user_full_name(user_id) !== undefined
@@ -212,19 +213,9 @@ function resolve_user_id(text: string, context: NarrowTermContext): number | und
         : undefined;
 }
 
-// The participants other than the current user, or just the current
-// user for a conversation with themselves.
-export function sorted_other_user_ids(
-    user_ids: readonly number[],
-    current_user_id: number,
-): number[] {
-    const others = user_ids.filter((user_id) => user_id !== current_user_id);
-    return [...new Set(others.length > 0 ? others : [current_user_id])].toSorted((a, b) => a - b);
-}
-
 function message_id_operand(operand: string): number | undefined {
     const id = Number(operand);
-    return /^\d+$/.test(operand.trim()) && Number.isSafeInteger(id) ? id : undefined;
+    return is_numeric_string(operand.trim()) && Number.isSafeInteger(id) ? id : undefined;
 }
 
 // The local midnight of a "date" operand, which must be exactly
@@ -254,7 +245,7 @@ export function convert_suggestion_to_term(
         case "":
             return undefined;
         case "channel": {
-            const channel_id = /^\d+$/.test(operand)
+            const channel_id = is_numeric_string(operand)
                 ? Number(operand)
                 : context.channel_id_by_name(operand);
             return channel_id !== undefined && context.channel_name(channel_id) !== undefined

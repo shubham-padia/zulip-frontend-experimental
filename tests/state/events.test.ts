@@ -168,7 +168,7 @@ describe("message events", () => {
                 }),
             ),
         );
-        expect(state.recent_dm_conversations).toEqual({"8": 51, "": 52});
+        expect(state.recent_dm_conversations).toEqual({"8": 51, "11": 52});
     });
 
     it("records unread messages with their channel and topic", () => {
@@ -1803,6 +1803,8 @@ describe("user_settings events", () => {
             {...update, property: "enable_sounds", value: false},
             {...update, property: "enable_stream_desktop_notifications", value: true},
             {...update, property: "enable_stream_audible_notifications", value: true},
+            {...update, property: "enable_stream_push_notifications", value: true},
+            {...update, property: "enable_stream_email_notifications", value: true},
             {...update, property: "wildcard_mentions_notify", value: false},
             {...update, property: "enable_followed_topic_desktop_notifications", value: false},
             {...update, property: "enable_followed_topic_audible_notifications", value: false},
@@ -1844,6 +1846,8 @@ describe("user_settings events", () => {
             enable_sounds: false,
             enable_stream_desktop_notifications: true,
             enable_stream_audible_notifications: true,
+            enable_stream_push_notifications: true,
+            enable_stream_email_notifications: true,
             wildcard_mentions_notify: false,
             enable_followed_topic_desktop_notifications: false,
             enable_followed_topic_audible_notifications: false,

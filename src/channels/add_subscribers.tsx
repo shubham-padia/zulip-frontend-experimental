@@ -23,7 +23,7 @@ import {
 import {read_setting} from "../settings/settings_data.ts";
 import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
-import {has_group_permission} from "../state/permissions.ts";
+import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {AddSubscribersResultBanner} from "./add_subscribers_result.tsx";
@@ -46,7 +46,12 @@ export function AddSubscribers(props: {
         if (may_add()) {
             return undefined;
         }
-        return has_group_permission(state, state.realm.realm_can_add_subscribers_group)
+        return user_has_permission_for_group_setting(
+            state.realm.realm_can_add_subscribers_group,
+            "can_add_subscribers_group",
+            "realm",
+            state,
+        )
             ? $t({
                   defaultMessage: "You do not have permission to add other users to this channel.",
               })

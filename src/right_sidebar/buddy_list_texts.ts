@@ -2,7 +2,7 @@
 // zulip/zulip's buddy_list.ts (Apache-2.0).
 
 import {has_metadata_access} from "../channels/channel_permissions.ts";
-import {channel_settings_hash} from "../channels/channels_route.ts";
+import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {find_channel} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
@@ -62,6 +62,6 @@ export function all_subscribers_link(
     }
     return {
         label: $t({defaultMessage: "View all subscribers"}),
-        href: channel_settings_hash(channel, "subscribers"),
+        href: channels_settings_edit_url(channel, "subscribers"),
     };
 }

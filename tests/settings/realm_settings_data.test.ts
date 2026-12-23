@@ -1,18 +1,16 @@
 import {describe, expect, it} from "vitest";
 
 import {parse_register_response} from "../../src/api/register.ts";
-import type {PermissionSettingConfig} from "../../src/settings/realm_settings_data.ts";
+import type {GroupPermissionSettingConfig} from "../../src/api/register.ts";
 import {
     MAX_CUSTOM_TIME_LIMIT,
     announcement_channel_options,
+    check_system_user_group_allowed_for_setting,
     code_block_language_options,
     digest_weekday_options,
     empty_group_setting_placeholder,
-    find_group_by_name,
     get_group_setting_suggestions,
-    get_realm_permission_config,
     group_member_count,
-    is_system_group_allowed,
     is_valid_absolute_url,
     jitsi_server_input,
     jitsi_server_param,
@@ -21,7 +19,6 @@ import {
     message_retention_input,
     message_retention_param,
     named_id_options,
-    normalize_group_setting_value,
     org_join_restriction,
     org_join_restriction_params,
     org_type_options,
@@ -38,8 +35,10 @@ import {
     waiting_period_input,
     waiting_period_options,
 } from "../../src/settings/realm_settings_data.ts";
+import {normalize_group_setting_value} from "../../src/state/group_setting_value.ts";
 import {build_initial_state} from "../../src/state/initial_state.ts";
 import type {AppState} from "../../src/state/types.ts";
+import {get_user_group_from_name} from "../../src/state/user_groups.ts";
 import register_payload from "../fixtures/dev_server/register.json";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
@@ -52,33 +51,19 @@ function dev_state(): AppState {
     return build_initial_state(parse_register_response(register_payload));
 }
 
-function config(fields: Partial<PermissionSettingConfig> = {}): PermissionSettingConfig {
+function config(fields: Partial<GroupPermissionSettingConfig> = {}): GroupPermissionSettingConfig {
     return {
         require_system_group: false,
         allow_internet_group: false,
         allow_nobody_group: true,
         allow_everyone_group: false,
         allowed_system_groups: [],
+        default_group_name: "role:nobody",
         ...fields,
     };
 }
 
 describe("group setting configuration", () => {
-    it("reads the server's rules for a setting", () => {
-        const state = dev_state();
-        expect(
-            get_realm_permission_config(state.settings_data, "can_access_all_users_group"),
-        ).toEqual({
-            allow_nobody_group: false,
-            allow_everyone_group: true,
-            require_system_group: true,
-            allow_internet_group: false,
-            allowed_system_groups: ["role:everyone", "role:members"],
-        });
-        expect(get_realm_permission_config(state.settings_data, "no_such_group")).toBeUndefined();
-        expect(get_realm_permission_config({}, "can_create_groups")).toBeUndefined();
-    });
-
     it("names system groups as dropdowns do", () => {
         expect(
             [
@@ -108,31 +93,51 @@ describe("group setting configuration", () => {
     it("allows system groups by the server's rules", () => {
         const picker = {for_picker: true, waiting_period_threshold: 3};
         const dropdown = {for_picker: false, waiting_period_threshold: 0};
-        expect(is_system_group_allowed("role:internet", config(), picker)).toBe(false);
+        expect(check_system_user_group_allowed_for_setting("role:internet", config(), picker)).toBe(
+            false,
+        );
         expect(
-            is_system_group_allowed("role:internet", config({allow_internet_group: true}), picker),
+            check_system_user_group_allowed_for_setting(
+                "role:internet",
+                config({allow_internet_group: true}),
+                picker,
+            ),
         ).toBe(true);
-        expect(is_system_group_allowed("role:nobody", config(), picker)).toBe(false);
-        expect(is_system_group_allowed("role:nobody", config(), dropdown)).toBe(true);
+        expect(check_system_user_group_allowed_for_setting("role:nobody", config(), picker)).toBe(
+            false,
+        );
+        expect(check_system_user_group_allowed_for_setting("role:nobody", config(), dropdown)).toBe(
+            true,
+        );
         expect(
-            is_system_group_allowed("role:nobody", config({allow_nobody_group: false}), dropdown),
+            check_system_user_group_allowed_for_setting(
+                "role:nobody",
+                config({allow_nobody_group: false}),
+                dropdown,
+            ),
         ).toBe(false);
-        expect(is_system_group_allowed("role:everyone", config(), picker)).toBe(false);
+        expect(check_system_user_group_allowed_for_setting("role:everyone", config(), picker)).toBe(
+            false,
+        );
         expect(
-            is_system_group_allowed(
+            check_system_user_group_allowed_for_setting(
                 "role:owners",
                 config({allowed_system_groups: ["role:members"]}),
                 picker,
             ),
         ).toBe(false);
-        expect(is_system_group_allowed("role:fullmembers", config(), picker)).toBe(true);
         expect(
-            is_system_group_allowed("role:fullmembers", config(), {
+            check_system_user_group_allowed_for_setting("role:fullmembers", config(), picker),
+        ).toBe(true);
+        expect(
+            check_system_user_group_allowed_for_setting("role:fullmembers", config(), {
                 for_picker: true,
                 waiting_period_threshold: 0,
             }),
         ).toBe(false);
-        expect(is_system_group_allowed("role:fullmembers", config(), dropdown)).toBe(true);
+        expect(
+            check_system_user_group_allowed_for_setting("role:fullmembers", config(), dropdown),
+        ).toBe(true);
     });
 
     it("lists the system groups of a dropdown setting", () => {
@@ -163,8 +168,8 @@ describe("group setting configuration", () => {
 
     it("finds groups by name", () => {
         const state = dev_state();
-        expect(find_group_by_name(state, "role:owners")?.id).toBe(10);
-        expect(find_group_by_name(state, "missing")).toBeUndefined();
+        expect(get_user_group_from_name("role:owners", state)?.id).toBe(10);
+        expect(get_user_group_from_name("missing", state)).toBeUndefined();
     });
 });
 

@@ -4,12 +4,14 @@
 
 import {ROLE_ADMINISTRATOR, ROLE_MEMBER, ROLE_MODERATOR, ROLE_OWNER} from "../user_roles.ts";
 
+import type {GroupSettingType} from "./group_permission_settings.ts";
+import {get_group_permission_setting_config} from "./group_permission_settings.ts";
 import {plain_users} from "./plain_state.ts";
 import type {AppState, ChannelInfo, GroupSettingValue} from "./types.ts";
 import {is_user_in_setting_group} from "./user_groups.ts";
 
 type UsersState = Pick<AppState, "users" | "current_user_id">;
-export type GroupsState = UsersState & Pick<AppState, "user_groups">;
+export type GroupsState = UsersState & Pick<AppState, "user_groups" | "realm">;
 
 export function current_user_role(state: UsersState): number {
     return state.users[state.current_user_id]?.role ?? ROLE_MEMBER;
@@ -49,17 +51,28 @@ export function is_only_owner(state: UsersState, user_id: number): boolean {
     );
 }
 
-// As user_has_permission_for_group_setting. Settings that do not
-// allow role:everyone never include guests.
-export function has_group_permission(
-    state: GroupsState,
+// Whether a user, the current one unless said, is among those a group
+// setting allows. Settings that do not allow role:everyone never
+// include guests.
+export function user_has_permission_for_group_setting(
     setting_value: GroupSettingValue,
-    allow_everyone_group = false,
+    setting_name: string,
+    setting_type: GroupSettingType,
+    state: GroupsState,
+    user_id: number = state.current_user_id,
 ): boolean {
-    if (!allow_everyone_group && is_current_user_guest(state)) {
+    const config = get_group_permission_setting_config(setting_name, setting_type, state);
+    if (
+        config?.allow_internet_group === true &&
+        typeof setting_value === "number" &&
+        state.user_groups[setting_value]?.name === "role:internet"
+    ) {
+        return true;
+    }
+    if (config?.allow_everyone_group !== true && state.users[user_id]?.is_guest === true) {
         return false;
     }
-    return is_user_in_setting_group(setting_value, state.current_user_id, state);
+    return is_user_in_setting_group(setting_value, user_id, state);
 }
 
 export function can_administer_channel(
@@ -68,14 +81,20 @@ export function can_administer_channel(
 ): boolean {
     return (
         is_organization_admin(state) ||
-        has_group_permission(state, channel.can_administer_channel_group)
+        user_has_permission_for_group_setting(
+            channel.can_administer_channel_group,
+            "can_administer_channel_group",
+            "stream",
+            state,
+        )
     );
 }
 
-export function can_mention_many_users(state: GroupsState & Pick<AppState, "realm">): boolean {
-    return is_user_in_setting_group(
+export function can_mention_many_users(state: GroupsState): boolean {
+    return user_has_permission_for_group_setting(
         state.realm.realm_can_mention_many_users_group,
-        state.current_user_id,
+        "can_mention_many_users_group",
+        "realm",
         state,
     );
 }

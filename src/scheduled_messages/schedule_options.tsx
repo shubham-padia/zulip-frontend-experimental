@@ -10,6 +10,7 @@ import {For, Show, createSignal, createUniqueId, untrack} from "solid-js";
 
 import {SendMenuItem} from "../compose/send_menu_item.tsx";
 import {Button} from "../controls/button.tsx";
+import {format_iso_date, two_digits} from "../dates.ts";
 import {$t} from "../i18n.ts";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 
@@ -22,14 +23,10 @@ import {MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS} from "./scheduled_messages_data
 // the success banner then explains.
 export type ScheduleChoice = {timestamp: number; below_minimum: boolean};
 
-function pad(value: number): string {
-    return String(value).padStart(2, "0");
-}
-
 // A local time as a datetime-local input's value, such as
 // "2026-12-01T16:00".
 export function datetime_local_value(date: Date): string {
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    return `${format_iso_date(date)}T${two_digits(date.getHours())}:${two_digits(date.getMinutes())}`;
 }
 
 // The time a custom time input names, no sooner than the server

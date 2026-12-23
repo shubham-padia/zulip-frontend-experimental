@@ -106,7 +106,7 @@ describe("the collapsed views' menu", () => {
         [...menu.querySelectorAll<HTMLElement>(".popover-menu-item")].at(-1)!.click();
         flush();
         expect(app.actions.calls).toEqual([
-            ["update_view_settings", {web_left_sidebar_unreads_count_summary: false}],
+            ["change_settings", {web_left_sidebar_unreads_count_summary: false}],
         ]);
     });
 

@@ -12,7 +12,7 @@ import {CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
@@ -145,7 +145,7 @@ export function SearchPillContent(props: {term: NarrowCanonicalTerm}): JSX.Eleme
                             channel: (id) =>
                                 find_channel(state, id)?.name ??
                                 $t({defaultMessage: "Unknown channel"}),
-                            empty_topic: topic_display_name("", state.realm),
+                            empty_topic: get_final_topic_display_name("", state.realm),
                         })}
                     </span>
                 }

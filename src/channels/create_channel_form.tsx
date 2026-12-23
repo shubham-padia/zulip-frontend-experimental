@@ -4,7 +4,6 @@
 // it.
 
 import "../controls/field.css";
-
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
@@ -18,13 +17,13 @@ import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {channel_ids_of_pills, load_subscribers_of_channels} from "../settings/group_pills.ts";
 import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel_by_name} from "../state/find_by_name.ts";
+import {get_sub} from "../state/find_by_name.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {ChannelNameField} from "./channel_name_field.tsx";
 import {retention_days_error} from "./channel_setting_fields.tsx";
 import {retention_request_value} from "./channel_settings_data.ts";
-import {channels_tab_hash} from "./channels_route.ts";
+import {channels_settings_section_url} from "./channels_route.ts";
 import type {ChosenSubscribers} from "./create_channel_subscribers.tsx";
 import {CreateChannelSubscribers, chosen_subscriber_ids} from "./create_channel_subscribers.tsx";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
@@ -81,7 +80,7 @@ export function CreateChannelForm(props: {
         const trimmed = name().trim();
         return trimmed === "" || creating_name() !== undefined
             ? undefined
-            : find_channel_by_name(state, trimmed);
+            : get_sub(trimmed, state);
     });
     // The name of a channel that exists, but that the user cannot see.
     const [hidden_channel_name, set_hidden_channel_name] = createSignal<string>();
@@ -268,7 +267,7 @@ export function CreateChannelForm(props: {
                             {$t({defaultMessage: "Back to settings"})}
                         </button>
                     </Show>
-                    <ButtonLink variant="secondary" href={channels_tab_hash("all")}>
+                    <ButtonLink variant="secondary" href={channels_settings_section_url("all")}>
                         {$t({defaultMessage: "Cancel"})}
                     </ButtonLink>
                     <Button

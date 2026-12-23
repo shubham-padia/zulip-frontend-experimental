@@ -1,42 +1,112 @@
-// Sends messages, shown before the server has them, as the web app's
-// echo.ts and transmit.ts (Apache-2.0).
+// Sends and schedules messages. A sent message shows before the server
+// has it, as the web app's echo.ts and transmit.ts (Apache-2.0).
 
 import {flush} from "solid-js";
 
 import {send_message} from "../api/messages.ts";
+import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
+import {create_scheduled_message, delete_scheduled_message} from "../api/scheduled_messages.ts";
 import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
 import {get_topic_links} from "../markdown/linkifiers.ts";
+import type {LocalEcho} from "../markdown/local_echo.ts";
 import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.ts";
+import {sorted_ids} from "../util.ts";
 
 import type {ActionContext, DataActions} from "./action_types.ts";
 import {add_local_echo, remove_local_echo} from "./local_echoes.ts";
 import {add_to_narrows} from "./messages.ts";
-import type {AppActions, Message, SentMessage} from "./types.ts";
+import type {AppActions, AppState, Message, MessageRecipient, SentMessage} from "./types.ts";
 import {convert_visibility_policy} from "./user_topics.ts";
 
 // As the web app's wait for the event of a sent message.
 const SENT_EVENT_TIMEOUT_MS = 5000;
 
+type PendingSend = {
+    transmit: () => Promise<SentMessage>;
+    make_echo: (id: number, is_local_echo: boolean) => Message;
+    in_flight: boolean;
+    // The message's id, once its event has come.
+    delivered_id: number | undefined;
+    on_delivered_late: (() => void) | undefined;
+    on_sent: ((sent: SentMessage) => void) | undefined;
+};
+
+function api_recipient(to: MessageRecipient): ScheduledMessageFields["to"] {
+    return to.kind === "channel"
+        ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
+        : {type: "private", user_ids: to.user_ids};
+}
+
+// A message of the current user, as it shows before the server's event
+// brings it. A fresh one each call, so the store never shares one
+// object, or its reactions, between two ids.
+function make_sent_message({
+    state,
+    to,
+    rendered,
+    id,
+    is_local_echo,
+}: {
+    state: AppState;
+    to: MessageRecipient;
+    rendered: LocalEcho;
+    id: number;
+    is_local_echo: boolean;
+}): Message {
+    const sender = state.users[state.current_user_id];
+    const base = {
+        id,
+        sender_id: state.current_user_id,
+        sender_full_name: sender?.full_name ?? "",
+        sender_email: sender?.email ?? "",
+        avatar_url: sender?.avatar_url ?? null,
+        timestamp: Math.floor(Date.now() / 1000),
+        ...rendered,
+        reactions: [],
+        submessages: [],
+        is_read: true,
+        is_starred: false,
+        hide_link_previews: false,
+        // Our own message, which never notifies.
+        is_mentioned_directly: false,
+        has_alert_word: false,
+        is_collapsed: false,
+        is_local_echo,
+        last_edit_timestamp: undefined,
+        last_moved_timestamp: undefined,
+        is_historical: to.kind === "channel" && state.channels[to.channel_id] === undefined,
+    };
+    return to.kind === "channel"
+        ? {
+              ...base,
+              type: "stream",
+              stream_id: to.channel_id,
+              topic: to.topic,
+              topic_links: get_topic_links(to.topic, state.realm_linkifiers),
+          }
+        : {
+              ...base,
+              type: "private",
+              recipient_ids: sorted_ids([...to.user_ids, state.current_user_id]),
+          };
+}
+
 export function create_message_send(
     context: ActionContext,
-): Pick<AppActions, "send_message" | "resend_message" | "dismiss_failed_message"> &
+): Pick<
+    AppActions,
+    | "send_message"
+    | "resend_message"
+    | "dismiss_failed_message"
+    | "schedule_message"
+    | "delete_scheduled_message"
+> &
     Pick<DataActions, "note_delivered"> {
     const {account, state, update, signal} = context;
 
     // Messages being sent, or whose send failed, by local id.
-    type PendingSend = {
-        transmit: () => Promise<SentMessage>;
-        make_echo: (id: number, is_local_echo: boolean) => Message;
-        in_flight: boolean;
-        // The message's id, once its event has come.
-        delivered_id: number | undefined;
-        on_delivered_late: (() => void) | undefined;
-        on_sent: ((sent: SentMessage) => void) | undefined;
-    };
     const pending_sends = new Map<number, PendingSend>();
 
-    // Sends a local echo's message. As Zulip's echo.ts, a failed send
-    // leaves the echo in place, marked failed, to resend or dismiss.
     // As the web app's transmit.send_message: when the server has a
     // sent message but its event does not come, the connection for
     // events has probably died unnoticed.
@@ -50,6 +120,8 @@ export function create_message_send(
         }, SENT_EVENT_TIMEOUT_MS);
     }
 
+    // Sends a local echo's message. As Zulip's echo.ts, a failed send
+    // leaves the echo in place, marked failed, to resend or dismiss.
     async function transmit(local_id: number, pending: PendingSend): Promise<void> {
         let sent: SentMessage;
         pending.in_flight = true;
@@ -129,59 +201,18 @@ export function create_message_send(
 
         async send_message(to, content, options) {
             const local_id = next_local_id();
-            const sender = state.users[state.current_user_id];
             // As the web app, render the Markdown when the client can
             // match the server. Where only the server can, the web
             // app shows no echo, but this client keeps a failed send
             // in the feed to retry, so it shows the plain text.
-            const local_echo =
+            const rendered =
                 render_local_echo(
                     content,
                     state,
                     get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
                 ) ?? plain_text_local_echo(content);
-            // A fresh message each call, so the store never shares one
-            // object, or its reactions, between two ids.
-            const make_echo = (id: number, is_local_echo: boolean): Message => {
-                const base = {
-                    id,
-                    sender_id: state.current_user_id,
-                    sender_full_name: sender?.full_name ?? "",
-                    sender_email: sender?.email ?? "",
-                    avatar_url: sender?.avatar_url ?? null,
-                    timestamp: Math.floor(Date.now() / 1000),
-                    ...local_echo,
-                    reactions: [],
-                    submessages: [],
-                    is_read: true,
-                    is_starred: false,
-                    hide_link_previews: false,
-                    // Our own message, which never notifies.
-                    is_mentioned_directly: false,
-                    has_alert_word: false,
-                    is_collapsed: false,
-                    is_local_echo,
-                    last_edit_timestamp: undefined,
-                    last_moved_timestamp: undefined,
-                    is_historical:
-                        to.kind === "channel" && state.channels[to.channel_id] === undefined,
-                };
-                return to.kind === "channel"
-                    ? {
-                          ...base,
-                          type: "stream",
-                          stream_id: to.channel_id,
-                          topic: to.topic,
-                          topic_links: get_topic_links(to.topic, state.realm_linkifiers),
-                      }
-                    : {
-                          ...base,
-                          type: "private",
-                          recipient_ids: [
-                              ...new Set([...to.user_ids, state.current_user_id]),
-                          ].toSorted((a, b) => a - b),
-                      };
-            };
+            const make_echo = (id: number, is_local_echo: boolean): Message =>
+                make_sent_message({state, to, rendered, id, is_local_echo});
             const echo = make_echo(local_id, true);
             update((draft) => {
                 add_local_echo(draft, echo);
@@ -190,10 +221,7 @@ export function create_message_send(
                 async transmit() {
                     const response = await send_message({
                         account,
-                        to:
-                            to.kind === "channel"
-                                ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
-                                : {type: "private", user_ids: to.user_ids},
+                        to: api_recipient(to),
                         content,
                         echo: {queue_id: context.queue_id(), local_id: String(local_id)},
                         signal,
@@ -239,6 +267,18 @@ export function create_message_send(
             await transmit(message_id, pending);
             pending_sends.delete(message_id);
             pending.on_delivered_late?.();
+        },
+
+        async schedule_message(to, content, scheduled_delivery_timestamp) {
+            return create_scheduled_message(
+                account,
+                {to: api_recipient(to), content, scheduled_delivery_timestamp},
+                signal,
+            );
+        },
+
+        async delete_scheduled_message(id) {
+            await delete_scheduled_message(account, id, signal);
         },
 
         dismiss_failed_message(message_id) {

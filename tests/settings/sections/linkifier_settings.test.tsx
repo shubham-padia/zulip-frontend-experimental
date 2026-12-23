@@ -201,6 +201,19 @@ describe("LinkifierSettings", () => {
         expect(rendered.container.querySelectorAll(".row-move-handle")).toHaveLength(2);
     });
 
+    it("shows members no column for examples when no linkifier has one", () => {
+        const state = linkifier_state(400);
+        state.settings_data["realm_linkifiers"] = [
+            {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://a.example/b/{id}"},
+        ];
+        rendered = render_with_app(() => <LinkifierSettings />, {state});
+        expect(rendered.container.querySelector(".linkifier-example-column")).toBeNull();
+        expect(rendered.container.querySelector(".linkifier-example-cell")).toBeNull();
+        expect(rendered.container.querySelectorAll("th")).toHaveLength(
+            rendered.container.querySelectorAll(":scope tbody td").length,
+        );
+    });
+
     it("adds a linkifier, sending only what the server supports", async () => {
         const routes = stub_fetch_routes({
             "/json/realm/filters": () => success_response({id: 3}),

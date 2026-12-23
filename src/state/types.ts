@@ -7,6 +7,7 @@ import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
 import type {Invitation} from "../api/invites.ts";
 import type {DetachedUpload, MessageHistoryEntry, MessageLocation} from "../api/messages.ts";
 import type {NavigationView} from "../api/navigation_views.ts";
+import type {RegisterResponse} from "../api/register.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {PageParams} from "../api/server_page.ts";
 import type {TypingRecipient} from "../api/typing.ts";
@@ -387,6 +388,9 @@ export type Realm = {
     // How to show the empty topic, such as "general chat". Topics
     // in the state are "" for it.
     realm_empty_topic_display_name: string;
+    // What each group setting of the organization, of a channel and of
+    // a group may be set to, by the setting's name.
+    server_supported_permission_settings: RegisterResponse["server_supported_permission_settings"];
     // Whether to mark guests with "(guest)" after their names.
     realm_enable_guest_user_indicator: boolean;
     // How many days after joining members become full members; with
@@ -652,10 +656,10 @@ export type AppState = {
     // counting the keys of a store record tracks every key.
     unread_direct_message_count: number;
     // The conversation of each unread direct message, as
-    // direct_message_key() names it.
+    // pm_lookup_key_from_user_ids() names it.
     unread_direct_messages: Record<number, string>;
     // The number of unread_direct_messages in each conversation, by
-    // direct_message_key(), such as the unread count of a user in the
+    // pm_lookup_key_from_user_ids(), such as the unread count of a user in the
     // user list.
     unread_direct_message_counts: Record<string, number>;
     // The unread messages that mention the user, from register's
@@ -723,7 +727,7 @@ export type AppState = {
     // ones.
     user_groups: Record<number, UserGroup>;
     // The newest message id of each recent direct message
-    // conversation, by dm_conversation_key(), from register and new
+    // conversation, by pm_lookup_key_from_user_ids(), from register and new
     // messages.
     recent_dm_conversations: Record<string, number>;
     // The messages the user sent that the server has not confirmed,
@@ -801,10 +805,12 @@ export type UserSettings = {
     // the desktop, and play a sound.
     enable_desktop_notifications: boolean;
     enable_sounds: boolean;
-    // The defaults of channels' desktop_notifications,
-    // audible_notifications and wildcard_mentions_notify.
+    // What channels notify of that have no setting of their own; see
+    // generalize_stream_notification_setting.
     enable_stream_desktop_notifications: boolean;
     enable_stream_audible_notifications: boolean;
+    enable_stream_push_notifications: boolean;
+    enable_stream_email_notifications: boolean;
     wildcard_mentions_notify: boolean;
     // Whether every message in a followed topic notifies, and
     // whether wildcard mentions in one do.
@@ -876,9 +882,12 @@ export type SentMessage = {
 
 export type WebHomeView = "inbox" | "recent_topics" | "all_messages";
 
-export type ViewSettingsChange = Partial<
+export type SettingsChange = Partial<
     Pick<
         UserSettings,
+        | "enter_sends"
+        | "presence_enabled"
+        | "user_list_style"
         | "starred_message_counts"
         | "web_left_sidebar_unreads_count_summary"
         | "web_home_view"
@@ -934,7 +943,7 @@ export type AppActions = {
     // Fetches a loaded narrow's messages again, as for a channel the
     // user is not subscribed to, whose events they do not receive.
     load_narrow_updates: (narrow: Narrow) => Promise<void>;
-    // Lists a direct message conversation, by dm_conversation_key(),
+    // Lists a direct message conversation, by pm_lookup_key_from_user_ids(),
     // again if the server has messages of it.
     find_dm_conversation: (key: string) => Promise<void>;
     // Fetches a channel's topic list from the server, once per
@@ -1085,17 +1094,10 @@ export type AppActions = {
     // Tells whoever would be notified of the edit that the user
     // started or stopped editing the message, the same way.
     set_message_edit_typing_status: (message_id: number, op: "start" | "stop") => void;
-    // Changes the enter_sends setting at once, and on the server.
-    set_enter_sends: (enter_sends: boolean) => Promise<void>;
-    // Changes the presence_enabled setting at once, and on the
-    // server. Without it, the user is invisible: others see them
-    // as offline.
-    set_presence_enabled: (presence_enabled: boolean) => Promise<void>;
-    // Changes the user_list_style setting at once, and on the server.
-    set_user_list_style: (user_list_style: UserListStyle) => Promise<void>;
-    // Changes settings of the left sidebar's views, as the web app's
-    // left sidebar menus do, at once and on the server.
-    update_view_settings: (settings: ViewSettingsChange) => Promise<void>;
+    // Changes settings that menus outside of the settings page have, at
+    // once and on the server. Without presence_enabled, the user is
+    // invisible: others see them as offline.
+    change_settings: (settings: SettingsChange) => Promise<void>;
     // Marks every unread message of these as read, as the web app's
     // "Mark messages as read" dialog.
     mark_all_as_read: (scope: MarkAllAsReadScope) => Promise<void>;

@@ -64,11 +64,8 @@
     cursor: grab;
 }
 
-.profile-field-move-handle {
+/* In :where(), so that a narrow table still places the handle. */
+:where(.profile-fields-label) .row-move-handle {
     height: calc(var(--scaled-px) * 22);
     margin: 0;
-}
-
-.profile-field-move-handle-hidden {
-    visibility: hidden;
 }

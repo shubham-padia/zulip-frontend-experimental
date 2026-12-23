@@ -1,7 +1,6 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {
-    add_read_flag,
     delete_message,
     get_channel_topics,
     get_message_history,
@@ -172,7 +171,7 @@ describe("send_message", () => {
 describe("flags, reactions and topics", () => {
     it("marks messages as read", async () => {
         const fetch_mock = stub_fetch_sequence([success({messages: [1, 2]})]);
-        await add_read_flag(account, [1, 2]);
+        await update_message_flags({account, message_ids: [1, 2], op: "add", flag: "read"});
         expect(requests_of(fetch_mock)).toEqual([
             {
                 method: "POST",

@@ -19,16 +19,15 @@ import {
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
-import {visible_email} from "../people.ts";
+import {get_visible_email, pm_lookup_key_from_user_ids} from "../people.ts";
 import {display_parts} from "../resolved_topic.ts";
 import {subscribed_channels} from "../state/channel_info.ts";
-import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, compare_users_for_dms, known_topics} from "../typeahead/people_ranking.ts";
 import {contains_diacritics, sorter, triage} from "../typeahead/typeahead.ts";
-import {remove_diacritics} from "../util.ts";
+import {remove_diacritics, strcmp} from "../util.ts";
 
 import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
 
@@ -416,7 +415,7 @@ function person_matcher(raw_query: string): (user: User) => boolean {
         if (String(user.user_id) === query) {
             return true;
         }
-        if (visible_email(user).toLowerCase().startsWith(query)) {
+        if (get_visible_email(user).toLowerCase().startsWith(query)) {
             return true;
         }
         return termlets.every(({termlet, strip}) => {
@@ -488,7 +487,7 @@ function group_suggestions(
         const recency = get_recency();
         const group_message_id = (user_id: number): number =>
             state.recent_dm_conversations[
-                dm_conversation_key([...existing, user_id], state.current_user_id)
+                pm_lookup_key_from_user_ids([...existing, user_id], state.current_user_id)
             ] ?? 0;
         return Object.values(state.users)
             .filter(
@@ -568,7 +567,9 @@ function topics_matching(
         return candidates.slice(0, MAX_TOPICS);
     }
     return candidates
-        .filter((entry) => phrase_match(guess, topic_display_name(entry.topic, state.realm)))
+        .filter((entry) =>
+            phrase_match(guess, get_final_topic_display_name(entry.topic, state.realm)),
+        )
         .slice(0, MAX_TOPICS);
 }
 
@@ -642,9 +643,10 @@ function topic_suggestions(
             const matching = topics_matching(state, candidates, guess);
             if (guess === "") {
                 return matching.toSorted((a, b) =>
-                    without_resolved_prefix(a)
-                        .toLowerCase()
-                        .localeCompare(without_resolved_prefix(b).toLowerCase()),
+                    strcmp(
+                        without_resolved_prefix(a).toLowerCase(),
+                        without_resolved_prefix(b).toLowerCase(),
+                    ),
                 );
             }
             return sorter(guess, matching, without_resolved_prefix);

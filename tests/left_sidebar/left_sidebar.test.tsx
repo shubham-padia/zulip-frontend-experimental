@@ -890,7 +890,7 @@ it("shows the direct messages heading without conversations, unless filtering", 
 
 it("marks the conversation with oneself and unread mentions", () => {
     const state = make_state();
-    state.recent_dm_conversations[""] = 6;
+    state.recent_dm_conversations["11"] = 6;
     state.unread_mention_ids = unread(5);
     const {container, set_state} = render_sidebar(undefined, state);
     const rows = [...container.querySelectorAll<HTMLAnchorElement>(".dm-row")];

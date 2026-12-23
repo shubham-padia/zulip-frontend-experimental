@@ -10,7 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo} from "solid-js";
 
 import {PresenceDot} from "../controls/presence_dot.tsx";
-import {group_edit_hash} from "../groups/groups_route.ts";
+import {group_edit_url} from "../groups/groups_route.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, GearIcon, UserGroupIcon, UsersIcon} from "../icons.tsx";
 import {TaggedText, tag_marker} from "../settings/controls/settings_list.tsx";
@@ -18,8 +18,8 @@ import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
-import {get_recursive_group_members} from "../state/user_groups.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name, get_recursive_group_members} from "../state/user_groups.ts";
+import {strcmp} from "../util.ts";
 
 import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem} from "./popover.tsx";
@@ -49,11 +49,11 @@ export function group_popover_rows(
     const subgroups = group.direct_subgroup_ids
         .flatMap((id) => state.user_groups[id] ?? [])
         .map((subgroup) => ({...subgroup, name: get_display_group_name(subgroup.name)}))
-        .toSorted((a, b) => a.name.localeCompare(b.name));
+        .toSorted((a, b) => strcmp(a.name, b.name));
     const members = group.members
         .flatMap((id) => state.users[id] ?? [])
         .filter((user) => user.is_active)
-        .toSorted((a, b) => a.full_name.localeCompare(b.full_name));
+        .toSorted((a, b) => strcmp(a.full_name, b.full_name));
     const all_members = get_recursive_group_members(group, state);
     const shown_subgroups = subgroups.slice(0, MAX_ROWS_IN_POPOVER);
     const shown_members = members.slice(0, MAX_ROWS_IN_POPOVER - shown_subgroups.length);
@@ -82,7 +82,7 @@ function ViewAllLinks(props: {group: UserGroup; has_bots: boolean}): JSX.Element
             fallback={
                 <a
                     class="popover-menu-item user-group-popover-link"
-                    href={group_edit_hash(props.group, "members")}
+                    href={group_edit_url(props.group, "members")}
                 >
                     {$t({defaultMessage: "View all members"})}
                 </a>
@@ -254,9 +254,9 @@ export function UserGroupPopover(
                                 aria-label={$t({defaultMessage: "Group actions"})}
                             >
                                 <PopoverMenuItem
-                                    icon={<GearIcon class="popover-menu-item-icon" />}
+                                    icon={GearIcon}
                                     label={$t({defaultMessage: "Group settings"})}
-                                    href={group_edit_hash(shown_group(), "general")}
+                                    href={group_edit_url(shown_group(), "general")}
                                 />
                             </div>
                         </Show>

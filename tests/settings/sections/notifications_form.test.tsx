@@ -65,17 +65,10 @@ const user_settings = {
     enable_marketing_emails: false,
 };
 
-const subscriptions = [
-    {stream_id: 9, desktop_notifications: true, email_notifications: null},
-    {stream_id: 10, desktop_notifications: null},
-    {stream_id: 13, desktop_notifications: null},
-];
-
 function render_notifications(settings_data: Record<string, unknown> = {}): RenderedApp {
     const state: AppState = make_app_state({
         settings_data: {
             user_settings,
-            subscriptions,
             realm_push_notifications_enabled: true,
             realm_digest_emails_enabled: true,
             realm_message_content_allowed_in_email_notifications: true,
@@ -83,7 +76,12 @@ function render_notifications(settings_data: Record<string, unknown> = {}): Rend
             ...settings_data,
         },
     });
-    state.channels[9] = make_channel({stream_id: 9, name: "Denmark", is_muted: true});
+    state.channels[9] = make_channel({
+        stream_id: 9,
+        name: "Denmark",
+        is_muted: true,
+        desktop_notifications: true,
+    });
     state.channels[13] = make_channel({stream_id: 13, name: "Scotland"});
     rendered = render_with_app(() => <NotificationsSection />, {state});
     return rendered;
@@ -205,10 +203,7 @@ describe("Notification triggers", () => {
         expect(customize_dropdown(container).textContent).toBe("Customize another channel");
 
         update((draft) => {
-            draft.settings_data["subscriptions"] = [
-                ...subscriptions.slice(0, 2),
-                {stream_id: 13, email_notifications: true},
-            ];
+            draft.channels[13]!.email_notifications = true;
         });
         expect(checked_cells(table_row(container, "Scotland"))).toEqual([
             false,

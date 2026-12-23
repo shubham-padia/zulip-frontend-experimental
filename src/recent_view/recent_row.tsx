@@ -21,12 +21,12 @@ import {use_app} from "../state/app_context.ts";
 import {subscribed_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, VisibilityPolicy} from "../state/types.ts";
-import {get_visibility_policy, is_topic_visible_in_home} from "../state/user_topics.ts";
+import {topic_has_any_unread_mentions} from "../state/unread_counts.ts";
+import {get_topic_visibility_policy, is_topic_visible_in_home} from "../state/user_topics.ts";
 import {TopicLabel} from "../topic_label.tsx";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
-import {lower_same} from "../util.ts";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, TopicMenuButton, UnreadMentionMarker} from "../views/view_parts.tsx";
 
@@ -134,17 +134,15 @@ function TopicCells(props: {conversation: RecentTopic}): JSX.Element {
         channel_id: props.conversation.channel_id,
         topic: props.conversation.topic,
     });
-    const topic_name = (): string => topic_display_name(props.conversation.topic, state.realm);
+    const topic_name = (): string =>
+        get_final_topic_display_name(props.conversation.topic, state.realm);
     const unread_count = (): number => conversation_unread_count(props.conversation, state);
     const has_mention = (): boolean =>
-        Object.keys(state.unread_mention_ids).some((id) => {
-            const message = state.unread_channel_messages[Number(id)];
-            return (
-                message !== undefined &&
-                message.stream_id === props.conversation.channel_id &&
-                lower_same(message.topic, props.conversation.topic)
-            );
-        });
+        topic_has_any_unread_mentions(
+            state,
+            props.conversation.channel_id,
+            props.conversation.topic,
+        );
     return (
         <>
             <div class="recent-cell recent-cell-channel" role="cell">
@@ -201,7 +199,7 @@ function TopicActions(props: {conversation: RecentTopic}): JSX.Element {
     const {state, actions} = use_app();
     const channel = createMemo(() => subscribed_channel(state, props.conversation.channel_id));
     const policy = (): VisibilityPolicy | undefined =>
-        get_visibility_policy(state, props.conversation.channel_id, props.conversation.topic);
+        get_topic_visibility_policy(state, props.conversation.channel_id, props.conversation.topic);
     return (
         <>
             {/* As in the web app, an archived channel's topics have no

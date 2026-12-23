@@ -3,6 +3,7 @@
 // "#groups/all" or "#groups/24/hamletcharacters/members".
 
 import {encode_hash_component} from "../narrow_url.ts";
+import {is_numeric_string} from "../util.ts";
 
 // Which groups the list shows: those the user is in, every group, or
 // the groups of each role.
@@ -36,7 +37,7 @@ export function parse_groups_hash(hash: string): GroupsRoute | undefined {
         case "new":
             return {kind: "new"};
     }
-    if (section !== undefined && /^\d+$/.test(section)) {
+    if (section !== undefined && is_numeric_string(section)) {
         return {
             kind: "group",
             group_id: Number.parseInt(section, 10),
@@ -53,7 +54,7 @@ export function groups_tab_hash(tab: GroupsTab): string {
 export const new_group_hash = "#groups/new";
 
 // As the web app's group_edit_url.
-export function group_edit_hash(
+export function group_edit_url(
     group: {id: number; name: string},
     settings_tab: GroupSettingsTab = "general",
 ): string {

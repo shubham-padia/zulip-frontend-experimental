@@ -1,21 +1,5 @@
 /* The preferences form. */
 
-.preferences-kbd {
-    position: relative;
-    top: -1px;
-    display: inline-block;
-    margin: 0 2px;
-    padding: 1px 5px;
-    border: 1px solid var(--color-line-strong);
-    border-radius: 4px;
-    background-color: var(--color-background-input);
-    color: var(--color-text-muted);
-    font-family: var(--font-family-mono);
-    font-size: calc(var(--scaled-px) * 14);
-    font-weight: 500;
-    line-height: 1.4286;
-}
-
 .preferences-code {
     font-family: var(--font-family-mono);
 }

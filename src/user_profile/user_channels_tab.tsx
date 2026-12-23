@@ -8,7 +8,7 @@ import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "
 
 import {error_text} from "../api/error_text.ts";
 import {channel_icon_color} from "../channel_color.ts";
-import {channel_settings_hash} from "../channels/channels_route.ts";
+import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {LoadingIndicator} from "../controls/load_status.tsx";
 import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
@@ -87,7 +87,7 @@ export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.
     async function unsubscribe(channel: ChannelInfo): Promise<void> {
         if (settings_only_reason(channel) !== undefined) {
             props.on_close();
-            window.location.hash = channel_settings_hash(channel, "general");
+            window.location.hash = channels_settings_edit_url(channel, "general");
             return;
         }
         show(undefined);

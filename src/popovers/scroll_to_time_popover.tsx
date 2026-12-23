@@ -13,6 +13,7 @@ import {For, Show, createMemo, createSignal, createUniqueId, flush} from "solid-
 
 import {DATE_ANCHOR_FEATURE_LEVEL} from "../api/messages.ts";
 import {Button} from "../controls/button.tsx";
+import {format_iso_date} from "../dates.ts";
 import {$t} from "../i18n.ts";
 import {ArrowUpToLineIcon, CalendarIcon, CalendarSearchIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -27,13 +28,6 @@ import type {TimedMessage} from "./scroll_to_time_data.ts";
 import {loaded_message_at, scroll_to_date_suggestions} from "./scroll_to_time_data.ts";
 
 const date_field_keys = new Set(["ArrowUp", "ArrowDown", "Home", "End"]);
-
-// The value of a date field for a day, such as "2026-12-31".
-function date_input_value(date: Date): string {
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${date.getFullYear()}-${month}-${day}`;
-}
 
 function loaded_messages(state: AppState, narrow: Narrow): TimedMessage[] {
     return (state.narrows[narrow_key(narrow)]?.message_ids ?? []).flatMap((id) => {
@@ -61,7 +55,7 @@ export function ScrollToTimePopover(
     const can_choose_date = (): boolean =>
         state.realm.zulip_feature_level >= DATE_ANCHOR_FEATURE_LEVEL;
     // As in Zulip, the calendar goes up to the end of this month.
-    const max_date = date_input_value(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    const max_date = format_iso_date(new Date(now.getFullYear(), now.getMonth() + 1, 0));
 
     function open_at(message_id: number | undefined): void {
         if (message_id !== undefined) {
@@ -130,7 +124,7 @@ export function ScrollToTimePopover(
                 aria-label={choosing_date() ? $t({defaultMessage: "Scroll to"}) : undefined}
             >
                 <PopoverMenuItem
-                    icon={<ArrowUpToLineIcon class="popover-menu-item-icon" />}
+                    icon={ArrowUpToLineIcon}
                     label={$t({defaultMessage: "Oldest message"})}
                     on_click={() => {
                         void open_at_place({anchor: "oldest"});
@@ -139,7 +133,7 @@ export function ScrollToTimePopover(
                 <For each={suggestions()}>
                     {(suggestion) => (
                         <PopoverMenuItem
-                            icon={<CalendarIcon class="popover-menu-item-icon" />}
+                            icon={CalendarIcon}
                             label={suggestion.label}
                             on_click={() => {
                                 open_at(suggestion.message_id);
@@ -154,7 +148,7 @@ export function ScrollToTimePopover(
                     when={choosing_date()}
                     fallback={
                         <PopoverMenuItem
-                            icon={<CalendarSearchIcon class="popover-menu-item-icon" />}
+                            icon={CalendarSearchIcon}
                             label={$t({defaultMessage: "Custom"})}
                             keep_open
                             on_click={() => {
@@ -188,7 +182,7 @@ export function ScrollToTimePopover(
                             name="date"
                             required
                             max={max_date}
-                            value={date_input_value(new Date(props.timestamp * 1000))}
+                            value={format_iso_date(new Date(props.timestamp * 1000))}
                             onKeyDown={(event) => {
                                 // The arrow keys change the date, rather
                                 // than move between the menu's items.

@@ -2,15 +2,4 @@
     display: grid;
     flex: 1;
     align-content: center;
-
-    .empty-state-icon-tile {
-        color: var(--color-text-muted);
-        background-color: var(--color-background-title-tile);
-        border-radius: var(--border-radius-dialog);
-
-        .app-icon {
-            width: calc(var(--scaled-px) * 26);
-            height: calc(var(--scaled-px) * 26);
-        }
-    }
 }

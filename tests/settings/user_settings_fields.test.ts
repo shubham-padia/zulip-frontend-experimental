@@ -4,9 +4,6 @@ import * as z from "zod/mini";
 import {notification_sound_url} from "../../src/notifications/notification_sound.ts";
 import {
     automatically_follow_or_unmute_topics_policy_options,
-    channel_has_custom_notifications,
-    channel_notification_overrides,
-    channel_receives_notifications,
     demote_inactive_streams_options,
     desktop_icon_count_display_options,
     disables_all_pm_mention_notifications,
@@ -17,7 +14,6 @@ import {
     next_information_density_value,
     notification_rows,
     option_for_select_value,
-    parse_batching_period_minutes,
     read_source_setting,
     realm_name_in_email_notifications_policy_options,
     resolved_topic_notice_auto_read_policy_options,
@@ -146,15 +142,6 @@ describe("email batching period", () => {
         expect(is_offered_batching_period(600)).toBe(true);
         expect(is_offered_batching_period(180)).toBe(false);
     });
-
-    it("parses a custom delay in minutes", () => {
-        expect(parse_batching_period_minutes(" 3 ")).toBe(180);
-        expect(parse_batching_period_minutes("1.55")).toBe(96);
-        expect(parse_batching_period_minutes("")).toBeUndefined();
-        expect(parse_batching_period_minutes("soon")).toBeUndefined();
-        expect(parse_batching_period_minutes("0")).toBeUndefined();
-        expect(parse_batching_period_minutes("-2")).toBeUndefined();
-    });
 });
 
 describe("notification triggers", () => {
@@ -195,57 +182,6 @@ describe("notification triggers", () => {
                 false,
             ),
         ).toBe(false);
-    });
-});
-
-describe("channel notification settings", () => {
-    const user_settings: Record<string, boolean> = {
-        enable_stream_desktop_notifications: true,
-        enable_stream_audible_notifications: false,
-    };
-    const user_setting = (name: string): boolean => user_settings[name] ?? false;
-
-    it("reads each subscription's own settings", () => {
-        expect(channel_notification_overrides({})).toEqual({});
-        expect(
-            channel_notification_overrides({
-                subscriptions: [
-                    {stream_id: 9, name: "Denmark", desktop_notifications: null},
-                    {stream_id: 10, push_notifications: true},
-                    {name: "no id"},
-                ],
-            }),
-        ).toEqual({9: {desktop_notifications: null}, 10: {push_notifications: true}});
-    });
-
-    it("falls back to the user's setting where the channel has none", () => {
-        expect(
-            channel_receives_notifications(undefined, "desktop_notifications", user_setting),
-        ).toBe(true);
-        expect(
-            channel_receives_notifications(
-                {desktop_notifications: false},
-                "desktop_notifications",
-                user_setting,
-            ),
-        ).toBe(false);
-        expect(
-            channel_receives_notifications(
-                {audible_notifications: null},
-                "audible_notifications",
-                user_setting,
-            ),
-        ).toBe(false);
-    });
-
-    it("finds channels whose settings differ from the user's", () => {
-        expect(channel_has_custom_notifications(undefined, user_setting)).toBe(false);
-        expect(channel_has_custom_notifications({desktop_notifications: true}, user_setting)).toBe(
-            false,
-        );
-        expect(channel_has_custom_notifications({email_notifications: true}, user_setting)).toBe(
-            true,
-        );
     });
 });
 

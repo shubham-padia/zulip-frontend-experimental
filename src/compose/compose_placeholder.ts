@@ -5,6 +5,7 @@ import {isolated_name} from "../layout/page_direction.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {topic_to_send} from "./compose_validate.ts";
@@ -57,7 +58,7 @@ export function compose_placeholder(
                 {channel_name: isolated_name(channel_name)},
             );
         }
-        topic_name = state.realm.realm_empty_topic_display_name;
+        topic_name = get_final_topic_display_name("", state.realm);
     }
     return $t(
         {defaultMessage: "Message #{channel_name} > {topic_name}"},

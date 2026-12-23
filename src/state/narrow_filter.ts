@@ -6,15 +6,15 @@ import * as z from "zod/mini";
 
 import type {NarrowTerm} from "../api/messages.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
-import {sorted_other_user_ids} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_terms} from "../narrow_url.ts";
+import {sorted_other_user_ids} from "../people.ts";
 import {is_resolved} from "../resolved_topic.ts";
-import {lower_same, same_ids} from "../util.ts";
+import {array_compare, lower_same} from "../util.ts";
 
 import {get_channel_info} from "./channel_info.ts";
 import type {AppState, Message} from "./types.ts";
-import {get_visibility_policy, is_topic_visible_in_home} from "./user_topics.ts";
+import {is_topic_followed, is_topic_visible_in_home} from "./user_topics.ts";
 
 // Where a message is: enough to tell which narrows it belongs to.
 export type MessagePlace =
@@ -258,7 +258,7 @@ function term_matches(
         case "dm":
             return (
                 message.type === "private" &&
-                same_ids(
+                array_compare(
                     sorted_other_user_ids(message.recipient_ids, state.current_user_id),
                     term.operand,
                 )
@@ -279,8 +279,7 @@ function term_matches(
                 case "followed":
                     return (
                         message.type === "stream" &&
-                        get_visibility_policy(state, message.stream_id, message.topic) ===
-                            "followed"
+                        is_topic_followed(state, message.stream_id, message.topic)
                     );
                 case "muted":
                     return !in_home(message, state);
