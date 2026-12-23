@@ -3,6 +3,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {
     clicked_lightbox_media,
     collect_lightbox_media,
+    full_image_size,
     parse_lightbox_media,
     parse_youtube_start_time,
 } from "../../src/lightbox/lightbox_media.ts";
@@ -36,6 +37,23 @@ describe("parse_youtube_start_time", () => {
         expect(parse_youtube_start_time("https://youtu.be/x?t=soon")).toBeUndefined();
         expect(parse_youtube_start_time("https://youtu.be/x?t=")).toBeUndefined();
         expect(parse_youtube_start_time("http://[")).toBeUndefined();
+    });
+});
+
+describe("full_image_size", () => {
+    const size_of = (attributes: string): ReturnType<typeof full_image_size> =>
+        full_image_size(
+            parse_lightbox_media(
+                first_media(
+                    `<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.png"><img ${attributes}></a></div>`,
+                ),
+            )!,
+        );
+
+    it("is what the preview says of the full image, if anything", () => {
+        expect(size_of('width="1200" height="760"')).toEqual({width: 1200, height: 760});
+        document.body.replaceChildren();
+        expect(size_of("")).toBeUndefined();
     });
 });
 
