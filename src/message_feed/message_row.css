@@ -60,6 +60,14 @@
         }
     }
 
+    /* Several of them are one area of color. */
+    &:is(.message-row-direct-mention, .message-row-group-mention)
+        + &:is(.message-row-direct-mention, .message-row-group-mention):not(
+            .message-row-includes-sender
+        ) {
+        margin-block-start: 0;
+    }
+
     /* The conversation's header would cover the controls any higher,
        and they would cover the word on a line for new messages. */
     &:is(
@@ -97,6 +105,13 @@
     &.message-row-unread::before {
         opacity: 1;
         transition-duration: 200ms;
+    }
+
+    /* The bar goes on through the messages of one sender, over the
+       rounded end of the one above. */
+    &.message-row-unread
+        + &.message-row-unread:not(.message-row-includes-sender)::before {
+        top: -8px;
     }
 
     /* A message sent from here, not yet confirmed by the server. */
