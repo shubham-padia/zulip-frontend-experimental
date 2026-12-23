@@ -69,7 +69,7 @@ function ConversationTitle(props: {
             : undefined,
     );
     const name = (): string =>
-        props.narrow.kind === "topic"
+        props.narrow.kind === "topic" && channel() !== undefined
             ? topic_display_name(props.narrow.topic, state.realm)
             : channel() === undefined
               ? narrow_name(props.narrow, state)
