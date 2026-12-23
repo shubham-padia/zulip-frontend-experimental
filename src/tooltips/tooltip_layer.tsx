@@ -8,7 +8,8 @@
 // data-tooltip-hotkey lists the keys of the hint, separated by spaces,
 // as "Ctrl Enter". data-tooltip-note is a second line, in italics.
 // data-tooltip-emoji shows the emoji image that the element is or
-// holds, enlarged above the text. data-tooltip-truncated is for a name,
+// holds, enlarged above the text. data-tooltip-placement is the side it
+// shows on, if not below. data-tooltip-truncated is for a name,
 // which only shows a tooltip where it is cut off. These two, and what
 // has data-tooltip-slow, wait longer. The text is
 // read from the element while the tooltip shows, so a control that
@@ -32,6 +33,7 @@ import {
     create_tooltip,
     show_pressed_tooltip,
 } from "./tooltip.tsx";
+import type {TooltipPlacement} from "./tooltip_position.ts";
 
 // How long after a tooltip hides the next control shows its own at
 // once, as the pointer moves along a toolbar.
@@ -74,6 +76,18 @@ export function tooltip_hotkeys(anchor: HTMLElement): string[] {
     return (anchor.dataset["tooltipHotkey"] ?? "").split(" ").filter((key) => key !== "");
 }
 
+function tooltip_placement(anchor: HTMLElement | undefined): TooltipPlacement {
+    const placement = anchor?.dataset["tooltipPlacement"];
+    switch (placement) {
+        case "top":
+        case "left":
+        case "right":
+            return placement;
+        default:
+            return "bottom";
+    }
+}
+
 function tooltip_emoji_url(anchor: HTMLElement): string | undefined {
     if (anchor.dataset["tooltipEmoji"] === undefined) {
         return undefined;
@@ -83,7 +97,11 @@ function tooltip_emoji_url(anchor: HTMLElement): string | undefined {
 }
 
 export function TooltipLayer(): JSX.Element {
-    const tooltip = create_tooltip({placement: "bottom"});
+    const tooltip = create_tooltip({
+        get placement() {
+            return tooltip_placement(current);
+        },
+    });
     const [label, set_label] = createSignal("");
     const [note, set_note] = createSignal("");
     const [emoji_url, set_emoji_url] = createSignal<string | undefined>(undefined);

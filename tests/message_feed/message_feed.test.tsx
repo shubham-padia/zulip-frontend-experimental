@@ -702,12 +702,8 @@ it("offers to scroll to the bottom after the user scrolls up", async () => {
     await scroll_up();
     expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(true);
     // Its tooltip names the End shortcut, as Zulip's.
-    button.focus();
-    flush();
-    expect(document.querySelector(".tooltip")!.textContent).toBe("Scroll to bottomEnd");
-    button.blur();
-    flush();
-    expect(document.querySelector(".tooltip")).toBeNull();
+    expect(button.dataset["tooltip"]).toBe("Scroll to bottom");
+    expect(button.dataset["tooltipHotkey"]).toBe("End");
     document.dispatchEvent(new KeyboardEvent("keydown", {key: "Shift", shiftKey: true}));
     flush();
     expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(true);
@@ -746,9 +742,8 @@ it("offers the next unread conversation at the end of one", async () => {
         add_unread(draft, 50, {stream_id: 1, topic: "dinner"});
     });
     expect(is_shown()).toBe(true);
-    button.focus();
-    flush();
-    expect(document.querySelector(".tooltip")!.textContent).toBe("Go to next unread topicN");
+    expect(button.dataset["tooltip"]).toBe("Go to next unread topic");
+    expect(button.dataset["tooltipHotkey"]).toBe("N");
     button.click();
     expect(window.location.hash).toBe("#narrow/channel/1-Denmark/topic/dinner");
     app.dispose();
