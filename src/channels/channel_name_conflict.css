@@ -2,14 +2,5 @@
 
 .channel-name-conflict-link {
     color: inherit;
-}
-
-.channel-name-conflict-rename {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
     text-decoration: underline;
-    cursor: pointer;
 }

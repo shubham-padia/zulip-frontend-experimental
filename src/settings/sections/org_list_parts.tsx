@@ -1,5 +1,7 @@
 // Parts shared by the organization's list sections.
 
+import "../../controls/text_link.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
 
@@ -46,7 +48,7 @@ export function HelpCenterText(props: {text: string; path: string}): JSX.Element
             text={props.text}
             render={(chunk) => (
                 <a
-                    class="org-list-help-link"
+                    class="text-link"
                     href={server_page_url(props.path)}
                     target="_blank"
                     rel="noopener noreferrer"

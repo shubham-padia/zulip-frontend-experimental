@@ -3,6 +3,7 @@
 // and scheduled_messages_indicator.hbs (Apache-2.0).
 
 import "./scheduled_messages_indicator.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
@@ -31,7 +32,7 @@ export function ScheduledMessagesIndicator(props: {narrow: Narrow}): JSX.Element
                             {
                                 scheduled_message_count: count(),
                                 "z-link": (parts) => (
-                                    <a class="scheduled-messages-indicator-link" href="#scheduled">
+                                    <a class="text-link text-link-strong" href="#scheduled">
                                         {parts}
                                     </a>
                                 ),

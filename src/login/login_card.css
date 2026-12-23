@@ -100,19 +100,7 @@
 }
 
 .login-card-link {
-    padding: 0;
-    font: inherit;
     font-size: 0.875em;
-    color: var(--color-accent-text);
-    text-decoration: none;
-    background: none;
-    border: 0;
-    border-radius: 3px;
-    cursor: pointer;
-
-    &:hover {
-        text-decoration: underline;
-    }
 }
 
 .login-card-footer {

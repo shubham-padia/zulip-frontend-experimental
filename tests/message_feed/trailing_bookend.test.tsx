@@ -148,7 +148,9 @@ describe("TrailingBookend", () => {
             "You subscribed to Rome. Manage channel settings",
         );
         expect(
-            rendered.container.querySelector(".subscription-note-link")!.getAttribute("href"),
+            rendered.container
+                .querySelector(":scope .subscription-note .text-link")!
+                .getAttribute("href"),
         ).toBe("#channels/20/Rome/personal");
 
         // A newer message has the note above it instead.

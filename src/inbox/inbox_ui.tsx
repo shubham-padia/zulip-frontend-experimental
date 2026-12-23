@@ -1,6 +1,8 @@
 // Inbox: the conversations with unread messages, as in zulip/zulip's
 // web/src/inbox_ui.ts and web/templates/inbox_view/ (Apache-2.0).
 
+import "../controls/text_link.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
@@ -106,7 +108,7 @@ export function InboxView(): JSX.Element {
 
     function recent_link(parts: (string | JSX.Element)[]): JSX.Element {
         return (
-            <a class="empty-state-link" href="#recent">
+            <a class="text-link text-link-strong" href="#recent">
                 {parts}
             </a>
         );
@@ -158,7 +160,7 @@ export function InboxView(): JSX.Element {
                                         "z-link-unfollowed": (parts) => (
                                             <button
                                                 type="button"
-                                                class="empty-state-link"
+                                                class="text-link text-link-strong"
                                                 onClick={() => {
                                                     change_filter("unmuted_topics");
                                                 }}

@@ -4,6 +4,7 @@
 // once the server's event adds it.
 
 import "../controls/field.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
@@ -237,7 +238,7 @@ export function CreateGroupForm(): JSX.Element {
                                         {(group) => (
                                             <button
                                                 type="button"
-                                                class="create-group-rename"
+                                                class="text-link create-group-rename"
                                                 onClick={() => {
                                                     set_renaming(group());
                                                 }}

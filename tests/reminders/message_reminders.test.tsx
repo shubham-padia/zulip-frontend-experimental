@@ -39,7 +39,9 @@ describe("MessageReminders", () => {
             "Reminder scheduled for Dec 5, 2026 at 9:00 AM.",
             "Reminder scheduled for Dec 5, 2026 at 4:00 PM.",
         ]);
-        const link = row(app, 1).querySelector<HTMLAnchorElement>(".message-reminder-link")!;
+        const link = row(app, 1).querySelector<HTMLAnchorElement>(
+            ":scope .message-reminder .text-link",
+        )!;
         expect(link.textContent).toBe("Reminder");
         expect(link.getAttribute("href")).toBe("#reminders");
         expect(row(app, 2).querySelector(".message-reminders")).toBeNull();

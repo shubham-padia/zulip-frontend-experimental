@@ -39,20 +39,7 @@
     line-height: 1.5;
 }
 
-/* A link in the text, or a button that reads as one. */
-.empty-state-link {
-    padding: 0;
-    font: inherit;
-    font-weight: 600;
-    color: var(--color-accent-text);
-    text-decoration: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-
-    /* In a sentence, the color alone does not tell a link. */
-    &:hover,
-    .empty-state-description & {
-        text-decoration: underline;
-    }
+/* In a sentence, the color alone does not tell a link. */
+.empty-state-description .text-link {
+    text-decoration: underline;
 }

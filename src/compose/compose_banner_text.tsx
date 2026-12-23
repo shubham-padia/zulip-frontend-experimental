@@ -12,6 +12,7 @@ import {topic_display_name} from "../topics.ts";
 
 import type {BannerType} from "./compose_banner_row.tsx";
 import "./compose_banners.css";
+import "../controls/text_link.css";
 import type {SentNotice, fading_notices} from "./compose_notifications.ts";
 import type {MovedFrom} from "./compose_state.ts";
 import type {ComposeErrorBanner} from "./compose_validate.ts";
@@ -165,7 +166,7 @@ function warning_text(
                     channel_name: channel_name(warning.channel_id),
                     b: banner_highlight,
                     "z-link": (chunks) => (
-                        <a class="compose-banner-link" href="#channels/all">
+                        <a class="text-link text-link-strong" href="#channels/all">
                             {chunks}
                         </a>
                     ),
@@ -212,7 +213,7 @@ function notice_text(
     }
     const link = (chunks: JSX.Element[]): JSX.Element => (
         <a
-            class="compose-banner-link"
+            class="text-link text-link-strong"
             href={topic_url(
                 sent_notice.channel_id,
                 sent_notice.topic,
@@ -257,7 +258,7 @@ function topic_moved_text(
         },
         {
             "z-link": () => (
-                <a class="compose-banner-link" href={href}>
+                <a class="text-link text-link-strong" href={href}>
                     {`#${channel_name(from.channel_id)} > ${topic_display_name(from.topic, state.realm)}`}
                 </a>
             ),

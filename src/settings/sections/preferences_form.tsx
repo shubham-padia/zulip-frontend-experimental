@@ -4,6 +4,7 @@
 // behavior of web/src/settings_preferences.ts (Apache-2.0).
 
 import "./preferences_form.css";
+import "../../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId} from "solid-js";
@@ -74,7 +75,7 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
                                 "z-link": (chunks) => (
                                     <button
                                         type="button"
-                                        class="preferences-reload-link"
+                                        class="text-link preferences-reload-link"
                                         onClick={() => {
                                             window.location.reload();
                                         }}

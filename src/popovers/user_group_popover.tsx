@@ -4,6 +4,7 @@
 
 import "./user_card.css";
 import "./user_group_popover.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo} from "solid-js";
@@ -112,7 +113,7 @@ function ViewAllLinks(props: {group: UserGroup; has_bots: boolean}): JSX.Element
                         render={(chunk) => {
                             const [href, label] = chunk.split(link_separator);
                             return (
-                                <a class="user-group-popover-inline-link" href={href}>
+                                <a class="text-link text-link-strong" href={href}>
                                     {label}
                                 </a>
                             );

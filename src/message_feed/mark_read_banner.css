@@ -29,15 +29,6 @@
     margin: 0;
 }
 
-.mark-read-banner-text a {
-    color: var(--color-accent-text);
-    text-decoration: none;
-
-    &:hover {
-        text-decoration: underline;
-    }
-}
-
 /* On a phone the button follows the text on its last line. */
 @container mark-read-banner-area (width < 30.9333em) {
     /* 464px at 15px/1em */

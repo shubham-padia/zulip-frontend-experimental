@@ -3,6 +3,7 @@
 // help center of the user's server.
 
 import "./empty_narrow.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch} from "solid-js";
@@ -22,7 +23,7 @@ function HelpLink(props: {path: string; children: JSX.Element}): JSX.Element {
     const server_page_url = use_server_page_url();
     return (
         <a
-            class="empty-state-link"
+            class="text-link text-link-strong"
             href={server_page_url(props.path)}
             target="_blank"
             rel="noopener noreferrer"
@@ -37,7 +38,7 @@ function ComposeLink(props: {message_type: "channel" | "dm"; children: JSX.Eleme
     return (
         <button
             type="button"
-            class="empty-state-link message-feed-empty-compose-link"
+            class="text-link text-link-strong message-feed-empty-compose-link"
             onClick={() => {
                 compose_controller(state).request({
                     kind: "start",
@@ -61,7 +62,7 @@ function render_part(part: BannerPart): JSX.Element {
             return <HelpLink path={part.path}>{part.text}</HelpLink>;
         case "narrow_link":
             return (
-                <a class="empty-state-link" href={part.hash}>
+                <a class="text-link text-link-strong" href={part.hash}>
                     {part.text}
                 </a>
             );

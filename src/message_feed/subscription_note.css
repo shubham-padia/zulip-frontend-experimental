@@ -6,15 +6,6 @@
     text-align: center;
 }
 
-.subscription-note-link {
-    color: var(--color-accent-text);
-    text-decoration: none;
-
-    &:hover {
-        text-decoration: underline;
-    }
-}
-
 .subscription-note-channel {
     font-weight: 600;
     color: var(--color-text-default);

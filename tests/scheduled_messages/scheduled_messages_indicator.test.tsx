@@ -43,7 +43,9 @@ describe("ScheduledMessagesIndicator", () => {
         const {container} = render_indicator({kind: "topic", channel_id: 9, topic: "lunch"});
         expect(text(container)).toBe("You have 2 scheduled messages for this conversation.");
         expect(
-            container.querySelector(".scheduled-messages-indicator-link")?.getAttribute("href"),
+            container
+                .querySelector(":scope .scheduled-messages-indicator .text-link")
+                ?.getAttribute("href"),
         ).toBe("#scheduled");
     });
 

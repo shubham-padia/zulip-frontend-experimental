@@ -1,15 +1,6 @@
 /* The personal settings lists: bots, alert words, uploaded files,
    topics and muted users. */
 
-.settings-personal-list-link {
-    color: var(--color-accent-text);
-    text-decoration: none;
-}
-
-.settings-personal-list-link:hover {
-    text-decoration: underline;
-}
-
 .settings-personal-list-title-row {
     display: flex;
     gap: 8px;

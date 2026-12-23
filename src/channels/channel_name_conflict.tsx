@@ -2,6 +2,7 @@
 // the forms to create and to rename a channel tell the user about.
 
 import "./channel_name_conflict.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
@@ -42,7 +43,7 @@ export function ChannelNameConflict(props: {
     const {state} = use_app();
     const link = (chunks: JSX.Element[]): JSX.Element => (
         <a
-            class="channel-name-conflict-link"
+            class="text-link channel-name-conflict-link"
             href={channel_settings_hash(props.channel, "general")}
             onClick={() => {
                 props.on_follow?.();
@@ -69,7 +70,7 @@ export function ChannelNameConflict(props: {
             <Show when={can_change_permissions_requiring_metadata_access(state, props.channel)}>
                 <button
                     type="button"
-                    class="channel-name-conflict-rename"
+                    class="text-link channel-name-conflict-link"
                     onClick={() => {
                         props.on_rename();
                     }}

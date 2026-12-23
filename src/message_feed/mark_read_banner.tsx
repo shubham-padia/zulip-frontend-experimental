@@ -4,6 +4,7 @@
 // as read.
 
 import "./mark_read_banner.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 
@@ -16,7 +17,9 @@ import {$t_jsx} from "../t_jsx.tsx";
 import type {NotMarkingReason} from "./read_policy.ts";
 
 const change_setting_link = (chunks: JSX.Element[]): JSX.Element => (
-    <a href="#settings/preferences">{chunks}</a>
+    <a class="text-link" href="#settings/preferences">
+        {chunks}
+    </a>
 );
 
 function banner_text(reason: NotMarkingReason): JSX.Element {
@@ -37,7 +40,12 @@ function banner_text(reason: NotMarkingReason): JSX.Element {
             },
             {
                 "z-conversation-view": (chunks) => (
-                    <a href="/help/reading-conversations" target="_blank" rel="noopener noreferrer">
+                    <a
+                        class="text-link"
+                        href="/help/reading-conversations"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
                         {chunks}
                     </a>
                 ),

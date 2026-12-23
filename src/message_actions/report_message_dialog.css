@@ -37,17 +37,7 @@
 }
 
 .message-report-toggle {
-    padding: 0;
-    font: inherit;
     font-size: calc(var(--scaled-px) * 13);
-    color: var(--color-accent);
-    background: none;
-    border: 0;
-    cursor: pointer;
-
-    &:hover {
-        text-decoration: underline;
-    }
 }
 
 .message-report-type {
