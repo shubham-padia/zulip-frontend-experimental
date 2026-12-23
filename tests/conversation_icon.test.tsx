@@ -19,10 +19,10 @@ function icon_classes(user_ids: number[]): string[] {
     return [...rendered.container.querySelector("svg")!.classList];
 }
 
-it("draws one figure for a person, in the same color with and without the current user", () => {
+it("draws one figure for a person, in gray, with and without the current user", () => {
     const alone = icon_classes([8]);
     expect(alone).toContain("zulip-icon-user");
-    expect(alone.some((name) => name.startsWith("icon-shade-"))).toBe(true);
+    expect(alone).toContain("icon-shade-gray");
     // The current user is 11.
     expect(icon_classes([8, 11])).toEqual(alone);
 });
