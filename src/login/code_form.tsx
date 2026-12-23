@@ -27,30 +27,33 @@ export function CodeForm(props: {
     const code_id = createUniqueId();
     const [code, set_code] = createSignal("");
     const is_backup = (): boolean => props.step.name === "backup";
-    const submission = create_login_submission(async (submitter) => {
-        const step = untrack(() => props.step);
-        const alternative = step.alternatives.find(
-            ({name, value}) =>
-                submitter instanceof HTMLButtonElement &&
-                submitter.name === name &&
-                submitter.value === value,
-        );
-        const result =
-            alternative === undefined
-                ? await send_login_code(step, code().replaceAll(/\s/g, ""))
-                : await choose_code_alternative(step, alternative);
-        if (result.kind === "logged_in") {
-            props.on_login();
-            return [];
-        }
-        if (result.kind === "refused") {
-            props.on_refused(refusal_errors(result.errors));
-            return [];
-        }
-        set_code("");
-        props.on_step(result.step);
-        document.querySelector<HTMLElement>(`#${CSS.escape(code_id)}`)?.focus();
-        return alternative === undefined ? refusal_errors(result.errors) : result.errors;
+    const submission = create_login_submission({
+        async submit(submitter) {
+            const step = untrack(() => props.step);
+            const alternative = step.alternatives.find(
+                ({name, value}) =>
+                    submitter instanceof HTMLButtonElement &&
+                    submitter.name === name &&
+                    submitter.value === value,
+            );
+            const result =
+                alternative === undefined
+                    ? await send_login_code(step, code().replaceAll(/\s/g, ""))
+                    : await choose_code_alternative(step, alternative);
+            if (result.kind === "logged_in") {
+                props.on_login();
+                return [];
+            }
+            if (result.kind === "refused") {
+                props.on_refused(refusal_errors(result.errors));
+                return [];
+            }
+            set_code("");
+            props.on_step(result.step);
+            document.querySelector<HTMLElement>(`#${CSS.escape(code_id)}`)?.focus();
+            return alternative === undefined ? refusal_errors(result.errors) : result.errors;
+        },
+        retry_field_id: code_id,
     });
     return (
         <LoginCard
