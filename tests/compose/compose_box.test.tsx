@@ -787,7 +787,7 @@ describe("reply_button_label", () => {
             ),
         ).toBe("Message #Denmark > lunch");
         expect(reply_button_label({kind: "dm", user_ids: [8, 12]}, state)).toBe(
-            "Message King Hamlet and Othello, the Moor of Venice",
+            "Message King Hamlet, Othello, the Moor of Venice",
         );
         expect(reply_button_label({kind: "dm", user_ids: [11]}, state)).toBe(
             "Write yourself a note",
