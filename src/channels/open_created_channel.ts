@@ -3,9 +3,9 @@ import {createEffect} from "solid-js";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {set_created_channel_id} from "../onboarding/first_channel.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel_by_name} from "../state/find_by_name.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 
-import {find_by_name} from "./channel_name_conflict.tsx";
 import {channel_settings_hash} from "./channels_route.ts";
 import {set_unsubscribed_created_channel_id} from "./created_channel.ts";
 
@@ -25,11 +25,9 @@ export function open_channel_once_created(options: {
                 return undefined;
             }
             const is_subscriber = options.is_subscriber();
-            const channel = find_by_name(
-                Object.values(is_subscriber ? state.channels : state.unsubscribed_channels),
-                created,
-            );
-            return channel === undefined
+            const channel = find_channel_by_name(state, created);
+            return channel === undefined ||
+                (is_subscriber && state.channels[channel.stream_id] === undefined)
                 ? undefined
                 : {
                       channel_id: channel.stream_id,
