@@ -11,14 +11,11 @@ import {$t} from "../i18n.ts";
 import {SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
+import {get_group_setting_members, get_group_setting_value} from "../state/group_setting_value.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 
 import type {MemberSelection} from "./browse_groups.ts";
-import {
-    get_tab_groups,
-    selection_from_setting_value,
-    setting_value_from_selection,
-} from "./browse_groups.ts";
+import {get_tab_groups} from "./browse_groups.ts";
 import {GroupMemberInput} from "./group_member_input.tsx";
 import {group_permission_settings} from "./group_permissions.ts";
 
@@ -94,14 +91,11 @@ export function GroupPermissionFields(props: {
                                 class="settings-pill-field"
                                 id={id()}
                                 for_permission
-                                selection={selection_from_setting_value(
-                                    state,
-                                    props.values[setting],
-                                )}
+                                selection={get_group_setting_members(props.values[setting], state)}
                                 on_change={(selection: MemberSelection) => {
                                     props.on_change(
                                         setting,
-                                        setting_value_from_selection(state, selection),
+                                        get_group_setting_value(selection, state),
                                     );
                                 }}
                                 on_text_change={(has_text) => {

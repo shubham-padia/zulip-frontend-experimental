@@ -19,7 +19,6 @@ import {
     message_retention_input,
     message_retention_param,
     named_id_options,
-    normalize_group_setting_value,
     org_join_restriction,
     org_join_restriction_params,
     org_type_options,
@@ -36,6 +35,7 @@ import {
     waiting_period_input,
     waiting_period_options,
 } from "../../src/settings/realm_settings_data.ts";
+import {normalize_group_setting_value} from "../../src/state/group_setting_value.ts";
 import {build_initial_state} from "../../src/state/initial_state.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {get_user_group_from_name} from "../../src/state/user_groups.ts";
