@@ -38,6 +38,8 @@
         background: none;
         border: 0;
         outline: 0;
+        /* For a placeholder that is longer than the field. */
+        text-overflow: ellipsis;
 
         &::placeholder {
             color: var(--color-text-muted);
