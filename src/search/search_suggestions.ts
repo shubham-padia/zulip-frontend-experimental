@@ -27,7 +27,7 @@ import type {AppState, Channel, User} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, compare_users_for_dms, known_topics} from "../typeahead/people_ranking.ts";
-import {contains_diacritics, sorter, strcmp, triage} from "../typeahead/typeahead.ts";
+import {contains_diacritics, sorter, triage} from "../typeahead/typeahead.ts";
 import {remove_diacritics} from "../util.ts";
 
 import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
@@ -320,7 +320,8 @@ function sent_by_me_suggestions(state: SearchSuggestionState): Filterer {
 }
 
 function sorted_channel_matches(state: SearchSuggestionState, query: string): Channel[] {
-    const channels = subscribed_channels(state).toSorted((a, b) => strcmp(a.name, b.name));
+    // In the server's order, as Zulip: the oldest channels first.
+    const channels = subscribed_channels(state).toSorted((a, b) => a.stream_id - b.stream_id);
     return triage(query, channels, (channel) => channel.name).matches;
 }
 

@@ -205,6 +205,28 @@ describe("get_search_suggestions", () => {
         expect(suggest("lunch")).toEqual(["lunch", "channel:9 topic:lunch"]);
     });
 
+    it("lists channels in the server's order, the oldest first", () => {
+        const with_channels = make_app_state({
+            channels: {
+                9: make_channel({stream_id: 9, name: "design"}),
+                10: make_channel({stream_id: 10, name: "app design"}),
+                11: make_channel({stream_id: 11, name: "desktop"}),
+                12: make_channel({stream_id: 12, name: "api design"}),
+            },
+        });
+        const suggestions = get_search_suggestions({
+            pill_terms: [],
+            text: "channel:des",
+            narrow: undefined,
+            state: with_channels,
+            context: make_narrow_url_context(with_channels),
+            get_recency: () => build_recency(with_channels),
+            load_channel_topics,
+        });
+        // Those that start with the text go before the others.
+        expect(suggestions).toEqual(["channel:9", "channel:11", "channel:10", "channel:12"]);
+    });
+
     it("completes archived channels the user is subscribed to", () => {
         const with_archived = make_app_state({
             archived_channels: {
