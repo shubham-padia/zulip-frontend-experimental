@@ -44,8 +44,10 @@ describe("the u keyboard shortcut", () => {
         expect(card()!.getAttribute("aria-label")).toBe("King Hamlet");
         // The sender's card has the selected message's shortcuts.
         expect(
-            [...card()!.querySelectorAll(".popover-menu-hotkey")].map((hint) => hint.textContent),
-        ).toEqual(["ShiftR", "@"]);
+            [...card()!.querySelectorAll<HTMLElement>("[data-tooltip-hotkey]")].map(
+                (item) => item.dataset["tooltipHotkey"],
+            ),
+        ).toEqual(["Shift R", "@"]);
         const first = card()!.querySelector<HTMLElement>(".popover-menu-item")!;
         expect(document.activeElement).toBe(first);
         press("ArrowDown", {}, first);

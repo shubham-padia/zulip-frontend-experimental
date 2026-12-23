@@ -9,14 +9,12 @@ import {For, Show, createMemo, createSignal, onSettled, untrack} from "solid-js"
 import {create_clock} from "../clock.ts";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
-import {PresenceDot} from "../controls/presence_dot.tsx";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {ClockIcon, DismissIcon, MailIcon} from "../icons.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
-import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
 import {date_joined_text} from "../user_profile/user_profile_data.ts";
 import {has_user_status} from "../user_status/status_emoji.ts";
@@ -29,6 +27,7 @@ import {
     needs_presence_fetch,
     profile_field_types,
     profile_summary_fields,
+    user_card_role_text,
     user_local_time,
 } from "./user_card_data.ts";
 
@@ -174,7 +173,11 @@ export function UserCardDetails(props: {
             : undefined;
     });
     const is_me = (): boolean => props.user.user_id === state.current_user_id;
-    const status = createMemo(() => presence_status(state, props.user.user_id));
+    const local_time = createMemo(() =>
+        state.is_spectator || !props.user.is_active
+            ? undefined
+            : user_local_time(props.user, now(), state.user_settings.twenty_four_hour_time),
+    );
     const status_text = (): string | undefined => state.user_status_texts[props.user.user_id];
     async function clear_status(): Promise<void> {
         await report_failure(state, actions.update_user_status(cleared_status));
@@ -182,6 +185,45 @@ export function UserCardDetails(props: {
 
     return (
         <div class="user-card-meta">
+            <Show when={!state.is_spectator && has_user_status(state, props.user.user_id)}>
+                <div class="user-card-meta-row user-card-status">
+                    <UserStatusEmoji user_id={props.user.user_id} />
+                    <Show
+                        when={status_text()}
+                        fallback={
+                            <i class="user-card-meta-text user-card-no-status-text">
+                                {$t({defaultMessage: "No status text"})}
+                            </i>
+                        }
+                    >
+                        {(text) => <span class="user-card-meta-text">{text()}</span>}
+                    </Show>
+                    {/* As the web app, the user's own card
+                            clears their status. */}
+                    <Show when={is_me()}>
+                        <IconButton
+                            class="user-card-clear-status"
+                            label={$t({defaultMessage: "Clear status"})}
+                            tooltip={$t({defaultMessage: "Clear your status"})}
+                            icon={DismissIcon}
+                            size="small"
+                            onClick={() => {
+                                void clear_status();
+                            }}
+                        />
+                    </Show>
+                </div>
+            </Show>
+            <div class="user-card-role-line">
+                <span class="user-card-role">{user_card_role_text(props.user)}</span>
+                <Show when={local_time()}>
+                    {(time) => (
+                        <span class="user-card-local-time">
+                            {$t({defaultMessage: "{user_time} local time"}, {user_time: time()})}
+                        </span>
+                    )}
+                </Show>
+            </div>
             <Show
                 when={!state.is_spectator}
                 fallback={
@@ -197,35 +239,6 @@ export function UserCardDetails(props: {
                     </Show>
                 }
             >
-                <Show when={has_user_status(state, props.user.user_id)}>
-                    <div class="user-card-meta-row user-card-status">
-                        <UserStatusEmoji user_id={props.user.user_id} />
-                        <Show
-                            when={status_text()}
-                            fallback={
-                                <i class="user-card-meta-text user-card-no-status-text">
-                                    {$t({defaultMessage: "No status text"})}
-                                </i>
-                            }
-                        >
-                            {(text) => <span class="user-card-meta-text">{text()}</span>}
-                        </Show>
-                        {/* As the web app, the user's own card
-                            clears their status. */}
-                        <Show when={is_me()}>
-                            <IconButton
-                                class="user-card-clear-status"
-                                label={$t({defaultMessage: "Clear status"})}
-                                tooltip={$t({defaultMessage: "Clear your status"})}
-                                icon={DismissIcon}
-                                size="small"
-                                onClick={() => {
-                                    void clear_status();
-                                }}
-                            />
-                        </Show>
-                    </div>
-                </Show>
                 <Show
                     when={props.user.is_active}
                     fallback={
@@ -240,32 +253,13 @@ export function UserCardDetails(props: {
                 >
                     <Show when={!props.user.is_bot && !props.user.is_imported_stub}>
                         <div class="user-card-meta-row user-card-last-seen">
-                            <PresenceDot class="user-card-presence-dot" status={status()} />
+                            <ClockIcon class="user-card-meta-icon" />
                             <span class="user-card-meta-text">
                                 {presence_loading()
                                     ? $t({defaultMessage: "Loading…"})
                                     : last_seen_status(state, props.user.user_id, now())}
                             </span>
                         </div>
-                    </Show>
-                    <Show
-                        when={user_local_time(
-                            props.user,
-                            now(),
-                            state.user_settings.twenty_four_hour_time,
-                        )}
-                    >
-                        {(time) => (
-                            <div class="user-card-meta-row user-card-local-time">
-                                <ClockIcon class="user-card-meta-icon" />
-                                <span class="user-card-meta-text">
-                                    {$t(
-                                        {defaultMessage: "{user_time} local time"},
-                                        {user_time: time()},
-                                    )}
-                                </span>
-                            </div>
-                        )}
                     </Show>
                     <Show when={!props.user.is_bot && props.user.is_imported_stub}>
                         <div class="user-card-meta-row user-card-imported-stub">
