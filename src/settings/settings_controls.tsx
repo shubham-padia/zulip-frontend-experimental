@@ -59,6 +59,8 @@ export function create_save_status(): {
     run: (save: () => Promise<unknown>) => Promise<boolean>;
     // For a change that was saved elsewhere, such as in a dialog.
     show_saved: () => void;
+    // For a change that was given up, with the error it had.
+    clear: () => void;
 } {
     const [status, set_status] = createSignal<SaveStatus>({kind: "idle"});
     let generation = 0;
@@ -76,6 +78,10 @@ export function create_save_status(): {
     return {
         status,
         show_saved,
+        clear() {
+            clearTimeout(saved_timer);
+            set_status({kind: "idle"});
+        },
         async run(save) {
             clearTimeout(saved_timer);
             generation += 1;
@@ -246,16 +252,12 @@ export function SaveDiscardButtons(props: {
     // confirmation first, to call save once they give it.
     confirm_save?: ((save: () => Promise<void>) => void) | undefined;
 }): JSX.Element {
-    const [status, set_status] = createSignal<SaveStatus>({kind: "idle"});
+    const {status, run, clear} = create_save_status();
     const saving = (): boolean => status().kind === "saving";
     const failure = (): string | undefined => {
         const current = status();
         return current.kind === "failed" ? current.message : undefined;
     };
-    let saved_timer: ReturnType<typeof setTimeout> | undefined;
-    onCleanup(() => {
-        clearTimeout(saved_timer);
-    });
     // The first change brings the buttons into view, so that the user
     // does not miss them, unless they are typing.
     let anchor: HTMLSpanElement | undefined;
@@ -269,23 +271,14 @@ export function SaveDiscardButtons(props: {
         {defer: true},
     );
     const save = async (): Promise<void> => {
-        clearTimeout(saved_timer);
-        set_status({kind: "saving"});
         const changes = props.pending.changes();
-        try {
+        await run(async () => {
             await props.on_save(changes);
-        } catch (error) {
-            set_status({kind: "failed", message: error_message(error)});
-            return;
-        }
-        // Changes made since the save began are still to be saved.
-        if (JSON.stringify(props.pending.changes()) === JSON.stringify(changes)) {
-            props.pending.discard();
-        }
-        set_status({kind: "saved"});
-        saved_timer = setTimeout(() => {
-            set_status({kind: "idle"});
-        }, SAVED_SHOWN_MS);
+            // Changes made since the save began are still to be saved.
+            if (JSON.stringify(props.pending.changes()) === JSON.stringify(changes)) {
+                props.pending.discard();
+            }
+        });
     };
     return (
         <>
@@ -317,7 +310,7 @@ export function SaveDiscardButtons(props: {
                             variant="neutral"
                             size="compact"
                             on_click={() => {
-                                set_status({kind: "idle"});
+                                clear();
                                 props.pending.discard();
                             }}
                         >
