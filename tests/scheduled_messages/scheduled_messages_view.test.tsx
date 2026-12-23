@@ -206,7 +206,11 @@ describe("ScheduledMessagesView", () => {
         const channel_body = container.querySelector<HTMLElement>(
             ":scope [data-scheduled-message-id='70'] .scheduled-message-body",
         )!;
-        channel_body.click();
+        const click = new MouseEvent("click", {bubbles: true, cancelable: true});
+        channel_body.dispatchEvent(click);
+        // Otherwise it also closes the compose box, as a click beside
+        // the box does.
+        expect(click.defaultPrevented).toBe(true);
         // Not before the server has deleted it.
         expect(editing.take_request()).toBeUndefined();
         await vi.waitFor(() => {

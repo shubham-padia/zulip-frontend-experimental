@@ -276,6 +276,9 @@ function DraftCard(props: {
                 class="draft-card-restore-area"
                 onClick={(event) => {
                     if (!is_click_in_message(event)) {
+                        // The click has done its work, and does not also
+                        // close the compose box.
+                        event.preventDefault();
                         props.on_restore();
                     }
                 }}
