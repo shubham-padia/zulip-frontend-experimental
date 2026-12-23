@@ -474,6 +474,20 @@ describe("unsubscribing from a private channel", () => {
 });
 
 describe("User groups tab", () => {
+    it("names system groups that a group membership comes from", async () => {
+        const state = profile_state({admin: true});
+        state.realm.realm_can_manage_all_groups = 11;
+        state.user_groups[31]!.direct_subgroup_ids = [14];
+        await render_profile("#user/8", {state});
+        tab("groups");
+        expect(
+            dialog()!
+                .querySelectorAll(".user-profile-row")[1]!
+                .querySelector(".user-profile-row-remove-wrapper")
+                ?.getAttribute("data-tooltip"),
+        ).toContain("a subgroup (Everyone except guests)");
+    });
+
     it("lists groups, direct or through subgroups, and adds and removes", async () => {
         const state = profile_state({admin: true});
         state.realm.realm_can_manage_all_groups = 11;
