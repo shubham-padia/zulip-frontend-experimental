@@ -4,6 +4,7 @@
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {plain_users} from "../../state/plain_state.ts";
 import type {AppState} from "../../state/types.ts";
 import {ROLE_ADMINISTRATOR, ROLE_OWNER} from "../../user_roles.ts";
 import type {ExportConsent, ExportType, RealmExport} from "../api/organization.ts";
@@ -72,7 +73,7 @@ export function current_consents(
     const joined =
         fetched.length === 0
             ? []
-            : Object.values(state.users)
+            : Object.values(plain_users(state))
                   .filter((user) => !fetched_ids.has(user.user_id))
                   .map((user) => ({user_id: user.user_id, consented: false}));
     return [...fetched, ...joined]

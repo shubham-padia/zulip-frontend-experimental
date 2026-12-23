@@ -4,6 +4,7 @@
 
 import {$t, intl} from "./i18n.ts";
 import {is_user_muted} from "./muted_users.ts";
+import {plain_users} from "./state/plain_state.ts";
 import type {AppState, User} from "./state/types.ts";
 import {remove_diacritics} from "./util.ts";
 
@@ -36,7 +37,7 @@ export function is_valid_user_id(
 }
 
 export function find_welcome_bot(state: Pick<AppState, "users">): User | undefined {
-    return Object.values(state.users).find((user) => user.email === "welcome-bot@zulip.com");
+    return Object.values(plain_users(state)).find((user) => user.email === "welcome-bot@zulip.com");
 }
 
 // As people.get_display_full_name: a user's name as messages and

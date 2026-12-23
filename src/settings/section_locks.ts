@@ -9,6 +9,7 @@ import {
     is_organization_admin,
     is_organization_owner,
 } from "../state/permissions.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {AppState} from "../state/types.ts";
 
 import {allowed_bot_types} from "./sections/bots_data.ts";
@@ -36,7 +37,7 @@ export function section_lock_reason(state: AppState, section: SettingsSection): 
         const can_use_bots =
             is_organization_admin(state) ||
             allowed_bot_types(state).length > 0 ||
-            Object.values(state.users).some(
+            Object.values(plain_users(state)).some(
                 (user) => user.is_bot && user.bot_owner_id === state.current_user_id,
             );
         return can_use_bots

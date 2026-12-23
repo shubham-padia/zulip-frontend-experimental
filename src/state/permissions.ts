@@ -4,6 +4,7 @@
 
 import {ROLE_ADMINISTRATOR, ROLE_MEMBER, ROLE_MODERATOR, ROLE_OWNER} from "../user_roles.ts";
 
+import {plain_users} from "./plain_state.ts";
 import type {AppState, ChannelInfo, GroupSettingValue} from "./types.ts";
 import {is_user_in_setting_group} from "./user_groups.ts";
 
@@ -39,7 +40,7 @@ export function is_only_owner(state: UsersState, user_id: number): boolean {
     if (user?.role !== ROLE_OWNER || user.is_bot) {
         return false;
     }
-    return Object.values(state.users).every(
+    return Object.values(plain_users(state)).every(
         (other) =>
             other.user_id === user_id ||
             other.role !== ROLE_OWNER ||

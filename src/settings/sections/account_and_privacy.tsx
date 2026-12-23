@@ -16,6 +16,7 @@ import {EditIcon} from "../../icons.tsx";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {use_app} from "../../state/app_context.ts";
 import {current_user_role, is_only_owner, is_organization_owner} from "../../state/permissions.ts";
+import {plain_users} from "../../state/plain_state.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {update_user_role} from "../api/account.ts";
@@ -219,8 +220,8 @@ export function AccountAndPrivacySection(): JSX.Element {
     // organization instead.
     const is_only_human = createMemo(
         () =>
-            Object.values(state.users).filter((user) => user.is_active && !user.is_bot).length ===
-            1,
+            Object.values(plain_users(state)).filter((user) => user.is_active && !user.is_bot)
+                .length === 1,
     );
 
     const close = (): void => {

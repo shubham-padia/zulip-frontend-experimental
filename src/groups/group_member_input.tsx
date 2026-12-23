@@ -9,6 +9,7 @@ import type {GroupPill, GroupPillSuggestion} from "../settings/group_pills.ts";
 import {channel_suggestions} from "../settings/group_pills.ts";
 import {use_help_url} from "../settings/sections/realm_section_shared.tsx";
 import {use_app} from "../state/app_context.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {UserGroup} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 import {
@@ -86,7 +87,7 @@ export function GroupMemberInput(props: {
             users:
                 props.allow_users === false
                     ? []
-                    : Object.values(state.users).filter(
+                    : Object.values(plain_users(state)).filter(
                           (user) =>
                               user.is_active &&
                               !props.selection.user_ids.includes(user.user_id) &&
