@@ -19,7 +19,7 @@ const no_options = {active_key: undefined, show_all: false, search_term: ""};
 
 it("lists conversations newest first, with their unread counts", () => {
     const state = make_state({
-        recent_dm_conversations: {"8": 10, "8,12": 30, "": 20},
+        recent_dm_conversations: {"8": 10, "8,12": 30, "11": 20},
         unread_direct_message_counts: {"8,12": 2, "11": 1},
     });
     const list = get_dm_list(state, no_options);
@@ -38,7 +38,7 @@ it("lists conversations newest first, with their unread counts", () => {
             status_emoji: undefined,
         },
         {
-            key: "",
+            key: "11",
             user_ids: [11],
             name: "Iago",
             unread_count: 1,
@@ -134,11 +134,11 @@ it("marks bots and shows presence", () => {
 });
 
 it("filters conversations by their participants' names", () => {
-    const state = make_state({recent_dm_conversations: {"8": 3, "12": 2, "8,12": 1, "": 0}});
+    const state = make_state({recent_dm_conversations: {"8": 3, "12": 2, "8,12": 1, "11": 0}});
     const keys = (search_term: string): string[] =>
         get_dm_list(state, {...no_options, search_term}).items.map((item) => item.key);
     expect(keys("ham")).toEqual(["8", "8,12"]);
-    expect(keys("iago")).toEqual([""]);
+    expect(keys("iago")).toEqual(["11"]);
     expect(keys("nobody")).toEqual([]);
 });
 
@@ -167,7 +167,7 @@ it("names users the client does not know", () => {
 
 it("marks conversations with unread mentions", () => {
     const state = make_state({
-        recent_dm_conversations: {"8": 3, "": 2, "12": 1},
+        recent_dm_conversations: {"8": 3, "11": 2, "12": 1},
         unread_direct_messages: {100: "8", 101: "8", 102: "11", 103: "12"},
         unread_direct_message_counts: {"8": 2, "11": 1, "12": 1},
         // A channel message's mention marks no conversation.
@@ -176,7 +176,7 @@ it("marks conversations with unread mentions", () => {
     const list = get_dm_list(state, no_options);
     expect(list.items.map((item) => [item.key, item.has_unread_mention])).toEqual([
         ["8", true],
-        ["", true],
+        ["11", true],
         ["12", false],
     ]);
 });
@@ -198,7 +198,7 @@ it("hides conversations whose participants are all muted, unless current", () =>
 
 it("shows the status emoji of the other person, as Zulip", () => {
     const state = make_state({
-        recent_dm_conversations: {"8": 4, "8,12": 3, "": 2, "20": 1},
+        recent_dm_conversations: {"8": 4, "8,12": 3, "11": 2, "20": 1},
         user_status_emoji: {
             8: {emoji_name: "smile", emoji_code: "1f642", reaction_type: "unicode_emoji"},
             11: {emoji_name: "zulip", emoji_code: "zulip", reaction_type: "zulip_extra_emoji"},
@@ -213,7 +213,7 @@ it("shows the status emoji of the other person, as Zulip", () => {
     expect(emoji()).toEqual([
         ["8", "smile"],
         ["8,12", undefined],
-        ["", "zulip"],
+        ["11", "zulip"],
         ["20", undefined],
     ]);
 });
@@ -236,19 +236,19 @@ it("hides conversations with only muted users, unless current, and names muted u
 
 it("finds a conversation's last message, if the app has it", () => {
     const state = make_state({
-        recent_dm_conversations: {"8": 10, "": 20, "8,12": 30},
+        recent_dm_conversations: {"8": 10, "11": 20, "8,12": 30},
         messages: {
             10: make_direct_message({id: 10, recipient_ids: [8, 11]}),
             20: make_direct_message({id: 20, recipient_ids: [11]}),
         },
     });
     expect(last_dm(state, "8")?.id).toBe(10);
-    expect(last_dm(state, "")?.id).toBe(20);
+    expect(last_dm(state, "11")?.id).toBe(20);
     expect(last_dm(state, "8,12")).toBeUndefined();
     expect(last_dm(state, "12")).toBeUndefined();
     // One being sent is newer.
     state.messages[10.01] = make_direct_message({id: 10.01, recipient_ids: [8, 11]});
     state.local_echo_ids = [10.01];
     expect(last_dm(state, "8")?.id).toBe(10.01);
-    expect(last_dm(state, "")?.id).toBe(20);
+    expect(last_dm(state, "11")?.id).toBe(20);
 });

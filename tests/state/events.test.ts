@@ -168,7 +168,7 @@ describe("message events", () => {
                 }),
             ),
         );
-        expect(state.recent_dm_conversations).toEqual({"8": 51, "": 52});
+        expect(state.recent_dm_conversations).toEqual({"8": 51, "11": 52});
     });
 
     it("records unread messages with their channel and topic", () => {

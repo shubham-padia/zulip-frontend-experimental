@@ -6,8 +6,13 @@ import {intl} from "../i18n.ts";
 import {all_others_muted} from "../muted_users.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {dm_matches_search_string, get_recipient_names} from "../people.ts";
-import {dm_conversation_key, dm_conversation_user_ids} from "../state/dm_conversations.ts";
+import {
+    dm_matches_search_string,
+    get_recipient_names,
+    is_conversation_with_self,
+    pm_lookup_key_from_user_ids,
+    user_ids_string_to_ids_array,
+} from "../people.ts";
 import {dm_conversations_with_local_echoes} from "../state/local_echoes.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
@@ -21,7 +26,7 @@ const MAX_CONVERSATIONS = 8;
 const MAX_CONVERSATIONS_WITH_UNREAD = 15;
 
 export type DmListItem = {
-    // As dm_conversation_key(): "" for the conversation with oneself.
+    // As people.pm_lookup_key_from_user_ids().
     key: string;
     // The other participants, or just the current user.
     user_ids: number[];
@@ -81,7 +86,7 @@ function conversations_with_unread_mentions(state: DmListState): Set<string> {
     return conversations;
 }
 
-// The dm_conversation_key() of the conversation that the narrow shows.
+// The pm_lookup_key_from_user_ids() of the conversation that the narrow shows.
 export function active_conversation_key(
     narrow: Narrow | undefined,
     state: Pick<AppState, "current_user_id">,
@@ -89,10 +94,10 @@ export function active_conversation_key(
     const {user_ids} = narrow_place(narrow);
     return user_ids === undefined
         ? undefined
-        : dm_conversation_key(user_ids, state.current_user_id);
+        : pm_lookup_key_from_user_ids(user_ids, state.current_user_id);
 }
 
-// active_key is the current conversation's dm_conversation_key(), if
+// active_key is the current conversation's pm_lookup_key_from_user_ids(), if
 // any; it is always shown, first if it has no messages yet, unless it
 // is with someone the client does not know, as from a mistyped URL.
 export function get_dm_list(
@@ -103,7 +108,7 @@ export function get_dm_list(
     if (
         options.active_key !== undefined &&
         !keys.includes(options.active_key) &&
-        dm_conversation_user_ids(options.active_key, state.current_user_id).every(
+        user_ids_string_to_ids_array(options.active_key).every(
             (user_id) => state.users[user_id] !== undefined,
         )
     ) {
@@ -115,7 +120,7 @@ export function get_dm_list(
     let more_unread_count = 0;
     let possible_count = 0;
     for (const key of keys) {
-        const user_ids = dm_conversation_user_ids(key, state.current_user_id);
+        const user_ids = user_ids_string_to_ids_array(key);
         const is_active = key === options.active_key;
         // As pm_conversations.ts, conversations with only muted
         // users are hidden, except the one the user is in.
@@ -129,10 +134,7 @@ export function get_dm_list(
             continue;
         }
         possible_count += 1;
-        // Unread counts name the conversation with oneself by the
-        // user's own id.
-        const unread_key = key === "" ? String(state.current_user_id) : key;
-        const unread_count = state.unread_direct_message_counts[unread_key] ?? 0;
+        const unread_count = state.unread_direct_message_counts[key] ?? 0;
         const includes_deactivated = users.some((user) => !user.is_active);
         const should_show =
             options.show_all ||
@@ -155,9 +157,9 @@ export function get_dm_list(
             // "Iago, King Hamlet".
             name: intl.formatList(get_recipient_names(user_ids, state), {style: "narrow"}),
             unread_count,
-            has_unread_mention: mentioned.has(unread_key),
+            has_unread_mention: mentioned.has(key),
             is_active,
-            is_current_user: key === "",
+            is_current_user: is_conversation_with_self(user_ids, state),
             is_group,
             is_bot: user?.is_bot ?? false,
             presence:
@@ -186,7 +188,7 @@ export function last_dm(
 ): DirectMessage | undefined {
     const is_in_conversation = (message: Message | undefined): message is DirectMessage =>
         message?.type === "private" &&
-        dm_conversation_key(message.recipient_ids, state.current_user_id) === key;
+        pm_lookup_key_from_user_ids(message.recipient_ids, state.current_user_id) === key;
     const echo = state.local_echo_ids.map((id) => state.messages[id]).findLast(is_in_conversation);
     if (echo !== undefined) {
         return echo;

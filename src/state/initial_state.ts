@@ -11,10 +11,10 @@ import type {
 import type {ServerReminder} from "../api/reminders.ts";
 import type {ServerScheduledMessage} from "../api/scheduled_messages.ts";
 import {default_page_params} from "../api/server_page.ts";
+import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {build_settings_data} from "../settings/settings_data.ts";
 import {name_key, sorted_ids} from "../util.ts";
 
-import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
 import {load_page_params} from "./session_renewal.ts";
 import type {
@@ -34,7 +34,7 @@ import type {
     WebChannelDefaultView,
     WebHomeView,
 } from "./types.ts";
-import {count_unread_topics, direct_message_key} from "./unread.ts";
+import {count_unread_topics} from "./unread.ts";
 import {
     convert_desktop_icon_count_display,
     convert_mark_read_on_scroll_policy,
@@ -366,7 +366,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         })),
         // A group's user_ids_string includes the current user.
         ...unread_msgs.huddles.map(({user_ids_string, unread_message_ids: ids}) => ({
-            conversation: direct_message_key(
+            conversation: pm_lookup_key_from_user_ids(
                 user_ids_string.split(",").map(Number),
                 response.user_id,
             ),
@@ -637,7 +637,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         local_echo_ids: [],
         recent_dm_conversations: Object.fromEntries(
             response.recent_private_conversations.map(({user_ids, max_message_id}) => [
-                dm_conversation_key(user_ids, response.user_id),
+                pm_lookup_key_from_user_ids(user_ids, response.user_id),
                 max_message_id,
             ]),
         ),

@@ -656,10 +656,10 @@ export type AppState = {
     // counting the keys of a store record tracks every key.
     unread_direct_message_count: number;
     // The conversation of each unread direct message, as
-    // direct_message_key() names it.
+    // pm_lookup_key_from_user_ids() names it.
     unread_direct_messages: Record<number, string>;
     // The number of unread_direct_messages in each conversation, by
-    // direct_message_key(), such as the unread count of a user in the
+    // pm_lookup_key_from_user_ids(), such as the unread count of a user in the
     // user list.
     unread_direct_message_counts: Record<string, number>;
     // The unread messages that mention the user, from register's
@@ -727,7 +727,7 @@ export type AppState = {
     // ones.
     user_groups: Record<number, UserGroup>;
     // The newest message id of each recent direct message
-    // conversation, by dm_conversation_key(), from register and new
+    // conversation, by pm_lookup_key_from_user_ids(), from register and new
     // messages.
     recent_dm_conversations: Record<string, number>;
     // The messages the user sent that the server has not confirmed,
@@ -938,7 +938,7 @@ export type AppActions = {
     // Fetches a loaded narrow's messages again, as for a channel the
     // user is not subscribed to, whose events they do not receive.
     load_narrow_updates: (narrow: Narrow) => Promise<void>;
-    // Lists a direct message conversation, by dm_conversation_key(),
+    // Lists a direct message conversation, by pm_lookup_key_from_user_ids(),
     // again if the server has messages of it.
     find_dm_conversation: (key: string) => Promise<void>;
     // Fetches a channel's topic list from the server, once per

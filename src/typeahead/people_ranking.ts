@@ -3,6 +3,7 @@
 // so that people come in the same order as in the Zulip web app.
 
 import {$t} from "../i18n.ts";
+import {sorted_other_user_ids, user_ids_string_to_ids_array} from "../people.ts";
 import {message_outlines} from "../state/message_outlines.ts";
 import type {MessageOutline} from "../state/message_outlines.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
@@ -74,10 +75,8 @@ export function build_recency(
         message_user_ids: new Set(),
     };
     for (const [key, message_id] of Object.entries(state.recent_dm_conversations)) {
-        for (const user_id of key.split(",")) {
-            if (user_id !== "") {
-                note_max(recency.latest_dm_message_id, Number(user_id), message_id);
-            }
+        for (const user_id of user_ids_string_to_ids_array(key)) {
+            note_max(recency.latest_dm_message_id, user_id, message_id);
         }
     }
     for (const message of messages) {
@@ -99,10 +98,11 @@ export function build_recency(
             continue;
         }
         if (message.type === "private") {
-            for (const user_id of message.recipient_ids) {
-                if (user_id !== state.current_user_id) {
-                    note_max(recency.latest_dm_message_id, user_id, message.id);
-                }
+            for (const user_id of sorted_other_user_ids(
+                message.recipient_ids,
+                state.current_user_id,
+            )) {
+                note_max(recency.latest_dm_message_id, user_id, message.id);
             }
         } else {
             const channel_senders = entries_of(recency.channel_senders, message.stream_id);

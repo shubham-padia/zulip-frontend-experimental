@@ -5,6 +5,7 @@
 // than 3 characters, up to 3 people to switch to a direct message
 // with.
 
+import {user_ids_string_to_ids_array} from "../people.ts";
 import type {AppState, Realm, User} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import type {Recency, UserItem} from "../typeahead/people_ranking.ts";
@@ -91,9 +92,9 @@ export function get_topic_person_suggestions(
     if (people.length < MAX_PEOPLE) {
         const partner_ids = new Set<number>();
         for (const key of Object.keys(state.recent_dm_conversations)) {
-            for (const user_id of key.split(",")) {
-                if (user_id !== "" && !participants.has(Number(user_id))) {
-                    partner_ids.add(Number(user_id));
+            for (const user_id of user_ids_string_to_ids_array(key)) {
+                if (!participants.has(user_id)) {
+                    partner_ids.add(user_id);
                 }
             }
         }

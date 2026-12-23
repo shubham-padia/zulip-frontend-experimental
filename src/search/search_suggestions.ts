@@ -19,10 +19,9 @@ import {
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
-import {visible_email} from "../people.ts";
+import {pm_lookup_key_from_user_ids, visible_email} from "../people.ts";
 import {display_parts} from "../resolved_topic.ts";
 import {subscribed_channels} from "../state/channel_info.ts";
-import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
@@ -488,7 +487,7 @@ function group_suggestions(
         const recency = get_recency();
         const group_message_id = (user_id: number): number =>
             state.recent_dm_conversations[
-                dm_conversation_key([...existing, user_id], state.current_user_id)
+                pm_lookup_key_from_user_ids([...existing, user_id], state.current_user_id)
             ] ?? 0;
         return Object.values(state.users)
             .filter(

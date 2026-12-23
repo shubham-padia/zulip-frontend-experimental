@@ -69,7 +69,7 @@ describe("build_recency", () => {
     it("collects direct message partners and channel senders", () => {
         const recency = build_recency(
             make_app_state({
-                recent_dm_conversations: {"1": 40, "1,3": 50, "": 60},
+                recent_dm_conversations: {"1": 40, "1,3": 50, "11": 60},
                 messages: {
                     70: make_direct_message({id: 70, recipient_ids: [3, 11]}),
                     20: make_direct_message({id: 20, recipient_ids: [3, 11]}),
@@ -81,6 +81,7 @@ describe("build_recency", () => {
         );
         expect([...recency.latest_dm_message_id]).toEqual([
             [1, 50],
+            [11, 60],
             [3, 70],
         ]);
         expect([...recency.channel_senders.get(9)!]).toEqual([[1, 81]]);

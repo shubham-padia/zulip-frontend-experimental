@@ -158,7 +158,7 @@ describe("next_unread_direct_message", () => {
     function make_dm_state(): AppState {
         const state = make_app_state();
         // The current user is 11.
-        state.recent_dm_conversations = {"8": 50, "8,12": 40, "": 30, "12": 20};
+        state.recent_dm_conversations = {"8": 50, "8,12": 40, "11": 30, "12": 20};
         return state;
     }
 

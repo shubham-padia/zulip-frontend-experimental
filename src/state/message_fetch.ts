@@ -6,11 +6,12 @@ import type {GetMessagesResponse} from "../api/messages.ts";
 import {get_messages, get_messages_matching_narrow} from "../api/messages.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {user_ids_string_to_ids_array} from "../people.ts";
 import {sorted_ids} from "../util.ts";
 
 import type {ActionContext, DataActions} from "./action_types.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
-import {dm_conversation_user_ids, note_dm_conversation} from "./dm_conversations.ts";
+import {note_dm_conversation} from "./dm_conversations.ts";
 import {move_places} from "./message_changes.ts";
 import type {FetchedMessages, MessageStore} from "./message_store.ts";
 import {
@@ -95,7 +96,7 @@ export function create_message_fetch(
     }
 
     async function find_dm_conversation(key: string): Promise<void> {
-        const user_ids = dm_conversation_user_ids(key, state.current_user_id);
+        const user_ids = user_ids_string_to_ids_array(key);
         const message_id = await newest_message_id({kind: "dm", user_ids});
         if (message_id !== undefined) {
             update((draft) => {
