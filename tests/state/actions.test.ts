@@ -2296,6 +2296,29 @@ describe("mark_as_read", () => {
         vi.useRealTimers();
     });
 
+    it("sends earlier changes again at once when the user makes another", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            error_reply("BAD_RESPONSE", 502),
+            success(),
+            success(),
+        ]);
+        const {actions} = setup(unread_state());
+        const first = actions.mark_as_read([30]);
+        await vi.waitFor(() => {
+            expect(fetch_mock).toHaveBeenCalledTimes(1);
+        });
+        // The answer is in, and the wait has started.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        vi.useFakeTimers();
+        const second = actions.mark_as_read([31]);
+        await Promise.all([first, second]);
+        expect(requests_of(fetch_mock).map((request) => request.params["messages"])).toEqual([
+            "[30]",
+            "[30,31]",
+        ]);
+        vi.useRealTimers();
+    });
+
     it("passes the session's signal to its requests", async () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const {actions, controller} = setup(unread_state());
