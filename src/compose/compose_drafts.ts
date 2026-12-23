@@ -10,6 +10,7 @@ import type {Accessor} from "solid-js";
 import {createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
+import {is_valid_user_id} from "../people.ts";
 import type {AppState} from "../state/types.ts";
 import {parse_json} from "../util.ts";
 
@@ -335,7 +336,7 @@ export function compose_drafts(state: AppState): ComposeDrafts {
         drafts = create_compose_drafts(
             // A session has one user, who never changes.
             drafts_storage_key(untrack(() => state.current_user_id)),
-            (user_id) => state.users[user_id] !== undefined,
+            (user_id) => is_valid_user_id(user_id, state),
         );
         drafts_by_state.set(state, drafts);
     }

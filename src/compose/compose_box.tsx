@@ -28,7 +28,7 @@ import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {get_recipient_names, is_conversation_with_self, is_valid_user_id} from "../people.ts";
 import type {ScheduleBannerState} from "../scheduled_messages/schedule_banner.tsx";
 import {ScheduleBanner} from "../scheduled_messages/schedule_banner.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
@@ -133,7 +133,7 @@ const UPLOAD_DONE_DELAY_MS = 1100;
 // view's, or in Inbox and Recent conversations, the focused row's.
 export function reply_button_label(narrow: Narrow | undefined, state: AppState): string {
     const {channel_id, topic, user_ids} = narrow_place(narrow);
-    if (user_ids?.every((user_id) => state.users[user_id] !== undefined) === true) {
+    if (user_ids?.every((user_id) => is_valid_user_id(user_id, state)) === true) {
         if (is_conversation_with_self(user_ids, state)) {
             return $t({defaultMessage: "Write yourself a note"});
         }
