@@ -269,18 +269,17 @@ describe("InboxView", () => {
         expect(texts(container, ".inbox-group-name")).toEqual(["Direct messages", "Denmark"]);
     });
 
-    it("shows a figure for a direct message, or several for a group", () => {
+    it("shows the pictures of the people in direct messages", () => {
         const state = make_state();
         state.unread_message_ids = {...state.unread_message_ids, 6: true, 7: true};
         state.unread_direct_messages = {5: "8", 6: "8,11,12", 7: "11"};
         state.muted_user_ids = {11: true};
         const {container} = render_inbox(state);
         const rows = container.querySelectorAll(":scope .inbox-dm-group .inbox-row");
-        expect([...rows].map((row) => row.querySelector(".inbox-dm-icon")!.classList[1])).toEqual([
-            "zulip-icon-user",
-            "zulip-icon-user-list",
-            "zulip-icon-user",
-        ]);
+        // Newest first.
+        expect(
+            [...rows].map((row) => row.querySelectorAll(":scope .inbox-dm-pictures > *").length),
+        ).toEqual([1, 2, 1]);
     });
 
     it("unmutes a muted channel from its header", () => {

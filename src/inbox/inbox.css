@@ -1,21 +1,20 @@
 /* Inbox, a list to go through hundreds of topics in: one low row for
-   each, grouped under a band that names the channel. A section folds
-   away under its header. */
+   each, grouped under a bar in the channel's color. Only the names of
+   channels are bold. A section folds away under its header.
 
-:root {
-    --color-background-inbox-group-header: light-dark(
-        hsl(223deg 33% 97%),
-        hsl(222deg 20% 18%)
-    );
-    --color-background-inbox-group-header-hover: light-dark(
-        hsl(223deg 27% 94%),
-        hsl(222deg 20% 22%)
-    );
-}
+   The list is as wide as the sheet, with a card for each folder, and
+   counts follow the names. */
 
 .inbox-view {
     /* An .inbox-row. */
-    --lazy-row-height: calc(var(--scaled-px) * 28);
+    --lazy-row-height: calc(var(--scaled-px) * 30);
+    --inbox-row-height: var(--lazy-row-height);
+    --inbox-padding-inline-start: calc(var(--scaled-px) * 14);
+    /* From the end of a row to its count, over a button's place. */
+    --inbox-padding-inline-end: calc(var(--scaled-px) * 14);
+
+    /* A row that a key goes to is not behind the channel's bar. */
+    scroll-padding-block-start: calc(var(--scaled-px) * 32);
 
     /* A little higher for fingers. */
     @media (hover: none) {
@@ -24,29 +23,18 @@
 }
 
 .inbox-view .view-page-content {
-    /* An icon is centered over the places of the senders' pictures in a
-       feed, the names line up with its text, and the arrows are before
-       both. */
-    --inbox-icon-inline-start: calc(
-        var(--view-page-padding-inline) +
-            (var(--avatar-size) - var(--scaled-px) * 20) / 2
-    );
-    --inbox-arrow-inline-start: calc(
-        var(--inbox-icon-inline-start) - var(--scaled-px) * 15 - 5px
-    );
-    --inbox-icon-gap: calc(
-        (var(--avatar-size) - var(--scaled-px) * 20) / 2 +
-            var(--message-row-column-gap)
-    );
-    /* A count is easier to match with its topic when it is not at the
-       other end of a wide window. */
-    --inbox-row-padding-inline-end: max(14px, 100% - var(--scaled-px) * 1000);
+    --view-page-padding-inline: 20px;
 
     max-width: none;
-    padding-block-start: 8px;
+    padding-block-start: 4px;
 
-    /* As far from the sheet's top as Recent's filters. */
-    @container app (width < 51.2em) {
+    @container message-sheet (width < 40em) {
+        /* 600px at 15px/1em */
+        --view-page-padding-inline: 12px;
+    }
+
+    /* Where the filters are above the list, not in the title's row. */
+    @container message-sheet (width < 45.3333em) {
         padding-block-start: 12px;
 
         .view-tools {
@@ -54,78 +42,137 @@
         }
     }
 
-    /* Rows go from edge to edge of the sheet. */
-    > :is(
-        .inbox-group,
-        .inbox-folder,
-        .inbox-channel-topic-list,
-        .inbox-loading
-    ) {
-        margin-inline: calc(-1 * var(--view-page-padding-inline));
+    @container app (width < 51.2em) {
+        padding-block-start: 12px;
+
+        .view-tools {
+            margin-bottom: 8px;
+        }
     }
 }
 
-.inbox-group {
-    /* The color of the group's icon: the channel's, or slate for
-       direct messages. */
-    --color-inbox-tint: var(--color-inbox-channel, var(--color-recipient-dm));
-
-    margin-bottom: 6px;
-}
-
+/* Lines of the list: headers and rows. The link or button of each
+   covers all of it, below the buttons that follow. */
+.inbox-folder-header,
 .inbox-group-header,
-.inbox-folder-header {
+.inbox-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    padding-inline: var(--inbox-padding-inline-start)
+        var(--inbox-padding-inline-end);
     /* As in Zulip, dragging over the list selects no text. */
     user-select: none;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding-inline-end: var(--inbox-row-padding-inline-end);
 }
 
-/* A band, so that the eye finds the next channel while scrolling. */
-.inbox-group-header {
-    background-color: var(--color-background-inbox-group-header);
-
-    &:hover {
-        background-color: var(--color-background-inbox-group-header-hover);
-    }
-}
-
+.inbox-folder-toggle,
 .inbox-group-toggle,
-.inbox-folder-toggle {
+.inbox-row-link {
     display: flex;
-    flex: 1;
     align-items: center;
-    gap: 5px;
+    align-self: stretch;
     min-width: 0;
-    min-height: calc(var(--scaled-px) * 32);
-    padding-block: 0;
-    padding-inline: var(--inbox-arrow-inline-start) 6px;
+    padding: 0;
     font: inherit;
     text-align: start;
-    color: var(--color-text-default);
+    text-decoration: none;
+    color: inherit;
     background: none;
     border: 0;
     cursor: pointer;
 
+    &::after {
+        position: absolute;
+        inset: 0;
+        border-radius: var(--border-radius-wide-row);
+        content: "";
+    }
+
     &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: -2px;
+        outline: none;
+
+        &::after {
+            outline: var(--focus-ring-outline);
+            outline-offset: -2px;
+        }
     }
 }
 
-.inbox-group-toggle {
+:is(.inbox-folder-header, .inbox-group-header, .inbox-row)
+    > :is(button, .view-unread-count, .view-unread-mention):not(
+        .inbox-folder-toggle,
+        .inbox-group-toggle
+    ) {
+    position: relative;
+    z-index: 1;
+}
+
+.inbox-folder-header,
+.inbox-dm-group > .inbox-group-header {
+    padding-block: 10px 4px;
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: calc(var(--scaled-px) * 18);
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
+/* A bar in the color of the channel, so that the eye finds the next one
+   while scrolling. */
+.inbox-channel-group > .inbox-group-header {
+    /* The channel's name stays while its topics scroll. */
+    position: sticky;
+    z-index: 2;
+    inset-block-start: 0;
+    height: calc(var(--scaled-px) * 32);
     font-size: calc(var(--scaled-px) * 15);
-    font-weight: 600;
+    font-weight: 650;
+    color: light-dark(
+        var(--color-inbox-channel-name-light),
+        var(--color-inbox-channel-name-dark)
+    );
+    background-color: light-dark(
+        color-mix(
+            in srgb,
+            var(--color-inbox-channel) 16%,
+            var(--color-background-sheet)
+        ),
+        color-mix(
+            in srgb,
+            var(--color-inbox-channel) 28%,
+            var(--color-background-sheet)
+        )
+    );
+
+    &:hover {
+        background-image: linear-gradient(
+            var(--color-background-quiet-hover) 0 0
+        );
+    }
+}
+
+.inbox-channel-group {
+    padding-block-end: 2px;
+}
+
+.inbox-channel-group-muted > .inbox-group-header {
+    color: var(--color-text-muted);
+    background-color: color-mix(
+        in srgb,
+        var(--color-inbox-channel) 8%,
+        var(--color-background-sheet)
+    );
 }
 
 .inbox-group-icon {
     flex: none;
-    width: calc(var(--scaled-px) * 20);
-    height: calc(var(--scaled-px) * 20);
-    margin-inline-end: calc(var(--inbox-icon-gap) - 5px);
-    color: var(--color-inbox-tint);
+    width: calc(var(--scaled-px) * 17);
+    height: calc(var(--scaled-px) * 17);
+    margin-inline-end: calc(var(--scaled-px) * 10);
+    color: light-dark(
+        color-mix(in srgb, var(--color-inbox-channel) 76%, hsl(0deg 0% 0%)),
+        var(--color-inbox-channel-name-dark)
+    );
 }
 
 .inbox-group-name,
@@ -138,25 +185,30 @@
 /* As Zulip's inbox-header-stream-archived: gray, after the name. */
 .inbox-group-archived {
     flex: none;
+    margin-inline-start: 5px;
     font-weight: 400;
     color: var(--color-text-muted);
 }
 
-/* Keeps an archived channel's counts in line with the others. */
-.inbox-row-visibility-spacer {
-    flex: none;
-    width: calc(var(--scaled-px) * 26);
-}
-
+/* Shown where it is of use: under the pointer or the focus, and on
+   what is folded. */
 .inbox-chevron {
     flex: none;
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+    margin-inline: 6px 0;
     color: var(--color-text-muted);
+    opacity: 0;
+    pointer-events: none;
     transition: transform var(--duration-dialog) var(--easing-frosted);
 
-    [aria-expanded="false"] > & {
+    [aria-expanded="false"] ~ & {
+        opacity: 1;
         transform: rotate(calc(-90deg * var(--inline-direction)));
+    }
+
+    [data-nav-row]:is(:hover, :focus-within) & {
+        opacity: 1;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -164,46 +216,10 @@
     }
 }
 
-/* A channel's topic rows end with a visibility policy button and a
-   menu button after the unread count. The header has only a menu
-   button, so it keeps room for the other to line both its count and
-   its menu up with theirs. */
-.inbox-channel-group .inbox-channel-menu-button {
-    margin-inline-start: calc(6px + var(--scaled-px) * 26);
-}
-
-/* A muted channel's header has its unmute button where the rows have
-   their visibility policy button. */
-.inbox-channel-group-muted .inbox-channel-menu-button {
-    margin-inline-start: 0;
-}
-
-.inbox-channel-group-muted .inbox-group-header {
-    opacity: 0.7;
-}
-
-.inbox-folder {
-    margin-top: 6px;
-
-    &:first-child {
-        margin-top: 0;
-    }
-}
-
-.inbox-folder-header {
-    margin-bottom: 0;
-}
-
-.inbox-folder-toggle {
-    min-height: calc(var(--scaled-px) * 28);
-    font-size: calc(var(--scaled-px) * 12);
-    font-weight: 500;
-    color: var(--color-text-muted);
-}
-
 /* A fold: its rows collapse to no height under the header. */
 .inbox-fold {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr;
     /* stylelint-disable-next-line plugin/no-low-performance-animation-properties -- Animating the rows' track is the one way to fold content of unknown height, and folds are rare. */
     transition:
@@ -222,7 +238,8 @@
 
 .inbox-fold-inner {
     min-height: 0;
-    overflow: hidden;
+    /* Not hidden, in which a channel's bar would not stick. */
+    overflow: clip;
 
     /* Folded rows are hidden once the fold closes, so that they are
        gone for find in page and for tests too. */
@@ -236,52 +253,42 @@
     }
 }
 
+/* A folder's channels, the direct messages or one channel's topics. */
+.inbox-folder > .inbox-fold,
+.inbox-dm-group > .inbox-fold,
+.inbox-channel-topic-list:has(> .inbox-row) {
+    overflow: clip;
+    background-color: var(--color-background-sheet);
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+}
+
+.inbox-fold-collapsed.inbox-fold-collapsed {
+    border-color: transparent;
+}
+
 .inbox-row {
-    user-select: none;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    box-sizing: border-box;
-    height: var(--lazy-row-height);
-    padding-inline-end: var(--inbox-row-padding-inline-end);
-    font-size: calc(var(--scaled-px) * 14);
+    height: var(--inbox-row-height);
+    padding-inline-start: calc(
+        var(--inbox-padding-inline-start) + var(--scaled-px) * 27
+    );
+    font-size: calc(var(--scaled-px) * 15);
     line-height: calc(var(--scaled-px) * 20);
-    border-bottom: 1px solid var(--color-line);
+    color: var(--color-text-default);
 
-    &:last-child {
-        border-bottom-color: transparent;
-    }
-
-    &:hover,
-    &:focus-within {
+    &:is(:hover, :focus-within) {
         background-color: var(--color-background-quiet-hover);
     }
 }
 
-/* What has neither button keeps the room for both, so that all counts
-   of the Inbox are in one column. */
-.inbox-folder-header,
-.inbox-dm-group .inbox-group-header,
 .inbox-dm-group .inbox-row {
-    padding-inline-end: calc(
-        var(--inbox-row-padding-inline-end) + 2 * (6px + var(--scaled-px) * 26)
+    padding-inline-start: calc(
+        var(--inbox-padding-inline-start) - var(--scaled-px)
     );
 }
 
-.inbox-row-link {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    align-self: stretch;
-    min-width: 0;
-    padding-inline: var(--message-text-inline-start) 6px;
-    color: var(--color-text-default);
-    text-decoration: none;
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: -2px;
-    }
+.inbox-channel-topic-list .inbox-row {
+    padding-inline-start: var(--inbox-padding-inline-start);
 }
 
 .inbox-row-name {
@@ -295,28 +302,57 @@
     font-style: italic;
 }
 
-.inbox-row-muted .inbox-row-name {
+.inbox-row-muted {
     color: var(--color-text-muted);
 }
 
-.view-unread-count-static {
+.inbox-dm-pictures {
+    flex: none;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    margin-inline-end: calc(var(--scaled-px) * 8);
+}
+
+/* Counts are plain numbers, right after the name. */
+.inbox-view .view-unread-count {
+    font-weight: 500;
+}
+
+.inbox-view .view-unread-count-static {
     padding-inline: 4px;
 }
 
-.inbox-dm-group .inbox-row-link {
-    padding-inline-start: var(--inbox-icon-inline-start);
+.inbox-view
+    :is(.inbox-folder-header, .inbox-group-header, .inbox-row)
+    > .view-unread-count {
+    min-width: 0;
+    margin-inline: 6px 0;
+}
+
+.inbox-view .view-unread-mention {
+    margin-inline-start: 10px;
+
+    + .view-unread-count {
+        margin-inline-start: -1px;
+        font-weight: 600;
+        color: var(--color-mention-text);
+    }
+}
+
+.inbox-view .visibility-policy-button {
+    margin-inline-start: 2px;
+
+    > .icon-button-icon {
+        width: calc(var(--scaled-px) * 15);
+        height: calc(var(--scaled-px) * 15);
+        opacity: 0.7;
+    }
 }
 
 .inbox-loading-row {
     /* As an .inbox-row. */
-    height: var(--lazy-row-height);
-    padding-inline: var(--message-text-inline-start)
-        var(--inbox-row-padding-inline-end);
-    border-bottom: 1px solid var(--color-line);
-
-    &:last-child {
-        border-bottom-color: transparent;
-    }
+    height: var(--inbox-row-height);
+    padding-inline: var(--inbox-padding-inline-start);
 }
 
 /* Shown when every section is folded away, as the web app's
@@ -359,37 +395,15 @@
     }
 }
 
-.inbox-dm-icon {
-    color: var(--color-text-muted);
-    flex: none;
-    width: calc(var(--scaled-px) * 20);
-    height: calc(var(--scaled-px) * 20);
-    margin-inline-end: var(--inbox-icon-gap);
-}
-
 /* With fingers, a topic's visibility button shows only where it says
-   something, and then before the count, so that names get the room and
-   the counts stay in one column. The menu sets it for the others. */
+   something. The menu sets it for the others. */
 @media (hover: none) {
-    .inbox-row .visibility-policy-button-inherit,
-    .inbox-row-visibility-spacer {
+    .inbox-row .visibility-policy-button-inherit {
         display: none;
     }
 
-    .inbox-row .view-unread-count,
-    .inbox-row .view-topic-menu-button {
-        order: 1;
-    }
-
-    .inbox-channel-group .inbox-channel-menu-button {
-        margin-inline-start: 0;
-    }
-
-    .inbox-folder-header,
-    .inbox-dm-group .inbox-group-header,
-    .inbox-dm-group .inbox-row {
-        padding-inline-end: calc(
-            var(--inbox-row-padding-inline-end) + 6px + var(--scaled-px) * 26
-        );
+    /* The menus always show, in one column. */
+    .inbox-view :is(.view-topic-menu-button, .inbox-channel-menu-button) {
+        margin-inline: auto -8px;
     }
 }

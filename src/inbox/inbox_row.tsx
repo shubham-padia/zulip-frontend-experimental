@@ -3,7 +3,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
-import {ConversationIcon} from "../conversation_icon.tsx";
+import {ConversationPictures} from "../conversation_pictures.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_permalink_hash, narrow_to_hash} from "../narrow_url.ts";
@@ -63,10 +63,7 @@ export function InboxTopicRowView(props: {
             />
             {/* As in the web app, an archived channel's topics have no
                 visibility button. */}
-            <Show
-                when={props.channel?.is_archived !== true}
-                fallback={<span class="inbox-row-visibility-spacer" />}
-            >
+            <Show when={props.channel?.is_archived !== true}>
                 <VisibilityPolicyButton
                     policy={props.row.visibility_policy}
                     channel={props.channel}
@@ -102,7 +99,7 @@ export function InboxDirectMessageRowView(props: {row: InboxDirectMessageRow}): 
                 data-nav-col=""
                 href={narrow_to_hash({kind: "dm", user_ids: props.row.user_ids}, url_context)}
             >
-                <ConversationIcon user_ids={props.row.user_ids} class="inbox-dm-icon" />
+                <ConversationPictures user_ids={props.row.user_ids} class="inbox-dm-pictures" />
                 <span dir="auto" class="inbox-row-name">
                     <RecipientNames user_ids={props.row.user_ids} />
                 </span>
