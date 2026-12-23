@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 
 import type {Account, Params} from "../../api/client.ts";
 import {api_request, parse_api_response, while_replacing_session} from "../../api/client.ts";
+import {send_settings_in_order} from "../../api/settings.ts";
 
 const empty_schema = z.object({});
 
@@ -23,9 +24,11 @@ export async function update_user_settings(account: Account, params: Params): Pr
     };
     // A new password ends the user's sessions, and starts a new one
     // for this browser.
-    await (params["new_password"] === undefined
-        ? request()
-        : while_replacing_session(account, request));
+    await send_settings_in_order(account, async () =>
+        params["new_password"] === undefined
+            ? request()
+            : while_replacing_session(account, request),
+    );
 }
 
 // Sets a custom profile field's value: a string, or a list of user

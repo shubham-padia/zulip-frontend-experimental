@@ -214,7 +214,9 @@ describe("PersonalMenu", () => {
         increase.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
         expect(document.activeElement).toBe(control("Decrease line spacing"));
         expect(is_popover_open(menu)).toBe(true);
-        expect(requests).toEqual([{color_scheme: "2"}, {web_font_size_px: "20"}]);
+        await vi.waitFor(() => {
+            expect(requests).toEqual([{color_scheme: "2"}, {web_font_size_px: "20"}]);
+        });
     });
 
     it("logs out", () => {

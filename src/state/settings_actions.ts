@@ -50,14 +50,9 @@ export function create_settings_actions(
 ): Pick<AppActions, "change_settings" | "set_spectator_setting"> {
     const {account, state, update, signal} = context;
 
-    // Settles once the settings changed so far are saved or refused.
-    let settings_requests: Promise<unknown> = Promise.resolve();
-
     return {
         // The changes show at once, so the user can change a setting
-        // again before it is saved. The requests go out one after
-        // another, as the server would otherwise keep whichever it
-        // handles last.
+        // again before it is saved.
         async change_settings(settings) {
             const previous = Object.fromEntries(
                 Object.entries(state.user_settings).filter(([name]) =>
@@ -82,17 +77,11 @@ export function create_settings_actions(
                     );
                 },
                 async () => {
-                    const request = (async () => {
-                        await Promise.allSettled([settings_requests]);
-                        signal.throwIfAborted();
-                        await update_settings(
-                            account,
-                            settings_params(settings, state.realm.zulip_feature_level),
-                            signal,
-                        );
-                    })();
-                    settings_requests = request;
-                    await request;
+                    await update_settings(
+                        account,
+                        settings_params(settings, state.realm.zulip_feature_level),
+                        signal,
+                    );
                 },
             );
         },
