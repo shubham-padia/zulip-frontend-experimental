@@ -323,7 +323,7 @@ describe("AppLayout", () => {
 
     it("shows the view of a channel that cannot be found, not an invalid link", async () => {
         const {container} = await render_at("#topics/channel/999999");
-        expect(container.querySelector(".unsupported-view-message")).toBeNull();
+        expect(container.querySelector("h1.empty-state-title")).toBeNull();
         expect(text(container, ".empty-state-title")).toBe(
             "This channel doesn't exist, or you are not allowed to view it.",
         );
@@ -332,8 +332,8 @@ describe("AppLayout", () => {
     it("says when a link is not valid", async () => {
         stub_media_queries(1440);
         const {container} = await render_at("#narrow/unknown/8");
-        expect(text(container, ".unsupported-view-message")).toBe("Invalid URL");
-        const link = container.querySelector<HTMLAnchorElement>(".unsupported-view-link")!;
+        expect(text(container, "h1.empty-state-title")).toBe("Invalid URL");
+        const link = container.querySelector<HTMLAnchorElement>(":scope .empty-state a")!;
         expect(link.textContent).toBe("Go to combined feed");
         expect(link.getAttribute("href")).toBe("#feed");
         expect(container.querySelector(".stub-message-feed")).toBeNull();

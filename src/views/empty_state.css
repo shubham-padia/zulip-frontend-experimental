@@ -7,7 +7,7 @@
     text-align: center;
     color: var(--color-text-empty-list-message);
 
-    & p {
+    & :is(h1, p) {
         margin: 0;
     }
 }

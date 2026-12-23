@@ -10,7 +10,7 @@ import {vivid_channel_color} from "../channel_color.ts";
 import {ConversationIcon} from "../conversation_icon.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {CalendarIcon, ChannelIcon, ChevronRightIcon} from "../icons.tsx";
+import {ChannelIcon, ChevronRightIcon, navigation_icons} from "../icons.tsx";
 import {unsent_dm_label} from "../people.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
@@ -153,7 +153,7 @@ export function ScheduledMessagesView(): JSX.Element {
         <SendLaterView
             class="scheduled-messages-view"
             is_empty={scheduled_messages().length === 0}
-            empty_icon={<CalendarIcon class="app-icon" />}
+            empty_icon={<navigation_icons.scheduled class="app-icon" />}
             empty_title={$t({defaultMessage: "No scheduled messages."})}
             hint={
                 <CardListHint
