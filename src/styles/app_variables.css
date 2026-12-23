@@ -137,7 +137,7 @@
     /* What sends or saves: Send, and the one main button of a screen,
        in a blue of the website's buttons. */
     --color-action: light-dark(hsl(214deg 70% 47%), hsl(217deg 66% 51%));
-    --color-action-hover: light-dark(hsl(214deg 70% 41%), hsl(217deg 66% 57%));
+    --color-action-hover: light-dark(hsl(214deg 70% 41%), hsl(217deg 66% 46%));
     --color-on-action: hsl(0deg 0% 100%);
     --color-danger: light-dark(hsl(350deg 69% 51%), hsl(350deg 90% 68%));
 
