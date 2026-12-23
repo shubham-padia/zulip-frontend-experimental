@@ -67,16 +67,18 @@
     gap: 0.5em;
 }
 
+/* The logos line up at the edge, as on the sign-up page. */
 .login-external-method {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5em;
+    position: relative;
+    padding-inline: 44px;
 }
 
 .login-external-method-icon {
-    width: 1.25em;
-    height: 1.25em;
+    position: absolute;
+    inset-inline-start: 11px;
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
     object-fit: contain;
     /* The logos are made for a white background, and some are black. */
     padding: 2px;
