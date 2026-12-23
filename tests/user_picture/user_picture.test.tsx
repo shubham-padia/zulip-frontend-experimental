@@ -1,4 +1,4 @@
-import {flush} from "solid-js";
+import {Match, Switch, createSignal, flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
 import {name_initials} from "../../src/user_picture/initials.ts";
@@ -171,3 +171,44 @@ it("shows every copy of a picture, whichever loads first", async () => {
     expect(fetch_picture).toHaveBeenCalledTimes(1);
     app.dispose();
 });
+
+it.each(["load", "error"] as const)(
+    "takes a picture's %s event after its person is gone",
+    async (event) => {
+        const fetch_picture = stub_picture(GENERATED);
+        const failures: unknown[] = [];
+        const on_failure = (failure: ErrorEvent): void => {
+            failures.push(failure.error);
+            failure.preventDefault();
+        };
+        window.addEventListener("error", on_failure);
+        const url = `/user_avatars/2/late-${event}.png`;
+        const state = make_app_state();
+        state.users[42] = make_user({user_id: 42, full_name: "Alex Kim", avatar_url: url});
+        const [person, set_person] = createSignal<{user_id: number} | undefined>({user_id: 42});
+        const {container, dispose} = render_with_app(
+            () => (
+                <Switch fallback="A channel">
+                    <Match when={person()}>
+                        {(info) => <UserPicture user_id={info().user_id} class="picture" />}
+                    </Match>
+                </Switch>
+            ),
+            {state},
+        );
+        const picture = container.querySelector("img")!;
+        set_person(undefined);
+        flush();
+        expect(container.textContent).toBe("A channel");
+        picture.dispatchEvent(new Event(event));
+        // What it is gets remembered for the next time.
+        if (event === "load") {
+            await vi.waitFor(() => {
+                expect(fetch_picture).toHaveBeenCalledTimes(1);
+            });
+        }
+        expect(failures).toEqual([]);
+        window.removeEventListener("error", on_failure);
+        dispose();
+    },
+);
