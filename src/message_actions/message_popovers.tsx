@@ -9,7 +9,18 @@ import "./message_actions.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, flush, onCleanup, onSettled, untrack} from "solid-js";
+import {
+    For,
+    Match,
+    Show,
+    Switch,
+    createEffect,
+    createMemo,
+    flush,
+    onCleanup,
+    onSettled,
+    untrack,
+} from "solid-js";
 
 import {paste_context} from "../compose/compose_paste.ts";
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
@@ -637,17 +648,24 @@ function MessageMenu(props: {
         }
     }
 
+    // Once an item has closed the menu, props have no anchor.
+    let last_anchor: HTMLElement | undefined;
+    createEffect(
+        () => props.anchor,
+        (anchor) => {
+            last_anchor = anchor;
+        },
+    );
     // An item chosen from the keyboard, which clicks without a press,
     // gives the focus back, unless it moved the focus itself, such as
     // to a dialog.
     function return_focus(event: MouseEvent): void {
-        const {anchor, message_actions} = props;
         flush();
         if (
             event.detail === 0 &&
             (document.activeElement === null || document.activeElement === document.body)
         ) {
-            message_actions.return_focus(anchor);
+            props.message_actions.return_focus(last_anchor);
         }
     }
 
