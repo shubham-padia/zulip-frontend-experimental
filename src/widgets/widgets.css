@@ -108,6 +108,10 @@
     list-style: none;
 }
 
+.poll-options {
+    gap: 4px;
+}
+
 .choices-widget .widget-title {
     margin-bottom: 8px;
 }
@@ -130,7 +134,7 @@
     gap: 10px;
     box-sizing: border-box;
     width: 100%;
-    min-height: calc(var(--scaled-px) * 38);
+    min-height: calc(var(--scaled-px) * 36);
     padding: 6px 12px;
     overflow: hidden;
     font: inherit;
@@ -138,17 +142,17 @@
     line-height: calc(var(--scaled-px) * 20);
     text-align: start;
     color: var(--color-text-default);
-    background: none;
-    border: 1px solid var(--color-line-strong);
+    background-color: var(--color-background-quiet-hover);
+    border: 1px solid transparent;
     border-radius: 8px;
     cursor: pointer;
 
     &:hover {
-        background-color: var(--color-background-quiet-hover);
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:active {
-        background-color: var(--color-background-quiet-pressed);
+        background-color: var(--color-background-quiet-selected);
     }
 
     &:focus-visible {
