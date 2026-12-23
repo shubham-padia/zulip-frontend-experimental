@@ -3,7 +3,7 @@
 // todo_widget.ts (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {Show, createSignal, flush, untrack} from "solid-js";
+import {Show, createEffect, createSignal, flush, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {check_icon, close_icon, pencil_icon} from "../rendered_markdown/dom_icons.ts";
@@ -24,22 +24,33 @@ export function EditableWidgetTitle(props: {
     const [editing, set_editing] = createSignal(untrack(() => props.start_editing));
     const [draft, set_draft] = createSignal("");
     let input: HTMLInputElement | undefined;
+    // As in Zulip, a new title shows at once.
+    const [sent_title, set_sent_title] = createSignal<string | undefined>(undefined);
+    const title = (): string => sent_title() ?? props.title;
+    createEffect(
+        () => props.title,
+        () => {
+            set_sent_title(undefined);
+        },
+    );
 
     function start(): void {
-        set_draft(props.title);
+        set_draft(title());
         set_editing(true);
         flush();
         input?.focus();
     }
 
     async function save(): Promise<void> {
-        const title = draft().trim();
+        const new_title = draft().trim();
         set_editing(false);
-        if (title === "" || title === props.title) {
+        if (new_title === "" || new_title === title()) {
             return;
         }
-        if (!(await props.on_save(title))) {
+        set_sent_title(new_title);
+        if (!(await props.on_save(new_title))) {
             // To try again.
+            set_sent_title(undefined);
             set_editing(true);
         }
     }
@@ -50,7 +61,7 @@ export function EditableWidgetTitle(props: {
                 when={editing() && props.can_edit}
                 fallback={
                     <>
-                        <h4 class="widget-title">{props.title}</h4>
+                        <h4 class="widget-title">{title()}</h4>
                         <Show when={props.can_edit}>
                             <button
                                 type="button"
