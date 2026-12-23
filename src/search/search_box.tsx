@@ -114,10 +114,12 @@ const empty_contents: Contents = {pills: [], text: ""};
 
 // The pills and text for terms, as the web app's
 // set_search_bar_contents: free text stays text, as does a term that
-// is not valid, or an operator still to fill in at the end.
+// is not valid, or an operator still to fill in at the end. "topic:"
+// is one only when picked as an operator; else it is the general chat.
 export function contents_from_suggestions(
     suggestions: readonly SearchTermSuggestion[],
     to_term: (suggestion: SearchTermSuggestion) => NarrowCanonicalTerm | undefined,
+    picked_topic_operator = false,
 ): Contents & {has_invalid: boolean} {
     const pills: NarrowCanonicalTerm[] = [];
     const search_texts: string[] = [];
@@ -129,7 +131,8 @@ export function contents_from_suggestions(
             index === suggestions.length - 1 &&
             suggestion.operator !== "search" &&
             suggestion.operand === "" &&
-            text.endsWith(":")
+            text.endsWith(":") &&
+            (suggestion.operator !== "topic" || picked_topic_operator)
         ) {
             partial = text;
             continue;
@@ -354,7 +357,11 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     }
 
     function select(search_string: string): void {
-        const contents = contents_from_suggestions(parse_search_string(search_string), to_term);
+        const contents = contents_from_suggestions(
+            parse_search_string(search_string),
+            to_term,
+            typed().ends_in_topic_operator,
+        );
         set_contents(contents);
         changed = true;
         if (contents.has_invalid) {
