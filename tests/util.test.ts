@@ -4,6 +4,7 @@ import {afterEach, expect, it, vi} from "vitest";
 
 import {
     array_compare,
+    check_time_input,
     clamp,
     escape_html,
     escape_regexp,
@@ -107,4 +108,12 @@ it("makes keys of names that are not what every object has", () => {
     }
     expect(Object.keys(record)).toHaveLength(3);
     expect(record[name_key("Constructor")]).toBe(1);
+});
+
+it("reads the number in an input for a length of time", () => {
+    expect(check_time_input(" 24 ")).toBe(24);
+    expect(check_time_input("2.5")).toBe(2);
+    expect(check_time_input("2.55", true)).toBe(2.5);
+    expect(check_time_input("24a")).toBeNaN();
+    expect(check_time_input("")).toBeNaN();
 });

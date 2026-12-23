@@ -25,7 +25,7 @@ import {
     contains_diacritics,
     query_matches_string_in_order,
 } from "../typeahead/typeahead.ts";
-import {strcmp} from "../util.ts";
+import {check_time_input, strcmp} from "../util.ts";
 
 import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
 import type {SelectOption} from "./settings_controls.tsx";
@@ -258,16 +258,9 @@ export function get_group_setting_suggestions(
 // The largest custom time limit the server takes, in seconds.
 export const MAX_CUSTOM_TIME_LIMIT = 2_147_483_647;
 
-// As the web app's util.check_time_input: NaN for input that is not
-// a number, such as "24a"; whole numbers, or one decimal.
-function parse_time_input(input: string, keep_decimal = false): number {
-    if (Number.isNaN(Number(input))) {
-        return NaN;
-    }
-    if (keep_decimal) {
-        return Number.parseFloat(Number.parseFloat(input).toFixed(1));
-    }
-    return Number.parseInt(input, 10);
+// Seconds from an input in minutes; NaN if it has no number.
+export function parse_time_limit(input: string): number {
+    return Math.floor(check_time_input(input, true) * 60);
 }
 
 // A time limit select and its custom input, such as "Time limit for
@@ -316,12 +309,8 @@ export function time_limit_seconds(input: TimeLimitInput): number | null | undef
     if (input.choice !== "custom_period") {
         return Number.parseInt(input.choice, 10);
     }
-    const minutes = parse_time_input(input.custom, true);
-    if (Number.isNaN(minutes) || minutes <= 0) {
-        return undefined;
-    }
-    const seconds = Math.floor(minutes * 60);
-    return seconds <= MAX_CUSTOM_TIME_LIMIT ? seconds : undefined;
+    const seconds = parse_time_limit(input.custom);
+    return seconds > 0 && seconds <= MAX_CUSTOM_TIME_LIMIT ? seconds : undefined;
 }
 
 // The value PATCH /realm takes for a time limit.
@@ -352,7 +341,7 @@ export function waiting_period_days(input: TimeLimitInput): number | undefined {
     if (input.choice !== "custom_period") {
         return Number.parseInt(input.choice, 10);
     }
-    const days = parse_time_input(input.custom);
+    const days = check_time_input(input.custom);
     if (Number.isNaN(days) || days < 0 || days > MAX_CUSTOM_TIME_LIMIT) {
         return undefined;
     }
@@ -375,7 +364,7 @@ export function message_retention_days(input: TimeLimitInput): number | undefine
     if (input.choice === "unlimited") {
         return RETAIN_MESSAGES_FOREVER;
     }
-    const days = parse_time_input(input.custom);
+    const days = check_time_input(input.custom);
     if (Number.isNaN(days) || days <= 0 || days > MAX_CUSTOM_TIME_LIMIT) {
         return undefined;
     }
