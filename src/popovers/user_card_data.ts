@@ -8,7 +8,7 @@ import {
     parse_user_ids,
     profile_field_types,
 } from "../custom_profile_fields.ts";
-import {calendar_days_between} from "../dates.ts";
+import {calendar_days_between, format_day_of_year} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {get_mention_syntax} from "../people.ts";
 import {last_active_timestamp, presence_status} from "../state/presence.ts";
@@ -35,13 +35,10 @@ function last_seen_status_from_date(last_active: Date, now: Date): string {
     if (days_old < 90) {
         return $t({defaultMessage: "Active {days_old} days ago"}, {days_old});
     }
-    const same_year = last_active.getFullYear() === now.getFullYear();
-    const last_active_date = intl.formatDate(last_active, {
-        month: "short",
-        day: "numeric",
-        ...(!same_year && {year: "numeric"}),
-    });
-    return $t({defaultMessage: "Active {last_active_date}"}, {last_active_date});
+    return $t(
+        {defaultMessage: "Active {last_active_date}"},
+        {last_active_date: format_day_of_year(last_active, now)},
+    );
 }
 
 export function user_last_seen_time_status(

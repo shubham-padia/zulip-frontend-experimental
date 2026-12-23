@@ -31,6 +31,19 @@ export function calendar_days_between(earlier: Date, later: Date): number {
     return Math.round((start_of_day(later) - start_of_day(earlier)) / DAY_MS);
 }
 
+// "Jul 27", or "Jul 27, 2016" in another year than now's.
+export function format_day_of_year(
+    date: Date,
+    now: Date,
+    month: "short" | "long" = "short",
+): string {
+    return intl.formatDate(date, {
+        day: "numeric",
+        month,
+        ...(date.getFullYear() !== now.getFullYear() && {year: "numeric"}),
+    });
+}
+
 // "Just now", "5 minutes ago", "Yesterday", "12 days ago" or a date,
 // as the web app's timerender.relative_time_string_from_date, which
 // has a short form of the minutes for narrow places.
@@ -62,9 +75,5 @@ export function relative_time_string(
     if (days_old < 90) {
         return $t({defaultMessage: "{days_old} days ago"}, {days_old});
     }
-    return intl.formatDate(date, {
-        day: "numeric",
-        month: "short",
-        ...(date.getFullYear() !== now.getFullYear() && {year: "numeric"}),
-    });
+    return format_day_of_year(date, now);
 }

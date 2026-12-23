@@ -2,7 +2,7 @@
 // web/src/timerender.ts. Formats come from Intl in the user's
 // locale.
 
-import {calendar_days_between, is_same_day} from "../dates.ts";
+import {calendar_days_between, format_day_of_year, is_same_day} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {time_zone_with_utc_offset} from "../rendered_markdown/postprocess_content.ts";
 
@@ -33,10 +33,10 @@ export function format_recipient_date(
         text = $t({defaultMessage: "Today"});
     } else if (days_old === 1) {
         text = $t({defaultMessage: "Yesterday"});
-    } else if (time.getFullYear() !== now.getFullYear() || display_year) {
+    } else if (display_year) {
         text = intl.formatDate(time, {day: "numeric", month: "short", year: "numeric"});
     } else {
-        text = intl.formatDate(time, {day: "numeric", month: "short"});
+        text = format_day_of_year(time, now);
     }
     return {text, title};
 }
@@ -70,11 +70,7 @@ export function format_compact_time(
     if (days_old < 7) {
         return intl.formatDate(time, {weekday: "short"});
     }
-    return intl.formatDate(time, {
-        day: "numeric",
-        month: "short",
-        ...(time.getFullYear() !== now.getFullYear() && {year: "numeric"}),
-    });
+    return format_day_of_year(time, now);
 }
 
 // The time of a message that another one quotes, with its date unless
