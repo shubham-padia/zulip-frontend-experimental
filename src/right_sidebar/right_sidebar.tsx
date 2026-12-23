@@ -3,7 +3,7 @@
 // web/templates/buddy_list/, Apache-2.0), in the Frosted look.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createEffect, createMemo, createSignal, untrack} from "solid-js";
+import {For, Match, Show, Switch, createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {IconButton} from "../controls/icon_button.tsx";
@@ -27,11 +27,22 @@ import {
     users_matching_view_empty_message,
     users_matching_view_tooltip,
 } from "./buddy_list_texts.ts";
+import type {BuddySectionHeader} from "./buddy_section.tsx";
 import {BuddySection} from "./buddy_section.tsx";
 import {create_drawn_buddies, use_subscribers_status} from "./drawn_buddies.ts";
 import "./right_sidebar.css";
 
 type SectionKey = keyof BuddyListData["counts"];
+
+type Section = {
+    key: SectionKey;
+    // Undefined for the one section of a view without sections.
+    header: BuddySectionHeader | undefined;
+    empty_message?: string | undefined;
+    // Leads to all of the section's users.
+    view_all?: {label: string; href: string} | undefined;
+    is_unsubscribed_participant?: ((user_id: number) => boolean) | undefined;
+};
 
 const section_keys: readonly SectionKey[] = ["participants", "users_matching_view", "others"];
 
@@ -188,18 +199,67 @@ export function RightSidebar(props: {
         return subscribers?.status === "loaded" && subscribers.subscribed[user_id] !== true;
     };
 
-    const toggle = (key: SectionKey): void => {
-        set_collapsed((previous) => ({...previous, [key]: !previous[key]}));
-    };
-
     // As the web app's render_view_user_list_links: where the list is
     // short of users who have been away for long, a link to them all.
     const is_shortened = (key: SectionKey): boolean =>
         !is_searching() && data()[key].length < data().counts[key];
-    const view_all_users = (): {label: string; href: string} | undefined =>
-        is_shortened("others")
+    const header_of = (key: SectionKey, title: string, tooltip: string): BuddySectionHeader => ({
+        title,
+        count: data().counts[key],
+        tooltip,
+        collapsed: is_collapsed(key),
+        on_toggle() {
+            set_collapsed((previous) => ({...previous, [key]: !previous[key]}));
+        },
+    });
+    const participants_section = (): Section => ({
+        key: "participants",
+        header: header_of(
+            "participants",
+            $t({defaultMessage: "This conversation"}),
+            participants_text(data().counts.participants),
+        ),
+        is_unsubscribed_participant,
+    });
+    const users_matching_view_section = (): Section => ({
+        key: "users_matching_view",
+        header: header_of(
+            "users_matching_view",
+            data().is_channel_view
+                ? $t({defaultMessage: "This channel"})
+                : $t({defaultMessage: "This conversation"}),
+            users_matching_view_tooltip(state, data().counts.users_matching_view, channel_id()),
+        ),
+        empty_message: users_matching_view_empty_message(data()),
+        view_all: is_shortened("users_matching_view")
+            ? all_subscribers_link(state, channel_id())
+            : undefined,
+    });
+    const others_section = (): Section => ({
+        key: "others",
+        header: data().hide_headers
+            ? undefined
+            : header_of(
+                  "others",
+                  $t({defaultMessage: "Others"}),
+                  $t(
+                      {defaultMessage: "{N, plural, one {# other user} other {# other users}}"},
+                      {N: data().counts.others},
+                  ),
+              ),
+        view_all: is_shortened("others")
             ? {label: $t({defaultMessage: "View all users"}), href: "#organization/users"}
-            : undefined;
+            : undefined,
+    });
+    const sections = createMemo((): Section[] =>
+        data().hide_headers
+            ? [others_section()]
+            : [
+                  ...(data().counts.participants > 0 ? [participants_section()] : []),
+                  users_matching_view_section(),
+                  ...(data().counts.others > 0 ? [others_section()] : []),
+              ],
+    );
     const search_empty_message = (): string | undefined =>
         is_searching() ? $t({defaultMessage: "No matching users."}) : undefined;
 
@@ -244,91 +304,25 @@ export function RightSidebar(props: {
                             pictures
                         />
                     </Match>
-                    <Match when={data().hide_headers}>
-                        <BuddySection
-                            header={undefined}
-                            user_ids={shown().others}
-                            empty_message={search_empty_message()}
-                            view_all={view_all_users()}
-                            dm_user_ids={dm_user_ids()}
-                            highlighted_user_id={cursor.highlighted_user_id()}
-                            on_open={clear_filter}
-                        />
-                    </Match>
                     <Match when={true}>
-                        <Show when={data().counts.participants > 0}>
-                            <BuddySection
-                                header={{
-                                    title: $t({defaultMessage: "This conversation"}),
-                                    count: data().counts.participants,
-                                    tooltip: participants_text(data().counts.participants),
-                                    collapsed: is_collapsed("participants"),
-                                    on_toggle() {
-                                        toggle("participants");
-                                    },
-                                }}
-                                user_ids={shown().participants}
-                                is_unsubscribed_participant={is_unsubscribed_participant}
-                                empty_message={search_empty_message()}
-                                dm_user_ids={dm_user_ids()}
-                                highlighted_user_id={cursor.highlighted_user_id()}
-                                on_open={clear_filter}
-                            />
-                        </Show>
-                        <BuddySection
-                            header={{
-                                title: data().is_channel_view
-                                    ? $t({defaultMessage: "This channel"})
-                                    : $t({defaultMessage: "This conversation"}),
-                                count: data().counts.users_matching_view,
-                                tooltip: users_matching_view_tooltip(
-                                    state,
-                                    data().counts.users_matching_view,
-                                    channel_id(),
-                                ),
-                                collapsed: is_collapsed("users_matching_view"),
-                                on_toggle() {
-                                    toggle("users_matching_view");
-                                },
-                            }}
-                            user_ids={shown().users_matching_view}
-                            empty_message={
-                                search_empty_message() ?? users_matching_view_empty_message(data())
-                            }
-                            view_all={
-                                is_shortened("users_matching_view")
-                                    ? all_subscribers_link(state, channel_id())
-                                    : undefined
-                            }
-                            dm_user_ids={dm_user_ids()}
-                            highlighted_user_id={cursor.highlighted_user_id()}
-                            on_open={clear_filter}
-                        />
-                        <Show when={data().counts.others > 0}>
-                            <BuddySection
-                                header={{
-                                    title: $t({defaultMessage: "Others"}),
-                                    count: data().counts.others,
-                                    tooltip: $t(
-                                        {
-                                            defaultMessage:
-                                                "{N, plural, one {# other user} other {# other users}}",
-                                        },
-                                        {N: data().counts.others},
-                                    ),
-                                    collapsed: is_collapsed("others"),
-                                    on_toggle() {
-                                        toggle("others");
-                                    },
-                                }}
-                                user_ids={shown().others}
-                                empty_message={search_empty_message()}
-                                view_all={view_all_users()}
-                                dm_user_ids={dm_user_ids()}
-                                highlighted_user_id={cursor.highlighted_user_id()}
-                                on_open={clear_filter}
-                            />
-                        </Show>
+                        <For each={sections()} keyed={(section) => section.key}>
+                            {(section) => (
+                                <BuddySection
+                                    header={section().header}
+                                    user_ids={shown()[section().key]}
+                                    empty_message={
+                                        search_empty_message() ?? section().empty_message
+                                    }
+                                    view_all={section().view_all}
+                                    is_unsubscribed_participant={
+                                        section().is_unsubscribed_participant
+                                    }
+                                    dm_user_ids={dm_user_ids()}
+                                    highlighted_user_id={cursor.highlighted_user_id()}
+                                    on_open={clear_filter}
+                                />
+                            )}
+                        </For>
                     </Match>
                 </Switch>
                 <Show when={can_invite_users(state)}>
