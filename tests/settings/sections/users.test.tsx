@@ -1,16 +1,16 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {close_invite_dialog, is_invite_dialog_open} from "../../src/invite/invite_state.ts";
-import {toggle_card} from "../../src/popovers/popover_state.ts";
-import {UsersSection} from "../../src/settings/sections/users.tsx";
-import type {AppState} from "../../src/state/types.ts";
-import {modal_request, set_modal_request} from "../../src/user_profile/user_profile_request.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
-import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
-import {stub_popover_api} from "../fixtures/popover.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {close_invite_dialog, is_invite_dialog_open} from "../../../src/invite/invite_state.ts";
+import {toggle_card} from "../../../src/popovers/popover_state.ts";
+import {UsersSection} from "../../../src/settings/sections/users.tsx";
+import type {AppState} from "../../../src/state/types.ts";
+import {modal_request, set_modal_request} from "../../../src/user_profile/user_profile_request.ts";
+import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 

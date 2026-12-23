@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import type {RealmExport} from "../../src/settings/api/organization.ts";
+import type {RealmExport} from "../../../src/settings/api/organization.ts";
 import {
     current_consents,
     current_exports,
@@ -8,8 +8,8 @@ import {
     export_type_options,
     normalize_export_type,
     unusable_users,
-} from "../../src/settings/sections/export_data.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+} from "../../../src/settings/sections/export_data.ts";
+import {make_app_state, make_user} from "../../fixtures/app_state.ts";
 
 const realm_export: RealmExport = {
     id: 1,

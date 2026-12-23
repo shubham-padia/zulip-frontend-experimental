@@ -13,11 +13,11 @@ import {
     read_profile_value,
     time_zone_options,
     utc_offset_string,
-} from "../../src/settings/sections/account_data.ts";
-import {email_address_visibility_options} from "../../src/settings/user_settings_fields.ts";
-import {is_only_owner} from "../../src/state/permissions.ts";
-import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+} from "../../../src/settings/sections/account_data.ts";
+import {email_address_visibility_options} from "../../../src/settings/user_settings_fields.ts";
+import {is_only_owner} from "../../../src/state/permissions.ts";
+import type {AppState} from "../../../src/state/types.ts";
+import {make_app_state, make_user} from "../../fixtures/app_state.ts";
 
 function state_with(role: number, settings_data: Record<string, unknown> = {}): AppState {
     const state = make_app_state({settings_data});

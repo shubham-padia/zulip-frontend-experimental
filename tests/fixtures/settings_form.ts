@@ -5,8 +5,8 @@
 import {flush} from "solid-js";
 import {vi} from "vitest";
 
-import type {FetchRoute} from "../fixtures/fetch.ts";
-import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import type {FetchRoute} from "./fetch.ts";
+import {json_response, stub_fetch_routes, success_response} from "./fetch.ts";
 
 export type SentRequest = {method: string; path: string; params: Record<string, string>};
 

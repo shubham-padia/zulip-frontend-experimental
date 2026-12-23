@@ -1,12 +1,12 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, expect, it} from "vitest";
 
-import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
-import {SettingsUserPill} from "../../src/settings/controls/settings_user_pill.tsx";
-import {make_app_state} from "../fixtures/app_state.ts";
-import {stub_popover_api} from "../fixtures/popover.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {PopoverLayer} from "../../../src/popovers/popover_layer.tsx";
+import {SettingsUserPill} from "../../../src/settings/controls/settings_user_pill.tsx";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let app: RenderedApp | undefined;
 

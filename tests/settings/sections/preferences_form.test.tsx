@@ -1,14 +1,13 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {OrganizationLevelUserDefaultsSection} from "../../src/settings/sections/organization_level_user_defaults.tsx";
-import {PreferencesSection} from "../../src/settings/sections/preferences.tsx";
-import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
-import {stub_popover_api} from "../fixtures/popover.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
-
+import {OrganizationLevelUserDefaultsSection} from "../../../src/settings/sections/organization_level_user_defaults.tsx";
+import {PreferencesSection} from "../../../src/settings/sections/preferences.tsx";
+import type {AppState} from "../../../src/state/types.ts";
+import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 import {
     button,
     checkbox,
@@ -21,7 +20,7 @@ import {
     stub_dialogs,
     stub_settings_routes,
     subsection,
-} from "./settings_form_helpers.ts";
+} from "../../fixtures/settings_form.ts";
 
 let rendered: RenderedApp | undefined;
 

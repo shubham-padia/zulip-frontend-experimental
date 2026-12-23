@@ -1,16 +1,16 @@
 import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {register_hotkeys} from "../../src/hotkeys/hotkey_dispatcher.ts";
-import type {SettingsDropdownOption} from "../../src/settings/controls/settings_dropdown.tsx";
+import {register_hotkeys} from "../../../src/hotkeys/hotkey_dispatcher.ts";
+import type {SettingsDropdownOption} from "../../../src/settings/controls/settings_dropdown.tsx";
 import {
     SettingsDropdown,
     filter_dropdown_options,
-} from "../../src/settings/controls/settings_dropdown.tsx";
-import {place_dropdown_list} from "../../src/settings/controls/settings_dropdown_placement.ts";
-import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+} from "../../../src/settings/controls/settings_dropdown.tsx";
+import {place_dropdown_list} from "../../../src/settings/controls/settings_dropdown_placement.ts";
+import {is_popover_open, stub_popover_api} from "../../fixtures/popover.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 const channels: SettingsDropdownOption<number>[] = [
     {value: -1, name: "Disabled", is_setting_disabled: true},

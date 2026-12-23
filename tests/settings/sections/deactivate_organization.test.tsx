@@ -1,8 +1,8 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {DeactivateOrganization} from "../../src/settings/sections/deactivate_organization.tsx";
-import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {DeactivateOrganization} from "../../../src/settings/sections/deactivate_organization.tsx";
+import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import {
     DESDEMONA,
     IAGO,
@@ -12,9 +12,9 @@ import {
     request_params,
     settle,
     type_into,
-} from "../fixtures/realm_sections.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+} from "../../fixtures/realm_sections.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 

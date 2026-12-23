@@ -1,8 +1,8 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {OrganizationSettings} from "../../src/settings/sections/organization_settings.tsx";
-import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
-import {stub_popover_api} from "../fixtures/popover.ts";
+import {OrganizationSettings} from "../../../src/settings/sections/organization_settings.tsx";
+import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
 import {
     DESDEMONA,
     HAMLET,
@@ -17,16 +17,16 @@ import {
     subsection,
     toggle,
     type_into,
-} from "../fixtures/realm_sections.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+} from "../../fixtures/realm_sections.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 import {
     choose_dropdown_option,
     close_dropdown,
     dropdown_button,
     dropdown_option_names,
     open_dropdown,
-} from "../fixtures/settings_dropdown.ts";
+} from "../../fixtures/settings_dropdown.ts";
 
 let rendered: RenderedApp | undefined;
 

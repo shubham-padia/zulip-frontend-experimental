@@ -5,7 +5,6 @@ import {make_app_state, make_user} from "../../fixtures/app_state.ts";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
-
 import {
     capture_link_clicks,
     cell_texts,
@@ -13,7 +12,7 @@ import {
     settle,
     stub_dialogs,
     type_into,
-} from "./section_helpers.ts";
+} from "../../fixtures/settings_section.ts";
 
 let rendered: RenderedApp | undefined;
 

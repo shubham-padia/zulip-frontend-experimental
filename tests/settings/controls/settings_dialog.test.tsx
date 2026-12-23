@@ -1,11 +1,11 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {ApiError} from "../../src/api/client.ts";
-import {UserError} from "../../src/api/error_text.ts";
-import {SettingsDialog} from "../../src/settings/controls/settings_dialog.tsx";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {ApiError} from "../../../src/api/client.ts";
+import {UserError} from "../../../src/api/error_text.ts";
+import {SettingsDialog} from "../../../src/settings/controls/settings_dialog.tsx";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 

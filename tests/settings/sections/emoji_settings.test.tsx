@@ -1,17 +1,17 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {EmojiSettings} from "../../src/settings/sections/emoji_settings.tsx";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
-import {make_realm_emoji, server_emoji_data} from "../fixtures/emoji_data.ts";
+import {EmojiSettings} from "../../../src/settings/sections/emoji_settings.tsx";
+import {make_app_state, make_user, make_user_group} from "../../fixtures/app_state.ts";
+import {make_realm_emoji, server_emoji_data} from "../../fixtures/emoji_data.ts";
 import {
     json_response,
     request_url,
     stub_fetch_routes,
     success_response,
-} from "../fixtures/fetch.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+} from "../../fixtures/fetch.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 

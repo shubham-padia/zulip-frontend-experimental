@@ -1,8 +1,8 @@
 import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
-import {OrganizationProfile} from "../../src/settings/sections/organization_profile.tsx";
-import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {OrganizationProfile} from "../../../src/settings/sections/organization_profile.tsx";
+import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import {
     DESDEMONA,
     HAMLET,
@@ -17,9 +17,9 @@ import {
     subsection,
     toggle,
     type_into,
-} from "../fixtures/realm_sections.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+} from "../../fixtures/realm_sections.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 

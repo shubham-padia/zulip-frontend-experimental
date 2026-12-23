@@ -1,11 +1,11 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
-import type {CropTarget} from "../../src/settings/controls/image_crop_target.ts";
-import {ImageUploadWidget} from "../../src/settings/controls/image_upload_widget.tsx";
-import {stub_dialog_api} from "../fixtures/dialog.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+import type {CropTarget} from "../../../src/settings/controls/image_crop_target.ts";
+import {ImageUploadWidget} from "../../../src/settings/controls/image_upload_widget.tsx";
+import {stub_dialog_api} from "../../fixtures/dialog.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 const {create_image_cropper, cropper} = vi.hoisted(() => {
     const cropper = {
@@ -25,7 +25,7 @@ const {create_image_cropper, cropper} = vi.hoisted(() => {
     };
 });
 // jsdom does not lay out or draw images.
-vi.mock(import("../../src/settings/controls/image_cropper.ts"), () => ({
+vi.mock(import("../../../src/settings/controls/image_cropper.ts"), () => ({
     create_image_cropper,
 }));
 
