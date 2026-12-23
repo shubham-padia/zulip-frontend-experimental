@@ -56,10 +56,11 @@ export function use_view_tab_focus(
 
 // With nothing focused, as when a view opens, the up and down arrow
 // keys start at its first row, or at the first row that matches the
-// selector.
+// selector. With no rows, they go to empty_view_tool, if given.
 export function use_view_arrow_focus(
     view: () => HTMLElement | undefined,
     row_selector?: string,
+    empty_view_tool?: string,
 ): void {
     onSettled(() => {
         const on_document_keydown = (event: KeyboardEvent): void => {
@@ -71,6 +72,10 @@ export function use_view_arrow_focus(
                 (key === "down" || key === "up")
             ) {
                 event.preventDefault();
+                if (empty_view_tool !== undefined && navigable_rows(container).length === 0) {
+                    container.querySelector<HTMLElement>(empty_view_tool)?.focus();
+                    return;
+                }
                 focus_first_row(container, row_selector);
             }
         };

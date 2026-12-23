@@ -21,8 +21,9 @@ function ListFocus(props: {view: () => HTMLElement | undefined}): JSX.Element {
     // As when the view opens, the arrow keys and Tab start at the first
     // row.
     use_view_tab_focus(view, "stay");
-    // As the web app, skip the headers to the first conversation.
-    use_view_arrow_focus(view, ".inbox-row");
+    // As the web app, skip the headers to the first conversation, and
+    // go to the filter when there is none.
+    use_view_arrow_focus(view, ".inbox-row", ".topics-filter-button");
     use_view_reply_target(state, view);
     return null;
 }
