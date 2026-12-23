@@ -1,9 +1,13 @@
 /* The message actions menu's reminder page, in the menu's frosted
    glass, with its header as the compose send menu's. */
 
-.remind-menu {
+.remind-menu,
+.remind-menu-options {
     display: flex;
     flex-direction: column;
+}
+
+.remind-menu {
     width: calc(var(--scaled-px) * 240);
 
     .popover-sheet & {

@@ -72,7 +72,11 @@ export function RemindMenu(props: {
             <Show
                 when={custom()}
                 fallback={
-                    <>
+                    <div
+                        class="remind-menu-options"
+                        role="menu"
+                        aria-label={$t({defaultMessage: "Schedule reminder"})}
+                    >
                         <For
                             each={send_later_options(
                                 now(),
@@ -121,7 +125,7 @@ export function RemindMenu(props: {
                                 {$t({defaultMessage: "Custom time"})}
                             </span>
                         </button>
-                    </>
+                    </div>
                 }
             >
                 <PopoverMenuSeparator />

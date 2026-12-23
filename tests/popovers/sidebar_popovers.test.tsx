@@ -132,6 +132,13 @@ describe("ChannelPopover", () => {
         ]);
     });
 
+    it("keeps its colors in a menu", () => {
+        const app = render_layer(make_app_state());
+        click(item(open_channel(app), "Change color"));
+        const swatch = app.container.querySelector(".channel-color-swatch")!;
+        expect(swatch.closest("[role='menu']")).toBe(popover(app));
+    });
+
     it("marks the channel as read, pins it and mutes it", () => {
         const state = make_app_state();
         state.unread_topic_counts[9] = {lunch: 1};

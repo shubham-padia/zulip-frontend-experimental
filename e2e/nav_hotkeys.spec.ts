@@ -155,11 +155,13 @@ test("the Scroll to popover opens the feed at the oldest message or a date", asy
     const expected = await channel_message_at(me, {anchor: "date", date: day});
     await feed.locator(".recipient-header-date").first().click();
     await popover.getByRole("menuitem", {name: "Custom"}).click();
-    const date_input = popover.getByLabel("Date");
+    // The page with the date's field is a dialog.
+    const dialog = page.getByRole("dialog", {name: "Scroll to"});
+    const date_input = dialog.getByLabel("Date");
     await expect(date_input).toBeFocused();
     await date_input.fill(day);
-    await popover.getByRole("button", {name: "Go"}).click();
-    await expect(popover).toBeHidden();
+    await dialog.getByRole("button", {name: "Go"}).click();
+    await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(new RegExp(`/near/${expected.id}$`));
     await expect(selected).toHaveAttribute("data-message-id", String(expected.id));
 });
