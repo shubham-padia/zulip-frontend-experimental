@@ -23,12 +23,8 @@ import {
     demo_deadline_text,
     open_convert_dialog,
 } from "../demo_organizations/demo_organization.ts";
-import type {HotkeyFeedback} from "../hotkeys/hotkey_feedback.ts";
-import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
-import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {CircleAlertIcon, CloseIcon, InfoIcon} from "../icons.tsx";
-import {update_user_settings} from "../settings/api/account.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_owner} from "../state/permissions.ts";
 import {
@@ -40,12 +36,15 @@ import {
     save_upgrade_nag_dismissal_time,
 } from "../storage/upgrade_nag_storage.ts";
 
+import {AlertBody, AlertButton, AlertLink, LearnMoreLink} from "./alert_parts.tsx";
 import type {ManyUnreads} from "./many_unreads.ts";
 import {find_many_unreads} from "./many_unreads.ts";
+import {ManyUnreadsAlert} from "./many_unreads_alert.tsx";
 import {find_percent_muted} from "./muted_messages.ts";
 import type {NavbarAlert} from "./navbar_alerts.ts";
 import {navbar_alert} from "./navbar_alerts.ts";
 import {is_browser_unsupported, is_desktop_app_insecure} from "./outdated_app.ts";
+import {TimeZoneOffer} from "./time_zone_alert.tsx";
 
 const UPGRADE_NAG_HELP_URL =
     "https://zulip.readthedocs.io/en/latest/overview/release-lifecycle.html#upgrade-nag";
@@ -56,190 +55,21 @@ const MANAGING_MUTED_CHANNELS_HELP_URL =
     "https://zulip.com/help/mute-a-channel#managing-muted-channels";
 const APPS_URL = "https://zulip.com/apps/";
 
-function LearnMoreLink(props: {href: string}): JSX.Element {
-    return (
-        <a
-            class="frame-banner-button navbar-alert-button"
-            href={props.href}
-            target="_blank"
-            rel="noopener noreferrer"
-        >
-            {$t({defaultMessage: "Learn more"})}
-        </a>
-    );
-}
-
-// Offers to mark everything as read. The web app's text differs when
-// the server left out older unread messages.
-function ManyUnreadsAlert(props: {many_unreads: ManyUnreads; on_close: () => void}): JSX.Element {
-    const {state, actions} = use_app();
-    const [marking, set_marking] = createSignal(false);
-
-    async function mark_all_as_read(): Promise<void> {
-        set_marking(true);
-        if (await report_failure(state, actions.mark_all_as_read("all_messages"))) {
-            props.on_close();
-        } else {
-            // The alert stays, to try again.
-            set_marking(false);
-        }
-    }
-
-    return (
-        <>
-            <span class="navbar-alert-label">
-                {props.many_unreads.is_at_least
-                    ? $t(
-                          {
-                              defaultMessage:
-                                  "Welcome back! You have at least {unread_msgs_count} unread messages. Do you want to mark them all as read?",
-                          },
-                          {unread_msgs_count: props.many_unreads.count},
-                      )
-                    : $t(
-                          {
-                              defaultMessage:
-                                  "Welcome back! You have {unread_msgs_count} unread messages. Do you want to mark them all as read?",
-                          },
-                          {unread_msgs_count: props.many_unreads.count},
-                      )}
-            </span>
-            <span class="navbar-alert-buttons">
-                <button
-                    type="button"
-                    class="frame-banner-button navbar-alert-button"
-                    disabled={marking()}
-                    onClick={() => {
-                        void mark_all_as_read();
-                    }}
-                >
-                    {$t({defaultMessage: "Yes, please!"})}
-                </button>
-                <button
-                    type="button"
-                    class="frame-banner-button navbar-alert-button navbar-alert-button-quiet"
-                    onClick={() => {
-                        props.on_close();
-                    }}
-                >
-                    {$t({defaultMessage: "No, I'll catch up."})}
-                </button>
-            </span>
-        </>
-    );
-}
-
-// The time zone changes, or the offer ends, with the server's event
-// about the setting, which also takes the alert away.
-function TimeZoneOffer(props: {time_zone: string}): JSX.Element {
-    const {state, account} = use_app();
-    const [saving, set_saving] = createSignal(false);
-
-    async function save(
-        settings: Record<string, string | boolean>,
-        done: HotkeyFeedback,
-        failed: HotkeyFeedback,
-    ): Promise<void> {
-        set_saving(true);
-        try {
-            await update_user_settings(account, settings);
-            hotkey_feedback(state).show(done);
-        } catch {
-            hotkey_feedback(state).show(failed);
-        }
-        set_saving(false);
-    }
-
-    return (
-        <>
-            <span class="navbar-alert-label">
-                {$t(
-                    {
-                        defaultMessage:
-                            "Your computer's time zone differs from your Zulip profile. Update your time zone to {browser_time_zone}?",
-                    },
-                    {browser_time_zone: props.time_zone},
-                )}
-            </span>
-            <span class="navbar-alert-buttons">
-                <button
-                    type="button"
-                    class="frame-banner-button navbar-alert-button"
-                    disabled={saving()}
-                    onClick={() => {
-                        const time_zone = props.time_zone;
-                        void save(
-                            {timezone: time_zone},
-                            {
-                                title: $t({defaultMessage: "Time zone updated"}),
-                                text: $t(
-                                    {defaultMessage: "Your time zone was updated to {time_zone}."},
-                                    {time_zone},
-                                ),
-                            },
-                            {
-                                title: $t({defaultMessage: "Could not update time zone"}),
-                                text: $t({
-                                    defaultMessage: "Unexpected error updating the timezone.",
-                                }),
-                            },
-                        );
-                    }}
-                >
-                    {$t({defaultMessage: "Yes, please!"})}
-                </button>
-                <button
-                    type="button"
-                    class="frame-banner-button navbar-alert-button navbar-alert-button-quiet"
-                    disabled={saving()}
-                    onClick={() => {
-                        void save(
-                            {web_suggest_update_timezone: false},
-                            {
-                                title: $t({defaultMessage: "Setting updated"}),
-                                text: $t({
-                                    defaultMessage:
-                                        "You will no longer be prompted to update your time zone.",
-                                }),
-                            },
-                            {
-                                title: $t({defaultMessage: "Unable to update setting"}),
-                                text: $t({
-                                    defaultMessage: "There was an error updating the setting.",
-                                }),
-                            },
-                        );
-                    }}
-                >
-                    {$t({defaultMessage: "No, don't ask again."})}
-                </button>
-            </span>
-        </>
-    );
-}
-
 // An alert that leads to one page.
 function LinkAlert(props: {
     label: string;
     link_text: string;
     href: string;
-    // Whether the page opens in a new tab.
     external?: boolean;
 }): JSX.Element {
     return (
-        <>
-            <span class="navbar-alert-label">{props.label}</span>
-            <span class="navbar-alert-buttons">
-                <a
-                    class="frame-banner-button navbar-alert-button"
-                    href={props.href}
-                    target={props.external === true ? "_blank" : undefined}
-                    rel={props.external === true ? "noopener noreferrer" : undefined}
-                >
-                    {props.link_text}
-                </a>
-            </span>
-        </>
+        <AlertBody label={props.label}>
+            <AlertLink
+                label={props.link_text}
+                href={props.href}
+                external={props.external === true}
+            />
+        </AlertBody>
     );
 }
 
@@ -317,25 +147,19 @@ export function NavbarAlerts(): JSX.Element {
                             <Switch>
                                 <Match when={demo_deadline(current())}>
                                     {(deadline) => (
-                                        <>
-                                            <span class="navbar-alert-label">
-                                                {demo_deadline_text(deadline().days_remaining)}
-                                            </span>
-                                            <span class="navbar-alert-buttons">
-                                                <LearnMoreLink href={DEMO_ORGANIZATIONS_HELP_URL} />
-                                                <Show when={is_organization_owner(state)}>
-                                                    <button
-                                                        type="button"
-                                                        class="frame-banner-button navbar-alert-button"
-                                                        onClick={() => {
-                                                            open_convert_dialog();
-                                                        }}
-                                                    >
-                                                        {$t({defaultMessage: "Convert"})}
-                                                    </button>
-                                                </Show>
-                                            </span>
-                                        </>
+                                        <AlertBody
+                                            label={demo_deadline_text(deadline().days_remaining)}
+                                        >
+                                            <LearnMoreLink href={DEMO_ORGANIZATIONS_HELP_URL} />
+                                            <Show when={is_organization_owner(state)}>
+                                                <AlertButton
+                                                    label={$t({defaultMessage: "Convert"})}
+                                                    on_click={() => {
+                                                        open_convert_dialog();
+                                                    }}
+                                                />
+                                            </Show>
+                                        </AlertBody>
                                     )}
                                 </Match>
                                 <Match when={current().kind === "desktop_app_insecure"}>
@@ -410,60 +234,52 @@ export function NavbarAlerts(): JSX.Element {
                                 </Match>
                                 <Match when={most_messages_muted(current())}>
                                     {(warning) => (
-                                        <>
-                                            <span class="navbar-alert-label">
-                                                {$t(
-                                                    {
-                                                        defaultMessage:
-                                                            "{truncated_percent_muted_messages}% of your recent messages are muted, which may slow down the app.",
-                                                    },
-                                                    {
-                                                        truncated_percent_muted_messages:
-                                                            warning().percent_muted,
-                                                    },
-                                                )}
-                                            </span>
-                                            <span class="navbar-alert-buttons">
-                                                <LearnMoreLink
-                                                    href={MANAGING_MUTED_CHANNELS_HELP_URL}
-                                                />
-                                                <button
-                                                    type="button"
-                                                    class="frame-banner-button navbar-alert-button navbar-alert-button-quiet"
-                                                    onClick={() => {
-                                                        save_muted_messages_alert_dismissal_time(
-                                                            Date.now(),
-                                                        );
-                                                        set_closed(true);
-                                                    }}
-                                                >
-                                                    {$t({defaultMessage: "Dismiss for 3 months"})}
-                                                </button>
-                                            </span>
-                                        </>
+                                        <AlertBody
+                                            label={$t(
+                                                {
+                                                    defaultMessage:
+                                                        "{truncated_percent_muted_messages}% of your recent messages are muted, which may slow down the app.",
+                                                },
+                                                {
+                                                    truncated_percent_muted_messages:
+                                                        warning().percent_muted,
+                                                },
+                                            )}
+                                        >
+                                            <LearnMoreLink
+                                                href={MANAGING_MUTED_CHANNELS_HELP_URL}
+                                            />
+                                            <AlertButton
+                                                label={$t({defaultMessage: "Dismiss for 3 months"})}
+                                                quiet
+                                                on_click={() => {
+                                                    save_muted_messages_alert_dismissal_time(
+                                                        Date.now(),
+                                                    );
+                                                    set_closed(true);
+                                                }}
+                                            />
+                                        </AlertBody>
                                     )}
                                 </Match>
                                 <Match when={current().kind === "server_needs_upgrade"}>
-                                    <span class="navbar-alert-label">
-                                        {$t({
+                                    <AlertBody
+                                        label={$t({
                                             defaultMessage:
                                                 "This Zulip server is running an old version and should be upgraded.",
                                         })}
-                                    </span>
-                                    <span class="navbar-alert-buttons">
+                                    >
                                         <LearnMoreLink href={UPGRADE_NAG_HELP_URL} />
-                                        <button
-                                            type="button"
-                                            class="frame-banner-button navbar-alert-button navbar-alert-button-quiet"
-                                            onClick={() => {
+                                        <AlertButton
+                                            label={$t({defaultMessage: "Dismiss for a week"})}
+                                            quiet
+                                            on_click={() => {
                                                 const now = Date.now();
                                                 save_upgrade_nag_dismissal_time(now);
                                                 set_dismissed_at(now);
                                             }}
-                                        >
-                                            {$t({defaultMessage: "Dismiss for a week"})}
-                                        </button>
-                                    </span>
+                                        />
+                                    </AlertBody>
                                 </Match>
                             </Switch>
                         </div>
