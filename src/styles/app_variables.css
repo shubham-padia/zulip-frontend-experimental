@@ -116,6 +116,14 @@
     /* Windows over the app, and cards that stand alone. */
     --border-radius-dialog: 14px;
     --border-radius-row: 6px;
+    /* A row or band that is almost as wide as the sheet. */
+    --border-radius-wide-row: 8px;
+    --wide-row-margin-inline: 8px;
+
+    @media (width < 768px) {
+        --wide-row-margin-inline: 4px;
+    }
+
     --border-radius-message: 6px;
     /* Pictures of people. */
     --border-radius-avatar: calc(var(--scaled-px) * 8);
