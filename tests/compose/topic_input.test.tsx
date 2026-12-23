@@ -165,6 +165,33 @@ describe("TopicInput", () => {
         app.dispose();
     });
 
+    it("keeps the highlight on its topic when a message arrives", () => {
+        const {app, input, value} = setup({channel_id: 9});
+        type(input, "l");
+        const shown = options(app);
+        press(input, "ArrowDown");
+        press(input, "ArrowDown");
+        app.update((draft) => {
+            draft.topics[9] = [{topic: "late lunch", max_message_id: 20}, ...draft.topics[9]!];
+        });
+        expect(options(app)).toEqual(shown);
+        // The channel's list of topics, once it is fetched, adds to them.
+        app.update((draft) => {
+            draft.fetched_topics[9] = true;
+        });
+        expect(options(app)).toContain("late lunch");
+        type(input, "lu");
+        press(input, "ArrowDown");
+        app.update((draft) => {
+            draft.topics[9] = [{topic: "lullaby", max_message_id: 30}, ...draft.topics[9]!];
+        });
+        const picked = app.container.querySelector("[aria-selected=true]")!.textContent;
+        press(input, "Enter");
+        expect(value()).toBe(picked);
+        expect(value()).not.toBe("lu");
+        app.dispose();
+    });
+
     it("empties the field with the New topic button, as the web app", () => {
         const {app, input, value} = setup({channel_id: 9, new_topic_button: true});
         const button = (): HTMLButtonElement | null =>

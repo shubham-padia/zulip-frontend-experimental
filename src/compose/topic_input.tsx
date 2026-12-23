@@ -7,7 +7,7 @@
 import "./topic_input.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, createUniqueId, untrack} from "solid-js";
 
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
@@ -127,7 +127,7 @@ export function TopicInput(props: {
         }
         return props.placeholder ?? $t({defaultMessage: "Topic"});
     };
-    const topics = (): string[] => {
+    const get_topics = (): string[] => {
         if (props.channel_id === undefined || empty_topic_only()) {
             return [];
         }
@@ -136,10 +136,7 @@ export function TopicInput(props: {
         }
         return (state.topics[props.channel_id] ?? []).map((summary) => summary.topic);
     };
-    const options = createMemo((): TopicOption[] => {
-        if (!open()) {
-            return [];
-        }
+    function get_options(): TopicOption[] {
         const people =
             props.on_select_person !== undefined && wants_people(props.value)
                 ? get_topic_person_suggestions(props.value, state, {
@@ -151,11 +148,24 @@ export function TopicInput(props: {
                 : [];
         return get_topic_suggestions(
             props.value,
-            topics(),
+            get_topics(),
             state.realm,
             can_create_topic(),
             people,
         );
+    }
+    // They stay as they are when messages arrive, as in the web app, so
+    // that Enter or a click picks what the user sees. The channel's
+    // topics are new once they are fetched.
+    const looked_up = (): unknown[] => [
+        props.value,
+        props.channel_id,
+        props.topics,
+        props.channel_id !== undefined && state.fetched_topics[props.channel_id],
+    ];
+    const options = createMemo((): TopicOption[] => {
+        looked_up();
+        return open() ? untrack(get_options) : [];
     });
     const navigation = create_typeahead_navigation(options);
     const shown = (): boolean => options().length > 0;
