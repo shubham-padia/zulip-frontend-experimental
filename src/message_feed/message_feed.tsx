@@ -102,6 +102,7 @@ import {SubscriptionChangeText, SubscriptionNote} from "./subscription_note.tsx"
 import {format_recipient_date} from "./time_format.ts";
 import type {TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
+import {TopicStart} from "./topic_start.tsx";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import "./message_feed.css";
@@ -1572,6 +1573,7 @@ function NarrowFeed(props: {
                                                 <HistoryLimitNotice />
                                             </Show>
                                         </div>
+                                        <TopicStart narrow={props.narrow} />
                                     </Show>
                                     <Show when={block_by_key().get(key)}>
                                         {(block) => (
