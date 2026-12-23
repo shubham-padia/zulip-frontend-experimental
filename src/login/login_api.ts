@@ -157,7 +157,14 @@ export type CodeStep = {
     name: string;
     // The form field for the code.
     code_field: string;
+    // What the server says about where the code comes from.
+    instructions: string;
+    // The user's other ways to get a code.
+    alternatives: CodeAlternative[];
 };
+
+// A button of the server's form, such as one for a backup phone.
+export type CodeAlternative = {name: string; value: string; label: string};
 
 export type LoginResult =
     | {kind: "logged_in"}
@@ -166,6 +173,11 @@ export type LoginResult =
     | {kind: "code_needed"; step: CodeStep; errors: string[]}
     // Translated by the server. Empty if it gave no reason.
     | {kind: "refused"; errors: string[]};
+
+// As the browser would show it, on one line.
+function element_text(element: Element | null | undefined): string {
+    return (element?.textContent ?? "").replaceAll(/\s+/g, " ").trim();
+}
 
 // login.html has a <div> for each error, and reset.html an alert.
 function page_errors(page: Document): string[] {
@@ -179,11 +191,24 @@ function page_errors(page: Document): string[] {
 const step_field = "two_factor_login_view-current_step";
 
 function page_code_step(page: Document): CodeStep | undefined {
-    const name = page.querySelector<HTMLInputElement>(
-        `input[name="${CSS.escape(step_field)}"]`,
-    )?.value;
+    const step = page.querySelector<HTMLInputElement>(`input[name="${CSS.escape(step_field)}"]`);
     const code_field = page.querySelector<HTMLInputElement>('input[name$="-otp_token"]')?.name;
-    return name === undefined || code_field === undefined ? undefined : {name, code_field};
+    if (step === null || code_field === undefined) {
+        return undefined;
+    }
+    const buttons = page.querySelectorAll<HTMLButtonElement>(
+        "button[name=challenge_device], button[name=wizard_goto_step]",
+    );
+    return {
+        name: step.value,
+        code_field,
+        instructions: element_text(step.form?.querySelector("p")),
+        alternatives: Array.from(buttons, (button) => ({
+            name: button.name,
+            value: button.value,
+            label: element_text(button),
+        })),
+    };
 }
 
 async function read_login_response(response: Response, csrf_token: string): Promise<LoginResult> {
@@ -223,6 +248,15 @@ export async function log_in(username: string, password: string): Promise<LoginR
 // password.
 export async function send_login_code(step: CodeStep, code: string): Promise<LoginResult> {
     return submit_login({[step_field]: step.name, [step.code_field]: code});
+}
+
+// Has the server ask for a code from somewhere else, and send that
+// code if it is one for a phone.
+export async function choose_code_alternative(
+    step: CodeStep,
+    alternative: CodeAlternative,
+): Promise<LoginResult> {
+    return submit_login({[step_field]: step.name, [alternative.name]: alternative.value});
 }
 
 export type PasswordResetResult =

@@ -332,6 +332,79 @@ describe("LoginPage", () => {
             expect(container.querySelector("[role=alert]")).toBeNull();
         });
 
+        it("lets the user use a backup token instead", async () => {
+            const with_backup = login_page_response({
+                content: `
+                    <form>
+                        <input type="hidden" name="two_factor_login_view-current_step" value="token">
+                        <p>Please enter the 6-digit number\n from your token generator.</p>
+                        <input type="text" name="token-otp_token">
+                        <button name="challenge_device" value="phone/7" type="submit">
+                            Send text message to +31 ** *** **21
+                        </button>
+                        <button name="wizard_goto_step" value="backup" type="submit">
+                            Use backup token
+                        </button>
+                        <button name="button" type="submit">Log in</button>
+                    </form>`,
+            });
+            const backup = login_page_response({
+                content: `
+                    <form>
+                        <input type="hidden" name="two_factor_login_view-current_step" value="backup">
+                        <p>Please enter one of these backup tokens.</p>
+                        <input type="text" name="backup-otp_token">
+                    </form>`,
+            });
+            const replies = [with_backup, backup, redirect_response()];
+            const requests: Record<string, string>[] = [];
+            const {container} = await render_page({
+                submit(init) {
+                    requests.push(request_params(init));
+                    return replies.shift()!;
+                },
+            });
+            submit_password(container);
+            await vi.waitFor(() => {
+                expect(container.querySelector(".login-form-text")?.textContent).toBe(
+                    "Please enter the 6-digit number from your token generator.",
+                );
+            });
+            const buttons = [
+                ...container.querySelectorAll<HTMLButtonElement>("button[type=submit]"),
+            ];
+            expect(buttons.map((button) => button.textContent)).toEqual([
+                "Log in",
+                "Send text message to +31 ** *** **21",
+                "Use backup token",
+            ]);
+            expect(buttons[2]!.formNoValidate).toBe(true);
+            // jsdom validates the form all the same.
+            type(container.querySelector("input")!, "1");
+            buttons[2]!.click();
+            await vi.waitFor(() => {
+                expect(container.querySelector("label")?.textContent).toBe("Backup token");
+            });
+            expect(container.querySelector("[role=alert]")).toBeNull();
+            expect(document.activeElement).toBe(container.querySelector("input"));
+            expect(requests[1]).toEqual({
+                csrfmiddlewaretoken: "test-csrf-token",
+                next: "/",
+                "two_factor_login_view-current_step": "token",
+                wizard_goto_step: "backup",
+            });
+
+            type(container.querySelector("input")!, "jfmibhkt");
+            container.querySelector("form")!.requestSubmit();
+            await vi.waitFor(() => {
+                expect(on_login).toHaveBeenCalledTimes(1);
+            });
+            expect(requests[2]).toMatchObject({
+                "two_factor_login_view-current_step": "backup",
+                "backup-otp_token": "jfmibhkt",
+            });
+        });
+
         it("starts over with the password when the server says so", async () => {
             const {container} = await render_code_form(() =>
                 login_page_response({errors: ["Your session has timed out. Please login again."]}),
