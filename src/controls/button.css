@@ -34,7 +34,7 @@
 
         &:disabled,
         &[aria-disabled="true"] {
-            opacity: 0.45;
+            opacity: 0.6;
             cursor: default;
         }
 
