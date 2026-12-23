@@ -2,6 +2,8 @@
 // Zulip's popovers: on the preferred side, flipped to the other side
 // when it does not fit there, and shifted to stay in the window.
 
+import {clamp} from "../util.ts";
+
 export type PopoverPlacement = "bottom-start" | "bottom-end" | "right-start" | "left-start";
 
 // The placement on a right-to-left page, whose layout is mirrored.
@@ -27,10 +29,6 @@ export type PopoverPosition = {
 // kept between the popover and the window's edges.
 export const POPOVER_GAP_PX = 6;
 export const POPOVER_EDGE_PX = 8;
-
-function clamp(value: number, min: number, max: number): number {
-    return Math.max(min, Math.min(value, max));
-}
 
 export function compute_popover_position(
     anchor: Rect,

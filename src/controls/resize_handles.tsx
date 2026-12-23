@@ -8,6 +8,8 @@ import "./resize_handles.css";
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
+import {clamp} from "../util.ts";
+
 type Handle = {
     name: string;
     // Which way the pointer moves to make the box larger: 1 for right
@@ -34,8 +36,8 @@ function parse_bound(value: string, fallback: number): number {
     return Number.isFinite(bound) ? bound : fallback;
 }
 
-function clamp(value: number, min: string, max: string): number {
-    return Math.max(parse_bound(min, 0), Math.min(parse_bound(max, Infinity), value));
+function clamp_size(size: number, min: string, max: string): number {
+    return clamp(size, parse_bound(min, 0), parse_bound(max, Infinity));
 }
 
 export function ResizeHandles(props: {box: () => HTMLElement | undefined}): JSX.Element {
@@ -63,11 +65,11 @@ export function ResizeHandles(props: {box: () => HTMLElement | undefined}): JSX.
         const style = getComputedStyle(box);
         if (handle.x !== 0) {
             const width = start.width + 2 * handle.x * (event.clientX - start.x);
-            box.style.width = `${clamp(width, style.minWidth, style.maxWidth)}px`;
+            box.style.width = `${clamp_size(width, style.minWidth, style.maxWidth)}px`;
         }
         if (handle.y !== 0) {
             const height = start.height + 2 * handle.y * (event.clientY - start.y);
-            box.style.height = `${clamp(height, style.minHeight, style.maxHeight)}px`;
+            box.style.height = `${clamp_size(height, style.minHeight, style.maxHeight)}px`;
         }
     }
 
