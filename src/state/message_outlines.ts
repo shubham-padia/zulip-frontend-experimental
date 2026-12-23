@@ -67,7 +67,9 @@ function create_outline_groups(state: OutlineState): () => (readonly MessageOutl
     const grouped_ids = createMemo(
         () => {
             const result = new Map<number, number[]>();
-            for (const key of Object.keys(state.messages)) {
+            // Object.keys would also ask the store about each key,
+            // which takes several times as long.
+            for (const key of Reflect.ownKeys(state.messages)) {
                 const id = Number(key);
                 const index = Math.trunc(id / GROUP_ID_RANGE);
                 const ids = result.get(index);
