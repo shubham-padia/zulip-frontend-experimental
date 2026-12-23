@@ -3,15 +3,8 @@
 // them (Apache-2.0): today, yesterday, the day before, a week ago
 // and a month ago, or the dates a half-typed "yyyy-mm-dd" can be.
 
+import {format_iso_date, is_same_day} from "../dates.ts";
 import {parse_date_operand} from "../narrow_terms.ts";
-
-function pad(value: number, length: number): string {
-    return String(value).padStart(length, "0");
-}
-
-export function format_date_operand(date: Date): string {
-    return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
-}
 
 function days_before(date: Date, days: number): Date {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() - days);
@@ -33,7 +26,7 @@ function default_dates(now: Date): DefaultDate[] {
         {date: days_before(now, 1), search_pill_value: "yesterday"},
         {
             date: day_before_yesterday,
-            search_pill_value: format_date_operand(day_before_yesterday),
+            search_pill_value: format_iso_date(day_before_yesterday),
         },
         {date: days_before(now, 7), search_pill_value: "a week ago"},
         {date: a_month_before(now), search_pill_value: "a month ago"},
@@ -55,9 +48,10 @@ export function try_match_operand_with_date(operand: string, target: Date): Date
         return undefined;
     }
     const [year_part = "", month_part = "", day_part = ""] = cleaned.split("-", 3);
-    const [target_year = "", target_month = "", target_day = ""] = format_date_operand(
-        target,
-    ).split("-", 3);
+    const [target_year = "", target_month = "", target_day = ""] = format_iso_date(target).split(
+        "-",
+        3,
+    );
     let still_matching = true;
 
     function final_segment(
@@ -91,33 +85,25 @@ export function get_matching_default_date_suggestions(
 ): string[] {
     const defaults = default_dates(now);
     if (operand === "") {
-        return defaults.map(({date}) => `date:${format_date_operand(date)}`);
+        return defaults.map(({date}) => `date:${format_iso_date(date)}`);
     }
     const dates = new Set<string>();
     const by_name = new Set<string>();
     for (const {date} of defaults) {
         const parsed = try_match_operand_with_date(operand, date);
         if (parsed !== undefined) {
-            dates.add(`date:${format_date_operand(parsed)}`);
+            dates.add(`date:${format_iso_date(parsed)}`);
             continue;
         }
         // Not a date: it can be the start of a name, such as "yes"
         // for yesterday.
         for (const candidate of defaults) {
             if (phrase_match(operand, candidate.search_pill_value)) {
-                by_name.add(`date:${format_date_operand(candidate.date)}`);
+                by_name.add(`date:${format_iso_date(candidate.date)}`);
             }
         }
     }
     return [...dates, ...by_name];
-}
-
-function same_day(a: Date, b: Date): boolean {
-    return (
-        a.getFullYear() === b.getFullYear() &&
-        a.getMonth() === b.getMonth() &&
-        a.getDate() === b.getDate()
-    );
 }
 
 export type DatePillName = "today" | "yesterday" | "a_week_ago" | "a_month_ago";
@@ -130,19 +116,19 @@ export function date_pill_name(operand: string, now: Date = new Date()): DatePil
     if (date === undefined) {
         return undefined;
     }
-    if (same_day(date, now)) {
+    if (is_same_day(date, now)) {
         return "today";
     }
-    if (same_day(date, days_before(now, 1))) {
+    if (is_same_day(date, days_before(now, 1))) {
         return "yesterday";
     }
-    if (same_day(date, days_before(now, 2))) {
+    if (is_same_day(date, days_before(now, 2))) {
         return undefined;
     }
-    if (same_day(date, a_month_before(now))) {
+    if (is_same_day(date, a_month_before(now))) {
         return "a_month_ago";
     }
-    if (same_day(date, days_before(now, 7))) {
+    if (is_same_day(date, days_before(now, 7))) {
         return "a_week_ago";
     }
     return undefined;

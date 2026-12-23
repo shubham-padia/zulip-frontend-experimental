@@ -2,7 +2,7 @@
 // web/src/timerender.ts. Formats come from Intl in the user's
 // locale.
 
-import {calendar_days_between} from "../dates.ts";
+import {calendar_days_between, is_same_day} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {time_zone_with_utc_offset} from "../rendered_markdown/postprocess_content.ts";
 
@@ -85,10 +85,7 @@ export function format_quoted_time(
     twenty_four_hour_time: boolean,
 ): string {
     const time = new Date(timestamp * 1000);
-    if (
-        quoting_timestamp !== undefined &&
-        calendar_days_between(time, new Date(quoting_timestamp * 1000)) === 0
-    ) {
+    if (quoting_timestamp !== undefined && is_same_day(time, new Date(quoting_timestamp * 1000))) {
         return format_message_time(timestamp, twenty_four_hour_time);
     }
     return intl.formatDate(time, {
