@@ -3,7 +3,7 @@
 .gear-menu-header {
     margin: 0 -6px 6px;
     padding: 6px 16px 10px;
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line-menu);
 }
 
 .gear-menu-realm-name {

@@ -598,6 +598,8 @@
     /* Hairlines. */
     --color-line: light-dark(hsl(225deg 19% 92%), hsl(222deg 18% 22%));
     --color-line-strong: light-dark(hsl(222deg 21% 88%), hsl(222deg 17% 32%));
+    /* On a menu, which is lighter than the page in the dark theme. */
+    --color-line-menu: light-dark(var(--color-line), hsl(0deg 0% 100% / 10%));
 
     /* Boxes and circles to check: dark enough to be found by
        themselves on a sheet. */
