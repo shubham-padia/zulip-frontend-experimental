@@ -246,6 +246,12 @@ function apply_delete_message(
         if (message?.type === "private") {
             dm_conversations.add(dm_conversation_key(message.recipient_ids, draft.current_user_id));
         }
+        if (event.stream_id !== undefined && event.topic !== undefined) {
+            draft.topics_of_deleted_messages[message_id] = {
+                channel_id: event.stream_id,
+                topic: event.topic,
+            };
+        }
         remove_unread(draft, message_id);
         set_starred(draft, message_id, false);
         Reflect.deleteProperty(draft.messages, message_id);

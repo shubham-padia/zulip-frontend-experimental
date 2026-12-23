@@ -674,6 +674,7 @@ describe("delete_message events", () => {
             topic: "lunch",
         });
         expect(Object.keys(state.messages)).toEqual(["5"]);
+        expect(state.topics_of_deleted_messages).toEqual({6: {channel_id: 9, topic: "lunch"}});
         expect(state.narrows["channel:9"]?.message_ids).toEqual([5]);
         expect(state.unread_message_ids).toEqual({});
         expect(state.unread_channel_messages).toEqual({});
