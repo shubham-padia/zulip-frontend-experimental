@@ -16,8 +16,7 @@ import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {KeptChangesContext, create_kept_changes} from "../settings/pending_changes.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
-import {is_user_in_group} from "../state/user_groups.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name, is_user_in_group} from "../state/user_groups.ts";
 
 import {associated_subgroup_names} from "./browse_groups.ts";
 import {DeactivateGroupDialog} from "./deactivate_group_dialog.tsx";
@@ -57,7 +56,7 @@ function JoinGroupDialog(props: {
                         defaultMessage:
                             "You are already a member of this group because you are a member of a subgroup ({subgroup_names}). Are you sure you want to join it directly as well?",
                     },
-                    {subgroup_names: associated_subgroup_names(state, props.group)},
+                    {subgroup_names: associated_subgroup_names(props.group, state)},
                 )}
             </p>
         </SettingsDialog>

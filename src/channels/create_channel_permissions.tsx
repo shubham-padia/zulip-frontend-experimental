@@ -16,6 +16,7 @@ import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_owner} from "../state/permissions.ts";
 import type {AppState, ChannelTopicsPolicy, GroupSettingValue} from "../state/types.ts";
+import {get_user_group_from_name} from "../state/user_groups.ts";
 
 import {can_set_realm_limited_setting} from "./channel_permissions.ts";
 import {
@@ -154,7 +155,6 @@ export function default_channel_group_settings(state: AppState): NewChannelGroup
     const supported =
         read_setting(state.settings_data, "server_supported_permission_settings", defaults_schema)
             ?.stream ?? {};
-    const groups = Object.values(state.user_groups);
     const may_set_delete_policy = can_set_realm_limited_setting(
         state,
         undefined,
@@ -171,9 +171,10 @@ export function default_channel_group_settings(state: AppState): NewChannelGroup
                 settings[name] = {direct_members: [state.current_user_id], direct_subgroups: []};
                 continue;
             }
-            const group = groups.find(
-                (candidate) => candidate.is_system_group && candidate.name === default_group_name,
-            );
+            const group =
+                default_group_name === undefined
+                    ? undefined
+                    : get_user_group_from_name(default_group_name, state);
             if (group !== undefined) {
                 settings[name] = group.id;
             }
