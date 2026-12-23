@@ -1,6 +1,7 @@
 import {expect, it} from "vitest";
 
-import {vivid_channel_color} from "../src/channel_color.ts";
+import {channel_name_color, vivid_channel_color} from "../src/channel_color.ts";
+import {channel_color_palette} from "../src/popovers/channel_popover.tsx";
 
 it("deepens Zulip's pastel channel colors, keeping their hue", () => {
     // Zulip's default palette: green, blue, purple, pink, yellow.
@@ -24,4 +25,46 @@ it("keeps grays gray", () => {
 it("keeps colors it cannot read", () => {
     expect(vivid_channel_color("hsl(0deg 0% 50%)")).toBe("hsl(0deg 0% 50%)");
     expect(vivid_channel_color(undefined)).toBe(undefined);
+});
+
+// The WCAG contrast of two #rrggbb colors.
+function luminance(color: string): number {
+    const [red, green, blue] = [1, 3, 5].map((start) => {
+        const value = Number.parseInt(color.slice(start, start + 2), 16) / 255;
+        return value <= 0.040_45 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+}
+
+function contrast(a: string, b: string): number {
+    const [darker, lighter] = [luminance(a), luminance(b)].toSorted((x, y) => x - y);
+    return (lighter! + 0.05) / (darker! + 0.05);
+}
+
+// As the color-mix() of the Inbox's bars.
+function tint(color: string, share: number, surface: string): string {
+    const mixed = [1, 3, 5].map((start) => {
+        const [over, under] = [color, surface].map((hex) =>
+            Number.parseInt(hex.slice(start, start + 2), 16),
+        );
+        return Math.round(over! * share + under! * (1 - share))
+            .toString(16)
+            .padStart(2, "0");
+    });
+    return `#${mixed.join("")}`;
+}
+
+it("gives channel names enough contrast on a tint of their color", () => {
+    const colors = channel_color_palette.flat();
+    for (const color of [...colors, "#000000", "#ffffff", "#00ff00", "#0000ff", "#ffff00"]) {
+        const vivid = vivid_channel_color(color);
+        const light = contrast(channel_name_color(color, "light"), tint(vivid, 0.16, "#ffffff"));
+        const dark = contrast(channel_name_color(color, "dark"), tint(vivid, 0.28, "#1e2433"));
+        expect(light, `${color} in light`).toBeGreaterThanOrEqual(4.5);
+        expect(dark, `${color} in dark`).toBeGreaterThanOrEqual(4.5);
+    }
+});
+
+it("keeps a name's color that it cannot read", () => {
+    expect(channel_name_color("hsl(0deg 0% 50%)", "light")).toBe("hsl(0deg 0% 50%)");
 });
