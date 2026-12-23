@@ -385,9 +385,12 @@ describe("RecentView", () => {
         expect(headers[3]!.getAttribute("aria-sort")).toBe("ascending");
         expect(names(container)).toEqual(["lunch", "Othello"]);
         click(headers[1]!.querySelector("button"));
-        expect(headers[1]!.getAttribute("aria-sort")).toBe("descending");
+        expect(headers[1]!.getAttribute("aria-sort")).toBe("ascending");
         expect(headers[3]!.hasAttribute("aria-sort")).toBe(false);
-        expect(names(container)).toEqual(["lunch", "Othello"]);
+        expect(names(container)).toEqual(["Othello", "lunch"]);
+        // As in the web app, each column keeps its direction.
+        click(headers[3]!.querySelector("button"));
+        expect(headers[3]!.getAttribute("aria-sort")).toBe("ascending");
     });
 
     it("sorts by unread count while a listed conversation is unread", () => {
