@@ -11,14 +11,17 @@ import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payl
 
 const account = {csrf_token: "test-csrf-token"};
 
-function setup(state: AppState = make_app_state()): {state: AppState; actions: DataActions} {
+function setup(
+    state: AppState = make_app_state(),
+    signal = new AbortController().signal,
+): {state: AppState; actions: DataActions} {
     const actions = create_actions({
         account,
         state,
         update(change) {
             change(state);
         },
-        signal: new AbortController().signal,
+        signal,
         queue_id: () => "q1",
         restart_events: vi.fn(),
         max_message_id: () => 40,
@@ -228,6 +231,21 @@ describe("load_user_presence", () => {
             idle_timestamp: undefined,
             server_timestamp: now_seconds,
         });
+    });
+
+    it("does nothing once the session ended", async () => {
+        const session = new AbortController();
+        const {state, actions} = setup(make_app_state(), session.signal);
+        const request = Promise.withResolvers<Response>();
+        vi.stubGlobal(
+            "fetch",
+            vi.fn<typeof fetch>(async () => await request.promise),
+        );
+        const loading = actions.load_user_presence(8);
+        session.abort();
+        request.reject(new DOMException("Aborted", "AbortError"));
+        await loading;
+        expect(state.presences[8]).toBeUndefined();
     });
 
     it("keeps presence that an event brought during the request", async () => {
