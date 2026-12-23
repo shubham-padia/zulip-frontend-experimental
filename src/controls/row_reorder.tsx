@@ -2,7 +2,7 @@
 // SortableJS lists.
 
 import type {JSX} from "@solidjs/web";
-import {createEffect, createSignal} from "solid-js";
+import {createEffect, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../i18n.ts";
 
@@ -10,7 +10,7 @@ import {RowMoveHandle} from "./row_move_handle.tsx";
 
 // The ids in their new order after moving one before or after
 // another, or by a step with the keyboard.
-export function move_id(ids: readonly number[], moved: number, target_index: number): number[] {
+export function move_id<Id>(ids: readonly Id[], moved: Id, target_index: number): Id[] {
     const rest = ids.filter((id) => id !== moved);
     const index = Math.max(0, Math.min(target_index, rest.length));
     return [...rest.slice(0, index), moved, ...rest.slice(index)];
@@ -38,38 +38,71 @@ export function create_moved_handle_focus(
     };
 }
 
+type RowReorder<Id> = {
+    // The order to show the rows in.
+    order: () => readonly Id[];
+    dragged: () => Id | undefined;
+    row_props: (id: Id) => Pick<JSX.HTMLAttributes<HTMLElement>, "onDragOver" | "onDrop">;
+    // What makes more of a row than its handle start a drag.
+    drag_props: (
+        id: Id,
+    ) => Pick<JSX.HTMLAttributes<HTMLElement>, "draggable" | "onDragStart" | "onDragEnd">;
+    Handle: (props: {id: Id; label: string}) => JSX.Element;
+};
+
 // Drag-and-drop reordering of a list's rows. A row is dragged by its
 // handle; the handle also moves its row with the up and down arrow
-// keys. While a row is dragged, order() is the order shown; on drop,
-// on_reorder gets the new order, which the server's event then
-// confirms.
-export function create_row_reorder(options: {
-    ids: () => readonly number[];
-    on_reorder: (ids: number[]) => void;
-}): {
-    order: () => readonly number[];
-    dragged: () => number | undefined;
-    row_props: (id: number) => Pick<JSX.HTMLAttributes<HTMLElement>, "onDragOver" | "onDrop">;
-    Handle: (props: {id: number; label: string}) => JSX.Element;
-} {
-    const [preview, set_preview] = createSignal<number[] | undefined>(undefined);
-    const [dragged, set_dragged] = createSignal<number | undefined>(undefined);
-    const order = (): readonly number[] => preview() ?? options.ids();
+// keys. on_reorder gets the new order, which shows until the ids
+// change, as with the server's event, or until on_reorder tells that
+// it was not saved.
+export function create_row_reorder<Id extends number | string>(options: {
+    ids: () => readonly Id[];
+    on_reorder: (ids: Id[]) => boolean | Promise<boolean>;
+}): RowReorder<Id> {
+    const ids_text = createMemo(() => options.ids().join(","));
+    const [new_order, set_new_order] = createSignal<readonly Id[] | undefined>(() => {
+        ids_text();
+        return undefined;
+    });
+    const [dragged, set_dragged] = createSignal<Id | undefined>(undefined);
+    const order = (): readonly Id[] => new_order() ?? options.ids();
 
-    const keep_focus = create_moved_handle_focus(options.ids);
+    const keep_focus = create_moved_handle_focus(order);
 
-    const finish = (): void => {
-        const moved = preview();
-        set_preview(undefined);
-        set_dragged(undefined);
-        if (moved !== undefined && moved.join(",") !== options.ids().join(",")) {
-            options.on_reorder(moved);
+    async function save(moved: Id[]): Promise<void> {
+        set_new_order(moved);
+        if (!(await options.on_reorder(moved)) && new_order() === moved) {
+            set_new_order(undefined);
         }
-    };
+    }
+
+    const drag_props: RowReorder<Id>["drag_props"] = (id) => ({
+        draggable: "true",
+        onDragStart(event) {
+            set_dragged(() => id);
+            const row = event.currentTarget.closest("tr, li");
+            if (event.dataTransfer !== null) {
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", String(id));
+                // A row that is dragged itself is its own picture.
+                if (row !== null && row !== event.currentTarget) {
+                    event.dataTransfer.setDragImage(row, 16, 16);
+                }
+            }
+        },
+        onDragEnd() {
+            // A drop outside the list keeps the old order.
+            if (dragged() !== undefined) {
+                set_new_order(undefined);
+                set_dragged(undefined);
+            }
+        },
+    });
 
     return {
         order,
         dragged,
+        drag_props,
         row_props(id) {
             return {
                 onDragOver(event) {
@@ -87,47 +120,32 @@ export function create_row_reorder(options: {
                     const after = event.clientY > rect.top + rect.height / 2;
                     const current = order().filter((item) => item !== moving);
                     const index = current.indexOf(id) + (after ? 1 : 0);
-                    set_preview(move_id(order(), moving, index));
+                    set_new_order(move_id(order(), moving, index));
                 },
                 onDrop(event) {
                     event.preventDefault();
-                    finish();
+                    set_dragged(undefined);
+                    const moved = new_order();
+                    if (moved !== undefined && moved.join(",") !== ids_text()) {
+                        void save([...moved]);
+                    }
                 },
             };
         },
         Handle(props) {
             return (
                 <RowMoveHandle
-                    draggable="true"
+                    {...drag_props(props.id)}
                     label={props.label}
                     tooltip={$t({defaultMessage: "Drag to reorder"})}
-                    onDragStart={(event) => {
-                        set_dragged(props.id);
-                        set_preview([...options.ids()]);
-                        const row = event.currentTarget.closest("tr, li");
-                        if (event.dataTransfer !== null) {
-                            event.dataTransfer.effectAllowed = "move";
-                            event.dataTransfer.setData("text/plain", String(props.id));
-                            if (row !== null) {
-                                event.dataTransfer.setDragImage(row, 16, 16);
-                            }
-                        }
-                    }}
-                    onDragEnd={() => {
-                        // A drop outside the list keeps the old order.
-                        if (dragged() !== undefined) {
-                            set_preview(undefined);
-                            set_dragged(undefined);
-                        }
-                    }}
                     on_move={(step, handle) => {
-                        const ids = options.ids();
+                        const ids = order();
                         const target = ids.indexOf(props.id) + step;
                         if (target < 0 || target >= ids.length) {
                             return;
                         }
                         keep_focus(handle);
-                        options.on_reorder(move_id(ids, props.id, target));
+                        void save(move_id(ids, props.id, target));
                     }}
                 />
             );

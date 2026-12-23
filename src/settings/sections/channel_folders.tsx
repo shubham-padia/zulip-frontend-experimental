@@ -65,13 +65,13 @@ export function ChannelFoldersSection(): JSX.Element {
 
     const reorder = create_row_reorder({
         ids: () => folders().map((folder) => folder.id),
-        on_reorder(ids) {
+        async on_reorder(ids) {
             // As the web app, archived folders go last, by name.
             const archived = (all_folders() ?? [])
                 .filter((folder) => folder.is_archived)
                 .toSorted((a, b) => strcmp(a.name.toLowerCase(), b.name.toLowerCase()))
                 .map((folder) => folder.id);
-            void order_status.run(async () => {
+            return order_status.run(async () => {
                 await reorder_channel_folders(account, [...ids, ...archived]);
             });
         },

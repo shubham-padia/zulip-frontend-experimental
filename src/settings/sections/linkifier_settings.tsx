@@ -107,9 +107,9 @@ export function LinkifierSettings(): JSX.Element {
 
     const reorder = create_row_reorder({
         ids: () => linkifiers().map((linkifier) => linkifier.id),
-        on_reorder(ids) {
+        async on_reorder(ids) {
             set_added(false);
-            void order_status.run(async () => {
+            return order_status.run(async () => {
                 await reorder_linkifiers(account, ids);
             });
         },
