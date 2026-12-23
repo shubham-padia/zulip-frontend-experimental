@@ -296,14 +296,14 @@
        line. */
     > .user-card-main-actions {
         margin-block-end: 6px;
-        border-block-end: 1px solid var(--color-line);
+        border-block-end: 1px solid var(--color-line-menu);
         margin-inline: -6px;
         padding-inline: 16px;
     }
 
     &:not(:has(> .user-card-main-actions), :empty) {
         padding-block-start: 6px;
-        border-block-start: 1px solid var(--color-line);
+        border-block-start: 1px solid var(--color-line-menu);
     }
 }
 
@@ -322,8 +322,19 @@
     cursor: pointer;
 }
 
+/* On a sheet, everything starts where its cards do. */
+.popover-sheet .user-card-header {
+    padding-inline: 12px;
+}
+
 .popover-sheet .user-card-actions {
     padding-inline: 12px;
+
+    > .user-card-main-actions {
+        margin-inline: 0;
+        padding-inline: 0;
+        border-block-end: 0;
+    }
 }
 
 .popover-sheet .user-card-main-action {
