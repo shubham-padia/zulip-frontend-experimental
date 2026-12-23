@@ -106,7 +106,7 @@ describe("ChannelsOverlay", () => {
             container.querySelector(".channels-overlay-title")!.id,
         );
         expect(rows(container)).toEqual(["Denmark"]);
-        expect(document.activeElement).toBe(container.querySelector(".channels-overlay-filter"));
+        expect(document.activeElement).toBe(container.querySelector(".settings-filter-input"));
 
         container.querySelector<HTMLButtonElement>(".channels-overlay-close")!.click();
         await next_task();
@@ -125,7 +125,7 @@ describe("ChannelsOverlay", () => {
             while_typing: true,
             run: compose_escape,
         });
-        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         filter.focus();
         const escape = new KeyboardEvent("keydown", {
             key: "Escape",
@@ -190,7 +190,7 @@ describe("ChannelsOverlay", () => {
 
     it("filters by name and description", async () => {
         const {container} = await render_overlay("#channels/all");
-        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         filter.value = "HOME";
         filter.dispatchEvent(new Event("input", {bubbles: true}));
         flush();

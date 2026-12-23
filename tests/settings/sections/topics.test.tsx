@@ -91,9 +91,9 @@ describe("TopicsSection", () => {
         click(container.querySelectorAll<HTMLButtonElement>(":scope th button")[2]!);
         expect(cell_texts(container, 2)).toEqual(["Lunch", "secret", "general chat"]);
 
-        type_into(container.querySelector<HTMLInputElement>("input[type=search]")!, "GENERAL");
+        type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "GENERAL");
         expect(cell_texts(container, 2)).toEqual(["general chat"]);
-        type_into(container.querySelector<HTMLInputElement>("input[type=search]")!, "zzz");
+        type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "zzz");
         expect(container.querySelector(".settings-empty-state")!.textContent).toBe(
             "No topics match your current filter.",
         );

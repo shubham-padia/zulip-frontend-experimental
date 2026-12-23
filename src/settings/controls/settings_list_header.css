@@ -39,7 +39,7 @@
     width: calc(var(--base-font-size-px) * 11.7333);
 }
 
-.settings-list-header-controls .settings-filter-input {
+.settings-list-header-controls .settings-filter {
     flex: 0 1 auto;
     width: calc(var(--base-font-size-px) * 12.2);
     min-width: calc(var(--base-font-size-px) * 8);
@@ -53,7 +53,7 @@
     }
 
     .settings-list-header-controls:has(.settings-select)
-        > :is(.settings-select-wrapper, .settings-filter-input) {
+        > :is(.settings-select-wrapper, .settings-filter) {
         flex: 1 1 calc(var(--scaled-px) * 140);
     }
 

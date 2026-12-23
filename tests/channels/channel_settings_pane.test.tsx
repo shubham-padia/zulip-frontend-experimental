@@ -1127,7 +1127,7 @@ describe("ChannelSettingsPane", () => {
 
     it("goes between the filter and the channels with the keyboard", async () => {
         const {container} = await render_pane("#channels/all");
-        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         filter.focus();
         key("ArrowDown");
         await settle();
@@ -1145,7 +1145,7 @@ describe("ChannelSettingsPane", () => {
 
     it("starts a new channel with the filter's text on Enter", async () => {
         const {container} = await render_pane("#channels/all");
-        const filter = container.querySelector<HTMLInputElement>(".channels-overlay-filter")!;
+        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         filter.value = "brand new";
         filter.dispatchEvent(new Event("input", {bubbles: true}));
         flush();

@@ -147,7 +147,7 @@ describe("OrganizationBotsSection", () => {
         status.dispatchEvent(new Event("change", {bubbles: true}));
         flush();
 
-        const filter = container.querySelector<HTMLInputElement>("input[type=search]")!;
+        const filter = container.querySelector<HTMLInputElement>(".settings-filter-input")!;
         filter.value = "hook-bot@";
         filter.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
