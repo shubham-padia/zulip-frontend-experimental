@@ -39,6 +39,7 @@ export type SettingsSection = {
     key: string;
     label: () => string;
     icon: SettingsIconName;
+    help_url?: string;
     // Who sees the section, if not everyone, as in the web app. Those
     // who may not change an organization section see it read-only.
     visible_to?: "administrators" | "all_but_guests";
@@ -105,6 +106,7 @@ export const settings_sections: SettingsSection[] = [
         key: "organization-profile",
         label: () => $t({defaultMessage: "Organization profile"}),
         icon: "id-card",
+        help_url: "/help/create-your-organization-profile",
     },
     {
         tab: "organization",

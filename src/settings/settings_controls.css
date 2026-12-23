@@ -31,6 +31,11 @@
     margin-bottom: 4px;
 }
 
+/* Below the page's title, which is the subsection's too. */
+.settings-subsection-header:not(:has(> .settings-subsection-title)) {
+    margin-block: -8px 2px;
+}
+
 .settings-subsection-title {
     margin: 0;
     font-size: calc(var(--scaled-px) * 14);

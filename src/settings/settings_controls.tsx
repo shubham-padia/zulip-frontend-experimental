@@ -14,13 +14,15 @@ import "../controls/field.css";
 import "./settings_controls.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createUniqueId, onSettled} from "solid-js";
+import {For, Show, createMemo, createUniqueId, onSettled, useContext} from "solid-js";
 
 import type {ButtonVariant} from "../controls/button.tsx";
 import {Button} from "../controls/button.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
 import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
+
+import {SectionPageContext} from "./section_page.ts";
 
 // A titled group of settings: a card with a row for each of them.
 export function SettingsSubsection(props: {
@@ -35,6 +37,9 @@ export function SettingsSubsection(props: {
     class?: string;
     children: JSX.Element;
 }): JSX.Element {
+    const page = useContext(SectionPageContext);
+    // The page's own title is not repeated.
+    const title = (): string | undefined => (props.title === page?.title ? undefined : props.title);
     return (
         <section
             class={["settings-subsection", props.class]}
@@ -59,12 +64,14 @@ export function SettingsSubsection(props: {
                 }
             }}
         >
-            <Show when={props.title !== undefined || props.status !== undefined}>
+            <Show when={title() !== undefined || props.status !== undefined}>
                 <div class="settings-subsection-header">
-                    <Show when={props.title}>
-                        {(title) => <h2 class="settings-subsection-title">{title()}</h2>}
+                    <Show when={title()}>
+                        {(text) => <h2 class="settings-subsection-title">{text()}</h2>}
                     </Show>
-                    <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                    <Show when={title() !== undefined && props.help_url}>
+                        {(url) => <HelpLink url={url()} />}
+                    </Show>
                     {props.status}
                 </div>
             </Show>
