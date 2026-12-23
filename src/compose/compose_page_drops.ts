@@ -12,11 +12,15 @@ export function use_page_drops(options: {
 }): void {
     onSettled(() => {
         let dragging_from_page = false;
-        const on_dragstart = (): void => {
-            dragging_from_page = true;
-        };
         const on_dragend = (): void => {
             dragging_from_page = false;
+        };
+        const on_dragstart = (): void => {
+            dragging_from_page = true;
+            // No dragend comes from an element that is gone by then,
+            // such as an image whose message scrolled away. The
+            // pointer sends no events during a drag.
+            document.addEventListener("pointermove", on_dragend, {once: true});
         };
         const on_dragover = (event: DragEvent): void => {
             if (!dragging_from_page && event.dataTransfer?.types.includes("Files") === true) {
@@ -59,6 +63,7 @@ export function use_page_drops(options: {
         return () => {
             document.removeEventListener("dragstart", on_dragstart);
             document.removeEventListener("dragend", on_dragend);
+            document.removeEventListener("pointermove", on_dragend);
             document.removeEventListener("dragover", on_dragover);
             document.removeEventListener("drop", on_drop);
         };
