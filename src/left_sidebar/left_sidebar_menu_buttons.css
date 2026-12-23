@@ -20,3 +20,38 @@
         opacity: 1;
     }
 }
+
+/* Room for a finger, up to the row below, without moving the icons at
+   the end out of line with those of the rows. */
+@media (hover: none) {
+    .left-sidebar-menu-button {
+        width: 40px;
+        height: 44px;
+        margin-block: -6px;
+
+        &:last-child {
+            margin-inline-end: -8px;
+        }
+    }
+
+    :is(.browse-channels-button, .left-sidebar-folder-menu-button) {
+        width: 40px;
+        height: 36px;
+        margin-block: 8px -4px;
+        margin-inline: 0;
+
+        &:last-child {
+            margin-inline-end: -6px;
+        }
+    }
+
+    .dm-section-action {
+        width: 40px;
+        height: 36px;
+        margin-block: -6px;
+
+        &:last-child {
+            margin-inline-end: -8px;
+        }
+    }
+}
