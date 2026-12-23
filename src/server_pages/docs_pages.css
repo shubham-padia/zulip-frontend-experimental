@@ -16,6 +16,18 @@
     display: none;
 }
 
+/* That menu, as the other pages' bar. The menus that it opens keep
+   their own colors. */
+:is(.top-menu, .top-menu-mobile, #server-pages#server-pages) {
+    background-color: transparent;
+    background-image: var(--background-image-frame);
+    backdrop-filter: none;
+
+    .top-menu-item {
+        font-size: var(--base-font-size-px);
+    }
+}
+
 /* A sheet on the wash, with the list of integrations or one of them. */
 :is(.portico-landing.integrations, #server-pages#server-pages) {
     --color-integrations-category-text: var(--color-text-muted);
