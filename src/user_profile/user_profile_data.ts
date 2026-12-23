@@ -19,6 +19,7 @@ import {get_channel_info} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, User, UserGroup} from "../state/types.ts";
 import {
+    get_display_group_name,
     get_realm_user_groups,
     get_user_groups_of_user,
     is_user_in_group,
@@ -227,7 +228,7 @@ export function user_group_rows(state: ProfileState, user: User): UserGroupRow[]
                       .flatMap((id) => {
                           const subgroup = state.user_groups[id];
                           return subgroup !== undefined && is_user_in_group(id, user.user_id, state)
-                              ? subgroup.name
+                              ? get_display_group_name(subgroup.name)
                               : [];
                       })
                       .toSorted((a, b) => a.localeCompare(b));
