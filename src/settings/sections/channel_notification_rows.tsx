@@ -14,6 +14,13 @@ import {IconButton} from "../../controls/icon_button.tsx";
 import {$t} from "../../i18n.ts";
 import {ChannelIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
+import type {ChannelNotificationSetting} from "../../state/channel_notifications.ts";
+import {
+    generalize_stream_notification_setting,
+    get_unmatched_streams_for_notification_settings,
+    receives_notifications,
+    stream_specific_notification_settings,
+} from "../../state/channel_notifications.ts";
 import type {Channel} from "../../state/types.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
 import {strcmp} from "../../util.ts";
@@ -21,19 +28,8 @@ import {PreferenceIcon} from "../controls/preference_icons.tsx";
 import type {SettingsBinding} from "../controls/settings_binding.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
-import type {
-    ChannelNotificationOverrides,
-    ChannelNotificationSetting,
-    NotificationColumn,
-} from "../user_settings_fields.ts";
-import {
-    channel_has_custom_notifications,
-    channel_notification_overrides,
-    channel_notification_settings,
-    channel_receives_notifications,
-    general_channel_notification_setting,
-    notification_columns,
-} from "../user_settings_fields.ts";
+import type {NotificationColumn} from "../user_settings_fields.ts";
+import {notification_columns} from "../user_settings_fields.ts";
 
 import {TableCheckbox} from "./notification_table_checkbox.tsx";
 import {use_realm_setting} from "./realm_section_shared.tsx";
@@ -44,24 +40,19 @@ function ChannelCheckboxCells(props: {
     channel: Channel | undefined;
     row_id: string;
     column_id: (column: NotificationColumn) => string;
-    overrides: ChannelNotificationOverrides | undefined;
-    user_setting: (name: string) => boolean;
     push_enabled: boolean;
     save: (change: SubscriptionPropertyChange) => Promise<boolean>;
 }): JSX.Element {
+    const {state} = use_app();
     return (
-        <For each={channel_notification_settings}>
+        <For each={stream_specific_notification_settings}>
             {(setting: ChannelNotificationSetting, index) => (
                 <td class="notification-table-cell">
                     <TableCheckbox
                         labelled_by={`${props.row_id} ${props.column_id(notification_columns[index()] ?? "visual")}`}
                         checked={
                             props.channel !== undefined &&
-                            channel_receives_notifications(
-                                props.overrides,
-                                setting,
-                                props.user_setting,
-                            )
+                            receives_notifications(props.channel.stream_id, setting, state)
                         }
                         disabled={
                             props.channel === undefined ||
@@ -94,15 +85,11 @@ export function ChannelNotificationRows(props: {
 }): JSX.Element {
     const {state, account} = use_app();
     const push_enabled = use_realm_setting("realm_push_notifications_enabled", z.boolean(), false);
-    const user_setting = (name: string): boolean => props.binding.value(name, z.boolean(), false);
-    const overrides = createMemo(() => channel_notification_overrides(state.settings_data));
     const channels = createMemo(() =>
         Object.values(state.channels).toSorted((a, b) => strcmp(a.name, b.name)),
     );
     const custom_channels = createMemo(() =>
-        channels().filter((channel) =>
-            channel_has_custom_notifications(overrides()[channel.stream_id], user_setting),
-        ),
+        get_unmatched_streams_for_notification_settings(state),
     );
     const [customizing, set_customizing] = createSignal<number | undefined>(undefined);
     const [resetting, set_resetting] = createSignal<Channel | undefined>(undefined);
@@ -128,10 +115,6 @@ export function ChannelNotificationRows(props: {
     const customized_channel = (): Channel | undefined => {
         const stream_id = customizing();
         return stream_id === undefined ? undefined : state.channels[stream_id];
-    };
-    const customized_overrides = (): ChannelNotificationOverrides | undefined => {
-        const stream_id = customizing();
-        return stream_id === undefined ? undefined : overrides()[stream_id];
     };
 
     return (
@@ -200,12 +183,10 @@ export function ChannelNotificationRows(props: {
                                     </td>
                                     <ChannelCheckboxCells
                                         column_id={props.column_id}
-                                        user_setting={user_setting}
                                         push_enabled={push_enabled()}
                                         save={save_channel_setting}
                                         channel={channel}
                                         row_id={row_id}
-                                        overrides={overrides()[channel.stream_id]}
                                     />
                                 </tr>
                             );
@@ -233,12 +214,10 @@ export function ChannelNotificationRows(props: {
                     </td>
                     <ChannelCheckboxCells
                         column_id={props.column_id}
-                        user_setting={user_setting}
                         push_enabled={push_enabled()}
                         save={save_channel_setting}
                         channel={customized_channel()}
                         row_id={`${props.column_id("visual")}-customize`}
-                        overrides={customized_overrides()}
                     />
                 </tr>
             </tbody>
@@ -254,12 +233,12 @@ export function ChannelNotificationRows(props: {
                                     property: "is_muted",
                                     value: false,
                                 },
-                                ...channel_notification_settings.map((setting) => ({
+                                ...stream_specific_notification_settings.map((setting) => ({
                                     stream_id: channel().stream_id,
                                     property: setting,
-                                    value: user_setting(
-                                        general_channel_notification_setting[setting],
-                                    ),
+                                    value: state.user_settings[
+                                        generalize_stream_notification_setting[setting]
+                                    ],
                                 })),
                             ];
                             await update_subscription_properties(account, changes);

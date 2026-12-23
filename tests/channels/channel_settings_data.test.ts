@@ -5,19 +5,17 @@ import {
     channel_announcement_roles,
     channel_privacy,
     channel_privacy_options,
-    global_notification_value,
     is_default_channel,
     privacy_request_data,
     push_notifications_disabled,
     realm_message_retention_days,
-    receives_notifications,
     retention_choice,
     retention_request_value,
 } from "../../src/channels/channel_settings_data.ts";
 import {is_organization_admin} from "../../src/state/permissions.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
-import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
@@ -75,26 +73,6 @@ describe("channel privacy", () => {
 });
 
 describe("notifications", () => {
-    it("follows the global settings until the channel has its own", () => {
-        const state = state_with({
-            user_settings: {
-                enable_stream_desktop_notifications: true,
-                enable_stream_audible_notifications: false,
-            },
-        });
-        const channel = make_channel({stream_id: 9, desktop_notifications: null});
-        expect(global_notification_value(state, "desktop_notifications")).toBe(true);
-        expect(global_notification_value(state, "email_notifications")).toBe(false);
-        expect(receives_notifications(state, channel, "desktop_notifications")).toBe(true);
-        expect(
-            receives_notifications(
-                state,
-                {...channel, audible_notifications: true},
-                "audible_notifications",
-            ),
-        ).toBe(true);
-    });
-
     it("knows when the organization turned off mobile notifications", () => {
         expect(push_notifications_disabled(state_with({}))).toBe(true);
         expect(

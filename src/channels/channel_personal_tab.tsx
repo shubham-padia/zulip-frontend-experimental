@@ -20,17 +20,17 @@ import {
     SettingsSubsection,
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
+import type {ChannelNotificationSetting} from "../state/channel_notifications.ts";
+import {
+    generalize_stream_notification_setting,
+    receives_notifications,
+    stream_specific_notification_settings,
+} from "../state/channel_notifications.ts";
 import type {Channel} from "../state/types.ts";
 
-import type {NotificationSetting} from "./channel_settings_data.ts";
-import {
-    global_notification_value,
-    notification_settings,
-    push_notifications_disabled,
-    receives_notifications,
-} from "./channel_settings_data.ts";
+import {push_notifications_disabled} from "./channel_settings_data.ts";
 
-function notification_label(setting: NotificationSetting): string {
+function notification_label(setting: ChannelNotificationSetting): string {
     switch (setting) {
         case "desktop_notifications":
             return $t({defaultMessage: "Visual desktop notifications"});
@@ -67,16 +67,16 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
         void notification_status.run(async () =>
             update_subscription_properties(account, [
                 {stream_id: props.channel.stream_id, property: "is_muted", value: false},
-                ...notification_settings.map((property) => ({
+                ...stream_specific_notification_settings.map((property) => ({
                     stream_id: props.channel.stream_id,
                     property,
-                    value: global_notification_value(state, property),
+                    value: state.user_settings[generalize_stream_notification_setting[property]],
                 })),
             ]),
         );
     }
 
-    const is_disabled = (setting: NotificationSetting): boolean =>
+    const is_disabled = (setting: ChannelNotificationSetting): boolean =>
         setting === "push_notifications" && push_notifications_disabled(state);
 
     return (
@@ -155,7 +155,7 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
                         set_notification({property: "is_muted", value: checked});
                     }}
                 />
-                <For each={notification_settings}>
+                <For each={stream_specific_notification_settings}>
                     {(setting) => (
                         <SettingsCheckbox
                             saves_at_once
@@ -172,7 +172,7 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
                             })}
                             checked={
                                 !is_disabled(setting) &&
-                                receives_notifications(state, props.channel, setting)
+                                receives_notifications(props.channel.stream_id, setting, state)
                             }
                             disabled={is_disabled(setting)}
                             on_change={(checked) => {
