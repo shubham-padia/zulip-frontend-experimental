@@ -46,7 +46,6 @@ import {direct_message_recipients} from "./direct_message_recipients.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {open_next_feed_at_shown_message} from "./opening_place.ts";
 import {RecipientHeaderButton} from "./recipient_header_button.tsx";
-import {ScrollToDateButton} from "./scroll_to_date_button.tsx";
 import type {TopicEdit, TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
 import "./recipient_header.css";
@@ -56,8 +55,6 @@ type HeaderProps = {
     message: Message;
     // The narrow the feed shows.
     narrow: Narrow;
-    year_changed: boolean;
-    now: Date;
     // For a search, the topic as HTML with the server's highlights.
     match_topic?: string | undefined;
     // The feed's topics being renamed in place.
@@ -269,13 +266,6 @@ function ChannelHeader(
                     />
                 )}
             </Show>
-            <ScrollToDateButton
-                class="recipient-header-date"
-                timestamp={props.message.timestamp}
-                year_changed={props.year_changed}
-                now={props.now}
-                narrow={props.narrow}
-            />
         </div>
     );
 }
@@ -530,20 +520,13 @@ function DirectMessageHeader(
                     )}
                 </Show>
             </a>
-            <ScrollToDateButton
-                class="recipient-header-date"
-                timestamp={props.message.timestamp}
-                year_changed={props.year_changed}
-                now={props.now}
-                narrow={props.narrow}
-            />
         </div>
     );
 }
 
 // The header above a block of messages to one conversation: the
 // topic tinted in its channel's color, or the people in a direct
-// message conversation, with the date on the right.
+// message conversation.
 export function RecipientHeader(props: HeaderProps): JSX.Element {
     return (
         <Switch>
@@ -552,22 +535,13 @@ export function RecipientHeader(props: HeaderProps): JSX.Element {
                     <ChannelHeader
                         message={message()}
                         narrow={props.narrow}
-                        year_changed={props.year_changed}
-                        now={props.now}
                         match_topic={props.match_topic}
                         topic_edits={props.topic_edits}
                     />
                 )}
             </Match>
             <Match when={props.message.type === "private" ? props.message : undefined}>
-                {(message) => (
-                    <DirectMessageHeader
-                        message={message()}
-                        narrow={props.narrow}
-                        year_changed={props.year_changed}
-                        now={props.now}
-                    />
-                )}
+                {(message) => <DirectMessageHeader message={message()} narrow={props.narrow} />}
             </Match>
         </Switch>
     );

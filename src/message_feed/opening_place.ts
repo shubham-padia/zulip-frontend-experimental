@@ -31,10 +31,9 @@ const entry_schema = z.object({
     }),
 });
 
-// The min-height of .recipient-header, which sticks to the feed's top:
-// its buttons, which follow the font size, its padding and its border.
+// The min-height of .recipient-header, which sticks to the feed's top.
 export function recipient_header_height_px(state: Pick<AppState, "settings_data">): number {
-    return 26 * scaled_px(user_font_size_px(state.settings_data)) + 2 * 7 + 2;
+    return 40 * scaled_px(user_font_size_px(state.settings_data));
 }
 
 // As much of a message shows above the compose box when it keeps its

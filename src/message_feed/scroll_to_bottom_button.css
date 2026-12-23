@@ -1,10 +1,17 @@
+/* Takes no room, so that the button floats over the list's end. */
+.scroll-to-bottom-button-place {
+    position: relative;
+    z-index: 3;
+    flex: none;
+    height: 0;
+}
+
 /* Floats at the bottom right of the sheet, as the web app's button
    just above the compose box. */
 .scroll-to-bottom-button {
     position: absolute;
     inset-inline-end: 14px;
     bottom: 14px;
-    z-index: 3;
     display: flex;
     align-items: center;
     justify-content: center;
