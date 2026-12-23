@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createSignal, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
+import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import type {ScheduleBannerState} from "../scheduled_messages/schedule_banner.tsx";
 import {ScheduleBanner} from "../scheduled_messages/schedule_banner.tsx";
@@ -15,7 +16,8 @@ import {scheduled_message_compose_options} from "../scheduled_messages/scheduled
 import {use_app} from "../state/app_context.ts";
 import type {MessageRecipient, ScheduledMessage} from "../state/types.ts";
 
-import type {ComposeStartOptions} from "./compose_state.ts";
+import type {ComposeStartOptions, MessageToSchedule} from "./compose_state.ts";
+import {compose_controller} from "./compose_state.ts";
 
 export type ComposeScheduling = {
     schedule: (choice: ScheduleChoice, wildcard_acknowledged?: boolean) => Promise<void>;
@@ -23,6 +25,9 @@ export type ComposeScheduling = {
     // confirm, if not now.
     to_confirm: () => ScheduleChoice | undefined;
     forget_to_confirm: () => void;
+    // Whether the box has a message that the server is yet to
+    // schedule, so that it is not sent, too.
+    is_in_progress: () => boolean;
     // Forgets the time that the message had, and closes the banner.
     forget: () => void;
     // The time that the message had, for the menu to offer again.
@@ -44,6 +49,8 @@ export function create_compose_scheduling(options: {
     clear_sent: () => void;
 }): ComposeScheduling {
     const {state, actions} = use_app();
+    const compose = compose_controller(state);
+    let in_progress: MessageToSchedule | undefined;
     // A banner about scheduling the message.
     const [banner, set_banner] = createSignal<ScheduleBannerState | undefined>(undefined);
     // When to send a message whose wildcard mention the user has yet to
@@ -64,10 +71,14 @@ export function create_compose_scheduling(options: {
         set_banner(undefined);
     }
 
+    function is_in_progress(): boolean {
+        return in_progress !== undefined && compose.is_in_box(in_progress);
+    }
+
     // Scheduling, as Zulip's compose.schedule_message_to_custom_date:
     // the box empties once the server has the message.
     async function schedule(choice: ScheduleChoice, wildcard_acknowledged = false): Promise<void> {
-        if (options.run_command()) {
+        if (is_in_progress() || options.run_command()) {
             return;
         }
         const to = options.validated_recipient(wildcard_acknowledged);
@@ -78,14 +89,23 @@ export function create_compose_scheduling(options: {
         set_to_confirm(undefined);
         options.clear_error();
         set_banner(undefined);
+        const message = compose.start_scheduling();
+        in_progress = message;
         try {
             const scheduled_message_id = await actions.schedule_message(
                 to,
                 options.get_content(),
                 choice.timestamp,
             );
-            set_earlier_time(undefined);
-            options.clear_sent();
+            // On a slow connection, the user may have gone on to write
+            // something else.
+            if (message !== undefined && compose.is_in_box(message)) {
+                set_earlier_time(undefined);
+                options.clear_sent();
+            }
+            if (message !== undefined) {
+                compose.scheduled(message);
+            }
             set_banner({
                 kind: "scheduled",
                 scheduled_message_id,
@@ -93,9 +113,18 @@ export function create_compose_scheduling(options: {
                 below_minimum: choice.below_minimum,
             });
         } catch (request_error) {
+            if (message !== undefined) {
+                compose.send_failed(message.draft_id);
+            }
             show_error(request_error);
+        } finally {
+            if (in_progress === message) {
+                in_progress = undefined;
+            }
         }
-        options.focus_message();
+        if (!is_typing_target(document.activeElement)) {
+            options.focus_message();
+        }
     }
 
     // Puts a message that is no longer scheduled in the box.
@@ -153,6 +182,7 @@ export function create_compose_scheduling(options: {
         forget_to_confirm() {
             set_to_confirm(undefined);
         },
+        is_in_progress,
         forget,
         earlier_time,
         view: () => (

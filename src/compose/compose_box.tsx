@@ -519,7 +519,7 @@ export function ComposeBox(props: {
 
     async function send(wildcard_acknowledged = false): Promise<void> {
         scheduling.forget_to_confirm();
-        if (run_command()) {
+        if (scheduling.is_in_progress() || run_command()) {
             return;
         }
         const typed = content();
