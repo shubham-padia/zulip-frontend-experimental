@@ -30,7 +30,13 @@ export function ScrollToBottomButtonView(props: {
             {...tooltip.anchor_props}
             ref={props.ref}
             type="button"
-            class={["scroll-to-bottom-button", {"scroll-to-bottom-button-shown": shown()}]}
+            class={[
+                "scroll-to-bottom-button",
+                {
+                    "scroll-to-bottom-button-shown": shown(),
+                    "scroll-to-bottom-button-next": icon_mode() !== "scroll_to_bottom",
+                },
+            ]}
             aria-hidden="true"
             tabindex="-1"
             onClick={(event) => {

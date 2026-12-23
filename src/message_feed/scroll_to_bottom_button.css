@@ -59,3 +59,24 @@
     width: calc(var(--scaled-px) * 22);
     height: calc(var(--scaled-px) * 22);
 }
+
+/* Beside the feed's last message, in line with the edges of the other
+   messages, and small enough to need no empty space below it. */
+.scroll-to-bottom-button-next {
+    inset-inline-end: 8px;
+    bottom: 6px;
+    width: calc(var(--scaled-px) * 32);
+    height: calc(var(--scaled-px) * 32);
+
+    /* As easy to press as the larger button. */
+    &::after {
+        content: "";
+        position: absolute;
+        inset: -4px;
+    }
+
+    .scroll-to-bottom-button-icon {
+        width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
+    }
+}
