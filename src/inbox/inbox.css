@@ -46,7 +46,7 @@
     padding-block-start: 8px;
 
     /* As far from the sheet's top as Recent's filters. */
-    @media (width < 768px) {
+    @container app (width < 51.2em) {
         padding-block-start: 12px;
 
         .view-tools {

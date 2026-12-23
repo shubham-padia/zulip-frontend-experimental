@@ -14,7 +14,7 @@
     box-sizing: border-box;
     padding: 14px var(--view-page-padding-inline) 20px;
 
-    @media (width < 768px) {
+    @container app (width < 51.2em) {
         padding-block: 12px;
     }
 }
@@ -30,23 +30,26 @@
 /* Where there is room, they are at the end of the title row, whose text
    ends before them, and the list gets their place. Placed on the sheet,
    they stay there while the view scrolls. */
-@container message-sheet (width >= 45.3333em) {
-    /* 680px at 15px/1em */
-    .inbox-view .view-tools {
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline-end: var(--message-row-padding-inline);
-        flex-wrap: nowrap;
-        justify-content: flex-end;
-        width: calc(var(--scaled-px) * 380);
-        height: var(--sheet-title-height);
-        margin: 0;
-    }
+@container app (width >= 51.2em) {
+    /* A phone has no title row. */
+    @container message-sheet (width >= 45.3333em) {
+        /* 680px at 15px/1em */
+        .inbox-view .view-tools {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline-end: var(--message-row-padding-inline);
+            flex-wrap: nowrap;
+            justify-content: flex-end;
+            width: calc(var(--scaled-px) * 380);
+            height: var(--sheet-title-height);
+            margin: 0;
+        }
 
-    .sheet-title:has(+ .inbox-view) .narrow-title {
-        padding-inline-end: calc(
-            var(--scaled-px) * 396 + var(--message-row-padding-inline)
-        );
+        .sheet-title:has(+ .inbox-view) .narrow-title {
+            padding-inline-end: calc(
+                var(--scaled-px) * 396 + var(--message-row-padding-inline)
+            );
+        }
     }
 }
 
