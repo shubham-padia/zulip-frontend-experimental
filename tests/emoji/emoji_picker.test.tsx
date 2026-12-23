@@ -186,7 +186,10 @@ describe("EmojiPicker", () => {
         expect(focused_name()).toBe("guitar");
         key("ArrowUp");
         expect(document.activeElement).toBe(filter);
-        expect(app.container.querySelector(".emoji-picker-showcase-name")).toBeNull();
+        // The one that Enter picks.
+        expect(app.container.querySelector(".emoji-picker-showcase-name")!.textContent).toBe(
+            "guitar",
+        );
 
         press(filter, "Tab");
         key("ArrowLeft");

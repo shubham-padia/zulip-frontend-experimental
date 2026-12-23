@@ -108,6 +108,8 @@ export function EmojiPicker(props: {
         const data = emoji_data();
         return data === undefined ? [] : get_picker_sections(data, query(), frequently_used);
     });
+    // The one that Enter in the filter picks.
+    const first_emoji = (): EmojiSuggestion | undefined => sections()[0]?.emojis[0];
     const searching = (): boolean => query().trim() !== "";
     // The tabs are the catalog's, also while searching.
     const catalog = createMemo(() => {
@@ -198,7 +200,7 @@ export function EmojiPicker(props: {
         const at_end = filter!.selectionStart === filter!.value.length;
         if (event.key === "Enter" && !event.isComposing) {
             event.preventDefault();
-            const first = sections()[0]?.emojis[0];
+            const first = first_emoji();
             if (first !== undefined) {
                 props.on_select(first.emoji_name, event.shiftKey);
             }
@@ -454,7 +456,7 @@ export function EmojiPicker(props: {
                 </For>
             </div>
             <div class="emoji-picker-showcase" aria-hidden="true">
-                <Show when={showcase()}>
+                <Show when={showcase() ?? first_emoji()}>
                     {(emoji) => (
                         <>
                             <EmojiGlyph emoji={emoji().emoji} class="emoji-picker-showcase-glyph" />

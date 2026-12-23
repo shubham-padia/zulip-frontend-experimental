@@ -211,8 +211,8 @@
     }
 }
 
-/* The focused emoji and its name, laid out as one of Frosted's
-   .mi rows under a .msep. */
+/* The focused emoji, or the one that Enter picks, and its name, laid
+   out as one of Frosted's .mi rows under a .msep. */
 .emoji-picker-showcase {
     display: flex;
     align-items: center;
