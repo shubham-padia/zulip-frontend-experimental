@@ -1549,6 +1549,13 @@ function NarrowFeed(props: {
                     },
                 ]}
                 data-narrow-kind={props.narrow.kind}
+                // Scrolling under a pointer that rests may send this
+                // event too.
+                onPointerMove={(event) => {
+                    if (selects_with_keys() && (event.movementX !== 0 || event.movementY !== 0)) {
+                        set_selects_with_keys(false);
+                    }
+                }}
             >
                 <SheetTitle>
                     <Show when={title_message()} fallback={<NarrowTitle narrow={props.narrow} />}>

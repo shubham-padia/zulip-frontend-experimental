@@ -34,10 +34,15 @@
         top: var(--message-controls-raised-top);
     }
 
-    /* A touch screen, where a hover would stick and the selection
-       follows every tap, shows them only for a tapped message. */
+    /* Only one message shows them: the one under the pointer or, while
+       keys move the selection, the selected one. A touch screen, where a
+       hover would stick and the selection follows every tap, shows them
+       for a tapped message. */
     @media (hover: hover) {
-        .message-row:is(:hover, .message-row-selected) & {
+        .message-feed-selects-with-keys .message-row-selected &,
+        .message-feed:not(.message-feed-selects-with-keys)
+            .message-row:hover
+            & {
             padding: 2px;
             background-color: var(--color-background-message-controls);
             border-width: 1px;
@@ -95,7 +100,10 @@
     }
 
     @media (hover: hover) {
-        .message-row:is(:hover, .message-row-selected) & {
+        .message-feed-selects-with-keys .message-row-selected &,
+        .message-feed:not(.message-feed-selects-with-keys)
+            .message-row:hover
+            & {
             opacity: 1;
             transform: none;
         }
@@ -210,7 +218,10 @@
     }
 
     @media (hover: hover) {
-        .message-row:is(:hover, .message-row-selected) & {
+        .message-feed-selects-with-keys .message-row-selected &,
+        .message-feed:not(.message-feed-selects-with-keys)
+            .message-row:hover
+            & {
             opacity: 1;
         }
     }

@@ -1,3 +1,5 @@
+import type {Locator} from "@playwright/test";
+
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
     get_message_flags,
@@ -246,4 +248,28 @@ test("the selected message stays above the compose box when it opens", async ({
             return row_box!.y + row_box!.height <= compose_box!.y;
         })
         .toBe(true);
+});
+
+test("one message at a time shows its buttons", async ({page, me}) => {
+    const topic = unique_topic("one toolbar");
+    const ids = await Array.fromAsync(["First.", "Second.", "Third."], async (content) =>
+        send_channel_message(me, {channel: CHANNEL, topic}, content),
+    );
+    await open_topic(page, me, topic);
+    const row = (index: number): Locator =>
+        page.locator(`.message-feed [data-message-id="${ids[index]}"]`);
+    const buttons = (index: number): Locator => row(index).locator(".message-control").last();
+
+    await row(0).hover();
+    await expect(buttons(0)).toHaveCSS("opacity", "1");
+    // The third is selected.
+    await expect(buttons(2)).toHaveCSS("opacity", "0");
+
+    await page.keyboard.press("k");
+    await expect(buttons(1)).toHaveCSS("opacity", "1");
+    await expect(buttons(0)).toHaveCSS("opacity", "0");
+
+    await row(2).hover();
+    await expect(buttons(2)).toHaveCSS("opacity", "1");
+    await expect(buttons(1)).toHaveCSS("opacity", "0");
 });
