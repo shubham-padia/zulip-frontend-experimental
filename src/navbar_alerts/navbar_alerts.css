@@ -40,6 +40,21 @@
     text-align: center;
 }
 
+/* On phones the text takes several lines, which read better from the
+   edge, with the close button beside the first. */
+@container app (width < 32em) {
+    .navbar-alert {
+        align-items: flex-start;
+        padding-block: 10px;
+    }
+
+    .navbar-alert-content {
+        gap: 8px;
+        justify-content: flex-start;
+        text-align: start;
+    }
+}
+
 .navbar-alert-buttons {
     display: flex;
     flex-wrap: wrap;
