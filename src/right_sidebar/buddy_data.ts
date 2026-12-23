@@ -2,6 +2,8 @@
 // what order, as zulip/zulip's web/src/buddy_data.ts and buddy_list.ts
 // (Apache-2.0) build the buddy list.
 
+import {createMemo, deep} from "solid-js";
+
 import {intl} from "../i18n.ts";
 import type {NarrowPlace} from "../narrow_place.ts";
 import {narrow_place} from "../narrow_place.ts";
@@ -9,6 +11,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {build_people_matcher} from "../people.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import {plain_presences, plain_users} from "../state/plain_state.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, GroupSettingValue, User} from "../state/types.ts";
@@ -39,6 +42,35 @@ type BuddyState = Pick<
     | "messages"
     | "unread_direct_message_counts"
 >;
+
+// The state, with plain copies of what the list reads for each user.
+export function create_plain_buddy_state(
+    state: AppState,
+    channel_id: () => number | undefined,
+): () => BuddyState {
+    const muted_user_ids = createMemo(() => deep(state.muted_user_ids));
+    const unread_direct_message_counts = createMemo(() => deep(state.unread_direct_message_counts));
+    const realm = createMemo(() => deep(state.realm));
+    const channel_subscribers = createMemo(() => {
+        const id = channel_id();
+        const subscribers = id === undefined ? undefined : state.channel_subscribers[id];
+        return id === undefined || subscribers === undefined ? {} : {[id]: deep(subscribers)};
+    });
+    return () => ({
+        users: plain_users(state),
+        presences: plain_presences(state),
+        muted_user_ids: muted_user_ids(),
+        unread_direct_message_counts: unread_direct_message_counts(),
+        realm: realm(),
+        channel_subscribers: channel_subscribers(),
+        current_user_id: state.current_user_id,
+        user_settings: state.user_settings,
+        channels: state.channels,
+        unsubscribed_channels: state.unsubscribed_channels,
+        narrows: state.narrows,
+        messages: state.messages,
+    });
+}
 
 export type BuddyListData = {
     // In a view that is not of a channel or a direct message
