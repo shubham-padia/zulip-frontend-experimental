@@ -353,6 +353,7 @@
         flex: 1;
         min-width: 0;
         overflow-wrap: anywhere;
+        font-family: var(--font-family-mono);
         user-select: all;
     }
 }
