@@ -1,10 +1,10 @@
 import "./navbar.css";
 
 import type {JSX} from "@solidjs/web";
-import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {LogInIcon, PanelLeftIcon, UsersIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {SearchBox} from "../search/search_box.tsx";
@@ -21,7 +21,7 @@ function SidebarToggleButton(props: {
     tooltip: string;
     // The hotkey that opens the sidebar.
     hotkey: string;
-    icon: Component<{class: string}>;
+    icon: IconComponent;
     sidebar_open: boolean;
     sidebar_id: string;
     on_toggle: () => void;

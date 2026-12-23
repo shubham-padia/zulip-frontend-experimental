@@ -2,10 +2,9 @@
 // pinned, as zulip/zulip's navigation_views.ts and
 // left_sidebar_navigation_area.ts (Apache-2.0).
 
-import type {JSX} from "@solidjs/web";
-
 import {navigation_views_feature_level} from "../api/navigation_views.ts";
 import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {navigation_icons} from "../icons.tsx";
 import type {NarrowTermContext} from "../narrow_terms.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -77,7 +76,7 @@ export type SidebarView = {
     id: BuiltInView;
     href: string;
     label: string;
-    icon: (icon_props: {class: string}) => JSX.Element;
+    icon: IconComponent;
     count: number;
     // A quiet count is a number of items, not of unread messages.
     quiet: boolean;

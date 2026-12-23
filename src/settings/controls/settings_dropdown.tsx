@@ -15,6 +15,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, createUniqueId, flush} from "solid-js";
 
 import {$t} from "../../i18n.ts";
+import type {IconComponent} from "../../icons.tsx";
 import {ChannelIcon} from "../../icons.tsx";
 import type {ChannelInfo} from "../../state/types.ts";
 
@@ -45,7 +46,7 @@ export type SettingsDropdownOption<T extends number | string> = {
 
 export type SettingsDropdownOptionAction = {
     label: string;
-    icon: (props: {class: string}) => JSX.Element;
+    icon: IconComponent;
     intent?: "neutral" | "danger";
     on_click: () => void;
 };

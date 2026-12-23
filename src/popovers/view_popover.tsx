@@ -14,6 +14,7 @@ import {For, Show, createMemo} from "solid-js";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, $t_parts} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {
     EyeIcon,
     EyeOffIcon,
@@ -33,8 +34,6 @@ import type {SidebarMenuView} from "./popover_state.ts";
 import {open_view_confirm} from "./view_confirm_dialog.tsx";
 import type {ViewMenuItem} from "./view_popover_data.ts";
 import {home_view_of, view_menu_items} from "./view_popover_data.ts";
-
-type IconComponent = (props: {class: string}) => JSX.Element;
 
 export function view_menu_label(view: SidebarMenuView): string {
     switch (view) {

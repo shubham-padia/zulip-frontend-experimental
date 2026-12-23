@@ -2,7 +2,8 @@
 // attributes rather than spreading them, since the feed draws many.
 
 import type {JSX} from "@solidjs/web";
-import type {Component} from "solid-js";
+
+import type {IconComponent} from "../icons.tsx";
 
 import "../controls/icon_button.css";
 import "./recipient_header.css";
@@ -23,7 +24,7 @@ export function RecipientHeaderButton(props: {
     label: string;
     // A tooltip other than the label.
     tooltip?: string | undefined;
-    icon: Component<{class: string}>;
+    icon: IconComponent;
     disabled?: boolean;
     // For a button that turns something on and off.
     pressed?: boolean;

@@ -5,8 +5,9 @@
 import "./icon_button.css";
 
 import type {JSX} from "@solidjs/web";
-import type {Component} from "solid-js";
 import {merge, omit} from "solid-js";
+
+import type {IconComponent} from "../icons.tsx";
 
 // "small" beside text or in a field, "bar" in a bar or a list's row,
 // "large" for an overlay's own buttons.
@@ -20,7 +21,7 @@ type IconButtonLook = {
     label: string;
     // A tooltip other than the label, or none.
     tooltip?: string | false;
-    icon: Component<{class: string}>;
+    icon: IconComponent;
     size?: IconButtonSize;
     tone?: IconButtonTone;
 };

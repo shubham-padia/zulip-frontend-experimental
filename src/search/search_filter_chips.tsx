@@ -2,16 +2,16 @@
 
 import type {JSX} from "@solidjs/web";
 import {For, Show} from "solid-js";
-import type {Component} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {AttachmentIcon, HashtagIcon, LinkIcon, StarIcon, UserIcon} from "../icons.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {same_terms} from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
 
 type FilterChip = {
-    icon: Component<{class: string}>;
+    icon: IconComponent;
     label: () => string;
     // A whole filter, or an operator to fill in.
     filter: {term: NarrowCanonicalTerm} | {operator: "channel:" | "sender:"};

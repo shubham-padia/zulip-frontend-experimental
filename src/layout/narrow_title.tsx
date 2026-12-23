@@ -2,12 +2,12 @@ import "./narrow_title.css";
 
 import type {JSX} from "@solidjs/web";
 import {dynamic} from "@solidjs/web";
-import type {Component} from "solid-js";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {ResolvedTopicIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import {ConversationPicture} from "../message_feed/conversation_people.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
@@ -231,7 +231,7 @@ function ChannelDescription(props: {rendered_description: string}): JSX.Element 
 }
 
 type NamedView = {
-    icon: Component<{class: string}>;
+    icon: IconComponent;
     title: string;
     description: string;
     help_path: string;
@@ -299,7 +299,7 @@ function NamedViewTitle(props: {view: NamedView}): JSX.Element {
 }
 
 // The icon of a filter that is a view of its own, by its first term.
-function filter_icon(terms: readonly NarrowCanonicalTerm[]): Component<{class: string}> {
+function filter_icon(terms: readonly NarrowCanonicalTerm[]): IconComponent {
     switch (sorted_term_types(terms)[0]) {
         case "in-all":
             return navigation_icons.combined_feed;

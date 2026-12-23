@@ -2,11 +2,11 @@
 // get_actions_popover_content_context in web/src/popover_menus_data.ts
 // (Apache-2.0).
 
-import type {JSX} from "@solidjs/web";
 import {untrack} from "solid-js";
 
 import {paste_context} from "../compose/compose_paste.ts";
 import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {
     AlarmClockIcon,
     CollapseIcon,
@@ -49,7 +49,7 @@ export type MenuItem = {
     key: string;
     label: string;
     hotkey: string | undefined;
-    icon: (props: {class: string}) => JSX.Element;
+    icon: IconComponent;
     danger?: boolean;
     // Shows another page of the menu.
     keep_open?: boolean;

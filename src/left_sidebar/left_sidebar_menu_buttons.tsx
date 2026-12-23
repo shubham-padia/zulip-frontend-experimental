@@ -6,13 +6,13 @@
 import "./left_sidebar_menu_buttons.css";
 
 import type {JSX} from "@solidjs/web";
-import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
 import {can_create_channels} from "../channels/channel_permissions.ts";
 import {channels_tab_hash} from "../channels/channels_route.ts";
 import {IconButton, IconButtonLink} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {MoreVerticalIcon, PlusIcon} from "../icons.tsx";
 import type {PopoverRequest} from "../popovers/popover_state.ts";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
@@ -27,7 +27,7 @@ function MenuButton(props: {
     target: MenuTarget;
     class: string;
     label: string;
-    icon?: Component<{class: string}>;
+    icon?: IconComponent;
 }): JSX.Element {
     let button: HTMLButtonElement | undefined;
     return (
