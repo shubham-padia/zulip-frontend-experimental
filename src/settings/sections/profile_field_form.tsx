@@ -11,6 +11,7 @@ import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
 import {RowMoveHandle} from "../../controls/row_move_handle.tsx";
+import {create_moved_handle_focus} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {EditIcon, TrashIcon} from "../../icons.tsx";
@@ -87,6 +88,7 @@ function ChoicesEditor(props: {
     on_change: (choices: EditorChoice[]) => void;
 }): JSX.Element {
     let dragged: number | undefined;
+    const keep_focus = create_moved_handle_focus(() => props.choices.map((choice) => choice.value));
     const update = (index: number, changes: Partial<EditorChoice>): void => {
         props.on_change(
             with_empty_row(
@@ -132,7 +134,8 @@ function ChoicesEditor(props: {
                                 ]}
                                 label={$t({defaultMessage: "Move choice"})}
                                 tabindex={is_empty_row() ? -1 : 0}
-                                on_move={(step) => {
+                                on_move={(step, handle) => {
+                                    keep_focus(handle);
                                     move(index(), index() + step);
                                 }}
                             />
