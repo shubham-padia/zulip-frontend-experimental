@@ -1,6 +1,7 @@
 import "./navbar.css";
 
 import type {JSX} from "@solidjs/web";
+import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
@@ -14,6 +15,39 @@ import {NavbarBackButton} from "./navbar_back_button.tsx";
 import {GearMenu, HelpMenu} from "./navbar_menus.tsx";
 import {PersonalMenu} from "./personal_menu.tsx";
 import {RealmBrand} from "./realm_brand.tsx";
+
+function SidebarToggleButton(props: {
+    ref: (element: HTMLButtonElement) => void;
+    class: string;
+    label: string;
+    tooltip: string;
+    // The hotkey that opens the sidebar.
+    hotkey: string;
+    icon: Component<{class: string}>;
+    sidebar_open: boolean;
+    sidebar_id: string;
+    on_toggle: () => void;
+}): JSX.Element {
+    return (
+        <button
+            ref={(element) => {
+                props.ref(element);
+            }}
+            type="button"
+            class={["navbar-icon-button", props.class]}
+            aria-label={props.label}
+            data-tooltip={props.tooltip}
+            data-tooltip-hotkey={props.sidebar_open ? undefined : props.hotkey}
+            aria-expanded={props.sidebar_open ? "true" : "false"}
+            aria-controls={props.sidebar_id}
+            onClick={() => {
+                props.on_toggle();
+            }}
+        >
+            {props.icon({class: "app-icon"})}
+        </button>
+    );
+}
 
 export function Navbar(props: {
     // Undefined for a view that is not a narrow.
@@ -43,27 +77,25 @@ export function Navbar(props: {
         <header class="app-navbar">
             <div class="app-navbar-inner">
                 <div class="app-navbar-left">
-                    <button
+                    <SidebarToggleButton
                         ref={(element) => {
                             props.left_toggle_button_ref(element);
                         }}
-                        type="button"
-                        class="navbar-icon-button left-sidebar-toggle-button"
-                        aria-label={$t({defaultMessage: "Channels and topics"})}
-                        data-tooltip={
+                        class="left-sidebar-toggle-button"
+                        label={$t({defaultMessage: "Channels and topics"})}
+                        tooltip={
                             props.left_sidebar_open
                                 ? $t({defaultMessage: "Hide left sidebar"})
                                 : $t({defaultMessage: "Show left sidebar"})
                         }
-                        data-tooltip-hotkey={props.left_sidebar_open ? undefined : "Q"}
-                        aria-expanded={props.left_sidebar_open ? "true" : "false"}
-                        aria-controls={props.left_sidebar_id}
-                        onClick={() => {
+                        hotkey="Q"
+                        icon={PanelLeftIcon}
+                        sidebar_open={props.left_sidebar_open}
+                        sidebar_id={props.left_sidebar_id}
+                        on_toggle={() => {
                             props.on_toggle_left_sidebar();
                         }}
-                    >
-                        <PanelLeftIcon class="app-icon" />
-                    </button>
+                    />
                     <Show when={props.narrow}>
                         {(narrow) => (
                             <NavbarBackButton
@@ -101,27 +133,25 @@ export function Navbar(props: {
                     </Show>
                     <Show when={props.right_sidebar}>
                         {(right_sidebar) => (
-                            <button
+                            <SidebarToggleButton
                                 ref={(element) => {
                                     right_sidebar().toggle_button_ref(element);
                                 }}
-                                type="button"
-                                class="navbar-icon-button right-sidebar-toggle-button"
-                                aria-label={$t({defaultMessage: "Users"})}
-                                data-tooltip={
+                                class="right-sidebar-toggle-button"
+                                label={$t({defaultMessage: "Users"})}
+                                tooltip={
                                     right_sidebar().open
                                         ? $t({defaultMessage: "Hide user list"})
                                         : $t({defaultMessage: "Show user list"})
                                 }
-                                data-tooltip-hotkey={right_sidebar().open ? undefined : "W"}
-                                aria-expanded={right_sidebar().open ? "true" : "false"}
-                                aria-controls={right_sidebar().id}
-                                onClick={() => {
+                                hotkey="W"
+                                icon={UsersIcon}
+                                sidebar_open={right_sidebar().open}
+                                sidebar_id={right_sidebar().id}
+                                on_toggle={() => {
                                     right_sidebar().on_toggle();
                                 }}
-                            >
-                                <UsersIcon class="app-icon" />
-                            </button>
+                            />
                         )}
                     </Show>
                 </div>
