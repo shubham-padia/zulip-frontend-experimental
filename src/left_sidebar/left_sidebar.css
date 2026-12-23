@@ -381,9 +381,9 @@
    and the buttons over its end. */
 .left-sidebar-item.is-active > :not(.topic-list) {
     --color-text-default: var(--color-text-selected-row);
-    --color-text-muted: hsl(223deg 30% 36%);
+    --color-text-muted: var(--color-text-selected-row-muted);
     --color-text-sidebar-row: var(--color-text-default);
-    --color-mention-text: hsl(36deg 100% 23%);
+    --color-mention-text: var(--color-text-selected-row-mention);
     --color-unread-count: var(--color-text-default);
     --color-unread-count-muted: var(--color-text-muted);
     --color-background-quiet-hover: hsl(222deg 40% 20% / 7%);
