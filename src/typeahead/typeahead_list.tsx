@@ -13,7 +13,7 @@
 import "./typeahead_list.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createSignal} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
 
 export type TypeaheadNavigation = {
     // The highlighted item.
@@ -31,11 +31,14 @@ export type TypeaheadNavigation = {
 // Navigation over a list that is shown while it has items. The
 // highlight returns to the first item when the items change.
 export function create_typeahead_navigation(items: () => readonly unknown[]): TypeaheadNavigation {
-    const [active_index, set_active_index] = createSignal(0);
-    const [mouse_moved, set_mouse_moved] = createSignal(false);
-    createEffect(items, () => {
-        set_active_index(0);
-        set_mouse_moved(false);
+    const current_items = createMemo(items);
+    const [active_index, set_active_index] = createSignal(() => {
+        current_items();
+        return 0;
+    });
+    const [mouse_moved, set_mouse_moved] = createSignal(() => {
+        current_items();
+        return false;
     });
     return {
         active_index,
