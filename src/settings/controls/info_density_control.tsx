@@ -1,5 +1,5 @@
-// The font size and line spacing controls: a button that sets the
-// default, the value, and − and + buttons, as zulip/zulip's
+// The font size and line spacing controls: − and + with the value
+// between them, a button that sets the default, as zulip/zulip's
 // info_density_control_button_group.hbs (Apache-2.0).
 
 import "./info_density_control.css";
@@ -106,7 +106,6 @@ export function InfoDensityControl(props: {
     binding: SettingsBinding;
     setting: InformationDensitySetting;
 }): JSX.Element {
-    const value = (): number => density_value(props.binding, props.setting);
     const is_font_size = (): boolean => props.setting === "web_font_size_px";
     return (
         <SettingsField
@@ -126,15 +125,15 @@ export function InfoDensityControl(props: {
                 <InfoDensityButton
                     binding={props.binding}
                     setting={props.setting}
-                    action="default"
-                    class="info-density-button info-density-default-button"
+                    action="decrease"
+                    class="info-density-button"
                 />
-                <span class="info-density-value">{display_value(props.setting, value())}</span>
                 <InfoDensityButton
                     binding={props.binding}
                     setting={props.setting}
-                    action="decrease"
-                    class="info-density-button"
+                    action="default"
+                    class="info-density-button info-density-default-button"
+                    shows_value
                 />
                 <InfoDensityButton
                     binding={props.binding}
