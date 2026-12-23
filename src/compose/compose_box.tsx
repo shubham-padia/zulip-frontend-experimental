@@ -20,15 +20,13 @@ import {stop_tab_at_ends} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
-import {$t, intl} from "../i18n.ts";
-import {CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
+import {$t} from "../i18n.ts";
+import {CloseIcon, PreviewIcon, SendIcon} from "../icons.tsx";
 import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
-import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {get_recipient_names, is_conversation_with_self, is_valid_user_id} from "../people.ts";
 import {open_message} from "../routing/open_view.ts";
 import type {ScheduleBannerState} from "../scheduled_messages/schedule_banner.tsx";
 import {ScheduleBanner} from "../scheduled_messages/schedule_banner.tsx";
@@ -36,21 +34,17 @@ import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {scheduled_message_editing} from "../scheduled_messages/scheduled_message_editing.ts";
 import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, get_channel_info} from "../state/channel_info.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
-import {
-    can_create_new_topics_in_channel,
-    can_use_empty_topic,
-    is_empty_topic_only_channel,
-} from "../state/topics_policy.ts";
-import type {AppState, ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
+import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
+import type {ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
 import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
-import {topic_display_name} from "../topics.ts";
 import {view_reply_target} from "../views/reply_target.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
+import {ComposeBar} from "./compose_bar.tsx";
 import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
 import {use_compose_click_away} from "./compose_click_away.ts";
@@ -63,6 +57,7 @@ import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
 import {handle_list_indent_key, handle_newline_key} from "./compose_lists.ts";
 import {paste_context, paste_handler, track_shift_key} from "./compose_paste.ts";
+import {compose_placeholder} from "./compose_placeholder.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {same_recipient_exactly} from "./compose_recipient.ts";
 import {reply_options, sender_mention} from "./compose_reply.ts";
@@ -99,39 +94,9 @@ import {UploadFilesButton, create_uploads} from "./create_uploads.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {should_enter_send} from "./enter_sends.ts";
 import {create_message_preview} from "./message_preview.tsx";
-import {is_topic_reply_blocked, reply_blocked_reason} from "./reply_permission.ts";
+import {is_topic_reply_blocked} from "./reply_permission.ts";
 import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {TopicInput} from "./topic_input.tsx";
-
-// The label of the closed compose box's reply button, as Zulip's
-// compose_closed_ui: it names a conversation, but not a channel, where
-// a reply has no topic yet. The narrow is the selected message's, the
-// view's, or in Inbox and Recent conversations, the focused row's.
-export function reply_button_label(narrow: Narrow | undefined, state: AppState): string {
-    const {channel_id, topic, user_ids} = narrow_place(narrow);
-    if (user_ids?.every((user_id) => is_valid_user_id(user_id, state)) === true) {
-        if (is_conversation_with_self(user_ids, state)) {
-            return $t({defaultMessage: "Write yourself a note"});
-        }
-        return $t(
-            {defaultMessage: "Message {recipient_names}"},
-            {
-                recipient_names: intl.formatList(
-                    get_recipient_names(user_ids, state, {show_muted_names: true}),
-                ),
-            },
-        );
-    }
-    const channel_name =
-        channel_id === undefined ? undefined : find_channel(state, channel_id)?.name;
-    if (channel_name === undefined || topic === undefined) {
-        return $t({defaultMessage: "Compose message"});
-    }
-    return $t(
-        {defaultMessage: "Message #{channel_name} > {topic_name}"},
-        {channel_name, topic_name: topic_display_name(topic, state.realm)},
-    );
-}
 
 // What the emoji button gets: the button, to place a picker by, and
 // a function that inserts an emoji's :name: syntax.
@@ -230,49 +195,6 @@ export function ComposeBox(props: {
     >(undefined);
 
     const [topic_focused, set_topic_focused] = createSignal(false);
-
-    // The same placeholders as the Zulip web app.
-    const placeholder = (): string => {
-        const current = recipient();
-        if (current.kind === "dm") {
-            if (current.user_ids.length === 0) {
-                return $t({defaultMessage: "Compose your message here"});
-            }
-            if (is_conversation_with_self(current.user_ids, state)) {
-                return $t({defaultMessage: "Write yourself a note"});
-            }
-            const names = intl.formatList(
-                get_recipient_names(current.user_ids, state, {show_muted_names: true}),
-            );
-            const [user_id] = current.user_ids;
-            const status =
-                current.user_ids.length === 1 && user_id !== undefined
-                    ? state.user_status_texts[user_id]
-                    : undefined;
-            return status === undefined || status === ""
-                ? $t({defaultMessage: "Message {recipient_names}"}, {recipient_names: names})
-                : $t(
-                      {defaultMessage: "Message {recipient_name} ({recipient_status})"},
-                      {recipient_name: names, recipient_status: status},
-                  );
-        }
-        const channel_name = channel()?.name;
-        if (channel_name === undefined) {
-            return $t({defaultMessage: "Compose your message here"});
-        }
-        let topic_name = topic_to_send(topic());
-        if (topic_name === "") {
-            // While the user may be about to type a topic, too.
-            if (!can_use_empty_topic(state, channel()) || topic_focused()) {
-                return $t({defaultMessage: "Message #{channel_name}"}, {channel_name});
-            }
-            topic_name = state.realm.realm_empty_topic_display_name;
-        }
-        return $t(
-            {defaultMessage: "Message #{channel_name} > {topic_name}"},
-            {channel_name, topic_name},
-        );
-    };
 
     // A field to focus once the box has rendered it.
     // open_picker: also opens the channel picker, as Zulip does when
@@ -416,22 +338,6 @@ export function ComposeBox(props: {
         }
         const others = message.recipient_ids.filter((user_id) => user_id !== state.current_user_id);
         return {kind: "dm", user_ids: others.length > 0 ? others : [state.current_user_id]};
-    };
-    const reply_blocked = createMemo(() => reply_blocked_reason(reply_narrow(), state));
-    // Inbox and Recent conversations select a conversation.
-    const reply_tooltip = (): string =>
-        props.narrow === undefined
-            ? $t({defaultMessage: "Reply to selected conversation"})
-            : $t({defaultMessage: "Reply to selected message"});
-    const new_conversation_tooltip = (): string => {
-        const {channel_id} = narrow_place(place());
-        const channel = channel_id === undefined ? undefined : state.channels[channel_id];
-        if (channel === undefined) {
-            return $t({defaultMessage: "New channel message"});
-        }
-        return can_create_new_topics_in_channel(state, channel)
-            ? $t({defaultMessage: "New topic"})
-            : $t({defaultMessage: "New message"});
     };
     function reply(): void {
         const message = selected_message();
@@ -1333,73 +1239,16 @@ export function ComposeBox(props: {
             }}
         >
             <Show when={!open()}>
-                <div class="compose-bar">
-                    <button
-                        ref={(element) => {
-                            reply_button = element;
-                        }}
-                        type="button"
-                        class="compose-reply-button"
-                        // As Zulip's compose_closed_ui, the button is
-                        // disabled where the user may not post.
-                        disabled={reply_blocked() !== undefined}
-                        data-tooltip={reply_blocked() ?? reply_tooltip()}
-                        data-tooltip-hotkey={reply_blocked() === undefined ? "R" : undefined}
-                        onClick={reply}
-                    >
-                        <span class="compose-reply-button-label">
-                            {reply_button_label(reply_narrow(), state)}
-                        </span>
-                    </button>
-                    <button
-                        type="button"
-                        class="compose-bar-button compose-new-conversation-button"
-                        data-tooltip={new_conversation_tooltip()}
-                        data-tooltip-hotkey="C"
-                        onClick={() => {
-                            start({
-                                message_type: "channel",
-                                trigger: "new_conversation",
-                                keep_composebox_empty: true,
-                            });
-                        }}
-                    >
-                        {$t({defaultMessage: "Start new conversation"})}
-                    </button>
-                    <button
-                        type="button"
-                        class="compose-bar-button compose-new-dm-button"
-                        data-tooltip={$t({defaultMessage: "Start a new DM"})}
-                        data-tooltip-hotkey="X"
-                        onClick={() => {
-                            start({
-                                message_type: "dm",
-                                trigger: "new_direct_message",
-                                keep_composebox_empty: true,
-                            });
-                        }}
-                    >
-                        {$t({defaultMessage: "New direct message"})}
-                    </button>
-                    <button
-                        type="button"
-                        class="compose-bar-icon-button"
-                        aria-label={$t({defaultMessage: "Start new conversation"})}
-                        data-tooltip={$t({defaultMessage: "Start new conversation"})}
-                        onClick={() => {
-                            // As Zulip's mobile button: no channel or
-                            // topic assumed.
-                            start({
-                                message_type: "channel",
-                                trigger: "new_conversation",
-                                channel_id: undefined,
-                                keep_composebox_empty: true,
-                            });
-                        }}
-                    >
-                        <PlusIcon class="compose-bar-icon" />
-                    </button>
-                </div>
+                <ComposeBar
+                    narrow={props.narrow}
+                    start_narrow={place()}
+                    reply_narrow={reply_narrow()}
+                    on_reply={reply}
+                    on_start={start}
+                    reply_button_ref={(element) => {
+                        reply_button = element;
+                    }}
+                />
             </Show>
             <Show when={open()}>
                 <form
@@ -1614,7 +1463,15 @@ export function ComposeBox(props: {
                                 dir={text_direction(content())}
                                 rows={1}
                                 value={content()}
-                                placeholder={placeholder()}
+                                placeholder={compose_placeholder(
+                                    recipient(),
+                                    {
+                                        channel: channel(),
+                                        topic: topic(),
+                                        topic_focused: topic_focused(),
+                                    },
+                                    state,
+                                )}
                                 aria-label={$t({defaultMessage: "Message"})}
                                 aria-invalid={
                                     field_error("content") === undefined ? undefined : "true"

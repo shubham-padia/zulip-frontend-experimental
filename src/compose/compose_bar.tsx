@@ -1,0 +1,152 @@
+// The closed compose box: a bar with buttons to reply or to start a
+// message, as zulip/zulip's web/src/compose_closed_ui.ts (Apache-2.0).
+
+import type {JSX} from "@solidjs/web";
+import {createMemo} from "solid-js";
+
+import {$t, intl} from "../i18n.ts";
+import {PlusIcon} from "../icons.tsx";
+import {narrow_place} from "../narrow_place.ts";
+import type {Narrow} from "../narrow_url.ts";
+import {get_recipient_names, is_conversation_with_self, is_valid_user_id} from "../people.ts";
+import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
+import {can_create_new_topics_in_channel} from "../state/topics_policy.ts";
+import type {AppState} from "../state/types.ts";
+import {topic_display_name} from "../topics.ts";
+
+import "./compose_box.css";
+import type {ComposeStartOptions} from "./compose_state.ts";
+import {reply_blocked_reason} from "./reply_permission.ts";
+
+// The label of the closed compose box's reply button, as Zulip's
+// compose_closed_ui: it names a conversation, but not a channel, where
+// a reply has no topic yet. The narrow is the selected message's, the
+// view's, or in Inbox and Recent conversations, the focused row's.
+export function reply_button_label(narrow: Narrow | undefined, state: AppState): string {
+    const {channel_id, topic, user_ids} = narrow_place(narrow);
+    if (user_ids?.every((user_id) => is_valid_user_id(user_id, state)) === true) {
+        if (is_conversation_with_self(user_ids, state)) {
+            return $t({defaultMessage: "Write yourself a note"});
+        }
+        return $t(
+            {defaultMessage: "Message {recipient_names}"},
+            {
+                recipient_names: intl.formatList(
+                    get_recipient_names(user_ids, state, {show_muted_names: true}),
+                ),
+            },
+        );
+    }
+    const channel_name =
+        channel_id === undefined ? undefined : find_channel(state, channel_id)?.name;
+    if (channel_name === undefined || topic === undefined) {
+        return $t({defaultMessage: "Compose message"});
+    }
+    return $t(
+        {defaultMessage: "Message #{channel_name} > {topic_name}"},
+        {channel_name, topic_name: topic_display_name(topic, state.realm)},
+    );
+}
+
+export function ComposeBar(props: {
+    // The view's narrow, undefined in views such as Inbox.
+    narrow: Narrow | undefined;
+    // Where a new message starts.
+    start_narrow: Narrow | undefined;
+    // The conversation that a reply goes to.
+    reply_narrow: Narrow | undefined;
+    on_reply: () => void;
+    on_start: (options: ComposeStartOptions) => void;
+    reply_button_ref: (element: HTMLButtonElement) => void;
+}): JSX.Element {
+    const {state} = use_app();
+    const reply_blocked = createMemo(() => reply_blocked_reason(props.reply_narrow, state));
+    // Inbox and Recent conversations select a conversation.
+    const reply_tooltip = (): string =>
+        props.narrow === undefined
+            ? $t({defaultMessage: "Reply to selected conversation"})
+            : $t({defaultMessage: "Reply to selected message"});
+    const new_conversation_tooltip = (): string => {
+        const {channel_id} = narrow_place(props.start_narrow);
+        const channel = channel_id === undefined ? undefined : state.channels[channel_id];
+        if (channel === undefined) {
+            return $t({defaultMessage: "New channel message"});
+        }
+        return can_create_new_topics_in_channel(state, channel)
+            ? $t({defaultMessage: "New topic"})
+            : $t({defaultMessage: "New message"});
+    };
+
+    return (
+        <div class="compose-bar">
+            <button
+                ref={(element) => {
+                    props.reply_button_ref(element);
+                }}
+                type="button"
+                class="compose-reply-button"
+                // As Zulip's compose_closed_ui, the button is
+                // disabled where the user may not post.
+                disabled={reply_blocked() !== undefined}
+                data-tooltip={reply_blocked() ?? reply_tooltip()}
+                data-tooltip-hotkey={reply_blocked() === undefined ? "R" : undefined}
+                onClick={() => {
+                    props.on_reply();
+                }}
+            >
+                <span class="compose-reply-button-label">
+                    {reply_button_label(props.reply_narrow, state)}
+                </span>
+            </button>
+            <button
+                type="button"
+                class="compose-bar-button compose-new-conversation-button"
+                data-tooltip={new_conversation_tooltip()}
+                data-tooltip-hotkey="C"
+                onClick={() => {
+                    props.on_start({
+                        message_type: "channel",
+                        trigger: "new_conversation",
+                        keep_composebox_empty: true,
+                    });
+                }}
+            >
+                {$t({defaultMessage: "Start new conversation"})}
+            </button>
+            <button
+                type="button"
+                class="compose-bar-button compose-new-dm-button"
+                data-tooltip={$t({defaultMessage: "Start a new DM"})}
+                data-tooltip-hotkey="X"
+                onClick={() => {
+                    props.on_start({
+                        message_type: "dm",
+                        trigger: "new_direct_message",
+                        keep_composebox_empty: true,
+                    });
+                }}
+            >
+                {$t({defaultMessage: "New direct message"})}
+            </button>
+            <button
+                type="button"
+                class="compose-bar-icon-button"
+                aria-label={$t({defaultMessage: "Start new conversation"})}
+                data-tooltip={$t({defaultMessage: "Start new conversation"})}
+                onClick={() => {
+                    // As Zulip's mobile button: no channel or
+                    // topic assumed.
+                    props.on_start({
+                        message_type: "channel",
+                        trigger: "new_conversation",
+                        channel_id: undefined,
+                        keep_composebox_empty: true,
+                    });
+                }}
+            >
+                <PlusIcon class="compose-bar-icon" />
+            </button>
+        </div>
+    );
+}
