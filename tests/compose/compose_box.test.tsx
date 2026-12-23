@@ -2147,7 +2147,7 @@ describe("enter_sends menu", () => {
         const state = make_app_state();
         state.user_settings.enter_sends = false;
         const {container, calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
-        click(container, ".compose-send-hint");
+        click(container, ".compose-send-options");
         click(container, '[role="menuitemradio"]');
         expect(calls).toContainEqual(["set_enter_sends", true]);
         expect(document.activeElement).toBe(textarea(container));
@@ -2160,7 +2160,7 @@ describe("enter_sends menu", () => {
             throw new Error("offline");
         };
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {actions});
-        click(container, ".compose-send-hint");
+        click(container, ".compose-send-options");
         click(container, '[role="menuitemradio"] + [role="menuitemradio"]');
         await settle();
         expect(is_open(container)).toBe(true);
@@ -2172,7 +2172,7 @@ describe("enter_sends menu", () => {
             [...container.querySelectorAll<HTMLElement>(".popover-menu-item")].find(
                 (item) => item.textContent === "Save draft and start a new message",
             );
-        click(container, ".compose-send-hint");
+        click(container, ".compose-send-options");
         expect(new_message_item()).toBeUndefined();
         type(textarea(container), "Later");
         new_message_item()!.click();
@@ -2622,7 +2622,7 @@ describe("scheduling", () => {
 
     // Schedules the message for tomorrow at 9:00 AM from the menu.
     function schedule_tomorrow(container: HTMLElement): void {
-        click(container, ".compose-send-hint");
+        click(container, ".compose-send-options");
         click(container, '[role="menuitem"]');
         click(container, '[data-send-later-option="tomorrow_nine_am"]');
     }
@@ -2683,7 +2683,7 @@ describe("scheduling", () => {
 
     it("checks the message as sending does", () => {
         const {container, calls} = mount(topic_narrow);
-        click(container, ".compose-send-hint");
+        click(container, ".compose-send-options");
         [...container.querySelectorAll<HTMLElement>(':scope [role="menuitem"]')]
             .find((item) => item.textContent === "Schedule message")!
             .click();
@@ -2741,11 +2741,11 @@ describe("scheduling", () => {
         )!;
         expect(again.textContent).toBe("Schedule for Dec 2, 2026 at 9:00 AM");
         // The send menu offers the same time.
-        click(container, ".compose-send-hint");
+        click(container, ".compose-send-options");
         expect(
             [...container.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
         ).toContain("Schedule for Dec 2, 2026 at 9:00 AM");
-        click(container, ".compose-send-hint");
+        click(container, ".compose-send-options");
         again.click();
         flush();
         expect(calls.filter((call) => call[0] === "schedule_message")).toHaveLength(2);
@@ -2877,7 +2877,7 @@ describe("editing a scheduled message", () => {
         expect(textarea(container).value).toBe("Psst");
         click(container, ".compose-schedule-banner-dismiss");
         expect(container.querySelector(".compose-schedule-banner")).toBeNull();
-        click(container, ".compose-send-hint");
+        click(container, ".compose-send-options");
         const labels = [...container.querySelectorAll('[role="menuitem"]')].map(
             (item) => item.textContent,
         );

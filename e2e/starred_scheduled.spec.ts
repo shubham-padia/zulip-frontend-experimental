@@ -38,7 +38,7 @@ test("schedules, edits and deletes a scheduled message", async ({page, me}) => {
     await page.locator(".compose-reply-button").click();
     const field = page.getByRole("textbox", {name: "Message"});
     await field.fill("See you tomorrow.");
-    await page.locator(".compose-send-hint").click();
+    await page.locator(".compose-send-options").click();
     await page.getByRole("menuitem", {name: "Schedule message"}).click();
     await page.getByRole("menuitem", {name: /^Tomorrow at 9:00/}).click();
 

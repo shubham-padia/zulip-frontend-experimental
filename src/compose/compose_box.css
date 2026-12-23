@@ -321,11 +321,15 @@
     }
 }
 
+/* Where the button has no room for its label. */
 .compose-send-icon {
     flex: none;
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
-    transition: transform var(--duration-dialog) var(--easing-frosted);
+
+    @media (width >= 600px) {
+        display: none;
+    }
 }
 
 .compose-send-button {
@@ -336,10 +340,9 @@
     justify-content: center;
     gap: 6px;
     box-sizing: border-box;
-    height: calc(var(--scaled-px) * 28);
-    margin-block: 0;
-    margin-inline: 8px 0;
-    padding: 0 10px;
+    height: calc(var(--scaled-px) * 32);
+    margin: 0;
+    padding: 0 14px;
     font: inherit;
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
@@ -347,22 +350,17 @@
     color: var(--color-on-action);
     background-color: var(--color-action);
     border: 0;
-    border-radius: var(--border-radius-button);
+    border-start-start-radius: 8px;
+    border-end-start-radius: 8px;
     cursor: pointer;
-    transition:
-        background-color 150ms,
-        transform 100ms;
+    transition: background-color 150ms;
 
     &:hover {
         background-color: var(--color-action-hover);
-
-        .compose-send-icon {
-            transform: translate(2px, -2px);
-        }
     }
 
     &:active {
-        transform: scale(0.98);
+        background-color: var(--color-action-pressed);
     }
 
     /* With nothing to send yet, it waits for a message. */
@@ -372,6 +370,10 @@
 
         &:hover {
             background-color: var(--color-background-quiet-hover);
+        }
+
+        &:active {
+            background-color: var(--color-background-quiet-pressed);
         }
     }
 
@@ -410,6 +412,8 @@
     display: flex;
     flex: none;
     gap: 2px;
+    /* The rest of the row goes to its end. */
+    margin-inline-end: auto;
 }
 
 .compose-toolbar-scroller {
