@@ -11,8 +11,8 @@ import {
     BulletedListIcon,
     CodeIcon,
     FormattingHelpIcon,
-    InsertLinkIcon,
     ItalicIcon,
+    LinkLineIcon,
     MathIcon,
     NumberedListIcon,
     PollIcon,
@@ -43,7 +43,7 @@ const format_groups: FormatButton[][] = [
         {
             type: "link",
             label: () => $t({defaultMessage: "Link"}),
-            icon: InsertLinkIcon,
+            icon: LinkLineIcon,
             shortcut: "Control+Shift+L",
         },
         {

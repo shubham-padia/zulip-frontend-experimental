@@ -13,11 +13,11 @@ import {$t, $t_parts, intl} from "../i18n.ts";
 import {
     BotIcon,
     ChannelIcon,
-    CheckIcon,
+    CheckLineIcon,
     ChevronRightIcon,
-    EditIcon,
+    EditLineIcon,
     ExternalLinkIcon,
-    LinkIcon,
+    LinkLineIcon,
     MoreVerticalIcon,
     navigation_icons,
 } from "../icons.tsx";
@@ -355,7 +355,7 @@ function TopicControls(props: {
                 <RecipientHeaderButton
                     class="recipient-header-edit-topic"
                     label={$t({defaultMessage: "Edit topic"})}
-                    icon={EditIcon}
+                    icon={EditLineIcon}
                     on_click={() => {
                         props.on_edit();
                     }}
@@ -368,7 +368,7 @@ function TopicControls(props: {
                         {"recipient-header-control-on": resolved()},
                     ]}
                     label={resolve_label()}
-                    icon={CheckIcon}
+                    icon={CheckLineIcon}
                     pressed={resolved()}
                     disabled={is_resolving(topic())}
                     on_click={toggle_resolved}
@@ -377,7 +377,7 @@ function TopicControls(props: {
             <RecipientHeaderButton
                 class="recipient-header-copy-link"
                 label={$t({defaultMessage: "Copy link to topic"})}
-                icon={LinkIcon}
+                icon={LinkLineIcon}
                 on_click={copy_link}
             />
             <Show when={!state.is_spectator && subscription()}>

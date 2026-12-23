@@ -112,11 +112,8 @@
         background-color 150ms,
         color 150ms;
 
-    /* Only channels have a color. */
     .app-icon {
-        --icon-start: var(--color-icon-gray-start);
-        --icon-end: var(--color-icon-gray-end);
-
+        stroke-width: var(--button-icon-stroke-width);
         width: calc(var(--scaled-px) * 14);
         height: calc(var(--scaled-px) * 14);
     }

@@ -12,7 +12,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {EditIcon, MoreVerticalIcon, MoveIcon, SmilePlusIcon, StarIcon} from "../icons.tsx";
+import {EditLineIcon, MoreVerticalIcon, MoveIcon, SmilePlusIcon, StarIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {
     can_move_message,
@@ -133,7 +133,7 @@ export function MessageControls(props: {
                         props.message_actions.start_edit(props.message.id);
                     }}
                 >
-                    <EditIcon class="message-control-icon" />
+                    <EditLineIcon class="message-control-icon" />
                     <ControlTooltip
                         tooltip={edit_tooltip}
                         label={$t({defaultMessage: "Edit message"})}

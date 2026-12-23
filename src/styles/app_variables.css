@@ -100,6 +100,8 @@
         --message-row-padding-inline: 16px;
     }
 
+    /* Line icons on buttons, in the 24 units they are drawn in. */
+    --button-icon-stroke-width: 1.8;
     /* opening_place.ts knows this height too. */
     --recipient-header-min-height: calc(var(--scaled-px) * 48);
 
