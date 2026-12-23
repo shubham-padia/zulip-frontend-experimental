@@ -232,7 +232,7 @@ export function AccountAndPrivacySection(): JSX.Element {
     };
 
     return (
-        <div class="account-settings">
+        <div>
             <AccountSubsection email_sent_to={email_sent_to()} open_dialog={set_dialog} />
 
             <PrivacySubsection />

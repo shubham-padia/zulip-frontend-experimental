@@ -116,7 +116,6 @@ function Version(props: {version: EditHistoryVersion}): JSX.Element {
                                 is_stream_wildcard_mentioned: false,
                                 is_topic_wildcard_mentioned: false,
                             }}
-                            class="edit-history-content"
                         />
                     )}
                 </Show>

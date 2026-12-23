@@ -421,7 +421,7 @@ export function SettingsDropdown<T extends number | string>(props: {
                 <Show
                     when={current()}
                     fallback={
-                        <span class="settings-dropdown-label settings-dropdown-not-in-options">
+                        <span class="settings-dropdown-label">
                             <span class="settings-dropdown-name">
                                 {props.text_if_value_not_in_options ?? ""}
                             </span>
