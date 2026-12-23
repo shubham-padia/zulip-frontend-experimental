@@ -3,7 +3,8 @@ import {afterEach, beforeEach, expect, it, vi} from "vitest";
 import {LiveAnnouncer} from "../../src/a11y/live_announcer.tsx";
 import {create_selection_announcer} from "../../src/a11y/selection_announcer.ts";
 import {use_app} from "../../src/state/app_context.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 beforeEach(() => {

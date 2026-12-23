@@ -9,7 +9,8 @@ import {
     is_user_in_group,
     is_user_in_setting_group,
 } from "../../src/state/user_groups.ts";
-import {make_app_state, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
 
 // Group 1 holds 2, which holds 3, which holds 1 again: a cycle the
 // server does not allow, but which must not hang the client.

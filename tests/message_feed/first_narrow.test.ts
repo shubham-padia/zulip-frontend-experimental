@@ -4,7 +4,8 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {load_first_narrow} from "../../src/message_feed/first_narrow.ts";
 import {add_unread} from "../../src/state/unread.ts";
-import {make_app_state, make_fake_actions} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_fake_actions} from "../fixtures/fake_actions.ts";
 
 afterEach(() => {
     window.location.hash = "";

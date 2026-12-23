@@ -11,7 +11,8 @@ import {
 } from "../../src/routing/narrow_route.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 
 afterEach(() => {
     window.location.hash = "";

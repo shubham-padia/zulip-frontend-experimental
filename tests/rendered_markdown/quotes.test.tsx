@@ -1,7 +1,8 @@
 import {flush} from "solid-js";
 import {expect, it, vi} from "vitest";
 
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {render_content} from "../fixtures/render_content.tsx";
 
 const MENTION = '<span class="user-mention silent" data-user-id="12">Othello</span>';

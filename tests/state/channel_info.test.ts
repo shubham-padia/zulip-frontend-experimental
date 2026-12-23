@@ -1,7 +1,8 @@
 import {describe, expect, it} from "vitest";
 
 import {find_channel} from "../../src/state/channel_info.ts";
-import {make_app_state, make_channel, make_channel_info} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 
 describe("find_channel", () => {
     it("finds subscribed, unsubscribed and archived channels", () => {

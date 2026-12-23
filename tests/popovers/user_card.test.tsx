@@ -17,12 +17,10 @@ import {RightSidebar} from "../../src/right_sidebar/right_sidebar.tsx";
 import type {CustomProfileField} from "../../src/state/types.ts";
 import {modal_request, set_modal_request} from "../../src/user_profile/user_profile_request.ts";
 import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
-import {
-    make_app_state,
-    make_channel_message,
-    make_user,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";

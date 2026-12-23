@@ -2,7 +2,8 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {DefaultChannelsSettings} from "../../../src/settings/sections/default_channels.tsx";
-import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_user} from "../../fixtures/example_user.ts";
 import {
     json_response,
     request_url,

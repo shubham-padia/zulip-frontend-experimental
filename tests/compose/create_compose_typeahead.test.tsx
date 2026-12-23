@@ -8,8 +8,10 @@ import {
     place_at_caret,
 } from "../../src/compose/create_compose_typeahead.tsx";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";

@@ -5,7 +5,8 @@ import {close_invite_dialog, is_invite_dialog_open} from "../../../src/invite/in
 import {UsersSection} from "../../../src/settings/sections/users.tsx";
 import type {AppState} from "../../../src/state/types.ts";
 import {modal_request, set_modal_request} from "../../../src/user_profile/user_profile_request.ts";
-import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_user} from "../../fixtures/example_user.ts";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";

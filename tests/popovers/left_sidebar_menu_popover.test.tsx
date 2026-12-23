@@ -8,7 +8,8 @@ import {
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";

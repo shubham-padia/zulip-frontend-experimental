@@ -1,7 +1,8 @@
 import {describe, expect, it} from "vitest";
 
 import {adjacent_channel_id} from "../../src/hotkeys/channel_cycle.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 
 describe("adjacent_channel_id", () => {
     // Pinned Zion (12) first, then Denmark (9) and Verona (10), then

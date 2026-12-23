@@ -5,7 +5,8 @@ import {
     typing_notification_text,
 } from "../../src/message_feed/typing_notifications.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 afterEach(() => {

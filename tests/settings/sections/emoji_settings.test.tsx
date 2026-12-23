@@ -2,8 +2,10 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {EmojiSettings} from "../../../src/settings/sections/emoji_settings.tsx";
-import {make_app_state, make_user, make_user_group} from "../../fixtures/app_state.ts";
+import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_realm_emoji, server_emoji_data} from "../../fixtures/emoji_data.ts";
+import {make_user_group} from "../../fixtures/example_group.ts";
+import {make_user} from "../../fixtures/example_user.ts";
 import {
     json_response,
     request_url,

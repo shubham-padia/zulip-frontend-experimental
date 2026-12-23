@@ -13,13 +13,10 @@ import {
     role_options,
 } from "../../src/invite/invite_form.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_user,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // Iago (11) is a member, in role:members (14) but not in
 // role:administrators (11).

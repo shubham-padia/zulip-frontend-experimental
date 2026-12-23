@@ -6,12 +6,10 @@ import {format_date_operand} from "../../src/search/date_suggestions.ts";
 import {SearchBox} from "../../src/search/search_box.tsx";
 import {term_without_user} from "../../src/search/search_pill.tsx";
 import {split_matches} from "../../src/search/search_results.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_message,
-    make_user,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

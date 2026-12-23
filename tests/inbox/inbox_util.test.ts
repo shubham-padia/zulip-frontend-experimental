@@ -2,7 +2,9 @@ import {describe, expect, it} from "vitest";
 
 import {get_channel_view_rows, get_inbox_data, matches_search} from "../../src/inbox/inbox_util.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_channel_info, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // Unread messages in Denmark (9, pinned), Verona (10), Rome (11,
 // muted) and Athens (12, pinned), and direct messages.

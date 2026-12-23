@@ -8,7 +8,9 @@ import {
     can_manage_user_group,
     can_remove_members_from_user_group,
 } from "../../src/groups/group_permissions.ts";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 function permission_state(): ReturnType<typeof make_app_state> {
     return make_app_state({

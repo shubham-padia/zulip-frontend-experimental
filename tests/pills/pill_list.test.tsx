@@ -1,7 +1,8 @@
 import {expect, it} from "vitest";
 
 import {UserPillImage, UserPillMarks} from "../../src/pills/pill_list.tsx";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 const status_emoji = {

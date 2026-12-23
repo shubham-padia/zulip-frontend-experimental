@@ -2,7 +2,8 @@ import {describe, expect, it} from "vitest";
 
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import {filter_title, is_search_narrow, search_query} from "../../src/search/filter_narrow_text.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 const state = make_app_state({
     current_user_id: 11,

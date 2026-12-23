@@ -9,7 +9,9 @@ import {
     is_valid_user_id,
 } from "../src/people.ts";
 
-import {make_app_state, make_user, make_user_group} from "./fixtures/app_state.ts";
+import {make_app_state} from "./fixtures/app_state.ts";
+import {make_user_group} from "./fixtures/example_group.ts";
+import {make_user} from "./fixtures/example_user.ts";
 
 const state = make_app_state();
 state.users[13] = make_user({user_id: 13, full_name: "aaron"});

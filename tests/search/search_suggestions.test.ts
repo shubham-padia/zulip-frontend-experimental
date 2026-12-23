@@ -6,13 +6,10 @@ import {date_pill_name, try_match_operand_with_date} from "../../src/search/date
 import {get_search_suggestions, phrase_match} from "../../src/search/search_suggestions.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_channel_message,
-    make_user,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 const state = make_app_state({
     current_user_id: 11,

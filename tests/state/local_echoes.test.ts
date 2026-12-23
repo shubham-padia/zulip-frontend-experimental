@@ -6,7 +6,8 @@ import {
     remove_local_echo,
     topics_with_local_echoes,
 } from "../../src/state/local_echoes.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 it("lists the topics of messages being sent first", () => {
     const state = make_app_state({

@@ -5,7 +5,8 @@ import {
     compare_added_members,
     compare_permission_holders,
 } from "../../src/typeahead/member_ranking.ts";
-import {make_user, make_user_group} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 const user = (full_name: string, is_bot = false): MemberItem => ({
     type: "user",

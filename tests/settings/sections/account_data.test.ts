@@ -17,7 +17,8 @@ import {
 import {email_address_visibility_options} from "../../../src/settings/user_settings_fields.ts";
 import {is_only_owner} from "../../../src/state/permissions.ts";
 import type {AppState} from "../../../src/state/types.ts";
-import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_user} from "../../fixtures/example_user.ts";
 
 function state_with(role: number, settings_data: Record<string, unknown> = {}): AppState {
     const state = make_app_state({settings_data});

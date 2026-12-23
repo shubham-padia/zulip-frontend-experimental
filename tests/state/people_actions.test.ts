@@ -4,7 +4,9 @@ import {create_actions} from "../../src/state/actions.ts";
 import type {DataActions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel_info, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";
 
 const account = {csrf_token: "test-csrf-token"};

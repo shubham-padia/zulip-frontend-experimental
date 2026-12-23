@@ -3,7 +3,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {DmRecipientInput} from "../../src/compose/dm_recipient_input.tsx";
 import {find_by_name} from "../fixtures/accessible_name.ts";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

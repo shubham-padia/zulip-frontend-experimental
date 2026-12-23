@@ -11,7 +11,8 @@ import {
     topics_filter_name,
     topics_filters,
 } from "../../src/views/views_util.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 
 afterEach(() => {
     localStorage.clear();

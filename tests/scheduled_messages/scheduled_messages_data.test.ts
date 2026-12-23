@@ -9,7 +9,8 @@ import {
     send_later_options,
     sorted_scheduled_messages,
 } from "../../src/scheduled_messages/scheduled_messages_data.ts";
-import {make_app_state, make_scheduled_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_scheduled_message} from "../fixtures/example_message.ts";
 
 // Local times, as the options are.
 function seconds(year: number, month: number, day: number, hour: number): number {

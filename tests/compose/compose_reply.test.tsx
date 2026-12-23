@@ -14,7 +14,8 @@ import {
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

@@ -2,7 +2,8 @@ import {flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
 import {LargeAvatar, medium_avatar_url} from "../../src/user_profile/large_avatar.tsx";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 afterEach(() => {

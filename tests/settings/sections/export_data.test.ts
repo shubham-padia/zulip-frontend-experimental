@@ -9,7 +9,8 @@ import {
     normalize_export_type,
     unusable_users,
 } from "../../../src/settings/sections/export_data.ts";
-import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_user} from "../../fixtures/example_user.ts";
 
 const realm_export: RealmExport = {
     id: 1,

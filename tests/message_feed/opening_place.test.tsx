@@ -13,7 +13,8 @@ import type {MessagePlace} from "../../src/message_feed/opening_place.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
-import {make_app_state, make_fake_actions} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_fake_actions} from "../fixtures/fake_actions.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
 
 const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};

@@ -4,13 +4,10 @@ import {vivid_channel_color} from "../../src/channel_color.ts";
 import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_message_editing.ts";
 import {ScheduledMessagesView} from "../../src/scheduled_messages/scheduled_messages_view.tsx";
 import type {AppState} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_scheduled_message,
-    make_user,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_scheduled_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

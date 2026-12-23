@@ -12,7 +12,9 @@ import {
 } from "../../src/message_feed/condense.ts";
 import type {MessageCondense} from "../../src/message_feed/condense.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_fake_actions} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_fake_actions} from "../fixtures/fake_actions.ts";
 import {install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
 
 // jsdom's window is 768px tall: a message is long past 525px, or

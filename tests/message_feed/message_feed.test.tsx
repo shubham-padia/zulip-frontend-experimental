@@ -9,13 +9,10 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {MarkReadOnScrollPolicy, NarrowMessages} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_message,
-    make_direct_message,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {set_visibility} from "../fixtures/fake_intersection.ts";
 import {VIEWPORT_HEIGHT, install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
 import {make_feed_state, make_narrow_messages} from "../fixtures/feed_state.ts";

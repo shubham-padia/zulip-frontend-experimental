@@ -16,18 +16,16 @@ import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppActions, AppState, Message, ScheduledMessage} from "../../src/state/types.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user_group, system_group_ids} from "../fixtures/example_group.ts";
 import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
     make_channel_message,
     make_direct_message,
-    make_fake_actions,
     make_scheduled_message,
-    make_user_group,
-    nobody_group,
-} from "../fixtures/app_state.ts";
-import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
+} from "../fixtures/example_message.ts";
+import {make_fake_actions} from "../fixtures/fake_actions.ts";
 import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -560,7 +558,7 @@ describe("validation", () => {
         expect(reason()).toBeUndefined();
         // Live, as another client or an administrator changes it.
         app.update((draft) => {
-            draft.channels[9]!.can_send_message_group = nobody_group;
+            draft.channels[9]!.can_send_message_group = system_group_ids.nobody;
         });
         expect(reason()).toBe("You do not have permission to post in this channel.");
         app.update((draft) => {
@@ -1287,8 +1285,8 @@ describe("keyboard shortcuts", () => {
 
     it("disables the reply button where the user may not write", () => {
         const state = dm_state();
-        state.channels[9]!.can_send_message_group = nobody_group;
-        state.realm.realm_direct_message_permission_group = nobody_group;
+        state.channels[9]!.can_send_message_group = system_group_ids.nobody;
+        state.realm.realm_direct_message_permission_group = system_group_ids.nobody;
         const button = (container: HTMLElement): HTMLButtonElement =>
             container.querySelector<HTMLButtonElement>(".compose-reply-button")!;
         const topic = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state, open: false});
@@ -1451,7 +1449,7 @@ describe("recipient fields", () => {
 
     it("lists direct messages last where no one may send them", () => {
         const state = make_app_state();
-        state.realm.realm_direct_message_permission_group = nobody_group;
+        state.realm.realm_direct_message_permission_group = system_group_ids.nobody;
         const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
         picker_popover(container).showPopover();
         flush();

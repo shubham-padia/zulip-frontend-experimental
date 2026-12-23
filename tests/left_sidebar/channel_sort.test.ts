@@ -6,7 +6,8 @@ import {
     sort_channel_sections,
 } from "../../src/left_sidebar/channel_sort.ts";
 import type {AppState, Channel, ChannelFolder} from "../../src/state/types.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 
 function make_state(
     channels: Channel[],

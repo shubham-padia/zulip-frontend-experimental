@@ -18,13 +18,10 @@ import {
     known_topics,
     sort_recipients,
 } from "../../src/typeahead/people_ranking.ts";
-import {
-    make_app_state,
-    make_channel_message,
-    make_direct_message,
-    make_user,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 function empty_recency(): Recency {
     return {

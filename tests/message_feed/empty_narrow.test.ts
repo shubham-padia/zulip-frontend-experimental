@@ -5,13 +5,9 @@ import {empty_narrow_banner} from "../../src/message_feed/empty_narrow.ts";
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_empty_narrow,
-    make_user,
-} from "../fixtures/app_state.ts";
+import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
 
 const everyone = {direct_members: [8, 11, 12, 13], direct_subgroups: []};

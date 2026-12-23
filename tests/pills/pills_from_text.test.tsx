@@ -8,7 +8,8 @@ import {GroupSettingPicker} from "../../src/settings/controls/group_setting_pick
 import type {GroupPill} from "../../src/settings/group_pills.ts";
 import {subscriber_suggestions} from "../../src/settings/group_pills.ts";
 import type {GroupSettingValue} from "../../src/state/types.ts";
-import {make_app_state, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
 import {paste_text} from "../fixtures/paste_text.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

@@ -3,7 +3,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {PersonalBotsSection} from "../../../src/settings/sections/bots.tsx";
 import {UserProfileOverlay} from "../../../src/user_profile/user_profile.tsx";
-import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_user} from "../../fixtures/example_user.ts";
 import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";

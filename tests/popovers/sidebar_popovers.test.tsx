@@ -5,7 +5,9 @@ import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover, toggle_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, nobody_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {system_group_ids} from "../fixtures/example_group.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -384,8 +386,8 @@ describe("TopicPopover", () => {
 
     it("marks the topic as read and copies its link", () => {
         const state = make_app_state();
-        state.realm.realm_can_move_messages_between_topics_group = nobody_group;
-        state.realm.realm_can_resolve_topics_group = nobody_group;
+        state.realm.realm_can_move_messages_between_topics_group = system_group_ids.nobody;
+        state.realm.realm_can_resolve_topics_group = system_group_ids.nobody;
         const app = render_layer(state);
         const element = open_topic(app);
         expect(labels(element)).toEqual(["Mark all messages as unread", "Copy link to topic"]);

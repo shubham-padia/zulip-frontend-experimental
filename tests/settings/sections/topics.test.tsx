@@ -1,7 +1,8 @@
 import {afterEach, describe, expect, it} from "vitest";
 
 import {TopicsSection} from "../../../src/settings/sections/topics.tsx";
-import {make_app_state, make_channel_info} from "../../fixtures/app_state.ts";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_channel_info} from "../../fixtures/example_channel.ts";
 import {stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";

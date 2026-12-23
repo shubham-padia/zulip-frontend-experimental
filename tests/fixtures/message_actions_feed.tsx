@@ -10,7 +10,9 @@ import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import {close_popover} from "../../src/popovers/popover_state.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 
-import {make_app_state, make_channel_message, make_user_group} from "./app_state.ts";
+import {make_app_state} from "./app_state.ts";
+import {make_user_group} from "./example_group.ts";
+import {make_channel_message} from "./example_message.ts";
 import {install_fake_layout} from "./fake_layout.ts";
 import {make_feed_state} from "./feed_state.ts";
 import {stub_popover_api} from "./popover.ts";

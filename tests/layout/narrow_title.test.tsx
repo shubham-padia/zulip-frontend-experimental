@@ -2,7 +2,8 @@ import {afterEach, describe, expect, it} from "vitest";
 
 import {NarrowTitle, narrow_document_title} from "../../src/layout/narrow_title.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {make_app_state, make_channel, make_channel_info} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
-import {make_reminder} from "../fixtures/app_state.ts";
+import {make_reminder} from "../fixtures/example_message.ts";
 import {
     clean_up_feed_environment,
     render_feed,

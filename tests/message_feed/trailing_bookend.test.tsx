@@ -4,13 +4,10 @@ import {afterEach, describe, expect, it} from "vitest";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {trailing_bookend} from "../../src/message_feed/trailing_bookend.ts";
 import {TrailingBookend} from "../../src/message_feed/trailing_bookend.tsx";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_channel_message,
-    make_user,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

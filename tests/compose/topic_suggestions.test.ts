@@ -8,7 +8,8 @@ import {
     wants_people,
 } from "../../src/compose/topic_suggestions.ts";
 import type {UserItem} from "../../src/typeahead/people_ranking.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 const realm = {realm_empty_topic_display_name: "general chat"};
 

@@ -1,7 +1,8 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {render_content} from "../fixtures/render_content.tsx";
 
 // jsdom has no modal dialogs; these behave as browsers do for the

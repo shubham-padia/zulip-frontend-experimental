@@ -1,7 +1,8 @@
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {MessageRow} from "../../src/message_feed/message_row.tsx";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {
     clean_up_feed_environment,
     render_feed,

@@ -13,13 +13,9 @@ import {
     place_matches_narrow,
 } from "../../src/state/narrow_filter.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_channel_message,
-    make_direct_message,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 const state = make_app_state({
     channels: {

@@ -4,12 +4,9 @@ import {describe, expect, it} from "vitest";
 
 import {topic_links_from, topic_links_to} from "../../src/popovers/topic_links_data.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel_info,
-    make_channel_message,
-    make_direct_message,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 function link(href: string, text = "link"): string {
     return `<a href="${href}">${text}</a>`;

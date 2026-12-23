@@ -8,9 +8,10 @@ import {createStore, flush} from "solid-js";
 import {AppContext} from "../../src/state/app_context.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 
-import {make_app_state, make_fake_actions} from "./app_state.ts";
+import {make_app_state} from "./app_state.ts";
 import type {FakeConnection} from "./connection.ts";
 import {make_fake_connection} from "./connection.ts";
+import {make_fake_actions} from "./fake_actions.ts";
 
 export type RenderedApp = {
     container: HTMLElement;

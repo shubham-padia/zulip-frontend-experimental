@@ -19,14 +19,11 @@ import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {get_stream_link_syntax, get_stream_topic_link_syntax} from "../../src/topic_link_syntax.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_user,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 function make_state(fields: Partial<AppState> = {}): AppState {
     const base = make_app_state();

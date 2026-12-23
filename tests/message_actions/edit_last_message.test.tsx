@@ -5,7 +5,8 @@ import {
     last_message_sent_by_me,
 } from "../../src/message_actions/edit_last_message.tsx";
 import type {AppState, Message} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {
     clean_up_feed_environment,
     press,

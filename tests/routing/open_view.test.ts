@@ -8,7 +8,8 @@ import {
     open_narrow,
     open_narrow_near,
 } from "../../src/routing/open_view.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 
 afterEach(() => {
     window.location.hash = "";

@@ -4,7 +4,8 @@ import {afterEach, expect, it} from "vitest";
 import {LiveAnnouncer, announce} from "../../src/a11y/live_announcer.tsx";
 import {NewMessageAnnouncer, message_text} from "../../src/a11y/new_message_announcer.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

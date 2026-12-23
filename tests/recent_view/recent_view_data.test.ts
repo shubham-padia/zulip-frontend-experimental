@@ -17,14 +17,10 @@ import {
     user_has_folders,
 } from "../../src/recent_view/recent_view_data.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_channel_message,
-    make_direct_message,
-    make_user,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // The current user is Iago (11).
 function make_state(fields: Partial<AppState> = {}): AppState {

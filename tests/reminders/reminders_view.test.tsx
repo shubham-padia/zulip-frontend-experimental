@@ -4,7 +4,8 @@ import {reminder_to_show} from "../../src/reminders/reminders_data.ts";
 import {RemindersView} from "../../src/reminders/reminders_view.tsx";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_reminder} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_reminder} from "../fixtures/example_message.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

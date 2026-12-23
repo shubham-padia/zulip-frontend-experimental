@@ -40,8 +40,10 @@ import {
 } from "../../src/settings/realm_settings_data.ts";
 import {build_initial_state} from "../../src/state/initial_state.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
 import register_payload from "../fixtures/dev_server/register.json";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // The dev server's groups: 9 nobody, 10 owners, 11 administrators,
 // 12 moderators, 13 full members, 14 members, 15 everyone, 16

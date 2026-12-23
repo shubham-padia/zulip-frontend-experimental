@@ -4,7 +4,8 @@ import {server_event_schema} from "../../src/api/server_events.ts";
 import {narrow_to_hash, parse_narrow_hash} from "../../src/narrow_url.ts";
 import {apply_events} from "../../src/state/events.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
-import {make_app_state, make_channel_info} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_info} from "../fixtures/example_channel.ts";
 
 it("builds and parses narrow URLs from the app state", () => {
     const context = make_narrow_url_context(make_app_state());

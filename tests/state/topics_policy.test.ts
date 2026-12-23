@@ -7,7 +7,8 @@ import {
     is_topic_creation_blocked,
 } from "../../src/state/topics_policy.ts";
 import type {AppState, Realm} from "../../src/state/types.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 
 function realm(fields: Partial<Realm> = {}): Realm {
     return {...make_app_state().realm, ...fields};
