@@ -24,6 +24,8 @@ export function ImageUploadWidget(props: {
     image_url: string;
     // Whose picture it is, if it is one of a user.
     user_id?: number;
+    // Shown when the image can't be loaded, if it is not one of a user.
+    fallback?: JSX.Element;
     editable: boolean;
     upload_text: string;
     delete_text: string;
@@ -42,6 +44,8 @@ export function ImageUploadWidget(props: {
 }): JSX.Element {
     const [running, set_running] = createSignal(false);
     const [error, set_error] = createSignal<string | undefined>(undefined);
+    // A new image has another URL.
+    const [failed_url, set_failed_url] = createSignal<string | undefined>(undefined);
     const image_crop = create_image_crop();
     const is_busy = (): boolean => running() || props.busy === true;
     let file_input: HTMLInputElement | undefined;
@@ -97,7 +101,23 @@ export function ImageUploadWidget(props: {
             >
                 <Show
                     when={props.user_id}
-                    fallback={<img class="image-upload-image" src={props.image_url} alt="" />}
+                    fallback={
+                        <Show
+                            when={props.fallback !== undefined && failed_url() === props.image_url}
+                            fallback={
+                                <img
+                                    class="image-upload-image"
+                                    src={props.image_url}
+                                    alt=""
+                                    onError={() => {
+                                        set_failed_url(props.image_url);
+                                    }}
+                                />
+                            }
+                        >
+                            {props.fallback}
+                        </Show>
+                    }
                 >
                     {(user_id) => (
                         <UserPicture

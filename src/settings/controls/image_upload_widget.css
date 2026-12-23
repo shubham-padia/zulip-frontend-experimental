@@ -25,6 +25,12 @@
         var(--color-background-input)
     );
     box-shadow: 0 0 0 1px var(--color-border-image-upload);
+
+    /* Letters in place of the image are on a tile of their own. */
+    &:has(> :is(.realm-icon-tile, .user-initials)) {
+        border-radius: 12px;
+        box-shadow: none;
+    }
 }
 
 .image-upload-image {
