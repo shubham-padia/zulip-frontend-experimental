@@ -60,15 +60,17 @@
     white-space: pre-wrap;
 }
 
-/* On a narrow screen the status, which one changes here, matters more
-   than its date. */
 @container app (width < 38.4em) {
-    .settings-user-topic-date {
-        display: none;
-    }
-
     .settings-table .settings-user-topic-select {
         width: calc(var(--base-font-size-px) * 9.6667);
+    }
+}
+
+/* As in the web app, only a phone's width leaves out the date. The
+   status, which one changes here, matters more. */
+@container app (width < 28.333em) {
+    .settings-user-topic-date {
+        display: none;
     }
 }
 
