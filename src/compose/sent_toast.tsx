@@ -155,13 +155,11 @@ function SentToastView(props: {
     on_done: () => void;
 }): JSX.Element {
     const {state} = use_app();
-    const [held, set_held] = createSignal(false);
-    function finish(): void {
-        set_held(false);
-        props.on_done();
-    }
+    // The toast that the pointer or focus is on, so that the next one is
+    // not held when this one goes away under the pointer.
+    const [held_toast, set_held_toast] = createSignal<SentToast | undefined>(undefined);
     createEffect(
-        () => [props.toast, held()] as const,
+        () => [props.toast, held_toast() === props.toast] as const,
         ([toast, is_held]) => {
             if (toast === undefined || is_held) {
                 return undefined;
@@ -181,16 +179,16 @@ function SentToastView(props: {
                     <div
                         class="toast compose-sent-toast"
                         onPointerEnter={() => {
-                            set_held(true);
+                            set_held_toast(toast);
                         }}
                         onPointerLeave={() => {
-                            set_held(false);
+                            set_held_toast(undefined);
                         }}
                         onFocusIn={() => {
-                            set_held(true);
+                            set_held_toast(toast);
                         }}
                         onFocusOut={() => {
-                            set_held(false);
+                            set_held_toast(undefined);
                         }}
                     >
                         <Show
@@ -207,7 +205,7 @@ function SentToastView(props: {
                                         type="button"
                                         class="toast-action"
                                         onClick={() => {
-                                            finish();
+                                            props.on_done();
                                             props.on_scroll_down();
                                         }}
                                     >
@@ -222,7 +220,9 @@ function SentToastView(props: {
                             <a
                                 class="toast-action"
                                 href={message_hash(toast.message, make_narrow_url_context(state))}
-                                onClick={finish}
+                                onClick={() => {
+                                    props.on_done();
+                                }}
                             >
                                 {$t({defaultMessage: "Go to conversation"})}
                             </a>
