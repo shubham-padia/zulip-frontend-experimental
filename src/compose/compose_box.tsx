@@ -32,6 +32,7 @@ import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
 import {use_compose_click_away} from "./compose_click_away.ts";
 import {run_compose_command} from "./compose_commands.ts";
+import {use_field_focus} from "./compose_field_focus.ts";
 import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
 import {format_shortcut, insert_block, insert_inline} from "./compose_format.ts";
 import {ComposeInsertTools} from "./compose_insert_tools.tsx";
@@ -49,7 +50,7 @@ import {create_compose_scheduling} from "./compose_scheduling.tsx";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
-import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
+import type {ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller, has_savable_content} from "./compose_state.ts";
 import {use_compose_target} from "./compose_target.ts";
 import {
@@ -59,8 +60,8 @@ import {
     text_direction,
     textarea_selection,
 } from "./compose_textarea.ts";
+import {use_textarea_height} from "./compose_textarea_height.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
-import {create_typing_status, typing_recipient} from "./compose_typing.ts";
 import type {ComposeError, ComposeField} from "./compose_validate.ts";
 import {
     content_to_send,
@@ -78,6 +79,7 @@ import {create_message_preview} from "./message_preview.tsx";
 import {PreviewButton} from "./preview_button.tsx";
 import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {create_textarea_tools} from "./textarea_tools.ts";
+import {use_compose_typing} from "./use_compose_typing.ts";
 
 // What the emoji button gets: the button, to place a picker by, and
 // a function that inserts an emoji's :name: syntax.
@@ -164,46 +166,15 @@ export function ComposeBox(props: {
     const [shaking, set_shaking] = createSignal(false);
     const [topic_focused, set_topic_focused] = createSignal(false);
 
-    // A field to focus once the box has rendered it.
-    // open_picker: also opens the channel picker, as Zulip does when
-    // the box opens with no channel.
-    const [focus_request, set_focus_request] = createSignal<{
-        field: ComposeFocus;
-        done: boolean;
-        open_picker?: boolean;
-    }>({field: "content", done: true}, {equals: false});
-    function focus_field(field: ComposeFocus, open_picker = false): void {
-        set_focus_request({field, done: false, open_picker});
-    }
-    createEffect(
-        () => [focus_request(), open()] as const,
-        ([request]) => {
-            if (request.done) {
-                return;
-            }
-            const element = {
-                channel: channel_button,
-                topic: topic_input,
-                dm: dm_input,
-                content: textarea,
-            }[request.field];
-            if (element === undefined || !element.isConnected) {
-                return;
-            }
-            request.done = true;
-            element.focus();
-            const picker_id = channel_button?.getAttribute("popovertarget");
-            if (request.open_picker === true && element === channel_button && picker_id) {
-                document
-                    .querySelector<HTMLElement>(`[id="${CSS.escape(picker_id)}"]`)
-                    ?.showPopover();
-            }
-            if (element === textarea) {
-                textarea.selectionStart = textarea.value.length;
-                textarea.selectionEnd = textarea.value.length;
-            }
-        },
-    );
+    const focus_field = use_field_focus({
+        is_open: open,
+        get_fields: () => ({
+            channel: channel_button,
+            topic: topic_input,
+            dm: dm_input,
+            content: textarea,
+        }),
+    });
 
     let preview_button: HTMLButtonElement | undefined;
     use_tex_renderer(content);
@@ -231,35 +202,7 @@ export function ComposeBox(props: {
         },
     });
 
-    // Typing notifications, as in Zulip's typing.ts.
-    const typing = create_typing_status({
-        now: () => Date.now(),
-        notify(to, op) {
-            actions.set_typing_status(to, op);
-        },
-        set_timeout: (callback, milliseconds) => window.setTimeout(callback, milliseconds),
-        clear_timeout(timer) {
-            window.clearTimeout(timer);
-        },
-    });
-
-    // The text is an argument, since the compose state shows a new
-    // text only after a flush.
-    function update_typing(message_content: string | undefined): void {
-        typing.update(
-            message_content === undefined
-                ? undefined
-                : typing_recipient(recipient(), message_content, state),
-            {
-                started_wait: state.realm.server_typing_started_wait_period_milliseconds,
-                stopped_wait: state.realm.server_typing_stopped_wait_period_milliseconds,
-            },
-        );
-    }
-
-    onSettled(() => () => {
-        update_typing(undefined);
-    });
+    const update_typing = use_compose_typing(recipient);
 
     // Where a message starts, if not from a focused row.
     const place = (): Narrow | undefined => props.narrow ?? props.start_narrow;
@@ -366,28 +309,12 @@ export function ComposeBox(props: {
         }
     });
 
-    // Grow the textarea with its content; CSS caps the height. The
-    // taller sizes fill the box instead.
-    createEffect(
-        () => ({content: content(), open: open(), size: sizing.size()}),
-        ({size}) => {
-            if (textarea === undefined) {
-                return;
-            }
-            if (size !== "original") {
-                textarea.style.height = "";
-                return;
-            }
-            textarea.style.height = "auto";
-            const height = textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight;
-            textarea.style.height = `${height}px`;
-            // As Zulip's autosize_message_content, with 5px for
-            // Chrome's rounding.
-            sizing.set_automatically_expanded(
-                height + 5 >= Number.parseFloat(getComputedStyle(textarea).maxHeight),
-            );
-        },
-    );
+    use_textarea_height({
+        is_open: open,
+        content,
+        sizing,
+        get_textarea: () => textarea,
+    });
 
     // Zulip's compose keyboard shortcuts: c starts a new topic, x a
     // new direct message, Esc closes the box and Alt+P toggles preview
