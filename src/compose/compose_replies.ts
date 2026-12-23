@@ -25,8 +25,9 @@ export type ComposeReplies = {
     // The conversation that the reply button names and replies to.
     reply_narrow: () => Narrow | undefined;
     reply: () => void;
-    // Opens the box for files dropped into the app.
-    reply_with_files: () => void;
+    // Opens the box for files dropped into the app. Returns whether it
+    // opened.
+    reply_with_files: () => boolean;
 };
 
 export function create_compose_replies(options: {
@@ -201,10 +202,10 @@ export function create_compose_replies(options: {
         }
     }
 
-    function reply_with_files(): void {
+    function reply_with_files(): boolean {
         const selected_id = selection.current_id();
         const message = selected_id === undefined ? undefined : state.messages[selected_id];
-        options.start(
+        return options.start(
             message === undefined
                 ? {
                       message_type: options.narrow()?.kind === "dm" ? "dm" : "channel",

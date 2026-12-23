@@ -494,7 +494,13 @@ export function ComposeBox(props: {
 
     use_page_drops({
         is_open: open,
-        open_box: replies.reply_with_files,
+        open_box() {
+            // As Zulip, the files go into the message, which gets the
+            // focus even where there is no recipient yet.
+            if (replies.reply_with_files()) {
+                focus_field("content");
+            }
+        },
         on_files: uploads.upload_dropped,
     });
 
