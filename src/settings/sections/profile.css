@@ -9,7 +9,7 @@
 }
 
 .profile-main-panel {
-    flex: 0 1 var(--settings-field-width);
+    flex: 1 1 calc(var(--scaled-px) * 360);
     min-width: 0;
 }
 
@@ -19,12 +19,8 @@
     gap: 20px;
     align-items: flex-start;
     width: calc(var(--base-font-size-px) * 11);
-    margin-block: 20px 0;
-    margin-inline: 0 10px;
-}
-
-.profile-time-zone-offer {
-    margin-bottom: 20px;
+    margin-block: 0;
+    margin-inline: 0;
 }
 
 .profile-name-container {
@@ -32,7 +28,6 @@
 }
 
 .profile-custom-field .settings-textarea {
-    width: var(--settings-field-width);
     height: calc(var(--scaled-px) * 90);
     min-height: 3.5em;
 }

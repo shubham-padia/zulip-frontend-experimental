@@ -100,7 +100,7 @@ describe("the settings overlay", () => {
         await go_to("#settings/preferences");
         await settings_shown();
         const overlay = container.querySelector<HTMLElement>(".settings-overlay")!;
-        expect(text(overlay, ".settings-header-title")).toBe("Personal settings / Preferences");
+        expect(text(overlay, ".settings-header-title")).toBe("Preferences");
         expect(narrow_shown(container, ".stub-message-feed")).toEqual({
             kind: "channel",
             channel_id: 10,
@@ -112,7 +112,7 @@ describe("the settings overlay", () => {
 
         await go_to("#settings/notifications");
         expect(container.querySelector(".settings-overlay")).toBe(overlay);
-        expect(text(overlay, ".settings-header-section")).toBe(" / Notifications");
+        expect(text(overlay, ".settings-header-title")).toBe("Notifications");
 
         overlay.querySelector<HTMLButtonElement>(".settings-close-button")!.click();
         await next_task();
@@ -285,7 +285,7 @@ describe("the settings overlay", () => {
 
         await go_to("#organization/users/deactivated");
         await go_to("#organization/bots/your-bots");
-        expect(text(container, ".settings-header-section")).toBe(" / Bots");
+        expect(text(container, ".settings-header-title")).toBe("Bots");
         expect(users_link()).toBe("#organization/users/deactivated");
         expect(bots_link()).toBe("#organization/bots/your-bots");
 
@@ -310,7 +310,7 @@ describe("the settings overlay", () => {
         await press("ArrowDown");
         expect(window.location.hash).toBe("#settings/account-and-privacy");
         await press("j");
-        expect(text(container, ".settings-header-section")).toBe(" / Preferences");
+        expect(text(container, ".settings-header-title")).toBe("Preferences");
         await press("k");
         expect(document.activeElement!.textContent).toBe("Account & privacy");
         await press("ArrowRight");
@@ -342,19 +342,19 @@ describe("the settings overlay", () => {
         await settings_shown();
         await next_task();
         flush();
-        expect(text(container, ".settings-header-section")).toBe(" / Bots");
+        expect(text(container, ".settings-header-title")).toBe("Bots");
         expect(window.location.hash).toBe("#organization/bots/your-bots");
     });
 
     it("shows another section in place of one the user may not see", async () => {
         const {container, update} = await render_at("#settings/uploaded-files");
-        expect(text(container, ".settings-header-section")).toBe(" / Uploaded files");
+        expect(text(container, ".settings-header-title")).toBe("Uploaded files");
         update((draft) => {
             draft.realm.max_file_upload_size_mib = 0;
         });
         await next_task();
         flush();
-        expect(text(container, ".settings-header-section")).toBe(" / Profile");
+        expect(text(container, ".settings-header-title")).toBe("Profile");
         expect(window.location.hash).toBe("#settings/profile");
     });
 

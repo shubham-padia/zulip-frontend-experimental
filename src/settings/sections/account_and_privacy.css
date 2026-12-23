@@ -58,13 +58,8 @@
     gap: 8px;
 }
 
-.account-email-visibility {
-    margin-top: 20px;
-}
-
 .account-api-key-note {
-    max-width: 47.5em;
-    margin: 0 0 12px;
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4667;
 }

@@ -348,13 +348,16 @@ export function SaveDiscardButtons(props: {
     );
 }
 
-// A titled group of settings. Subsections after the first are set
-// apart by a rule.
+// A titled group of settings: a card with a row for each of them.
 export function SettingsSubsection(props: {
     title?: string;
     help_url?: string;
     // Beside the title: a SaveStatusIndicator or SaveDiscardButtons.
     status?: JSX.Element;
+    // Below the title.
+    description?: JSX.Element;
+    // Without the card, for tables, which are cards of their own.
+    plain?: boolean;
     class?: string;
     children: JSX.Element;
 }): JSX.Element {
@@ -391,7 +394,10 @@ export function SettingsSubsection(props: {
                     {props.status}
                 </div>
             </Show>
-            {props.children}
+            <Show when={props.description}>
+                <p class="settings-subsection-description">{props.description}</p>
+            </Show>
+            <div class={{"settings-card": props.plain !== true}}>{props.children}</div>
         </section>
     );
 }
@@ -492,18 +498,29 @@ export function SettingsCheckbox(props: {
     // After the label and help link, such as a reset button.
     label_extra?: JSX.Element;
     description?: string | undefined;
+    // Draws a switch, for a setting that does not wait for "Save
+    // changes".
+    saves_at_once?: boolean;
     class?: string;
 }): JSX.Element {
     const id = createUniqueId();
     return (
         <div
-            class={["settings-checkbox", props.class]}
+            class={[
+                "settings-checkbox",
+                {"settings-switch": props.saves_at_once === true},
+                props.class,
+            ]}
             data-tooltip={props.disabled === true ? props.disabled_reason : undefined}
         >
             <input
                 id={id}
                 type="checkbox"
-                class="field-checkbox settings-checkbox-input"
+                role={props.saves_at_once === true ? "switch" : undefined}
+                class={[
+                    props.saves_at_once === true ? "field-switch" : "field-checkbox",
+                    "settings-checkbox-input",
+                ]}
                 checked={props.checked}
                 disabled={props.disabled}
                 onChange={(event) => {

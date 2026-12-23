@@ -9,8 +9,9 @@
         calc(min(var(--scaled-px) * 792, 100vh - 40px) - 200px)
     );
     overflow: auto;
-    border: 1px solid var(--color-line);
-    border-radius: var(--border-radius-button);
+    border-radius: 10px;
+    background-color: var(--color-background-dialog);
+    box-shadow: var(--box-shadow-card);
 }
 
 .settings-table {
