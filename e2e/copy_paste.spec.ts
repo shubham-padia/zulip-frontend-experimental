@@ -164,6 +164,26 @@ test("pastes HTML as Markdown and Zulip links as channel links", async ({page, m
     await textarea.press("ControlOrMeta+z");
     await expect(textarea).toHaveValue("A list:\nbold\nlink");
 
+    // Many lines arrive at once: one input event for each froze the
+    // page. Text that looks like HTML stays as it is.
+    await textarea.fill("");
+    await textarea.evaluate((element) => {
+        element.dataset["inputs"] = "0";
+        element.addEventListener("input", () => {
+            element.dataset["inputs"] = String(Number(element.dataset["inputs"]) + 1);
+        });
+    });
+    const numbers = Array.from({length: 200}, (_, index) => index);
+    await paste(page, {
+        text: "plain",
+        html: numbers.map((n) => `<p><b>${n}</b> &lt;i&gt; &amp;amp;</p>`).join(""),
+    });
+    await expect(textarea).toHaveValue(numbers.map((n) => `**${n}** <i> &amp;`).join("\n\n"));
+    const inputs = await textarea.evaluate((element) => Number(element.dataset["inputs"]));
+    expect(inputs).toBeLessThan(10);
+    await textarea.press("ControlOrMeta+z");
+    await expect(textarea).toHaveValue("plain");
+
     await textarea.fill("See ");
     await paste(page, {
         text: `${REALM_URL}/#narrow/channel/${channel_id}-${CHANNEL}/topic/lunch/near/42`,
