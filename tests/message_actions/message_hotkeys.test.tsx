@@ -13,6 +13,7 @@ import {
     control,
     menu,
     menu_labels,
+    menu_message_id,
     narrow,
     press,
     render_feed,
@@ -70,7 +71,7 @@ describe("keyboard shortcuts", () => {
         flush();
         press("i");
         await settle();
-        expect(menu()?.dataset["messageId"]).toBe("1");
+        expect(menu_message_id()).toBe("1");
         app.dispose();
     });
 

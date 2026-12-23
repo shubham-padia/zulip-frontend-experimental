@@ -98,6 +98,11 @@ export function menu(): HTMLElement | null {
     return document.querySelector<HTMLElement>(".message-menu");
 }
 
+// The message whose menu is open.
+export function menu_message_id(): string | undefined {
+    return menu()?.querySelector<HTMLElement>("[data-message-id]")?.dataset["messageId"];
+}
+
 export function menu_labels(): string[] {
     return [...document.querySelectorAll(".popover-menu-item-label")].map(
         (label) => label.textContent,

@@ -18,12 +18,11 @@ import {use_app} from "../state/app_context.ts";
 import type {MessageActions} from "./message_actions.ts";
 
 const GAP = 4;
-
-export const EDGE = 8;
+const EDGE = 8;
 
 // Below the anchor, aligned to its end edge, or above it where
 // there is more room there.
-export function place(element: HTMLElement, anchor: HTMLElement): void {
+function place(element: HTMLElement, anchor: HTMLElement): void {
     const rect = anchor.getBoundingClientRect();
     const height = element.offsetHeight;
     const left = aligned_left(rect, element.offsetWidth, "end", EDGE);
@@ -51,7 +50,7 @@ function is_in_view(anchor: HTMLElement): boolean {
 // the web app, a scroll moves the popover with its anchor, and closes
 // it once the anchor is out of view: the feed also scrolls by itself,
 // such as when a message comes.
-export function follow_anchor(options: {
+function follow_anchor(options: {
     get_popover: () => HTMLElement | undefined;
     get_anchor: () => HTMLElement;
     place: (element: HTMLElement) => void;

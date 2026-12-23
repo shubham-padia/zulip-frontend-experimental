@@ -221,12 +221,6 @@
     height: calc(var(--scaled-px) * 15);
 }
 
-/* Not in the top layer, unlike the other popover menus. */
-.message-menu {
-    z-index: 40;
-    animation: popover-menu-enter var(--duration-menu) var(--easing-frosted);
-}
-
 .message-reaction-picker {
     position: fixed;
     z-index: 40;
@@ -343,8 +337,7 @@
         transition: none;
     }
 
-    .message-control-star-pop,
-    .message-menu {
+    .message-control-star-pop {
         animation: none;
     }
 }
