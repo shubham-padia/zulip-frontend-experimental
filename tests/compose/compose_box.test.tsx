@@ -1064,12 +1064,9 @@ describe("keyboard shortcuts", () => {
         expect(is_open(container)).toBe(false);
     });
 
-    function select_message(app: RenderedApp, message: Message, unread = false): void {
+    function select_message(app: RenderedApp, message: Message): void {
         app.update((draft) => {
             draft.messages[message.id] = message;
-            if (unread) {
-                draft.unread_message_ids[message.id] = true;
-            }
         });
         feed_selection(app.state).set_selected_id(message.id);
     }
@@ -1168,10 +1165,17 @@ describe("keyboard shortcuts", () => {
     });
 
     it("marks a message read when replying to it", () => {
-        const {calls, app} = mount({kind: "combined_feed"}, {open: false});
-        select_message(app, make_channel_message({id: 5}), true);
+        const {container, app} = mount({kind: "combined_feed"}, {open: false});
+        const read_ids: number[] = [];
+        feed_selection(app.state).take((message_id) => {
+            read_ids.push(message_id);
+        });
+        select_message(app, make_channel_message({id: 5}));
         press_key(document.body, "r");
-        expect(calls).toContainEqual(["mark_as_read", [5]]);
+        expect(read_ids).toEqual([5]);
+        click(container, ".compose-close-button");
+        click(container, ".compose-reply-button");
+        expect(read_ids).toEqual([5, 5]);
     });
 
     it("replies to the narrow with r when no message is selected", () => {

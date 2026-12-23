@@ -778,13 +778,6 @@ export function ComposeBox(props: {
     // message, r and Enter reply to the narrow, as the reply button.
     // @ replies with a mention of the sender.
     const selection = feed_selection(state);
-    async function mark_as_read(message_id: number): Promise<void> {
-        try {
-            await actions.mark_as_read([message_id]);
-        } catch {
-            // The feed marks it read once the user sees it.
-        }
-    }
     // As Zulip's compose_actions, for a reply the user may not send.
     function show_reply_not_allowed(): void {
         hotkey_feedback(state).show({
@@ -855,9 +848,6 @@ export function ComposeBox(props: {
                 }
                 return true;
             }
-            if (state.unread_message_ids[message.id] !== undefined && !message.is_local_echo) {
-                void mark_as_read(message.id);
-            }
             reply_to_message(message, key);
             return true;
         },
@@ -866,6 +856,7 @@ export function ComposeBox(props: {
     // Replies to a message for r, Shift+R or @, as the web app's
     // respond_to_message and reply_with_mention.
     function reply_to_message(message: Message, key: string): void {
+        selection.read(message.id);
         const opened = start({
             ...reply_options(
                 message,

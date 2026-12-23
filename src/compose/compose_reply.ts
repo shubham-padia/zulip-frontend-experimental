@@ -8,6 +8,7 @@
 // focuses the recipient.
 
 import {$t, intl} from "../i18n.ts";
+import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_url} from "../message_link.ts";
 import {sorted_other_user_ids} from "../narrow_terms.ts";
 import {get_channel_info} from "../state/channel_info.ts";
@@ -225,6 +226,11 @@ export async function quote_messages(options: QuoteOptions): Promise<void> {
     } else {
         if (!snapshot.open || snapshot.content === "") {
             compose.request({kind: "start", options: start});
+            // Quoting one message replies to it.
+            const [message] = messages;
+            if (messages.length === 1) {
+                feed_selection(state).read(message.id);
+            }
         }
         compose.request({kind: "insert_block", text: quoting_placeholder()});
     }
