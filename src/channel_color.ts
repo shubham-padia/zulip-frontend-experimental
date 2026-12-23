@@ -24,6 +24,9 @@ const MAX_CHROMA = 0.16;
 // made from it are as strong.
 const MAX_LIGHTNESS = 0.72;
 const MIN_LIGHTNESS = 0.5;
+const MAX_NAME_LIGHTNESS = 0.45;
+const DARK_THEME_NAME_LIGHTNESS = 0.82;
+const DARK_THEME_NAME_MAX_CHROMA = 0.12;
 
 function to_linear(channel: number): number {
     return channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -91,6 +94,26 @@ function in_gamut(rgb: [number, number, number]): boolean {
     return rgb.every((channel) => channel >= -1e-4 && channel <= 1 + 1e-4);
 }
 
+// The closest color that sRGB has, with a lower chroma if need be, but
+// the same lightness and hue.
+function oklch_to_hex({l, c, h}: Oklch): string {
+    let low = 0;
+    let high = c;
+    if (!in_gamut(oklch_to_linear_srgb({l, c, h}))) {
+        for (let step = 0; step < 20; step += 1) {
+            const middle = (low + high) / 2;
+            if (in_gamut(oklch_to_linear_srgb({l, c: middle, h}))) {
+                low = middle;
+            } else {
+                high = middle;
+            }
+        }
+        high = low;
+    }
+    const [red, green, blue] = oklch_to_linear_srgb({l, c: high, h});
+    return to_hex([from_linear(red), from_linear(green), from_linear(blue)]);
+}
+
 // Colors that are not #rrggbb are kept as they are.
 export function vivid_channel_color(color: string): string;
 export function vivid_channel_color(color: string | undefined): string | undefined;
@@ -108,21 +131,25 @@ export function vivid_channel_color(color: string | undefined): string | undefin
     }
     const lightness = Math.min(MAX_LIGHTNESS, Math.max(MIN_LIGHTNESS, original.l));
     const chroma = Math.max(original.c, Math.min(MAX_CHROMA, original.c * CHROMA_SCALE));
-    // Lower the chroma until the color fits in sRGB, keeping its
-    // lightness and hue.
-    let low = 0;
-    let high = chroma;
-    if (!in_gamut(oklch_to_linear_srgb({l: lightness, c: high, h: original.h}))) {
-        for (let step = 0; step < 20; step += 1) {
-            const middle = (low + high) / 2;
-            if (in_gamut(oklch_to_linear_srgb({l: lightness, c: middle, h: original.h}))) {
-                low = middle;
-            } else {
-                high = middle;
-            }
-        }
-        high = low;
+    return oklch_to_hex({l: lightness, c: chroma, h: original.h});
+}
+
+// The channel's color for its name on a tint of the color, where it
+// has to be darker, or lighter in the dark theme, to read well.
+export function channel_name_color(color: string, theme: "light" | "dark"): string {
+    const rgb = parse_hex(vivid_channel_color(color));
+    if (rgb === undefined) {
+        return color;
     }
-    const [r, g, b] = oklch_to_linear_srgb({l: lightness, c: high, h: original.h});
-    return to_hex([from_linear(r), from_linear(g), from_linear(b)]);
+    const {l, c, h} = srgb_to_oklch(rgb);
+    return oklch_to_hex(
+        theme === "light"
+            ? {l: Math.min(l * 0.85, MAX_NAME_LIGHTNESS), c, h}
+            : // The tint of a very light gray is lighter too.
+              {
+                  l: Math.max(DARK_THEME_NAME_LIGHTNESS, l * 0.95),
+                  c: Math.min(c, DARK_THEME_NAME_MAX_CHROMA),
+                  h,
+              },
+    );
 }
