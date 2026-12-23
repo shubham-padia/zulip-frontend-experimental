@@ -1,0 +1,90 @@
+/* Quotes, after a bar. The line that says who wrote a quoted message
+   is the quote's first row. */
+
+.rendered-markdown {
+    & blockquote,
+    & .quote-source {
+        position: relative;
+        padding-inline-start: 14px;
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: 0;
+            width: 3px;
+            background-color: var(--color-text-message-blockquote-border);
+            border-radius: 2px;
+            print-color-adjust: exact;
+        }
+    }
+
+    & blockquote {
+        margin: 0 0 var(--markdown-interelement-space-px);
+        padding-block: 1px;
+        color: var(--color-text-muted);
+    }
+
+    & .quote-source {
+        margin-bottom: 0;
+        padding-block: 1px;
+        padding-inline-start: calc(14px + var(--scaled-px) * 18 + 7px);
+        /* Hides the colon, which stays for copying. */
+        font-size: 0;
+        line-height: 0;
+
+        &::before {
+            border-end-start-radius: 0;
+            border-end-end-radius: 0;
+        }
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset-block-start: calc(1px + var(--scaled-px) * 1);
+            inset-inline-start: 14px;
+            width: calc(var(--scaled-px) * 18);
+            height: calc(var(--scaled-px) * 18);
+            background: var(--color-background-image-thumbnail)
+                var(--quote-picture, none) center / cover;
+            border-radius: 5px;
+        }
+
+        & + blockquote::before {
+            border-start-start-radius: 0;
+            border-start-end-radius: 0;
+        }
+    }
+
+    & .quote-author.quote-author {
+        padding: 0;
+        font-size: calc(var(--scaled-px) * 13);
+        line-height: calc(var(--scaled-px) * 20);
+        font-weight: 600;
+        color: var(--color-text-default);
+        background: none;
+    }
+
+    & .quote-link.quote-link {
+        margin-inline-start: 7px;
+        font-size: calc(var(--scaled-px) * 12);
+        color: var(--color-text-faint);
+        text-decoration: none;
+
+        &:hover {
+            color: var(--color-text-default);
+            text-decoration: underline;
+        }
+
+        /* The time of a message that the app has takes the place of
+           the link's word, which stays for copying. */
+        &[data-time] {
+            font-size: 0;
+
+            &::after {
+                content: attr(data-time);
+                font-size: calc(var(--scaled-px) * 12);
+            }
+        }
+    }
+}

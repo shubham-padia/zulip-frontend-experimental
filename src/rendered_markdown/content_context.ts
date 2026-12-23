@@ -1,4 +1,5 @@
 import {vivid_channel_color} from "../channel_color.ts";
+import {user_avatar_url} from "../people.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
@@ -30,6 +31,10 @@ export function content_context(state: AppState): PostprocessContext {
         is_stream_wildcard_mentioned: false,
         is_topic_wildcard_mentioned: false,
         user_full_name: (user_id) => state.users[user_id]?.full_name,
+        user_avatar_url(user_id) {
+            const user = state.users[user_id];
+            return user && user_avatar_url(user);
+        },
         // Mentions of guests say "(guest)" where the organization
         // asks for it.
         show_guest_indicator: (user_id) =>

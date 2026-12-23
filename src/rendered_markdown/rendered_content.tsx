@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 import {$t} from "../i18n.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
+import {format_quoted_time} from "../message_feed/time_format.ts";
 import {read_playgrounds} from "../settings/api/playgrounds.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -32,6 +33,7 @@ import "./code_blocks.css";
 import "./code_highlight.css";
 import "./embeds.css";
 import "./rendered_markdown.css";
+import "./quotes.css";
 
 // As login_to_view_image_button.hbs.
 function login_to_view_image_button(log_in: () => void): HTMLButtonElement {
@@ -52,7 +54,7 @@ export function RenderedContent(props: {
         Message,
         "content" | "is_stream_wildcard_mentioned" | "is_topic_wildcard_mentioned"
     > &
-        Partial<Pick<Message, "has_alert_word">>;
+        Partial<Pick<Message, "has_alert_word" | "timestamp">>;
     content?: string;
     class?: string;
 }): JSX.Element {
@@ -243,6 +245,31 @@ export function RenderedContent(props: {
         () => ({div: element(), by_language: playgrounds()}),
         ({div, by_language}) => {
             update_playground_buttons(div, by_language);
+        },
+    );
+
+    // The time of a quoted message, once the app has the message.
+    createEffect(
+        () =>
+            processed().quote_links.map(({link, message_id}) => {
+                const quoted = state.messages[message_id];
+                return {
+                    link,
+                    time:
+                        quoted &&
+                        format_quoted_time(
+                            quoted.timestamp,
+                            props.message.timestamp,
+                            state.user_settings.twenty_four_hour_time,
+                        ),
+                };
+            }),
+        (quotes) => {
+            for (const {link, time} of quotes) {
+                if (time !== undefined) {
+                    link.dataset["time"] = time;
+                }
+            }
         },
     );
 

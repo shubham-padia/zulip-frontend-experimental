@@ -108,14 +108,6 @@
         font-size: 1em;
     }
 
-    & blockquote {
-        margin: 0 0 var(--markdown-interelement-space-px);
-        padding: 0;
-        padding-inline-start: 0.85em;
-        border-inline-start: 3px solid
-            var(--color-text-message-blockquote-border);
-    }
-
     & table {
         display: block;
         max-width: fit-content;
