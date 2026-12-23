@@ -5,19 +5,18 @@
 // they include, and the address to copy.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
 
 import {get_channel_email_address} from "../api/channels.ts";
 import {error_text} from "../api/error_text.ts";
 import {$t} from "../i18n.ts";
-import {CheckIcon, CopyIcon} from "../icons.tsx";
+import {SettingsCopyButton} from "../settings/controls/settings_copy_button.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {
     SettingsBanner,
     SettingsCheckbox,
     SettingsField,
     SettingsSelect,
-    error_message,
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
@@ -92,11 +91,6 @@ export function ChannelEmailDialog(props: {
     const [address, set_address] = createSignal<string | undefined>(undefined);
     const [flags, set_flags] = createSignal<readonly EmailFlag[]>(["show-sender"]);
     const [failure, set_failure] = createSignal<string | undefined>(undefined);
-    const [copied, set_copied] = createSignal(false);
-    let copied_timer: ReturnType<typeof setTimeout> | undefined;
-    onCleanup(() => {
-        clearTimeout(copied_timer);
-    });
 
     const may_choose_sender = (): boolean => state.realm.zulip_feature_level >= 335;
     const sender_options = createMemo(() => [
@@ -133,23 +127,6 @@ export function ChannelEmailDialog(props: {
             }
         })();
     });
-
-    const copy = async (): Promise<void> => {
-        const text = shown_address();
-        if (text === undefined) {
-            return;
-        }
-        try {
-            await navigator.clipboard.writeText(text);
-            set_copied(true);
-            clearTimeout(copied_timer);
-            copied_timer = setTimeout(() => {
-                set_copied(false);
-            }, 1500);
-        } catch (error) {
-            set_failure(error_message(error));
-        }
-    };
 
     return (
         <SettingsDialog
@@ -220,30 +197,11 @@ export function ChannelEmailDialog(props: {
                         {(text) => (
                             <>
                                 <code class="channel-email-address">{text()}</code>
-                                <button
-                                    type="button"
-                                    class="settings-icon-button channel-email-copy-button"
-                                    aria-label={
-                                        copied()
-                                            ? $t({defaultMessage: "Copied!"})
-                                            : $t({defaultMessage: "Copy email address"})
-                                    }
-                                    data-tooltip={
-                                        copied()
-                                            ? $t({defaultMessage: "Copied!"})
-                                            : $t({defaultMessage: "Copy email address"})
-                                    }
-                                    onClick={() => {
-                                        void copy();
-                                    }}
-                                >
-                                    <Show
-                                        when={copied()}
-                                        fallback={<CopyIcon class="channel-settings-button-icon" />}
-                                    >
-                                        <CheckIcon class="channel-settings-button-icon" />
-                                    </Show>
-                                </button>
+                                <SettingsCopyButton
+                                    label={$t({defaultMessage: "Copy email address"})}
+                                    text={text}
+                                    on_error={set_failure}
+                                />
                             </>
                         )}
                     </Show>

@@ -11,6 +11,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, onSettled, untrack} 
 import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
@@ -55,7 +56,6 @@ import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import {PopoverConfirm} from "./popover_confirm.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
-import {UserCardCopyButton} from "./user_card_copy_button.tsx";
 import type {ProfileFieldValue} from "./user_card_data.ts";
 import {
     can_direct_message,
@@ -111,7 +111,12 @@ function UserCardEmail(props: {email: string}): JSX.Element {
                 {props.email}
             </span>
             <Show when={overflows()}>
-                <UserCardCopyButton text={props.email} label={$t({defaultMessage: "Copy email"})} />
+                <CopyButton
+                    size="small"
+                    class="user-card-copy-button"
+                    text={props.email}
+                    label={$t({defaultMessage: "Copy email"})}
+                />
             </Show>
         </div>
     );
@@ -133,7 +138,9 @@ function UserCardFieldValue(props: {field: ProfileFieldValue}): JSX.Element {
                                 {props.field.text}
                             </span>
                             <Show when={props.field.type === profile_field_types.external_account}>
-                                <UserCardCopyButton
+                                <CopyButton
+                                    size="small"
+                                    class="user-card-copy-button"
                                     text={props.field.text}
                                     label={$t({defaultMessage: "Copy value"})}
                                 />
@@ -157,7 +164,12 @@ function UserCardFieldValue(props: {field: ProfileFieldValue}): JSX.Element {
                         {props.field.text}
                     </a>
                     <Show when={props.field.type === profile_field_types.url}>
-                        <UserCardCopyButton text={url()} label={$t({defaultMessage: "Copy URL"})} />
+                        <CopyButton
+                            size="small"
+                            class="user-card-copy-button"
+                            text={url()}
+                            label={$t({defaultMessage: "Copy URL"})}
+                        />
                     </Show>
                 </>
             )}
@@ -626,7 +638,9 @@ export function UserCard(props: {
                                                 href={profile_href()}
                                                 on_click={show_profile_over_overlay}
                                             />
-                                            <UserCardCopyButton
+                                            <CopyButton
+                                                size="small"
+                                                class="user-card-copy-button"
                                                 text={field.text}
                                                 label={$t({defaultMessage: "Copy"})}
                                             />

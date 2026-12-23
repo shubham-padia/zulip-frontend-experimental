@@ -62,16 +62,16 @@ describe("AboutZulipDialog", () => {
         });
         vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
         const dialog = render_about({zulip_version: "11.0"});
-        const button = dialog.querySelector<HTMLButtonElement>(".about-zulip-copy")!;
+        const button = dialog.querySelector<HTMLButtonElement>(".copy-button")!;
         expect(button.getAttribute("aria-label")).toBe("Copy version");
         button.click();
         await vi.advanceTimersByTimeAsync(0);
         flush();
         expect(write_text).toHaveBeenCalledWith("11.0");
-        expect(button.getAttribute("aria-label")).toBe("Copied!");
-        await vi.advanceTimersByTimeAsync(1500);
+        expect(button.textContent).toBe("Copied!");
+        await vi.advanceTimersByTimeAsync(1000);
         flush();
-        expect(button.getAttribute("aria-label")).toBe("Copy version");
+        expect(button.textContent).toBe("");
     });
 
     it("closes with the close button and the backdrop", () => {

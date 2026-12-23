@@ -16,6 +16,7 @@ import type {Draft} from "../compose/compose_drafts.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {compose_controller, draft_compose_options} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
+import {CopyButton} from "../controls/copy_button.tsx";
 import {calendar_days_between} from "../dates.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
@@ -34,7 +35,6 @@ import {
 } from "../message_feed/time_format.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
-import {UserCardCopyButton} from "../popovers/user_card_copy_button.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {leave_card_view} from "../routing/history_depth.ts";
 import {open_narrow} from "../routing/open_view.ts";
@@ -321,7 +321,8 @@ function DraftCard(props: {
                 >
                     {$t({defaultMessage: "Delete"})}
                 </Button>
-                <UserCardCopyButton
+                <CopyButton
+                    class="draft-copy-button"
                     text={props.entry.draft.content}
                     label={$t({defaultMessage: "Copy draft"})}
                 />

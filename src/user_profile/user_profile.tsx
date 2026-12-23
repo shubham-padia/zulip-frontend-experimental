@@ -22,10 +22,11 @@ import {
 } from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {BotIcon, CloseIcon, EditIcon} from "../icons.tsx";
+import {BotIcon, CloseIcon, EditIcon, LinkIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
@@ -38,7 +39,7 @@ import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import {LargeAvatar} from "./large_avatar.tsx";
 import {can_manage_profile, manage_tab_label, profile_role_text} from "./user_profile_data.ts";
-import {CopyButton, UserProfileFields} from "./user_profile_fields.tsx";
+import {UserProfileFields} from "./user_profile_fields.tsx";
 import {UserChannelsTab, UserGroupsTab} from "./user_profile_lists.tsx";
 import {UserProfileManage} from "./user_profile_manage.tsx";
 import type {ProfileRequest, ProfileTab} from "./user_profile_request.ts";
@@ -93,11 +94,11 @@ function ProfileHeader(props: {
                         <CopyButton
                             text={profile_url()}
                             label={$t({defaultMessage: "Copy link to profile"})}
-                            is_link
+                            icon={LinkIcon}
                         />
                         <Show when={can_edit()}>
                             <IconButton
-                                class="user-profile-copy"
+                                class="user-profile-edit"
                                 label={manage_tab_label(state, user())}
                                 icon={EditIcon}
                                 onClick={() => {

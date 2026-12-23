@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {create_copied_state} from "../controls/copied_state.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
@@ -142,7 +143,7 @@ export function IntegrationUrlDialog(props: {
     const [branches, set_branches] = createSignal<string[]>([]);
     const [filter_events, set_filter_events] = createSignal(false);
     const [selected_events, set_selected_events] = createSignal<string[]>([]);
-    const [copied, set_copied] = createSignal(false);
+    const {copied, copy} = create_copied_state();
     let topic_input: HTMLInputElement | undefined;
 
     const integration_options = createMemo((): SettingsDropdownOption<string>[] =>
@@ -271,17 +272,13 @@ export function IntegrationUrlDialog(props: {
         }
     }
 
-    async function copy(): Promise<void> {
+    async function copy_url(): Promise<void> {
         const text = url();
         if (text === undefined) {
             return;
         }
         try {
-            await navigator.clipboard.writeText(text);
-            set_copied(true);
-            setTimeout(() => {
-                set_copied(false);
-            }, 1000);
+            await copy(text);
         } catch {
             // The URL stays on screen to copy by hand.
         }
@@ -295,7 +292,7 @@ export function IntegrationUrlDialog(props: {
                 copied() ? $t({defaultMessage: "Copied!"}) : $t({defaultMessage: "Copy URL"})
             }
             submit_disabled={!can_copy()}
-            on_submit={copy}
+            on_submit={copy_url}
             keep_open
             cancel_label={$t({defaultMessage: "Close"})}
             on_key_down={(event) => {

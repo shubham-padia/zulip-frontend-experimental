@@ -733,13 +733,13 @@ describe("UserCard", () => {
         button()!.click();
         await vi.waitFor(() => {
             flush();
-            expect(text_of(card()!, ".user-card-copied")).toBe("Copied!");
+            expect(text_of(card()!, ".copy-button-copied")).toBe("Copied!");
         });
         expect(write_text).toHaveBeenCalledWith("hamlet.prince.of.denmark@elsinore.example.com");
         expect(card()).not.toBeNull();
         vi.advanceTimersByTime(1000);
         flush();
-        expect(card()!.querySelector(".user-card-copied")).toBeNull();
+        expect(card()!.querySelector(".copy-button-copied")).toBeNull();
     });
 
     it("copies the URL of a link field, as Zulip", async () => {

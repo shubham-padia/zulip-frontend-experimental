@@ -23,6 +23,7 @@ import {error_text} from "../api/error_text.ts";
 import {invitation_failure} from "../api/invites.ts";
 import type {Invitation, InvitationFailure} from "../api/invites.ts";
 import {Button} from "../controls/button.tsx";
+import {create_copied_state} from "../controls/copied_state.ts";
 import {IconButton} from "../controls/icon_button.tsx";
 import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../forms/form_value.ts";
@@ -99,7 +100,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     const [welcome_text, set_welcome_text] = create_form_value(realm_welcome);
     const [pending, set_pending] = createSignal(false);
     const [result, set_result] = createSignal<Result>();
-    const [copied, set_copied] = createSignal(false);
+    const {copied, copy} = create_copied_state();
     const invited = (): Invited | undefined => {
         const current = result();
         return current?.kind === "invited" ? current : undefined;
@@ -242,7 +243,6 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         }
         set_pending(true);
         set_result(undefined);
-        set_copied(false);
         const current_tab = tab();
         const email_list = emails();
         try {
@@ -294,8 +294,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
 
     async function copy_link(link: string): Promise<void> {
         try {
-            await navigator.clipboard.writeText(link);
-            set_copied(true);
+            await copy(link);
         } catch {
             // Without clipboard access, the link stays shown to copy
             // by hand.

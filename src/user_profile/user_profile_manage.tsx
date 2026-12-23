@@ -18,13 +18,13 @@ import {$t} from "../i18n.ts";
 import {DownloadIcon} from "../icons.tsx";
 import type {BotChanges} from "../settings/api/bots.ts";
 import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE, update_bot} from "../settings/api/bots.ts";
+import {SettingsCopyButton} from "../settings/controls/settings_copy_button.tsx";
 import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {IntegrationUrlDialog} from "../settings/integration_url_dialog.tsx";
 import {
     ApiKeyDialog,
     AvatarPicker,
-    CopyButton,
     DeactivateBotDialog,
     ReactivateBotDialog,
     ShortNameInput,
@@ -539,7 +539,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                                             })();
                                         }}
                                     />
-                                    <CopyButton
+                                    <SettingsCopyButton
                                         label={$t({defaultMessage: "Copy zuliprc"})}
                                         text={async () => bot_zuliprc(state, account, user())}
                                         on_error={set_error}

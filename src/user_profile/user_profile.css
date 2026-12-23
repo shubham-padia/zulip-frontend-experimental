@@ -150,34 +150,6 @@
     gap: 2px;
 }
 
-.user-profile-copy {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    width: calc(var(--scaled-px) * 26);
-    height: calc(var(--scaled-px) * 26);
-    padding: 0;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    background: none;
-    color: var(--color-text-muted);
-    vertical-align: middle;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover {
-        background: var(--color-background-hover-glass);
-        color: var(--color-text-default);
-    }
-}
-
-.user-profile-copy-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
-}
-
 .user-profile-role-line {
     display: flex;
     flex-wrap: wrap;
