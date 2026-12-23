@@ -41,6 +41,7 @@ export function InboxTopicRowView(props: {
                 "inbox-row",
                 {
                     "inbox-row-muted": muted(),
+                    "inbox-row-read": props.row.unread_count === 0,
                     "inbox-row-open": props.is_open === true,
                     "inbox-row-opened": props.was_opened === true,
                 },
