@@ -116,9 +116,9 @@ describe("create_recent_conversations", () => {
         expect_up_to_date();
         const before = read();
 
-        // Ids 3 and 67 are read together, and 70 on its own.
+        // Ids 3 and 67 are read together, and 1070 on its own.
         set_state((draft) => {
-            for (const id of [67, 70]) {
+            for (const id of [67, 1070]) {
                 draft.messages[id] = make_channel_message({id, stream_id: 9, topic: "lunch"});
             }
         });
@@ -129,7 +129,7 @@ describe("create_recent_conversations", () => {
         expect(read()[2]).toBe(before[1]);
 
         set_state((draft) => {
-            const message = draft.messages[70];
+            const message = draft.messages[1070];
             if (message?.type === "stream") {
                 message.topic = "supper";
             }
@@ -159,7 +159,7 @@ describe("create_recent_conversations", () => {
             if (message?.type === "stream") {
                 message.topic = "supper";
             }
-            draft.messages[70] = make_channel_message({id: 70, stream_id: 9, topic: "lunch"});
+            draft.messages[1070] = make_channel_message({id: 1070, stream_id: 9, topic: "lunch"});
         });
         flush();
         expect(open()).toEqual(untrack(() => get_recent_conversations(state)));
@@ -294,6 +294,19 @@ describe("sort_recent_conversations", () => {
             "9:dinner",
             "9:lunch",
         ]);
+    });
+
+    it("sorts direct messages by the names of the others", () => {
+        const state = make_state({
+            messages: {
+                1: make_direct_message({id: 1, recipient_ids: [11, 12]}),
+                2: make_direct_message({id: 2, recipient_ids: [8, 11]}),
+                3: make_direct_message({id: 3, recipient_ids: [8, 11, 12]}),
+            },
+        });
+        const by_name = ["dm:8", "dm:8,12", "dm:12"];
+        expect(sorted("conversation", false, state)).toEqual(by_name);
+        expect(sorted("channel", true, state)).toEqual(by_name.toReversed());
     });
 });
 
