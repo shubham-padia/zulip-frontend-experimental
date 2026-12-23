@@ -10,9 +10,7 @@ import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import type {ChannelInfo} from "../state/types.ts";
-import {$t_jsx} from "../t_jsx.tsx";
-
-import {highlight} from "./onboarding_text.tsx";
+import {$t_jsx, bold} from "../t_jsx.tsx";
 
 export function FirstChannelDialog(props: {
     channel: ChannelInfo;
@@ -60,7 +58,7 @@ export function FirstChannelDialog(props: {
                             defaultMessage:
                                 "Use the <z-highlight>back</z-highlight> button in your browser or desktop app.",
                         },
-                        {"z-highlight": highlight},
+                        {"z-highlight": bold},
                     )}
                 </li>
             </ul>
