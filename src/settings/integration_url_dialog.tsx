@@ -69,18 +69,26 @@ function BranchPills(props: {
     return (
         <div class="integration-url-pills">
             <For each={props.branches}>
-                {(branch) => (
-                    <span class="integration-url-pill">
-                        <span class="integration-url-pill-name">{branch}</span>
-                        <PillButton
-                            label={$t({defaultMessage: "Remove {name}"}, {name: branch})}
-                            icon={CloseIcon}
-                            on_click={() => {
-                                props.on_change(props.branches.filter((name) => name !== branch));
-                            }}
-                        />
-                    </span>
-                )}
+                {(branch) => {
+                    const name_id = createUniqueId();
+                    return (
+                        <span class="integration-url-pill">
+                            <span id={name_id} class="integration-url-pill-name">
+                                {branch}
+                            </span>
+                            <PillButton
+                                label={$t({defaultMessage: "Remove"})}
+                                subject_id={name_id}
+                                icon={CloseIcon}
+                                on_click={() => {
+                                    props.on_change(
+                                        props.branches.filter((name) => name !== branch),
+                                    );
+                                }}
+                            />
+                        </span>
+                    );
+                }}
             </For>
             <input
                 id={props.input_id}

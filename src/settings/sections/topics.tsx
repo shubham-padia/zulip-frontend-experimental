@@ -9,7 +9,7 @@
 import "./personal_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {createMemo, createSignal} from "solid-js";
+import {createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
 import {update_user_topic} from "../../api/user_topics.ts";
@@ -181,45 +181,47 @@ export function TopicsSection(): JSX.Element {
                 }
             >
                 <LazyRows as="tr" each={shown_rows()} row_key={(row) => row.key}>
-                    {(row) => (
-                        <tr class="settings-table-row">
-                            <td class="settings-table-cell settings-table-cell-wrap settings-user-topic-channel">
-                                {row().channel}
-                            </td>
-                            <td
-                                class={[
-                                    "settings-table-cell settings-table-cell-wrap settings-user-topic-name",
-                                    {"settings-empty-topic": row().topic === ""},
-                                ]}
-                            >
-                                {topic_display_name(row().topic, state.realm)}
-                            </td>
-                            <td class="settings-table-cell">
-                                <SettingsSelect
-                                    class="settings-user-topic-select"
-                                    value={String(policies().get(row().key) ?? POLICY_INHERIT)}
-                                    options={visibility_policy_options()}
-                                    label={$t(
-                                        {defaultMessage: "Visibility of {topic}"},
-                                        {topic: topic_display_name(row().topic, state.realm)},
-                                    )}
-                                    on_change={(value) => {
-                                        void save_status.run(async () =>
-                                            update_user_topic({
-                                                account,
-                                                stream_id: row().stream_id,
-                                                topic: row().topic,
-                                                visibility_policy: Number(value),
-                                            }),
-                                        );
-                                    }}
-                                />
-                            </td>
-                            <td class="settings-table-cell settings-user-topic-date">
-                                {format_settings_date(row().date_updated, now)}
-                            </td>
-                        </tr>
-                    )}
+                    {(row) => {
+                        const topic_id = createUniqueId();
+                        return (
+                            <tr class="settings-table-row">
+                                <td class="settings-table-cell settings-table-cell-wrap settings-user-topic-channel">
+                                    {row().channel}
+                                </td>
+                                <td
+                                    id={topic_id}
+                                    class={[
+                                        "settings-table-cell settings-table-cell-wrap settings-user-topic-name",
+                                        {"settings-empty-topic": row().topic === ""},
+                                    ]}
+                                >
+                                    {topic_display_name(row().topic, state.realm)}
+                                </td>
+                                <td class="settings-table-cell">
+                                    <SettingsSelect
+                                        class="settings-user-topic-select"
+                                        value={String(policies().get(row().key) ?? POLICY_INHERIT)}
+                                        options={visibility_policy_options()}
+                                        label={$t({defaultMessage: "Topic visibility"})}
+                                        subject_id={topic_id}
+                                        on_change={(value) => {
+                                            void save_status.run(async () =>
+                                                update_user_topic({
+                                                    account,
+                                                    stream_id: row().stream_id,
+                                                    topic: row().topic,
+                                                    visibility_policy: Number(value),
+                                                }),
+                                            );
+                                        }}
+                                    />
+                                </td>
+                                <td class="settings-table-cell settings-user-topic-date">
+                                    {format_settings_date(row().date_updated, now)}
+                                </td>
+                            </tr>
+                        );
+                    }}
                 </LazyRows>
             </SettingsTable>
         </div>

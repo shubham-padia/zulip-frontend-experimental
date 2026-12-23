@@ -9,7 +9,7 @@
 import "./pill_list.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show} from "solid-js";
+import {Show, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, DeactivatedIcon} from "../icons.tsx";
@@ -108,6 +108,9 @@ export function PillList(props: {
 // A small button in a pill.
 export function PillButton(props: {
     label: string;
+    // The id of what the button is for, which screen readers say after
+    // the label.
+    subject_id?: string;
     icon: (props: {class: string}) => JSX.Element;
     class?: string;
     // Leaves the button out of the Tab order, where a key does the
@@ -115,12 +118,17 @@ export function PillButton(props: {
     has_key?: boolean;
     on_click: () => void;
 }): JSX.Element {
+    const id = createUniqueId();
     return (
         <button
+            id={id}
             type="button"
             class={["pill-button", props.class ?? ""]}
             tabindex={props.has_key === true ? "-1" : undefined}
             aria-label={props.label}
+            aria-labelledby={
+                props.subject_id === undefined ? undefined : `${id} ${props.subject_id}`
+            }
             onClick={() => {
                 props.on_click();
             }}
@@ -176,6 +184,8 @@ export function UserPillMarks(props: {user_id: number; show_status?: boolean}): 
 // that removes it.
 export function PillItem(props: {
     name: string;
+    // The id of the name, for buttons in children.
+    name_id?: string;
     // What copying the pill copies, if not its name.
     text?: string | undefined;
     // A UserPillImage, or an icon with the class pill-icon.
@@ -191,6 +201,8 @@ export function PillItem(props: {
     // What goes between the name and the button.
     children?: JSX.Element;
 }): JSX.Element {
+    const own_name_id = createUniqueId();
+    const name_id = (): string => props.name_id ?? own_name_id;
     function toggle(event: Event & {currentTarget: HTMLElement}): void {
         const {target, currentTarget} = event;
         if (
@@ -218,13 +230,14 @@ export function PillItem(props: {
             }}
         >
             {props.image}
-            <span dir="auto" class="pill-name">
+            <span id={name_id()} dir="auto" class="pill-name">
                 {props.name}
             </span>
             {props.children}
             <Show when={props.disabled !== true}>
                 <PillButton
-                    label={$t({defaultMessage: "Remove {name}"}, {name: props.name})}
+                    label={$t({defaultMessage: "Remove"})}
+                    subject_id={name_id()}
                     icon={CloseIcon}
                     class="pill-remove"
                     has_key

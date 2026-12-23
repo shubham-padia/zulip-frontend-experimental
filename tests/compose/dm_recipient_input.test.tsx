@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {DmRecipientInput} from "../../src/compose/dm_recipient_input.tsx";
+import {find_by_name} from "../fixtures/accessible_name.ts";
 import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -204,9 +205,7 @@ describe("DmRecipientInput", () => {
 
     it("removes a pill with its button", () => {
         const {app, user_ids} = setup([8, 14]);
-        const remove = app.container.querySelector<HTMLElement>(".pill-remove")!;
-        expect(remove.getAttribute("aria-label")).toBe("Remove King Hamlet");
-        remove.click();
+        find_by_name(app.container, "Remove King Hamlet").click();
         expect(user_ids()).toEqual([14]);
         app.dispose();
     });
