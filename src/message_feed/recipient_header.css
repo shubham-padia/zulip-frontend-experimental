@@ -136,7 +136,11 @@
 /* As Zulip's message-header-stream-archived: gray, beside the
    name. */
 .recipient-header-channel-archived {
-    flex: none;
+    flex: 0 4 auto;
+    min-width: 0;
+    margin-inline-start: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 400;
     color: var(--color-text-muted);
 }
