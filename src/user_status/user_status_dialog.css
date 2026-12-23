@@ -71,7 +71,7 @@
 .user-status-options {
     display: flex;
     flex-direction: column;
-    margin: 12px -6px 0;
+    margin: 12px 0 0;
     font-size: calc(var(--scaled-px) * 14);
     padding: 0;
     list-style: none;

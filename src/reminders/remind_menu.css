@@ -30,7 +30,16 @@
     margin: 6px 4px 2px;
 }
 
+.remind-menu-header {
+    padding-block-start: 6px;
+    font-size: calc(var(--scaled-px) * 14);
+    color: var(--color-text-default);
+}
+
+/* It grows with its text, up to a third of the window. */
 .remind-menu-note {
+    field-sizing: content;
+    resize: none;
     min-height: calc(var(--scaled-px) * 52);
     max-height: 30vh;
 }
