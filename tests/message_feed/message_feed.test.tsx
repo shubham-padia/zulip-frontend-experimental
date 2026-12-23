@@ -668,6 +668,49 @@ it("stays at the bottom when the last rows grow, unless scrolled up", async () =
     vi.restoreAllMocks();
 });
 
+it("lets the user scroll up while the list measures shorter blocks", async () => {
+    const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
+        state: make_feed_state(
+            combined_feed,
+            Array.from({length: 40}, (_, index) =>
+                index % 2 === 0
+                    ? make_channel_message({id: index + 1})
+                    : make_direct_message({id: index + 1}),
+            ),
+        ),
+    });
+    await settle();
+    await next_frame();
+    const list = app.container.querySelector(".message-feed-list")!;
+    // The list watches an element around the block, and passes over
+    // those without this, which jsdom lacks.
+    vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockReturnValue(list);
+    const resize_block = (height: number): void => {
+        let element = list.querySelector('[data-message-id="2"]');
+        for (; element !== null && element !== list; element = element.parentElement) {
+            report_resize(element, height);
+        }
+    };
+    const scroll_list = async (offset: number): Promise<void> => {
+        list.scrollTop = offset;
+        list.dispatchEvent(new Event("scroll"));
+        await settle();
+    };
+    resize_block(100_000);
+    await next_frame();
+    list.dispatchEvent(new WheelEvent("wheel", {bubbles: true, deltaY: -100}));
+    await scroll_list(50_000);
+
+    // The browser moves the feed to where the shorter list ends.
+    const scroll_to = vi.spyOn(Element.prototype, "scrollTo");
+    resize_block(100);
+    await scroll_list(40_000);
+    await next_frame();
+    expect(scroll_to).not.toHaveBeenCalled();
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
 it("offers to scroll to the bottom after the user scrolls up", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
         state: make_feed_state(
