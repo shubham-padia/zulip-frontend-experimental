@@ -277,6 +277,13 @@
 
     .message-row:not(.message-row-includes-sender):has(
             .message-control-starred
+    /* A star is beside the time. */
+    .message-row:has(.message-control-starred) .message-sender {
+        padding-inline-end: calc(
+            4px + (var(--base-font-size-px) - 3px) * 4.9 + var(--scaled-px) * 32
+        );
+    }
+
         ) {
         padding-inline-end: calc(var(--scaled-px) * 38);
     }
