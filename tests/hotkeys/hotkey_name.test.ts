@@ -30,8 +30,17 @@ describe("hotkey_name", () => {
     it("names named keys as the browser does", () => {
         expect(hotkey_name(keys("ArrowDown", "ArrowDown"), false)).toBe("ArrowDown");
         expect(hotkey_name(keys("Escape", "Escape"), false)).toBe("Escape");
-        expect(hotkey_name(keys("Enter", "Enter", {shiftKey: true}), false)).toBe("Shift+Enter");
         expect(hotkey_name(keys(" ", "Space"), false)).toBe(" ");
+    });
+
+    it("ignores Shift alone for the arrow keys and Enter", () => {
+        const shift = {shiftKey: true};
+        expect(hotkey_name(keys("Enter", "Enter", shift), false)).toBe("Enter");
+        expect(hotkey_name(keys("ArrowUp", "ArrowUp", shift), false)).toBe("ArrowUp");
+        expect(hotkey_name(keys("Tab", "Tab", shift), false)).toBe("Shift+Tab");
+        expect(hotkey_name(keys("Enter", "Enter", {...shift, ctrlKey: true}), false)).toBe(
+            "Ctrl+Shift+Enter",
+        );
     });
 
     it("ignores Shift for characters that need it", () => {
