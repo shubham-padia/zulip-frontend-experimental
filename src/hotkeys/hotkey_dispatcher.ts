@@ -11,9 +11,7 @@ import {hotkey_name} from "./hotkey_name.ts";
 
 export type HotkeyHandler = {
     // Names as hotkey_name gives them, such as "R" or "Shift+R". A
-    // handler of "Escape" also gets "Ctrl+[", which is Esc in Zulip,
-    // and one of an arrow key or Enter also gets it with Shift, by
-    // the name without it.
+    // handler of "Escape" also gets "Ctrl+[", which is Esc in Zulip.
     keys: readonly string[];
     // Handlers with a higher priority get a key first; see
     // hotkey_priority.
@@ -61,15 +59,6 @@ export function is_typing_target(target: EventTarget | null): boolean {
             target instanceof HTMLSelectElement)
     );
 }
-
-// As Zulip's KEYDOWN_MAPPINGS, Shift changes nothing for these.
-const names_without_shift = new Map([
-    ["Shift+ArrowDown", "ArrowDown"],
-    ["Shift+ArrowLeft", "ArrowLeft"],
-    ["Shift+ArrowRight", "ArrowRight"],
-    ["Shift+ArrowUp", "ArrowUp"],
-    ["Shift+Enter", "Enter"],
-]);
 
 // Whether a handler's keys include the key, as Zulip's
 // KEYDOWN_MAPPINGS, where Ctrl+[ is another name for Esc.
@@ -131,11 +120,10 @@ export function create_hotkey_dispatcher(options: {is_mac: () => boolean}): Hotk
         if (event.defaultPrevented || event.isComposing) {
             return false;
         }
-        const name = hotkey_name(event, options.is_mac());
-        if (name === undefined) {
+        const key = hotkey_name(event, options.is_mac());
+        if (key === undefined) {
             return false;
         }
-        const key = names_without_shift.get(name) ?? name;
         const in_widget = in_key_owning_widget(event.target) || popover_or_modal_open();
         // A copy, since a handler can register or remove handlers.
         const current_handlers = [...handlers];
