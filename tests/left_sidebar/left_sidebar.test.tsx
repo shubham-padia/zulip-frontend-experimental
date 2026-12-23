@@ -770,12 +770,14 @@ it("marks the headings that stay at the top while scrolling", () => {
         scroller.dispatchEvent(new Event("scroll"));
     };
     scroll(10);
+    expect(scroller.hasAttribute("data-scrolled")).toBe(true);
     expect(heading.hasAttribute("data-stuck")).toBe(true);
     expect(heading.hasAttribute("data-past-rows")).toBe(false);
     row_bottom.mockReturnValue(new DOMRect(0, -100, 200, 90));
     scroll(300);
     expect(heading.hasAttribute("data-past-rows")).toBe(true);
     scroll(0);
+    expect(scroller.hasAttribute("data-scrolled")).toBe(false);
     expect(heading.hasAttribute("data-stuck")).toBe(false);
 });
 

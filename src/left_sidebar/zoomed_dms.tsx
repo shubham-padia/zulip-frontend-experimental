@@ -17,6 +17,7 @@ import {DmRow} from "./dm_row.tsx";
 import {DmSectionActions, dm_feed_hash} from "./dm_section_actions.tsx";
 import "./left_sidebar.css";
 import {SidebarFilter} from "./sidebar_filter.tsx";
+import {use_stuck_headings} from "./stuck_headings.ts";
 
 export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => void}): JSX.Element {
     const {state} = use_app();
@@ -31,6 +32,8 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
         }),
     );
     let filter_input: HTMLInputElement | undefined;
+    let scroll_element: HTMLDivElement | undefined;
+    use_stuck_headings(() => scroll_element);
     onSettled(() => {
         filter_input?.focus();
     });
@@ -132,7 +135,12 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
                     handle_key={handle_filter_key}
                 />
             </div>
-            <div class="left-sidebar-scroll left-sidebar-zoomed-scroll">
+            <div
+                ref={(element) => {
+                    scroll_element = element;
+                }}
+                class="left-sidebar-scroll left-sidebar-zoomed-scroll"
+            >
                 <ul class="left-sidebar-list">
                     <For each={dm_list().items} keyed={(item) => item.key}>
                         {(item) => (

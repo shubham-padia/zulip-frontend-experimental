@@ -1,5 +1,5 @@
-// Marks the section headings that stay at the top of the left sidebar
-// while it scrolls, for their background, adapted from zulip/zulip's
+// Marks the left sidebar once it is scrolled, for the fade at its top,
+// and the section headings that stay there, for their background, adapted from zulip/zulip's
 // web/src/sidebar_header_sticky_shadow.ts and stream_list.ts
 // (Apache-2.0).
 
@@ -26,6 +26,7 @@ function update_headings(scroller: HTMLElement): void {
             is_past_rows: is_stuck && rows !== undefined && rows.bottom <= rect.bottom,
         };
     });
+    scroller.toggleAttribute("data-scrolled", has_scrolled);
     for (const {heading, is_stuck, is_past_rows} of headings) {
         heading.toggleAttribute("data-stuck", is_stuck);
         heading.toggleAttribute("data-past-rows", is_past_rows);
