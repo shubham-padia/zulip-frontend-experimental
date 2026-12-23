@@ -67,10 +67,19 @@ export function ConversationPicture(props: {user_ids: readonly number[]}): JSX.E
             .flatMap((user_id) => state.users[user_id] ?? []);
     });
     return (
-        <span class={["conversation-picture", {"conversation-picture-group": users().length > 1}]}>
+        <span
+            class={[
+                "conversation-title-picture",
+                {"conversation-title-picture-group": users().length > 1},
+            ]}
+        >
             <For each={users()}>
                 {(user) => (
-                    <img class="conversation-picture-image" src={user_avatar_url(user)} alt="" />
+                    <img
+                        class="conversation-title-picture-image"
+                        src={user_avatar_url(user)}
+                        alt=""
+                    />
                 )}
             </For>
         </span>
