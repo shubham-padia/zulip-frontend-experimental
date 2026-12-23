@@ -17,6 +17,7 @@ import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {hover_tooltip} from "../fixtures/hover.ts";
+import {mark_keyboard_used} from "../fixtures/keyboard.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let dispose: (() => void) | undefined;
@@ -1672,6 +1673,7 @@ it("tells what a view holds in its tooltip", () => {
     // The sidebar's number may be hidden; the tooltip still has it.
     state.user_settings.starred_message_counts = false;
     const {container} = render_sidebar(undefined, state);
+    mark_keyboard_used();
     const tooltip_of = (name: string): string | undefined => {
         view_row(container, name).focus();
         flush();
