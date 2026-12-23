@@ -303,7 +303,7 @@
         padding-inline: 16px;
     }
 
-    &:not(:has(> .user-card-main-actions)) {
+    &:not(:has(> .user-card-main-actions), :empty) {
         padding-block-start: 6px;
         border-block-start: 1px solid var(--color-line);
     }
