@@ -31,7 +31,7 @@
     text-overflow: ellipsis;
 }
 
-/* A channel and topic. As in Zulip's mobile apps, the topic says
+/* A channel, or a channel and topic. As in Zulip's mobile apps, the topic says
    more about the conversation, so the channel's name gives up its
    room first. */
 .narrow-title-channel,

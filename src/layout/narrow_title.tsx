@@ -31,6 +31,7 @@ import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
@@ -128,6 +129,17 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
     const {state} = use_app();
     // Archived channels too, which Zulip marks as archived.
     const channel = createMemo(() => find_channel(state, props.channel_id));
+    // The header above the messages names the topic, so the title does
+    // only where there is no such header, in a topic without messages.
+    // Screen readers find the whole conversation in the title.
+    const names_topic_here = createMemo((): boolean => {
+        if (props.topic === undefined) {
+            return false;
+        }
+        const key = narrow_key({kind: "topic", channel_id: props.channel_id, topic: props.topic});
+        const messages = state.narrows[key];
+        return messages?.loading === false && messages.message_ids.length === 0;
+    });
     return (
         <Show
             when={channel()}
@@ -163,21 +175,32 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                             </h1>
                         }
                     >
-                        <h1 class="narrow-title-name narrow-title-conversation">
+                        <h1
+                            class={[
+                                "narrow-title-name",
+                                names_topic_here()
+                                    ? "narrow-title-conversation"
+                                    : "narrow-title-channel",
+                            ]}
+                        >
                             <ChannelMenuButton channel={channel()} />
-                            <span class="narrow-title-separator">
-                                <ChevronRightIcon class="app-icon" />
-                            </span>
-                            <Show
-                                when={props.topic !== ""}
-                                fallback={
-                                    <span class="narrow-title-empty-topic">
-                                        {state.realm.realm_empty_topic_display_name}
-                                    </span>
-                                }
-                            >
-                                <span class="narrow-title-topic">{props.topic}</span>
+                            <Show when={names_topic_here()}>
+                                <span class="narrow-title-separator">
+                                    <ChevronRightIcon class="app-icon" />
+                                </span>
                             </Show>
+                            <span
+                                class={[
+                                    props.topic === ""
+                                        ? "narrow-title-empty-topic"
+                                        : "narrow-title-topic",
+                                    {"visually-hidden": !names_topic_here()},
+                                ]}
+                            >
+                                {props.topic === ""
+                                    ? state.realm.realm_empty_topic_display_name
+                                    : props.topic}
+                            </span>
                         </h1>
                     </Show>
                     {/* As Zulip's template, with Zulip's translated word
