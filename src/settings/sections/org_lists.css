@@ -138,11 +138,10 @@
 }
 
 .org-list-example-card.settings-list-intro-part {
-    max-width: calc(var(--scaled-px) * 760);
-    margin: 0;
+    max-width: calc(var(--scaled-px) * 640);
+    margin: 0 0 8px;
     border: 0;
-    border-radius: 0;
-    background-color: var(--color-background-quiet-hover);
+    background: none;
 }
 
 .org-list-monospace-input.settings-text-input {

@@ -28,6 +28,7 @@ export function OrganizationLevelUserDefaultsSection(): JSX.Element {
                         {
                             "z-link": (chunks) => (
                                 <a
+                                    class="org-list-help-link"
                                     href="/help/configure-default-new-user-settings"
                                     target="_blank"
                                     rel="noopener noreferrer"
