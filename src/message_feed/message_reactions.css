@@ -64,6 +64,27 @@
     }
 }
 
+/* Easy to tap, with some of the room around them. */
+@media (hover: none) {
+    .message-reaction.message-reaction,
+    .message-add-reaction.message-add-reaction {
+        position: relative;
+        height: calc(var(--scaled-px) * 30);
+        margin-block-start: 7px;
+        padding-inline: 10px;
+
+        &::after {
+            content: "";
+            position: absolute;
+            inset: -8px -3px;
+        }
+    }
+
+    .message-reaction {
+        font-size: calc(var(--scaled-px) * 13);
+    }
+}
+
 .message-reaction-emoji-image {
     width: 1.15em;
     height: 1.15em;

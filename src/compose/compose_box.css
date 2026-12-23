@@ -355,6 +355,10 @@
     cursor: pointer;
     transition: background-color 150ms;
 
+    @media (hover: none) {
+        height: calc(var(--scaled-px) * 40);
+    }
+
     &:hover {
         background-color: var(--color-action-hover);
     }
@@ -414,6 +418,22 @@
     gap: 2px;
     /* The rest of the row goes to its end. */
     margin-inline-end: auto;
+
+    /* As large as fingers need, where the row also has room for Send. */
+    @media (hover: none) {
+        --toolbar-button-size: calc(var(--scaled-px) * 44);
+        --toolbar-icon-size: calc(var(--scaled-px) * 20);
+
+        gap: 0;
+
+        > .compose-toolbar-button {
+            width: clamp(
+                var(--scaled-px) * 32,
+                (100cqi - var(--scaled-px) * 100) / 6,
+                var(--scaled-px) * 44
+            );
+        }
+    }
 }
 
 .compose-toolbar-scroller {
@@ -472,6 +492,11 @@
     --toolbar-direction: to right;
     --toolbar-button-size: calc(var(--scaled-px) * 30);
     --toolbar-icon-size: calc(var(--scaled-px) * 17);
+
+    @media (hover: none) {
+        --toolbar-button-size: calc(var(--scaled-px) * 44);
+        --toolbar-icon-size: calc(var(--scaled-px) * 19);
+    }
 
     display: flex;
     flex: 1 1 0;

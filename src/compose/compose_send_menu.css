@@ -48,6 +48,11 @@
     cursor: pointer;
     transition: background-color 150ms;
 
+    @media (hover: none) {
+        width: calc(var(--scaled-px) * 34);
+        height: calc(var(--scaled-px) * 40);
+    }
+
     &:hover,
     &[aria-expanded="true"] {
         background-color: var(--color-action-hover);
