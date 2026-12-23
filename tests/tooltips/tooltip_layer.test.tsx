@@ -340,6 +340,26 @@ describe("TooltipLayer", () => {
     });
 });
 
+it("shows on the side that the control names", () => {
+    vi.stubGlobal("innerHeight", 700);
+    const side_of = (attributes: Record<string, string>): string | undefined => {
+        const button = add_button({"data-tooltip": "Edit message", ...attributes});
+        vi.spyOn(button, "getBoundingClientRect").mockReturnValue(new DOMRect(300, 300, 20, 20));
+        pointer("pointerover", button);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        vi.advanceTimersByTime(0);
+        const side = tooltip()?.dataset["side"];
+        pointer("pointerdown", button);
+        vi.advanceTimersByTime(150);
+        flush();
+        return side;
+    };
+    expect(side_of({})).toBe("bottom");
+    expect(side_of({"data-tooltip-placement": "top"})).toBe("top");
+    expect(side_of({"data-tooltip-placement": "left"})).toBe("left");
+});
+
 describe("tooltip_hotkey_label", () => {
     it("names keys as a Mac keyboard does, as the web app", () => {
         expect(tooltip_hotkey_label("Ctrl", true)).toBe("⌘");

@@ -153,23 +153,12 @@ describe("SearchBox", () => {
             kind: "filter",
             terms: [{operator: "search", operand: "lunch", negated: false}],
         });
-        vi.useFakeTimers();
-        const tooltip_after = (button: HTMLElement, ms: number): string | undefined => {
-            button.dispatchEvent(new PointerEvent("pointerenter", {bubbles: true}));
-            vi.advanceTimersByTime(ms);
-            flush();
-            const text = document.querySelector(".tooltip")?.textContent;
-            button.dispatchEvent(new PointerEvent("pointerleave"));
-            flush();
-            return text;
-        };
         const open_button = container.querySelector<HTMLElement>(".search-box-open-button")!;
-        expect(tooltip_after(open_button, 380)).toBe("Search/");
+        expect(open_button.dataset["tooltip"]).toBe("Search");
+        expect(open_button.dataset["tooltipHotkey"]).toBe("/");
         const clear = container.querySelector<HTMLElement>(".search-box-clear")!;
         expect(clear.getAttribute("aria-label")).toBe("Exit search");
-        expect(tooltip_after(clear, 100)).toBeUndefined();
-        expect(tooltip_after(clear, 750)).toBe("Close");
-        vi.useRealTimers();
+        expect(clear.dataset["tooltip"]).toBe("Close");
     });
 
     it("shows a search in the bar, and leaves it with its button", () => {
