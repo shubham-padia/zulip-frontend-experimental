@@ -14,6 +14,8 @@ export function EmptyStateIcon(props: {icon: JSX.Element}): JSX.Element {
 export function EmptyState(props: {
     icon: JSX.Element;
     title: JSX.Element;
+    // Where the view has no other title.
+    title_is_heading?: boolean;
     description?: JSX.Element;
     // More below the description, such as a button.
     children?: JSX.Element;
@@ -21,7 +23,12 @@ export function EmptyState(props: {
     return (
         <div class="empty-state">
             <EmptyStateIcon icon={props.icon} />
-            <p class="empty-state-title">{props.title}</p>
+            <Show
+                when={props.title_is_heading}
+                fallback={<p class="empty-state-title">{props.title}</p>}
+            >
+                <h1 class="empty-state-title">{props.title}</h1>
+            </Show>
             <Show when={props.description}>
                 {(description) => <p class="empty-state-description">{description()}</p>}
             </Show>

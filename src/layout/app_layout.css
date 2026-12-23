@@ -99,24 +99,6 @@
     padding: 6px 12px 12px;
 }
 
-.unsupported-view {
-    margin: auto;
-    padding: 2em 16px;
-    text-align: center;
-}
-
-.unsupported-view-message {
-    margin: 0 0 0.5em;
-    font-size: inherit;
-    font-weight: inherit;
-    color: var(--color-text-muted);
-}
-
-.unsupported-view-link {
-    color: var(--color-accent-text);
-    font-weight: 600;
-}
-
 .app-right-column {
     flex: none;
     box-sizing: border-box;

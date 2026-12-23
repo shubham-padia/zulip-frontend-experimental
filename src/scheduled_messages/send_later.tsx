@@ -191,15 +191,15 @@ export function SendLaterView(props: {
                 handle_view_keydown(event, view);
             }}
         >
-            <div class="view-page-content">
-                <Show
-                    when={!props.is_empty}
-                    fallback={<EmptyState icon={props.empty_icon} title={props.empty_title} />}
-                >
+            <Show
+                when={!props.is_empty}
+                fallback={<EmptyState icon={props.empty_icon} title={props.empty_title} />}
+            >
+                <div class="view-page-content">
                     {props.hint}
                     <div class="scheduled-messages-list">{props.children}</div>
-                </Show>
-            </div>
+                </div>
+            </Show>
         </div>
     );
 }

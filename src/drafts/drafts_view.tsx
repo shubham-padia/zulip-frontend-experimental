@@ -23,7 +23,7 @@ import {ConversationIcon} from "../conversation_icon.tsx";
 import {calendar_days_between} from "../dates.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, CheckIcon, ChevronRightIcon, CloseIcon, FileTextIcon} from "../icons.tsx";
+import {ChannelIcon, CheckIcon, ChevronRightIcon, CloseIcon, navigation_icons} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {
     format_exact_time,
@@ -554,7 +554,7 @@ export function DraftsView(props: {
                 when={all_ids().length > 0}
                 fallback={
                     <EmptyState
-                        icon={<FileTextIcon class="app-icon" />}
+                        icon={<navigation_icons.drafts class="app-icon" />}
                         title={$t({defaultMessage: "No drafts."})}
                         description={$t({
                             defaultMessage:
