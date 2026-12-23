@@ -201,6 +201,11 @@ export function narrow_from_terms(
     current_user_id: number,
 ): Narrow {
     const terms = all_terms.filter((term) => term.operator !== "near" && term.operator !== "with");
+    const [only] = terms;
+    if (terms.length === 1 && only?.operator === "is" && only.operand === "muted" && only.negated) {
+        // The new name of "in:home" in Zulip.
+        return {kind: "combined_feed"};
+    }
     if (terms.some((term) => term.negated)) {
         return {kind: "filter", terms};
     }

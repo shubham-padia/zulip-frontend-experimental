@@ -271,6 +271,7 @@ describe("parse_narrow_hash", () => {
         );
         expect(parse_narrow_hash("#narrow/near/42", context)).toEqual({kind: "combined_feed"});
         expect(parse_narrow_hash("#narrow/in/home", context)).toEqual({kind: "combined_feed"});
+        expect(parse_narrow_hash("#narrow/-is/muted", context)).toEqual({kind: "combined_feed"});
         expect(parse_narrow_hash("#narrow/in/all", context)).toEqual({
             kind: "filter",
             terms: [{operator: "in", operand: "all", negated: false}],
