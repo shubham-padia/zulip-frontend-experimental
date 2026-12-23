@@ -33,7 +33,11 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import {with_plain_users} from "../state/plain_state.ts";
+import {
+    plain_channels,
+    plain_unsubscribed_channels,
+    with_plain_users,
+} from "../state/plain_state.ts";
 import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
 import {create_typeahead_navigation, typeahead_option_id} from "../typeahead/typeahead_list.tsx";
@@ -59,7 +63,21 @@ export function SearchWindow(props: {
 }): JSX.Element {
     const {state, actions} = use_app();
     const list_id = createUniqueId();
-    const context = make_narrow_url_context(state);
+    // Plain copies, as with the users, since a word is looked for in
+    // all channels and topics on every key.
+    const plain_topics = createMemo(() => deep(state.topics), {lazy: true});
+    const searched_state = merge(with_plain_users(state), {
+        get channels() {
+            return plain_channels(state);
+        },
+        get unsubscribed_channels() {
+            return plain_unsubscribed_channels(state);
+        },
+        get topics() {
+            return plain_topics();
+        },
+    });
+    const context = make_narrow_url_context(searched_state);
     // The window starts with what the search bar has when it opens.
     const initial = untrack(() => props.initial_contents);
     const [pills, set_pills] = createSignal<NarrowCanonicalTerm[]>(initial.pills);
@@ -107,14 +125,6 @@ export function SearchWindow(props: {
     const [expanded, set_expanded] = createSignal((): ReadonlySet<SearchGroupKind> => {
         text();
         return new Set();
-    });
-    // A plain copy, as with the users, since a word is looked for in
-    // all topics on every key.
-    const plain_topics = createMemo(() => deep(state.topics), {lazy: true});
-    const searched_state = merge(with_plain_users(state), {
-        get topics() {
-            return plain_topics();
-        },
     });
     const suggestions = createMemo(() =>
         get_search_suggestions({

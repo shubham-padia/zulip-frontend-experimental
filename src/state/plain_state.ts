@@ -1,13 +1,14 @@
 // Plain copies of large parts of the store, for code that reads every
-// user of an organization. Each read of the store has a cost, to
-// follow what changes, which adds up with thousands of users. A plain
-// copy is followed as a whole, and reading it costs nothing more.
+// user or channel of an organization. Each read of the store has a
+// cost, to follow what changes, which adds up with thousands of them.
+// A plain copy is followed as a whole, and reading it costs nothing
+// more.
 
 import {createMemo, createRoot, deep, merge, runWithOwner} from "solid-js";
 
 import type {AppState} from "./types.ts";
 
-function create_kept_copy<K extends "users" | "presences">(
+function create_kept_copy<K extends "users" | "presences" | "channels" | "unsubscribed_channels">(
     key: K,
 ): (state: Pick<AppState, K>) => AppState[K] {
     const copies = new WeakMap<Pick<AppState, K>, () => AppState[K]>();
@@ -27,6 +28,8 @@ function create_kept_copy<K extends "users" | "presences">(
 // changes.
 export const plain_users = create_kept_copy("users");
 export const plain_presences = create_kept_copy("presences");
+export const plain_channels = create_kept_copy("channels");
+export const plain_unsubscribed_channels = create_kept_copy("unsubscribed_channels");
 
 const states_with_plain_users = new WeakMap<AppState, AppState>();
 
