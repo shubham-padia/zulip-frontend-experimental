@@ -6,9 +6,10 @@ import {
     get_display_full_name,
     get_recipient_names,
     is_conversation_with_self,
+    is_valid_user_id,
 } from "../src/people.ts";
 
-import {make_app_state, make_user} from "./fixtures/app_state.ts";
+import {make_app_state, make_user, make_user_group} from "./fixtures/app_state.ts";
 
 const state = make_app_state();
 state.users[13] = make_user({user_id: 13, full_name: "aaron"});
@@ -26,6 +27,16 @@ it("names the current user in a conversation with themselves", () => {
     expect(is_conversation_with_self([11], state)).toBe(true);
     expect(is_conversation_with_self([8, 11], state)).toBe(false);
     expect(is_conversation_with_self([], state)).toBe(false);
+});
+
+it("knows from the system groups that a user exists whose data it lacks", () => {
+    const user_groups = {
+        1: make_user_group({id: 1, name: "role:members", is_system_group: true, members: [99]}),
+        2: make_user_group({id: 2, name: "support", members: [98]}),
+    };
+    expect(is_valid_user_id(8, {...state, user_groups})).toBe(true);
+    expect(is_valid_user_id(99, {...state, user_groups})).toBe(true);
+    expect(is_valid_user_id(98, {...state, user_groups})).toBe(false);
 });
 
 it("names users the client does not know", () => {

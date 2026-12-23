@@ -23,6 +23,7 @@ import {
     make_direct_message,
     make_fake_actions,
     make_scheduled_message,
+    make_user_group,
     nobody_group,
 } from "../fixtures/app_state.ts";
 import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
@@ -747,6 +748,22 @@ describe("reply_button_label", () => {
         );
         expect(reply_button_label({kind: "dm", user_ids: [11]}, state)).toBe(
             "Write yourself a note",
+        );
+    });
+
+    it("names a conversation with someone the user may not see", () => {
+        const guest_state = make_app_state();
+        guest_state.user_groups[1] = make_user_group({
+            id: 1,
+            name: "role:members",
+            is_system_group: true,
+            members: [99],
+        });
+        expect(reply_button_label({kind: "dm", user_ids: [99]}, guest_state)).toBe(
+            "Message Unknown user",
+        );
+        expect(reply_button_label({kind: "dm", user_ids: [98]}, guest_state)).toBe(
+            "Compose message",
         );
     });
 

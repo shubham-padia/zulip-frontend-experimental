@@ -212,7 +212,8 @@ describe("validate_compose", () => {
             field: "dm",
             message: "You cannot send messages to deactivated users.",
         });
-        expect(validate_compose({...dm, user_ids: [8, 99]})?.field).toBe("dm");
+        // One whose data the server left out, for a guest.
+        expect(validate_compose({...dm, user_ids: [8, 99]})).toBeUndefined();
         users[13] = make_user({user_id: 13, is_active: false, is_deleted: true});
         expect(validate_compose({...dm, user_ids: [12, 13]})).toEqual({
             field: "dm",
@@ -426,10 +427,8 @@ describe("dm_recipient_error", () => {
         expect(dm_recipient_error([8, 12], state)).toBe(
             "You cannot send messages to deactivated users.",
         );
-        // Including users the client does not know.
-        expect(dm_recipient_error([99], state)).toBe(
-            "You cannot send messages to deactivated users.",
-        );
+        // Users whose data the user may not see count as active.
+        expect(dm_recipient_error([11, 99], state)).toBeUndefined();
         state.user_groups[5].members = [];
         expect(dm_recipient_error([8, 12], state)).toBe(
             "Direct messages are disabled in this organization.",

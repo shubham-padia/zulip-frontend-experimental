@@ -20,6 +20,21 @@ export function is_conversation_with_self(
     return user_ids.length > 0 && user_ids.every((user_id) => user_id === state.current_user_id);
 }
 
+// As people.is_valid_user_id: whether the user exists. The server
+// leaves out the data of users that the current user, such as a
+// guest, may not see, but every user is in a system group.
+export function is_valid_user_id(
+    user_id: number,
+    state: Pick<AppState, "users" | "user_groups">,
+): boolean {
+    return (
+        state.users[user_id] !== undefined ||
+        Object.values(state.user_groups).some(
+            (group) => group.is_system_group && group.members.includes(user_id),
+        )
+    );
+}
+
 export function find_welcome_bot(state: Pick<AppState, "users">): User | undefined {
     return Object.values(state.users).find((user) => user.email === "welcome-bot@zulip.com");
 }

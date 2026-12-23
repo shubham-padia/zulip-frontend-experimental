@@ -140,12 +140,13 @@ function dm_authorization_error(
 }
 
 // Why a direct message cannot reach some of its recipients, if any is
-// not an active user.
+// not an active user. As people.is_person_active, users whose data
+// the user may not see count as active.
 function inactive_recipient_error(
     user_ids: readonly number[],
     users: AppState["users"],
 ): string | undefined {
-    if (user_ids.every((user_id) => users[user_id]?.is_active === true)) {
+    if (user_ids.every((user_id) => users[user_id]?.is_active !== false)) {
         return undefined;
     }
     return user_ids.some((user_id) => users[user_id]?.is_deleted === true)

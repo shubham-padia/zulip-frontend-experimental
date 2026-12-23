@@ -9,6 +9,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {is_conversation_view} from "../message_feed/read_policy.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {is_valid_user_id} from "../people.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -44,7 +45,7 @@ export function compose_target_narrow(
     }
     if (
         recipient.user_ids.length === 0 ||
-        recipient.user_ids.some((user_id) => state.users[user_id] === undefined)
+        recipient.user_ids.some((user_id) => !is_valid_user_id(user_id, state))
     ) {
         return {kind: "filter", terms: [{operator: "is", operand: "dm", negated: false}]};
     }

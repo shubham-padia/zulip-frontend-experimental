@@ -6,6 +6,7 @@ import type {Draft} from "../compose/compose_drafts.ts";
 import type {ComposeSnapshot} from "../compose/compose_state.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {is_valid_user_id} from "../people.ts";
 import type {AppState} from "../state/types.ts";
 
 // The drafts view's hash, as Zulip's.
@@ -125,8 +126,11 @@ export function restore_narrow(
     return draft.user_ids.length > 0 ? {kind: "dm", user_ids: [...draft.user_ids]} : undefined;
 }
 
-// As Zulip's restore_message: direct message recipients the client
-// no longer knows are left out.
-export function restorable_user_ids(user_ids: number[], state: Pick<AppState, "users">): number[] {
-    return user_ids.filter((user_id) => state.users[user_id] !== undefined);
+// As Zulip's restore_message: direct message recipients that do not
+// exist are left out.
+export function restorable_user_ids(
+    user_ids: number[],
+    state: Pick<AppState, "users" | "user_groups">,
+): number[] {
+    return user_ids.filter((user_id) => is_valid_user_id(user_id, state));
 }
