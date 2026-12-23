@@ -25,10 +25,13 @@
         line-height: 1;
         letter-spacing: 0;
         white-space: nowrap;
+        /* Centers the capitals, not the line, which rounds up to 2px
+           off in small tiles. */
+        text-box: trim-both cap alphabetic;
     }
 
     /* Two letters would be too small to read. */
-    @container (width < 18px) {
+    @container (width < 22px) {
         &::before {
             content: attr(data-initial);
             font-size: 62cqi;

@@ -113,6 +113,9 @@
     .conversation-people-pictures {
         grid-row: 1 / 3;
         grid-column: people-start;
+        /* The row has an odd height. Half a pixel would push the
+           initials off the middle of their pictures. */
+        margin-block-end: 1px;
         margin-inline-start: 12px;
     }
 
