@@ -1,6 +1,5 @@
-/* Scheduled messages, in the Frosted style of Inbox: each message is
-   a card under a header tinted with its channel's color, or slate
-   for direct messages. */
+/* Scheduled messages: each message is a card, whose header has its
+   channel's color on the icon, as in Inbox. */
 
 .scheduled-messages-list {
     display: flex;
@@ -12,13 +11,9 @@
     --color-scheduled-message-tint: var(--color-recipient-dm);
 
     overflow: hidden;
-    border: 1px solid
-        color-mix(
-            in srgb,
-            var(--color-scheduled-message-tint) 16%,
-            var(--color-line)
-        );
+    border: 1px solid var(--color-line-strong);
     border-radius: 10px;
+    box-shadow: var(--box-shadow-control);
     transition: background-color 150ms;
 
     &:hover,
@@ -50,13 +45,20 @@
     font-size: calc(var(--base-font-size-px) - 0.5px);
     white-space: nowrap;
     color: var(--color-text-default);
-    background-color: color-mix(
-        in srgb,
-        var(--color-scheduled-message-tint) 9%,
-        transparent
-    );
-    border-bottom: 1px solid
-        color-mix(in srgb, var(--color-scheduled-message-tint) 16%, transparent);
+    border-bottom: 1px solid var(--color-line);
+
+    /* The date takes a line of its own where it would leave the
+       conversation only a few letters. */
+    @container app (width < 38.4em) {
+        flex-wrap: wrap;
+        row-gap: 0;
+
+        .scheduled-message-time {
+            order: 1;
+            flex-basis: 100%;
+            padding-bottom: 3px;
+        }
+    }
 }
 
 .scheduled-message-recipient {
@@ -81,14 +83,12 @@
 .scheduled-message-channel {
     max-width: 40%;
     flex-shrink: 0;
-    color: color-mix(
-        in srgb,
-        var(--color-scheduled-message-tint) 62%,
-        var(--color-text-default)
-    );
+    font-weight: 500;
+    color: var(--color-text-muted);
 }
 
 .scheduled-message-recipient-icon {
+    color: var(--color-scheduled-message-tint);
     flex: none;
     width: calc(var(--scaled-px) * 15);
     height: calc(var(--scaled-px) * 15);
