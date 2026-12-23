@@ -46,6 +46,10 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
   a dialog's width with `--dialog-width`. Override layout, such as
   margins and width, not colors or sizes: those make controls differ
   between parts of the app.
+- Style sheets load in the order that the code first imports them, so
+  moving a component can change which of two equal rules wins. A
+  component that restyles another part's classes imports that part's
+  style sheet before its own.
 - Use logical properties (`margin-inline-start`, `inset-inline-end`,
   `text-align: start`), so that right-to-left languages mirror;
   stylelint refuses `left` and `right`. For transforms, multiply by
