@@ -581,7 +581,6 @@ export function DraftsView(props: {
                         </button>
                         <Button
                             variant="danger-outline"
-                            size="small"
                             class="drafts-delete-selected-button"
                             disabled={selected_ids().length === 0}
                             data-tooltip={
