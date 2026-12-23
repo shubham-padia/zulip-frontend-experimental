@@ -55,6 +55,19 @@ export function format_message_time(timestamp: number, twenty_four_hour_time: bo
     return intl.formatTime(new Date(timestamp * 1000), time_format_options(twenty_four_hour_time));
 }
 
+// The same without "AM" or "PM", such as "1:30".
+export function format_short_message_time(
+    timestamp: number,
+    twenty_four_hour_time: boolean,
+): string {
+    return intl
+        .formatTimeToParts(new Date(timestamp * 1000), time_format_options(twenty_four_hour_time))
+        .filter((part) => part.type !== "dayPeriod")
+        .map((part) => part.value)
+        .join("")
+        .trim();
+}
+
 // The full date and time, such as "Wednesday, July 27, 2016 at
 // 1:30 PM", for tooltips.
 export function format_full_time(timestamp: number, twenty_four_hour_time: boolean): string {

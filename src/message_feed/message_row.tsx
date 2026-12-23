@@ -30,7 +30,7 @@ import {MessageReactions} from "./message_reactions.tsx";
 import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
 import {SlowSendSpinner} from "./slow_send_spinner.tsx";
-import {format_exact_time, format_message_time} from "./time_format.ts";
+import {format_exact_time, format_message_time, format_short_message_time} from "./time_format.ts";
 import "./message_row.css";
 
 // As Zulip's people.small_avatar_url: without an avatar URL, the
@@ -90,6 +90,46 @@ function FailedMessageControls(props: {message_id: number}): JSX.Element {
                 {$t({defaultMessage: "Dismiss"})}
             </button>
         </div>
+    );
+}
+
+// As Zulip's message_body.hbs, the time links to the message, once the
+// server has it. Zulip's tooltip with the full time shows only then
+// too.
+function MessageTime(props: {
+    message: Message;
+    // Without "AM" or "PM", to fit beside a message that follows
+    // another of the same sender.
+    short?: boolean;
+}): JSX.Element {
+    const {state} = use_app();
+    const time = (short: boolean): string =>
+        (short ? format_short_message_time : format_message_time)(
+            props.message.timestamp,
+            state.user_settings.twenty_four_hour_time,
+        );
+    return (
+        <a
+            class="message-time"
+            href={
+                props.message.is_local_echo
+                    ? undefined
+                    : message_hash(props.message, make_narrow_url_context(state))
+            }
+            aria-label={props.short === true ? time(false) : undefined}
+            data-tooltip={
+                props.message.is_local_echo
+                    ? undefined
+                    : format_exact_time(
+                          props.message.timestamp,
+                          state.user_settings.twenty_four_hour_time,
+                      )
+            }
+        >
+            <time datetime={new Date(props.message.timestamp * 1000).toISOString()}>
+                {time(props.short === true)}
+            </time>
+        </a>
     );
 }
 
@@ -215,9 +255,10 @@ export function MessageRow(props: {
             <Show
                 when={include_sender()}
                 fallback={
-                    <Show when={has_edit_notice()}>
-                        <span class="message-left-column">{edit_notice()}</span>
-                    </Show>
+                    <span class="message-left-column">
+                        <MessageTime message={props.message} short />
+                        <Show when={has_edit_notice()}>{edit_notice()}</Show>
+                    </span>
                 }
             >
                 <Show
@@ -240,8 +281,8 @@ export function MessageRow(props: {
                         src={avatar_url(props.message, sender())}
                         alt=""
                         loading="lazy"
-                        width="34"
-                        height="34"
+                        width="36"
+                        height="36"
                     />
                     {/* As Zulip's deactivated-user-icon, a badge on
                         the faded picture. */}
@@ -325,35 +366,10 @@ export function MessageRow(props: {
                             />
                         )}
                     </Show>
+                    <MessageTime message={props.message} />
                     <Show when={has_edit_notice()}>{edit_notice()}</Show>
                 </span>
             </Show>
-            {/* As Zulip's message_body.hbs, the time links to the
-                message, once the server has it. Zulip's tooltip with
-                the full time shows only then too. */}
-            <a
-                class="message-time"
-                href={
-                    props.message.is_local_echo
-                        ? undefined
-                        : message_hash(props.message, make_narrow_url_context(state))
-                }
-                data-tooltip={
-                    props.message.is_local_echo
-                        ? undefined
-                        : format_exact_time(
-                              props.message.timestamp,
-                              state.user_settings.twenty_four_hour_time,
-                          )
-                }
-            >
-                <time datetime={new Date(props.message.timestamp * 1000).toISOString()}>
-                    {format_message_time(
-                        props.message.timestamp,
-                        state.user_settings.twenty_four_hour_time,
-                    )}
-                </time>
-            </a>
             <Show when={props.message.is_local_echo && props.message.failed_request !== true}>
                 <SlowSendSpinner />
             </Show>

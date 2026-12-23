@@ -66,7 +66,7 @@ describe("MessageEditingIndicator without a sender line", () => {
         app.update((draft) => {
             draft.typing_user_ids = {};
         });
-        expect(app.container.querySelector(".message-left-column")).toBeNull();
+        expect(app.container.querySelector(".message-editing-indicator")).toBeNull();
         app.dispose();
     });
 });

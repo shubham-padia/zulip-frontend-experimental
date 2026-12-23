@@ -8,11 +8,9 @@
     gap: 6px;
     height: 0;
     overflow: hidden;
-    /* The recipient block's 8px and the row's 16px, then the avatar
-       and the row's 11px column gap. */
     padding-block: 0;
-    padding-inline: calc(var(--scaled-px) * 24 + var(--avatar-size) + 11px)
-        calc(var(--scaled-px) * 24);
+    padding-inline: var(--message-text-inline-start)
+        var(--message-row-padding-inline);
     font-size: calc(var(--scaled-px) * 12.5);
     color: var(--color-text-muted);
     opacity: 0;
@@ -25,7 +23,7 @@
 
     &.typing-notifications-shown {
         /* Frosted's 28px at the default font size. */
-        height: calc(var(--line-height-px) + 7px);
+        height: calc(var(--message-line-height-px) + 7px);
         opacity: 1;
         transform: none;
     }
