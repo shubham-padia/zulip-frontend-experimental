@@ -17,6 +17,7 @@ import {
     get_channel_info,
     subscribed_channels,
 } from "../state/channel_info.ts";
+import {find_users_by_name} from "../state/find_by_name.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
@@ -547,13 +548,10 @@ export type Insertion = {
 };
 
 function is_duplicate_full_name(full_name: string, state: ComposeTypeaheadState): boolean {
-    let count = 0;
-    for (const user of Object.values(state.users)) {
-        if (user.full_name === full_name) {
-            count += 1;
-        }
-    }
-    return count > 1;
+    return (
+        find_users_by_name(state, full_name).filter((user) => user.full_name === full_name).length >
+        1
+    );
 }
 
 function mention_text(
