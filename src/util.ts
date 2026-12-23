@@ -50,5 +50,10 @@ export function escape_regexp(text: string): string {
 }
 
 export function remove_diacritics(text: string): string {
+    // Most names are plain ASCII, and suggestions look at the names of
+    // a whole organization on every key.
+    if (/^[ -~]*$/.test(text)) {
+        return text;
+    }
     return text.normalize("NFKD").replaceAll(/\p{M}/gu, "");
 }
