@@ -71,7 +71,7 @@ function PasswordLogin(props: {
                     required={true}
                 />
             </div>
-            <div class="login-form-field">
+            <div class="login-form-field login-form-password-field">
                 <label class="login-form-label" for={password_id}>
                     {$t({defaultMessage: "Password"})}
                 </label>
@@ -82,18 +82,19 @@ function PasswordLogin(props: {
                     autocomplete="current-password"
                     required={true}
                 />
+                {/* Shown above the field, but after it for the keyboard. */}
+                <Show when={props.options.can_reset_password}>
+                    <button
+                        type="button"
+                        class="text-link login-card-link login-form-forgot"
+                        onClick={() => {
+                            props.on_forgot_password(username());
+                        }}
+                    >
+                        {$t({defaultMessage: "Forgot your password?"})}
+                    </button>
+                </Show>
             </div>
-            <Show when={props.options.can_reset_password}>
-                <button
-                    type="button"
-                    class="text-link login-card-link login-form-forgot"
-                    onClick={() => {
-                        props.on_forgot_password(username());
-                    }}
-                >
-                    {$t({defaultMessage: "Forgot your password?"})}
-                </button>
-            </Show>
             <Button type="submit" variant="primary" disabled={submission.pending()}>
                 {$t({defaultMessage: "Log in"})}
             </Button>
@@ -101,20 +102,31 @@ function PasswordLogin(props: {
     );
 }
 
-function ExternalLogin(props: {method: ExternalLoginMethod}): JSX.Element {
+function ExternalLogin(props: {
+    method: ExternalLoginMethod;
+    // The only way to log in, so the page's main button.
+    only: boolean;
+    // For one of several, whose buttons are side by side.
+    short: boolean;
+}): JSX.Element {
+    const label = (): string =>
+        $t(
+            {defaultMessage: "Log in with {identity_provider}"},
+            {identity_provider: props.method.display_name},
+        );
     return (
         <ButtonLink
-            variant="secondary"
+            variant={props.only ? "primary" : "secondary"}
             class="login-external-method"
             href={external_login_href(props.method, window.location)}
+            aria-label={props.short ? label() : undefined}
         >
             <Show when={props.method.icon_url}>
                 {(icon_url) => <img class="login-external-method-icon" src={icon_url()} alt="" />}
             </Show>
-            {$t(
-                {defaultMessage: "Log in with {identity_provider}"},
-                {identity_provider: props.method.display_name},
-            )}
+            <span class="login-external-method-name">
+                {props.short ? props.method.display_name : label()}
+            </span>
         </ButtonLink>
     );
 }
@@ -130,6 +142,8 @@ export function LoginForm(props: {
 }): JSX.Element {
     const has_methods = (): boolean =>
         props.options.password_login || props.options.external_methods.length > 0;
+    const is_only_method = (): boolean =>
+        !props.options.password_login && props.options.external_methods.length === 1;
     return (
         <LoginCard
             realm={props.options.realm}
@@ -141,13 +155,15 @@ export function LoginForm(props: {
                           {realm_name: props.options.realm.name},
                       )
             }
-            subtitle={props.options.realm.url}
+            subtitle={
+                props.options.realm.description_html === "" ? props.options.realm.url : undefined
+            }
         >
             <Show when={props.options.realm.description_html}>
                 {(html) => (
                     // The server renders and sanitizes the description.
                     // eslint-disable-next-line solid/no-innerhtml
-                    <div class="login-realm-description" innerHTML={html()} />
+                    <div class="login-card-lead login-realm-description" innerHTML={html()} />
                 )}
             </Show>
             <Show
@@ -161,6 +177,22 @@ export function LoginForm(props: {
                     </p>
                 }
             >
+                <Show when={props.options.external_methods.length > 0}>
+                    <div class="login-external-methods">
+                        <For each={props.options.external_methods}>
+                            {(method) => (
+                                <ExternalLogin
+                                    method={method}
+                                    only={is_only_method()}
+                                    short={props.options.external_methods.length > 1}
+                                />
+                            )}
+                        </For>
+                    </div>
+                    <Show when={props.options.password_login}>
+                        <p class="login-divider">{$t({defaultMessage: "or"})}</p>
+                    </Show>
+                </Show>
                 <Show when={props.options.password_login}>
                     <PasswordLogin
                         options={props.options}
@@ -170,19 +202,6 @@ export function LoginForm(props: {
                         on_forgot_password={props.on_forgot_password}
                     />
                 </Show>
-                <Show when={props.options.external_methods.length > 0}>
-                    <Show when={props.options.password_login}>
-                        <p class="login-divider">{$t({defaultMessage: "or"})}</p>
-                    </Show>
-                    <div class="login-external-methods">
-                        <For each={props.options.external_methods}>
-                            {(method) => <ExternalLogin method={method} />}
-                        </For>
-                    </div>
-                </Show>
-            </Show>
-            <Show when={props.options.spectator_access}>
-                <SpectateLink on_spectate={props.on_spectate} />
             </Show>
             <Show when={props.options.sign_up_url}>
                 {(url) => (
@@ -200,6 +219,9 @@ export function LoginForm(props: {
                             "Don't have an account yet? You need to be invited to join this organization.",
                     })}
                 </p>
+            </Show>
+            <Show when={props.options.spectator_access}>
+                <SpectateLink on_spectate={props.on_spectate} />
             </Show>
         </LoginCard>
     );

@@ -1,6 +1,7 @@
-// The card that the pages for logging in show, with the
-// organization's icon beside the title.
+// The pages for logging in: one column on the navy of the app's frame,
+// with the organization's icon above the title.
 
+import "../styles/sign_in_colors.css";
 import "./login_card.css";
 import "../controls/text_link.css";
 
@@ -16,7 +17,7 @@ import type {LoginRealm} from "./login_api.ts";
 export function LoginCard(props: {
     realm?: LoginRealm;
     title?: string;
-    subtitle?: string;
+    subtitle?: string | undefined;
     children: JSX.Element;
 }): JSX.Element {
     return (
@@ -35,12 +36,10 @@ export function LoginCard(props: {
                                     />
                                 )}
                             </Show>
-                            <div class="login-card-titles">
-                                <h1 class="login-card-title">{title()}</h1>
-                                <Show when={props.subtitle}>
-                                    {(subtitle) => <p class="login-card-subtitle">{subtitle()}</p>}
-                                </Show>
-                            </div>
+                            <h1 class="login-card-title">{title()}</h1>
+                            <Show when={props.subtitle}>
+                                {(subtitle) => <p class="login-card-subtitle">{subtitle()}</p>}
+                            </Show>
                         </header>
                     )}
                 </Show>
