@@ -11,9 +11,10 @@
     --color-scheduled-message-tint: var(--color-recipient-dm);
 
     overflow: hidden;
-    background-color: var(--color-background-input);
+    background-color: var(--color-background-content-card);
     border: 1px solid var(--color-line-strong);
-    border-radius: 8px;
+    border-radius: var(--border-radius-content-card);
+    box-shadow: var(--box-shadow-content-card);
 
     /* The whole card shows that its message has the focus. */
     &:has(> .scheduled-message-body:focus-visible) {
