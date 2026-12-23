@@ -257,11 +257,6 @@ export function Popover(
             }
             place();
         };
-        // A question or a page of its own is not as tall as the menu it
-        // replaces, which may have opened above the anchor.
-        const size_observer =
-            typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(place);
-        size_observer?.observe(element);
         // The popover goes with the dialog it opened in.
         const dialog = element.closest("dialog");
         const on_dialog_close = (event: Event): void => {
@@ -275,7 +270,6 @@ export function Popover(
         window.addEventListener("resize", on_layout_change);
         return () => {
             items_observer.disconnect();
-            size_observer?.disconnect();
             dialog?.removeEventListener("close", on_dialog_close);
             document.removeEventListener("pointerdown", on_pointerdown, true);
             window.removeEventListener("scroll", on_layout_change, true);

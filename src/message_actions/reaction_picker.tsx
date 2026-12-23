@@ -29,7 +29,13 @@ function place(element: HTMLElement, anchor: HTMLElement): void {
     element.style.setProperty("left", `${left}px`);
     const below = window.innerHeight - rect.bottom;
     if (below >= height + GAP + EDGE || below >= rect.top) {
-        element.style.setProperty("top", `${rect.bottom + GAP}px`);
+        // With too little room on both sides, it covers the anchor
+        // rather than leave the window.
+        const lowest = window.innerHeight - height - EDGE;
+        element.style.setProperty(
+            "top",
+            `${Math.max(EDGE, Math.min(rect.bottom + GAP, lowest))}px`,
+        );
     } else {
         element.style.setProperty("top", `${Math.max(EDGE, rect.top - GAP - height)}px`);
     }
