@@ -18,6 +18,7 @@ describe("feed_end", () => {
         const unregister_first = end.register({
             is_above_end: above_end,
             scroll_to_end: scroll_first,
+            offers_next_conversation: () => false,
         });
         flush();
         expect(end.is_above_end()).toBe(true);
@@ -32,6 +33,7 @@ describe("feed_end", () => {
         const unregister_second = end.register({
             is_above_end: () => true,
             scroll_to_end: scroll_second,
+            offers_next_conversation: () => false,
         });
         unregister_first();
         flush();

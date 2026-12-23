@@ -6,6 +6,7 @@ import {compose_controller} from "../../src/compose/compose_state.ts";
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {format_recipient_date} from "../../src/message_feed/time_format.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {MarkReadOnScrollPolicy, NarrowMessages} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
 import {
@@ -750,6 +751,50 @@ it("offers the next unread conversation at the end of one", async () => {
     expect(window.location.hash).toBe("#narrow/channel/1-Denmark/topic/dinner");
     app.dispose();
     window.location.hash = "";
+});
+
+it("keeps the arrow to the next conversation while a conversation loads", async () => {
+    window.location.hash = "";
+    const lunch: Narrow = {kind: "topic", channel_id: 1, topic: "lunch"};
+    const dinner: Narrow = {kind: "topic", channel_id: 1, topic: "dinner"};
+    const state = make_feed_state(lunch, [make_channel_message({id: 1})], {
+        state: make_feed_state(dinner, [], {
+            fields: {found_oldest: false, found_newest: false, loading: true},
+        }),
+    });
+    state.channels[1] = make_channel({stream_id: 1, name: "Denmark"});
+    state.topics = {
+        1: [
+            {topic: "lunch", max_message_id: 1},
+            {topic: "dinner", max_message_id: 50},
+            {topic: "tea", max_message_id: 60},
+        ],
+    };
+    add_unread(state, 60, {stream_id: 1, topic: "tea"});
+    const [narrow, set_narrow] = createSignal<Narrow>(lunch);
+    const app = render_with_app(() => <MessageFeed narrow={narrow()} />, {state});
+    const is_shown = (): boolean =>
+        app.container.querySelector(".scroll-to-bottom-button-shown") !== null;
+    await settle();
+    expect(is_shown()).toBe(true);
+    set_narrow(dinner);
+    flush();
+    expect(is_shown()).toBe(true);
+    await settle();
+    expect(is_shown()).toBe(true);
+    // The messages of a failed load never arrive.
+    app.update((draft) => {
+        draft.narrows[narrow_key(dinner)]!.loading = false;
+        draft.narrows[narrow_key(dinner)]!.failed = true;
+    });
+    expect(is_shown()).toBe(false);
+    // The arrow does not come back before the messages do.
+    app.update((draft) => {
+        draft.narrows[narrow_key(dinner)]!.loading = true;
+        draft.narrows[narrow_key(dinner)]!.failed = false;
+    });
+    expect(is_shown()).toBe(false);
+    app.dispose();
 });
 
 it("offers the next unread conversation at the end of the direct message feed", async () => {
