@@ -16,7 +16,9 @@
     }
 
     .left-sidebar-top:not([hidden]) {
-        padding: 0 16px 6px;
+        /* Its button ends where those of the folders do. */
+        padding-block: 0 6px;
+        padding-inline: 16px 10px;
     }
 
     .left-sidebar-filter {
