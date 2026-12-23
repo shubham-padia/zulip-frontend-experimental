@@ -69,7 +69,7 @@ function FoldToggle(props: {
 }): JSX.Element {
     const {hover_props, FoldTooltip} = create_fold_tooltip({
         delay_ms: LONG_HOVER_DELAY_MS,
-        chevron_selector: ".inbox-chevron",
+        points_at: ".inbox-chevron",
         label: () => fold_label(props.kind, props.collapsed),
     });
     return (
