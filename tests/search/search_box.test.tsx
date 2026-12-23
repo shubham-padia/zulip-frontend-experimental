@@ -286,6 +286,21 @@ describe("SearchBox", () => {
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
     });
 
+    it("stays in a search with Enter on an emptied field", async () => {
+        const {input} = render_box({
+            kind: "filter",
+            terms: [{operator: "search", operand: "lunch", negated: false}],
+        });
+        window.location.hash = "#narrow/search/lunch";
+        input.focus();
+        flush();
+        type(input, "");
+        press(input, "Enter");
+        await settle();
+        expect(document.activeElement).toBe(input);
+        expect(window.location.hash).toBe("#narrow/search/lunch");
+    });
+
     it("leaves the arrow keys to the results after a search", async () => {
         const {input, container} = render_box({kind: "combined_feed"});
         press(window, "/");

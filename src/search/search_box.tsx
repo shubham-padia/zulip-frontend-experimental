@@ -336,7 +336,11 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         const all_terms = [...pills(), ...terms];
         set_list_open(false);
         if (all_terms.length === 0) {
-            exit_search();
+            // As in the web app, only Escape and the clear button leave
+            // a search.
+            if (resting_contents() === empty_contents) {
+                exit_search();
+            }
             return;
         }
         set_contents(
