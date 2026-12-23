@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {build_emoji_data} from "../../src/emoji/emoji_data.ts";
-import {find_emoji} from "../../src/message_actions/message_popovers.tsx";
+import {find_emoji} from "../../src/message_actions/reaction_picker.tsx";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
 
 afterEach(() => {
