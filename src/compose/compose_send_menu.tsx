@@ -4,7 +4,6 @@
 
 import type {JSX} from "@solidjs/web";
 import {
-    For,
     Match,
     Show,
     Switch,
@@ -16,39 +15,17 @@ import {
     onSettled,
 } from "solid-js";
 
-import {shown_draft_count} from "../drafts/compose_drafts_link.tsx";
-import {drafts_hash} from "../drafts/drafts_data.ts";
 import {$t} from "../i18n.ts";
-import {
-    CalendarClockIcon,
-    CalendarDaysIcon,
-    CalendarIcon,
-    ChevronDownIcon,
-    DraftsIcon,
-    FileCheckIcon,
-} from "../icons.tsx";
-import {PopoverMenuSeparator} from "../popovers/popover.tsx";
+import {ChevronDownIcon} from "../icons.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {CustomTimeForm, ScheduleOptions} from "../scheduled_messages/schedule_options.tsx";
-import {
-    format_send_at_time,
-    send_later_options,
-} from "../scheduled_messages/scheduled_messages_data.ts";
+import {send_later_options} from "../scheduled_messages/scheduled_messages_data.ts";
 
+import type {SendMenuSchedule} from "./send_menu_main_page.tsx";
+import {SendMenuMainPage, modifier_enter} from "./send_menu_main_page.tsx";
 import "./compose_send_menu.css";
 
 const TIMES_UPDATE_INTERVAL_MS = 60 * 1000;
-
-// The menu's schedule items, for a compose box that can schedule.
-export type SendMenuSchedule = {
-    twenty_four_hour_time: boolean;
-    // A time to offer "Schedule for {time}" at, such as that of a
-    // message that is no longer scheduled.
-    schedule_for?: number | undefined;
-    // Whether the message may be scheduled. If not, it shows why.
-    can_schedule: () => boolean;
-    on_schedule: (choice: ScheduleChoice) => void;
-};
 
 type MenuPage = "main" | "schedule" | "custom_time";
 
@@ -83,30 +60,6 @@ export function EnterSendsMenu(props: {
         menu === undefined
             ? []
             : [...menu.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')];
-
-    const modifier_enter = (): string => (props.is_mac ? "Cmd+Enter" : "Ctrl+Enter");
-    const choices = (): {
-        enter_sends: boolean;
-        send: string;
-        new_line: string;
-    }[] => [
-        {
-            enter_sends: true,
-            send: $t({defaultMessage: "Press {shortcut} to send"}, {shortcut: "Enter"}),
-            new_line: $t(
-                {defaultMessage: "Press {shortcut} to add a new line"},
-                {shortcut: modifier_enter()},
-            ),
-        },
-        {
-            enter_sends: false,
-            send: $t({defaultMessage: "Press {shortcut} to send"}, {shortcut: modifier_enter()}),
-            new_line: $t(
-                {defaultMessage: "Press {shortcut} to add a new line"},
-                {shortcut: "Enter"},
-            ),
-        },
-    ];
 
     function focus_item(index: number): void {
         const all = items();
@@ -193,16 +146,6 @@ export function EnterSendsMenu(props: {
         props.on_new_message?.();
     }
 
-    const activate =
-        (action: () => void) =>
-        (event: KeyboardEvent): void => {
-            if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                event.stopPropagation();
-                action();
-            }
-        };
-
     onSettled(() => {
         const on_pointerdown = (event: PointerEvent): void => {
             if (open() && event.target instanceof Node && root?.contains(event.target) !== true) {
@@ -243,7 +186,7 @@ export function EnterSendsMenu(props: {
                 <span class="compose-send-hint-label">
                     {$t(
                         {defaultMessage: "Press {shortcut} to send"},
-                        {shortcut: props.enter_sends ? "Enter" : modifier_enter()},
+                        {shortcut: props.enter_sends ? "Enter" : modifier_enter(props.is_mac)},
                     )}
                 </span>
                 <ChevronDownIcon class="compose-send-hint-icon" />
@@ -290,134 +233,23 @@ export function EnterSendsMenu(props: {
                 >
                     <Switch>
                         <Match when={page() === "main"}>
-                            <For each={choices()}>
-                                {(choice) => (
-                                    <div
-                                        class="popover-menu-item compose-send-menu-choice"
-                                        role="menuitemradio"
-                                        tabindex={-1}
-                                        aria-checked={
-                                            choice.enter_sends === props.enter_sends
-                                                ? "true"
-                                                : "false"
-                                        }
-                                        onClick={() => {
-                                            choose(choice.enter_sends);
-                                        }}
-                                        onKeyDown={(event) => {
-                                            if (event.key === "Enter" || event.key === " ") {
-                                                event.preventDefault();
-                                                event.stopPropagation();
-                                                choose(choice.enter_sends);
-                                            }
-                                        }}
-                                    >
-                                        <span class="compose-send-menu-radio" aria-hidden="true" />
-                                        <span class="compose-send-menu-text">
-                                            <span class="compose-send-menu-major">
-                                                {choice.send}
-                                            </span>
-                                            <span class="compose-send-menu-minor">
-                                                {choice.new_line}
-                                            </span>
-                                        </span>
-                                    </div>
-                                )}
-                            </For>
-                            <Show when={props.schedule}>
-                                {(schedule) => (
-                                    <>
-                                        <PopoverMenuSeparator />
-                                        <div
-                                            class="popover-menu-item"
-                                            role="menuitem"
-                                            tabindex={-1}
-                                            onClick={choose_time}
-                                            onKeyDown={activate(choose_time)}
-                                        >
-                                            <CalendarIcon class="popover-menu-item-icon" />
-                                            {$t({defaultMessage: "Schedule message"})}
-                                        </div>
-                                        <Show when={schedule().schedule_for}>
-                                            {(timestamp) => {
-                                                const choose_this_time = (): void => {
-                                                    schedule_for(timestamp());
-                                                };
-                                                return (
-                                                    <div
-                                                        class="popover-menu-item"
-                                                        role="menuitem"
-                                                        tabindex={-1}
-                                                        onClick={choose_this_time}
-                                                        onKeyDown={activate(choose_this_time)}
-                                                    >
-                                                        <CalendarClockIcon class="popover-menu-item-icon" />
-                                                        {$t(
-                                                            {
-                                                                defaultMessage:
-                                                                    "Schedule for {formatted_send_later_time}",
-                                                            },
-                                                            {
-                                                                formatted_send_later_time:
-                                                                    format_send_at_time(
-                                                                        timestamp(),
-                                                                        schedule()
-                                                                            .twenty_four_hour_time,
-                                                                    ),
-                                                            },
-                                                        )}
-                                                    </div>
-                                                );
-                                            }}
-                                        </Show>
-                                        <a
-                                            class="popover-menu-item"
-                                            role="menuitem"
-                                            tabindex={-1}
-                                            href="#scheduled"
-                                            onClick={() => {
-                                                set_open(false);
-                                            }}
-                                        >
-                                            <CalendarDaysIcon class="popover-menu-item-icon" />
-                                            {$t({defaultMessage: "View scheduled messages"})}
-                                        </a>
-                                    </>
-                                )}
-                            </Show>
-                            <Show when={props.on_new_message !== undefined}>
-                                <PopoverMenuSeparator />
-                                <div
-                                    class="popover-menu-item"
-                                    role="menuitem"
-                                    tabindex={-1}
-                                    onClick={start_new_message}
-                                    onKeyDown={activate(start_new_message)}
-                                >
-                                    <FileCheckIcon class="popover-menu-item-icon" />
-                                    {$t({defaultMessage: "Save draft and start a new message"})}
-                                </div>
-                            </Show>
-                            <Show when={props.draft_count !== undefined}>
-                                <PopoverMenuSeparator />
-                                <a
-                                    class="popover-menu-item"
-                                    role="menuitem"
-                                    tabindex={-1}
-                                    href={drafts_hash}
-                                    onClick={() => {
-                                        set_open(false);
-                                    }}
-                                >
-                                    <DraftsIcon class="popover-menu-item-icon" />
-                                    {$t({defaultMessage: "View drafts"})}
-                                    <Show when={(props.draft_count ?? 0) > 0}>
-                                        <span class="compose-send-menu-count">
-                                            {shown_draft_count(props.draft_count ?? 0)}
-                                        </span>
-                                    </Show>
-                                </a>
-                            </Show>
+                            <SendMenuMainPage
+                                enter_sends={props.enter_sends}
+                                is_mac={props.is_mac}
+                                on_choose_enter_sends={choose}
+                                schedule={props.schedule}
+                                on_choose_time={choose_time}
+                                on_schedule_for={schedule_for}
+                                on_new_message={
+                                    props.on_new_message === undefined
+                                        ? undefined
+                                        : start_new_message
+                                }
+                                draft_count={props.draft_count}
+                                on_follow_link={() => {
+                                    set_open(false);
+                                }}
+                            />
                         </Match>
                         <Match when={page() === "schedule"}>
                             <ScheduleOptions
