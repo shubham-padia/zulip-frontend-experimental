@@ -11,7 +11,7 @@
         min-width: 0;
         padding: 3px;
         background-color: var(--color-background-segmented-control);
-        border-radius: var(--border-radius-button);
+        border-radius: var(--border-radius-popover-menu);
     }
 
     .segmented-tab {
@@ -29,7 +29,7 @@
         color: var(--color-text-muted);
         background: none;
         border: 0;
-        border-radius: var(--border-radius-button);
+        border-radius: var(--border-radius-popover-menu-item);
         cursor: pointer;
         transition:
             background-color 150ms,
