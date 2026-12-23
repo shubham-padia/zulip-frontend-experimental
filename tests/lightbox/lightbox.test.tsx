@@ -245,6 +245,39 @@ it("plays uploaded videos", async () => {
     app.dispose();
 });
 
+it("says when a video, or an image without a preview, could not be loaded", async () => {
+    const app = render_content(
+        '<div class="message_inline_image message_inline_video"><a href="/user_uploads/2/ab/clip.mp4"><video src="/user_uploads/2/ab/clip.mp4"></video></a></div>' +
+            '<div class="message_inline_image"><a href="/user_uploads/2/ab/one.png"><img class="image-loading-placeholder" src="/static/images/loading/loader-white.svg"></a></div>' +
+            '<div class="message_inline_image"><a href="/user_uploads/2/ab/two.png"><img src="/user_uploads/thumbnail/2/ab/two.png/840x560.webp"></a></div>',
+    );
+    const notice = (): string | undefined =>
+        lightbox().querySelector(".toast-text")?.textContent ?? undefined;
+    await settle();
+    app.container.querySelector("video")!.click();
+    await settle();
+    expect(notice()).toBeUndefined();
+    lightbox().querySelector("video.lightbox-video")!.dispatchEvent(new Event("error"));
+    flush();
+    expect(notice()).toBe("Could not fetch clip.mp4.");
+
+    key("ArrowRight");
+    expect(notice()).toBeUndefined();
+    expect(lightbox().querySelector(".lightbox-spinner")).not.toBeNull();
+    loading_images.at(-1)!.dispatchEvent(new Event("error"));
+    flush();
+    expect(notice()).toBe("Could not fetch one.png.");
+    expect(lightbox().querySelector(".lightbox-spinner")).toBeNull();
+
+    // This one has a preview, which stays.
+    key("ArrowRight");
+    loading_images.at(-1)!.dispatchEvent(new Event("error"));
+    flush();
+    expect(notice()).toBeUndefined();
+    expect(lightbox().querySelector(".lightbox-image")).not.toBeNull();
+    app.dispose();
+});
+
 it("shows a video's first frame in the list of media", async () => {
     const video = (name: string): string =>
         `<div class="message_inline_image message_inline_video"><a href="/user_uploads/2/ab/${name}"><video src="/user_uploads/2/ab/${name}"></video></a></div>`;
