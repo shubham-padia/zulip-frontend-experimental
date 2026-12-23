@@ -84,7 +84,6 @@
     );
     /* The frame beside and below the sheet. */
     --sheet-margin: 5px;
-    --main-column-max-width: calc(var(--base-font-size-px) * 61.4667);
     --avatar-size: calc(var(--scaled-px) * 36);
     /* From the sheet's edge to a message's picture, and from there
        to its text, which names of conversations line up with. */
