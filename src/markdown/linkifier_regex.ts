@@ -37,10 +37,10 @@ function to_unicode_mode(source: string): string {
 // A linkifier's pattern as a JavaScript regular expression, which
 // matches wherever re2 would. Undefined if it has syntax that
 // JavaScript lacks.
-export function linkifier_regex(pattern: string): RegExp | undefined {
+export function linkifier_regex(pattern: string, flags = ""): RegExp | undefined {
     const source = pattern.replaceAll("(?P<", "(?<");
     try {
-        return new RegExp(to_unicode_mode(source), "u");
+        return new RegExp(to_unicode_mode(source), `u${flags}`);
     } catch {
         // Unicode mode rejects some syntax that re2 accepts, such as
         // a "}" on its own.
@@ -50,7 +50,7 @@ export function linkifier_regex(pattern: string): RegExp | undefined {
         return undefined;
     }
     try {
-        return new RegExp(source);
+        return new RegExp(source, flags);
     } catch {
         return undefined;
     }
@@ -62,7 +62,13 @@ export function linkifier_regex(pattern: string): RegExp | undefined {
 // linkifiers.ts, which must match prepare_linkifier_pattern in
 // zerver/lib/markdown/__init__.py.
 export function bounded_linkifier_regex(pattern: string): RegExp | undefined {
+    // The flags that re2 lets a pattern start with, such as (?i) to
+    // ignore case, change nothing about the boundaries.
+    const flags = /^\(\?([ims]+)\)/.exec(pattern);
     return linkifier_regex(
-        String.raw`(^|\s|\x{0085}|\pZ|['"(,:<])(` + pattern + String.raw`)($|[^\pL\pN])`,
+        String.raw`(^|\s|\x{0085}|\pZ|['"(,:<])(` +
+            pattern.slice(flags?.[0].length ?? 0) +
+            String.raw`)($|[^\pL\pN])`,
+        [...new Set(flags?.[1])].join(""),
     );
 }
