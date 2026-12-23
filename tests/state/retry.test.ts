@@ -1,7 +1,7 @@
-import {describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
-import {retry_delay_seconds} from "../../src/state/retry.ts";
+import {retry_delay_seconds, wait_to_retry} from "../../src/state/retry.ts";
 
 describe("retry_delay_seconds", () => {
     it("caps the backoff at 45 to 90 seconds", () => {
@@ -27,5 +27,60 @@ describe("retry_delay_seconds", () => {
             retry_after: 100,
         });
         expect(retry_delay_seconds(error, 0, () => 0)).toBeCloseTo(0.707);
+    });
+});
+
+describe("wait_to_retry", () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    function start_waiting(
+        error: unknown,
+        failures: number,
+        changes: EventTarget,
+    ): () => Promise<boolean> {
+        let is_over = false;
+        void (async () => {
+            await wait_to_retry(error, failures, new AbortController().signal, changes);
+            is_over = true;
+        })();
+        return async () => {
+            await vi.advanceTimersByTimeAsync(0);
+            return is_over;
+        };
+    }
+
+    it("ends as soon as the network is back, or the user changes something else", async () => {
+        const changes = new EventTarget();
+        for (const [target, name] of [
+            [window, "online"],
+            [changes, "change"],
+        ] as const) {
+            const is_over = start_waiting(new TypeError("x"), 20, changes);
+            expect(await is_over()).toBe(false);
+            target.dispatchEvent(new Event(name));
+            expect(await is_over()).toBe(true);
+        }
+    });
+
+    it("waits as long as a rate limit asks", async () => {
+        const changes = new EventTarget();
+        const error = new ApiError({
+            msg: "",
+            code: "RATE_LIMIT_HIT",
+            http_status: 429,
+            retry_after: 10,
+        });
+        const is_over = start_waiting(error, 0, changes);
+        window.dispatchEvent(new Event("online"));
+        changes.dispatchEvent(new Event("change"));
+        expect(await is_over()).toBe(false);
+        await vi.advanceTimersByTimeAsync(10_500);
+        expect(await is_over()).toBe(true);
     });
 });
