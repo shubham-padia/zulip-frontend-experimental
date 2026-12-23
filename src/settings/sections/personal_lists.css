@@ -99,6 +99,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0 6px;
+
+    /* After the date, on the same line. */
+    @container app (width < 38.4em) {
+        display: inline-flex;
+        vertical-align: baseline;
+    }
 }
 
 .settings-upload-quota {

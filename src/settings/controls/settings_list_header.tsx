@@ -19,19 +19,23 @@ export function SettingsListHeader(props: {
 }): JSX.Element {
     const page = useContext(SectionPageContext);
     const title = (): string | undefined => (props.title === page?.title ? undefined : props.title);
+    // Without a title, it is for its controls alone.
+    const has_controls = (): boolean => "children" in props;
     return (
-        <div class="settings-list-header">
-            <Show when={title()}>
-                {(text) => (
-                    <h2 class="settings-list-title">
-                        {text()}
-                        <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
-                    </h2>
-                )}
-            </Show>
-            <Show when={props.children}>
-                <div class="settings-list-header-controls">{props.children}</div>
-            </Show>
-        </div>
+        <Show when={title() !== undefined || has_controls()}>
+            <div class="settings-list-header">
+                <Show when={title()}>
+                    {(text) => (
+                        <h2 class="settings-list-title">
+                            {text()}
+                            <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                        </h2>
+                    )}
+                </Show>
+                <Show when={has_controls()}>
+                    <div class="settings-list-header-controls">{props.children}</div>
+                </Show>
+            </div>
+        </Show>
     );
 }

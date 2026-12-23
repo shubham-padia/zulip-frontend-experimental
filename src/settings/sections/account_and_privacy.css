@@ -17,8 +17,9 @@
 /* At the end of the field. */
 .account-email-edit {
     position: absolute;
-    inset-block-start: calc(var(--scaled-px) * 3);
+    inset-block: 0;
     inset-inline-end: calc(var(--scaled-px) * 3);
+    margin-block: auto;
 }
 
 /* What one reads here, although it is changed elsewhere. */
@@ -50,6 +51,12 @@
 .account-deactivate-container {
     display: inline-block;
     max-width: 100%;
+}
+
+:is(.account-role-container, .account-email-visibility-container) {
+    @container app (width < 40em) {
+        display: block;
+    }
 }
 
 .account-danger-buttons {
