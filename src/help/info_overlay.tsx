@@ -6,7 +6,7 @@
 import "./info_overlay.css";
 
 import type {JSX} from "@solidjs/web";
-import {Match, Switch, createEffect, createUniqueId} from "solid-js";
+import {Match, Switch, createEffect, createMemo, createUniqueId} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
 import {IconButton} from "../controls/icon_button.tsx";
@@ -59,7 +59,7 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
     let dialog: HTMLDialogElement | undefined;
     let body: HTMLDivElement | undefined;
     const panel_id = createUniqueId();
-    const tabs = info_tabs();
+    const tabs = createMemo(info_tabs);
     const current_tab = (): InfoTab => props.overlay.tab() ?? "keyboard-shortcuts";
 
     createEffect(
@@ -116,8 +116,8 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
     // As Zulip's info overlay, the arrow keys switch tabs from
     // anywhere in the overlay; the tabs themselves handle them too.
     function switch_tab(step: number): void {
-        const index = tabs.findIndex((tab) => tab.key === current_tab());
-        const next = tabs[(index + step + tabs.length) % tabs.length];
+        const index = tabs().findIndex((tab) => tab.key === current_tab());
+        const next = tabs()[(index + step + tabs().length) % tabs().length];
         if (next !== undefined) {
             props.overlay.open(next.key);
         }
@@ -129,7 +129,7 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                 dialog = element;
             }}
             class="info-overlay page-colors"
-            aria-label={tabs.find((tab) => tab.key === current_tab())?.label}
+            aria-label={tabs().find((tab) => tab.key === current_tab())?.label}
             onClose={() => {
                 props.overlay.close();
             }}
@@ -144,7 +144,7 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                 if ((key === "Ctrl+P" || key === "Cmd+P") && body !== undefined) {
                     event.preventDefault();
                     print_info_pane(
-                        tabs.find((tab) => tab.key === current_tab())?.label ?? "",
+                        tabs().find((tab) => tab.key === current_tab())?.label ?? "",
                         body,
                     );
                     return;
@@ -164,7 +164,7 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                     <SegmentedTabs
                         label={$t({defaultMessage: "Help"})}
                         value={current_tab()}
-                        tabs={tabs}
+                        tabs={tabs()}
                         panel_id={panel_id}
                         on_change={(tab) => {
                             props.overlay.open(tab);
