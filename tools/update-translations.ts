@@ -100,7 +100,9 @@ function server_catalog(locale: string): Catalog {
                 .map((line) => z.string().parse(JSON.parse(line)))
                 .join("")
                 .replaceAll(/%\((\w+)\)s/g, "{$1}")
-                .replaceAll(/<(\w+)\s[^<>]*>/g, "<$1>"),
+                .replaceAll(/<(\w+)\s[^<>]*>/g, "<$1>")
+                // Quotes that ICU MessageFormat would take for its own.
+                .replaceAll(/'(\{\w+\})'/g, "''$1''"),
         );
         if (
             message !== undefined &&
@@ -128,7 +130,9 @@ function web_catalog(locale: string): Catalog {
             .replaceAll("&#8209;", "\u{2011}")
             .replaceAll("''''", '"')
             .replaceAll(/%'(\{\w+\})'/g, "$1")
-            .replaceAll(/^<p>|<\/p>$/g, "");
+            .replaceAll(/^<p>|<\/p>$/g, "")
+            // A slip in Zulip's English text.
+            .replace("will lose access content in", "will lose access to content in");
     const cleaned: Catalog = {};
     for (const [message, translation] of Object.entries(catalog)) {
         if (translation === "") {
