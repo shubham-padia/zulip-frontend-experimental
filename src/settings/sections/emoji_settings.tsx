@@ -5,64 +5,32 @@
 
 import "./org_lists.css";
 import "./emoji_settings.css";
-
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
 import {Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
-import {UserError} from "../../api/error_text.ts";
-import {group_setting_value_schema} from "../../api/register.ts";
 import {use_server_emoji_data} from "../../emoji/use_emoji_data.ts";
 import {$t} from "../../i18n.ts";
-import {CircleAlertIcon, ImageIcon, TrashIcon, UploadIcon} from "../../icons.tsx";
+import {CircleAlertIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
-import {is_organization_admin} from "../../state/permissions.ts";
 import type {AppState, RealmEmoji} from "../../state/types.ts";
-import {is_user_in_setting_group} from "../../state/user_groups.ts";
-import {ROLE_GUEST} from "../../user_roles.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {
     custom_emoji_display_name,
     deactivate_custom_emoji,
     upload_custom_emoji,
 } from "../api/custom_emoji.ts";
-import {DialogTextField} from "../controls/dialog_text_field.tsx";
-import {create_file_url} from "../controls/file_url.ts";
-import {
-    DEFAULT_MAX_IMAGE_SIZE_MIB,
-    SUPPORTED_IMAGE_TYPES,
-    image_file_error,
-} from "../controls/image_file.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, TaggedText, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
-import {SettingsBanner, SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
-import {read_setting} from "../settings_data.ts";
+import {SettingsBanner, SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
+import {AddEmojiDialog, stored_emoji_name} from "./add_emoji_dialog.tsx";
+import {can_add_custom_emoji, can_deactivate_custom_emoji} from "./emoji_permissions.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
-
-// As the web app's settings_data.user_can_add_custom_emoji: guests
-// never may, whatever the setting says.
-export function can_add_custom_emoji(state: AppState): boolean {
-    const user = state.users[state.current_user_id];
-    if (user === undefined || user.role === ROLE_GUEST) {
-        return false;
-    }
-    const setting = read_setting(
-        state.settings_data,
-        "realm_can_add_custom_emoji_group",
-        group_setting_value_schema,
-    );
-    return setting !== undefined && is_user_in_setting_group(setting, user.user_id, state);
-}
-
-// As the web app's can_delete_emoji.
-export function can_deactivate_custom_emoji(state: AppState, emoji: RealmEmoji): boolean {
-    return is_organization_admin(state) || emoji.author_id === state.current_user_id;
-}
 
 // The names of the default emoji, which a custom emoji of the same
 // name overrides. Undefined until the server's emoji data arrives.
@@ -74,162 +42,12 @@ function use_default_emoji_names(state: AppState): Accessor<Set<string> | undefi
     });
 }
 
-// Spaces become underscores, as the server stores names.
-function stored_emoji_name(name: string): string {
-    return name.trim().replaceAll(" ", "_");
-}
-
 type SortKey = "name" | "author";
 
 type DialogState =
     | {kind: "add"}
     | {kind: "override"; name: string; file: File}
     | {kind: "deactivate"; emoji: RealmEmoji};
-
-function AddEmojiDialog(props: {
-    is_default_emoji: (name: string) => boolean;
-    on_override: (name: string, file: File) => void;
-    on_close: () => void;
-}): JSX.Element {
-    const {state, account} = use_app();
-    const [name, set_name] = createSignal("");
-    const [file, set_file] = createSignal<File | undefined>(undefined);
-    const [file_error, set_file_error] = createSignal<string | undefined>(undefined);
-    const preview_url = create_file_url(file);
-    let file_input: HTMLInputElement | undefined;
-    let override: {name: string; file: File} | undefined;
-
-    const choose_file = (chosen: File | undefined): void => {
-        set_file_error(undefined);
-        if (chosen === undefined) {
-            return;
-        }
-        const error = image_file_error(chosen, DEFAULT_MAX_IMAGE_SIZE_MIB);
-        if (error !== undefined) {
-            set_file_error(error);
-            return;
-        }
-        set_file(chosen);
-    };
-
-    const submit = async (): Promise<void> => {
-        const chosen = file();
-        const emoji_name = name();
-        if (emoji_name.trim() === "") {
-            throw new UserError($t({defaultMessage: "Failed: Emoji name is required."}));
-        }
-        const stored = stored_emoji_name(emoji_name);
-        if (
-            Object.values(state.realm_emoji).some(
-                (emoji) => emoji.name === stored && !emoji.deactivated,
-            )
-        ) {
-            throw new UserError(
-                $t({defaultMessage: "Failed: A custom emoji with this name already exists."}),
-            );
-        }
-        if (chosen === undefined) {
-            return;
-        }
-        if (props.is_default_emoji(stored)) {
-            if (!is_organization_admin(state)) {
-                throw new UserError(
-                    $t({
-                        defaultMessage:
-                            "Failed: There is a default emoji with this name. Only administrators can override default emoji.",
-                    }),
-                );
-            }
-            override = {name: emoji_name, file: chosen};
-            return;
-        }
-        await upload_custom_emoji(account, emoji_name, chosen);
-    };
-
-    return (
-        <SettingsDialog
-            title={$t({defaultMessage: "Add a new emoji"})}
-            submit_label={$t({defaultMessage: "Confirm"})}
-            submit_disabled={name() === "" || file() === undefined}
-            on_submit={submit}
-            on_close={() => {
-                if (override === undefined) {
-                    props.on_close();
-                } else {
-                    props.on_override(override.name, override.file);
-                }
-            }}
-        >
-            <div class="emoji-upload">
-                <input
-                    ref={(element) => {
-                        file_input = element;
-                    }}
-                    type="file"
-                    class="emoji-upload-file-input"
-                    accept={SUPPORTED_IMAGE_TYPES.join(",")}
-                    aria-label={$t({defaultMessage: "Upload image or GIF"})}
-                    onChange={(event) => {
-                        choose_file(event.currentTarget.files?.[0]);
-                        event.currentTarget.value = "";
-                    }}
-                />
-                <div class="emoji-upload-preview" aria-hidden="true">
-                    <Show
-                        when={preview_url()}
-                        fallback={<ImageIcon class="emoji-upload-placeholder" />}
-                    >
-                        {(url) => <img class="emoji-upload-preview-image" src={url()} alt="" />}
-                    </Show>
-                </div>
-                <div class="emoji-upload-controls">
-                    <div class="emoji-upload-buttons">
-                        <SettingsButton
-                            variant="quiet"
-                            icon={<UploadIcon class="org-list-button-icon" />}
-                            on_click={() => {
-                                file_input?.click();
-                            }}
-                        >
-                            {$t({defaultMessage: "Upload image or GIF"})}
-                        </SettingsButton>
-                        <Show when={file()}>
-                            <SettingsButton
-                                variant="danger"
-                                on_click={() => {
-                                    set_file(undefined);
-                                }}
-                            >
-                                {$t({defaultMessage: "Clear image"})}
-                            </SettingsButton>
-                        </Show>
-                    </div>
-                    <Show when={file()}>
-                        {(chosen) => (
-                            <span dir="auto" class="emoji-upload-file-name">
-                                {chosen().name}
-                            </span>
-                        )}
-                    </Show>
-                    <Show when={file_error()}>
-                        {(message) => (
-                            <span class="emoji-upload-error" role="alert">
-                                {message()}
-                            </span>
-                        )}
-                    </Show>
-                </div>
-            </div>
-            <DialogTextField
-                id="emoji-name-input"
-                label={$t({defaultMessage: "Emoji name"})}
-                value={name()}
-                placeholder={$t({defaultMessage: "leafy green vegetable"})}
-                on_input={set_name}
-            />
-        </SettingsDialog>
-    );
-}
 
 function EmojiAuthor(props: {author_id: number | null}): JSX.Element {
     const {state} = use_app();
