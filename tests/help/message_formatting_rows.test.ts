@@ -26,6 +26,9 @@ describe("render_example", () => {
         expect(render_example("@**Joe Smith|0**")).toBe(
             '<p><span class="user-mention">@Joe Smith</span></p>',
         );
+        expect(render_example("@**|0**")).toBe(
+            '<p><span class="user-mention">@Joe Smith</span></p>',
+        );
         expect(render_example("@_**Joe Smith**")).toBe(
             '<p><span class="user-mention silent">Joe Smith</span></p>',
         );
