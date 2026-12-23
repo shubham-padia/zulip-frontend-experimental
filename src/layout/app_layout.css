@@ -237,6 +237,11 @@
             display: none;
         }
 
+        /* The tabs follow at once, without the message box between. */
+        &:not(:has(.compose-open)) .mark-read-banner {
+            margin-bottom: 8px;
+        }
+
         /* A message being written gets the tabs' room. */
         &:has(.compose-open) .phone-tabs {
             display: none;
