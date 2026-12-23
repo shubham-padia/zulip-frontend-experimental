@@ -185,19 +185,9 @@
     border-radius: var(--border-radius-button);
 }
 
-.lightbox-loading {
+.lightbox-spinner {
     width: 2em;
     height: 2em;
-    border: 2px solid var(--color-border-lightbox);
-    border-top-color: var(--color-text-lightbox);
-    border-radius: 50%;
-    animation: lightbox-spin 0.8s linear infinite;
-}
-
-@keyframes lightbox-spin {
-    to {
-        transform: rotate(360deg);
-    }
 }
 
 .lightbox-media-list {

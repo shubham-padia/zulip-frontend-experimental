@@ -60,25 +60,7 @@
     display: grid;
     flex: 1;
     place-items: center;
-}
-
-.read-receipts-spinner {
-    width: calc(var(--scaled-px) * 20);
-    height: calc(var(--scaled-px) * 20);
-    border: 2px solid var(--color-line-strong);
-    border-top-color: var(--color-accent);
-    border-radius: 50%;
-    animation: read-receipts-spin 0.8s linear infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
-}
-
-@keyframes read-receipts-spin {
-    to {
-        transform: rotate(360deg);
-    }
+    color: var(--color-text-muted);
 }
 
 .read-receipts-list {

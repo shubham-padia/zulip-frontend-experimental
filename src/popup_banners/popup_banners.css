@@ -47,10 +47,6 @@
     height: calc(var(--scaled-px) * 14);
     margin: auto;
     visibility: hidden;
-    border: 2px solid var(--color-line-strong);
-    border-top-color: currentcolor;
-    border-radius: 50%;
-    animation: popup-banner-spin 0.8s linear infinite;
 }
 
 /* The spinner takes the label's place, so the button keeps its
@@ -69,12 +65,6 @@
     from {
         opacity: 0;
         transform: translateY(-12px);
-    }
-}
-
-@keyframes popup-banner-spin {
-    to {
-        transform: rotate(1turn);
     }
 }
 

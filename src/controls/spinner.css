@@ -1,0 +1,26 @@
+@layer shared {
+    /* Of the text's color, 20px where nothing else is set. */
+    .spinner {
+        display: inline-block;
+        flex: none;
+        box-sizing: border-box;
+        width: calc(var(--scaled-px) * 20);
+        height: calc(var(--scaled-px) * 20);
+        border: 2px solid color-mix(in srgb, currentcolor 28%, transparent);
+        border-top-color: currentcolor;
+        border-radius: 50%;
+        animation: spinner-spin 0.8s linear infinite;
+    }
+
+    .spinner-small {
+        width: calc(var(--scaled-px) * 12);
+        height: calc(var(--scaled-px) * 12);
+        border-width: 1.5px;
+    }
+}
+
+@keyframes spinner-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}

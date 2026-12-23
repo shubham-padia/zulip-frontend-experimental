@@ -9,6 +9,7 @@ import "./app_hotkeys.css";
 import type {JSX} from "@solidjs/web";
 import {Show, onSettled} from "solid-js";
 
+import {Spinner} from "../controls/spinner.tsx";
 import {ToastRegion} from "../controls/toast.tsx";
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {info_overlay} from "../help/info_overlay_state.ts";
@@ -290,7 +291,7 @@ export function AppHotkeys(props: {
                             onMouseLeave={feedback.release}
                         >
                             <Show when={current().in_progress}>
-                                <span class="hotkey-feedback-spinner" />
+                                <Spinner class="hotkey-feedback-spinner" small />
                             </Show>
                             <Show when={current().title}>
                                 {(title) => <span class="hotkey-feedback-title">{title()}</span>}

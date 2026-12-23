@@ -3,6 +3,7 @@
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch} from "solid-js";
 
+import {Spinner} from "../controls/spinner.tsx";
 import {$t} from "../i18n.ts";
 
 import type {LightboxMedia} from "./lightbox_media.ts";
@@ -24,12 +25,13 @@ function image_width(media: LightboxMedia): string | undefined {
 function LoadingMedia(): JSX.Element {
     return (
         <span
-            class="lightbox-loading"
             role="status"
             aria-label={$t({
                 defaultMessage: "Loading…",
             })}
-        />
+        >
+            <Spinner class="lightbox-spinner" />
+        </span>
     );
 }
 

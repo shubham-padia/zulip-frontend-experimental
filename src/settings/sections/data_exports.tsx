@@ -13,6 +13,7 @@ import * as z from "zod/mini";
 
 import {error_text} from "../../api/error_text.ts";
 import {HelpLink} from "../../controls/help_link.tsx";
+import {Spinner} from "../../controls/spinner.tsx";
 import {relative_time_string} from "../../dates.ts";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
@@ -486,11 +487,9 @@ function ExportStatus(props: {realm_export: RealmExport; now: Date}): JSX.Elemen
                         <Show
                             when={!value().pending}
                             fallback={
-                                <span
-                                    class="data-exports-spinner"
-                                    role="status"
-                                    aria-label={$t({defaultMessage: "Exporting…"})}
-                                />
+                                <span role="status" aria-label={$t({defaultMessage: "Exporting…"})}>
+                                    <Spinner class="data-exports-spinner" />
+                                </span>
                             }
                         >
                             <Show

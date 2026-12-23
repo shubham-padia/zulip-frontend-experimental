@@ -129,17 +129,7 @@
 .image-upload-spinner-ring {
     width: calc(var(--scaled-px) * 24);
     height: calc(var(--scaled-px) * 24);
-    box-sizing: border-box;
-    border: 3px solid var(--color-text-image-upload);
-    border-inline-end-color: transparent;
-    border-radius: 50%;
-    animation: image-upload-spin 800ms linear infinite;
-}
-
-@keyframes image-upload-spin {
-    to {
-        transform: rotate(360deg);
-    }
+    color: var(--color-text-image-upload);
 }
 
 .image-upload-error {
