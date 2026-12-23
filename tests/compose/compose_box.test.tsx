@@ -1841,6 +1841,32 @@ describe("preview", () => {
         );
     });
 
+    it("sends with Ctrl+Enter from the preview's button, or with nothing focused", () => {
+        const {container, calls} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        for (const focus_button of [true, false]) {
+            type(textarea(container), "Hi");
+            click(container, ".compose-preview-button");
+            const button = container.querySelector<HTMLElement>(".compose-preview-button")!;
+            expect(document.activeElement).toBe(button);
+            press_enter(focus_button ? button : document.body, {ctrlKey: true});
+            flush();
+            expect(preview(container)).toBeNull();
+            expect(textarea(container).value).toBe("");
+        }
+        expect(calls.filter((call) => call[0] === "send_message")).toHaveLength(2);
+    });
+
+    it("goes back to the message with Enter when nothing has the focus", () => {
+        const {container} = mount({kind: "topic", channel_id: 9, topic: "lunch"});
+        type(textarea(container), "Hi");
+        click(container, ".compose-preview-button");
+        container.querySelector<HTMLElement>(".compose-preview-button")!.blur();
+        press_enter(document.body);
+        flush();
+        expect(preview(container)).toBeNull();
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
     it("shows previews of websites when the server has fetched them", async () => {
         const {container, app} = mount(topic_narrow);
         const embed = (content: string, title: string): void => {
