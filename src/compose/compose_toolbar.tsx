@@ -2,7 +2,7 @@
 // compose_control_buttons.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, onSettled} from "solid-js";
+import {For, onSettled, untrack} from "solid-js";
 
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {$t} from "../i18n.ts";
@@ -15,17 +15,18 @@ import {
     LinkLineIcon,
     MathIcon,
     NumberedListIcon,
-    PollIcon,
     QuoteIcon,
     SmileIcon,
     SpoilerIcon,
     StrikethroughIcon,
-    TodoListIcon,
 } from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 
+import {ComposeAddMenu} from "./compose_add_menu.tsx";
 import type {FormatType} from "./compose_format.ts";
+import type {ComposeToolsOptions} from "./create_compose_tools.ts";
+import {create_compose_tools} from "./create_compose_tools.ts";
 import {ToolbarScroller} from "./toolbar_scroller.tsx";
 
 type FormatButton = {
@@ -89,28 +90,6 @@ const format_groups: FormatButton[][] = [
     ],
 ];
 
-const widget_buttons: {
-    kind: "poll" | "todo";
-    label: () => string;
-    // The second line of the button's tooltip, which says why it is
-    // disabled once the message has text.
-    note: () => string;
-    icon: (props: {class: string}) => JSX.Element;
-}[] = [
-    {
-        kind: "poll",
-        label: () => $t({defaultMessage: "Add poll"}),
-        note: () => $t({defaultMessage: "A poll must be an entire message."}),
-        icon: PollIcon,
-    },
-    {
-        kind: "todo",
-        label: () => $t({defaultMessage: "Add to-do list"}),
-        note: () => $t({defaultMessage: "A to-do list must be an entire message."}),
-        icon: TodoListIcon,
-    },
-];
-
 function keyboard_shortcut(shortcut: string, is_mac: boolean): string {
     return is_mac ? shortcut.replace("Control", "Meta") : shortcut;
 }
@@ -165,16 +144,13 @@ export function ComposeToolbar(props: {
     is_mac: boolean;
     on_format: (type: FormatType) => void;
     on_emoji: (anchor: HTMLButtonElement) => void;
-    // Buttons after the emoji button, such as Add global time.
-    tools?: JSX.Element;
-    // The poll and to-do list buttons, which the edit form has none
-    // of, as in Zulip. They must be whole messages, so their buttons
-    // work only in an empty box.
-    widgets?: {has_content: boolean; on_widget: (kind: "poll" | "todo") => void};
+    // What the + menu offers.
+    add_options: ComposeToolsOptions;
     // Buttons before the formatting buttons, such as Preview.
     children?: JSX.Element;
 }): JSX.Element {
     const {state} = use_app();
+    const add_tools = create_compose_tools(untrack(() => props.add_options));
     let toolbar: HTMLDivElement | undefined;
     onSettled(() => {
         if (toolbar !== undefined) {
@@ -200,6 +176,7 @@ export function ComposeToolbar(props: {
                         }
                     }}
                 >
+                    <ComposeAddMenu tools={add_tools} disabled={props.preview_mode} />
                     {props.children}
                     <button
                         type="button"
@@ -213,7 +190,6 @@ export function ComposeToolbar(props: {
                     >
                         <SmileIcon class="compose-toolbar-icon" />
                     </button>
-                    {props.tools}
                     <For each={format_groups}>
                         {(group) => (
                             <>
@@ -256,36 +232,6 @@ export function ComposeToolbar(props: {
                             </>
                         )}
                     </For>
-                    <Show when={props.widgets}>
-                        {(widgets) => (
-                            <>
-                                <span class="compose-toolbar-divider" aria-hidden="true" />
-                                <For each={widget_buttons}>
-                                    {(button) => (
-                                        <button
-                                            type="button"
-                                            class={`compose-toolbar-button compose-add-${button.kind}-button`}
-                                            aria-label={button.label()}
-                                            data-tooltip={button.label()}
-                                            data-tooltip-note={button.note()}
-                                            aria-haspopup="dialog"
-                                            aria-disabled={
-                                                widgets().has_content ? "true" : undefined
-                                            }
-                                            disabled={props.preview_mode}
-                                            onClick={() => {
-                                                if (!widgets().has_content) {
-                                                    widgets().on_widget(button.kind);
-                                                }
-                                            }}
-                                        >
-                                            {button.icon({class: "compose-toolbar-icon"})}
-                                        </button>
-                                    )}
-                                </For>
-                            </>
-                        )}
-                    </Show>
                     <button
                         type="button"
                         class="compose-toolbar-button compose-help-button"

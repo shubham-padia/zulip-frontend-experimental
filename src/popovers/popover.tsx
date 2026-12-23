@@ -372,6 +372,10 @@ export function PopoverMenuItem(props: {
     class?: string;
     // The keyboard shortcut to show, for MenuHotkey.
     hotkey?: string | undefined;
+    // More about the item than its label says.
+    tooltip?: string | undefined;
+    // Shows the item, but it can't be chosen.
+    disabled?: boolean;
 }): JSX.Element {
     const classes = (): (string | Record<string, boolean>)[] => [
         "popover-menu-item",
@@ -398,10 +402,17 @@ export function PopoverMenuItem(props: {
                     class={classes()}
                     role="menuitem"
                     aria-label={props.full_name}
-                    data-tooltip={props.full_name}
+                    aria-disabled={props.disabled === true ? "true" : undefined}
+                    data-tooltip={props.full_name ?? props.tooltip}
                     data-tooltip-hotkey={props.full_name === undefined ? undefined : props.hotkey}
-                    data-keep-open={props.keep_open === true ? "" : undefined}
-                    onClick={() => props.on_click?.()}
+                    data-keep-open={
+                        props.keep_open === true || props.disabled === true ? "" : undefined
+                    }
+                    onClick={() => {
+                        if (props.disabled !== true) {
+                            props.on_click?.();
+                        }
+                    }}
                 >
                     {content()}
                 </button>

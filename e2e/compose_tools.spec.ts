@@ -38,9 +38,14 @@ test("adds polls, which must be the whole message", async ({page, me}) => {
     await open_compose(page, me, topic);
     const textarea = page.getByRole("textbox", {name: "Message"});
     await textarea.fill("Hello");
-    const add_poll = page.getByRole("button", {name: "Add poll"});
+    const add_button = page.getByRole("button", {name: "Add to message"});
+    const add_poll = page.getByRole("menuitem", {name: "Add poll"});
+    await add_button.click();
     await expect(add_poll).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await expect(add_button).toBeFocused();
     await textarea.fill("");
+    await add_button.click();
     await add_poll.click();
     const dialog = page.getByRole("dialog", {name: "Create a poll"});
     await dialog.getByLabel("Question").fill("Lunch?");

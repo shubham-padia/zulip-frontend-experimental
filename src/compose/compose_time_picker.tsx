@@ -1,4 +1,4 @@
-// The compose box's "Add global time" button, as zulip/zulip's
+// The compose box's "Add global time" tool, as zulip/zulip's
 // time_pick handler in compose_setup.ts and its flatpickr.ts
 // (Apache-2.0): it opens a picker with a date and a time, starting at
 // the current hour, and Confirm inserts the chosen moment as
@@ -22,6 +22,8 @@ import {
     format_markdown_time,
     time_zone_with_utc_offset,
 } from "../rendered_markdown/postprocess_content.ts";
+
+import type {ComposeTool} from "./compose_tool.ts";
 
 function two_digits(value: number): string {
     return String(value).padStart(2, "0");
@@ -258,51 +260,38 @@ export function TimePickerPopover(props: {
     );
 }
 
-export function ComposeTimeButton(props: {
-    disabled: boolean;
-    twenty_four_hour_time: boolean;
-    on_insert: (syntax: string) => void;
+export function create_time_tool(options: {
+    twenty_four_hour_time: () => boolean;
+    insert_inline: (syntax: string) => void;
     // For tests; the current time otherwise.
     now?: () => Date;
-}): JSX.Element {
-    const [anchor, set_anchor] = createSignal<HTMLButtonElement | undefined>(undefined);
-    let button: HTMLButtonElement | undefined;
-
-    return (
-        <>
-            <button
-                ref={(element) => {
-                    button = element;
-                }}
-                type="button"
-                class="compose-toolbar-button compose-time-button"
-                aria-label={$t({defaultMessage: "Add global time"})}
-                data-tooltip={$t({defaultMessage: "Add global time"})}
-                data-tooltip-note={$t({
-                    defaultMessage: "Everyone sees global times in their own time zone.",
-                })}
-                aria-haspopup="dialog"
-                aria-expanded={anchor() === undefined ? "false" : "true"}
-                disabled={props.disabled}
-                onClick={() => {
-                    set_anchor(anchor() === undefined ? button : undefined);
-                }}
-            >
-                <ClockIcon class="compose-toolbar-icon" />
-            </button>
+}): ComposeTool {
+    const [anchor, set_anchor] = createSignal<HTMLElement | undefined>(undefined);
+    const close = (): void => {
+        set_anchor(undefined);
+    };
+    return {
+        class: "compose-time-item",
+        label: () => $t({defaultMessage: "Add global time"}),
+        icon: ClockIcon,
+        note: () =>
+            $t({
+                defaultMessage: "Everyone sees global times in their own time zone.",
+            }),
+        use: set_anchor,
+        close,
+        view: () => (
             <Show when={anchor()}>
                 {(current) => (
                     <TimePickerPopover
                         anchor={current()}
-                        initial={current_time_to_hour(props.now?.() ?? new Date())}
-                        twenty_four_hour_time={props.twenty_four_hour_time}
-                        on_close={() => {
-                            set_anchor(undefined);
-                        }}
-                        on_pick={props.on_insert}
+                        initial={current_time_to_hour(options.now?.() ?? new Date())}
+                        twenty_four_hour_time={options.twenty_four_hour_time()}
+                        on_close={close}
+                        on_pick={options.insert_inline}
                     />
                 )}
             </Show>
-        </>
-    );
+        ),
+    };
 }

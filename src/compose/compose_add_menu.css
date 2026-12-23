@@ -1,0 +1,4 @@
+/* As narrow as its items allow, next to a small button. */
+.compose-add-menu {
+    min-width: calc(var(--scaled-px) * 190);
+}

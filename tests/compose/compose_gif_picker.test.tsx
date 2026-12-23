@@ -1,11 +1,13 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {ComposeGifButton} from "../../src/compose/compose_gif_picker.tsx";
+import {create_gif_tool} from "../../src/compose/compose_gif_picker.tsx";
 import type {GifProvider} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {AddMenuWith, add_menu_item, use_tool} from "../fixtures/compose_tools.tsx";
 import {install_fake_intersection_observer, set_visibility} from "../fixtures/fake_intersection.ts";
 import {json_response, stub_fetch_routes} from "../fixtures/fetch.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -14,6 +16,7 @@ let rendered: RenderedApp | undefined;
 beforeEach(() => {
     vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
     install_fake_intersection_observer();
+    stub_popover_api();
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
     });
@@ -62,23 +65,22 @@ function mount(
     state.realm.realm_gif_rating_policy = options.policy ?? 2;
     rendered = render_with_app(
         () => (
-            <ComposeGifButton
-                disabled={options.disabled ?? false}
-                insert_block={(syntax, padding) => {
-                    blocks.push([syntax, padding]);
-                }}
-                focus={() => {
-                    focus_count += 1;
-                }}
+            <AddMenuWith
+                tools={() => [
+                    create_gif_tool({
+                        insert_block(syntax, padding) {
+                            blocks.push([syntax, padding]);
+                        },
+                        focus() {
+                            focus_count += 1;
+                        },
+                    }),
+                ]}
             />
         ),
         {state},
     );
     return {blocks, focused: () => focus_count};
-}
-
-function button(): HTMLButtonElement | null {
-    return document.querySelector<HTMLButtonElement>(".compose-gif-button");
 }
 
 function picker(): HTMLDialogElement | null {
@@ -96,17 +98,17 @@ function previews(): string[] {
     );
 }
 
-describe("ComposeGifButton", () => {
+describe("create_gif_tool", () => {
     it("shows only with a provider and GIFs allowed", () => {
         mount({provider: undefined});
-        expect(button()).toBeNull();
+        expect(add_menu_item("compose-gif-item")).toBeNull();
         rendered!.dispose();
         mount({policy: 0});
-        expect(button()).toBeNull();
+        expect(add_menu_item("compose-gif-item")).toBeNull();
         rendered!.update((draft) => {
             draft.realm.realm_gif_rating_policy = 1;
         });
-        expect(button()?.getAttribute("aria-label")).toBe("Add GIF");
+        expect(add_menu_item("compose-gif-item")?.textContent).toBe("Add GIF");
     });
 
     it("shows featured GIFs, searches, and inserts the chosen one", async () => {
@@ -117,8 +119,7 @@ describe("ComposeGifButton", () => {
                 json_response(200, tenor_page(["cat"], "")),
         });
         const {blocks} = mount();
-        button()!.click();
-        flush();
+        use_tool("compose-gif-item");
         expect(picker()?.open).toBe(true);
         const search = document.querySelector<HTMLInputElement>(".gif-picker-search-input")!;
         expect(search.placeholder).toBe("Search Tenor");
@@ -155,8 +156,7 @@ describe("ComposeGifButton", () => {
                 ),
         });
         mount();
-        button()!.click();
-        flush();
+        use_tool("compose-gif-item");
         await settle();
         const sentinel = document.querySelector(".gif-picker-sentinel")!;
         set_visibility([[sentinel, 1]]);
@@ -175,8 +175,7 @@ describe("ComposeGifButton", () => {
                 json_response(200, tenor_page([], "")),
         });
         mount();
-        button()!.click();
-        flush();
+        use_tool("compose-gif-item");
         await settle();
         expect(document.querySelector(".gif-picker-message")?.textContent).toBe("No results.");
         rendered!.dispose();
@@ -186,8 +185,7 @@ describe("ComposeGifButton", () => {
             "https://tenor.googleapis.com/v2/featured": () => json_response(500, {}),
         });
         mount();
-        button()!.click();
-        flush();
+        use_tool("compose-gif-item");
         await settle();
         expect(document.querySelector(".gif-picker-message")?.textContent).toBe(
             "Could not load GIFs.",
@@ -200,8 +198,7 @@ describe("ComposeGifButton", () => {
                 json_response(200, tenor_page(["a", "b", "c"], "")),
         });
         mount();
-        button()!.click();
-        flush();
+        use_tool("compose-gif-item");
         await settle();
         const search = document.querySelector<HTMLInputElement>(".gif-picker-search-input")!;
         const gifs = [...document.querySelectorAll<HTMLButtonElement>(".gif-picker-gif")];
@@ -223,8 +220,7 @@ describe("ComposeGifButton", () => {
                 json_response(200, tenor_page([], "")),
         });
         const {blocks, focused} = mount();
-        button()!.click();
-        flush();
+        use_tool("compose-gif-item");
         await settle();
         picker()!.dispatchEvent(new Event("cancel", {cancelable: true}));
         flush();
@@ -239,8 +235,7 @@ describe("ComposeGifButton", () => {
                 json_response(200, {data: [], pagination: {total_count: 0, count: 0, offset: 0}}),
         });
         mount({provider: {name: "giphy", api_key: "key"}});
-        button()!.click();
-        flush();
+        use_tool("compose-gif-item");
         expect(document.querySelector(".gif-picker-attribution")?.textContent).toBe(
             "Powered by GIPHY",
         );

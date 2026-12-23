@@ -4,10 +4,8 @@
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
 
-import {ComposeCallButtons} from "../compose/compose_call_buttons.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import {insert_inline} from "../compose/compose_format.ts";
-import {ComposeInsertTools} from "../compose/compose_insert_tools.tsx";
 import type {ComposeRecipient} from "../compose/compose_recipient.ts";
 import {apply_selection, textarea_selection} from "../compose/compose_textarea.ts";
 import {ComposeToolbar} from "../compose/compose_toolbar.tsx";
@@ -61,16 +59,13 @@ export function MessageEditToolbar(props: {
                             },
                         });
                     }}
-                    tools={
-                        <ComposeInsertTools
-                            preview_mode={props.preview.is_shown()}
-                            insert_inline={props.tools.insert_inline}
-                            insert_block={props.tools.insert_block}
-                            content={props.content}
-                            focus={() => props.get_textarea()?.focus()}
-                            is_mac={props.is_mac}
-                        />
-                    }
+                    add_options={{
+                        content: props.content,
+                        recipient,
+                        tools: props.tools,
+                        focus: () => props.get_textarea()?.focus(),
+                        on_error: props.on_error,
+                    }}
                 >
                     <PreviewButton
                         ref={props.preview_button_ref}
@@ -80,12 +75,6 @@ export function MessageEditToolbar(props: {
                     <UploadFilesButton
                         disabled={props.preview.is_shown()}
                         on_files={props.upload_files}
-                    />
-                    <ComposeCallButtons
-                        disabled={props.preview.is_shown()}
-                        recipient={recipient}
-                        insert_block={props.tools.insert_block}
-                        on_error={props.on_error}
                     />
                 </ComposeToolbar>
             </div>

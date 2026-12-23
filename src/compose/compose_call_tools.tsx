@@ -1,4 +1,4 @@
-// The compose box's "Add video call" and "Add voice call" buttons,
+// The compose box's "Add video call" and "Add voice call" tools,
 // as zulip/zulip's compose_call_ui.ts (Apache-2.0). Each inserts a
 // link to a new call at the cursor. A provider that needs the
 // user's own OAuth token, which the user has not given yet, opens
@@ -31,6 +31,7 @@ import {
     show_voice_call_button,
 } from "./compose_call.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
+import type {ComposeTool} from "./compose_tool.ts";
 
 type OAuthCall = {
     provider: CallProvider;
@@ -71,14 +72,13 @@ function GoogleSignInDialog(props: {on_continue: () => void; on_close: () => voi
     );
 }
 
-export function ComposeCallButtons(props: {
-    disabled: boolean;
+export function create_call_tools(options: {
     recipient: () => ComposeRecipient;
     // Inserts a block at the cursor, with this many new lines around
     // it.
     insert_block: (syntax: string, padding_newlines: number) => void;
     on_error: (message: string) => void;
-}): JSX.Element {
+}): ComposeTool[] {
     const {state, account} = use_app();
     // The call waiting for the user to finish an OAuth flow.
     const [waiting_for_token, set_waiting_for_token] = createSignal<
@@ -99,7 +99,7 @@ export function ComposeCallButtons(props: {
         }
         if (error instanceof ApiError && error.code === "UNKNOWN_ZOOM_USER") {
             const email = read_setting(state.settings_data, "delivery_email", z.string()) ?? "";
-            props.on_error(
+            options.on_error(
                 $t(
                     {
                         defaultMessage:
@@ -110,7 +110,7 @@ export function ComposeCallButtons(props: {
             );
             return;
         }
-        props.on_error($t({defaultMessage: "Failed to create video call."}));
+        options.on_error($t({defaultMessage: "Failed to create video call."}));
     }
 
     async function create_server_call(
@@ -120,7 +120,7 @@ export function ComposeCallButtons(props: {
         const request = call_request(
             provider,
             is_voice_call,
-            recipient_label(props.recipient(), state),
+            recipient_label(options.recipient(), state),
         );
         if (request === undefined) {
             return;
@@ -128,7 +128,7 @@ export function ComposeCallButtons(props: {
         try {
             const url = await create_call(account, request, controller.signal);
             if (!controller.signal.aborted) {
-                props.insert_block(call_link_syntax(url, is_voice_call), 1);
+                options.insert_block(call_link_syntax(url, is_voice_call), 1);
             }
         } catch (error) {
             show_error(error);
@@ -152,7 +152,7 @@ export function ComposeCallButtons(props: {
         if (provider === "jitsi_meet") {
             const url = jitsi_call_url(state.settings_data, is_voice_call);
             if (url !== undefined) {
-                props.insert_block(call_link_syntax(url, is_voice_call), 1);
+                options.insert_block(call_link_syntax(url, is_voice_call), 1);
             }
             return;
         }
@@ -191,48 +191,39 @@ export function ComposeCallButtons(props: {
         },
     );
 
-    return (
-        <>
-            <Show when={show_video_call_button(state)}>
-                <button
-                    type="button"
-                    class="compose-toolbar-button compose-video-call-button"
-                    aria-label={$t({defaultMessage: "Add video call"})}
-                    data-tooltip={$t({defaultMessage: "Add video call"})}
-                    disabled={props.disabled}
-                    onClick={() => {
-                        add_call(false);
-                    }}
-                >
-                    <VideoCallIcon class="compose-toolbar-icon" />
-                </button>
-            </Show>
-            <Show when={show_voice_call_button(state)}>
-                <button
-                    type="button"
-                    class="compose-toolbar-button compose-voice-call-button"
-                    aria-label={$t({defaultMessage: "Add voice call"})}
-                    data-tooltip={$t({defaultMessage: "Add voice call"})}
-                    disabled={props.disabled}
-                    onClick={() => {
-                        add_call(true);
-                    }}
-                >
-                    <VoiceCallIcon class="compose-toolbar-icon" />
-                </button>
-            </Show>
-            <Show when={confirming()} keyed>
-                {(call) => (
-                    <GoogleSignInDialog
-                        on_continue={() => {
-                            start_oauth(call);
-                        }}
-                        on_close={() => {
-                            set_confirming(undefined);
-                        }}
-                    />
-                )}
-            </Show>
-        </>
-    );
+    return [
+        {
+            class: "compose-video-call-item",
+            label: () => $t({defaultMessage: "Add video call"}),
+            icon: VideoCallIcon,
+            is_offered: () => show_video_call_button(state),
+            use() {
+                add_call(false);
+            },
+            // For both kinds of call.
+            view: () => (
+                <Show when={confirming()} keyed>
+                    {(call) => (
+                        <GoogleSignInDialog
+                            on_continue={() => {
+                                start_oauth(call);
+                            }}
+                            on_close={() => {
+                                set_confirming(undefined);
+                            }}
+                        />
+                    )}
+                </Show>
+            ),
+        },
+        {
+            class: "compose-voice-call-item",
+            label: () => $t({defaultMessage: "Add voice call"}),
+            icon: VoiceCallIcon,
+            is_offered: () => show_voice_call_button(state),
+            use() {
+                add_call(true);
+            },
+        },
+    ];
 }
