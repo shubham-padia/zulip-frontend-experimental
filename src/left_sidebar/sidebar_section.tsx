@@ -33,7 +33,7 @@ export function SidebarSection(props: {
     const list_id = createUniqueId();
     const {hover_props, FoldTooltip} = create_fold_tooltip({
         delay_ms: EXTRA_LONG_HOVER_DELAY_MS,
-        chevron_selector: ".left-sidebar-section-chevron",
+        points_at: ".left-sidebar-section-chevron",
         label: () => fold_label(props.kind, props.collapsed),
     });
     // A title that is cut off shows in full.

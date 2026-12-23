@@ -51,13 +51,13 @@ type HoverProps = Pick<
 
 export function create_fold_tooltip(options: {
     delay_ms: number;
-    // The chevron, for a tooltip that a whole heading shows.
-    chevron_selector: string;
+    // Such as the chevron, for a tooltip that a whole heading shows.
+    points_at: string;
     label: () => string;
 }): {hover_props: HoverProps; FoldTooltip: () => JSX.Element} {
     const tooltip = create_tooltip({
         delay_ms: options.delay_ms,
-        points_at: (heading) => heading.querySelector(options.chevron_selector),
+        points_at: (heading) => heading.querySelector(options.points_at),
     });
     const {onPointerEnter, onPointerLeave, onPointerDown} = tooltip.anchor_props;
     return {
