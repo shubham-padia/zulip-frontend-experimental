@@ -348,6 +348,7 @@
 }
 
 .inbox-dm-icon {
+    color: var(--color-text-muted);
     flex: none;
     width: calc(var(--scaled-px) * 20);
     height: calc(var(--scaled-px) * 20);
