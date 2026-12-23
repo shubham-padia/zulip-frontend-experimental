@@ -4,13 +4,14 @@
 import "../sections/personal_lists.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal, onCleanup} from "solid-js";
+import {Show, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {UploadIcon} from "../../icons.tsx";
 import {UserPicture} from "../../user_picture/user_picture.tsx";
 import {SettingsButton} from "../settings_controls.tsx";
 
+import {create_file_url} from "./file_url.ts";
 import {DEFAULT_MAX_IMAGE_SIZE_MIB, SUPPORTED_IMAGE_TYPES, image_file_error} from "./image_file.ts";
 
 // A file input behind an upload button, which gives way to the chosen
@@ -24,17 +25,7 @@ export function AvatarPicker(props: {
 }): JSX.Element {
     let input: HTMLInputElement | undefined;
     const [error, set_error] = createSignal<string | undefined>(undefined);
-    const preview = createMemo(() => {
-        const file = props.file;
-        if (file === undefined) {
-            return undefined;
-        }
-        const url = URL.createObjectURL(file);
-        onCleanup(() => {
-            URL.revokeObjectURL(url);
-        });
-        return url;
-    });
+    const preview = create_file_url(() => props.file);
     return (
         <div class="settings-avatar-picker">
             <Show
