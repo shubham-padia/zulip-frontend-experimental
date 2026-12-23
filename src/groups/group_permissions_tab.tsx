@@ -15,7 +15,7 @@ import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_ch
 import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name} from "../state/user_groups.ts";
 
 import type {AssignedPermission, KeptPermissionReason} from "./assigned_permissions.ts";
 import {

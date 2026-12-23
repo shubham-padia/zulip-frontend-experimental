@@ -10,8 +10,8 @@ import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState} from "../state/types.ts";
+import {get_display_group_name} from "../state/user_groups.ts";
 import {$t_jsx} from "../t_jsx.tsx";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import type {WildcardBanner} from "./compose_validate.ts";
 import type {ComposeWarning} from "./compose_warnings.ts";

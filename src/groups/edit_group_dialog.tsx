@@ -14,7 +14,7 @@ import {
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name} from "../state/user_groups.ts";
 
 // As the web app's max_user_group_name_length.
 export const max_user_group_name_length = 100;

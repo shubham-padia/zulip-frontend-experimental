@@ -7,6 +7,7 @@ import type {GroupPermissionState} from "../groups/group_permissions.ts";
 import {$t} from "../i18n.ts";
 import {current_user_role, has_group_permission} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, UserGroup} from "../state/types.ts";
+import {get_realm_user_groups} from "../state/user_groups.ts";
 import {sorter} from "../typeahead/typeahead.ts";
 import {
     ROLE_ADMINISTRATOR,
@@ -81,13 +82,8 @@ export function invite_channel_suggestions(
 
 // The groups new users may join: those the user may add members to.
 export function invite_group_options(state: InviteState): UserGroup[] {
-    return Object.values(state.user_groups)
-        .filter(
-            (group) =>
-                !group.is_system_group &&
-                !group.deactivated &&
-                can_add_members_to_user_group(state, group),
-        )
+    return get_realm_user_groups(state)
+        .filter((group) => can_add_members_to_user_group(state, group))
         .toSorted((a, b) => a.name.localeCompare(b.name));
 }
 

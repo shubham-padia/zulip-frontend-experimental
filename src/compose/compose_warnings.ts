@@ -10,7 +10,7 @@
 import {can_subscribe_others, has_content_access} from "../channels/channel_permissions.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
-import {get_recursive_group_members} from "../state/user_groups.ts";
+import {get_recursive_group_members, get_user_group_from_name} from "../state/user_groups.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -97,11 +97,8 @@ export function find_group_mentions(
 ): number[] {
     const group_ids = new Set<number>();
     for (const text of match_texts(group_mention_pattern, content)) {
-        const name = text.toLowerCase();
-        const group = Object.values(state.user_groups).find(
-            (candidate) => !candidate.deactivated && candidate.name.toLowerCase() === name,
-        );
-        if (group !== undefined) {
+        const group = get_user_group_from_name(text, state);
+        if (group !== undefined && !group.deactivated) {
             group_ids.add(group.id);
         }
     }

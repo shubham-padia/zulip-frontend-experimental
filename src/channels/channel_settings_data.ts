@@ -15,6 +15,7 @@ import type {
     ChannelNotificationSettings,
     GroupSettingValue,
 } from "../state/types.ts";
+import {get_user_group_from_name} from "../state/user_groups.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
 import {creatable_channel_privacies} from "./channel_permissions.ts";
@@ -215,18 +216,15 @@ export function channel_permission_config(
     );
 }
 
-// Whether the user may change how long a channel keeps messages:
-// owners of organizations whose plan allows it, as the web app's
-// enable_or_disable_permission_settings_in_edit_panel.
 // Whether a value of can_create_topic_group lets everyone start
 // topics, guests too.
 export function everyone_can_create_topics(state: AppState, value: GroupSettingValue): boolean {
-    const everyone = Object.values(state.user_groups).find(
-        (group) => group.is_system_group && group.name === "role:everyone",
-    );
-    return value === everyone?.id;
+    return value === get_user_group_from_name("role:everyone", state)?.id;
 }
 
+// Whether the user may change how long a channel keeps messages:
+// owners of organizations whose plan allows it, as the web app's
+// enable_or_disable_permission_settings_in_edit_panel.
 export function can_set_message_retention(
     state: Pick<AppState, "settings_data" | "users" | "current_user_id">,
 ): boolean {

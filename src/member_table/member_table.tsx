@@ -20,7 +20,7 @@ import {SettingsButton} from "../settings/settings_controls.tsx";
 import {SettingsTable} from "../settings/settings_table.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User, UserGroup} from "../state/types.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name} from "../state/user_groups.ts";
 import {query_matches_group_name, query_matches_person} from "../typeahead/person_suggestions.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
 
