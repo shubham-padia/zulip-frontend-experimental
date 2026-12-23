@@ -1,11 +1,12 @@
 // The users that the right sidebar's list shows for a view and search.
 
 import type {Accessor} from "solid-js";
-import {createEffect, createMemo} from "solid-js";
+import {createMemo} from "solid-js";
 
 import type {Narrow} from "../narrow_url.ts";
 import {open_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
+import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 
 import type {BuddyListData} from "./buddy_data.ts";
 import {create_plain_buddy_state, get_buddy_list_data} from "./buddy_data.ts";
@@ -19,25 +20,16 @@ type DrawnList = {narrow: Narrow | undefined; filter_text: string; data: BuddyLi
 export function use_subscribers_status(
     channel_id: Accessor<number | undefined>,
 ): Accessor<"loading" | "loaded" | "failed"> {
-    const {state, actions} = use_app();
+    const {state} = use_app();
     const status = createMemo(() => {
         const id = channel_id();
         return id === undefined ? "loaded" : (state.channel_subscribers[id]?.status ?? "loading");
     });
-    createEffect(
-        () => (status() === "loading" ? channel_id() : undefined),
-        (id) => {
-            if (id !== undefined) {
-                void (async () => {
-                    try {
-                        await actions.load_channel_subscribers(id);
-                    } catch {
-                        // The list shows everyone, unsplit.
-                    }
-                })();
-            }
-        },
-    );
+    const loading_id = createMemo(() => (status() === "loading" ? channel_id() : undefined));
+    use_channel_subscribers(() => {
+        const id = loading_id();
+        return id === undefined ? [] : [id];
+    });
     return status;
 }
 

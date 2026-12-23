@@ -6,7 +6,7 @@
 // then kept current by peer_add and peer_remove events.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
+import {Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {unsubscribe_users} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
@@ -20,6 +20,7 @@ import {
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {ChannelInfo, ChannelSubscribers, User} from "../state/types.ts";
+import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 
 import {AddSubscribers} from "./add_subscribers.tsx";
 import {
@@ -36,15 +37,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
     const [remove_error, set_remove_error] = createSignal<string>();
     const [confirming_removal, set_confirming_removal] = createSignal<User>();
 
-    onSettled(() => {
-        void (async () => {
-            try {
-                await actions.load_channel_subscribers(props.channel.stream_id);
-            } catch {
-                // The list shows that it failed.
-            }
-        })();
-    });
+    use_channel_subscribers(() => [props.channel.stream_id]);
 
     const subscribers = (): ChannelSubscribers | undefined =>
         state.channel_subscribers[props.channel.stream_id];
