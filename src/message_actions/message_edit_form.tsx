@@ -9,7 +9,7 @@
 import "./message_edit_form.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal, flush, onCleanup, onSettled, untrack} from "solid-js";
+import {Show, createSignal, flush, onCleanup, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
@@ -44,6 +44,7 @@ import {ComposeToolbar} from "../compose/compose_toolbar.tsx";
 import {contains_folder, folder_upload_error} from "../compose/compose_upload.ts";
 import {message_too_long_text} from "../compose/compose_validate.ts";
 import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
+import {UploadFilesButton, create_uploads} from "../compose/create_uploads.tsx";
 import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {create_message_preview} from "../compose/message_preview.tsx";
@@ -52,7 +53,7 @@ import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
-import {AttachmentIcon, CheckIcon, CloseIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
+import {CheckIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -60,7 +61,6 @@ import type {MessageActions} from "./message_actions.ts";
 import {edit_error_text} from "./message_actions.ts";
 import {edit_limit_tooltip, edit_seconds_left, edit_timer_text} from "./message_edit_timer.ts";
 import {use_message_edit_typing} from "./message_edit_typing.ts";
-import {create_edit_uploads} from "./message_edit_uploads.ts";
 import {create_edit_warnings} from "./message_edit_warnings.tsx";
 import type {EditMode} from "./message_edits.ts";
 import {message_edits} from "./message_edits.ts";
@@ -95,7 +95,6 @@ export function MessageEditForm(props: {
     let textarea: HTMLTextAreaElement | undefined;
     let save_button: HTMLButtonElement | undefined;
     let preview_button: HTMLButtonElement | undefined;
-    let file_input: HTMLInputElement | undefined;
     const read_only = (): boolean => props.mode === "source";
     const edit_typing = use_message_edit_typing(() => props.message_id);
     const is_mac = has_mac_keyboard();
@@ -260,9 +259,7 @@ export function MessageEditForm(props: {
         class: "message-edit-preview",
     });
 
-    const uploads = create_edit_uploads({
-        state,
-        actions,
+    const uploads = create_uploads({
         get_textarea: () => textarea,
         before_upload() {
             if (preview.is_shown()) {
@@ -271,6 +268,8 @@ export function MessageEditForm(props: {
             }
         },
     });
+    // As in the compose box, uploads end with the form.
+    onCleanup(uploads.abort);
     // As Zulip, a long paste can become a file here too.
     const long_paste = create_long_paste_banner({
         get_textarea: () => textarea,
@@ -353,7 +352,7 @@ export function MessageEditForm(props: {
         !saving() &&
         !time_is_up() &&
         original() !== undefined &&
-        uploads.uploads().length === 0 &&
+        !uploads.is_uploading() &&
         message_length_status(content(), state.realm.max_message_length).level !== "over";
 
     // As Zulip's get_disabled_save_tooltip.
@@ -502,59 +501,7 @@ export function MessageEditForm(props: {
         >
             {long_paste.view()}
             {warnings.view()}
-            <Show when={uploads.uploads().length > 0 || uploads.errors().length > 0}>
-                <ul class="compose-uploads">
-                    <For each={uploads.uploads()}>
-                        {(upload) => (
-                            <li class="compose-upload">
-                                <span class="compose-upload-text">
-                                    {$t(
-                                        {defaultMessage: "Uploading {filename}…"},
-                                        {filename: upload.filename},
-                                    )}
-                                </span>
-                                <Button
-                                    variant="quiet"
-                                    size="small"
-                                    onClick={() => {
-                                        uploads.cancel(upload);
-                                    }}
-                                >
-                                    {$t({defaultMessage: "Cancel"})}
-                                </Button>
-                                <span
-                                    class="compose-upload-progress"
-                                    role="progressbar"
-                                    aria-label={upload.filename}
-                                    aria-valuemin={0}
-                                    aria-valuemax={100}
-                                    aria-valuenow={Math.round(upload.progress * 100)}
-                                    style={{
-                                        "--compose-upload-progress": String(upload.progress),
-                                    }}
-                                />
-                            </li>
-                        )}
-                    </For>
-                    <For each={uploads.errors()}>
-                        {(upload_failure) => (
-                            <li class="compose-upload compose-upload-error" role="alert">
-                                <span class="compose-upload-text">{upload_failure.message}</span>
-                                <IconButton
-                                    class="compose-upload-dismiss"
-                                    label={$t({defaultMessage: "Dismiss"})}
-                                    icon={CloseIcon}
-                                    size="small"
-                                    tone="inherit"
-                                    onClick={() => {
-                                        uploads.dismiss_error(upload_failure.id);
-                                    }}
-                                />
-                            </li>
-                        )}
-                    </For>
-                </ul>
-            </Show>
+            {uploads.view()}
             <div class={["message-edit-field", {"message-edit-field-preview": preview.is_shown()}]}>
                 {preview.view()}
                 {typeahead.view()}
@@ -673,36 +620,10 @@ export function MessageEditForm(props: {
                         >
                             <PreviewIcon class="compose-toolbar-icon" />
                         </button>
-                        <Show when={state.realm.max_file_upload_size_mib > 0}>
-                            <button
-                                type="button"
-                                class="compose-toolbar-button message-edit-upload-button"
-                                aria-label={$t({defaultMessage: "Upload files"})}
-                                data-tooltip={$t({defaultMessage: "Upload files"})}
-                                disabled={preview.is_shown()}
-                                onClick={() => {
-                                    file_input?.click();
-                                }}
-                            >
-                                <AttachmentIcon class="compose-toolbar-icon" />
-                            </button>
-                            <input
-                                ref={(element) => {
-                                    file_input = element;
-                                }}
-                                type="file"
-                                multiple
-                                hidden
-                                class="message-edit-file-input"
-                                onChange={(event) => {
-                                    const files = [...(event.currentTarget.files ?? [])];
-                                    // Choosing the same file again uploads
-                                    // it again.
-                                    event.currentTarget.value = "";
-                                    uploads.upload_files(files);
-                                }}
-                            />
-                        </Show>
+                        <UploadFilesButton
+                            disabled={preview.is_shown()}
+                            on_files={uploads.upload_files}
+                        />
                         <ComposeCallButtons
                             disabled={preview.is_shown()}
                             recipient={recipient}
