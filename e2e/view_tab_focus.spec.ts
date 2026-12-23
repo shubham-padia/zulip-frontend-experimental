@@ -29,15 +29,15 @@ test("Tab goes into Inbox and Recent conversations, then moves natively", async 
     await page.goto("/#recent");
     await expect(page.locator(".narrow-title-name")).toHaveText("Recent conversations");
     const recent = page.locator(".recent-view");
-    const recent_first_row = recent.locator("[data-nav-row]").first();
-    await expect(recent_first_row).toBeVisible();
-    // The view focuses its first row by itself, once it has loaded.
-    const conversation = recent_first_row.locator(".recent-conversation-link");
+    // The view focuses its first row by itself, once it has loaded. A
+    // message to another conversation may then come above it.
+    const focused_row = recent.locator("[data-nav-row]:focus-within");
+    const conversation = focused_row.locator(".recent-conversation-link");
     await expect(conversation).toBeFocused();
     // Tab moves through the row's columns, in their order on the page.
     await page.keyboard.press("Tab");
     await expect(conversation).not.toBeFocused();
-    await expect(recent_first_row.locator(":focus")).toHaveCount(1);
+    await expect(focused_row.locator(":focus")).toHaveCount(1);
     await page.keyboard.press("Shift+Tab");
     await expect(conversation).toBeFocused();
 
