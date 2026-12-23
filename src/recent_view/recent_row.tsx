@@ -5,7 +5,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
-import {ConversationIcon} from "../conversation_icon.tsx";
+import {ConversationPictures} from "../conversation_pictures.tsx";
 import {relative_time_string} from "../dates.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, intl} from "../i18n.ts";
@@ -109,7 +109,9 @@ function ChannelChip(props: {channel: Channel | undefined; in_column: boolean}):
                         "--color-recent-channel": vivid_channel_color(found().color),
                     }}
                 >
-                    <ChannelIcon class="recent-channel-icon" channel={found()} />
+                    <span class="recent-channel-tile">
+                        <ChannelIcon class="recent-channel-icon" channel={found()} />
+                    </span>
                     <span
                         class="recent-channel-name"
                         data-tooltip={found().name}
@@ -127,8 +129,6 @@ function TopicCells(props: {conversation: RecentTopic}): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
     const channel = createMemo(() => subscribed_channel(state, props.conversation.channel_id));
-    const policy = (): VisibilityPolicy | undefined =>
-        get_visibility_policy(state, props.conversation.channel_id, props.conversation.topic);
     const narrow = (): Narrow => ({
         kind: "topic",
         channel_id: props.conversation.channel_id,
@@ -191,29 +191,41 @@ function TopicCells(props: {conversation: RecentTopic}): JSX.Element {
                         void report_failure(state, actions.mark_narrow_as_read(narrow()));
                     }}
                 />
-                {/* As in the web app, an archived channel's topics have no
-                    visibility button. */}
-                <Show when={channel()?.is_archived !== true}>
-                    <VisibilityPolicyButton
-                        policy={policy()}
-                        channel={channel()}
-                        on_change={(new_policy) => {
-                            void report_failure(
-                                state,
-                                actions.set_topic_visibility_policy(
-                                    props.conversation.channel_id,
-                                    props.conversation.topic,
-                                    new_policy,
-                                ),
-                            );
-                        }}
-                    />
-                </Show>
-                <TopicMenuButton
-                    channel_id={props.conversation.channel_id}
-                    topic={props.conversation.topic}
-                />
             </div>
+        </>
+    );
+}
+
+// The buttons at the end of a topic's row: its visibility and its menu.
+function TopicActions(props: {conversation: RecentTopic}): JSX.Element {
+    const {state, actions} = use_app();
+    const channel = createMemo(() => subscribed_channel(state, props.conversation.channel_id));
+    const policy = (): VisibilityPolicy | undefined =>
+        get_visibility_policy(state, props.conversation.channel_id, props.conversation.topic);
+    return (
+        <>
+            {/* As in the web app, an archived channel's topics have no
+                visibility button. */}
+            <Show when={channel()?.is_archived !== true}>
+                <VisibilityPolicyButton
+                    policy={policy()}
+                    channel={channel()}
+                    on_change={(new_policy) => {
+                        void report_failure(
+                            state,
+                            actions.set_topic_visibility_policy(
+                                props.conversation.channel_id,
+                                props.conversation.topic,
+                                new_policy,
+                            ),
+                        );
+                    }}
+                />
+            </Show>
+            <TopicMenuButton
+                channel_id={props.conversation.channel_id}
+                topic={props.conversation.topic}
+            />
         </>
     );
 }
@@ -233,9 +245,9 @@ function DirectMessageCells(props: {conversation: RecentDirectMessage}): JSX.Ele
         <>
             <div class="recent-cell recent-cell-channel" role="cell">
                 <span class="recent-dm-label">
-                    <ConversationIcon
+                    <ConversationPictures
                         user_ids={props.conversation.user_ids}
-                        class="recent-channel-icon"
+                        class="recent-dm-pictures"
                     />
                     <span class="recent-channel-name">
                         {$t({defaultMessage: "Direct messages"})}
@@ -244,9 +256,9 @@ function DirectMessageCells(props: {conversation: RecentDirectMessage}): JSX.Ele
             </div>
             <div class="recent-cell recent-cell-conversation" role="cell">
                 {/* On narrow screens, which hide the column above. */}
-                <ConversationIcon
+                <ConversationPictures
                     user_ids={props.conversation.user_ids}
-                    class="recent-channel-icon recent-narrow-dm-icon"
+                    class="recent-dm-pictures recent-narrow-dm-pictures"
                 />
                 <a
                     class="recent-conversation-link"
@@ -335,6 +347,11 @@ export function RecentRow(props: {
                 >
                     {relative_time_string(props.conversation.last_timestamp, props.now, "short")}
                 </a>
+            </div>
+            <div class="recent-cell recent-cell-actions" role="cell">
+                <Show when={topic()}>
+                    {(conversation) => <TopicActions conversation={conversation()} />}
+                </Show>
             </div>
         </div>
     );

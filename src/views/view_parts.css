@@ -58,23 +58,37 @@
     }
 }
 
+.recent-view .view-tools {
+    margin-inline: max(0px, (100% - var(--recent-table-width)) / 2);
+}
+
 @container message-sheet (width >= 70em) {
     /* 1050px at 15px/1em */
+    /* The title and the filters start and end where the table's text
+       does, with the title's icon before it. */
     .recent-view .view-tools {
         position: absolute;
         inset-block-start: 0;
-        inset-inline-end: var(--message-row-padding-inline);
+        inset-inline-end: calc(50% - var(--scaled-px) * 462 + 14px);
         flex-wrap: nowrap;
         justify-content: flex-end;
-        width: calc(var(--scaled-px) * 750);
+        width: calc(var(--scaled-px) * 700);
         height: var(--sheet-title-height);
         margin: 0;
     }
 
     .sheet-title:has(+ .recent-view) .narrow-title {
-        padding-inline-end: calc(
-            var(--scaled-px) * 766 + var(--message-row-padding-inline)
-        );
+        --recent-title-inline-start: calc(50% - var(--scaled-px) * 462 + 14px);
+
+        padding-inline: var(--recent-title-inline-start)
+            calc(50% + var(--scaled-px) * 262);
+
+        .narrow-title-icon {
+            inset-inline-start: calc(
+                var(--recent-title-inline-start) - var(--avatar-size) -
+                    var(--message-row-column-gap)
+            );
+        }
     }
 
     .recent-view .view-page-content {

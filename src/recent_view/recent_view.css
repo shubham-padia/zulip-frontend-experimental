@@ -1,5 +1,34 @@
-/* Recent conversations, in the Frosted style: a table whose unread
-   rows carry an accent bar, under filter chips. */
+/* Recent conversations: a table no wider than its text needs, whose
+   unread rows are blue, under filter chips. */
+
+:root {
+    --color-background-recent-unread: light-dark(
+        hsl(220deg 100% 95%),
+        hsl(220deg 42% 25%)
+    );
+    --color-background-recent-unread-hover: light-dark(
+        hsl(219deg 100% 92%),
+        hsl(221deg 44% 31%)
+    );
+    /* The count of a conversation that mentions the user. */
+    --color-background-recent-mention: light-dark(
+        hsl(45deg 100% 68%),
+        hsl(43deg 90% 63%)
+    );
+    --color-text-recent-mention: hsl(45deg 100% 12%);
+}
+
+.recent-view {
+    --recent-table-width: calc(var(--scaled-px) * 924);
+    --recent-row-padding-inline: 14px;
+    /* The table is in the middle. In a narrow view it goes a little
+       further out than the filters, up to the edge of the sheet's
+       other rows. */
+    --recent-table-margin-inline: max(
+        var(--wide-row-margin-inline) - var(--message-row-padding-inline),
+        (100% - var(--recent-table-width)) / 2
+    );
+}
 
 .recent-filter-chip {
     box-sizing: border-box;
@@ -7,7 +36,7 @@
     flex: none;
     align-items: center;
     height: calc(var(--scaled-px) * 34);
-    padding-inline: 22px;
+    padding-inline: 14px;
     font: inherit;
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
@@ -55,43 +84,40 @@
     }
 }
 
-/* It takes room from the padding, so that the chip keeps its width. */
 .recent-filter-chip-check {
     display: none;
     flex: none;
     width: 12px;
     height: 12px;
-    margin-inline: -16px 4px;
+    margin-inline: -2px 5px;
 
     [aria-pressed="true"] > & {
         display: block;
     }
 }
 
-/* The table runs edge to edge across the sheet, as Frosted's. */
 .recent-view .view-page-content {
     max-width: none;
 }
 
 .recent-table {
-    /* A .recent-row: its avatars or text, padding and border. */
-    --lazy-row-height: max(
-        36px,
-        (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 8px
-    );
+    /* A .recent-row and the line below it. */
+    --lazy-row-height: calc(var(--scaled-px) * 38);
 
-    margin-inline: calc(-1 * var(--view-page-padding-inline));
+    margin-inline: var(--recent-table-margin-inline);
 }
 
 .recent-grid {
     display: grid;
     grid-template-columns:
+        minmax(0, 22%)
         minmax(0, 1fr)
-        minmax(0, 3fr)
-        calc(var(--scaled-px) * 128)
-        calc(var(--scaled-px) * 110);
-    column-gap: 10px;
+        calc(var(--scaled-px) * 124)
+        calc(var(--scaled-px) * 100)
+        calc(var(--scaled-px) * 52);
+    column-gap: 12px;
     align-items: center;
+    padding-inline: var(--recent-row-padding-inline);
 }
 
 .recent-table.is-empty {
@@ -102,9 +128,9 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    padding: 8px var(--view-page-padding-inline);
-    font-size: calc(var(--scaled-px) * 12);
-    font-weight: 600;
+    padding-block: 5px;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
     color: var(--color-text-muted);
     background-color: color-mix(
         in srgb,
@@ -112,7 +138,6 @@
         transparent
     );
     backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--color-line);
 }
 
 .recent-sort-button {
@@ -136,6 +161,10 @@
     &:focus-visible {
         outline: var(--focus-ring-outline);
     }
+
+    &.recent-sort-button-active {
+        color: var(--color-text-default);
+    }
 }
 
 .recent-sort-arrow {
@@ -146,10 +175,11 @@
     }
 }
 
-/* The unread sort is an unread dot, with an arrow and the accent color
-   while it sorts. */
+/* The unread sort is an unread dot above the counts, with an arrow and
+   the accent color while it sorts. */
 .recent-unread-sort-button {
     padding-inline: 5px;
+    margin-inline: auto 0;
 
     &::before {
         content: "";
@@ -166,10 +196,9 @@
 
 .recent-row {
     position: relative;
-    margin-inline: var(--wide-row-margin-inline);
-    padding: 4px
-        calc(var(--view-page-padding-inline) - var(--wide-row-margin-inline));
-    font-size: calc(var(--scaled-px) * 14);
+    min-height: calc(var(--lazy-row-height) - 1px);
+    margin-block-end: 1px;
+    font-size: calc(var(--scaled-px) * 15);
     line-height: var(--base-line-height-unitless);
     border-radius: var(--border-radius-wide-row);
 
@@ -183,30 +212,38 @@
         outline: var(--focus-ring-outline);
         outline-offset: -2px;
     }
+
+    /* A line below, but not beside a blue row. */
+    &::after {
+        position: absolute;
+        inset-block-end: -1px;
+        inset-inline: var(--recent-row-padding-inline);
+        content: "";
+        border-block-end: 1px solid var(--color-line);
+    }
+
+    &.recent-row-unread::after,
+    &:has(+ .recent-row-unread)::after {
+        content: none;
+    }
 }
 
-/* The names line up with the text of a feed's messages, and the icons
-   below with the pictures. */
-.recent-head > :first-child {
-    padding-inline-start: calc(
-        var(--message-text-inline-start) - var(--view-page-padding-inline)
-    );
+.recent-row-unread {
+    --color-icon-behind: var(--color-background-recent-unread);
+
+    background-color: var(--color-background-recent-unread);
+
+    &:hover,
+    &:focus-within {
+        --color-icon-behind: var(--color-background-recent-unread-hover);
+
+        background-color: var(--color-background-recent-unread-hover);
+    }
 }
 
 .recent-row .recent-cell-channel,
 .recent-row .recent-cell-conversation {
     cursor: pointer;
-}
-
-.recent-row-unread::before {
-    position: absolute;
-    top: 6px;
-    bottom: 6px;
-    inset-inline-start: 3px;
-    width: calc(var(--scaled-px) * 3);
-    content: "";
-    background-color: var(--color-unread-marker);
-    border-radius: 3px;
 }
 
 .recent-cell {
@@ -233,39 +270,64 @@
     }
 }
 
+.recent-channel-link,
 .recent-dm-label {
+    flex: 0 1 auto;
+    gap: 10px;
+}
+
+/* What was read is paler. */
+.recent-row:not(.recent-row-unread)
+    :is(.recent-channel-link, .recent-dm-label, .recent-conversation-link) {
     color: var(--color-text-muted);
+}
+
+.recent-dm-pictures,
+.recent-channel-tile {
+    flex: none;
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 26);
+}
+
+.recent-dm-pictures {
+    --conversation-picture-radius: 30%;
+}
+
+/* The channel's icon on its color: strong for what is unread, or
+   else light. */
+.recent-channel-tile {
+    display: grid;
+    place-items: center;
+    color: light-dark(
+        color-mix(in oklab, var(--color-recent-channel) 75%, hsl(0deg 0% 0%)),
+        color-mix(in oklab, var(--color-recent-channel) 65%, hsl(0deg 0% 100%))
+    );
+    background-color: light-dark(
+        color-mix(in oklab, var(--color-recent-channel) 16%, hsl(0deg 0% 100%)),
+        color-mix(
+            in oklab,
+            var(--color-recent-channel) 30%,
+            var(--color-background-sheet)
+        )
+    );
+    border-radius: 30%;
+
+    .recent-row-unread & {
+        --color-icon-behind: var(--color-background-recent-channel);
+        --color-background-recent-channel: color-mix(
+            in oklab,
+            var(--color-recent-channel) 75%,
+            hsl(0deg 0% 0%)
+        );
+
+        color: hsl(0deg 0% 100%);
+        background-color: var(--color-background-recent-channel);
+    }
 }
 
 .recent-channel-icon {
-    flex: none;
-    width: calc(var(--scaled-px) * 18);
-    height: calc(var(--scaled-px) * 18);
-}
-
-.recent-cell-channel .recent-channel-icon {
-    margin-inline: calc((var(--avatar-size) - var(--scaled-px) * 18) / 2)
-        calc(
-            (var(--avatar-size) - var(--scaled-px) * 18) / 2 +
-                var(--message-row-column-gap) - 6px
-        );
-}
-
-/* The channel in quiet text, with its color on the icon alone, so that
-   the topics stand out. */
-.recent-channel-link {
-    flex: 0 1 auto;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-muted);
-    transition: color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-    }
-
-    .recent-channel-icon {
-        color: var(--color-recent-channel);
-    }
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .recent-channel-name,
@@ -275,33 +337,67 @@
     white-space: nowrap;
 }
 
+.recent-channel-link:hover .recent-channel-name {
+    text-decoration: underline;
+}
+
 .recent-conversation-link {
     flex: 0 1 auto;
+    margin-inline-end: auto;
 
     .recent-row &:focus-visible {
         outline: 0;
     }
 }
 
-/* As near to the name as a mention's sign is. */
-.recent-cell-conversation .recent-conversation-link + .view-unread-count {
+/* The counts are at the end of their cell, one above the other. */
+.recent-cell-conversation .view-unread-count {
     min-width: 0;
-    margin-inline-start: -4px;
+    margin-inline-end: -4px;
+    font-size: calc(var(--scaled-px) * 14);
+    color: var(--color-accent-text);
+
+    &.view-unread-count-muted {
+        color: var(--color-unread-count-muted);
+    }
+}
+
+/* The sign of a mention and the count after it are one yellow label. */
+.recent-cell-conversation .view-unread-mention {
+    line-height: calc(var(--scaled-px) * 20);
+    padding-inline: 7px 0;
+    color: var(--color-text-recent-mention);
+    background-color: var(--color-background-recent-mention);
+    border-start-start-radius: calc(var(--scaled-px) * 10);
+    border-end-start-radius: calc(var(--scaled-px) * 10);
+
+    + .view-unread-count {
+        padding: 0;
+        padding-inline: 3px 7px;
+        margin-inline: -8px 0;
+        font-size: calc(var(--scaled-px) * 13);
+        line-height: calc(var(--scaled-px) * 20);
+        color: var(--color-text-recent-mention);
+        background-color: var(--color-background-recent-mention);
+        border-radius: 0;
+        border-start-end-radius: calc(var(--scaled-px) * 10);
+        border-end-end-radius: calc(var(--scaled-px) * 10);
+
+        &:hover,
+        &:focus-visible {
+            text-decoration: underline;
+        }
+    }
 }
 
 .recent-narrow-channel-link,
-.recent-narrow-dm-icon {
+.recent-narrow-dm-pictures {
     display: none;
 }
 
-/* The unread count follows the name, as in Frosted, and the
-   visibility policy sits at the end of the cell. */
-.recent-cell-conversation .visibility-policy-button {
-    margin-inline-start: auto;
-
-    + .view-topic-menu-button {
-        margin-inline-start: 0;
-    }
+.recent-cell-actions {
+    justify-content: flex-end;
+    gap: 0;
 }
 
 /* A touch screen has no pointer to show the button of a topic with the
@@ -311,15 +407,9 @@
     .recent-row:not(:focus-within) .visibility-policy-button-inherit {
         display: none;
     }
-
-    .recent-cell-conversation
-        .visibility-policy-button-inherit
-        + .view-topic-menu-button {
-        margin-inline-start: auto;
-    }
 }
 
-.recent-row-unread .recent-conversation-name {
+.recent-row-unread :is(.recent-channel-name, .recent-conversation-name) {
     font-weight: 600;
 }
 
@@ -329,21 +419,15 @@
 
 .recent-avatars {
     display: flex;
+    gap: 3px;
 }
 
 .recent-avatar {
-    width: calc(var(--scaled-px) * 24);
-    height: calc(var(--scaled-px) * 24);
+    width: calc(var(--scaled-px) * 22);
+    height: calc(var(--scaled-px) * 22);
     flex: none;
-    box-sizing: content-box;
-    margin-inline-start: -6px;
     object-fit: cover;
-    border: 2px solid var(--color-background-sheet);
     border-radius: var(--border-radius-avatar-small);
-
-    &:first-child {
-        margin-inline-start: 0;
-    }
 }
 
 .recent-avatar-others {
@@ -355,12 +439,15 @@
     background-color: var(--color-background-field);
 }
 
-.recent-cell-time {
-    /* On the line of the larger text beside it. */
-    padding-top: 1px;
-    font-size: calc(var(--scaled-px) * 12);
+.recent-row .recent-cell-time {
+    font-size: calc(var(--scaled-px) * 13.5);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--color-text-muted);
+}
+
+.recent-row-unread .recent-cell-time {
+    font-weight: 500;
 }
 
 .recent-time-link {
@@ -392,14 +479,17 @@
     margin: 0;
 }
 
-/* Where the view is narrow, as in the prototype, only the
-   conversation and time columns stay. On a tablet the sidebar takes
-   much of the screen, so this goes by the view's own width, and by
-   the font size. */
+/* Where the view is narrow, the conversation's cell has the channel
+   too, and the participants go. On a tablet the sidebar takes much of
+   the screen, so this goes by the view's own width, and by the font
+   size. */
 @container message-sheet (width <= 46.6667em) {
     /* 700px at 15px/1em */
     .recent-grid {
-        grid-template-columns: minmax(0, 1fr) calc(var(--scaled-px) * 88);
+        grid-template-columns:
+            minmax(0, 1fr)
+            calc(var(--scaled-px) * 100)
+            calc(var(--scaled-px) * 52);
     }
 
     .recent-cell-channel,
@@ -409,18 +499,17 @@
 
     .recent-narrow-channel-link {
         display: flex;
-        flex: none;
-        max-width: 40%;
+        flex: 0 0 32%;
     }
 
-    .recent-narrow-dm-icon {
+    .recent-narrow-dm-pictures {
         display: block;
-        color: var(--color-text-muted);
     }
 }
 
-/* On a phone each row has two lines: the channel and the time, and
-   under them the topic, which would otherwise get only a few letters. */
+/* On a phone each row has two lines beside the channel's icon: the
+   channel and the time, and under them the topic, which would otherwise
+   get only a few letters. */
 @container message-sheet (width < 30.9333em) {
     /* 464px at 15px/1em */
     /* What picks the topics is above the checkboxes. */
@@ -446,6 +535,13 @@
         flex-basis: 100%;
     }
 
+    .recent-view {
+        --recent-row-padding-inline: calc(
+            var(--message-row-padding-inline) - var(--wide-row-margin-inline)
+        );
+        --recent-tile-column: calc(var(--scaled-px) * 26 + 12px);
+    }
+
     .recent-table {
         --lazy-row-height: calc(var(--scaled-px) * 56);
     }
@@ -453,51 +549,40 @@
     .recent-row {
         display: flex;
         align-items: center;
-        height: var(--lazy-row-height);
-        padding-block: 0;
         box-sizing: border-box;
         line-height: calc(var(--scaled-px) * 20);
-
-        &::after {
-            position: absolute;
-            inset-block-end: 0;
-            inset-inline: calc(
-                    var(--view-page-padding-inline) -
-                        var(--wide-row-margin-inline)
-                )
-                0;
-            content: "";
-            border-block-end: 1px solid var(--color-line);
-        }
     }
 
-    .recent-head .recent-cell-time {
-        justify-content: flex-end;
+    .recent-head {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        .recent-cell-actions {
+            display: none;
+        }
     }
 
     .recent-row .recent-cell-time {
         position: absolute;
-        inset-inline-end: calc(
-            var(--view-page-padding-inline) - var(--wide-row-margin-inline)
-        );
-        padding: 0;
+        inset-inline-end: var(--recent-row-padding-inline);
     }
 
     .recent-row:has(.recent-narrow-channel-link) .recent-cell-time {
-        inset-block-start: calc(var(--scaled-px) * 8);
+        inset-block-start: calc(var(--scaled-px) * 7);
     }
 
     /* One line, which the time ends. */
     .recent-row .recent-cell-conversation {
         flex: 1;
+        gap: 12px;
         padding-inline-end: calc(var(--scaled-px) * 96);
     }
 
     .recent-row .recent-cell-conversation:has(> .recent-narrow-channel-link) {
         flex-wrap: wrap;
-        row-gap: 0;
-        padding-inline-end: 0;
+        gap: 0 8px;
+        padding-inline: var(--recent-tile-column) 0;
 
+        /* Ends the first line. */
         &::before {
             flex-basis: 100%;
             order: 1;
@@ -508,17 +593,37 @@
             order: 2;
         }
 
-        /* The buttons are higher than the line. */
-        & > button {
-            margin-block: calc(var(--scaled-px) * -4);
+        /* The time is beside it. */
+        & > .recent-narrow-channel-link {
+            flex: 0 0 calc(100% - var(--scaled-px) * 66);
+            font-size: calc(var(--scaled-px) * 14);
         }
 
-        & > .recent-narrow-channel-link {
-            max-width: calc(100% - var(--scaled-px) * 96);
+        .recent-channel-tile {
+            position: absolute;
+            inset-block-start: calc(50% - var(--scaled-px) * 13);
+            inset-inline-start: var(--recent-row-padding-inline);
         }
 
         & > .recent-conversation-link {
             flex: 1 1 0;
         }
+
+        /* The button is higher than the line. */
+        & > .view-unread-count {
+            margin-block: calc(var(--scaled-px) * -4);
+        }
+    }
+
+    /* On the line of the topic. */
+    .recent-row .recent-cell-actions {
+        align-self: flex-end;
+        height: calc(var(--scaled-px) * 20);
+        margin-block-end: calc(var(--scaled-px) * 7);
+        margin-inline-start: 8px;
+    }
+
+    .recent-row .recent-cell-actions:empty {
+        display: none;
     }
 }
