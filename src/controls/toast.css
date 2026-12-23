@@ -4,8 +4,16 @@
 @layer shared {
     .toast-stack {
         position: fixed;
-        /* The closed compose box, and a gap. */
-        bottom: calc(var(--scaled-px) * 70 + env(safe-area-inset-bottom));
+        /* The closed compose box, and a gap. Over an open one that fills
+           the window, they stay in the lower part. */
+        bottom: min(
+            var(
+                    --height-below-toasts,
+                    calc(var(--scaled-px) * 62 + env(safe-area-inset-bottom))
+                ) +
+                8px,
+            60dvh
+        );
         inset-inline: 16px;
         z-index: 300;
         display: grid;
