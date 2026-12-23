@@ -18,7 +18,6 @@ export function SearchPills(props: {
     on_focus_pill: (index: number) => void;
     // Before a character that is typed on a pill, for the field.
     on_type: () => void;
-    on_escape: () => void;
 }): JSX.Element {
     // As the web app's input_pill.ts: the arrows move between the
     // pills, and Backspace removes the focused one.
@@ -40,11 +39,6 @@ export function SearchPills(props: {
             case "Backspace":
                 event.preventDefault();
                 props.on_remove(index);
-                return;
-            case "Escape":
-                event.preventDefault();
-                event.stopPropagation();
-                props.on_escape();
                 return;
         }
         // Typing goes on in the field, rather than to the hotkeys.

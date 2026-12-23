@@ -134,10 +134,9 @@ test("leaving a search gives the bar back", async ({page, me, othello}) => {
     await input.fill(topic);
     await input.press("Enter");
     await expect(page).toHaveURL(/#narrow\/.*search/);
-    await expect(input).toBeFocused();
+    await expect(input).toBeHidden();
 
     await page.goBack();
-    await expect(input).toBeHidden();
     await expect(navbar.getByRole("button", {name: "More actions"})).toBeVisible();
 });
 

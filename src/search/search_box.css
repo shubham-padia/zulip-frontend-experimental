@@ -1,6 +1,5 @@
-/* The navbar's search bar: a tinted field on the frame, with a focus
-   ring, its pills as chips, and its suggestions as the app's
-   typeahead. */
+/* The navbar's search bar: a tinted field on the frame, a button that
+   opens the search window. Its pills are the window's too. */
 
 :root {
     /* Search matches, as Frosted's <mark>. */
@@ -29,31 +28,51 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
     box-sizing: border-box;
     width: 100%;
     height: calc(var(--scaled-px) * 32);
-    margin: 0;
-    padding-block: 0;
-    padding-inline: 11px 6px;
+    padding-inline-end: 6px;
     color: var(--color-text-muted);
     background-color: var(--color-background-field);
     border: 1px solid var(--color-border-field);
     border-radius: var(--border-radius-field);
-    cursor: text;
-    transition:
-        box-shadow 200ms,
-        background-color 200ms;
 
-    &:focus-within {
-        background-color: var(--color-background-input);
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus);
+    &:hover {
+        background-image: linear-gradient(
+            var(--color-background-quiet-hover),
+            var(--color-background-quiet-hover)
+        );
     }
+}
 
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
-    }
+.search-box-button {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 100%;
+    padding-block: 0;
+    padding-inline: 11px 6px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 14);
+    text-align: start;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: inherit;
+    cursor: pointer;
+}
+
+.search-box-text {
+    flex: none;
+    white-space: pre;
+    color: var(--color-text-default);
+}
+
+.search-box-pill {
+    padding-inline-end: 9px;
+    cursor: inherit;
 }
 
 .search-box-icon {
@@ -77,25 +96,6 @@
 /* The pills lay out as children of .search-box-pills. */
 .search-box-pill-list {
     display: contents;
-}
-
-.search-box-input {
-    flex: 1 0 calc(var(--scaled-px) * 60);
-    min-width: calc(var(--scaled-px) * 60);
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1px);
-    color: var(--color-text-default);
-    background: none;
-    border: 0;
-    outline: none;
-
-    &::placeholder {
-        color: var(--color-text-muted);
-        opacity: 1;
-    }
 }
 
 .search-box-shortcut {
@@ -239,19 +239,6 @@
     border-radius: 50%;
 }
 
-/* Under the field, as wide as it, outside the navbar's glass; the
-   menu inside is placed against it. */
-.search-box-suggestions-layer {
-    position: fixed;
-    z-index: 30;
-    height: 0;
-}
-
-.search-box-typeahead {
-    width: max(100%, 22em);
-    max-width: min(28em, calc(100vw - 16px));
-}
-
 /* As the web app's narrow search bar: a description too long for
    the row goes under the pills. */
 .search-suggestion {
@@ -302,28 +289,6 @@
     font-style: italic;
 }
 
-.search-box-shake {
-    animation: search-box-shake 0.35s ease-in-out;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
-}
-
-@keyframes search-box-shake {
-    25% {
-        transform: translateX(-5px);
-    }
-
-    50% {
-        transform: translateX(5px);
-    }
-
-    75% {
-        transform: translateX(-3px);
-    }
-}
-
 /* The server's highlights of what a search matched, in a message or
    a topic. */
 .message-feed .highlight {
@@ -333,8 +298,7 @@
     box-shadow: 0 0 0 1px var(--color-border-search-highlight);
 }
 
-/* As the Frosted look on narrow screens: a button, which opens the
-   field over the navbar, where the left sidebar is an overlay. */
+/* On narrow screens, a button that opens the window. */
 @container app (width < 51.2em) {
     .search-box .search-box-open-button {
         display: grid;
@@ -342,16 +306,5 @@
 
     .search-box-field {
         display: none;
-    }
-
-    .search-box-expanded .search-box-field {
-        position: absolute;
-        inset: 8px 8px auto;
-        z-index: 5;
-        display: flex;
-        width: auto;
-        /* Opaque, over the title. */
-        background-color: var(--color-background-frame);
-        border-color: var(--color-line-strong);
     }
 }
