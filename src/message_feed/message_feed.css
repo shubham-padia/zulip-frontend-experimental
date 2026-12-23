@@ -18,6 +18,11 @@
     overscroll-behavior: contain;
     flex-direction: column;
 
+    /* See feed_reveal.ts. */
+    .message-feed-opening > & {
+        opacity: 0;
+    }
+
     /* Messages that don't fill the feed sit at its bottom, next to the
        compose box, with the empty space above them. Once they fill it,
        the margin is 0, so scroll offsets stay as the list knows them. */
