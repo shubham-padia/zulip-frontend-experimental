@@ -208,6 +208,26 @@ describe("handle_view_keydown", () => {
         expect(focused()).toBe("r3b");
     });
 
+    it("opens a row's link with Shift+Enter as with Enter", () => {
+        setup();
+        const link = document.querySelector<HTMLAnchorElement>("[data-nav-row] a")!;
+        const on_click = vi.fn();
+        link.addEventListener("click", on_click);
+        link.focus();
+        const event = new KeyboardEvent("keydown", {
+            key: "Enter",
+            shiftKey: true,
+            cancelable: true,
+        });
+        Object.defineProperty(event, "target", {value: link});
+        expect(handle_view_keydown(event, container!)).toBe(true);
+        expect(event.defaultPrevented).toBe(true);
+        expect(on_click).toHaveBeenCalledOnce();
+        // The browser opens the link.
+        expect(press("Enter")).toBe(false);
+        expect(on_click).toHaveBeenCalledOnce();
+    });
+
     it("leaves keys in a menu and outside rows alone", () => {
         setup();
         const menu = document.createElement("div");
