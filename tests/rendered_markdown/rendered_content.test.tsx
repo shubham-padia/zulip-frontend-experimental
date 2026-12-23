@@ -229,6 +229,17 @@ it("loads uploaded videos through blob URLs, and hides those that cannot play", 
     app.dispose();
 });
 
+it("loads videos in Safari, which shows no first frame otherwise", () => {
+    const load = vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => undefined);
+    const video = '<div class="message_inline_video"><video src="/clip.mp4"></video></div>';
+    render_message(video).dispose();
+    expect(load).not.toHaveBeenCalled();
+    vi.stubGlobal("GestureEvent", Event);
+    render_message(video).dispose();
+    expect(load).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+});
+
 it("marks images whose temporary URL fails", async () => {
     const app = render_with_app(() => <FirstMessage />, {
         state: {

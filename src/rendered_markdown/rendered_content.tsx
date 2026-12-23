@@ -252,6 +252,11 @@ export function RenderedContent(props: {
                     .closest(".message-media-preview-video")
                     ?.classList.add("video-format-unsupported");
             });
+            // Safari, the only browser with gesture events, shows no
+            // first frame otherwise.
+            if ("GestureEvent" in window) {
+                video.load();
+            }
         }
         for (const img of div.querySelectorAll("img")) {
             img.addEventListener("error", () => {
