@@ -9,7 +9,12 @@ import {
 } from "../../src/right_sidebar/buddy_data.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, UserPresence} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
+import {
+    make_app_state,
+    make_channel_info,
+    make_channel_message,
+    make_user,
+} from "../fixtures/app_state.ts";
 
 // The fixture's offline threshold is 140 seconds.
 const active: UserPresence = {active_timestamp: 990, idle_timestamp: 990, server_timestamp: 1000};
@@ -85,6 +90,18 @@ describe("get_buddy_list_data", () => {
             users_matching_view: [11, 8, 14],
             others: [12, 13],
             counts: {participants: 0, users_matching_view: 3, others: 2},
+        });
+    });
+
+    it("splits an archived channel's subscribers too", () => {
+        const state = make_state({
+            channels: {},
+            archived_channels: {9: make_channel_info({stream_id: 9, is_archived: true})},
+        });
+        expect(get_buddy_list_data(state, channel, "")).toMatchObject({
+            hide_headers: false,
+            users_matching_view: [11, 8, 14],
+            others: [12, 13],
         });
     });
 

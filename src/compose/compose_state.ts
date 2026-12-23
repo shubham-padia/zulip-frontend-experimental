@@ -25,7 +25,7 @@ import {
     same_recipient,
     same_recipient_exactly,
 } from "./compose_recipient.ts";
-import {dm_permission_error} from "./compose_validate.ts";
+import {dm_permission_error, dm_recipient_error} from "./compose_validate.ts";
 
 export type ComposeSnapshot = {
     open: boolean;
@@ -395,7 +395,11 @@ function create_compose_controller(state: AppState): ComposeController {
                 ? "topic"
                 : "content";
         }
-        return recipient.user_ids.length === 0 ? "dm" : "content";
+        // An error in the recipients disables the message field.
+        return recipient.user_ids.length === 0 ||
+            dm_recipient_error(recipient.user_ids, state) !== undefined
+            ? "dm"
+            : "content";
     }
 
     function start(

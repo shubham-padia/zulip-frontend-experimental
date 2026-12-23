@@ -55,7 +55,9 @@ function item(element: HTMLElement, label: string): HTMLElement {
         ),
     ].find(
         (candidate) =>
-            candidate.textContent === label || candidate.getAttribute("aria-label") === label,
+            candidate.textContent === label ||
+            candidate.querySelector(".popover-menu-item-label")?.textContent === label ||
+            candidate.getAttribute("aria-label") === label,
     );
     if (found === undefined) {
         throw new Error(`No item ${label}`);
@@ -97,6 +99,10 @@ describe("ChannelPopover", () => {
             "Unsubscribe",
             "Change color",
         ]);
+        expect(
+            item(element, "Go to list of topics").querySelector(".popover-menu-hotkey")
+                ?.textContent,
+        ).toBe("Y");
         app.update((draft) => {
             draft.user_settings.web_channel_default_view = "channel_feed";
             draft.unread_topic_counts[9] = {lunch: 2};

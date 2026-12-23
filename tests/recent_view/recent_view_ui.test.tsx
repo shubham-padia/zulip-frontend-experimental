@@ -27,16 +27,18 @@ beforeAll(() => {
     Element.prototype.scrollIntoView = vi.fn();
 });
 
-const filters_with_dms = {
-    include_dms: true,
-    unread: false,
-    participated: false,
-    topics: "unmuted_topics",
-    folder: "any",
-};
-
 beforeEach(() => {
-    localStorage.setItem(RECENT_VIEW_FILTERS_KEY, JSON.stringify(filters_with_dms));
+    // Most tests want direct messages too, which are off at first.
+    localStorage.setItem(
+        RECENT_VIEW_FILTERS_KEY,
+        JSON.stringify({
+            include_dms: true,
+            unread: false,
+            participated: false,
+            topics: "unmuted_topics",
+            folder: "any",
+        }),
+    );
 });
 
 afterEach(() => {
@@ -303,7 +305,18 @@ describe("RecentView", () => {
         expect(container.querySelector(".recent-load-more")!.textContent).toBe("");
     });
 
-    it("leaves out direct messages at first", () => {
+    it("shows topics of archived channels without a visibility button", () => {
+        const state = make_state();
+        state.archived_channels = {9: {...state.channels[9]!, is_archived: true}};
+        delete state.channels[9];
+        const {container} = render_recent(state);
+        const row = container.querySelector(".recent-row[data-topic='lunch']")!;
+        expect(row.querySelector(".recent-channel-name")?.textContent).toBe("Denmark");
+        // Only the topic's menu is left.
+        expect(row.querySelectorAll(":scope .visibility-policy-button")).toHaveLength(1);
+    });
+
+    it("leaves direct messages out until the user includes them", () => {
         localStorage.clear();
         const {container} = render_recent();
         expect(chip(container, "Include DMs").getAttribute("aria-pressed")).toBe("false");

@@ -52,8 +52,8 @@ const saved_filters_schema = z.object({
 });
 type SavedFilters = z.infer<typeof saved_filters_schema>;
 
-// As the web app's defaults: no direct messages, and the standard view
-// of topics.
+// As the web app's defaults: no direct messages, and the
+// standard view of topics.
 const default_filters: SavedFilters = {
     include_dms: false,
     unread: false,

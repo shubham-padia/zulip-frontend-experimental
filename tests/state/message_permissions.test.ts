@@ -344,6 +344,17 @@ describe("can_mark_as_unread", () => {
         expect(can_mark_as_unread(state, sent_ago(10, {is_local_echo: true}))).toBe(false);
         expect(can_mark_as_unread(state, make_direct_message({id: 7}))).toBe(true);
     });
+
+    it("offers read messages of archived channels the user is still subscribed to", () => {
+        const state = make_state({
+            archived_channels: {
+                20: make_channel({stream_id: 20, is_archived: true}),
+                21: make_channel_info({stream_id: 21, is_archived: true}),
+            },
+        });
+        expect(can_mark_as_unread(state, sent_ago(10, {stream_id: 20}))).toBe(true);
+        expect(can_mark_as_unread(state, sent_ago(10, {stream_id: 21}))).toBe(false);
+    });
 });
 
 describe("can_resolve_topics", () => {

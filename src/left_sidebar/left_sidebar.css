@@ -645,28 +645,6 @@
     height: calc(var(--scaled-px) * 14);
 }
 
-/* An offline user's dot is a faint ring; an idle user's, a ring in
-   the idle color; an active user's, filled. */
-.dm-presence {
-    width: calc(var(--scaled-px) * 9);
-    height: calc(var(--scaled-px) * 9);
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1.6px var(--color-text-faint);
-}
-
-.dm-presence-active {
-    background-color: var(--color-presence-active);
-    box-shadow: none;
-}
-
-.dm-presence-idle {
-    box-shadow: inset 0 0 0 2.4px var(--color-presence-idle);
-}
-
-.dm-presence-deactivated {
-    opacity: 0.5;
-}
-
 /* As the user list, the conversation with oneself reads "(you)". */
 .dm-you {
     color: var(--color-text-muted);

@@ -18,9 +18,10 @@ import {
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {has_metadata_access} from "../channels/channel_permissions.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
+import {PresenceDot} from "../controls/presence_dot.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t, intl} from "../i18n.ts";
-import {ChevronDownIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
+import {ChevronDownIcon, DeactivatedIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
 import {invite_hash} from "../invite/invite_state.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -28,7 +29,7 @@ import {is_popover_open_from, open_popover, toggle_popover} from "../popovers/po
 import {UserCardButton} from "../popovers/user_card_button.tsx";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {PresenceStatus} from "../state/presence.ts";
@@ -142,7 +143,6 @@ function BuddyRow(props: {
     const unread_count = (): number =>
         state.unread_direct_message_counts[String(props.user_id)] ?? 0;
     const style = (): UserListStyle => state.user_settings.user_list_style;
-    const circle_class = (): string => (is_deactivated() ? "deactivated" : status());
     // As the web app's presence_row, the "with status" style shows
     // the user's status text under their name.
     const shown_status_text = (): string | undefined =>
@@ -215,13 +215,7 @@ function BuddyRow(props: {
                     when={style() === "with_avatar"}
                     fallback={
                         <span class="buddy-presence-slot">
-                            <span
-                                class={[
-                                    "buddy-presence-dot",
-                                    `buddy-presence-dot-${circle_class()}`,
-                                ]}
-                                aria-hidden="true"
-                            />
+                            <PresenceDot status={is_deactivated() ? "deactivated" : status()} />
                         </span>
                     }
                 >
@@ -232,10 +226,19 @@ function BuddyRow(props: {
                             alt=""
                             loading="lazy"
                         />
-                        <span
-                            class={["user-circle", `user-circle-${circle_class()}`]}
-                            aria-hidden="true"
-                        />
+                        <Show
+                            when={is_deactivated()}
+                            fallback={
+                                <span
+                                    class={["user-circle", `user-circle-${status()}`]}
+                                    aria-hidden="true"
+                                />
+                            }
+                        >
+                            <span class="user-circle user-circle-deactivated" aria-hidden="true">
+                                <DeactivatedIcon class="user-circle-deactivated-icon" />
+                            </span>
+                        </Show>
                     </span>
                 </Show>
                 <span dir="auto" class="buddy-label">
@@ -673,7 +676,7 @@ export function RightSidebar(props: {
         }
         // Without the list of subscribers, the server's count of them
         // is all that is known.
-        const total = get_channel_info(state, id)?.subscriber_count;
+        const total = find_channel(state, id)?.subscriber_count;
         if (subscribers_status() === "failed" && total !== undefined) {
             return $t(
                 {
@@ -694,7 +697,7 @@ export function RightSidebar(props: {
         !is_searching() && data()[key].length < data().counts[key];
     const view_all_subscribers = (): {label: string; href: string} | undefined => {
         const id = channel_id();
-        const channel = id === undefined ? undefined : get_channel_info(state, id);
+        const channel = id === undefined ? undefined : find_channel(state, id);
         if (
             channel === undefined ||
             !is_shortened("users_matching_view") ||

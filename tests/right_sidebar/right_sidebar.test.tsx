@@ -247,8 +247,8 @@ describe("RightSidebar", () => {
             draft.user_settings.user_list_style = "with_status";
         });
         expect(othello().querySelector(".buddy-avatar")).toBeNull();
-        expect(othello().querySelector(".buddy-presence-dot")?.className).toBe(
-            "buddy-presence-dot buddy-presence-dot-active",
+        expect(othello().querySelector(".presence-dot")?.className).toBe(
+            "presence-dot presence-dot-active",
         );
         expect(othello().querySelector(".buddy-status-text")?.textContent).toBe("In a meeting");
         expect(othello().classList.contains("buddy-row-with-status-text")).toBe(true);
@@ -268,7 +268,7 @@ describe("RightSidebar", () => {
             draft.user_settings.user_list_style = "compact";
         });
         expect(othello().querySelector(".buddy-avatar")).toBeNull();
-        expect(othello().querySelector(".buddy-presence-dot")).not.toBeNull();
+        expect(othello().querySelector(".presence-dot")).not.toBeNull();
         expect(othello().querySelector(".buddy-status-text")).toBeNull();
         expect(tooltip_lines(othello())).toEqual(["Othello", "In a meeting", "Active now"]);
     });
@@ -430,6 +430,7 @@ describe("RightSidebar", () => {
         expect(former.querySelector(".user-circle")?.className).toBe(
             "user-circle user-circle-deactivated",
         );
+        expect(former.querySelector(".zulip-icon-deactivated-circle")).not.toBeNull();
     });
 
     it("filters users, opening every section, and clears on Escape", () => {

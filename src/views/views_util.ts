@@ -5,8 +5,9 @@ import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
 import {open_channel_topic_list} from "../routing/open_view.ts";
+import {subscribed_channel} from "../state/channel_info.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
-import {get_visibility_policy, is_policy_visible_in_home} from "../state/user_topics.ts";
+import {get_visibility_policy} from "../state/user_topics.ts";
 
 // Which topics a view shows: those the user follows, those that
 // are not muted (Zulip's "Standard view"), or all of them.
@@ -42,7 +43,7 @@ export function topics_filter_description(filter: TopicsFilter, channel_view = f
 // inbox_ui.filter_should_hide_stream_row: the standard view shows
 // what the combined feed shows.
 export function topic_passes_filter(
-    state: Pick<AppState, "channels" | "user_topics">,
+    state: Pick<AppState, "channels" | "archived_channels" | "user_topics">,
     filter: TopicsFilter,
     channel_id: number,
     topic: string,
@@ -57,7 +58,7 @@ export function topic_passes_filter(
 
 // The same for a topic with this policy.
 export function policy_passes_filter(
-    state: Pick<AppState, "channels">,
+    state: Pick<AppState, "channels" | "archived_channels">,
     filter: TopicsFilter,
     channel_id: number,
     policy: VisibilityPolicy | undefined,
@@ -66,7 +67,11 @@ export function policy_passes_filter(
         case "followed_topics":
             return policy === "followed";
         case "unmuted_topics":
-            return is_policy_visible_in_home(state, channel_id, policy);
+            // As is_topic_visible_in_home, but an archived channel can
+            // be muted too.
+            return policy === undefined
+                ? subscribed_channel(state, channel_id)?.is_muted !== true
+                : policy !== "muted";
     }
     return true;
 }

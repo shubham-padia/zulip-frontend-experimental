@@ -173,6 +173,21 @@ describe("InboxChannelView", () => {
         expect(texts(container, ".inbox-row-name")).toEqual(["forum"]);
     });
 
+    it("lists the topics of an archived channel, without visibility buttons", async () => {
+        stub_fetch_routes({
+            "/json/users/me/13/topics": () =>
+                success_response({topics: [{name: "old", max_id: 30}]}),
+        });
+        const state = make_state();
+        state.archived_channels = {
+            13: make_channel({stream_id: 13, name: "Elsinore", is_archived: true}),
+        };
+        const {container} = render_view(13, {state});
+        await settle();
+        expect(texts(container, ".inbox-row-name")).toEqual(["old"]);
+        expect(container.querySelector(".inbox-row-visibility-spacer")).not.toBeNull();
+    });
+
     it("shows the topics known when fetching fails", async () => {
         const {container} = render_view(9, {
             async fetch_channel_topics() {

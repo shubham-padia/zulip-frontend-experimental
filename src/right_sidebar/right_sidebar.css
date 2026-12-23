@@ -255,7 +255,21 @@
 }
 
 .user-circle-deactivated {
-    background-color: var(--color-user-circle-deactivated);
+    inset-inline-end: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+    border: none;
+    color: var(--color-user-circle-deactivated);
+    background-color: var(--color-background-sheet);
+}
+
+.user-circle-deactivated-icon {
+    width: calc(var(--scaled-px) * 12);
+    height: calc(var(--scaled-px) * 12);
+    stroke-width: 2.4;
 }
 
 .buddy-label {
@@ -279,26 +293,6 @@
     /* As tall as the name's line, so that the dot stays by the name
        above a status text. */
     height: calc(1em * var(--base-line-height-unitless));
-}
-
-.buddy-presence-dot {
-    width: calc(var(--scaled-px) * 9);
-    height: calc(var(--scaled-px) * 9);
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1.6px var(--color-text-faint);
-}
-
-.buddy-presence-dot-active {
-    background-color: var(--color-presence-active);
-    box-shadow: none;
-}
-
-.buddy-presence-dot-idle {
-    box-shadow: inset 0 0 0 2.4px var(--color-presence-idle);
-}
-
-.buddy-presence-dot-deactivated {
-    opacity: 0.5;
 }
 
 /* A status text's row keeps the dot and the unread count by the

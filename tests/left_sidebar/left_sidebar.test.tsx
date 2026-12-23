@@ -448,16 +448,23 @@ it("shows the reminders' count, while there are reminders", () => {
 });
 
 it("lists direct message conversations with presence and unread counts", () => {
-    const {container} = render_sidebar({kind: "dm", user_ids: [8]});
+    const {container, set_state} = render_sidebar({kind: "dm", user_ids: [8]});
     const rows = [...container.querySelectorAll<HTMLAnchorElement>(".dm-row")];
     expect(rows.map((row) => [row_text(row), row.getAttribute("href")])).toEqual([
         [{name: "King Hamlet", count: "1"}, "#narrow/dm/8-King-Hamlet"],
         [{name: "King Hamlet, Othello, the Moor of Venice", count: ""}, "#narrow/dm/8,12-group"],
     ]);
     expect(rows[0]?.getAttribute("aria-current")).toBe("page");
-    expect(rows[0]?.querySelector(".dm-presence-offline")).not.toBeNull();
+    expect(rows[0]?.querySelector(".presence-dot-offline")).not.toBeNull();
     expect(rows[1]?.querySelector(".dm-group-icon")).not.toBeNull();
     expect(section_toggle(container, "Direct messages")).toBeDefined();
+    // A user who is deactivated has an icon in place of the dot.
+    set_state((draft) => {
+        draft.users[8]!.is_active = false;
+    });
+    const icon = container.querySelector(":scope .dm-row .dm-icon")!;
+    expect(icon.querySelector(".zulip-icon-deactivated-circle")).not.toBeNull();
+    expect(icon.querySelector(".presence-dot")).toBeNull();
 });
 
 it("highlights the conversation that a search looks in", () => {
