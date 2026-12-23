@@ -198,8 +198,25 @@
         gap: 2px;
     }
 
-    .notification-table .notification-table-customize-select {
-        width: calc(var(--base-font-size-px) * 6.9333);
+    /* The channel to customize has a line of its own, above its
+       checkboxes. */
+    .notification-table-customize {
+        .notification-table-row {
+            position: relative;
+        }
+
+        td {
+            height: calc(var(--scaled-px) * 84);
+            padding-block-end: 12px;
+            vertical-align: bottom;
+        }
+
+        .notification-table-customize-select {
+            position: absolute;
+            inset-block-start: 8px;
+            inset-inline: 8px;
+            width: auto;
+        }
     }
 }
 
