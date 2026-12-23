@@ -54,6 +54,42 @@ const CUSTOM_SUBTYPE = "custom";
 // Accounts whose names say nothing about who has them.
 const subtypes_not_for_matching = new Set(["atlassian", "mastodon"]);
 
+// The name and hint at the start of both forms.
+function NameAndHint(props: {
+    name: string;
+    hint: string;
+    hint_label: string;
+    // As for a default account, which comes with its own.
+    disabled: boolean;
+    on_name: (name: string) => void;
+    on_hint: (hint: string) => void;
+}): JSX.Element {
+    const name_id = createUniqueId();
+    const hint_id = createUniqueId();
+    return (
+        <>
+            <SettingsField label={$t({defaultMessage: "Label"})} for_id={name_id}>
+                <SettingsTextInput
+                    id={name_id}
+                    value={props.name}
+                    maxlength={MAX_NAME_LENGTH}
+                    disabled={props.disabled}
+                    on_input={props.on_name}
+                />
+            </SettingsField>
+            <SettingsField label={props.hint_label} for_id={hint_id}>
+                <SettingsTextInput
+                    id={hint_id}
+                    value={props.hint}
+                    maxlength={MAX_HINT_LENGTH}
+                    disabled={props.disabled}
+                    on_input={props.on_hint}
+                />
+            </SettingsField>
+        </>
+    );
+}
+
 function UrlPatternField(props: {value: string; on_input: (value: string) => void}): JSX.Element {
     const id = createUniqueId();
     return (
@@ -180,8 +216,6 @@ export function AddProfileFieldDialog(props: {
 
     const type_id = createUniqueId();
     const subtype_id = createUniqueId();
-    const name_id = createUniqueId();
-    const hint_id = createUniqueId();
 
     return (
         <SettingsDialog
@@ -257,27 +291,14 @@ export function AddProfileFieldDialog(props: {
                         />
                     </SettingsField>
                 </Show>
-                <SettingsField label={$t({defaultMessage: "Label"})} for_id={name_id}>
-                    <SettingsTextInput
-                        id={name_id}
-                        value={default_account()?.name ?? name()}
-                        maxlength={MAX_NAME_LENGTH}
-                        disabled={has_fixed_name()}
-                        on_input={set_name}
-                    />
-                </SettingsField>
-                <SettingsField
-                    label={$t({defaultMessage: "Hint (up to 80 characters)"})}
-                    for_id={hint_id}
-                >
-                    <SettingsTextInput
-                        id={hint_id}
-                        value={default_account()?.hint ?? hint()}
-                        maxlength={MAX_HINT_LENGTH}
-                        disabled={has_fixed_name()}
-                        on_input={set_hint}
-                    />
-                </SettingsField>
+                <NameAndHint
+                    name={default_account()?.name ?? name()}
+                    hint={default_account()?.hint ?? hint()}
+                    hint_label={$t({defaultMessage: "Hint (up to 80 characters)"})}
+                    disabled={has_fixed_name()}
+                    on_name={set_name}
+                    on_hint={set_hint}
+                />
                 <Show when={type() === SELECT}>
                     <ChoicesField choices={choices()} on_change={set_choices} />
                 </Show>
@@ -415,8 +436,6 @@ export function EditProfileFieldDialog(props: {
         return Object.keys(params).length > 0 && !has_no_options;
     };
 
-    const name_id = createUniqueId();
-    const hint_id = createUniqueId();
     const subtype_id = createUniqueId();
 
     return (
@@ -456,24 +475,14 @@ export function EditProfileFieldDialog(props: {
                 on_close={props.on_close}
             >
                 <div class="profile-field-form">
-                    <SettingsField label={$t({defaultMessage: "Label"})} for_id={name_id}>
-                        <SettingsTextInput
-                            id={name_id}
-                            value={name()}
-                            maxlength={MAX_NAME_LENGTH}
-                            disabled={has_fixed_name()}
-                            on_input={set_name}
-                        />
-                    </SettingsField>
-                    <SettingsField label={$t({defaultMessage: "Hint"})} for_id={hint_id}>
-                        <SettingsTextInput
-                            id={hint_id}
-                            value={hint()}
-                            maxlength={MAX_HINT_LENGTH}
-                            disabled={has_fixed_name()}
-                            on_input={set_hint}
-                        />
-                    </SettingsField>
+                    <NameAndHint
+                        name={name()}
+                        hint={hint()}
+                        hint_label={$t({defaultMessage: "Hint"})}
+                        disabled={has_fixed_name()}
+                        on_name={set_name}
+                        on_hint={set_hint}
+                    />
                     <Show when={type() === SELECT}>
                         <ChoicesField choices={choices()} on_change={set_choices} />
                     </Show>
