@@ -145,14 +145,13 @@ export function create_compose_errors(options: {
             if (current.kind === "dm") {
                 return {kind: "dm", user_ids: current.user_ids};
             }
-            if (current.channel_id === undefined) {
-                return undefined;
-            }
-            return {
-                kind: "channel",
-                channel_id: current.channel_id,
-                topic: topic_to_send(options.topic()),
-            };
+            return current.channel_id === undefined
+                ? undefined
+                : {
+                      kind: "channel",
+                      channel_id: current.channel_id,
+                      topic: topic_to_send(options.topic()),
+                  };
         },
         is_shaking,
         stop_shaking() {
