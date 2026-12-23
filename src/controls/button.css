@@ -50,19 +50,19 @@
     .action-button-small {
         min-height: calc(var(--scaled-px) * 28);
         padding: 0 10px;
-        font-size: calc(var(--scaled-px) * 12.5);
+        font-size: calc(var(--scaled-px) * 13);
     }
 
     .action-button-primary {
-        color: var(--color-on-accent);
-        background-color: var(--color-accent);
+        color: var(--color-on-action);
+        background-color: var(--color-action);
 
         &:not(:disabled, [aria-disabled="true"]) {
             box-shadow: var(--box-shadow-send-button);
         }
 
         &:hover:not(:disabled, [aria-disabled="true"]) {
-            background-color: var(--color-accent-hover);
+            background-color: var(--color-action-hover);
         }
     }
 
@@ -142,22 +142,20 @@
         color: var(--color-on-accent);
         background-color: var(--color-danger);
 
-        &:hover:not(:disabled, [aria-disabled="true"]) {
-            background-image: linear-gradient(
-                var(--color-background-quiet-pressed) 0 0
-            );
-        }
-    }
-
-    /* The accent is light in the dark theme, so its dark text would not
-   be readable once a disabled button fades into the background. */
-    .action-button-primary,
-    .action-button-danger {
+        /* The red is light in the dark theme, so its dark text would
+           not be readable once a disabled button fades into the
+           background. */
         &:disabled,
         &[aria-disabled="true"] {
             color: light-dark(
                 var(--color-on-accent),
                 var(--color-text-default)
+            );
+        }
+
+        &:hover:not(:disabled, [aria-disabled="true"]) {
+            background-image: linear-gradient(
+                var(--color-background-quiet-pressed) 0 0
             );
         }
     }

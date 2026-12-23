@@ -38,7 +38,6 @@ body:is(
     line-height: var(--base-line-height-unitless);
     color: var(--color-text-default);
     background-color: var(--color-background-canvas);
-    background-image: var(--background-image-canvas);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
 }
@@ -128,7 +127,7 @@ body:is(
         font-size: inherit;
         color: var(--color-text-default);
         background-color: var(--color-background-sheet);
-        border: 1px solid var(--color-border-sheet);
+        border: 1px solid var(--color-line);
         border-radius: var(--border-radius-sheet);
         box-shadow: var(--box-shadow-sheet);
 
@@ -177,7 +176,7 @@ body:is(
     .actions a,
     .register-form-login-redirect,
     .register-form-login-redirect .register-link {
-        font-size: calc(var(--base-font-size-px) - 1.5px);
+        font-size: calc(var(--base-font-size-px) - 1px);
         font-weight: 400;
         line-height: var(--base-line-height-unitless);
         color: var(--color-text-muted);
@@ -422,7 +421,7 @@ body:is(
     .text-error {
         margin: 6px 0 0;
         padding: 0;
-        font-size: calc(var(--base-font-size-px) - 1.5px);
+        font-size: calc(var(--base-font-size-px) - 1px);
         font-weight: 500;
         line-height: var(--base-line-height-unitless);
         color: var(--color-danger);
@@ -496,8 +495,8 @@ body:is(
         font-size: calc(var(--base-font-size-px) - 0.5px);
         font-weight: 600;
         line-height: var(--base-line-height-unitless);
-        color: var(--color-on-accent);
-        background-color: var(--color-accent);
+        color: var(--color-on-action);
+        background-color: var(--color-action);
         border: 1px solid transparent;
         border-radius: var(--border-radius-button);
         box-shadow: var(--box-shadow-send-button);
@@ -507,7 +506,7 @@ body:is(
             border-color 150ms;
 
         &:hover {
-            background-color: var(--color-accent-hover);
+            background-color: var(--color-action-hover);
         }
 
         &:focus-visible {
@@ -516,10 +515,6 @@ body:is(
         }
 
         &:disabled {
-            color: light-dark(
-                var(--color-on-accent),
-                var(--color-text-default)
-            );
             box-shadow: none;
             opacity: 0.45;
         }
@@ -935,7 +930,7 @@ body:is(
 
         .choose-email-box p {
             margin: 0;
-            font-size: calc(var(--base-font-size-px) - 1.5px);
+            font-size: calc(var(--base-font-size-px) - 1px);
         }
     }
 
@@ -963,7 +958,7 @@ body:is(
             margin: 0;
             font-size: inherit;
             background-color: var(--color-background-sheet);
-            border: 1px solid var(--color-border-sheet);
+            border: 1px solid var(--color-line);
             border-radius: var(--border-radius-sheet);
             box-shadow: var(--box-shadow-sheet);
         }
@@ -998,7 +993,7 @@ body:is(
     .modal__container {
         color: var(--color-text-default);
         background-color: var(--color-background-panel);
-        border: 1px solid var(--color-border-sheet);
+        border: 1px solid var(--color-line);
         border-radius: var(--border-radius-sheet);
         box-shadow: var(--box-shadow-panel);
     }

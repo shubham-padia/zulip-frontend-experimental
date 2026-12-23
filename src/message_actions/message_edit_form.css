@@ -18,7 +18,7 @@
     padding: 8px 10px;
     background-color: var(--color-background-input);
     border: 1px dashed var(--color-border-input-focus);
-    border-radius: 10px;
+    border-radius: var(--border-radius-button);
 
     &:focus-visible {
         box-shadow: var(--box-shadow-input-focus);

@@ -1,12 +1,40 @@
-/* Shared CSS variables of the Frosted look: translucent navbar and
-   sidebar over a soft color wash, with the messages on one clear
-   sheet. The light values are those of the Frosted prototype. It
-   has no dark theme, so the dark values keep its materials (wash,
-   glass and sheet) on a deep navy base. Colors use light-dark(), so
-   the theme follows the system. */
+/* Shared CSS variables. The window is a frame in the navy of Zulip's
+   website, which holds the navbar and the left sidebar, around one
+   plain sheet with the messages. Text is a neutral near-black, and
+   each other color has one job. Colors use light-dark(), so the theme
+   follows the system or the user's setting. */
+
+/* As colors, these keep the page's theme on the frame, which is always
+   dark. */
+@property --color-background-frame {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(225deg 51% 21%);
+}
+
+@property --color-background-frame-top {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(224deg 50% 28%);
+}
+
+@property --color-background-selected-row {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(224deg 100% 95%);
+}
+
+@property --color-text-selected-row {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(224deg 51% 21%);
+}
 
 :root {
-    color-scheme: light dark;
+    /* color_scheme.ts sets it to the user's theme. */
+    --page-color-scheme: light dark;
+
+    color-scheme: var(--page-color-scheme);
 
     /* Typography. 15px with a 140% line height, as in Frosted.
        information_density.ts sets these from the font size and line
@@ -23,12 +51,12 @@
     --font-family-mono:
         "Source Code Pro", ui-monospace, sfmono-regular, menlo, consolas,
         monospace;
-    --font-size-sidebar-heading: calc(var(--scaled-px) * 12.5);
-    --font-weight-sidebar-heading: 600;
-    --letter-spacing-sidebar-heading: 0.01em;
+    --font-size-sidebar-heading: calc(var(--scaled-px) * 12);
+    --font-weight-sidebar-heading: 500;
+    --letter-spacing-sidebar-heading: normal;
 
     /* Layout. */
-    --header-height: calc(var(--scaled-px) * 52);
+    --header-height: calc(var(--scaled-px) * 48);
 
     /* As in Zulip, a low window, such as a phone's on its side, leaves
        more of its height to the messages. */
@@ -46,23 +74,21 @@
         var(--base-font-size-px) * 16.6667,
         max(250px, 20vw)
     );
-    /* The gutter around the message sheet and the compose box. */
-    --main-column-padding-block: 12px;
-    --main-column-padding-inline: 14px;
-    --main-column-gap: 10px;
+    /* The frame beside and below the sheet. */
+    --sheet-margin: 5px;
     --main-column-max-width: calc(var(--base-font-size-px) * 61.4667);
     --avatar-size: calc(var(--scaled-px) * 34);
     /* As tall as a header with a row of 26px icon buttons. */
     --recipient-header-min-height: calc(var(--scaled-px) * 26 + 2 * 7px + 2px);
 
     /* Corner radii. */
-    --border-radius-sheet: 14px;
-    --border-radius-row: 9px;
-    --border-radius-message: 10px;
-    --border-radius-field: 9px;
-    --border-radius-button: 9px;
-    --border-radius-popover-menu: 14px;
-    --border-radius-popover-menu-item: 8px;
+    --border-radius-sheet: 8px;
+    --border-radius-row: 6px;
+    --border-radius-message: 6px;
+    --border-radius-field: 6px;
+    --border-radius-button: 6px;
+    --border-radius-popover-menu: 8px;
+    --border-radius-popover-menu-item: 5px;
 
     /* Motion. */
     --easing-frosted: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -73,252 +99,141 @@
     /* Sidebars, which slide in from the side. */
     --duration-reveal: 300ms;
 
-    /* The accent, for focus, mentions, links, unread counts and the
-       send button. --color-accent-text is the darker step that text
-       on a light fill needs. */
-    --color-accent: light-dark(hsl(223deg 100% 59%), hsl(223deg 100% 72%));
-    --color-accent-text: light-dark(hsl(224deg 71% 49%), hsl(223deg 100% 78%));
-    --color-accent-hover: light-dark(hsl(223deg 87% 54%), hsl(223deg 100% 77%));
-    --color-on-accent: light-dark(hsl(0deg 0% 100%), hsl(228deg 45% 9%));
+    /* What sends or saves: Send, and the one main button of a screen,
+       in the violet of the website's buttons. */
+    --color-action: light-dark(hsl(240deg 66% 60%), hsl(240deg 70% 63%));
+    --color-action-hover: light-dark(hsl(240deg 56% 53%), hsl(241deg 74% 69%));
+    --color-on-action: hsl(0deg 0% 100%);
     --color-danger: light-dark(hsl(350deg 69% 51%), hsl(350deg 90% 68%));
 
     /* Text. */
-    --color-text-default: light-dark(hsl(222deg 47% 11%), hsl(222deg 40% 94%));
-    --color-text-message-default: light-dark(
-        hsl(217deg 33% 17%),
-        hsl(222deg 22% 86%)
-    );
-    --color-text-muted: light-dark(hsl(225deg 16% 41%), hsl(225deg 16% 68%));
-    --color-text-faint: light-dark(hsl(225deg 16% 60%), hsl(225deg 12% 52%));
+    --color-text-message-default: var(--color-text-default);
 
-    /* Hairlines. */
-    --color-line: light-dark(
-        hsl(222deg 47% 11% / 8%),
-        hsl(222deg 40% 94% / 8%)
-    );
-    --color-line-strong: light-dark(
-        hsl(222deg 47% 11% / 13%),
-        hsl(222deg 40% 94% / 14%)
-    );
-
-    /* The color wash behind everything: three soft glows over a
-       blue, lilac and pink gradient. */
+    /* Behind the pages without a frame, such as the login page. */
     --color-background-canvas: light-dark(
-        hsl(253deg 100% 96%),
-        hsl(232deg 38% 8%)
+        hsl(220deg 30% 96%),
+        hsl(224deg 31% 10%)
     );
-    --background-image-canvas:
-        radial-gradient(
-            40vw 40vw at 12% 85%,
-            light-dark(hsl(221deg 100% 81% / 55%), hsl(221deg 90% 55% / 18%)),
-            transparent 70%
-        ),
-        radial-gradient(
-            36vw 36vw at 88% 12%,
-            light-dark(hsl(333deg 100% 89% / 55%), hsl(325deg 80% 55% / 16%)),
-            transparent 70%
-        ),
-        radial-gradient(
-            30vw 30vw at 60% 55%,
-            light-dark(hsl(264deg 100% 90% / 45%), hsl(264deg 80% 60% / 14%)),
-            transparent 70%
-        ),
-        linear-gradient(
-            135deg,
-            light-dark(hsl(225deg 100% 94%), hsl(228deg 45% 10%)) 0%,
-            light-dark(hsl(269deg 100% 95%), hsl(258deg 32% 11%)) 55%,
-            light-dark(hsl(341deg 100% 96%), hsl(330deg 26% 11%)) 100%
-        );
+    /* The frame, a little lighter at the top. */
+    --color-background-frame: light-dark(
+        hsl(224deg 51% 21%),
+        hsl(227deg 55% 10%)
+    );
+    --color-background-frame-top: light-dark(
+        hsl(224deg 50% 28%),
+        hsl(228deg 50% 13%)
+    );
+    /* The current row of the sidebar. */
+    --color-background-selected-row: light-dark(
+        hsl(224deg 100% 95%),
+        hsl(224deg 73% 88%)
+    );
+    --color-text-selected-row: light-dark(
+        hsl(224deg 51% 21%),
+        hsl(228deg 50% 13%)
+    );
+    --background-image-frame: linear-gradient(
+        172deg,
+        var(--color-background-frame-top),
+        var(--color-background-frame)
+    );
 
-    /* Glass: translucent white over the wash, blurred and
-       saturated. */
+    /* For what covers a picture, such as the lightbox's buttons. */
     --backdrop-filter-glass: blur(14px) saturate(1.6);
-    /* For glass that nothing scrolls or opens under. A blur shows no
-       difference on the smooth wash, but without a fast graphics
-       card it slows every frame of the app. */
-    --backdrop-filter-glass-on-wash: saturate(1.6);
-    --color-background-navbar: light-dark(
-        hsl(0deg 0% 100% / 40%),
-        hsl(230deg 30% 14% / 45%)
+    /* The sidebar's headings, which rows scroll under. */
+    --color-background-stuck-sidebar-heading: color-mix(
+        in srgb,
+        var(--color-background-frame-top) 80%,
+        var(--color-background-frame)
     );
-    --color-border-navbar: light-dark(
-        hsl(0deg 0% 100% / 70%),
-        hsl(222deg 40% 94% / 8%)
-    );
-    /* The organization's icon is lifted off the glass, as Frosted's
-       logo; a neutral shadow suits any icon. */
-    --box-shadow-navbar-brand-icon:
-        0 3px 8px light-dark(hsl(231deg 47% 29% / 18%), hsl(0deg 0% 0% / 45%)),
-        inset 0 1px 0 hsl(0deg 0% 100% / 35%);
-    /* Frosted's logo tile, for an organization without an uploaded
-       icon. The prototype has no dark theme; the tile keeps its
-       gradient there, with a deeper shadow. */
+    /* The organization's icon is lifted off the frame; a neutral shadow
+       suits any icon. */
+    --box-shadow-navbar-brand-icon: 0 1px 2px hsl(0deg 0% 0% / 30%);
+    /* A tile in the gradient of Zulip's logo, for an organization
+       without an uploaded icon. */
     --background-realm-icon-tile: linear-gradient(
-        140deg,
-        hsl(222deg 100% 68%),
-        hsl(222deg 100% 59%) 55%,
-        hsl(252deg 100% 65%)
+        hsl(208deg 100% 58%),
+        hsl(239deg 90% 67%)
     );
-    --box-shadow-realm-icon-tile:
-        0 4px 10px light-dark(hsl(222deg 100% 59% / 35%), hsl(0deg 0% 0% / 45%)),
-        inset 0 1px 0 hsl(0deg 0% 100% / 35%);
     --color-text-realm-icon-tile: hsl(0deg 0% 100%);
-    --color-background-sidebar: light-dark(
-        hsl(0deg 0% 100% / 45%),
-        hsl(230deg 30% 14% / 40%)
-    );
-    --color-border-sidebar: light-dark(
-        hsl(0deg 0% 100% / 60%),
-        hsl(222deg 40% 94% / 7%)
-    );
-    /* The sidebar as an overlay on narrow screens needs more body
-       to stay readable over the feed. */
-    --color-background-sidebar-overlay: light-dark(
-        hsl(0deg 0% 100% / 94%),
-        hsl(230deg 30% 13% / 95%)
-    );
-    /* The sidebar's glass over the wash, but opaque, for headings that
-       rows scroll under. */
-    --color-background-stuck-sidebar-heading: light-dark(
-        hsl(226deg 100% 96%),
-        hsl(231deg 42% 14%)
-    );
-    --box-shadow-sidebar-overlay: 10px 0 30px
-        light-dark(hsl(231deg 47% 29% / 15%), hsl(0deg 0% 0% / 45%));
-    --box-shadow-right-sidebar-overlay: -10px 0 30px
-        light-dark(hsl(231deg 47% 29% / 15%), hsl(0deg 0% 0% / 45%));
-    --color-background-hover-glass: light-dark(
-        hsl(0deg 0% 100% / 50%),
-        hsl(222deg 40% 94% / 6%)
-    );
-    /* The current row in a sidebar: a white chip that lifts off the
-       glass. */
+    --box-shadow-sidebar-overlay: 4px 0 16px hsl(0deg 0% 0% / 30%);
+    --box-shadow-right-sidebar-overlay: -4px 0 16px
+        light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 0% / 50%));
+    /* Tabs and other choices of one of a few. */
     --color-text-segmented-control-selected: var(--color-text-default);
     --color-background-segmented-control: light-dark(
-        hsl(222deg 47% 11% / 6%),
-        hsl(222deg 40% 94% / 7%)
+        hsl(0deg 0% 0% / 6%),
+        hsl(0deg 0% 100% / 7%)
     );
     --color-background-segmented-control-selected: light-dark(
         hsl(0deg 0% 100%),
-        hsl(222deg 40% 94% / 14%)
+        hsl(0deg 0% 100% / 14%)
     );
-    --box-shadow-segmented-control-selected: 0 1px 3px
-        light-dark(hsl(222deg 47% 11% / 12%), hsl(0deg 0% 0% / 35%));
-    /* The states of what has no surface of its own at rest, such as
-       icon buttons and sidebar rows: tints that read on the glass and
-       on the sheet alike, without borders or shadows. Focus is always
-       --focus-ring-outline. */
-    --color-background-quiet-hover: light-dark(
-        hsl(222deg 47% 11% / 5%),
-        hsl(222deg 40% 94% / 7%)
-    );
-    --color-background-quiet-pressed: light-dark(
-        hsl(222deg 47% 11% / 9%),
-        hsl(222deg 40% 94% / 12%)
-    );
-    --color-background-quiet-selected: light-dark(
-        hsl(223deg 100% 59% / 11%),
-        hsl(223deg 100% 72% / 16%)
-    );
-    --color-background-selected-glass: light-dark(
-        hsl(0deg 0% 100% / 90%),
-        hsl(222deg 40% 94% / 11%)
-    );
-
-    /* Fields on glass, such as the compose bar's. */
-    --color-background-field: light-dark(
-        hsl(0deg 0% 100% / 75%),
-        hsl(230deg 30% 8% / 45%)
-    );
-    --color-background-keyboard-hint: light-dark(
-        hsl(0deg 0% 100% / 60%),
-        hsl(222deg 40% 94% / 6%)
-    );
-    --color-border-field: light-dark(
-        hsl(0deg 0% 100% / 90%),
-        hsl(222deg 40% 94% / 9%)
-    );
-    /* Fields on the sheet. */
+    --box-shadow-segmented-control-selected: 0 1px 2px
+        light-dark(hsl(0deg 0% 0% / 16%), hsl(0deg 0% 0% / 40%));
     --color-background-selection: light-dark(
-        hsl(223deg 100% 59% / 25%),
-        hsl(223deg 100% 72% / 35%)
+        hsl(210deg 94% 42% / 24%),
+        hsl(208deg 100% 66% / 35%)
     );
-    --color-background-input: light-dark(hsl(0deg 0% 100%), hsl(230deg 28% 9%));
-    /* A button that stands on a sheet or a glass panel. In the dark
+    /* A button that stands on a sheet or a panel. In the dark
        theme it is lighter than them, while a field is darker. */
     --color-background-control: light-dark(
         hsl(0deg 0% 100%),
-        hsl(230deg 28% 16%)
+        hsl(221deg 20% 19%)
     );
-    --color-border-input-focus: light-dark(
-        hsl(223deg 100% 59% / 85%),
-        hsl(223deg 100% 72% / 80%)
-    );
+    --color-border-input-focus: var(--color-accent);
     --box-shadow-input-focus: 0 0 0 3px
-        light-dark(hsl(223deg 100% 59% / 15%), hsl(223deg 100% 72% / 22%));
+        light-dark(hsl(210deg 94% 42% / 15%), hsl(208deg 100% 66% / 22%));
 
-    /* The sheet: the feed, as one clear panel on the wash. */
+    /* The sheet, with the messages and the user list. */
     --color-background-sheet: light-dark(
-        hsl(0deg 0% 100% / 94%),
-        hsl(230deg 28% 11% / 92%)
+        hsl(0deg 0% 100%),
+        hsl(224deg 21% 14%)
     );
-    --color-border-sheet: light-dark(
-        hsl(0deg 0% 100% / 90%),
-        hsl(222deg 40% 94% / 8%)
-    );
-    --box-shadow-sheet: 0 10px 30px
-        light-dark(hsl(233deg 40% 39% / 12%), hsl(0deg 0% 0% / 40%));
+    --box-shadow-sheet:
+        0 0 0 1px light-dark(transparent, hsl(0deg 0% 100% / 9%)),
+        0 1px 3px hsl(0deg 0% 0% / 30%);
     /* Panels on the sheet, such as the compose box. */
-    --color-background-panel: light-dark(
-        hsl(0deg 0% 100% / 95%),
-        hsl(230deg 28% 12% / 94%)
-    );
-    --box-shadow-panel: 0 12px 34px
-        light-dark(hsl(233deg 40% 39% / 16%), hsl(0deg 0% 0% / 45%));
+    --color-background-panel: var(--color-background-sheet);
+    --box-shadow-panel: 0 1px 3px
+        light-dark(hsl(0deg 0% 0% / 22%), hsl(0deg 0% 0% / 60%));
 
-    /* Popover menus: frosted glass. */
+    /* Popover menus. */
     --color-background-popover-menu: light-dark(
-        hsl(0deg 0% 100% / 90%),
-        hsl(230deg 28% 14% / 90%)
+        hsl(0deg 0% 100%),
+        hsl(222deg 20% 17%)
     );
     --color-border-popover-menu: light-dark(
-        hsl(0deg 0% 100% / 95%),
-        hsl(222deg 40% 94% / 10%)
+        hsl(222deg 21% 88%),
+        hsl(222deg 18% 28%)
     );
     --box-shadow-popover-menu:
-        0 12px 32px light-dark(hsl(233deg 50% 31% / 16%), hsl(0deg 0% 0% / 50%)),
-        0 2px 6px light-dark(hsl(233deg 50% 31% / 8%), hsl(0deg 0% 0% / 30%)),
-        inset 0 0 0 1px
-            light-dark(hsl(222deg 47% 11% / 5%), hsl(222deg 40% 94% / 4%));
-    --color-background-hover-popover-menu: light-dark(
-        hsl(223deg 100% 59% / 9%),
-        hsl(223deg 100% 72% / 12%)
-    );
-
-    /* Dialogs are opaque, as the scrim would turn glass gray. */
+        0 1px 2px light-dark(hsl(0deg 0% 0% / 10%), hsl(0deg 0% 0% / 40%)),
+        0 6px 16px light-dark(hsl(0deg 0% 0% / 14%), hsl(0deg 0% 0% / 50%));
+    --color-background-hover-popover-menu: var(--color-background-quiet-hover);
     --color-background-dialog: light-dark(
         hsl(0deg 0% 100%),
-        hsl(230deg 28% 13%)
+        hsl(221deg 21% 15%)
     );
     /* A scrim that dims the app without blurring it, as a
        blur of the whole window costs time in every frame. */
     --color-background-dialog-scrim: light-dark(
-        hsl(233deg 40% 14% / 36%),
-        hsl(230deg 40% 3% / 62%)
+        hsl(223deg 40% 12% / 45%),
+        hsl(221deg 30% 2% / 62%)
     );
-    /* Toasts: a dark pill at the bottom, as Frosted's .toast. */
+    /* Toasts: a dark bar at the bottom. */
     --color-background-toast: light-dark(
-        hsl(222deg 47% 11% / 86%),
-        hsl(228deg 30% 24% / 92%)
+        hsl(225deg 7% 14%),
+        hsl(221deg 11% 24%)
     );
     --color-text-toast: hsl(0deg 0% 100%);
-    --box-shadow-toast: 0 10px 30px
-        light-dark(hsl(222deg 47% 11% / 25%), hsl(0deg 0% 0% / 45%));
+    --box-shadow-toast: 0 4px 14px
+        light-dark(hsl(0deg 0% 0% / 22%), hsl(0deg 0% 0% / 50%));
 
-    /* Tooltips: Frosted's #tip, a dark label. */
+    /* Tooltips: a dark label. */
     --color-background-tooltip: light-dark(
-        hsl(222deg 47% 11% / 90%),
-        hsl(228deg 30% 24% / 96%)
+        hsl(225deg 7% 12%),
+        hsl(221deg 11% 24%)
     );
     --color-text-tooltip: hsl(0deg 0% 100%);
     --color-text-tooltip-hotkey: hsl(0deg 0% 100% / 75%);
@@ -331,18 +246,10 @@
     --focus-ring-outline: 2px solid var(--color-accent);
     --focus-ring-outline-offset: 2px;
 
-    /* Left sidebar. */
-    --color-text-sidebar-row: light-dark(
-        hsl(217deg 33% 17%),
-        hsl(222deg 22% 86%)
-    );
-    /* Unread counts are plain numbers, with no fill behind them. */
-    --color-unread-count: var(--color-accent-text);
-    --color-unread-count-muted: var(--color-text-muted);
     /* A collapsed section's unread count sits on a faint pill. */
     --color-background-section-count: light-dark(
-        hsl(222deg 47% 11% / 8%),
-        hsl(222deg 40% 94% / 10%)
+        hsl(0deg 0% 0% / 8%),
+        hsl(0deg 0% 100% / 10%)
     );
     /* Presence dots. */
     --color-presence-active: light-dark(
@@ -416,14 +323,14 @@
 
     /* Message feed. */
     --color-background-message-hover: light-dark(
-        hsl(222deg 47% 11% / 2.8%),
-        hsl(222deg 40% 94% / 3.5%)
+        hsl(225deg 29% 97%),
+        hsl(220deg 19% 15%)
     );
     --color-unread-marker: var(--color-accent);
     /* Mentions of the current user tint the whole message. */
     --color-background-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 5%),
-        hsl(223deg 100% 72% / 7%)
+        hsl(210deg 94% 42% / 5%),
+        hsl(208deg 100% 66% / 7%)
     );
     --color-background-group-mention: light-dark(
         hsl(183deg 60% 45% / 6%),
@@ -431,40 +338,32 @@
     );
     --color-text-empty-list-message: var(--color-text-muted);
     /* Rows of Inbox and Recent conversations, under the pointer. */
-    --color-background-view-row-hover: light-dark(
-        hsl(223deg 100% 59% / 6%),
-        hsl(223deg 100% 72% / 8%)
-    );
+    --color-background-view-row-hover: var(--color-background-message-hover);
     /* The tint of direct message headers, which have no channel
        color. */
     --color-recipient-dm: hsl(215deg 16% 47%);
     --color-recipient-channel-fallback: hsl(215deg 16% 60%);
     /* The sheet's color, and opaque enough for a sticky header to hide
        the messages under it. */
-    --color-background-recipient-header: light-dark(
-        hsl(0deg 0% 100% / 95%),
-        hsl(230deg 28% 11% / 95%)
-    );
+    --color-background-recipient-header: var(--color-background-sheet);
     --color-text-recipient-header: var(--color-text-default);
-    --color-date: light-dark(hsl(228deg 19% 35%), hsl(225deg 16% 68%));
+    --color-date: var(--color-text-muted);
     --color-border-date-divider: var(--color-line);
 
     /* Message actions: the floating pill of controls, the star,
        notices and the dialog's scrim. */
-    --color-background-message-controls: light-dark(
-        hsl(0deg 0% 100% / 92%),
-        hsl(230deg 28% 16% / 92%)
-    );
-    --box-shadow-message-controls: 0 4px 14px
-        light-dark(hsl(233deg 47% 29% / 13%), hsl(0deg 0% 0% / 40%));
+    --color-background-message-controls: var(--color-background-popover-menu);
+    --box-shadow-message-controls:
+        0 0 0 1px var(--color-line-strong),
+        0 2px 6px light-dark(hsl(0deg 0% 0% / 14%), hsl(0deg 0% 0% / 40%));
     --color-star: light-dark(hsl(39deg 89% 52%), hsl(42deg 95% 60%));
     --color-background-notice: light-dark(
-        hsl(222deg 47% 11% / 86%),
+        hsl(225deg 7% 14%),
         hsl(222deg 30% 88% / 92%)
     );
-    --color-text-notice: light-dark(hsl(0deg 0% 100%), hsl(222deg 47% 11%));
+    --color-text-notice: light-dark(hsl(0deg 0% 100%), hsl(225deg 7% 11%));
     --box-shadow-notice: 0 10px 30px
-        light-dark(hsl(222deg 47% 11% / 25%), hsl(0deg 0% 0% / 45%));
+        light-dark(hsl(0deg 0% 0% / 25%), hsl(0deg 0% 0% / 45%));
     --color-background-scrim: light-dark(
         hsl(232deg 40% 20% / 18%),
         hsl(230deg 40% 4% / 45%)
@@ -473,28 +372,28 @@
     /* Reactions. */
     --color-message-reaction-border: var(--color-line-strong);
     --color-message-reaction-border-hover: light-dark(
-        hsl(223deg 100% 59% / 45%),
-        hsl(223deg 100% 72% / 45%)
+        hsl(210deg 94% 42% / 45%),
+        hsl(208deg 100% 66% / 45%)
     );
     --color-message-reaction-border-reacted: light-dark(
-        hsl(223deg 100% 59% / 60%),
-        hsl(223deg 100% 72% / 60%)
+        hsl(210deg 94% 42% / 60%),
+        hsl(208deg 100% 66% / 60%)
     );
     --color-message-reaction-background: light-dark(
-        hsl(222deg 47% 11% / 2.5%),
-        hsl(222deg 40% 94% / 4%)
+        hsl(0deg 0% 0% / 2.5%),
+        hsl(0deg 0% 100% / 4%)
     );
     --color-message-reaction-background-hover: light-dark(
-        hsl(223deg 100% 59% / 6%),
-        hsl(223deg 100% 72% / 8%)
+        hsl(210deg 94% 42% / 6%),
+        hsl(208deg 100% 66% / 8%)
     );
     --color-message-reaction-background-reacted: light-dark(
-        hsl(223deg 100% 59% / 11%),
-        hsl(223deg 100% 72% / 16%)
+        hsl(210deg 94% 42% / 11%),
+        hsl(208deg 100% 66% / 16%)
     );
     --color-message-reaction-background-reacted-hover: light-dark(
-        hsl(223deg 100% 59% / 17%),
-        hsl(223deg 100% 72% / 23%)
+        hsl(210deg 94% 42% / 17%),
+        hsl(208deg 100% 66% / 23%)
     );
     --color-message-reaction-text: var(--color-text-message-default);
     --color-message-reaction-text-reacted: var(--color-accent-text);
@@ -508,10 +407,10 @@
         hsl(350deg 90% 68% / 25%)
     );
     --box-shadow-send-button: 0 1px 2px
-        light-dark(hsl(223deg 60% 30% / 25%), hsl(0deg 0% 0% / 35%));
+        light-dark(hsl(0deg 0% 0% / 20%), hsl(0deg 0% 0% / 40%));
     /* A control with a surface sits just above the sheet. */
     --box-shadow-control: 0 1px 2px
-        light-dark(hsl(222deg 47% 11% / 5%), hsl(0deg 0% 0% / 20%));
+        light-dark(hsl(0deg 0% 0% / 7%), hsl(0deg 0% 0% / 25%));
 
     /* Rendered message content. */
     --media-preview-max-height: 10em;
@@ -523,22 +422,22 @@
     );
     --color-text-message-blockquote-border: var(--color-line-strong);
     --color-text-other-mention: var(--color-accent-text);
-    --color-text-self-direct-mention: var(--color-accent-text);
+    --color-text-self-direct-mention: var(--color-mention-text);
     --color-text-self-group-mention: light-dark(
         hsl(183deg 52% 26%),
         hsl(184deg 52% 63%)
     );
     --color-background-text-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 10%),
-        hsl(223deg 100% 72% / 15%)
+        hsl(210deg 94% 42% / 9%),
+        hsl(208deg 100% 66% / 15%)
     );
     --color-background-text-self-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 18%),
-        hsl(223deg 100% 72% / 26%)
+        hsl(45deg 100% 85%),
+        hsl(43deg 54% 20%)
     );
     --color-background-text-hover-direct-mention: light-dark(
-        hsl(223deg 100% 59% / 24%),
-        hsl(223deg 100% 72% / 32%)
+        hsl(210deg 94% 42% / 17%),
+        hsl(208deg 100% 66% / 28%)
     );
     --color-background-text-group-mention: light-dark(
         hsl(183deg 60% 45% / 16%),
@@ -551,37 +450,119 @@
         transparent
     );
     --color-markdown-link-hover: light-dark(
-        hsl(224deg 71% 40%),
-        hsl(223deg 100% 85%)
+        hsl(210deg 94% 32%),
+        hsl(208deg 100% 84%)
     );
     --color-markdown-code-text: var(--color-text-default);
     --color-markdown-code-background: light-dark(
-        hsl(222deg 47% 11% / 4.5%),
-        hsl(222deg 40% 94% / 7%)
+        hsl(0deg 0% 0% / 5%),
+        hsl(0deg 0% 100% / 8%)
     );
     --color-markdown-code-border: var(--color-line);
     --color-markdown-pre-border: var(--color-line);
     --color-markdown-pre-background: light-dark(
-        hsl(228deg 33% 98%),
-        hsl(230deg 30% 8%)
+        hsl(220deg 14% 97%),
+        hsl(221deg 16% 6%)
     );
     --color-background-rendered-markdown-thead: light-dark(
-        hsl(222deg 47% 11% / 4%),
-        hsl(222deg 40% 94% / 6%)
+        hsl(0deg 0% 0% / 4%),
+        hsl(0deg 0% 100% / 6%)
     );
     --color-border-rendered-markdown-table: var(--color-line-strong);
     --color-background-rendered-markdown-time: light-dark(
-        hsl(222deg 47% 11% / 5%),
-        hsl(222deg 40% 94% / 7%)
+        hsl(0deg 0% 0% / 5%),
+        hsl(0deg 0% 100% / 7%)
     );
     --color-box-shadow-rendered-markdown-time: var(--color-line-strong);
     --color-background-image-thumbnail: light-dark(
-        hsl(222deg 47% 11% / 3%),
-        hsl(222deg 40% 94% / 3%)
+        hsl(0deg 0% 0% / 3%),
+        hsl(0deg 0% 100% / 3%)
     );
     --color-background-image-thumbnail-hover: light-dark(
-        hsl(222deg 47% 11% / 30%),
-        hsl(222deg 40% 94% / 35%)
+        hsl(0deg 0% 0% / 30%),
+        hsl(0deg 0% 100% / 35%)
     );
     --color-border-spoiler: var(--color-line-strong);
+}
+
+/* What has other values on the frame. A menu that opens inside the
+   frame takes the page's own again with .page-colors. */
+:root,
+.page-colors {
+    /* The blue of the website's links, for links, focus and what is
+       on or new. --color-accent-text is the step that text needs. */
+    --color-accent: light-dark(hsl(210deg 94% 42%), hsl(208deg 100% 66%));
+    --color-accent-text: light-dark(hsl(210deg 94% 40%), hsl(208deg 100% 75%));
+    --color-accent-hover: light-dark(hsl(210deg 94% 36%), hsl(208deg 100% 72%));
+    --color-on-accent: light-dark(hsl(0deg 0% 100%), hsl(217deg 60% 12%));
+    /* Mentions of the user, in the yellow that is used for nothing else. */
+    --color-mention-text: light-dark(hsl(36deg 100% 23%), hsl(43deg 100% 74%));
+    --color-text-default: light-dark(hsl(225deg 7% 11%), hsl(225deg 19% 92%));
+    --color-text-muted: light-dark(hsl(223deg 11% 33%), hsl(222deg 14% 72%));
+    --color-text-faint: light-dark(hsl(222deg 9% 43%), hsl(222deg 12% 60%));
+    --color-text-sidebar-row: var(--color-text-default);
+    /* Unread counts are plain numbers, with no fill behind them. */
+    --color-unread-count: var(--color-text-default);
+    --color-unread-count-muted: var(--color-text-muted);
+
+    /* Hairlines. */
+    --color-line: light-dark(hsl(225deg 19% 92%), hsl(222deg 19% 21%));
+    --color-line-strong: light-dark(hsl(222deg 19% 82%), hsl(223deg 17% 33%));
+
+    /* The states of what has no surface of its own at rest, such as
+       icon buttons and sidebar rows: tints without borders or shadows.
+       Focus is always --focus-ring-outline. */
+    --color-background-quiet-hover: light-dark(
+        hsl(222deg 30% 20% / 5%),
+        hsl(220deg 40% 90% / 7%)
+    );
+    --color-background-quiet-pressed: light-dark(
+        hsl(222deg 30% 20% / 9%),
+        hsl(220deg 40% 90% / 12%)
+    );
+    --color-background-quiet-selected: light-dark(
+        hsl(210deg 94% 42% / 11%),
+        hsl(208deg 100% 66% / 17%)
+    );
+
+    /* A field at rest, and with the focus. */
+    --color-background-field: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(0deg 0% 100% / 5%)
+    );
+    --color-border-field: var(--color-line-strong);
+    --color-background-input: light-dark(hsl(0deg 0% 100%), hsl(224deg 23% 9%));
+    --color-background-keyboard-hint: light-dark(
+        hsl(0deg 0% 0% / 3%),
+        hsl(0deg 0% 100% / 6%)
+    );
+}
+
+.page-colors {
+    color: var(--color-text-default);
+    color-scheme: var(--page-color-scheme);
+}
+
+/* On the navy frame, which is dark in both themes. */
+.frame-colors {
+    --color-accent-text: hsl(208deg 100% 82%);
+    --color-mention-text: hsl(44deg 100% 67%);
+    --color-text-default: hsl(0deg 0% 100%);
+    --color-text-muted: hsl(222deg 35% 73%);
+    --color-text-faint: var(--color-text-muted);
+    --color-text-sidebar-row: hsl(222deg 45% 84%);
+    --color-unread-count: var(--color-text-default);
+    --color-unread-count-muted: var(--color-text-muted);
+    --color-line: hsl(0deg 0% 100% / 13%);
+    --color-line-strong: hsl(0deg 0% 100% / 24%);
+    --color-background-quiet-hover: hsl(0deg 0% 100% / 7%);
+    --color-background-quiet-pressed: hsl(0deg 0% 100% / 12%);
+    --color-background-quiet-selected: hsl(0deg 0% 100% / 17%);
+    --color-background-field: hsl(0deg 0% 100% / 9%);
+    --color-border-field: transparent;
+    --color-background-input: hsl(0deg 0% 0% / 25%);
+    --color-background-keyboard-hint: hsl(0deg 0% 100% / 8%);
+
+    color: var(--color-text-default);
+    color-scheme: dark;
 }

@@ -20,7 +20,7 @@
     margin-bottom: 4px;
     color: var(--color-accent-text);
     background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
-    border-radius: 16px;
+    border-radius: 8px;
 
     .app-icon {
         width: calc(var(--scaled-px) * 24);
@@ -30,7 +30,7 @@
 
 .empty-state-title {
     font-size: calc(var(--scaled-px) * 17);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--color-text-default);
 }
 

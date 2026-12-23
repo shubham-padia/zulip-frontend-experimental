@@ -4,12 +4,12 @@
     gap: 8px;
     min-width: 0;
     padding: 4px 6px;
-    font-size: calc(var(--scaled-px) * 17);
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: calc(var(--scaled-px) * 15);
+    font-weight: 600;
+    letter-spacing: -0.009em;
     text-decoration: none;
     color: var(--color-text-default);
-    border-radius: 8px;
+    border-radius: var(--border-radius-button);
 }
 
 .realm-brand-icon {
@@ -18,13 +18,12 @@
     width: calc(var(--scaled-px) * 26);
     height: calc(var(--scaled-px) * 26);
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: var(--border-radius-button);
     box-shadow: var(--box-shadow-navbar-brand-icon);
 }
 
 .realm-brand-icon.realm-icon-tile {
     font-size: var(--base-font-size-px);
-    box-shadow: var(--box-shadow-realm-icon-tile);
 }
 
 .realm-brand-name {

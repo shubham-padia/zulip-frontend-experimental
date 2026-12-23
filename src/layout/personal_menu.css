@@ -39,7 +39,7 @@
 .personal-avatar-large {
     width: calc(var(--scaled-px) * 44);
     height: calc(var(--scaled-px) * 44);
-    border-radius: 13px;
+    border-radius: 8px;
 }
 
 .personal-menu {
@@ -59,7 +59,7 @@
 
 .personal-menu-name {
     font-size: calc(var(--scaled-px) * 16);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
     overflow-wrap: anywhere;
     color: var(--color-text-default);

@@ -3,8 +3,8 @@
 :root {
     /* As the profile's user chips. */
     --color-background-user-card-chip: light-dark(
-        hsl(222deg 47% 11% / 5%),
-        hsl(222deg 40% 94% / 8%)
+        hsl(0deg 0% 0% / 5%),
+        hsl(0deg 0% 100% / 8%)
     );
 }
 
@@ -31,7 +31,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 16px;
+    border-radius: 8px;
 }
 
 /* As the profile's guest avatar. */
@@ -49,7 +49,7 @@
     align-items: center;
     gap: 6px;
     font-size: calc(var(--scaled-px) * 16);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
     overflow-wrap: anywhere;
     color: var(--color-text-default);
@@ -69,7 +69,7 @@
 }
 
 .user-card-role {
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
 }
 
@@ -77,7 +77,7 @@
     display: grid;
     gap: 5px;
     padding: 0 14px 10px;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-sidebar-row);
 
     &:empty {
@@ -210,7 +210,7 @@
     color: var(--color-text-default);
     background: var(--color-background-user-card-chip);
     border: none;
-    border-radius: 8px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
     transition: background-color 150ms;
 
@@ -225,7 +225,7 @@
     width: calc(var(--scaled-px) * 20);
     height: calc(var(--scaled-px) * 20);
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
 }
 
 .user-card-user-chip-name {

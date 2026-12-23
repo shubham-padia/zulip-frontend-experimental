@@ -1,7 +1,7 @@
 /* As the prototype's tooltips. */
 :root {
     --color-background-copied: light-dark(
-        hsl(222deg 47% 11% / 90%),
+        hsl(225deg 7% 14%),
         hsl(230deg 28% 22% / 94%)
     );
     --color-text-copied: hsl(0deg 0% 100%);
@@ -24,7 +24,7 @@
         color: var(--color-text-copied);
         white-space: nowrap;
         background-color: var(--color-background-copied);
-        border-radius: 7px;
+        border-radius: var(--border-radius-button);
         pointer-events: none;
         animation: copy-button-copied-in 150ms var(--easing-frosted);
     }

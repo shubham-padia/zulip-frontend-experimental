@@ -2,10 +2,8 @@ import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {onSettled} from "solid-js";
 
-// The navbar's glass is a backdrop root: a backdrop-filter inside it
-// blurs only the navbar, so the page under a menu there shows through
-// sharply. So the suggestions go at the end of the page, where their
-// Frosted glass blurs the page, placed under the field.
+// The suggestions go at the end of the page, placed under the field,
+// since the navbar has the frame's colors and they have the page's.
 export function SuggestionsLayer(props: {
     field: () => HTMLElement | undefined;
     children: JSX.Element;

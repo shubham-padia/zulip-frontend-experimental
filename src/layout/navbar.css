@@ -1,4 +1,4 @@
-/* The Frosted navbar: the sidebar button and the organization on
+/* The navbar, on the frame: the sidebar button and the organization on
    the left, as wide as the left sidebar, then the narrow's title,
    then the navbar buttons. */
 
@@ -9,9 +9,6 @@
     /* Clear of a phone's notch and rounded corners. */
     padding-block: env(safe-area-inset-top) 0;
     padding-inline: var(--safe-area-inline-start) var(--safe-area-inline-end);
-    background-color: var(--color-background-navbar);
-    backdrop-filter: var(--backdrop-filter-glass-on-wash);
-    border-bottom: 1px solid var(--color-border-navbar);
 }
 
 .app-navbar-inner {
@@ -58,8 +55,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: calc(var(--scaled-px) * 34);
-    height: calc(var(--scaled-px) * 34);
+    width: calc(var(--scaled-px) * 30);
+    height: calc(var(--scaled-px) * 30);
     padding: 0;
     color: var(--color-text-muted);
     background: none;
@@ -82,8 +79,8 @@
     }
 
     .app-icon {
-        width: calc(var(--scaled-px) * 18);
-        height: calc(var(--scaled-px) * 18);
+        width: calc(var(--scaled-px) * 17);
+        height: calc(var(--scaled-px) * 17);
     }
 }
 
@@ -97,17 +94,17 @@
     margin-inline-end: 4px;
     padding: 0 14px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--base-font-size-px) - 1px);
     font-weight: 600;
-    color: var(--color-on-accent);
-    background-color: var(--color-accent);
+    color: var(--color-on-action);
+    background-color: var(--color-action);
     border: 0;
     border-radius: var(--border-radius-button);
     cursor: pointer;
     transition: background-color 150ms;
 
     &:hover {
-        background-color: var(--color-accent-hover);
+        background-color: var(--color-action-hover);
     }
 }
 
@@ -115,6 +112,26 @@
     display: none;
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
+}
+
+/* Where a finger may press them, or there is no column beside it. */
+@media (hover: none) {
+    .navbar-icon-button {
+        width: calc(var(--scaled-px) * 34);
+        height: calc(var(--scaled-px) * 34);
+    }
+}
+
+/* With room to spare, the title starts above the text of the messages,
+   and its icon is centered above their pictures. */
+@container app (width >= 66.667em) {
+    .app-navbar-middle {
+        padding-inline-start: calc(var(--scaled-px) * 22);
+
+        .narrow-title-icon {
+            margin-inline-end: calc(var(--scaled-px) * 20 - 8px);
+        }
+    }
 }
 
 /* Below Zulip's md breakpoint, the left sidebar is an overlay. */

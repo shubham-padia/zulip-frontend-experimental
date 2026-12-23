@@ -1,7 +1,7 @@
-/* The left sidebar on glass: a filter field on top, then plain rows
-   that scroll, with a tinted chip that glides to the current view.
-   Icons and headings start on one edge, and names on another. Only
-   the current row and what is unread are in the dark ink. */
+/* The left sidebar on the navy frame: a filter field on top, then plain
+   rows that scroll, with a light chip that glides to the current view.
+   Icons and headings start on one edge, and all names on another. Only
+   what is unread is in white. */
 
 .left-sidebar {
     display: flex;
@@ -13,11 +13,19 @@
     color: var(--color-text-sidebar-row);
     /* Where names start: a row's padding, its icon and the gap. */
     --left-sidebar-name-edge: calc(var(--scaled-px) * 20 + 18px);
-    --left-sidebar-row-padding-block: 5px;
+    --left-sidebar-row-padding-block: 4px;
+    --left-sidebar-row-min-height: calc(var(--scaled-px) * 31);
+    /* The height of a row whose name is on one line. */
+    --left-sidebar-row-height: max(
+        var(--left-sidebar-row-min-height),
+        var(--scaled-px) * 14 * var(--base-line-height-unitless) + 2 *
+            var(--left-sidebar-row-padding-block)
+    );
 
     /* Rows as tall as a finger needs. */
     @media (hover: none) {
-        --left-sidebar-row-padding-block: 9px;
+        --left-sidebar-row-padding-block: 7px;
+        --left-sidebar-row-min-height: max(40px, var(--scaled-px) * 38);
     }
 }
 
@@ -41,7 +49,7 @@
     height: calc(var(--scaled-px) * 32);
     padding: 0 calc(var(--scaled-px) * 2 + 7px);
     border: 1px solid var(--color-border-field);
-    border-radius: 9px;
+    border-radius: var(--border-radius-field);
     background-color: var(--color-background-field);
     color: var(--color-text-muted);
     cursor: text;
@@ -73,7 +81,7 @@
     background: none;
     color: var(--color-text-default);
     font: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 13);
 
     &::placeholder {
         color: var(--color-text-muted);
@@ -97,11 +105,11 @@
     /* A .left-sidebar-section-toggle. */
     --left-sidebar-heading-height: calc(
         var(--font-size-sidebar-heading) * var(--base-line-height-unitless) +
-            21px
+            22px
     );
     /* The room above a heading in the list, most of which scrolls away
        before the heading sticks. */
-    --left-sidebar-heading-gap: 10px;
+    --left-sidebar-heading-gap: 12px;
     --left-sidebar-stuck-heading-height: calc(
         var(--left-sidebar-heading-height) - var(--left-sidebar-heading-gap)
     );
@@ -109,10 +117,7 @@
     scroll-padding-top: calc(2 * var(--left-sidebar-stuck-heading-height));
     overflow: hidden auto;
     scrollbar-width: thin;
-    scrollbar-color: light-dark(
-            hsl(222deg 47% 11% / 18%),
-            hsl(222deg 40% 94% / 18%)
-        )
+    scrollbar-color: light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 100% / 18%))
         transparent;
 }
 
@@ -125,7 +130,8 @@
     inset-inline: 8px;
     height: 0;
     border-radius: var(--border-radius-row);
-    background-color: var(--color-background-quiet-selected);
+    background-color: var(--color-background-selected-row);
+    box-shadow: 0 1px 3px hsl(0deg 0% 0% / 28%);
     opacity: 0;
     pointer-events: none;
     transition:
@@ -256,9 +262,9 @@
     box-sizing: border-box;
     width: 100%;
     margin: 0;
-    padding: 16px 8px 5px;
+    padding: 18px 8px 4px;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     background: none;
     color: var(--color-text-muted);
     font: inherit;
@@ -311,8 +317,8 @@
     height: calc(var(--scaled-px) * 18);
     margin-inline-start: 3px;
     color: var(--color-unread-count);
-    font-size: calc(var(--scaled-px) * 11.5);
-    font-weight: 650;
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     line-height: calc(var(--scaled-px) * 18);
     letter-spacing: normal;
@@ -329,32 +335,15 @@
 
 .left-sidebar-list,
 .topic-list {
+    --lazy-row-height: var(--left-sidebar-row-height);
+
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-/* The height of a .channel-row, and of a .topic-row. */
-.left-sidebar-list {
-    --lazy-row-height: calc(
-        (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 2 *
-            var(--left-sidebar-row-padding-block)
-    );
-}
-
 .topic-list {
     animation: left-sidebar-enter 300ms var(--easing-frosted);
-
-    --left-sidebar-row-padding-block: 4px;
-
-    @media (hover: none) {
-        --left-sidebar-row-padding-block: 8px;
-    }
-
-    --lazy-row-height: calc(
-        (var(--scaled-px) * 13.5) * var(--base-line-height-unitless) + 2 *
-            var(--left-sidebar-row-padding-block)
-    );
 }
 
 .left-sidebar-row {
@@ -365,15 +354,17 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
+    min-height: var(--left-sidebar-row-min-height);
     margin: 0;
     padding: var(--left-sidebar-row-padding-block) 8px;
     border: 0;
     border-radius: var(--border-radius-row);
     background: none;
-    color: var(--color-text-muted);
+    color: var(--color-text-sidebar-row);
     font: inherit;
     font-size: calc(var(--scaled-px) * 14);
     line-height: var(--base-line-height-unitless);
+    letter-spacing: -0.006em;
     text-align: start;
     text-decoration: none;
     cursor: pointer;
@@ -397,11 +388,25 @@
     }
 }
 
-/* The current row reads in the darker ink; the glide chip sits
-   behind it. */
+/* The current row, on the light chip, which the glide puts behind it,
+   and the buttons over its end. */
+.left-sidebar-item.is-active > :not(.topic-list) {
+    --color-text-default: var(--color-text-selected-row);
+    --color-text-muted: hsl(223deg 30% 36%);
+    --color-text-sidebar-row: var(--color-text-default);
+    --color-mention-text: hsl(36deg 100% 23%);
+    --color-unread-count: var(--color-text-default);
+    --color-unread-count-muted: var(--color-text-muted);
+    --color-background-quiet-hover: hsl(222deg 40% 20% / 7%);
+    --color-background-quiet-pressed: hsl(222deg 40% 20% / 13%);
+    --color-icon-behind: var(--color-background-selected-row);
+
+    color-scheme: light;
+}
+
 .left-sidebar-item.is-active > .left-sidebar-row {
     color: var(--color-text-default);
-    font-weight: 500;
+    font-weight: 600;
 }
 
 /* Every row's icon has the same box, so that they share one center line,
@@ -413,17 +418,15 @@
     display: flex;
     flex: none;
     box-sizing: border-box;
-    width: calc(var(--scaled-px) * 20);
-    height: calc(var(--scaled-px) * 20);
-    margin-block: -2px;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    margin-block: -1px;
+    margin-inline: calc(var(--scaled-px) * 1);
 }
 
-.view-icon {
+.view-icon,
+.dm-icon {
     color: var(--color-text-muted);
-
-    .is-active > .left-sidebar-row & {
-        color: var(--color-accent-text);
-    }
 }
 
 /* A channel's icon is in its own color. */
@@ -468,14 +471,16 @@
 .unread-count {
     user-select: none;
     flex: none;
+    /* Puts its smaller digits on the name's baseline. */
+    margin-block-start: calc(var(--scaled-px) * 1.5);
     margin-inline-start: auto;
     min-width: calc(var(--scaled-px) * 20);
     height: calc(var(--scaled-px) * 18);
     padding: 0 2px;
     box-sizing: border-box;
     color: var(--color-unread-count);
-    font-size: calc(var(--scaled-px) * 11.5);
-    font-weight: 650;
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     line-height: calc(var(--scaled-px) * 18);
     text-align: end;
@@ -503,7 +508,7 @@
         height: 0.4em;
         border-radius: 50%;
         background-color: currentcolor;
-        font-size: calc(var(--scaled-px) * 11.5);
+        font-size: calc(var(--scaled-px) * 12);
     }
 }
 
@@ -573,9 +578,9 @@
 .unread-mention-marker {
     flex: none;
     margin-inline-start: auto;
-    color: var(--color-unread-count);
+    color: var(--color-mention-text);
     font-size: calc(var(--scaled-px) * 12);
-    font-weight: 650;
+    font-weight: 600;
     line-height: 1;
 
     & + .unread-count {
@@ -591,17 +596,18 @@
 .topic-policy-marker {
     display: flex;
     flex: none;
-    margin-inline-start: auto;
+    /* Ends where the counts of other rows do. */
+    margin-inline: auto 2px;
     color: var(--color-text-muted);
 
     & + .unread-count {
-        margin-inline-start: -4px;
+        margin-inline-start: -6px;
     }
 }
 
 .topic-policy-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
 }
 
 /* Muted channels read faded, as do muted topics and, in a muted
@@ -633,9 +639,8 @@
 /* Rows that show more, such as "Show all topics". */
 .left-sidebar-more-row {
     padding-inline-start: var(--left-sidebar-name-edge);
-    color: var(--color-accent-text);
-    font-size: calc(var(--scaled-px) * 12.5);
-    font-weight: 500;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
 }
 
 .left-sidebar-new-topic-icon {
@@ -648,7 +653,7 @@
     margin: 0;
     padding: 4px 8px 4px var(--left-sidebar-name-edge);
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 12.5);
+    font-size: calc(var(--scaled-px) * 13);
 }
 
 @keyframes left-sidebar-enter {
@@ -658,14 +663,35 @@
     }
 }
 
-/* A channel's topics line up with its name. */
+/* A channel's topics line up with its name, and the check of a resolved
+   one with its icon. */
 .topic-row {
     padding-inline-start: var(--left-sidebar-name-edge);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 13);
+    letter-spacing: -0.003em;
 
     &.left-sidebar-more-row {
-        color: var(--color-accent-text);
-        font-size: calc(var(--scaled-px) * 12.5);
+        color: var(--color-text-muted);
+    }
+
+    .topic-label-check {
+        color: var(--color-text-muted);
+        position: absolute;
+        inset-block-start: var(--left-sidebar-row-padding-block);
+        inset-inline-start: 8px;
+        display: grid;
+        place-items: center;
+        width: calc(var(--scaled-px) * 20);
+        height: calc(
+            var(--left-sidebar-row-height) - 2 *
+                var(--left-sidebar-row-padding-block)
+        );
+        margin: 0;
+    }
+
+    .topic-label-check-icon {
+        width: calc(var(--scaled-px) * 14);
+        height: calc(var(--scaled-px) * 14);
     }
 }
 
@@ -727,7 +753,7 @@
     background: none;
     color: var(--color-text-muted);
     font: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     text-align: start;
     cursor: pointer;
@@ -800,7 +826,7 @@
 /* The zoomed list has no glide chip: its current row and the row
    under the keyboard cursor wear the chip themselves. */
 .left-sidebar-zoomed-scroll .dm-item.is-active > .left-sidebar-row {
-    background-color: var(--color-background-quiet-selected);
+    background-color: var(--color-background-selected-row);
 }
 
 .left-sidebar-zoomed-scroll .dm-item.is-highlighted > .left-sidebar-row,
@@ -857,9 +883,9 @@
     border: 0;
     border-radius: var(--border-radius-row);
     background: none;
-    color: var(--color-accent-text);
+    color: var(--color-text-muted);
     font: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     text-align: start;
     cursor: pointer;
@@ -901,10 +927,7 @@
     place-items: center;
     box-sizing: border-box;
     width: calc(var(--scaled-px) * 24);
-    height: calc(
-        2 * var(--left-sidebar-row-padding-block) + 1em *
-            var(--base-line-height-unitless)
-    );
+    height: var(--left-sidebar-row-height);
     padding: 0;
     border: 0;
     border-radius: var(--border-radius-popover-menu-item);

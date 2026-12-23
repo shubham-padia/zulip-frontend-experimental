@@ -26,7 +26,7 @@
     .main {
         color: var(--color-text-default);
         background-color: var(--color-background-sheet);
-        border: 1px solid var(--color-border-sheet);
+        border: 1px solid var(--color-line);
         border-radius: var(--border-radius-sheet);
         box-shadow: var(--box-shadow-sheet);
     }
@@ -120,7 +120,7 @@
 
         & :is(h3, h4, p),
         .integration-name {
-            color: hsl(222deg 47% 11%);
+            color: hsl(225deg 7% 11%);
         }
 
         .integration-category {
@@ -129,13 +129,13 @@
     }
 
     .button {
-        color: var(--color-on-accent);
-        background-color: var(--color-accent);
+        color: var(--color-on-action);
+        background-color: var(--color-action);
         border-radius: var(--border-radius-button);
         box-shadow: var(--box-shadow-send-button);
 
         &:hover {
-            background-color: var(--color-accent-hover);
+            background-color: var(--color-action-hover);
         }
     }
 
@@ -191,8 +191,8 @@
         top: var(--header-height);
         height: calc(100vh - var(--header-height));
         color: var(--color-text-sidebar-row);
-        background-color: var(--color-background-sidebar);
-        border-inline-end: 1px solid var(--color-border-sidebar);
+        background: none;
+        border-inline-end: 1px solid var(--color-line);
 
         & h1,
         & h2 {
@@ -202,17 +202,17 @@
         }
 
         & li {
-            font-size: calc(var(--base-font-size-px) - 1.5px);
+            font-size: calc(var(--base-font-size-px) - 1px);
         }
 
         & a:hover {
             color: var(--color-text-default);
-            background-color: var(--color-background-hover-glass);
+            background-color: var(--color-background-quiet-hover);
         }
 
         & a.highlighted {
             color: var(--color-text-default);
-            background-color: var(--color-background-selected-glass);
+            background-color: var(--color-background-quiet-selected);
         }
     }
 
@@ -371,7 +371,7 @@
     .digest-email-html {
         /* Emails can be wider than a phone. */
         overflow-x: auto;
-        color: hsl(222deg 47% 11%);
+        color: hsl(225deg 7% 11%);
         color-scheme: light;
         background-color: light-dark(hsl(0deg 0% 100%), hsl(222deg 20% 92%));
         border-radius: var(--border-radius-sheet);
@@ -383,7 +383,7 @@
         font-family: var(--font-family-mono);
         color: var(--color-text-default);
         background-color: var(--color-background-sheet);
-        border: 1px solid var(--color-border-sheet);
+        border: 1px solid var(--color-line);
         border-radius: var(--border-radius-sheet);
         box-shadow: var(--box-shadow-sheet);
     }

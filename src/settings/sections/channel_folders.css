@@ -81,13 +81,13 @@
     padding: 8px 12px;
     border: 1px solid
         color-mix(in srgb, var(--settings-banner-color) 24%, transparent);
-    border-radius: 10px;
+    border-radius: var(--border-radius-button);
     background-color: color-mix(
         in srgb,
         var(--settings-banner-color) 9%,
         transparent
     );
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .channel-folder-banner-failed {

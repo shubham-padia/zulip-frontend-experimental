@@ -1,6 +1,6 @@
 .card-list-hint {
     margin: 0 0 12px;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
 }
 
@@ -10,7 +10,7 @@
     font-size: calc(var(--scaled-px) * 12);
     font-weight: 600;
     color: var(--color-text-default);
-    background-color: var(--color-background-hover-glass);
+    background-color: var(--color-background-quiet-hover);
     border: 1px solid var(--color-line-strong);
     border-radius: 5px;
 }

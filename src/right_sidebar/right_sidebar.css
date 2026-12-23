@@ -1,4 +1,4 @@
-/* The user list on glass, in the left sidebar's look. */
+/* The user list, on the sheet beside the messages. */
 
 .right-sidebar {
     display: flex;
@@ -54,7 +54,7 @@
     color: var(--color-text-muted);
     background: none;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
     transition:
         background-color 150ms,
@@ -87,7 +87,7 @@
     min-width: 0;
     padding: 0;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-default);
     background: none;
     border: 0;
@@ -108,10 +108,7 @@
     padding: 0 8px 16px;
     overflow: hidden auto;
     scrollbar-width: thin;
-    scrollbar-color: light-dark(
-            hsl(222deg 47% 11% / 18%),
-            hsl(222deg 40% 94% / 18%)
-        )
+    scrollbar-color: light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 100% / 18%))
         transparent;
 }
 
@@ -165,7 +162,7 @@
     text-align: start;
     background: none;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
 
     &:hover {
@@ -198,7 +195,7 @@
     min-width: 0;
     padding: 4px 8px;
     color: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: var(--base-line-height-unitless);
     text-decoration: none;
     border-radius: var(--border-radius-row);
@@ -331,8 +328,8 @@
     padding: 0 2px;
     box-sizing: border-box;
     color: var(--color-unread-count);
-    font-size: calc(var(--scaled-px) * 11.5);
-    font-weight: 650;
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     text-align: center;
 }
@@ -348,7 +345,7 @@
 .buddy-list-view-all-link {
     display: block;
     padding: 4px 8px;
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     text-decoration: none;
@@ -369,7 +366,7 @@
     margin-top: 10px;
     padding: 6px 8px;
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 500;
     text-decoration: none;
     border-radius: var(--border-radius-row);

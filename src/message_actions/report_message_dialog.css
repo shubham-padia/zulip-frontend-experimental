@@ -11,14 +11,14 @@
     margin-bottom: 12px;
     padding: 10px 12px;
     border: 1px solid var(--color-line);
-    border-radius: 10px;
+    border-radius: var(--border-radius-button);
 }
 
 .message-report-preview-header {
     display: flex;
     flex-wrap: wrap;
     gap: 2px 10px;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .message-report-recipient {

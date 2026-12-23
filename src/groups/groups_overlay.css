@@ -169,7 +169,7 @@
 .groups-overlay-permission-text {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .group-settings-name {
@@ -307,7 +307,7 @@
     padding: 10px 12px;
     border-radius: var(--border-radius-row);
     background: var(--color-background-group-banner);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .group-settings-field {
@@ -342,7 +342,7 @@
 .group-membership-status {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .group-settings-hint a {
@@ -351,7 +351,7 @@
 
 .group-settings-subtitle {
     margin: 0;
-    font-size: calc(var(--scaled-px) * 14.5);
+    font-size: calc(var(--scaled-px) * 15);
     font-weight: 600;
 
     & a {
@@ -476,7 +476,7 @@
     background: none;
     color: var(--color-accent-text);
     font: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     cursor: pointer;
 
     &:hover {
@@ -487,7 +487,7 @@
 .create-group-back {
     margin-inline-end: auto;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
     cursor: pointer;
 }

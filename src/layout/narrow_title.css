@@ -25,8 +25,8 @@
     max-width: 65%;
     margin: 0;
     font-size: calc(var(--base-font-size-px) + 1px);
-    font-weight: 650;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: -0.011em;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -66,7 +66,7 @@
     text-align: start;
     background: none;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
 
     &:hover,
@@ -124,7 +124,7 @@
     min-width: 0;
     /* One line, also while the description opens over what is below. */
     height: calc(1em * var(--base-line-height-unitless));
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--base-font-size-px) - 2px);
 }
 
 .narrow-title-description {
@@ -147,16 +147,9 @@
         overflow-wrap: anywhere;
         white-space: normal;
         hyphens: auto;
-        /* Opaque, over the wash's own color, since messages lie
-           under it. */
-        background:
-            linear-gradient(
-                var(--color-background-popover-menu),
-                var(--color-background-popover-menu)
-            ),
-            var(--color-background-stuck-sidebar-heading);
-        border: 1px solid var(--color-border-popover-menu);
-        border-radius: 10px;
+        background-color: var(--color-background-frame-top);
+        border: 1px solid var(--color-line-strong);
+        border-radius: var(--border-radius-button);
         box-shadow: var(--box-shadow-popover-menu);
     }
 }

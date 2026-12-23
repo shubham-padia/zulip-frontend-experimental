@@ -17,8 +17,6 @@ body {
     line-height: var(--base-line-height-unitless);
     color: var(--color-text-default);
     background-color: var(--color-background-canvas);
-    background-image: var(--background-image-canvas);
-    background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
 }
 

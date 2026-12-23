@@ -19,8 +19,7 @@
     font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-toast);
     background-color: var(--color-background-toast);
-    backdrop-filter: blur(12px);
-    border-radius: 12px;
+    border-radius: 8px;
     box-shadow: var(--box-shadow-toast);
     pointer-events: auto;
     animation: hotkey-feedback-enter var(--duration-dialog)
