@@ -17,6 +17,7 @@ import {channel_settings_hash} from "./channel_popover_data.ts";
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
+import {ShownChannel} from "./shown_channel.tsx";
 
 export function ChannelCard(props: {
     channel_id: number;
@@ -27,7 +28,7 @@ export function ChannelCard(props: {
     const {state} = use_app();
     const channel = createMemo(() => find_channel(state, props.channel_id));
     return (
-        <Show when={channel()}>
+        <ShownChannel channel={channel()}>
             {(shown_channel) => (
                 <Popover
                     anchor={props.anchor}
@@ -62,6 +63,6 @@ export function ChannelCard(props: {
                     </Show>
                 </Popover>
             )}
-        </Show>
+        </ShownChannel>
     );
 }

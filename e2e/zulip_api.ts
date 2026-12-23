@@ -257,12 +257,10 @@ export async function delete_message(user: ZulipUser, message_id: number): Promi
     });
 }
 
-// Creates a public channel and subscribes the user and the given
-// other users to it. Returns its id.
-export async function create_channel(
+async function create_channel_with(
     user: ZulipUser,
     name: string,
-    other_users: ZulipUser[] = [],
+    options: {other_users: ZulipUser[]; invite_only: boolean},
 ): Promise<number> {
     await request({
         auth: user,
@@ -270,11 +268,46 @@ export async function create_channel(
         path: "/users/me/subscriptions",
         params: {
             subscriptions: [{name}],
-            principals: [user.user_id, ...other_users.map((other) => other.user_id)],
+            principals: [user.user_id, ...options.other_users.map((other) => other.user_id)],
+            invite_only: options.invite_only,
         },
         schema: success_schema,
     });
     return get_channel_id(user, name);
+}
+
+// Creates a public channel and subscribes the user and the given
+// other users to it. Returns its id.
+export async function create_channel(
+    user: ZulipUser,
+    name: string,
+    other_users: ZulipUser[] = [],
+): Promise<number> {
+    return create_channel_with(user, name, {other_users, invite_only: false});
+}
+
+// As create_channel, for a private channel.
+export async function create_private_channel(
+    user: ZulipUser,
+    name: string,
+    other_users: ZulipUser[],
+): Promise<number> {
+    return create_channel_with(user, name, {other_users, invite_only: true});
+}
+
+// Removes another user from a channel, which its creator may do.
+export async function remove_subscriber(
+    user: ZulipUser,
+    channel_name: string,
+    removed_user: ZulipUser,
+): Promise<void> {
+    await request({
+        auth: user,
+        method: "DELETE",
+        path: "/users/me/subscriptions",
+        params: {subscriptions: [channel_name], principals: [removed_user.user_id]},
+        schema: success_schema,
+    });
 }
 
 // Adds a code playground, which an administrator may do, and

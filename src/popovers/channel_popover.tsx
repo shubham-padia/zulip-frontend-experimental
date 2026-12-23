@@ -38,6 +38,7 @@ import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "
 import "./channel_popover.css";
 import {PopoverConfirm} from "./popover_confirm.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
+import {ShownChannel} from "./shown_channel.tsx";
 
 // Zulip's channel color palette, from stream_color.ts, by rows.
 export const channel_color_palette = [
@@ -98,7 +99,7 @@ export function ChannelPopover(props: {
     }
 
     return (
-        <Show when={channel()}>
+        <ShownChannel channel={channel()}>
             {(shown_channel) => (
                 <Popover
                     anchor={props.anchor}
@@ -373,6 +374,6 @@ export function ChannelPopover(props: {
                     </Switch>
                 </Popover>
             )}
-        </Show>
+        </ShownChannel>
     );
 }
