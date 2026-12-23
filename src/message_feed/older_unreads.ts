@@ -8,10 +8,9 @@
 import type {Accessor} from "solid-js";
 import {createSignal, onSettled, untrack} from "solid-js";
 
+import {is_conversation_view} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
-
-import {is_conversation_view} from "./read_policy.ts";
 
 export type OlderUnreads = {
     // The first unread message, while the user has not seen it.

@@ -57,8 +57,9 @@ export function is_dm_feed(narrow: Narrow | undefined): boolean {
     return term?.operator === "is" && term.operand === "dm" && !term.negated;
 }
 
-// Whether all of the narrow's messages are in one conversation, which
-// the title above the feed names, so that the feed itself does not.
-export function is_one_conversation(narrow: Narrow): boolean {
+// Whether the narrow shows one conversation: a topic or a direct
+// message conversation. The title above the feed names it, so the
+// feed itself does not.
+export function is_conversation_view(narrow: Narrow): boolean {
     return narrow.kind === "topic" || narrow.kind === "dm";
 }

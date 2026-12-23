@@ -6,7 +6,7 @@ import type {Accessor} from "solid-js";
 import {createMemo} from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
-import {is_conversation_view} from "../message_feed/read_policy.ts";
+import {is_conversation_view} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {is_valid_user_id, sorted_other_user_ids} from "../people.ts";
 import {open_narrow} from "../routing/open_view.ts";

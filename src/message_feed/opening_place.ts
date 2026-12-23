@@ -8,7 +8,7 @@ import {onCleanup} from "solid-js";
 import * as z from "zod/mini";
 
 import {scaled_px, user_font_size_px} from "../layout/information_density.ts";
-import {is_one_conversation} from "../narrow_place.ts";
+import {is_conversation_view} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {update_history_entry} from "../routing/history_entry.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -38,7 +38,7 @@ export function recipient_header_height_px(
     state: Pick<AppState, "settings_data">,
     narrow: Narrow,
 ): number {
-    if (is_one_conversation(narrow)) {
+    if (is_conversation_view(narrow)) {
         return 0;
     }
     return 44 * scaled_px(user_font_size_px(state.settings_data));
