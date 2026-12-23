@@ -5,12 +5,15 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createSignal, createUniqueId, flush, onSettled} from "solid-js";
 
+import {shown_draft_count} from "../drafts/compose_drafts_link.tsx";
+import {drafts_hash} from "../drafts/drafts_data.ts";
 import {$t} from "../i18n.ts";
 import {
     CalendarClockIcon,
     CalendarDaysIcon,
     CalendarIcon,
     ChevronDownIcon,
+    DraftsIcon,
     FileCheckIcon,
 } from "../icons.tsx";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
@@ -44,6 +47,9 @@ export function EnterSendsMenu(props: {
     // Keeps the message as a draft and empties the box, while it has
     // a message to keep.
     on_new_message?: (() => void) | undefined;
+    // The number of drafts to the box's recipient, where the box itself
+    // has no room for the link to them.
+    draft_count?: number | undefined;
 }): JSX.Element {
     const menu_id = createUniqueId();
     const [open, set_open] = createSignal(false);
@@ -353,6 +359,26 @@ export function EnterSendsMenu(props: {
                                     <FileCheckIcon class="popover-menu-item-icon" />
                                     {$t({defaultMessage: "Save draft and start a new message"})}
                                 </div>
+                            </Show>
+                            <Show when={props.draft_count !== undefined}>
+                                <PopoverMenuSeparator />
+                                <a
+                                    class="popover-menu-item"
+                                    role="menuitem"
+                                    tabindex={-1}
+                                    href={drafts_hash}
+                                    onClick={() => {
+                                        set_open(false);
+                                    }}
+                                >
+                                    <DraftsIcon class="popover-menu-item-icon" />
+                                    {$t({defaultMessage: "View drafts"})}
+                                    <Show when={(props.draft_count ?? 0) > 0}>
+                                        <span class="compose-send-menu-count">
+                                            {shown_draft_count(props.draft_count ?? 0)}
+                                        </span>
+                                    </Show>
+                                </a>
                             </Show>
                         </Match>
                         <Match when={page() === "schedule" ? props.schedule : undefined}>

@@ -317,3 +317,36 @@ describe("EnterSendsMenu's schedule items", () => {
         expect(document.activeElement).toBe(button);
     });
 });
+
+it("leads to the drafts when the compose box has no room for the link", () => {
+    const [draft_count, set_draft_count] = createSignal<number | undefined>(undefined);
+    const container = document.createElement("div");
+    document.body.append(container);
+    cleanup = render(
+        () => (
+            <EnterSendsMenu
+                enter_sends
+                is_mac={false}
+                on_change={() => undefined}
+                draft_count={draft_count()}
+            />
+        ),
+        container,
+    );
+    flush();
+    const button = container.querySelector<HTMLButtonElement>(".compose-send-hint")!;
+    const link = (): HTMLAnchorElement | null => container.querySelector('a[href="#drafts"]');
+    click(button);
+    expect(link()).toBeNull();
+    set_draft_count(0);
+    flush();
+    expect(link()!.textContent).toBe("View drafts");
+    set_draft_count(100);
+    flush();
+    expect(link()!.textContent).toBe("View drafts99+");
+
+    press_key(document.activeElement!, "ArrowUp");
+    expect(document.activeElement).toBe(link());
+    click(link()!);
+    expect(container.querySelector('[role="menu"]')).toBeNull();
+});

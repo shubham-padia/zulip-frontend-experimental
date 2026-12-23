@@ -16,13 +16,15 @@ import {
 
 import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
-import {ComposeDraftsLink} from "../drafts/compose_drafts_link.tsx";
+import {ComposeDraftsLink, use_compose_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {stop_tab_at_ends} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, intl} from "../i18n.ts";
 import {AttachmentIcon, CloseIcon, PlusIcon, PreviewIcon, SendIcon} from "../icons.tsx";
+import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
+import {create_media_query} from "../layout/media_query.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_hash} from "../message_link.ts";
@@ -1242,6 +1244,12 @@ export function ComposeBox(props: {
     );
 
     const is_mac = has_mac_keyboard();
+    // Zulip's sm breakpoint. Below, the drafts link moves into the send
+    // menu. Keep in sync with compose_drafts_link.css.
+    const has_room_for_drafts_link = create_media_query(() =>
+        min_width_query(576, user_font_size_px(state.settings_data)),
+    );
+    const draft_count = use_compose_draft_count();
 
     async function change_enter_sends(enter_sends: boolean): Promise<void> {
         // As in Zulip, to go on typing.
@@ -1942,6 +1950,7 @@ export function ComposeBox(props: {
                             on_new_message={
                                 has_savable_content(content()) ? start_new_message : undefined
                             }
+                            draft_count={has_room_for_drafts_link() ? undefined : draft_count()}
                         />
                         <ComposeToolbar
                             // As in Zulip, invalid recipients also
