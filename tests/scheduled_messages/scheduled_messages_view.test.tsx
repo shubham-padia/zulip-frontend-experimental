@@ -1,5 +1,6 @@
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
+import {vivid_channel_color} from "../../src/channel_color.ts";
 import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_message_editing.ts";
 import {ScheduledMessagesView} from "../../src/scheduled_messages/scheduled_messages_view.tsx";
 import type {AppState} from "../../src/state/types.ts";
@@ -84,7 +85,7 @@ describe("ScheduledMessagesView", () => {
             "[data-scheduled-message-id='70']",
         )!;
         expect(channel_message.style.getPropertyValue("--color-scheduled-message-channel")).toBe(
-            "#76ce90",
+            vivid_channel_color("#76ce90"),
         );
         expect(channel_message.querySelector("strong")?.textContent).toBe("noon");
     });

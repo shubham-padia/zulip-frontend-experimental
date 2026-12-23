@@ -6,6 +6,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Switch, createMemo, snapshot} from "solid-js";
 
+import {vivid_channel_color} from "../channel_color.ts";
 import {ConversationIcon} from "../conversation_icon.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
@@ -88,7 +89,7 @@ function ScheduledMessageCard(props: {
     const {state} = use_app();
     const channel_color = (): string | undefined =>
         props.scheduled_message.type === "stream"
-            ? subscription_color(state, props.scheduled_message.stream_id)
+            ? vivid_channel_color(subscription_color(state, props.scheduled_message.stream_id))
             : undefined;
     return (
         <SendLaterCard
