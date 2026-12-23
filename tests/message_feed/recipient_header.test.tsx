@@ -21,6 +21,7 @@ import {
     make_user_group,
 } from "../fixtures/app_state.ts";
 import {press_esc_in_dialog} from "../fixtures/dialog.ts";
+import {make_narrow_messages} from "../fixtures/feed_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -66,6 +67,34 @@ it("names the channel and topic in the combined feed", () => {
     expect(topic.getAttribute("data-tooltip")).toBe("Go to #Denmark > lunch");
     expect(topic.getAttribute("data-tooltip-hotkey")).toBe("S");
     expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("#42c071");
+});
+
+it("shows who writes in a topic in its title, the last one first", () => {
+    const narrow: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const state = make_app_state();
+    const [first, second] = Object.values(state.users);
+    const messages = [first!, second!, first!].map((sender, index) =>
+        make_channel_message({
+            id: index + 1,
+            stream_id: 9,
+            topic: "lunch",
+            sender_id: sender.user_id,
+        }),
+    );
+    for (const message of messages) {
+        state.messages[message.id] = message;
+    }
+    state.narrows["topic:9:lunch"] = make_narrow_messages({message_ids: [1, 2, 3]});
+    const {container} = render_with_app(
+        () => <RecipientHeader message={messages[0]!} narrow={narrow} is_title={true} />,
+        {state},
+    );
+    expect(container.querySelector(".conversation-people-count")!.textContent).toBe(
+        "2 participants",
+    );
+    const pictures = container.querySelector<HTMLElement>(".conversation-people-pictures")!;
+    expect(pictures.querySelectorAll("img")).toHaveLength(2);
+    expect(pictures.dataset["tooltip"]).toBe(`${first!.full_name} and ${second!.full_name}`);
 });
 
 it("links the channel to its list of topics when the setting says so", () => {

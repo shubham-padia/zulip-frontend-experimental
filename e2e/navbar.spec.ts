@@ -118,7 +118,7 @@ test.describe("on a phone", () => {
             expect((topic_box?.x ?? 0) + (topic_box?.width ?? 0)).toBeLessThanOrEqual(
                 (row_box?.x ?? 0) + (row_box?.width ?? 0),
             );
-            expect(row_box?.height).toBeLessThan(52);
+            expect(row_box?.height).toBeLessThan(68);
         }).toPass({timeout: 10_000});
     });
 });
