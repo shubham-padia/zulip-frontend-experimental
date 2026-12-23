@@ -13,6 +13,7 @@
     justify-content: space-between;
     align-items: flex-end;
     gap: 6px;
+    padding-top: 6px;
 }
 
 /* As in Zulip, the send menu holds the link where the message needs the

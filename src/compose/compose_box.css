@@ -153,6 +153,15 @@
     border-radius: var(--border-radius-sheet);
     box-shadow: var(--box-shadow-panel);
     animation: compose-box-enter 320ms var(--easing-frosted);
+    transition:
+        border-color 150ms,
+        box-shadow 150ms;
+
+    /* The box is the message's field, so it shows the field's focus. */
+    &:has(.compose-textarea:focus, .compose-preview:focus-visible) {
+        border-color: var(--color-border-input-focus);
+        box-shadow: var(--box-shadow-input-focus), var(--box-shadow-panel);
+    }
 }
 
 @keyframes compose-box-enter {
@@ -172,9 +181,19 @@
     display: flex;
     align-items: flex-start;
     gap: 6px;
-    padding: 2px 2px 8px;
+    padding: 0 0 6px;
     min-width: 0;
     line-height: 1;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.compose-recipient-chevron {
+    flex: none;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+    /* Centered on the topic field, not on the field and its hint. */
+    margin-top: 9px;
+    color: var(--color-text-muted);
 }
 
 /* As Zulip's low-attention-recipient-row: while the box replies to
@@ -193,6 +212,17 @@
             opacity: 0;
         }
     }
+
+    /* The hidden chevron leaves no gap: the arrow before the topic
+       takes its place, and gives it back under the pointer. */
+    .channel-picker-button {
+        margin-inline-end: calc(-6px - var(--scaled-px) * 20);
+    }
+
+    .channel-picker-button:is(:hover, [aria-expanded="true"])
+        ~ .compose-recipient-chevron {
+        opacity: 0;
+    }
 }
 
 .compose-close-button {
@@ -202,42 +232,27 @@
     margin-inline: 4px 0;
 }
 
-.compose-recipient-chevron {
-    flex: none;
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
-    /* Centered on the topic field, not on the field and its hint. */
-    margin-top: 9px;
-    color: var(--color-text-muted);
-}
-
 .compose-content-field {
     /* The typeahead opens above the field. */
     position: relative;
     display: flex;
     flex: 1 1 0;
     min-width: 0;
-    background-color: var(--color-background-input);
-    border: 1px solid var(--color-line-strong);
+    /* Shows only to mark a mistake, files to drop or the preview. */
+    border: 1px solid transparent;
     border-radius: 10px;
     transition:
         border-color 150ms,
         box-shadow 150ms;
 
     &:has(.compose-preview) {
-        border-style: dashed;
+        border: 1px dashed var(--color-line-strong);
     }
 
     /* Files dragged over the open box, ready to drop. */
     .compose-box-dragging-files & {
         border-style: dashed;
         border-color: var(--color-accent);
-    }
-
-    &:has(.compose-textarea:focus),
-    &:has(.compose-preview:focus-visible) {
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus);
     }
 }
 
@@ -266,8 +281,7 @@
     }
 }
 
-/* The message field when the user must fix it before sending. It
-   comes after the focus styles so that it wins over them. */
+/* The message field when the user must fix it before sending. */
 .compose-content-field.compose-missing-field {
     border-color: var(--color-compose-missing-field-border);
     box-shadow: 0 0 0 3px var(--color-compose-missing-field-ring);
@@ -380,7 +394,7 @@
 }
 
 .compose-recipient-row + .compose-field-hint {
-    margin: -3px 2px 8px;
+    margin: 6px 8px 0;
 }
 
 /* The row under the message: formatting buttons and Send. */
@@ -389,7 +403,7 @@
     align-items: center;
     gap: 2px;
     min-width: 0;
-    padding-top: 8px;
+    padding-top: 6px;
 }
 
 .compose-toolbar-scroller {
