@@ -10,7 +10,6 @@ import * as z from "zod/mini";
 
 import {update_channel} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
-import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
 import {
@@ -64,41 +63,7 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
     return (
         <>
             <ChannelAdminOnlyTip channel={props.channel} />
-            <SettingsSubsection>
-                <div class="channel-settings-description-row">
-                    <Show
-                        when={props.channel.rendered_description !== ""}
-                        fallback={
-                            <p class="channel-settings-no-description">
-                                {$t({
-                                    defaultMessage: "No description.",
-                                })}
-                            </p>
-                        }
-                    >
-                        <RenderedText
-                            class="channel-settings-description"
-                            html={props.channel.rendered_description}
-                        />
-                    </Show>
-                    <Show when={may_edit()}>
-                        <SettingsButton variant="neutral" size="compact" on_click={props.on_edit}>
-                            {$t({defaultMessage: "Edit"})}
-                        </SettingsButton>
-                    </Show>
-                </div>
-                <p class="channel-settings-creation">
-                    <CreationDetails
-                        creator_id={props.channel.creator_id}
-                        date_created={props.channel.date_created}
-                    />{" "}
-                    {$t(
-                        {defaultMessage: "Channel ID: {channel_id}."},
-                        {channel_id: props.channel.stream_id},
-                    )}
-                </p>
-            </SettingsSubsection>
-            <Show when={has_folders_feature() || may_email()}>
+            <Show when={may_edit() || has_folders_feature() || may_email()}>
                 <SettingsSubsection
                     title={$t({defaultMessage: "Settings"})}
                     status={
@@ -110,6 +75,15 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                         />
                     }
                 >
+                    <Show when={may_edit()}>
+                        <SettingsField label={$t({defaultMessage: "Name and description"})}>
+                            <div>
+                                <SettingsButton variant="neutral" on_click={props.on_edit}>
+                                    {$t({defaultMessage: "Edit"})}
+                                </SettingsButton>
+                            </div>
+                        </SettingsField>
+                    </Show>
                     <Show when={has_folders_feature()}>
                         <ChannelFolderField
                             id="channel_folder_id"
@@ -166,6 +140,16 @@ export function ChannelGeneralTab(props: {channel: ChannelInfo; on_edit: () => v
                     </Show>
                 </SettingsSubsection>
             </Show>
+            <p class="channel-settings-creation">
+                <CreationDetails
+                    creator_id={props.channel.creator_id}
+                    date_created={props.channel.date_created}
+                />{" "}
+                {$t(
+                    {defaultMessage: "Channel ID: {channel_id}."},
+                    {channel_id: props.channel.stream_id},
+                )}
+            </p>
             <Show when={email_open()}>
                 <ChannelEmailDialog
                     channel={props.channel}

@@ -71,6 +71,7 @@ export function ChannelsTabs(props: {tab: ChannelsTab}): JSX.Element {
     });
     return (
         <SegmentedLinks<ChannelsTab>
+            class="channels-overlay-tabs"
             label={$t({defaultMessage: "Channel lists"})}
             value={props.tab}
             tabs={[

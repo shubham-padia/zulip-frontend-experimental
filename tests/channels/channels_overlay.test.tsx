@@ -151,7 +151,7 @@ describe("ChannelsOverlay", () => {
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark");
 
         await go_to("#channels/all");
-        container.querySelector<HTMLElement>(".channels-overlay-panel")!.click();
+        container.querySelector<HTMLElement>(".channels-overlay-body")!.click();
         expect(container.querySelector("dialog")).not.toBeNull();
         container.querySelector("dialog")!.click();
         await next_task();

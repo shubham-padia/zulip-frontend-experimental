@@ -109,7 +109,7 @@
 
 .settings-nav-row-current,
 .settings-nav-row-current:hover {
-    background-color: light-dark(hsl(217deg 100% 95%), hsl(217deg 45% 27%));
+    background-color: var(--color-background-current-row);
     color: light-dark(hsl(217deg 72% 40%), hsl(217deg 90% 86%));
     font-weight: 600;
 }
