@@ -24,7 +24,7 @@ import {
     CreateFolderDialog,
     DeleteFolderDialog,
     ManageFolderDialog,
-} from "../settings/sections/channel_folders.tsx";
+} from "../settings/sections/channel_folder_dialogs.tsx";
 import {SettingsButton, SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";

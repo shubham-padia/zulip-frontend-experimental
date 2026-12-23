@@ -12,7 +12,7 @@ import {
 import type {AppState} from "../state/types.ts";
 
 import {allowed_bot_types} from "./sections/bots_data.ts";
-import {can_add_custom_emoji} from "./sections/emoji_settings.tsx";
+import {can_add_custom_emoji} from "./sections/emoji_permissions.ts";
 import type {SettingsSection} from "./settings_sections.ts";
 
 export function can_see_section(state: AppState, section: SettingsSection): boolean {

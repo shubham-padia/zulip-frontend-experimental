@@ -10,7 +10,7 @@ import {Show, createSignal, flush} from "solid-js";
 
 import type {ChannelFolderSettings} from "../settings/api/channel_folders.ts";
 import {read_channel_folders} from "../settings/api/channel_folders.ts";
-import {ManageFolderDialog} from "../settings/sections/channel_folders.tsx";
+import {ManageFolderDialog} from "../settings/sections/channel_folder_dialogs.tsx";
 import {use_app} from "../state/app_context.ts";
 
 const [managing_folder_id, set_managing_folder_id] = createSignal<number | undefined>(undefined);
