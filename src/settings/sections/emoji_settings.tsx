@@ -8,11 +8,11 @@ import "./emoji_settings.css";
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
-import {Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
+import {Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
-import {load_server_emoji_data} from "../../emoji/use_emoji_data.ts";
+import {use_server_emoji_data} from "../../emoji/use_emoji_data.ts";
 import {$t} from "../../i18n.ts";
 import {CircleAlertIcon, ImageIcon, PlusIcon, TrashIcon, UploadIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -70,27 +70,11 @@ export function can_deactivate_custom_emoji(state: AppState, emoji: RealmEmoji):
 // The names of the default emoji, which a custom emoji of the same
 // name overrides. Undefined until the server's emoji data arrives.
 function use_default_emoji_names(state: AppState): Accessor<Set<string> | undefined> {
-    const [names, set_names] = createSignal<Set<string> | undefined>(undefined);
-    createEffect(
-        () => state.realm.server_emoji_data_url,
-        (url) => {
-            let current = true;
-            void (async () => {
-                try {
-                    const data = await load_server_emoji_data(url);
-                    if (current) {
-                        set_names(new Set(Object.values(data.code_to_names).flat()));
-                    }
-                } catch {
-                    // Without the data, no override warnings show.
-                }
-            })();
-            return () => {
-                current = false;
-            };
-        },
-    );
-    return names;
+    const server_data = use_server_emoji_data(state);
+    return createMemo(() => {
+        const data = server_data();
+        return data === undefined ? undefined : new Set(Object.values(data.code_to_names).flat());
+    });
 }
 
 // Spaces become underscores, as the server stores names.
