@@ -84,7 +84,7 @@
         border-radius: var(--border-radius-title-tile);
     }
 
-    .conversation-picture {
+    .conversation-title-picture {
         margin-inline-end: var(--message-row-column-gap);
     }
 
