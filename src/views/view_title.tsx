@@ -6,7 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {AlarmClockIcon, CalendarIcon, ClockIcon, FileTextIcon, InboxIcon} from "../icons.tsx";
+import {navigation_icons} from "../icons.tsx";
 import {TitleDescription} from "../layout/title_parts.tsx";
 import type {AppState} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
@@ -62,19 +62,19 @@ export function ViewTitle(props: {view: ViewKind}): JSX.Element {
             <span class="narrow-title-icon">
                 <Switch>
                     <Match when={props.view === "inbox"}>
-                        <InboxIcon class="app-icon" />
+                        <navigation_icons.inbox class="app-icon" />
                     </Match>
                     <Match when={props.view === "recent"}>
-                        <ClockIcon class="app-icon" />
+                        <navigation_icons.recent class="app-icon" />
                     </Match>
                     <Match when={props.view === "drafts"}>
-                        <FileTextIcon class="app-icon" />
+                        <navigation_icons.drafts class="app-icon" />
                     </Match>
                     <Match when={props.view === "scheduled"}>
-                        <CalendarIcon class="app-icon" />
+                        <navigation_icons.scheduled class="app-icon" />
                     </Match>
                     <Match when={props.view === "reminders"}>
-                        <AlarmClockIcon class="app-icon" />
+                        <navigation_icons.reminders class="app-icon" />
                     </Match>
                 </Switch>
             </span>

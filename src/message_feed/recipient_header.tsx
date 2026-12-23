@@ -14,12 +14,11 @@ import {
     ChannelIcon,
     CheckIcon,
     ChevronRightIcon,
-    DirectMessageIcon,
     EditIcon,
     ExternalLinkIcon,
-    HashtagIcon,
     LinkIcon,
     MoreVerticalIcon,
+    navigation_icons,
 } from "../icons.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import {sorted_other_user_ids} from "../narrow_terms.ts";
@@ -158,7 +157,9 @@ function ChannelHeader(
                 >
                     <Show
                         when={channel()}
-                        fallback={<HashtagIcon class="recipient-header-channel-icon" />}
+                        fallback={
+                            <navigation_icons.channel class="recipient-header-channel-icon" />
+                        }
                     >
                         {(channel) => (
                             <ChannelIcon
@@ -497,7 +498,7 @@ function DirectMessageHeader(
     );
     return (
         <div class="recipient-header recipient-header-dm">
-            <DirectMessageIcon class="recipient-header-dm-icon" />
+            <navigation_icons.direct_message class="recipient-header-dm-icon" />
             <a
                 class="recipient-header-dm-label text-selectable-link"
                 href={url()}

@@ -7,7 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {InboxIcon, RecentIcon} from "../icons.tsx";
+import {navigation_icons} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import {use_app} from "../state/app_context.ts";
 import {$t_jsx, bold} from "../t_jsx.tsx";
@@ -85,7 +85,7 @@ export function ViewIntroDialog(props: {
                               },
                               {
                                   "z-icon-inbox": () => (
-                                      <InboxIcon class="onboarding-dialog-icon" />
+                                      <navigation_icons.inbox class="onboarding-dialog-icon" />
                                   ),
                                   "z-highlight": bold,
                               },
@@ -97,7 +97,7 @@ export function ViewIntroDialog(props: {
                               },
                               {
                                   "z-icon-recent": () => (
-                                      <RecentIcon class="onboarding-dialog-icon" />
+                                      <navigation_icons.recent class="onboarding-dialog-icon" />
                                   ),
                                   "z-highlight": bold,
                               },

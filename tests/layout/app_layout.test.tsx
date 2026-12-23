@@ -252,7 +252,7 @@ describe("AppLayout", () => {
         expect(container.querySelector(".stub-compose-box")).toBeNull();
         expect(text(container, ".narrow-title-name")).toBe("Scheduled messages");
         expect(
-            container.querySelector(":scope .narrow-title-icon .zulip-icon-calendar"),
+            container.querySelector(":scope .narrow-title-icon .zulip-icon-calendar-days"),
         ).not.toBeNull();
         expect(container.querySelector(".narrow-title-description")).toBeNull();
         expect(document.title).toBe("Scheduled messages - Zulip Dev - Zulip");

@@ -7,7 +7,7 @@ import * as z from "zod/mini";
 
 import {FilterField} from "../controls/filter_field.tsx";
 import {$t, $t_parts} from "../i18n.ts";
-import {InboxIcon, SearchIcon} from "../icons.tsx";
+import {SearchIcon, navigation_icons} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {EmptyState} from "../views/empty_state.tsx";
@@ -134,7 +134,7 @@ export function InboxView(): JSX.Element {
                     }
                 >
                     <EmptyState
-                        icon={<InboxIcon class="app-icon" />}
+                        icon={<navigation_icons.inbox class="app-icon" />}
                         title={$t({
                             defaultMessage: "There are no unread messages in your inbox.",
                         })}

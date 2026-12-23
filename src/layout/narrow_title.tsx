@@ -8,19 +8,7 @@ import {Match, Show, Switch, createMemo} from "solid-js";
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
-import {
-    AllMessagesIcon,
-    AtSignIcon,
-    ChannelIcon,
-    CheckIcon,
-    ChevronRightIcon,
-    DirectMessageIcon,
-    FollowIcon,
-    HashtagIcon,
-    SearchIcon,
-    SmileIcon,
-    StarIcon,
-} from "../icons.tsx";
+import {ChannelIcon, CheckIcon, ChevronRightIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -146,7 +134,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
             fallback={
                 <>
                     <span class="narrow-title-icon">
-                        <HashtagIcon class="app-icon" />
+                        <navigation_icons.channel class="app-icon" />
                     </span>
                     <h1 class="narrow-title-name">{$t({defaultMessage: "Unknown channel"})}</h1>
                     <Show when={props.topic === undefined}>
@@ -266,7 +254,7 @@ function named_view(narrow: Narrow, state: AppState): NamedView | undefined {
     switch (narrow.kind) {
         case "combined_feed":
             return {
-                icon: AllMessagesIcon,
+                icon: navigation_icons.combined_feed,
                 title: $t({defaultMessage: "Combined feed"}),
                 // A spectator mutes nothing.
                 description: state.is_spectator
@@ -279,14 +267,14 @@ function named_view(narrow: Narrow, state: AppState): NamedView | undefined {
             };
         case "mentions":
             return {
-                icon: AtSignIcon,
+                icon: navigation_icons.mentions,
                 title: $t({defaultMessage: "Mentions"}),
                 description: $t({defaultMessage: "Messages where you are mentioned."}),
                 help_path: "/help/view-your-mentions",
             };
         case "starred":
             return {
-                icon: StarIcon,
+                icon: navigation_icons.starred,
                 title: $t({defaultMessage: "Starred messages"}),
                 description: $t({
                     defaultMessage: "Important messages, tasks, and other useful references.",
@@ -295,7 +283,7 @@ function named_view(narrow: Narrow, state: AppState): NamedView | undefined {
             };
         case "my_reactions":
             return {
-                icon: SmileIcon,
+                icon: navigation_icons.my_reactions,
                 title: $t({defaultMessage: "Reactions"}),
                 description: $t({defaultMessage: "Emoji reactions to your messages."}),
                 help_path: "/help/emoji-reactions",
@@ -325,19 +313,19 @@ function NamedViewTitle(props: {view: NamedView}): JSX.Element {
 function filter_icon(terms: readonly NarrowCanonicalTerm[]): Component<{class: string}> {
     switch (sorted_term_types(terms)[0]) {
         case "in-all":
-            return AllMessagesIcon;
+            return navigation_icons.combined_feed;
         case "is-dm":
-            return DirectMessageIcon;
+            return navigation_icons.direct_message;
         case "not-is-dm":
-            return HashtagIcon;
+            return navigation_icons.channel;
         case "is-starred":
-            return StarIcon;
+            return navigation_icons.starred;
         case "is-mentioned":
-            return AtSignIcon;
+            return navigation_icons.mentions;
         case "is-resolved":
             return CheckIcon;
         case "is-followed":
-            return FollowIcon;
+            return navigation_icons.followed_topic;
         default:
             return SearchIcon;
     }
@@ -398,7 +386,7 @@ export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
                     {(narrow) => (
                         <>
                             <span class="narrow-title-icon">
-                                <DirectMessageIcon class="app-icon" />
+                                <navigation_icons.direct_message class="app-icon" />
                             </span>
                             <h1 dir="auto" class="narrow-title-name">
                                 {direct_message_title(narrow().user_ids, state)}

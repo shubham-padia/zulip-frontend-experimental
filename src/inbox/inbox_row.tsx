@@ -4,7 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
-import {UsersIcon} from "../icons.tsx";
+import {navigation_icons} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -96,7 +96,12 @@ function DirectMessageAvatar(props: {user_ids: number[]}): JSX.Element {
     const user = (): User | undefined =>
         props.user_ids.length === 1 ? state.users[props.user_ids[0]!] : undefined;
     return (
-        <Show when={user()} fallback={<UsersIcon class="inbox-dm-avatar inbox-dm-group-icon" />}>
+        <Show
+            when={user()}
+            fallback={
+                <navigation_icons.group_direct_message class="inbox-dm-avatar inbox-dm-group-icon" />
+            }
+        >
             {(found) => (
                 <Show
                     when={!is_user_muted(state, found().user_id)}

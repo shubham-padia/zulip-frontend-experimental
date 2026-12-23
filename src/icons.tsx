@@ -80,15 +80,15 @@ export function ChannelIcon(
     },
 ): JSX.Element {
     return (
-        <Switch fallback={<HashtagIcon class={props.class} />}>
+        <Switch fallback={<navigation_icons.channel class={props.class} />}>
             <Match when={props.channel.is_archived === true}>
-                <ArchiveIcon class={props.class} />
+                <navigation_icons.archived_channel class={props.class} />
             </Match>
             <Match when={props.channel.invite_only}>
-                <LockIcon class={props.class} />
+                <navigation_icons.private_channel class={props.class} />
             </Match>
             <Match when={props.channel.is_web_public}>
-                <GlobeIcon class={props.class} />
+                <navigation_icons.web_public_channel class={props.class} />
             </Match>
         </Switch>
     );
@@ -1253,3 +1253,28 @@ export function HandshakeIcon(props: IconProps): JSX.Element {
         </Icon>
     );
 }
+
+// The icons of the views and conversations, by what they stand for.
+// The sidebar, the titles, the headers above messages and the lists all
+// take them from here, so that they match.
+export const navigation_icons = {
+    // Views.
+    inbox: InboxIcon,
+    recent: RecentIcon,
+    combined_feed: AllMessagesIcon,
+    mentions: AtSignIcon,
+    my_reactions: SmileIcon,
+    starred: StarIcon,
+    drafts: DraftsIcon,
+    scheduled: CalendarDaysIcon,
+    reminders: AlarmClockIcon,
+    // Channels, also ones that are not known.
+    channel: HashtagIcon,
+    private_channel: LockIcon,
+    web_public_channel: GlobeIcon,
+    archived_channel: ArchiveIcon,
+    followed_topic: FollowIcon,
+    // Direct messages.
+    direct_message: DirectMessageIcon,
+    group_direct_message: UsersIcon,
+};

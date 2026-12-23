@@ -7,7 +7,7 @@ import {Show} from "solid-js";
 import {vivid_channel_color} from "../channel_color.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {BellOffIcon, ChannelIcon, ChevronDownIcon, DirectMessageIcon} from "../icons.tsx";
+import {BellOffIcon, ChannelIcon, ChevronDownIcon, navigation_icons} from "../icons.tsx";
 import {InboxChannelMenuButton} from "../popovers/inbox_channel_menu_button.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {FoldKind} from "../tooltips/fold_tooltip.tsx";
@@ -162,7 +162,7 @@ export function InboxDirectMessageSection(props: {
                 folds={props.folds}
                 section_id={DM_SECTION_ID}
                 title={$t({defaultMessage: "Direct messages"})}
-                icon={<DirectMessageIcon class="inbox-group-icon" />}
+                icon={<navigation_icons.direct_message class="inbox-group-icon" />}
                 unread_count={props.direct_messages.unread_count}
                 has_unread_mention={props.direct_messages.has_unread_mention}
             />

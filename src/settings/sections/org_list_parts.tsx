@@ -4,7 +4,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {GlobeIcon, HashtagIcon, LockIcon} from "../../icons.tsx";
+import {navigation_icons} from "../../icons.tsx";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import type {SettingsChannel} from "../api/channels.ts";
 import {TaggedText} from "../controls/settings_list.tsx";
@@ -64,12 +64,12 @@ export function HelpCenterText(props: {text: string; path: string}): JSX.Element
 // channel, a globe for a web-public one, and a hashtag otherwise.
 export function ChannelPrivacyIcon(props: {channel: SettingsChannel; class: string}): JSX.Element {
     return (
-        <Switch fallback={<HashtagIcon class={props.class} />}>
+        <Switch fallback={<navigation_icons.channel class={props.class} />}>
             <Match when={props.channel.invite_only}>
-                <LockIcon class={props.class} />
+                <navigation_icons.private_channel class={props.class} />
             </Match>
             <Match when={props.channel.is_web_public}>
-                <GlobeIcon class={props.class} />
+                <navigation_icons.web_public_channel class={props.class} />
             </Match>
         </Switch>
     );

@@ -6,7 +6,7 @@ import {Show} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
-import {FollowIcon} from "../icons.tsx";
+import {navigation_icons} from "../icons.tsx";
 import {narrow_permalink_hash} from "../narrow_url.ts";
 import {
     SidebarPopoverButton,
@@ -60,7 +60,7 @@ function TopicMarker(props: {item: TopicListItem}): JSX.Element {
                         aria-label={$t({defaultMessage: "You follow this topic."})}
                         role="img"
                     >
-                        <FollowIcon class="topic-followed-icon" />
+                        <navigation_icons.followed_topic class="topic-followed-icon" />
                     </span>
                 </Show>
             }

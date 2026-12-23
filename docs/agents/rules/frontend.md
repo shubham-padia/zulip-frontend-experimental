@@ -62,6 +62,7 @@ a shared place once a second part of the app needs it.
 | For                                                      | Use                                                                              |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | A button with text, or a link that looks like one        | `Button`, `ButtonLink` in `src/controls/button.tsx`                              |
+| The icon of a view, a channel or a direct message        | `navigation_icons`, `ChannelIcon` in `src/icons.tsx`                             |
 | A button that is only an icon, to close, clear or delete | `IconButton`, `IconButtonLink` in `src/controls/icon_button.tsx`                 |
 | A field that filters the list below it                   | `FilterField` in `src/controls/filter_field.tsx`                                 |
 | A button that copies text                                | `CopyButton` in `src/controls/copy_button.tsx`; `create_copied_state` for others |

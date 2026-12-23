@@ -22,6 +22,11 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
 - Colors come from named CSS variables, defined with `hsl()`. No hex,
   named or `rgb()` colors outside the palette definition. Dark theme
   overrides colors only.
+- What has no surface at rest, such as icon buttons and list rows, takes
+  its states from `--color-background-quiet-hover`,
+  `--color-background-quiet-pressed` and
+  `--color-background-quiet-selected`. Shadows are for what floats, such
+  as menus and dialogs.
 - Review CSS for redundant rules: rules immediately overridden by a
   more specific selector, duplicated selector lists, or overrides
   that scoping (for example `:not()`) would remove.

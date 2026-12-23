@@ -25,9 +25,8 @@ import {
     CheckIcon,
     ChevronRightIcon,
     CloseIcon,
-    DirectMessageIcon,
     FileTextIcon,
-    HashtagIcon,
+    navigation_icons,
 } from "../icons.tsx";
 import {
     format_exact_time,
@@ -104,7 +103,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
             when={channel_draft()}
             fallback={
                 <div class="recipient-header recipient-header-dm draft-card-header">
-                    <DirectMessageIcon class="recipient-header-dm-icon" />
+                    <navigation_icons.direct_message class="recipient-header-dm-icon" />
                     <span
                         class={[
                             "recipient-header-dm-label",
@@ -143,7 +142,9 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                         <span class="recipient-header-channel-name">
                             <Show
                                 when={channel()}
-                                fallback={<HashtagIcon class="recipient-header-channel-icon" />}
+                                fallback={
+                                    <navigation_icons.channel class="recipient-header-channel-icon" />
+                                }
                             >
                                 {(known) => (
                                     <ChannelIcon

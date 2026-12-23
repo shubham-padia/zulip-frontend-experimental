@@ -16,7 +16,7 @@ import {Button} from "../controls/button.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t} from "../i18n.ts";
-import {CheckIcon, ClockIcon, SearchIcon} from "../icons.tsx";
+import {CheckIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {use_app} from "../state/app_context.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
@@ -351,7 +351,7 @@ export function RecentView(): JSX.Element {
                         }
                     >
                         <EmptyState
-                            icon={<ClockIcon class="app-icon" />}
+                            icon={<navigation_icons.recent class="app-icon" />}
                             title={$t({defaultMessage: "No conversations."})}
                         />
                     </Show>

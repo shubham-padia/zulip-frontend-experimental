@@ -8,13 +8,7 @@ import {For, Match, Show, Switch, createMemo} from "solid-js";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, intl} from "../i18n.ts";
-import {
-    CalendarIcon,
-    ChannelIcon,
-    ChevronRightIcon,
-    DirectMessageIcon,
-    HashtagIcon,
-} from "../icons.tsx";
+import {CalendarIcon, ChannelIcon, ChevronRightIcon, navigation_icons} from "../icons.tsx";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
@@ -36,7 +30,7 @@ function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Elemen
             <span class="scheduled-message-channel">
                 <Show
                     when={channel()}
-                    fallback={<HashtagIcon class="scheduled-message-recipient-icon" />}
+                    fallback={<navigation_icons.channel class="scheduled-message-recipient-icon" />}
                 >
                     {(found) => (
                         <ChannelIcon class="scheduled-message-recipient-icon" channel={found()} />
@@ -73,7 +67,7 @@ function DirectMessageRecipient(props: {user_ids: number[]}): JSX.Element {
     };
     return (
         <span class="scheduled-message-dm">
-            <DirectMessageIcon class="scheduled-message-recipient-icon" />
+            <navigation_icons.direct_message class="scheduled-message-recipient-icon" />
             <span class="scheduled-message-dm-label">{label()}</span>
         </span>
     );

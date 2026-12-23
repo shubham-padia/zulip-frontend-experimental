@@ -10,7 +10,7 @@ import {get_channel_topics} from "../api/messages.ts";
 import {FilterField} from "../controls/filter_field.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {HashtagIcon, SearchIcon} from "../icons.tsx";
+import {SearchIcon, navigation_icons} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscribed_channel} from "../state/channel_info.ts";
 import type {ChannelInfo, TopicSummary} from "../state/types.ts";
@@ -138,7 +138,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
             fallback={
                 <InboxPage search="">
                     <EmptyState
-                        icon={<HashtagIcon class="app-icon" />}
+                        icon={<navigation_icons.channel class="app-icon" />}
                         title={$t({
                             defaultMessage:
                                 "This channel doesn't exist, or you are not allowed to view it.",
@@ -194,7 +194,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                                 }
                             >
                                 <EmptyState
-                                    icon={<HashtagIcon class="app-icon" />}
+                                    icon={<navigation_icons.channel class="app-icon" />}
                                     title={$t({
                                         defaultMessage: "There are no topics in this view.",
                                     })}

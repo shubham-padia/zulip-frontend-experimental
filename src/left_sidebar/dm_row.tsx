@@ -7,7 +7,7 @@ import {Show, createEffect} from "solid-js";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
-import {BotIcon, UsersIcon} from "../icons.tsx";
+import {BotIcon, navigation_icons} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -27,7 +27,7 @@ function DmIcon(props: {item: DmListItem}): JSX.Element {
                 when={props.item.presence}
                 fallback={
                     <Show when={props.item.is_group}>
-                        <UsersIcon class="dm-group-icon" />
+                        <navigation_icons.group_direct_message class="dm-group-icon" />
                     </Show>
                 }
             >

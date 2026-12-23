@@ -10,7 +10,7 @@ import {For, createMemo} from "solid-js";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {AlarmClockIcon, DirectMessageIcon} from "../icons.tsx";
+import {navigation_icons} from "../icons.tsx";
 import {SendLaterCard, SendLaterView} from "../scheduled_messages/send_later.tsx";
 import {use_app} from "../state/app_context.ts";
 
@@ -35,7 +35,7 @@ export function RemindersView(): JSX.Element {
         <SendLaterView
             class="reminders-view"
             is_empty={reminders().length === 0}
-            empty_icon={<AlarmClockIcon class="app-icon" />}
+            empty_icon={<navigation_icons.reminders class="app-icon" />}
             empty_title={$t({defaultMessage: "No reminders scheduled."})}
             first_card={take_reminder_to_show}
         >
@@ -46,7 +46,7 @@ export function RemindersView(): JSX.Element {
                         data-reminder-id={reminder.reminder_id}
                         recipient={
                             <span class="scheduled-message-dm">
-                                <DirectMessageIcon class="scheduled-message-recipient-icon" />
+                                <navigation_icons.direct_message class="scheduled-message-recipient-icon" />
                                 <span class="scheduled-message-dm-label">
                                     {$t({defaultMessage: "Notification Bot to you"})}
                                 </span>
