@@ -1,6 +1,10 @@
 .trailing-bookend {
     padding: 4px 16px 10px;
 
+    &.trailing-bookend-beside-button {
+        padding-inline-end: calc(var(--scaled-px) * 32 + 16px);
+    }
+
     &:empty {
         display: none;
     }

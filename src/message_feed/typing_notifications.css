@@ -30,11 +30,6 @@
         transform: none;
     }
 
-    &.typing-notifications-button-room {
-        /* The button's 40px and its 14px from the edge. */
-        height: calc(var(--scaled-px) * 54);
-    }
-
     @media (prefers-reduced-motion: reduce) {
         transition: none;
     }

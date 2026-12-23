@@ -34,6 +34,8 @@ export function TrailingBookend(props: {
     channel_id: number;
     // The feed's messages.
     message_ids: readonly number[];
+    // It ends beside the button that floats at the feed's end.
+    beside_button: boolean;
     // Watches the bookend's size, until the returned function runs.
     observe_size: (element: Element) => () => void;
 }): JSX.Element {
@@ -86,7 +88,7 @@ export function TrailingBookend(props: {
             ref={(element) => {
                 bookend_element = element;
             }}
-            class="trailing-bookend"
+            class={["trailing-bookend", {"trailing-bookend-beside-button": props.beside_button}]}
         >
             <Switch>
                 <Match when={state.is_spectator}>

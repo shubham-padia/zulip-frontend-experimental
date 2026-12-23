@@ -183,6 +183,8 @@ function BlockView(props: {
     // The feed's first block sits at the top of the sheet, with no
     // gap above its header.
     first: boolean;
+    // The block ends beside the button that floats at the feed's end.
+    beside_button: boolean;
     // The block is a continued one at the top of the screen, so it
     // shows its conversation's header, stuck there.
     stuck: boolean;
@@ -232,6 +234,7 @@ function BlockView(props: {
                 {
                     "recipient-block-dm": state.messages[props.block.key]?.type === "private",
                     "recipient-block-first": props.first,
+                    "recipient-block-beside-button": props.beside_button,
                     "recipient-block-continued": props.block.continued,
                     "recipient-block-continues": props.block.continues,
                     "recipient-block-faded": props.faded,
@@ -1455,6 +1458,7 @@ function NarrowFeed(props: {
                                             narrow={props.narrow}
                                             channel_id={id()}
                                             message_ids={message_ids()}
+                                            beside_button={next_conversation_mode() !== undefined}
                                             observe_size={observe_block_size}
                                         />
                                     )}
@@ -1462,7 +1466,6 @@ function NarrowFeed(props: {
                             ) : key === TYPING_ITEM ? (
                                 <TypingNotifications
                                     narrow={props.narrow}
-                                    makes_room_for_button={next_conversation_mode() !== undefined}
                                     observe_size={observe_block_size}
                                 />
                             ) : (
@@ -1484,6 +1487,10 @@ function NarrowFeed(props: {
                                             <BlockView
                                                 block={block()}
                                                 first={key === block_keys()[0]}
+                                                beside_button={
+                                                    key === block_keys().at(-1) &&
+                                                    next_conversation_mode() !== undefined
+                                                }
                                                 stuck={key === stuck_key()}
                                                 topic_edits={topic_edits}
                                                 narrow={props.narrow}

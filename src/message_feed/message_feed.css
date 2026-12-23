@@ -36,6 +36,16 @@
     }
 }
 
+/* Leaves the feed's last message out of the way of the button to the
+   next conversation, which is as wide as this less 8px. */
+@media screen {
+    .recipient-block-beside-button
+        > .recipient-block-messages
+        > .message-row:last-child {
+        margin-inline-end: calc(var(--scaled-px) * 32 + 8px);
+    }
+}
+
 /* Lies over the block, and starts a header's height above it, where
    the previous block's header begins to scroll away. */
 .recipient-block-stuck-header {
