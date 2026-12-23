@@ -39,6 +39,32 @@
     }
 }
 
+/* A picture that takes a while. Without a color, as it may yet turn out
+   to be an uploaded one. */
+.user-initials.user-initials-pending {
+    position: relative;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-quiet-hover);
+
+    &::before {
+        animation: user-initials-pending-enter 200ms;
+    }
+}
+
+.user-initials-pending-picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+}
+
+@keyframes user-initials-pending-enter {
+    from {
+        opacity: 0;
+    }
+}
+
 .user-initials-color-0 {
     --color-user-initials: var(--color-user-initials-blue);
 }

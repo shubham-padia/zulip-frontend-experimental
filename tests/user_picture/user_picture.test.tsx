@@ -212,3 +212,24 @@ it.each(["load", "error"] as const)(
         dispose();
     },
 );
+
+it("shows initials without a color while a picture takes long", async () => {
+    stub_picture("\u{89}PNG IHDR pHYs eXIf");
+    vi.useFakeTimers();
+    const app = show_picture("/user_avatars/2/slow.png");
+    vi.advanceTimersByTime(1000);
+    flush();
+    vi.useRealTimers();
+    const pending = app.container.querySelector<HTMLElement>(".picture.user-initials-pending")!;
+    expect(pending.dataset["initials"]).toBe("AK");
+    expect(pending.className).not.toContain("user-initials-color");
+    pending.querySelector("img")!.dispatchEvent(new Event("load"));
+    await vi.waitFor(() => {
+        flush();
+        expect(app.container.querySelector(".user-initials")).toBeNull();
+    });
+    expect(app.container.querySelector("img.picture")!.getAttribute("src")).toBe(
+        "/user_avatars/2/slow.png",
+    );
+    app.dispose();
+});
