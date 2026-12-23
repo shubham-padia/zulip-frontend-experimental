@@ -574,25 +574,6 @@
     );
 }
 
-/* The "@" of unread mentions, beside the count. */
-.unread-mention-marker {
-    flex: none;
-    margin-inline-start: auto;
-    color: var(--color-mention-text);
-    font-size: calc(var(--scaled-px) * 12);
-    font-weight: 600;
-    line-height: 1;
-
-    & + .unread-count {
-        margin-inline-start: -6px;
-    }
-}
-
-.unread-mention-marker-muted {
-    color: var(--color-unread-count-muted);
-    opacity: var(--opacity-left-sidebar-muted);
-}
-
 .topic-policy-marker {
     display: flex;
     flex: none;
@@ -603,6 +584,31 @@
     & + .unread-count {
         margin-inline-start: -6px;
     }
+}
+
+/* The "@" of unread mentions, beside the count. */
+.unread-mention-marker {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--color-mention-text);
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 600;
+    line-height: 1;
+
+    /* The count stands right after it, in the same color. */
+    & + .unread-count {
+        min-width: 0;
+        margin-inline-start: -9px;
+    }
+
+    &:not(.unread-mention-marker-muted) + .unread-count {
+        color: var(--color-mention-text);
+    }
+}
+
+.unread-mention-marker-muted {
+    color: var(--color-unread-count-muted);
+    opacity: var(--opacity-left-sidebar-muted);
 }
 
 .topic-policy-icon {
