@@ -102,11 +102,14 @@ describe("OrganizationBotsSection", () => {
         rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
         const container = rendered.container;
         const rows = [...container.querySelectorAll(":scope tbody tr")];
-        expect(rows.map((element) => element.querySelector("td")!.textContent)).toEqual([
-            "Commit Bot",
-            "Hook Bot",
-            "Notification Bot",
-        ]);
+        expect(
+            rows.map((element) => element.querySelector(".settings-user-pill")!.textContent),
+        ).toEqual(["Commit Bot", "Hook Bot", "Notification Bot"]);
+        // Its column shows only in wide windows.
+        const {email} = rendered.state.users[31]!;
+        expect(
+            row(container, "Hook Bot").querySelector(".settings-bots-email-line")!.textContent,
+        ).toBe(email);
         expect(row(container, "Notification Bot").textContent).toContain("No owner");
         expect(row(container, "Hook Bot").textContent).toContain("King Hamlet");
         expect(row(container, "Hook Bot").textContent).toContain("Incoming webhook");
