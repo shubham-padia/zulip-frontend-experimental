@@ -6,19 +6,18 @@
 import "./channels_overlay.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal, createUniqueId} from "solid-js";
+import {Show, createEffect, createMemo, createSignal} from "solid-js";
 
 import {ButtonLink} from "../controls/button.tsx";
-import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {CloseIcon, PlusIcon} from "../icons.tsx";
-import {OverlayModal} from "../layout/overlay_modal.tsx";
+import {PlusIcon} from "../icons.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, is_subscribed_to} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 
+import {BrowseOverlay} from "./browse_overlay.tsx";
 import {can_create_channels} from "./channel_permissions.ts";
 import {ChannelSettingsPane} from "./channel_settings_pane.tsx";
 import {ChannelList} from "./channels_list.tsx";
@@ -85,7 +84,6 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
 
 function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JSX.Element {
     const {state} = use_app();
-    const title_id = createUniqueId();
     const can_create = (): boolean => can_create_channels(state);
     const is_creating = (): boolean => props.route.kind === "new" && can_create();
     const open_channel_id = (): number | undefined =>
@@ -94,88 +92,61 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
     const [filter, set_filter] = createSignal("");
     let dialog: HTMLDialogElement | undefined;
     return (
-        <OverlayModal
-            class={[
-                "channels-overlay",
-                {"channels-overlay-detail-open": open_channel_id() !== undefined},
-            ]}
-            labelled_by={title_id}
+        <BrowseOverlay
+            title={$t({defaultMessage: "Channels"})}
+            create_button={
+                <Show when={can_create()}>
+                    <ButtonLink
+                        variant="secondary"
+                        class="channels-overlay-create"
+                        data-tooltip={$t({defaultMessage: "Create new channel"})}
+                        data-tooltip-hotkey="N"
+                        href={new_channel_hash}
+                    >
+                        <PlusIcon class="channels-overlay-create-icon" />
+                        {$t({defaultMessage: "New channel"})}
+                    </ButtonLink>
+                </Show>
+            }
+            list={
+                <ChannelList
+                    route={props.route}
+                    filter={filter()}
+                    on_filter={set_filter}
+                    dialog={() => dialog}
+                />
+            }
+            settings={
+                <>
+                    <Show when={open_channel_id()}>
+                        {(channel_id) => (
+                            <OverlayBackLink
+                                href={channels_tab_hash(
+                                    is_subscribed_to(state, channel_id()) ? "subscribed" : "all",
+                                )}
+                                label={$t({defaultMessage: "Back"})}
+                            />
+                        )}
+                    </Show>
+                    <SettingsPane route={props.route} />
+                </>
+            }
+            detail_open={open_channel_id() !== undefined}
+            creating={is_creating()}
+            create_title={$t({defaultMessage: "Create channel"})}
+            create_form={
+                <CreateChannelForm
+                    folder_id={props.route.kind === "new" ? props.route.folder_id : undefined}
+                    // As the web app, what the user looked for
+                    // and did not find names the new channel.
+                    initial_name={filter().trim()}
+                />
+            }
             on_open={(element) => {
                 dialog = element;
             }}
             on_close={props.on_close}
-        >
-            <Show
-                when={is_creating()}
-                fallback={
-                    <div class="channels-overlay-body">
-                        <div class="channels-overlay-list-pane">
-                            <header class="channels-overlay-header">
-                                <h2 id={title_id} class="channels-overlay-title">
-                                    {$t({defaultMessage: "Channels"})}
-                                </h2>
-                                <Show when={can_create()}>
-                                    <ButtonLink
-                                        variant="secondary"
-                                        class="channels-overlay-create"
-                                        data-tooltip={$t({defaultMessage: "Create new channel"})}
-                                        data-tooltip-hotkey="N"
-                                        href={new_channel_hash}
-                                    >
-                                        <PlusIcon class="channels-overlay-create-icon" />
-                                        {$t({defaultMessage: "New channel"})}
-                                    </ButtonLink>
-                                </Show>
-                            </header>
-                            <ChannelList
-                                route={props.route}
-                                filter={filter()}
-                                on_filter={set_filter}
-                                dialog={() => dialog}
-                            />
-                        </div>
-                        <div class="channels-overlay-settings-pane">
-                            <Show when={open_channel_id()}>
-                                {(channel_id) => (
-                                    <OverlayBackLink
-                                        href={channels_tab_hash(
-                                            is_subscribed_to(state, channel_id())
-                                                ? "subscribed"
-                                                : "all",
-                                        )}
-                                        label={$t({defaultMessage: "Back"})}
-                                    />
-                                )}
-                            </Show>
-                            <SettingsPane route={props.route} />
-                        </div>
-                    </div>
-                }
-            >
-                <div class="channels-overlay-panel">
-                    <header class="channels-overlay-header">
-                        <h2 id={title_id} class="channels-overlay-title">
-                            {$t({defaultMessage: "Create channel"})}
-                        </h2>
-                    </header>
-                    <CreateChannelForm
-                        folder_id={props.route.kind === "new" ? props.route.folder_id : undefined}
-                        // As the web app, what the user looked for
-                        // and did not find names the new channel.
-                        initial_name={filter().trim()}
-                    />
-                </div>
-            </Show>
-            <IconButton
-                class="channels-overlay-close"
-                label={$t({defaultMessage: "Close"})}
-                icon={CloseIcon}
-                size="large"
-                onClick={() => {
-                    props.on_close();
-                }}
-            />
-        </OverlayModal>
+        />
     );
 }
 
