@@ -102,12 +102,18 @@ function by_newest(a: {latest_message_id: number}, b: {latest_message_id: number
     return b.latest_message_id - a.latest_message_id;
 }
 
-export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: string): InboxData {
+// Every unread conversation, by its key.
+type UnreadRows = {
+    direct_messages: ReadonlyMap<string, InboxDirectMessageRow>;
+    topics: ReadonlyMap<string, InboxTopicRow>;
+};
+
+// Goes through all unread messages, so views keep what it returns while
+// only the filters change.
+export function get_unread_rows(state: InboxState): UnreadRows {
     const mentioned = new Set(Object.keys(state.unread_mention_ids).map(Number));
 
     const conversations = new Map<string, InboxDirectMessageRow>();
-    let direct_message_count = 0;
-    let direct_message_mention = false;
     for (const [id_key, key] of Object.entries(state.unread_direct_messages)) {
         const message_id = Number(id_key);
         const row = conversations.get(key) ?? {
@@ -121,17 +127,9 @@ export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: 
         row.latest_message_id = Math.max(row.latest_message_id, message_id);
         if (mentioned.has(message_id)) {
             row.has_unread_mention = true;
-            direct_message_mention = true;
         }
-        direct_message_count += 1;
         conversations.set(key, row);
     }
-    const dm_rows = conversations
-        .values()
-        .filter((row) => matches_search(search, get_recipient_names(row.user_ids, state).join(",")))
-        .toArray()
-        .toSorted(by_newest);
-
     const topics = new Map<string, InboxTopicRow>();
     for (const [id_key, {stream_id, topic}] of Object.entries(state.unread_channel_messages)) {
         const message_id = Number(id_key);
@@ -156,6 +154,24 @@ export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: 
         }
         row.has_unread_mention ||= mentioned.has(message_id);
     }
+    return {direct_messages: conversations, topics};
+}
+
+export function get_inbox_data(
+    state: InboxState,
+    filter: TopicsFilter,
+    search: string,
+    {
+        unread_rows = get_unread_rows(state),
+    }: {
+        unread_rows?: UnreadRows;
+    } = {},
+): InboxData {
+    const unread_direct_messages = unread_rows.direct_messages.values().toArray();
+    const topics = unread_rows.topics;
+    const dm_rows = unread_direct_messages
+        .filter((row) => matches_search(search, get_recipient_names(row.user_ids, state).join(",")))
+        .toSorted(by_newest);
 
     const channels = new Map<number, InboxChannel>();
     for (const row of topics.values()) {
@@ -243,8 +259,8 @@ export function get_inbox_data(state: InboxState, filter: TopicsFilter, search: 
 
     return {
         direct_messages: {
-            unread_count: direct_message_count,
-            has_unread_mention: direct_message_mention,
+            unread_count: unread_direct_messages.reduce((sum, row) => sum + row.unread_count, 0),
+            has_unread_mention: unread_direct_messages.some((row) => row.has_unread_mention),
             rows: dm_rows,
         },
         folders,

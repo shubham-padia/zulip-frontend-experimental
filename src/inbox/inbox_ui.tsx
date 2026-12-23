@@ -27,7 +27,7 @@ import {
     channel_section_id,
     folder_section_id,
 } from "./inbox_sections.tsx";
-import {get_inbox_data} from "./inbox_util.ts";
+import {get_inbox_data, get_unread_rows} from "./inbox_util.ts";
 
 export const INBOX_FILTER_KEY = "zulip_new_frontend.inbox_filter";
 export const INBOX_COLLAPSED_KEY = "zulip_new_frontend.inbox_collapsed_containers";
@@ -45,7 +45,10 @@ export function InboxView(): JSX.Element {
     const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
         new Set(load_saved(INBOX_COLLAPSED_KEY, z.array(z.string()))),
     );
-    const data = createMemo(() => get_inbox_data(state, filter(), search()));
+    const unread_rows = createMemo(() => get_unread_rows(state));
+    const data = createMemo(() =>
+        get_inbox_data(state, filter(), search(), {unread_rows: unread_rows()}),
+    );
     const is_empty = (): boolean =>
         data().direct_messages.rows.length === 0 && data().folders.length === 0;
 
