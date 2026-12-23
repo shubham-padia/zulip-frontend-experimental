@@ -218,19 +218,22 @@ describe("collect_lightbox_media", () => {
         expect(index).toBe(0);
     });
 
-    it("lists the media of the whole message feed", () => {
-        const feed = document.createElement("div");
-        feed.className = "message-feed";
-        feed.innerHTML =
-            '<div class="rendered-markdown"><div class="message-media-preview-image"><a href="/user_uploads/2/a/1.png"><img src="/user_uploads/thumbnail/2/a/1.png/840x560.webp"></a></div></div><div class="rendered-markdown"><p><img class="emoji" src="/e.png"></p><div class="message-media-preview-image"><a href="/user_uploads/2/a/2.png"><img src="/user_uploads/thumbnail/2/a/2.png/840x560.webp"></a></div><div class="message-media-preview-video video-format-unsupported"><a href="/user_uploads/2/a/3.mov"><video></video></a></div></div>';
-        document.body.append(feed);
-        const [, second] = feed.querySelectorAll<HTMLImageElement>("img:not(.emoji)");
-        const {media, index} = collect_lightbox_media(second!);
+    it("lists the media of the whole feed, for one that is in it", () => {
+        const preview = (path: string): HTMLImageElement | HTMLVideoElement =>
+            first_media(
+                `<div class="message-media-preview-image"><a href="/user_uploads/${path}" class="media-anchor-element"><img src="/user_uploads/thumbnail/${path}/840x560.webp"></a></div>`,
+            );
+        const first = preview("2/a/1.png");
+        const second = preview("2/a/2.png");
+        const {media, index} = collect_lightbox_media(second, [first, second]);
         expect(media.map((item) => item.url)).toEqual([
             "/user_uploads/2/a/1.png",
             "/user_uploads/2/a/2.png",
         ]);
         expect(index).toBe(1);
+        // Such as one in the preview of an edit.
+        const other = preview("2/a/3.png");
+        expect(collect_lightbox_media(other, [first, second]).media).toHaveLength(1);
     });
 
     it("lists one message's media outside the feed, such as in a preview", () => {
