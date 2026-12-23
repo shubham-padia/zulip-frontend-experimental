@@ -3,6 +3,7 @@
 
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {narrow_anchor_date} from "../state/date_anchor.ts";
 import {
     can_apply_locally,
@@ -10,7 +11,7 @@ import {
     place_matches_narrow,
 } from "../state/narrow_filter.ts";
 import type {AppState} from "../state/types.ts";
-import {direct_message_key, unread_place} from "../state/unread.ts";
+import {unread_place} from "../state/unread.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 
 import {narrow_can_mark_messages_read} from "./read_policy.ts";
@@ -95,7 +96,7 @@ function may_have_unread(state: UnreadState, narrow: Narrow): boolean {
         case "dm":
             return (
                 (state.unread_direct_message_counts[
-                    direct_message_key(narrow.user_ids, state.current_user_id)
+                    pm_lookup_key_from_user_ids(narrow.user_ids, state.current_user_id)
                 ] ?? 0) > 0
             );
     }

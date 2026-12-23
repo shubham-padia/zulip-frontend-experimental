@@ -9,6 +9,7 @@ import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {sorted_other_user_ids} from "../people.ts";
 import {open_message} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
@@ -63,8 +64,10 @@ export function create_compose_replies(options: {
         if (message.type === "stream") {
             return {kind: "topic", channel_id: message.stream_id, topic: message.topic};
         }
-        const others = message.recipient_ids.filter((user_id) => user_id !== state.current_user_id);
-        return {kind: "dm", user_ids: others.length > 0 ? others : [state.current_user_id]};
+        return {
+            kind: "dm",
+            user_ids: sorted_other_user_ids(message.recipient_ids, state.current_user_id),
+        };
     };
     function reply(): void {
         const message = selected_message();

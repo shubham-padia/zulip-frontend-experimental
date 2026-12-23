@@ -6,7 +6,7 @@ import {$t, intl} from "./i18n.ts";
 import {is_user_muted} from "./muted_users.ts";
 import {plain_users} from "./state/plain_state.ts";
 import type {AppState, User} from "./state/types.ts";
-import {remove_diacritics, strcmp} from "./util.ts";
+import {remove_diacritics, sorted_ids, strcmp} from "./util.ts";
 
 type DisplayNameState = Pick<AppState, "users" | "muted_user_ids" | "realm">;
 
@@ -19,6 +19,30 @@ export function is_conversation_with_self(
     state: Pick<AppState, "current_user_id">,
 ): boolean {
     return user_ids.length > 0 && user_ids.every((user_id) => user_id === state.current_user_id);
+}
+
+// The participants other than the current user, or just the current
+// user for a conversation with themselves.
+export function sorted_other_user_ids(
+    user_ids: readonly number[],
+    current_user_id: number,
+): number[] {
+    const others = user_ids.filter((user_id) => user_id !== current_user_id);
+    return sorted_ids(others.length > 0 ? others : [current_user_id]);
+}
+
+// Names a direct message conversation by the ids of its participants.
+// They may include the current user, who is only in the name of the
+// conversation with themselves.
+export function pm_lookup_key_from_user_ids(
+    user_ids: readonly number[],
+    current_user_id: number,
+): string {
+    return sorted_other_user_ids(user_ids, current_user_id).join(",");
+}
+
+export function user_ids_string_to_ids_array(user_ids_string: string): number[] {
+    return user_ids_string.split(",").map(Number);
 }
 
 // As people.is_valid_user_id: whether the user exists. The server

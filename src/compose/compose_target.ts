@@ -8,7 +8,7 @@ import {createMemo} from "solid-js";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {is_conversation_view} from "../message_feed/read_policy.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {is_valid_user_id} from "../people.ts";
+import {is_valid_user_id, sorted_other_user_ids} from "../people.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -48,10 +48,9 @@ export function compose_target_narrow(
     ) {
         return {kind: "filter", terms: [{operator: "is", operand: "dm", negated: false}]};
     }
-    const others = recipient.user_ids.filter((user_id) => user_id !== state.current_user_id);
     return {
         kind: "dm",
-        user_ids: others.length > 0 ? others.toSorted((a, b) => a - b) : [state.current_user_id],
+        user_ids: sorted_other_user_ids(recipient.user_ids, state.current_user_id),
     };
 }
 

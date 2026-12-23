@@ -3,8 +3,8 @@
 // followed or unmuted its topic, that it went to a muted topic or
 // channel, and that it went outside the current view.
 
-import {sorted_other_user_ids} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {sorted_other_user_ids} from "../people.ts";
 import {can_apply_locally, message_matches_narrow} from "../state/narrow_filter.ts";
 import type {AppState, Message, SentMessage} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";

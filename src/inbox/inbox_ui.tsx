@@ -11,8 +11,8 @@ import {FilterField} from "../controls/filter_field.tsx";
 import {$t, $t_parts} from "../i18n.ts";
 import {SearchIcon, navigation_icons} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
+import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
-import {direct_message_key} from "../state/unread.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {topic_key} from "../topics.ts";
 import {EmptyState} from "../views/empty_state.tsx";
@@ -65,7 +65,7 @@ export function InboxView(props: {
             return topic_key(narrow.channel_id, narrow.topic);
         }
         return narrow?.kind === "dm"
-            ? direct_message_key(narrow.user_ids, state.current_user_id)
+            ? pm_lookup_key_from_user_ids(narrow.user_ids, state.current_user_id)
             : undefined;
     });
     follow_open_row(

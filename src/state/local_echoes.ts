@@ -4,7 +4,8 @@
 // the left sidebar, before those with messages from the server, though
 // the server may not know it yet.
 
-import {dm_conversation_key} from "./dm_conversations.ts";
+import {pm_lookup_key_from_user_ids} from "../people.ts";
+
 import {add_to_narrows, remove_from_narrows} from "./messages.ts";
 import type {AppState, ChannelMessage, DirectMessage, Message, TopicSummary} from "./types.ts";
 
@@ -63,7 +64,9 @@ export function dm_conversations_with_local_echoes(
     const echoed = local_echoes(state)
         .filter((message): message is DirectMessage => message.type === "private")
         .toReversed()
-        .map((message) => dm_conversation_key(message.recipient_ids, state.current_user_id));
+        .map((message) =>
+            pm_lookup_key_from_user_ids(message.recipient_ids, state.current_user_id),
+        );
     const recent = Object.entries(state.recent_dm_conversations)
         .toSorted(([, a], [, b]) => b - a)
         .map(([key]) => key);

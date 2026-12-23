@@ -6,7 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
 import "./conversation_pictures.css";
-import {sorted_other_user_ids} from "./narrow_terms.ts";
+import {sorted_other_user_ids} from "./people.ts";
 import {use_app} from "./state/app_context.ts";
 import {UserPicture} from "./user_picture/user_picture.tsx";
 

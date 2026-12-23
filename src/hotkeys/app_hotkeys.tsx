@@ -5,7 +5,6 @@
 // overlay, and Esc when nothing else takes it.
 
 import "./app_hotkeys.css";
-
 import type {JSX} from "@solidjs/web";
 import {Show, onSettled} from "solid-js";
 
@@ -19,6 +18,7 @@ import {open_next_feed_at_shown_message} from "../message_feed/opening_place.ts"
 import {narrow_place} from "../narrow_place.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {sorted_other_user_ids} from "../people.ts";
 import {close_beside_inbox} from "../routing/beside_inbox.ts";
 import {home_view_hash} from "../routing/home_view.ts";
 import {open_channel_topic_list, open_message, open_narrow} from "../routing/open_view.ts";
@@ -46,8 +46,10 @@ export function message_narrow(
     current_user_id: number,
 ): Narrow {
     if (message.type === "private") {
-        const others = message.recipient_ids.filter((user_id) => user_id !== current_user_id);
-        return {kind: "dm", user_ids: others.length > 0 ? others : [current_user_id]};
+        return {
+            kind: "dm",
+            user_ids: sorted_other_user_ids(message.recipient_ids, current_user_id),
+        };
     }
     return scope === "channel"
         ? {kind: "channel", channel_id: message.stream_id}
