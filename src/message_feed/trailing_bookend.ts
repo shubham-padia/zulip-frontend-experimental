@@ -18,7 +18,13 @@ export type TrailingBookend =
 export function trailing_bookend(
     state: Pick<
         AppState,
-        "channels" | "unsubscribed_channels" | "realm" | "current_user_id" | "users" | "user_groups"
+        | "channels"
+        | "unsubscribed_channels"
+        | "archived_channels"
+        | "realm"
+        | "current_user_id"
+        | "users"
+        | "user_groups"
     >,
     channel_id: number,
     // Whether that changed since the feed's last message.
