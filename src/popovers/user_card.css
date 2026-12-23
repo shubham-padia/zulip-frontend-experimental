@@ -8,9 +8,126 @@
     );
 }
 
+.popover-menu.user-card {
+    --user-card-surface: var(--color-background-popover-menu);
+
+    &.popover-sheet {
+        --user-card-surface: var(--color-background-dialog);
+
+        padding-block-start: 0;
+        padding-inline: 0;
+    }
+}
+
 .user-card {
-    width: calc(var(--base-font-size-px) * 19.3333);
+    width: calc(var(--scaled-px) * 304);
     padding: 0;
+    border-radius: 14px;
+}
+
+/* A band in a color of the person's own, with their picture over its
+   edge. */
+.user-card-banner {
+    height: calc(var(--scaled-px) * 56);
+    background-image: linear-gradient(
+        120deg,
+        hsl(var(--user-card-hue) 42% 46%),
+        hsl(239deg 60% 66%)
+    );
+}
+
+.user-card-person {
+    padding: 0 16px;
+}
+
+.user-card-picture {
+    display: block;
+    width: calc(var(--scaled-px) * 72);
+    height: calc(var(--scaled-px) * 72);
+    margin-block: calc(var(--scaled-px) * -36) 8px;
+    padding: 4px;
+    margin-inline-start: -4px;
+    background-color: var(--user-card-surface);
+    border-radius: calc(var(--scaled-px) * 21);
+}
+
+.user-card-picture.presence-holder {
+    --presence-dot-size: round(var(--scaled-px) * 16, 1px);
+    --presence-dot-overhang: 0px;
+
+    > :first-child {
+        mask-image: none;
+    }
+
+    > .presence-dot {
+        --presence-dot-size: round(var(--scaled-px) * 16, 1px);
+
+        inset-block-end: 0;
+        inset-inline-end: 0;
+        background-color: var(--user-card-surface);
+        box-shadow: 0 0 0 4px var(--user-card-surface);
+    }
+
+    > .presence-dot-active {
+        background-color: var(--color-presence-active);
+    }
+}
+
+.user-card-role-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-text-muted);
+
+    > .user-card-local-time::before {
+        content: "·";
+        margin-inline: 6px;
+    }
+}
+
+/* The two things a card is opened for most, as buttons. */
+.user-card-main-actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 10px 14px;
+
+    &:empty {
+        display: none;
+    }
+}
+
+.user-card .user-card-main-action {
+    flex: 1;
+    justify-content: center;
+    width: auto;
+    min-width: 0;
+    min-height: calc(var(--scaled-px) * 32);
+    gap: 8px;
+    padding-block: 0;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
+    color: var(--color-text-default);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+
+    &:first-child {
+        color: var(--color-on-action);
+        background-color: var(--color-action);
+        box-shadow: none;
+
+        .popover-menu-item-icon {
+            color: inherit;
+        }
+
+        &:is(:hover, :focus-visible) {
+            background-color: var(--color-action-hover);
+        }
+    }
+
+    .keyboard-used &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: 2px;
+    }
 }
 
 .user-card-header {
@@ -32,6 +149,10 @@
     height: 100%;
     object-fit: cover;
     border-radius: 8px;
+}
+
+.user-card-picture > .user-card-avatar {
+    border-radius: calc(var(--scaled-px) * 18);
 }
 
 /* As the profile's guest avatar. */
@@ -75,8 +196,8 @@
 
 .user-card-meta {
     display: grid;
-    gap: 5px;
-    padding: 0 14px 10px;
+    gap: 4px;
+    padding: 2px 16px 14px;
     font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-sidebar-row);
 
@@ -119,11 +240,6 @@
 .user-card-imported-stub {
     font-style: italic;
     color: var(--color-text-muted);
-}
-
-/* In the place of an icon. */
-.user-card-presence-dot {
-    margin: 0 calc(var(--scaled-px) * 2.5);
 }
 
 .user-card-email-text {
@@ -184,8 +300,21 @@
 }
 
 .user-card-actions {
-    padding: 6px;
-    border-top: 1px solid var(--color-line-strong);
+    padding: 0 6px 6px;
+
+    /* Under the two buttons, or the details, the list starts with a
+       line. */
+    > .user-card-main-actions {
+        margin-block-end: 6px;
+        border-block-end: 1px solid var(--color-line);
+        margin-inline: -6px;
+        padding-inline: 16px;
+    }
+
+    &:not(:has(> .user-card-main-actions)) {
+        padding-block-start: 6px;
+        border-block-start: 1px solid var(--color-line);
+    }
 }
 
 /* The avatars and names that open a user card. */
