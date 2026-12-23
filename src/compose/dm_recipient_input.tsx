@@ -194,7 +194,10 @@ export function DmRecipientInput(props: {
                     input = element;
                     props.ref?.(element);
                 }}
-                class="dm-recipient-input"
+                class={[
+                    "dm-recipient-input",
+                    {"dm-recipient-input-spare": props.user_ids.length > 0 && query() === ""},
+                ]}
                 type="text"
                 autocomplete="off"
                 spellcheck="false"
