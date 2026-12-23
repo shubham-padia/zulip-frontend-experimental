@@ -240,6 +240,11 @@
         hsl(0deg 0% 100%),
         hsl(223deg 26% 16%)
     );
+    /* What is open of a list in a dialog. */
+    --color-background-current-row: light-dark(
+        hsl(217deg 100% 95%),
+        hsl(217deg 45% 27%)
+    );
     /* Behind the cards of the settings and of a channel's details. */
     --color-background-behind-cards: light-dark(
         hsl(223deg 41% 97%),

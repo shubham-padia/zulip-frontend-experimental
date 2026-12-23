@@ -2,7 +2,7 @@
 // zulip/zulip's web/src/stream_edit.ts with
 // web/templates/stream_settings/stream_settings.hbs and
 // selected_stream_title.hbs (Apache-2.0): the channel's name with
-// buttons to subscribe, view it and archive it, and its General,
+// buttons to open it, subscribe, edit it and archive it, and its General,
 // Personal, Subscribers and Permissions tabs.
 
 import "../settings/settings_overlay.css";
@@ -16,11 +16,12 @@ import {archive_channel, update_channel} from "../api/channels.ts";
 import {error_text} from "../api/error_text.ts";
 import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
-import {ArchiveIcon, ChannelIcon, EditIcon, EyeIcon, UnarchiveIcon} from "../icons.tsx";
+import {ArchiveIcon, CheckIcon, EditIcon, MoreVerticalIcon, UnarchiveIcon} from "../icons.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {Popover, PopoverMenuItem} from "../popovers/popover.tsx";
+import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {
     KeptChangesContext,
     SettingsBanner,
@@ -35,6 +36,7 @@ import type {Channel, ChannelInfo} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 
 import {ChannelGeneralTab} from "./channel_general_tab.tsx";
+import {ChannelPeople} from "./channel_people.tsx";
 import {
     can_archive_channel,
     can_change_permissions_requiring_metadata_access,
@@ -47,6 +49,7 @@ import {ChannelPermissionsTab} from "./channel_permissions_tab.tsx";
 import {ChannelPersonalTab} from "./channel_personal_tab.tsx";
 import {channel_announcement_roles} from "./channel_settings_data.ts";
 import {ChannelSubscribersTab} from "./channel_subscribers_tab.tsx";
+import {ChannelTile} from "./channel_tile.tsx";
 import type {ChannelSettingsTab} from "./channels_route.ts";
 import {channel_settings_hash} from "./channels_route.ts";
 import {
@@ -120,6 +123,17 @@ export function ChannelSettingsPane(props: {
         }
         return disabled;
     });
+    const subscribers_url = (): string | undefined =>
+        disabled_tabs().has("subscribers")
+            ? undefined
+            : channel_settings_hash(props.channel, "subscribers");
+    const can_edit = (): boolean =>
+        can_change_permissions_requiring_metadata_access(state, props.channel);
+    const can_unarchive = (): boolean =>
+        props.channel.is_archived && can_administer_channel(state, props.channel);
+    const has_menu = (): boolean =>
+        can_edit() || can_archive_channel(state, props.channel) || can_unarchive();
+    const [menu_anchor, set_menu_anchor] = createSignal<HTMLElement>();
     const tab = (): ChannelSettingsTab => shown_tab(props.tab, disabled_tabs());
     const tabs = (): {tab: ChannelSettingsTab; label: string}[] => [
         {tab: "general", label: $t({defaultMessage: "General"})},
@@ -171,86 +185,119 @@ export function ChannelSettingsPane(props: {
 
     return (
         <div class="channel-settings">
-            <div class="channel-settings-title-row">
-                <a
-                    class="channel-settings-title"
-                    href={narrow_url()}
-                    data-tooltip={$t({defaultMessage: "View channel"})}
-                    data-tooltip-hotkey="Shift V"
-                >
-                    <ChannelIcon class="channel-settings-title-icon" channel={props.channel} />
-                    <span
-                        dir="auto"
-                        class="channel-settings-title-name"
-                        data-tooltip={props.channel.name}
-                        data-tooltip-truncated=""
-                    >
+            <div class="channel-settings-header">
+                <ChannelTile class="channel-settings-tile" channel={props.channel} />
+                <div class="channel-settings-heading">
+                    <h3 dir="auto" class="channel-settings-title-name">
                         {props.channel.name}
-                    </span>
-                </a>
-                <Show when={can_change_permissions_requiring_metadata_access(state, props.channel)}>
-                    <SettingsIconButton
-                        class="channel-settings-edit-button"
-                        label={$t({defaultMessage: "Edit channel name and description"})}
-                        icon={EditIcon}
-                        on_click={() => {
-                            set_dialog("edit_name");
-                        }}
-                    />
-                </Show>
-                <div class="channel-settings-title-buttons">
-                    <SettingsButton
-                        variant={subscribed() ? "neutral" : "brand"}
-                        class="channel-settings-subscribe-button"
-                        disabled={pending_subscription() || !can_toggle()}
-                        tooltip={subscribe_tooltip()}
-                        tooltip_hotkey={can_toggle() ? "Shift S" : undefined}
-                        on_click={on_subscription_button}
-                    >
-                        {subscribed()
-                            ? $t({defaultMessage: "Unsubscribe"})
-                            : $t({defaultMessage: "Subscribe"})}
-                    </SettingsButton>
-                    <Show when={can_preview_channel(state, props.channel)}>
-                        <ButtonLink
-                            variant="secondary"
-                            class="channel-settings-view-button"
-                            href={narrow_url()}
-                            aria-label={$t({defaultMessage: "View channel"})}
-                            data-tooltip={$t({defaultMessage: "View channel"})}
-                            data-tooltip-hotkey="Shift V"
-                        >
-                            <EyeIcon class="channel-settings-button-icon" />
-                        </ButtonLink>
-                    </Show>
-                    <Show when={can_archive_channel(state, props.channel)}>
-                        <SettingsIconButton
-                            class="channel-settings-archive-button"
-                            label={$t({defaultMessage: "Archive channel"})}
-                            icon={ArchiveIcon}
-                            intent="danger"
-                            on_click={() => {
-                                set_dialog("archive");
-                            }}
-                        />
-                    </Show>
-                    <Show
-                        when={
-                            props.channel.is_archived &&
-                            can_administer_channel(state, props.channel)
-                        }
-                    >
-                        <SettingsIconButton
-                            class="channel-settings-unarchive-button"
-                            label={$t({defaultMessage: "Unarchive channel"})}
-                            icon={UnarchiveIcon}
-                            on_click={() => {
-                                set_dialog("unarchive");
-                            }}
+                    </h3>
+                    <Show when={props.channel.rendered_description !== ""}>
+                        <RenderedText
+                            class="channel-settings-description"
+                            html={props.channel.rendered_description}
                         />
                     </Show>
                 </div>
             </div>
+            <div class="channel-settings-title-buttons">
+                <Show when={can_preview_channel(state, props.channel)}>
+                    <ButtonLink
+                        variant={subscribed() ? "primary" : "secondary"}
+                        class="channel-settings-view-button"
+                        href={narrow_url()}
+                        data-tooltip={$t({defaultMessage: "View channel"})}
+                        data-tooltip-hotkey="Shift V"
+                    >
+                        {$t({defaultMessage: "Open channel"})}
+                    </ButtonLink>
+                </Show>
+                <SettingsButton
+                    variant={subscribed() ? "neutral" : "brand"}
+                    class="channel-settings-subscribe-button"
+                    disabled={pending_subscription() || !can_toggle()}
+                    tooltip={subscribe_tooltip()}
+                    tooltip_hotkey={can_toggle() ? "Shift S" : undefined}
+                    {...(subscribed() && {
+                        icon: <CheckIcon class="channel-settings-button-icon" />,
+                    })}
+                    on_click={on_subscription_button}
+                >
+                    {subscribed()
+                        ? $t({defaultMessage: "Subscribed"})
+                        : $t({defaultMessage: "Subscribe"})}
+                </SettingsButton>
+                <Show when={has_menu()}>
+                    <button
+                        type="button"
+                        class="channel-settings-menu-button"
+                        aria-label={$t({defaultMessage: "More actions"})}
+                        data-tooltip={$t({defaultMessage: "More actions"})}
+                        aria-haspopup="menu"
+                        aria-expanded={menu_anchor() === undefined ? "false" : "true"}
+                        onClick={(event) => {
+                            const button = event.currentTarget;
+                            set_menu_anchor((current) =>
+                                current === undefined ? button : undefined,
+                            );
+                        }}
+                    >
+                        <MoreVerticalIcon class="channel-settings-button-icon" />
+                    </button>
+                </Show>
+                <ChannelPeople
+                    channel={props.channel}
+                    list_url={subscribers_url()}
+                    on_open={() => {
+                        remember_channel_settings_tab("subscribers");
+                    }}
+                />
+            </div>
+            <Show when={menu_anchor()}>
+                {(anchor) => (
+                    <Popover
+                        anchor={anchor()}
+                        placement="bottom-end"
+                        label={$t({defaultMessage: "More actions"})}
+                        role="menu"
+                        class="channel-settings-menu"
+                        on_close={() => {
+                            set_menu_anchor(undefined);
+                        }}
+                    >
+                        <Show when={can_edit()}>
+                            <PopoverMenuItem
+                                class="channel-settings-edit-button"
+                                icon={<EditIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Edit name and description"})}
+                                on_click={() => {
+                                    set_dialog("edit_name");
+                                }}
+                            />
+                        </Show>
+                        <Show when={can_archive_channel(state, props.channel)}>
+                            <PopoverMenuItem
+                                class="channel-settings-archive-button"
+                                icon={<ArchiveIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Archive channel"})}
+                                danger
+                                on_click={() => {
+                                    set_dialog("archive");
+                                }}
+                            />
+                        </Show>
+                        <Show when={can_unarchive()}>
+                            <PopoverMenuItem
+                                class="channel-settings-unarchive-button"
+                                icon={<UnarchiveIcon class="popover-menu-item-icon" />}
+                                label={$t({defaultMessage: "Unarchive channel"})}
+                                on_click={() => {
+                                    set_dialog("unarchive");
+                                }}
+                            />
+                        </Show>
+                    </Popover>
+                )}
+            </Show>
             <Show when={error()}>
                 {(message) => (
                     <p class="channel-settings-error" role="alert">

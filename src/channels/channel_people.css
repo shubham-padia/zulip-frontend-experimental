@@ -1,0 +1,31 @@
+.channel-people {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    text-decoration: none;
+
+    &:is(a):hover {
+        color: var(--color-text-default);
+        text-decoration: underline;
+    }
+}
+
+.channel-people-pictures {
+    display: flex;
+}
+
+/* Overlapping, with a gap in the color behind them. */
+.channel-people-picture {
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
+    border-radius: var(--border-radius-avatar-small);
+    box-shadow: 0 0 0 2px var(--color-background-behind-cards);
+    object-fit: cover;
+
+    & + & {
+        margin-inline-start: calc(var(--scaled-px) * -6);
+    }
+}

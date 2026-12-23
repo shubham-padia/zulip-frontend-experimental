@@ -137,6 +137,24 @@ function tab_labels(container: HTMLElement): {label: string; enabled: boolean}[]
     }));
 }
 
+// The button opens the menu, and closes it again.
+function open_menu(container: HTMLElement): void {
+    pane(container).querySelector<HTMLButtonElement>(".channel-settings-menu-button")!.click();
+    flush();
+}
+
+function menu_items(): (string | null)[] {
+    return [...document.querySelectorAll(".channel-settings-menu .popover-menu-item")].map(
+        (item) => item.textContent,
+    );
+}
+
+function choose_in_menu(container: HTMLElement, item: string): void {
+    open_menu(container);
+    document.querySelector<HTMLButtonElement>(item)!.click();
+    flush();
+}
+
 function button_with_text(root: ParentNode, text: string): HTMLButtonElement {
     const found = [...root.querySelectorAll("button")].find(
         (element) => element.textContent === text,
@@ -192,17 +210,22 @@ describe("ChannelSettingsPane", () => {
         expect(pane(container).querySelector(".channel-settings-title-name")?.textContent).toBe(
             "Denmark",
         );
-        expect(pane(container).querySelector(".channel-settings-title")?.getAttribute("href")).toBe(
-            "#narrow/channel/9-Denmark",
-        );
+        expect(
+            pane(container).querySelector(".channel-settings-view-button")?.getAttribute("href"),
+        ).toBe("#narrow/channel/9-Denmark");
         expect(
             pane(container).querySelector(".channel-settings-subscribe-button")?.textContent,
-        ).toBe("Unsubscribe");
+        ).toBe("Subscribed");
         expect(
             pane(container).querySelector<HTMLElement>(".channel-settings-subscribe-button")
                 ?.dataset,
         ).toMatchObject({tooltip: "Unsubscribe from this channel", tooltipHotkey: "Shift S"});
-        expect(pane(container).querySelector(".channel-settings-archive-button")).not.toBeNull();
+        open_menu(container);
+        expect(menu_items()).toEqual(["Edit name and description", "Archive channel"]);
+        // The people in it, with a few pictures, lead to their list.
+        expect(pane(container).querySelector("a.channel-people")?.getAttribute("href")).toBe(
+            "#channels/9/Denmark/subscribers",
+        );
         expect(tab_labels(container)).toEqual([
             {label: "General", enabled: true},
             {label: "Personal", enabled: true},
@@ -522,7 +545,7 @@ describe("ChannelSettingsPane", () => {
     it("edits the name and description", async () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const {container} = await render_pane("#channels/9/Denmark/general");
-        pane(container).querySelector<HTMLButtonElement>(".channel-settings-edit-button")!.click();
+        choose_in_menu(container, ".channel-settings-edit-button");
         flush();
         const name = settings_dialog().querySelector<HTMLInputElement>("#change_stream_name")!;
         name.value = "Danmark";
@@ -543,7 +566,7 @@ describe("ChannelSettingsPane", () => {
         expect(document.activeElement?.id).toBe("change_stream_description");
         button_with_text(settings_dialog(), "Cancel").click();
         flush();
-        pane(container).querySelector<HTMLButtonElement>(".channel-settings-edit-button")!.click();
+        choose_in_menu(container, ".channel-settings-edit-button");
         flush();
         expect(document.activeElement?.id).toBe("change_stream_name");
     });
@@ -564,7 +587,7 @@ describe("ChannelSettingsPane", () => {
         const error = (): Element | null =>
             settings_dialog().querySelector(".settings-field-error");
 
-        pane(container).querySelector<HTMLButtonElement>(".channel-settings-edit-button")!.click();
+        choose_in_menu(container, ".channel-settings-edit-button");
         flush();
         type_name("scotland");
         submit_dialog();
@@ -600,19 +623,17 @@ describe("ChannelSettingsPane", () => {
         const state = admin_state();
         state.settings_data["realm_new_stream_announcements_stream_id"] = 9;
         const {container} = await render_pane("#channels/9/Denmark/general", state);
-        pane(container)
-            .querySelector<HTMLButtonElement>(".channel-settings-archive-button")!
-            .click();
+        choose_in_menu(container, ".channel-settings-archive-button");
         flush();
         expect(settings_dialog().textContent).toContain("New channel announcements");
         submit_dialog();
         await settle();
 
         await go_to("#channels/12/Old/general");
-        expect(pane(container).querySelector(".channel-settings-archive-button")).toBeNull();
-        pane(container)
-            .querySelector<HTMLButtonElement>(".channel-settings-unarchive-button")!
-            .click();
+        open_menu(container);
+        expect(menu_items()).not.toContain("Archive channel");
+        open_menu(container);
+        choose_in_menu(container, ".channel-settings-unarchive-button");
         flush();
         submit_dialog();
         await settle();
@@ -636,7 +657,7 @@ describe("ChannelSettingsPane", () => {
         expect(desktop.checked).toBe(true);
         desktop.click();
         await settle();
-        expect(actions.calls).toEqual([
+        expect(actions.calls.filter(([name]) => name === "set_subscription_property")).toEqual([
             ["set_subscription_property", 9, {property: "pin_to_top", value: true}],
             ["set_subscription_property", 9, {property: "color", value: "#e4523d"}],
             ["set_subscription_property", 9, {property: "desktop_notifications", value: false}],
