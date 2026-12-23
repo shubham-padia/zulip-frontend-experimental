@@ -233,7 +233,17 @@ export function handle_view_keydown(
         tools.at((tool_index + step) % tools.length)?.focus();
         return true;
     }
-    if (key === undefined || target.closest("[data-nav-row]") === null) {
+    if (target.closest("[data-nav-row]") === null) {
+        return false;
+    }
+    // As in the web app, Shift changes nothing for Enter, where the
+    // browser would open a link in a new window.
+    if (event.key === "Enter" && event.shiftKey && target instanceof HTMLAnchorElement) {
+        event.preventDefault();
+        target.click();
+        return true;
+    }
+    if (key === undefined) {
         return false;
     }
     event.preventDefault();
