@@ -76,13 +76,22 @@ test("changes the user's name, and says so", async ({page, me}) => {
     const settings = page.locator(".settings-overlay");
     const name = settings.getByRole("textbox", {name: "Name", exact: true});
     await expect(name).toHaveValue(me.full_name);
+    // "Saved" may still be there from the change before, so wait for
+    // the server's answer, or the test ends with the other name.
+    const save = async (full_name: string): Promise<void> => {
+        const saved = page.waitForResponse(
+            (response) =>
+                response.request().method() === "PATCH" &&
+                new URL(response.url()).pathname.endsWith("/settings"),
+        );
+        await name.fill(full_name);
+        await name.blur();
+        expect((await saved).ok()).toBe(true);
+        await expect(settings.getByRole("status").first()).toHaveText("Saved");
+    };
     try {
-        await name.fill(`${me.full_name} II`);
-        await name.blur();
-        await expect(settings.getByRole("status").first()).toHaveText("Saved");
+        await save(`${me.full_name} II`);
     } finally {
-        await name.fill(me.full_name);
-        await name.blur();
-        await expect(settings.getByRole("status").first()).toHaveText("Saved");
+        await save(me.full_name);
     }
 });
