@@ -179,7 +179,7 @@ describe("SettingsDropdown", () => {
         const {container} = render_dropdown(channels, -1);
         const value = button(container).querySelector(".settings-dropdown-label")!;
         expect(value.textContent).toBe("Disabled");
-        expect(value.classList.contains("settings-dropdown-italic")).toBe(true);
+        expect(value.classList.contains("settings-dropdown-quiet")).toBe(true);
         expect(button(container).getAttribute("aria-haspopup")).toBe("listbox");
         expect(button(container).getAttribute("aria-expanded")).toBe("false");
     });

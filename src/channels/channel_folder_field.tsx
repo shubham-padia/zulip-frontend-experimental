@@ -80,7 +80,7 @@ export function ChannelFolderField(props: {
     }
 
     const options = createMemo((): SettingsDropdownOption<number>[] => [
-        {value: NO_FOLDER, name: $t({defaultMessage: "None"}), italic: true},
+        {value: NO_FOLDER, name: $t({defaultMessage: "None"}), quiet: true},
         ...Object.values(state.channel_folders)
             .filter((folder) => !folder.is_archived || folder.id === props.saved_folder_id)
             .toSorted((a, b) => a.order - b.order)

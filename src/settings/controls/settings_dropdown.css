@@ -34,13 +34,9 @@
     text-overflow: ellipsis;
 }
 
-.settings-dropdown-italic {
-    font-style: italic;
-
-    /* Room for the last letter's slant, which would be clipped. */
-    & .settings-dropdown-name {
-        padding-inline-end: 3px;
-    }
+/* What is no choice, such as "None" or a default. */
+.settings-dropdown-quiet {
+    color: var(--color-text-muted);
 }
 
 .settings-dropdown-channel-icon {
