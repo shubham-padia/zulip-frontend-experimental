@@ -185,6 +185,12 @@
     &.is-highlighted {
         background: var(--color-background-quiet-selected);
     }
+
+    /* The whole row shows that its link has the focus. */
+    &:has(> .channels-overlay-row-link:focus-visible) {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
 }
 
 /* Quiet, so that the channels left to join stand out. */
@@ -210,7 +216,7 @@
     text-decoration: none;
 
     &:focus-visible {
-        outline-offset: -2px;
+        outline: 0;
     }
 }
 
