@@ -12,9 +12,10 @@ import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createSignal, onCleanup, onSettled} from "solid-js";
 
+import {FilterField} from "../controls/filter_field.tsx";
 import {ResizeHandles} from "../controls/resize_handles.tsx";
 import {$t, intl} from "../i18n.ts";
-import {GifIcon, SearchIcon} from "../icons.tsx";
+import {GifIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
@@ -59,6 +60,7 @@ function GifPicker(props: {
     on_close: () => void;
 }): JSX.Element {
     const [gifs, set_gifs] = createSignal<Gif[]>([]);
+    const [search_text, set_search_text] = createSignal("");
     const [load_state, set_load_state] = createSignal<LoadState>("loading");
     let search_input: HTMLInputElement | undefined;
     let grid: HTMLDivElement | undefined;
@@ -212,25 +214,26 @@ function GifPicker(props: {
                 }
             }}
         >
-            <div class="gif-picker-search">
-                <SearchIcon class="gif-picker-search-icon" />
-                <input
-                    ref={(element) => {
+            <div
+                class="gif-picker-search"
+                onKeyDown={(event) => {
+                    if (event.key === "ArrowDown") {
+                        event.preventDefault();
+                        focus_gif(0);
+                    }
+                }}
+            >
+                <FilterField
+                    input_class="gif-picker-search-input"
+                    value={search_text()}
+                    placeholder={search_placeholder(props.provider)}
+                    label={search_placeholder(props.provider)}
+                    input_ref={(element) => {
                         search_input = element;
                     }}
-                    type="search"
-                    class="gif-picker-search-input"
-                    placeholder={search_placeholder(props.provider)}
-                    aria-label={search_placeholder(props.provider)}
-                    autocomplete="off"
-                    onInput={(event) => {
-                        search(event.currentTarget.value);
-                    }}
-                    onKeyDown={(event) => {
-                        if (event.key === "ArrowDown") {
-                            event.preventDefault();
-                            focus_gif(0);
-                        }
+                    on_input={(value) => {
+                        set_search_text(value);
+                        search(value);
                     }}
                 />
             </div>
