@@ -1,0 +1,210 @@
+// The Channels tab of the user profile, as zulip/zulip's
+// user_profile.ts and channel_list_item.hbs (Apache-2.0): the user's
+// channels, with a filter, and the controls to change them that the
+// current user may use.
+
+import type {JSX} from "@solidjs/web";
+import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
+
+import {error_text} from "../api/error_text.ts";
+import {vivid_channel_color} from "../channel_color.ts";
+import {channel_settings_hash} from "../channels/channels_route.ts";
+import {LoadingIndicator} from "../controls/load_status.tsx";
+import {$t} from "../i18n.ts";
+import {ChannelIcon} from "../icons.tsx";
+import {create_pending_ids} from "../pending_ids.ts";
+import {CardButton} from "../popovers/card_button.tsx";
+import {use_app} from "../state/app_context.ts";
+import type {ChannelInfo, User} from "../state/types.ts";
+
+import {
+    AddControl,
+    ListHeader,
+    NoticeView,
+    RemoveButton,
+    create_notice,
+    matches,
+} from "./profile_list_parts.tsx";
+import {can_unsubscribe_user, channels_to_subscribe, user_channels} from "./user_profile_data.ts";
+
+export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.Element {
+    const {state, actions} = use_app();
+    const user = (): User => props.user;
+    const [filter, set_filter] = createSignal("");
+    const {notice, show} = create_notice();
+    const removals = create_pending_ids();
+    const is_me = (): boolean => user().user_id === state.current_user_id;
+
+    // The channels of other users are fetched when the tab opens, and
+    // again after a new register replaced them.
+    createEffect(
+        () =>
+            !is_me() && state.user_subscriptions[user().user_id] === undefined
+                ? user().user_id
+                : undefined,
+        (user_id) => {
+            if (user_id !== undefined) {
+                void (async () => {
+                    try {
+                        await actions.load_user_subscriptions(user_id);
+                    } catch {
+                        // The tab shows the failure from the store.
+                    }
+                })();
+            }
+        },
+    );
+
+    const channels = createMemo(() => user_channels(state, user().user_id));
+    const shown = createMemo((): ChannelInfo[] => {
+        const current = channels();
+        return current.status === "loaded"
+            ? current.channels.filter((channel) => matches(channel.name, filter()))
+            : [];
+    });
+    const to_subscribe = createMemo(() => channels_to_subscribe(state, user()));
+
+    // As the web app, a removal that may leave the user, or everyone,
+    // without a private channel is for the channel's settings, which
+    // ask first.
+    function settings_only_reason(channel: ChannelInfo): string | undefined {
+        if (!channel.invite_only) {
+            return undefined;
+        }
+        if (is_me()) {
+            return $t({
+                defaultMessage: "Use channel settings to unsubscribe from private channels.",
+            });
+        }
+        return channel.subscriber_count === 1
+            ? $t({
+                  defaultMessage:
+                      "Use channel settings to unsubscribe the last user from a private channel.",
+              })
+            : undefined;
+    }
+
+    async function unsubscribe(channel: ChannelInfo): Promise<void> {
+        if (settings_only_reason(channel) !== undefined) {
+            props.on_close();
+            window.location.hash = channel_settings_hash(channel, "general");
+            return;
+        }
+        show(undefined);
+        await removals.run(channel.stream_id, async () => {
+            try {
+                await (is_me()
+                    ? actions.unsubscribe_from_channel(channel.stream_id)
+                    : actions.unsubscribe_user(channel.stream_id, user().user_id));
+            } catch (error) {
+                show({kind: "error", text: error_text(error)});
+            }
+        });
+    }
+
+    async function subscribe(channel_id: number): Promise<boolean> {
+        show(undefined);
+        try {
+            await (is_me()
+                ? actions.subscribe_to_channel(channel_id)
+                : actions.subscribe_user(channel_id, user().user_id));
+            show({kind: "success", text: $t({defaultMessage: "Subscribed successfully!"})});
+            return true;
+        } catch (error) {
+            show({kind: "error", text: error_text(error)});
+            return false;
+        }
+    }
+
+    return (
+        <div class="user-profile-list-tab">
+            <NoticeView notice={notice()} />
+            <section class="user-profile-list-section">
+                <ListHeader
+                    title={$t({defaultMessage: "Subscribed channels"})}
+                    filter={filter()}
+                    on_filter={set_filter}
+                />
+                <Switch>
+                    <Match when={channels().status === "loading"}>
+                        <LoadingIndicator />
+                    </Match>
+                    <Match when={channels().status === "failed"}>
+                        <p class="user-profile-list-empty user-profile-list-error" role="alert">
+                            {$t({defaultMessage: "Failed to load subscribed channels."})}
+                        </p>
+                    </Match>
+                    <Match when={shown().length === 0}>
+                        <p class="user-profile-list-empty">
+                            {filter().trim() === ""
+                                ? $t({defaultMessage: "No channel subscriptions."})
+                                : $t({defaultMessage: "No matching channels."})}
+                        </p>
+                    </Match>
+                    <Match when={shown().length > 0}>
+                        <ul
+                            class="user-profile-list"
+                            aria-label={$t({defaultMessage: "Subscribed channels"})}
+                        >
+                            <For each={shown()}>
+                                {(channel) => (
+                                    <li class="user-profile-row" data-stream-id={channel.stream_id}>
+                                        <CardButton
+                                            class="user-profile-row-link"
+                                            card={{
+                                                kind: "channel_card",
+                                                channel_id: channel.stream_id,
+                                            }}
+                                        >
+                                            <span
+                                                class="user-profile-row-icon"
+                                                style={{
+                                                    color: vivid_channel_color(
+                                                        state.channels[channel.stream_id]?.color,
+                                                    ),
+                                                }}
+                                            >
+                                                <ChannelIcon
+                                                    class="user-profile-channel-icon"
+                                                    channel={channel}
+                                                />
+                                            </span>
+                                            <span dir="auto" class="user-profile-row-name">
+                                                {channel.name}
+                                            </span>
+                                        </CardButton>
+                                        <Show when={can_unsubscribe_user(state, user(), channel)}>
+                                            <RemoveButton
+                                                label={$t({defaultMessage: "Unsubscribe"})}
+                                                title={settings_only_reason(channel)}
+                                                pending={removals.is_pending(channel.stream_id)}
+                                                on_click={() => {
+                                                    void unsubscribe(channel);
+                                                }}
+                                            />
+                                        </Show>
+                                    </li>
+                                )}
+                            </For>
+                        </ul>
+                    </Match>
+                </Switch>
+            </section>
+            <Show when={to_subscribe().length > 0}>
+                <AddControl
+                    heading={$t(
+                        {defaultMessage: "Subscribe {full_name} to channels"},
+                        {full_name: user().full_name},
+                    )}
+                    placeholder={$t({defaultMessage: "Select a channel"})}
+                    button_label={$t({defaultMessage: "Subscribe"})}
+                    options={to_subscribe().map((channel) => ({
+                        id: channel.stream_id,
+                        name: channel.name,
+                    }))}
+                    on_add={subscribe}
+                />
+            </Show>
+        </div>
+    );
+}
