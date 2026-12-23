@@ -26,6 +26,12 @@ import {
 // absorb subpixel rounding.
 const AT_EDGE_TOLERANCE_PX = 2;
 
+// What moving in the feed needs of its virtualized list.
+export type NavigableList = Pick<
+    VListHandle,
+    "scrollBy" | "scrollOffset" | "scrollSize" | "scrollToIndex" | "viewportSize"
+>;
+
 export type FeedNavigationOptions = {
     selection: FeedSelection;
     message_ids: Accessor<readonly number[]>;
@@ -33,7 +39,7 @@ export type FeedNavigationOptions = {
     block_index: (message_id: number) => number | undefined;
     // The feed's element, and its list while it shows messages.
     root: () => HTMLElement | undefined;
-    list: () => VListHandle | undefined;
+    list: () => NavigableList | undefined;
     // Stops the feed moving to the message it opened at, so that it
     // does not undo the user's moves.
     stop_positioning: () => void;
@@ -110,11 +116,11 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         return {top, bottom: rect.bottom};
     }
 
-    function at_top(list: VListHandle): boolean {
+    function at_top(list: NavigableList): boolean {
         return list.scrollOffset <= AT_EDGE_TOLERANCE_PX;
     }
 
-    function at_bottom(list: VListHandle): boolean {
+    function at_bottom(list: NavigableList): boolean {
         return list.scrollOffset >= list.scrollSize - list.viewportSize - AT_EDGE_TOLERANCE_PX;
     }
 
