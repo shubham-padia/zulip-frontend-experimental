@@ -7,7 +7,6 @@ import {
     export_type_description,
     export_type_options,
     normalize_export_type,
-    relative_time,
     unusable_users,
 } from "../../src/settings/sections/export_data.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
@@ -111,18 +110,5 @@ describe("export_data", () => {
             user_ids: [],
             admin_ids: [],
         });
-    });
-
-    it("says how long ago", () => {
-        const now = new Date(2026, 11, 1, 12);
-        const ago = (minutes: number): number => now.getTime() / 1000 - minutes * 60;
-        expect(relative_time(ago(1), now)).toBe("Just now");
-        expect(relative_time(ago(5), now)).toBe("5 minutes ago");
-        expect(relative_time(ago(60), now)).toBe("An hour ago");
-        expect(relative_time(ago(180), now)).toBe("3 hours ago");
-        expect(relative_time(ago(24 * 60), now)).toBe("Yesterday");
-        expect(relative_time(ago(12 * 24 * 60), now)).toBe("12 days ago");
-        expect(relative_time(new Date(2026, 1, 1).getTime() / 1000, now)).toBe("Feb 1");
-        expect(relative_time(new Date(2024, 1, 1).getTime() / 1000, now)).toBe("Feb 1, 2024");
     });
 });

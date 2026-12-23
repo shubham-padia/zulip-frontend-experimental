@@ -5,8 +5,7 @@
 import {createMemo, createRoot, runWithOwner} from "solid-js";
 
 import type {FolderFilter} from "../channels/channels_route.ts";
-import {calendar_days_between} from "../dates.ts";
-import {$t, intl} from "../i18n.ts";
+import {$t} from "../i18n.ts";
 import {build_people_matcher, get_display_full_name, get_recipient_names} from "../people.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import type {AppState, Message} from "../state/types.ts";
@@ -382,37 +381,6 @@ export function sort_recent_conversations(
                     compare_lower(sort_names(a, state)[column], sort_names(b, state)[column])) ||
             b.last_message_id - a.last_message_id,
     );
-}
-
-// As the web app's timerender.relative_time_string_from_date, with
-// the short form of minutes, as Recent conversations uses it.
-export function relative_time_string(timestamp: number, now: Date): string {
-    const date = new Date(timestamp * 1000);
-    const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
-    if (minutes <= 2) {
-        return $t({defaultMessage: "Just now"});
-    }
-    if (minutes < 60) {
-        return $t({defaultMessage: "{minutes} min ago"}, {minutes});
-    }
-    const hours = Math.floor(minutes / 60);
-    if (hours < 24) {
-        return hours === 1
-            ? $t({defaultMessage: "An hour ago"})
-            : $t({defaultMessage: "{hours} hours ago"}, {hours});
-    }
-    const days_old = calendar_days_between(date, now);
-    if (days_old === 1) {
-        return $t({defaultMessage: "Yesterday"});
-    }
-    if (days_old < 90) {
-        return $t({defaultMessage: "{days_old} days ago"}, {days_old});
-    }
-    return intl.formatDate(date, {
-        day: "numeric",
-        month: "short",
-        ...(date.getFullYear() !== now.getFullYear() && {year: "numeric"}),
-    });
 }
 
 // The avatars a row shows, as the web app's get_avatars_context: all

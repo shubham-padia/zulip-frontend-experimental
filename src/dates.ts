@@ -1,5 +1,7 @@
 // Calendar arithmetic, in the browser's time zone.
 
+import {$t, intl} from "./i18n.ts";
+
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
 function start_of_day(date: Date): number {
@@ -12,4 +14,42 @@ export function calendar_days_between(earlier: Date, later: Date): number {
     // Rounding absorbs the hour lost or gained at daylight saving
     // changes.
     return Math.round((start_of_day(later) - start_of_day(earlier)) / DAY_MS);
+}
+
+// "Just now", "5 minutes ago", "Yesterday", "12 days ago" or a date,
+// as the web app's timerender.relative_time_string_from_date, which
+// has a short form of the minutes for narrow places.
+export function relative_time_string(
+    timestamp: number,
+    now: Date,
+    minutes_format: "long" | "short" = "long",
+): string {
+    const date = new Date(timestamp * 1000);
+    const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);
+    if (minutes <= 2) {
+        return $t({defaultMessage: "Just now"});
+    }
+    if (minutes < 60) {
+        return minutes_format === "short"
+            ? $t({defaultMessage: "{minutes} min ago"}, {minutes})
+            : $t({defaultMessage: "{minutes} minutes ago"}, {minutes});
+    }
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) {
+        return hours === 1
+            ? $t({defaultMessage: "An hour ago"})
+            : $t({defaultMessage: "{hours} hours ago"}, {hours});
+    }
+    const days_old = calendar_days_between(date, now);
+    if (days_old === 1) {
+        return $t({defaultMessage: "Yesterday"});
+    }
+    if (days_old < 90) {
+        return $t({defaultMessage: "{days_old} days ago"}, {days_old});
+    }
+    return intl.formatDate(date, {
+        day: "numeric",
+        month: "short",
+        ...(date.getFullYear() !== now.getFullYear() && {year: "numeric"}),
+    });
 }
