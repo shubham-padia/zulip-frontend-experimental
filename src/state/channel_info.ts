@@ -49,8 +49,7 @@ export function subscription_color(
     state: Pick<AppState, "channels" | "archived_channels">,
     channel_id: number,
 ): string | undefined {
-    const channel = state.channels[channel_id] ?? state.archived_channels[channel_id];
-    return channel !== undefined && is_subscribed_channel(channel) ? channel.color : undefined;
+    return subscribed_channel(state, channel_id)?.color;
 }
 
 // Whether the user is subscribed to the channel, archived or not.
@@ -58,11 +57,18 @@ export function is_subscribed_to(
     state: Pick<AppState, "channels" | "archived_channels">,
     channel_id: number,
 ): boolean {
-    const archived = state.archived_channels[channel_id];
-    return (
-        state.channels[channel_id] !== undefined ||
-        (archived !== undefined && is_subscribed_channel(archived))
-    );
+    return subscribed_channel(state, channel_id) !== undefined;
+}
+
+// The channel if the user is subscribed to it, archived or not. As the
+// web app, the Inbox and Recent conversations show the topics of
+// archived channels, which the left sidebar leaves out.
+export function subscribed_channel(
+    state: Pick<AppState, "channels" | "archived_channels">,
+    channel_id: number,
+): Channel | undefined {
+    const channel = state.channels[channel_id] ?? state.archived_channels[channel_id];
+    return channel !== undefined && is_subscribed_channel(channel) ? channel : undefined;
 }
 
 // The language of code blocks that name none, in messages to the
