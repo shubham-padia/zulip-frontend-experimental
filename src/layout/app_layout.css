@@ -233,7 +233,9 @@
             padding-bottom: 0;
         }
 
-        .compose-area:not(:has(.compose-open)) {
+        /* Below messages, the closed box replies to the selected one. */
+        &:not(.app-layout-phone-main-feed)
+            .compose-area:not(:has(.compose-open)) {
             display: none;
         }
 
