@@ -25,6 +25,7 @@ import {
     contains_diacritics,
     query_matches_string_in_order,
 } from "../typeahead/typeahead.ts";
+import {strcmp} from "../util.ts";
 
 import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
 import type {SelectOption} from "./settings_controls.tsx";
@@ -485,7 +486,7 @@ export function announcement_channel_options(
 ): SettingsDropdownOption<number>[] {
     const options: SettingsDropdownOption<number>[] = channels
         .filter((channel) => !private_only || channel.invite_only)
-        .toSorted((a, b) => a.name.localeCompare(b.name))
+        .toSorted((a, b) => strcmp(a.name, b.name))
         .map((channel) => ({
             value: channel.stream_id,
             name: channel.name,

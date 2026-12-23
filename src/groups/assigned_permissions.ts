@@ -21,6 +21,7 @@ import {get_group_permission_setting_config} from "../state/group_permission_set
 import {is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {get_user_group_from_name, is_subgroup_of_target_group} from "../state/user_groups.ts";
+import {strcmp} from "../util.ts";
 
 import {get_tab_groups} from "./browse_groups.ts";
 import {can_manage_user_group, group_permission_settings} from "./group_permissions.ts";
@@ -215,7 +216,7 @@ export function get_assigned_channel_permissions(
             ),
         }))
         .filter(({permissions}) => permissions.length > 0)
-        .toSorted((a, b) => a.channel.name.localeCompare(b.channel.name));
+        .toSorted((a, b) => strcmp(a.channel.name, b.channel.name));
 }
 
 export function get_assigned_group_permissions(

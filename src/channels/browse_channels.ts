@@ -4,7 +4,7 @@
 import {find_channel, get_unsorted_subs, is_subscribed_to} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
-import {strcmp} from "../typeahead/typeahead.ts";
+import {strcmp} from "../util.ts";
 
 import {can_toggle_subscription} from "./channel_permissions.ts";
 import type {ChannelsRoute, ChannelsTab, FolderFilter} from "./channels_route.ts";

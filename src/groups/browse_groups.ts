@@ -10,6 +10,7 @@ import {
     get_user_group_from_name,
     get_user_groups_of_user,
 } from "../state/user_groups.ts";
+import {strcmp} from "../util.ts";
 
 import type {GroupsTab} from "./groups_route.ts";
 
@@ -35,7 +36,7 @@ const role_group_names = [
 ];
 
 export function compare_group_names(a: UserGroup, b: UserGroup): number {
-    return a.name.localeCompare(b.name);
+    return strcmp(a.name, b.name);
 }
 
 // The groups of a tab, before filtering.

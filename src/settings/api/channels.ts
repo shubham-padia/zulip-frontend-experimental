@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
 import {api_request} from "../../api/client.ts";
+import {strcmp} from "../../util.ts";
 import type {SettingsData} from "../settings_data.ts";
 import {read_setting} from "../settings_data.ts";
 
@@ -22,10 +23,6 @@ const settings_channel_schema = z.object({
 });
 export type SettingsChannel = z.infer<typeof settings_channel_schema>;
 
-function compare_names(a: {name: string}, b: {name: string}): number {
-    return a.name.localeCompare(b.name, undefined, {sensitivity: "base"});
-}
-
 // By name, as the web app sorts them.
 export function read_channels(data: SettingsData): SettingsChannel[] {
     const channels = read_setting(data, "streams", z.array(z.unknown())) ?? [];
@@ -34,7 +31,7 @@ export function read_channels(data: SettingsData): SettingsChannel[] {
             const parsed = settings_channel_schema.safeParse(channel);
             return parsed.success ? [parsed.data] : [];
         })
-        .toSorted(compare_names);
+        .toSorted((a, b) => strcmp(a.name, b.name));
 }
 
 export function read_default_channel_ids(data: SettingsData): number[] {

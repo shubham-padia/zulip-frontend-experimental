@@ -18,8 +18,7 @@ import type {
 } from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
-import {strcmp} from "../typeahead/typeahead.ts";
-import {name_key} from "../util.ts";
+import {name_key, strcmp} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topic_passes_filter} from "../views/views_util.ts";
 

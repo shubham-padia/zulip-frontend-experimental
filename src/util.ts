@@ -6,6 +6,14 @@ export function lower_same(a: string, b: string): boolean {
     return a.toLowerCase() === b.toLowerCase();
 }
 
+// Orders texts as the browser's language does, which puts "apple" next
+// to "Apple" rather than after "Zebra". One collator for all, as
+// localeCompare is slow in long lists.
+const collator = new Intl.Collator();
+export function strcmp(a: string, b: string): number {
+    return collator.compare(a, b);
+}
+
 // Whether two lists hold the same ids in the same order.
 export function same_ids(a: readonly number[], b: readonly number[]): boolean {
     return a.length === b.length && a.every((id, index) => id === b[index]);

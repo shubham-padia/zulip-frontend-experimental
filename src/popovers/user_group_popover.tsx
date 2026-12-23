@@ -19,6 +19,7 @@ import {is_current_user_guest} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {get_display_group_name, get_recursive_group_members} from "../state/user_groups.ts";
+import {strcmp} from "../util.ts";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem} from "./popover.tsx";
@@ -49,11 +50,11 @@ export function group_popover_rows(
     const subgroups = group.direct_subgroup_ids
         .flatMap((id) => state.user_groups[id] ?? [])
         .map((subgroup) => ({...subgroup, name: get_display_group_name(subgroup.name)}))
-        .toSorted((a, b) => a.name.localeCompare(b.name));
+        .toSorted((a, b) => strcmp(a.name, b.name));
     const members = group.members
         .flatMap((id) => state.users[id] ?? [])
         .filter((user) => user.is_active)
-        .toSorted((a, b) => a.full_name.localeCompare(b.full_name));
+        .toSorted((a, b) => strcmp(a.full_name, b.full_name));
     const all_members = get_recursive_group_members(group, state);
     const shown_subgroups = subgroups.slice(0, MAX_ROWS_IN_POPOVER);
     const shown_members = members.slice(0, MAX_ROWS_IN_POPOVER - shown_subgroups.length);

@@ -199,9 +199,3 @@ export function sorter<T>(query: string, objs: readonly T[], get_item: (x: T) =>
     const results = triage(query, objs, get_item);
     return [...results.matches, ...results.rest];
 }
-
-// Zulip's util.strcmp: a locale-aware comparison.
-const collator = new Intl.Collator();
-export function strcmp(a: string, b: string): number {
-    return collator.compare(a, b);
-}

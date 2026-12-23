@@ -8,6 +8,7 @@ import {
     has_content_access,
     has_content_access_via_group_permissions,
 } from "../channels/channel_permissions.ts";
+import {strcmp} from "../util.ts";
 
 import {get_channel_info, is_subscribed_to} from "./channel_info.ts";
 import {
@@ -314,7 +315,7 @@ export function channels_for_move(
             if (a_subscribed !== is_subscribed(state, b)) {
                 return a_subscribed ? -1 : 1;
             }
-            return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+            return strcmp(a.name.toLowerCase(), b.name.toLowerCase());
         });
 }
 

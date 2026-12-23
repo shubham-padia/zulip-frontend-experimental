@@ -9,13 +9,13 @@ import {$t} from "../i18n.ts";
 import {build_people_matcher, get_display_full_name, get_recipient_names} from "../people.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {subscribed_channel} from "../state/channel_info.ts";
-import {message_outline_groups, outline_message} from "../state/message_outlines.ts";
 import type {MessageOutline} from "../state/message_outlines.ts";
+import {message_outline_groups, outline_message} from "../state/message_outlines.ts";
 import type {AppState} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
-import {query_matches_string_in_any_order, strcmp} from "../typeahead/typeahead.ts";
-import {name_key, same_ids} from "../util.ts";
+import {query_matches_string_in_any_order} from "../typeahead/typeahead.ts";
+import {name_key, same_ids, strcmp} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {policy_passes_filter} from "../views/views_util.ts";
 
