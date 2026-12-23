@@ -171,7 +171,11 @@ function ProfileFieldInput(props: {
                         />
                     </Match>
                     <Match when={props.field.type === PROFILE_FIELD_DATE}>
-                        <span class="profile-date-field">
+                        <span
+                            class="profile-date-field"
+                            // As the browser lays out the date itself.
+                            dir="ltr"
+                        >
                             <input
                                 id={id}
                                 type="date"

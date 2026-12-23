@@ -14,8 +14,11 @@ export function CreationDetails(props: {
     // In seconds, as the API gives it.
     date_created: number;
 }): JSX.Element {
-    const creation_date = (): string =>
-        intl.formatDate(props.date_created * 1000, {dateStyle: "medium"});
+    // Isolated, so that its parts stay together in a sentence of the
+    // other direction.
+    const creation_date = (): JSX.Element => (
+        <bdi>{intl.formatDate(props.date_created * 1000, {dateStyle: "medium"})}</bdi>
+    );
     return (
         <Show
             when={props.creator_id !== null ? {user_id: props.creator_id} : undefined}

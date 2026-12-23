@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it} from "vitest";
 
-import {aligned_left, reading_order_key} from "../../src/layout/page_direction.ts";
+import {aligned_left, isolated_name, reading_order_key} from "../../src/layout/page_direction.ts";
 
 afterEach(() => {
     document.documentElement.dir = "ltr";
@@ -13,6 +13,12 @@ describe("page_direction", () => {
         expect(reading_order_key("ArrowLeft")).toBe("ArrowRight");
         expect(reading_order_key("ArrowRight")).toBe("ArrowLeft");
         expect(reading_order_key("ArrowUp")).toBe("ArrowUp");
+    });
+
+    it("isolates names on a right-to-left page only", () => {
+        expect(isolated_name("design")).toBe("design");
+        document.documentElement.dir = "rtl";
+        expect(isolated_name("design")).toBe("\u{2068}design\u{2069}");
     });
 
     it("lines up with the start or end edge, inside the window", () => {
