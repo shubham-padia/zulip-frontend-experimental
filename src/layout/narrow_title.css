@@ -1,36 +1,49 @@
+/* A name over a quieter line, which says more about it. */
 .narrow-title {
-    display: flex;
+    position: relative;
+    display: grid;
     flex: 1;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    align-content: center;
     align-items: center;
-    gap: 8px;
+    row-gap: 1px;
     min-width: 0;
-    padding-inline: var(--message-row-padding-inline);
+    padding-inline: var(--message-text-inline-start)
+        var(--message-row-padding-inline);
     white-space: nowrap;
     color: var(--color-text-default);
 }
 
+/* Lined up with the messages' pictures, and as large. */
 .narrow-title-icon {
-    display: flex;
-    flex: none;
-    justify-content: center;
+    position: absolute;
+    inset-inline-start: var(--message-row-padding-inline);
+    display: grid;
+    place-items: center;
     width: var(--avatar-size);
-    margin-inline-end: calc(var(--message-row-column-gap) - 8px);
+    height: var(--avatar-size);
     color: var(--color-text-muted);
+    background-color: var(--color-background-title-tile);
+    border-radius: var(--border-radius-title-tile);
 
     .app-icon {
         width: calc(var(--scaled-px) * 18);
         height: calc(var(--scaled-px) * 18);
     }
+
+    &.narrow-title-picture {
+        background: none;
+    }
 }
 
 .narrow-title-name {
-    flex: 0 1 auto;
+    grid-column: 1;
     min-width: 0;
-    max-width: 65%;
     margin: 0;
-    font-size: calc(var(--scaled-px) * 16);
+    font-size: calc(var(--scaled-px) * 17);
+    line-height: calc(var(--scaled-px) * 22);
     font-weight: 600;
-    letter-spacing: -0.011em;
+    letter-spacing: -0.012em;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -43,13 +56,6 @@
     /* The names in it are cut short instead, so that the channel
        button's background isn't. */
     overflow: visible;
-}
-
-/* When the names of the channel and the topic don't fit, they share
-   the room, and the shorter one keeps what it needs. */
-.narrow-title-conversation {
-    display: grid;
-    grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
 }
 
 .narrow-title-channel-name {
@@ -89,22 +95,28 @@
     }
 }
 
-.narrow-title-separator {
-    display: flex;
-    flex: none;
-    margin-inline: 2px;
-    color: var(--color-text-faint);
+/* The topic over its channel. */
+.narrow-title-conversation {
+    grid-column: 1 / -1;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 1px;
 
-    .app-icon {
-        width: calc(var(--scaled-px) * 14);
-        height: calc(var(--scaled-px) * 14);
+    .narrow-title-channel-name {
+        max-width: calc(100% + 12px);
+        padding-block: 0;
+        margin-block: 0;
+        font-size: calc(var(--scaled-px) * 13);
+        line-height: calc(var(--scaled-px) * 18);
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--color-text-muted);
     }
 }
 
 .narrow-title-topic,
 .narrow-title-empty-topic {
-    flex: 0 1 auto;
-    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     white-space: pre;
     text-overflow: ellipsis;
@@ -116,19 +128,19 @@
 
 /* As Zulip's message-header-archived: gray, after the title. */
 .narrow-title-archived {
-    flex: none;
-    /* 5px from the name, as in Zulip. */
-    margin-inline-start: -3px;
+    grid-column: 2;
+    margin-inline-start: 5px;
     color: var(--color-text-muted);
 }
 
 .narrow-title-description-line {
     position: relative;
-    flex: 1 1 0;
+    grid-column: 1 / -1;
     min-width: 0;
     /* One line, also while the description opens over what is below. */
-    height: calc(1em * var(--base-line-height-unitless));
-    font-size: calc(var(--base-font-size-px) - 2px);
+    height: calc(var(--scaled-px) * 18);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: calc(var(--scaled-px) * 18);
 }
 
 .narrow-title-description {
@@ -185,70 +197,4 @@
 .narrow-title-help-icon {
     width: calc(var(--scaled-px) * 14);
     height: calc(var(--scaled-px) * 14);
-}
-
-/* On a tablet beside the left sidebar, the channel and topic need the
-   room more than the channel's description does. */
-@container sheet-title (width < 32em) {
-    /* 480px at 15px/1em */
-    .narrow-title-conversation {
-        max-width: 100%;
-    }
-
-    .narrow-title-conversation ~ .narrow-title-description-line {
-        display: none;
-    }
-}
-
-/* With too little room for a channel and topic on one line, the
-   channel's name sits small above the topic, so that both stay
-   readable. */
-@container sheet-title (width < 21.3333em) {
-    /* 320px at 15px/1em */
-    .narrow-title-conversation {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        line-height: 1.2;
-    }
-
-    .narrow-title-conversation .narrow-title-channel-name {
-        /* Its margins on both sides make up for the padding. */
-        max-width: calc(100% + 12px);
-        padding-block: 0;
-        margin-block: 0;
-        font-size: calc(var(--base-font-size-px) - 3px);
-        font-weight: 600;
-        letter-spacing: 0;
-        color: var(--color-text-muted);
-    }
-
-    .narrow-title-conversation .narrow-title-separator {
-        display: none;
-    }
-
-    .narrow-title-conversation
-        :is(.narrow-title-topic, .narrow-title-empty-topic) {
-        max-width: 100%;
-    }
-}
-
-/* On a phone the icon of a view gives its room to the view's name.
-   A channel's stays, since it says whether the channel is private. */
-@media (width <= 576px) {
-    .narrow-title-icon:not(.narrow-title-channel-icon) {
-        display: none;
-    }
-}
-
-/* As in Zulip, the description is hidden at its sm breakpoint, and
-   Frosted gives the name the whole width there. */
-@media (width <= 576px) {
-    .narrow-title-name {
-        max-width: 100%;
-    }
-
-    .narrow-title-description-line {
-        display: none;
-    }
 }
