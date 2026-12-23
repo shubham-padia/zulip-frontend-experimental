@@ -7,26 +7,7 @@
 import * as z from "zod/mini";
 
 import type {Account} from "./client.ts";
-import {ApiError, api_request, track_session} from "./client.ts";
-
-export async function get_upload(
-    account: Account,
-    path: string,
-    signal?: AbortSignal,
-): Promise<Blob> {
-    const on_error = track_session(account);
-    const response = await fetch(path, {signal: signal ?? null});
-    if (!response.ok) {
-        const error = new ApiError({
-            msg: response.statusText,
-            code: "BAD_RESPONSE",
-            http_status: response.status,
-        });
-        on_error(error);
-        throw error;
-    }
-    return response.blob();
-}
+import {api_request} from "./client.ts";
 
 // Whether the thumbnail of an uploaded image, such as
 // "2/4e/m2A3MSq/photo.png", is ready. New in feature level 479.

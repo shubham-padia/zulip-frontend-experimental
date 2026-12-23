@@ -12,7 +12,6 @@ import {UserError} from "../api/error_text.ts";
 import type {DetachedUpload} from "../api/messages.ts";
 import {$t} from "../i18n.ts";
 import {FormDialog} from "../layout/dialog.tsx";
-import {open_in_new_tab} from "../links.ts";
 import {delete_attachment} from "../settings/api/attachments.ts";
 import {use_app} from "../state/app_context.ts";
 import {$t_jsx} from "../t_jsx.tsx";
@@ -30,7 +29,7 @@ function close(): void {
 }
 
 export function DetachedUploadsDialog(): JSX.Element {
-    const {account, state, actions} = use_app();
+    const {account, state} = use_app();
 
     // Files that fail to delete stay in the dialog, to try again.
     async function delete_uploads(): Promise<void> {
@@ -42,15 +41,6 @@ export function DetachedUploadsDialog(): JSX.Element {
         set_detached_uploads(remaining);
         if (remaining.length > 0) {
             throw new UserError($t({defaultMessage: "One or more files could not be deleted."}));
-        }
-    }
-
-    // Files need the API key, so they open from an object URL.
-    async function open_upload(upload: DetachedUpload): Promise<void> {
-        try {
-            open_in_new_tab(await actions.get_upload_url(`/user_uploads/${upload.path_id}`));
-        } catch {
-            // The file stays in the list, to try again.
         }
     }
 
@@ -97,10 +87,8 @@ export function DetachedUploadsDialog(): JSX.Element {
                                     <a
                                         class="detached-upload-link"
                                         href={`/user_uploads/${upload.path_id}`}
-                                        onClick={(event) => {
-                                            event.preventDefault();
-                                            void open_upload(upload);
-                                        }}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
                                     >
                                         {upload.name}
                                     </a>

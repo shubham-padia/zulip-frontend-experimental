@@ -150,42 +150,20 @@ describe("UploadedFilesSection", () => {
         );
     });
 
-    it("opens and downloads files through an object URL", async () => {
+    it("links to each file, and downloads it", async () => {
         stub_attachments();
         const links = capture_link_clicks();
-        const {container, actions} = render_section();
+        const {container} = render_section();
         await settle();
-        container
-            .querySelector<HTMLAnchorElement>(":scope tbody a")!
-            .dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
-        click(container.querySelector<HTMLButtonElement>("button[aria-label=Download]")!);
-        await settle();
-        expect(actions.calls).toEqual([
-            ["get_upload_url", "/user_uploads/2/aa/notes.txt"],
-            ["get_upload_url", "/user_uploads/2/aa/notes.txt"],
+        const link = container.querySelector<HTMLAnchorElement>(":scope tbody a")!;
+        expect([link.getAttribute("href"), link.target]).toEqual([
+            "/user_uploads/2/aa/notes.txt",
+            "_blank",
         ]);
-        expect(links.map((link) => [link.target, link.download])).toEqual([
-            ["_blank", ""],
-            ["", "notes.txt"],
-        ]);
-    });
-
-    it("shows an error if a file cannot be fetched", async () => {
-        stub_attachments();
-        const {container} = render_section({});
-        rendered!.actions.get_upload_url = async () => {
-            await Promise.resolve();
-            throw new Error("Gone");
-        };
-        await settle();
         click(container.querySelector<HTMLButtonElement>("button[aria-label=Download]")!);
-        await settle();
-        expect(
-            Array.from(
-                container.querySelectorAll(".settings-banner"),
-                (banner) => banner.textContent,
-            ),
-        ).toContain("Could not fetch notes.txt.");
+        expect(links.map((download) => [download.pathname, download.download])).toEqual([
+            ["/user_uploads/download/2/aa/notes.txt", "notes.txt"],
+        ]);
     });
 
     it("deletes a file after confirmation", async () => {

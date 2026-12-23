@@ -46,7 +46,7 @@ import {create_scheduled_message, delete_scheduled_message} from "../api/schedul
 import type {ServerEvent} from "../api/server_events.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
-import {get_thumbnail_status, get_upload} from "../api/uploads.ts";
+import {get_thumbnail_status} from "../api/uploads.ts";
 import {
     create_user_group,
     deactivate_user_group,
@@ -380,8 +380,6 @@ export function create_actions(context: ActionContext): DataActions {
             on_sent: ((sent: SentMessage) => void) | undefined;
         }
     >();
-    // Object URLs of uploaded files, by path, kept for the session.
-    const upload_urls = new Map<string, Promise<string>>();
 
     // As the web app's update_read_flags_for_narrow_banner: how far
     // marking messages read or unread is, or that it is done.
@@ -772,27 +770,6 @@ export function create_actions(context: ActionContext): DataActions {
         } catch {
             // The narrow keeps what it has.
         }
-    }
-
-    const object_urls: string[] = [];
-    signal.addEventListener(
-        "abort",
-        () => {
-            for (const url of object_urls) {
-                URL.revokeObjectURL(url);
-            }
-        },
-        {once: true},
-    );
-
-    async function fetch_upload_url(path: string): Promise<string> {
-        const blob = await get_upload(account, path, signal);
-        // A request does not always notice an abort that comes as
-        // it finishes.
-        signal.throwIfAborted();
-        const url = URL.createObjectURL(blob);
-        object_urls.push(url);
-        return url;
     }
 
     async function newest_message_id(narrow: Narrow): Promise<number | undefined> {
@@ -2854,24 +2831,6 @@ export function create_actions(context: ActionContext): DataActions {
 
         async has_thumbnail(path_id) {
             return get_thumbnail_status(account, path_id, signal);
-        },
-
-        async get_upload_url(path) {
-            const upload_path = `/user_uploads/${path.replace(/^\/?(user_uploads\/)?/, "")}`;
-            let url = upload_urls.get(upload_path);
-            if (url === undefined) {
-                url = fetch_upload_url(upload_path);
-                upload_urls.set(upload_path, url);
-            }
-            try {
-                return await url;
-            } catch (error) {
-                // The next call tries again.
-                if (upload_urls.get(upload_path) === url) {
-                    upload_urls.delete(upload_path);
-                }
-                throw error;
-            }
         },
 
         log_out() {

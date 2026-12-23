@@ -20,7 +20,9 @@ test("shows an uploaded image in its proportions, and opens it", async ({page, m
     await page.getByRole("button", {name: "Send", exact: true}).click();
 
     // The server's own rendering, once it has the thumbnail.
-    const image = page.locator(".message-thumbnail-gallery img.inline-image[src^='blob:']").first();
+    const image = page
+        .locator(".message-thumbnail-gallery img.inline-image[src^='/user_uploads/thumbnail/']")
+        .first();
     await expect(image).toBeVisible({timeout: 15_000});
     await expect
         .poll(async () => {

@@ -1188,13 +1188,6 @@ export type AppActions = {
     // Marks a message, and the messages after it in the narrow, as
     // unread, as Zulip's unread_ops.mark_as_unread_from_here.
     mark_as_unread_from: (narrow: Narrow, message_id: number) => Promise<void>;
-    // An object URL (blob:) with the contents of a file under
-    // /user_uploads/, such as "/user_uploads/2/4e/m2A3MSq/zulip.txt"
-    // or a thumbnail under "/user_uploads/thumbnail/". The file is
-    // fetched with the API key, once per path for the session; calls
-    // for one path share the request. The URLs stop working when the
-    // session stops.
-    get_upload_url: (path: string) => Promise<string>;
     // Whether the server made the thumbnail of an uploaded image,
     // such as "2/4e/m2A3MSq/photo.png".
     has_thumbnail: (path_id: string) => Promise<boolean>;

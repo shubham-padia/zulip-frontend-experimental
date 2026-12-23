@@ -532,16 +532,14 @@
         }
     }
 
-    /* Without an address, or a picture, browsers draw a frame. The
-       wrapper's color shows instead. */
-    .message-media-preview-image
-        img:is(.upload-media-loading, .upload-media-failed),
-    .message-media-inline-image
-        img:is(.upload-media-loading, .upload-media-failed) {
+    /* Without a picture, browsers draw a frame. The wrapper's color
+       shows instead. */
+    .message-media-preview-image img.media-failed,
+    .message-media-inline-image img.media-failed {
         opacity: 0;
     }
 
-    .upload-media-failed + .zulip-icon-image-off {
+    .media-failed + .zulip-icon-image-off {
         position: absolute;
         inset: 0;
         width: 24px;
@@ -550,7 +548,7 @@
         color: var(--color-text-muted);
     }
 
-    img:not(.upload-media-failed) + .zulip-icon-image-off {
+    img:not(.media-failed) + .zulip-icon-image-off {
         display: none;
     }
 

@@ -13,13 +13,11 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
-import {download_file} from "../links.ts";
 import {chevron_left_icon, chevron_right_icon} from "../rendered_markdown/dom_icons.ts";
 
 import {LightboxButton} from "./lightbox_button.tsx";
 import {LightboxHeader} from "./lightbox_header.tsx";
 import type {LightboxMedia} from "./lightbox_media.ts";
-import {file_name} from "./lightbox_media.ts";
 import {LightboxMediaList} from "./lightbox_media_list.tsx";
 import {LightboxMediaView} from "./lightbox_media_view.tsx";
 import {ZOOM_STEP, create_pan_zoom} from "./pan_zoom.ts";
@@ -27,26 +25,16 @@ import {ZOOM_STEP, create_pan_zoom} from "./pan_zoom.ts";
 export type LightboxOptions = {
     media: LightboxMedia[];
     index: number;
-    // An object URL for a file under /user_uploads/.
-    get_upload_url: (path: string) => Promise<string>;
     // The name of who sent the message a preview is in.
     sender_full_name: (element: Element) => string | undefined;
 };
 
-// The download link of an upload, which the server serves as an
-// attachment.
-function download_path(path: string): string {
-    return path.replace(/^\/user_uploads\/(?!download\/)/, "/user_uploads/download/");
-}
-
 export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.Element {
     const [index, set_index] = createSignal(props.index);
-    const [full_src, set_full_src] = createSignal<string | undefined>();
     const pan_zoom = create_pan_zoom();
     let dialog: HTMLDialogElement | undefined;
-    // Counts the media shown, so that a late URL for earlier media
-    // does not apply.
-    let shown_count = 0;
+    // The full-size image, once it has loaded.
+    const [loaded_src, set_loaded_src] = createSignal<string | undefined>();
 
     const current = createMemo(() => props.media[index()]);
     const sender = createMemo(() => {
@@ -54,19 +42,17 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         return media === undefined ? undefined : props.sender_full_name(media.element);
     });
 
-    async function load_full_size(media: LightboxMedia, count: number): Promise<void> {
-        if (media.upload_path === undefined) {
-            set_full_src(media.source_url);
+    function load_full_size(media: LightboxMedia): void {
+        if (media.kind !== "image") {
             return;
         }
-        try {
-            const url = await props.get_upload_url(media.upload_path);
-            if (count === shown_count) {
-                set_full_src(url);
+        const image = new Image();
+        image.addEventListener("load", () => {
+            if (current() === media) {
+                set_loaded_src(media.full_src);
             }
-        } catch {
-            // The preview stays.
-        }
+        });
+        image.src = media.full_src;
     }
 
     function show(new_index: number): void {
@@ -74,24 +60,14 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         if (media === undefined) {
             return;
         }
-        shown_count += 1;
         set_index(new_index);
-        set_full_src(undefined);
+        set_loaded_src(undefined);
         pan_zoom.reset();
-        void load_full_size(media, shown_count);
+        load_full_size(media);
     }
 
     function close(): void {
         dialog?.close();
-    }
-
-    async function open_upload(path: string, download: boolean): Promise<void> {
-        const url = await props.get_upload_url(download ? download_path(path) : path);
-        if (download) {
-            download_file(url, file_name(path));
-        } else {
-            window.open(url, "_blank", "noopener,noreferrer");
-        }
     }
 
     function open_original(): void {
@@ -99,11 +75,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         if (media === undefined) {
             return;
         }
-        if (media.upload_path === undefined) {
-            window.open(media.url, "_blank", "noopener,noreferrer");
-        } else {
-            void open_upload(media.upload_path, false);
-        }
+        window.open(media.url, "_blank", "noopener,noreferrer");
     }
 
     // The lightbox's keys, as in Zulip's hotkey.ts, go to it before
@@ -141,7 +113,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         }
         const media = current();
         if (media !== undefined) {
-            void load_full_size(media, shown_count);
+            load_full_size(media);
         }
     });
 
@@ -173,9 +145,6 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                             sender={sender()}
                             pan_zoom={pan_zoom}
                             on_open={open_original}
-                            on_download={(path) => {
-                                void open_upload(path, true);
-                            }}
                             on_close={close}
                         />
                         <div class="lightbox-stage">
@@ -190,7 +159,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                             />
                             <LightboxMediaView
                                 media={media()}
-                                full_src={full_src()}
+                                loaded_src={loaded_src()}
                                 pan_zoom={pan_zoom}
                             />
                             <LightboxButton

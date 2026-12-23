@@ -72,25 +72,18 @@ export type PostprocessContext = {
     alert_words?: readonly string[];
 };
 
-// An image or video of an uploaded file, waiting for its URL.
-export type UploadMedia = {
-    element: HTMLImageElement | HTMLVideoElement | HTMLAudioElement;
-    attribute: "src" | "poster";
-    // The path to ask a URL for, such as
-    // "/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp".
-    path: string;
-    // For an animated image that shows a still thumbnail until
-    // hovered, as the user's setting says: the animated thumbnail's
-    // path.
-    animated_path?: string;
+// An animated image that shows a still thumbnail until hovered, as the
+// user's setting says, and its two thumbnails, such as
+// "/user_uploads/thumbnail/2/ab/xyz/cat.gif/840x560.webp".
+export type HoverAnimatedImage = {
+    element: HTMLImageElement;
+    still_src: string;
+    animated_src: string;
 };
 
 export type ProcessedContent = {
     fragment: DocumentFragment;
-    // Uploaded images and videos. They have no source yet: the
-    // browser sends no credentials with a media request, so each
-    // loads through a blob URL from get_upload_url.
-    upload_media: UploadMedia[];
+    hover_animated_images: HoverAnimatedImage[];
     // The lines that say who wrote a quoted message, which show the
     // person's picture and the message's time.
     quote_sources: QuoteSource[];
@@ -212,23 +205,6 @@ function file_name_of(url: URL): string {
     return decodeURIComponent(url.pathname.slice(url.pathname.lastIndexOf("/") + 1));
 }
 
-function take_upload_source(
-    element: HTMLImageElement | HTMLVideoElement | HTMLAudioElement,
-    attribute: "src" | "poster",
-    upload_media: UploadMedia[],
-): UploadMedia | undefined {
-    const source = element.getAttribute(attribute);
-    const path = source === null ? undefined : upload_path(source);
-    if (path === undefined) {
-        return undefined;
-    }
-    element.removeAttribute(attribute);
-    element.classList.add("upload-media-loading");
-    const media = {element, attribute, path};
-    upload_media.push(media);
-    return media;
-}
-
 // An audio file gets the browser's player and a download button, as
 // Zulip's markdown_audio.hbs. The button is a link to the file, so
 // it opens as other upload links do.
@@ -258,7 +234,7 @@ function process_audio(content: DocumentFragment): void {
 function process_media(
     content: DocumentFragment,
     image_previews: ImagePreviewSettings,
-): UploadMedia[] {
+): HoverAnimatedImage[] {
     // Zulip's legacy class name covers both kinds of preview.
     for (const wrapper of content.querySelectorAll(".message_inline_image")) {
         wrapper.classList.replace(
@@ -277,7 +253,7 @@ function process_media(
         img?.setAttribute("src", source.replace(/\/default\.jpg$/, "/mqdefault.jpg"));
     }
 
-    const upload_media: UploadMedia[] = [];
+    const hover_animated_images: HoverAnimatedImage[] = [];
     for (const img of content.querySelectorAll("img")) {
         if (img.classList.contains("emoji")) {
             continue;
@@ -309,38 +285,29 @@ function process_media(
         // its still thumbnail with a play button, as the user's
         // web_animate_image_previews setting says. The link around
         // it goes to the original.
-        const media = take_upload_source(img, "src", upload_media);
+        const path = upload_path(img.getAttribute("src") ?? "");
         const {formats, animate, is_mobile} = image_previews;
-        if (
-            media !== undefined &&
-            formats !== undefined &&
-            media.path.startsWith("/user_uploads/thumbnail/")
-        ) {
+        if (formats !== undefined && path?.startsWith("/user_uploads/thumbnail/") === true) {
             const is_animated = img.dataset["animated"] === "true";
             // Hovering is impossible on mobile web, so there
             // "on_hover" plays animated images.
             const plays =
                 is_animated && (animate === "always" || (animate === "on_hover" && is_mobile));
-            media.path = with_thumbnail_name(
-                media.path,
-                plays ? formats.animated : formats.preferred,
-            );
+            const src = with_thumbnail_name(path, plays ? formats.animated : formats.preferred);
+            img.setAttribute("src", src);
             if (is_animated && !plays) {
                 img.closest(IMAGE_WRAPPER_SELECTOR)?.classList.add("message-media-animated-still");
                 if (animate === "on_hover") {
-                    media.animated_path = with_thumbnail_name(media.path, formats.animated);
+                    hover_animated_images.push({
+                        element: img,
+                        still_src: src,
+                        animated_src: with_thumbnail_name(path, formats.animated),
+                    });
                 }
             }
         }
     }
-    for (const video of content.querySelectorAll("video")) {
-        take_upload_source(video, "src", upload_media);
-        take_upload_source(video, "poster", upload_media);
-    }
-    for (const audio of content.querySelectorAll("audio")) {
-        take_upload_source(audio, "src", upload_media);
-    }
-    return upload_media;
+    return hover_animated_images;
 }
 
 // In a search's results, the server marks what matched. Text with such
@@ -692,7 +659,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     wrap_inline_images(content);
     process_links(content);
     process_file_links(content, upload_path);
-    const upload_media = process_media(content, context.image_previews);
+    const hover_animated_images = process_media(content, context.image_previews);
     process_mentions(content, context);
     process_channel_links(content, context);
     const quote_sources = process_quotes(content);
@@ -704,7 +671,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_embeds(content);
     make_galleries(content);
 
-    return {fragment: content, upload_media, quote_sources};
+    return {fragment: content, hover_animated_images, quote_sources};
 }
 
 // Toggles a spoiler when its header is clicked, except on a link in

@@ -7,6 +7,16 @@ import {render_content} from "../fixtures/render_content.tsx";
 // jsdom has no modal dialogs; these behave as browsers do for the
 // lightbox's use.
 beforeEach(() => {
+    loading_images.length = 0;
+    vi.stubGlobal(
+        "Image",
+        class extends Image {
+            constructor() {
+                super();
+                loading_images.push(this);
+            }
+        },
+    );
     Object.defineProperties(HTMLDialogElement.prototype, {
         showModal: {
             configurable: true,
@@ -28,8 +38,12 @@ afterEach(() => {
     Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
     Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     document.body.replaceChildren();
 });
+
+// The images that load before they show, as jsdom loads none.
+const loading_images: HTMLImageElement[] = [];
 
 async function settle(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -76,10 +90,16 @@ it("opens an uploaded image, then its original, with the sender's name", async (
         lightbox().querySelector<HTMLElement>(".lightbox-title")!.dataset["tooltipNote"],
     ).toBeUndefined();
     expect(lightbox().querySelector(".lightbox-sender")!.textContent).toBe("Shared by King Hamlet");
-    expect(app.actions.calls).toContainEqual(["get_upload_url", "/user_uploads/2/ab/one.png"]);
-    expect(lightbox().querySelector(".lightbox-image")!.getAttribute("src")).toBe(
-        "/temporary/user_uploads/2/ab/one.png",
-    );
+    // The preview shows until the original has loaded.
+    const src = (): string | null =>
+        lightbox().querySelector(".lightbox-image")!.getAttribute("src");
+    expect(src()).toBe("/user_uploads/thumbnail/2/ab/one.png/840x560.webp");
+    expect(loading_images.map((image) => image.getAttribute("src"))).toEqual([
+        "/user_uploads/2/ab/one.png",
+    ]);
+    loading_images[0]!.dispatchEvent(new Event("load"));
+    flush();
+    expect(src()).toBe("/user_uploads/2/ab/one.png");
     expect(lightbox().querySelectorAll(".lightbox-media-list-item")).toHaveLength(3);
     app.dispose();
 });
@@ -151,25 +171,25 @@ it("zooms images by buttons and keys", async () => {
     app.dispose();
 });
 
-it("opens and downloads originals through temporary URLs", async () => {
+it("opens and downloads originals from the server", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     const link_click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue();
     const app = await open_gallery();
     lightbox().querySelector<HTMLButtonElement>(".lightbox-open")!.click();
     await settle();
     expect(open).toHaveBeenCalledWith(
-        "/temporary/user_uploads/2/ab/one.png",
+        "/user_uploads/2/ab/one.png",
         "_blank",
         "noopener,noreferrer",
     );
 
     lightbox().querySelector<HTMLButtonElement>(".lightbox-download")!.click();
     await settle();
-    expect(app.actions.calls).toContainEqual([
-        "get_upload_url",
+    const link = link_click.mock.contexts[0];
+    expect(link instanceof HTMLAnchorElement && [link.pathname, link.download]).toEqual([
         "/user_uploads/download/2/ab/one.png",
+        "one.png",
     ]);
-    expect(link_click).toHaveBeenCalled();
 
     key("ArrowRight");
     key("ArrowRight");
@@ -209,7 +229,7 @@ it("closes with the close button, V, or a click outside the media", async () => 
     app.dispose();
 });
 
-it("plays uploaded videos from their temporary URL", async () => {
+it("plays uploaded videos", async () => {
     const app = render_content(
         '<div class="message_inline_image message_inline_video"><a href="/user_uploads/2/ab/clip.mp4"><video src="/user_uploads/2/ab/clip.mp4"></video></a></div>',
         {state: make_app_state({users: {8: make_user({user_id: 8, full_name: "Hamlet"})}})},
@@ -219,7 +239,7 @@ it("plays uploaded videos from their temporary URL", async () => {
     await settle();
     expect(lightbox().querySelector(".lightbox-sender")).toBeNull();
     expect(lightbox().querySelector("video.lightbox-video")!.getAttribute("src")).toBe(
-        "/temporary/user_uploads/2/ab/clip.mp4",
+        "/user_uploads/2/ab/clip.mp4",
     );
     app.dispose();
 });
@@ -233,8 +253,8 @@ it("shows a video's first frame in the list of media", async () => {
     await settle();
     const frames = lightbox().querySelectorAll("video.lightbox-media-list-image");
     expect([...frames].map((frame) => frame.getAttribute("src"))).toEqual([
-        "/temporary/user_uploads/2/ab/one.mp4",
-        "/temporary/user_uploads/2/ab/two.mp4",
+        "/user_uploads/2/ab/one.mp4",
+        "/user_uploads/2/ab/two.mp4",
     ]);
     app.dispose();
 });

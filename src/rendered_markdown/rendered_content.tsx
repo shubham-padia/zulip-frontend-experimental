@@ -27,9 +27,8 @@ import {
     IMAGE_WRAPPER_SELECTOR,
     postprocess_content,
     toggle_spoiler,
-    upload_path,
 } from "./postprocess_content.ts";
-import type {UploadMedia} from "./postprocess_content.ts";
+import type {HoverAnimatedImage} from "./postprocess_content.ts";
 import "../controls/icon_button.css";
 import "./code_blocks.css";
 import "./code_highlight.css";
@@ -67,33 +66,13 @@ export function RenderedContent(props: {
         group_playgrounds_by_language(read_playgrounds(state.settings_data)),
     );
 
-    async function load_media(
-        {element, attribute, path}: UploadMedia,
-        is_current: () => boolean,
-    ): Promise<void> {
-        // Only the latest request for an element's attribute applies,
-        // as hovering switches an animated image back and forth.
-        const key = `upload_${attribute}`;
-        element.dataset[key] = path;
-        try {
-            const url = await actions.get_upload_url(path);
-            if (is_current() && element.dataset[key] === path) {
-                element.setAttribute(attribute, url);
-                element.classList.remove("upload-media-loading", "upload-media-failed");
-            }
-        } catch {
-            element.classList.remove("upload-media-loading");
-            show_media_failure(element);
-        }
-    }
-
     // An image that fails shows an icon where it would be, instead of
     // the browser's own for a broken one.
-    function show_media_failure(element: Element): void {
-        if (element.classList.contains("upload-media-failed")) {
+    function show_media_failure(element: HTMLImageElement): void {
+        if (element.classList.contains("media-failed")) {
             return;
         }
-        element.classList.add("upload-media-failed");
+        element.classList.add("media-failed");
         const wrapper = element.closest(IMAGE_WRAPPER_SELECTOR);
         if (wrapper !== null && element.nextElementSibling === null) {
             element.after(image_off_icon());
@@ -103,8 +82,8 @@ export function RenderedContent(props: {
 
     // As message_list_view.ts: the server may refuse an image to
     // someone who is not logged in, such as when too many are viewed.
-    function offer_login_for_image(element: Element): void {
-        if (state.is_spectator && element instanceof HTMLImageElement) {
+    function offer_login_for_image(element: HTMLImageElement): void {
+        if (state.is_spectator) {
             element
                 .closest(IMAGE_WRAPPER_SELECTOR)
                 ?.replaceWith(login_to_view_image_button(actions.log_in));
@@ -113,25 +92,19 @@ export function RenderedContent(props: {
 
     // As Zulip's message_list_hover.ts: an animated image plays
     // while hovered.
-    function watch_animated_image(media: UploadMedia, is_current: () => boolean): void {
-        const {element, animated_path} = media;
-        if (animated_path === undefined) {
-            return;
-        }
+    function watch_animated_image({element, still_src, animated_src}: HoverAnimatedImage): void {
         const preview = element.closest(IMAGE_WRAPPER_SELECTOR);
+        function show(src: string, plays: boolean): void {
+            preview?.classList.toggle("animated-preview-hover", plays);
+            element.classList.remove("media-failed");
+            element.setAttribute("src", src);
+        }
         element.addEventListener("mouseenter", () => {
-            preview?.classList.add("animated-preview-hover");
-            void load_media({...media, path: animated_path}, is_current);
+            show(animated_src, true);
         });
         element.addEventListener("mouseleave", () => {
-            preview?.classList.remove("animated-preview-hover");
-            void load_media(media, is_current);
+            show(still_src, false);
         });
-    }
-
-    async function open_upload(path: string): Promise<void> {
-        const url = await actions.get_upload_url(path);
-        window.open(url, "_blank", "noopener,noreferrer");
     }
 
     // The sender of the message a preview is in, by their current
@@ -170,18 +143,9 @@ export function RenderedContent(props: {
             event.preventDefault();
             open_lightbox({
                 ...collect_lightbox_media(media),
-                get_upload_url: actions.get_upload_url,
                 sender_full_name,
             });
             return;
-        }
-        // Uploads open through a blob URL, since a plain link carries
-        // no credentials.
-        const href = event.target.closest("a")?.getAttribute("href");
-        const path = href === null || href === undefined ? undefined : upload_path(href);
-        if (path !== undefined) {
-            event.preventDefault();
-            void open_upload(path);
         }
     }
 
@@ -246,6 +210,9 @@ export function RenderedContent(props: {
             img.addEventListener("error", () => {
                 show_media_failure(img);
             });
+        }
+        for (const image of processed().hover_animated_images) {
+            watch_animated_image(image);
         }
         return div;
     });
@@ -312,21 +279,6 @@ export function RenderedContent(props: {
                     link.setAttribute("aria-label", time);
                 }
             }
-        },
-    );
-
-    createEffect(
-        () => processed().upload_media,
-        (upload_media) => {
-            const status = {current: true};
-            const is_current = (): boolean => status.current;
-            for (const media of upload_media) {
-                void load_media(media, is_current);
-                watch_animated_image(media, is_current);
-            }
-            return () => {
-                status.current = false;
-            };
         },
     );
 

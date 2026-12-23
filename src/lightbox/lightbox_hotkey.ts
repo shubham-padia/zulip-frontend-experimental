@@ -3,7 +3,7 @@
 // image or video, or else on the nearest one before it, or else
 // after it, among the messages the feed shows.
 
-import type {AppActions, AppState} from "../state/types.ts";
+import type {AppState} from "../state/types.ts";
 
 import {open_lightbox} from "./lightbox.tsx";
 import {LIGHTBOX_MEDIA_SELECTOR, collect_lightbox_media} from "./lightbox_media.ts";
@@ -38,18 +38,13 @@ export function media_near_message(
 }
 
 // Whether there was an image or video to show.
-export function show_lightbox_near_message(
-    message_id: number,
-    state: AppState,
-    actions: Pick<AppActions, "get_upload_url">,
-): boolean {
+export function show_lightbox_near_message(message_id: number, state: AppState): boolean {
     const media = media_near_message(message_id);
     if (media === undefined) {
         return false;
     }
     open_lightbox({
         ...collect_lightbox_media(media),
-        get_upload_url: actions.get_upload_url,
         sender_full_name(element) {
             const id = element.closest<HTMLElement>("[data-message-id]")?.dataset["messageId"];
             const message = id === undefined ? undefined : state.messages[Number(id)];

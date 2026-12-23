@@ -134,24 +134,6 @@ it("does not look for alert words in a message the server does not flag", () => 
     app.dispose();
 });
 
-it("loads the thumbnails of uploaded images through blob URLs", async () => {
-    const app = render_message(
-        '<div class="message_inline_image"><a href="/user_uploads/2/ab/photo.png"><img src="/user_uploads/thumbnail/2/ab/photo.png/840x560.webp"></a></div>',
-    );
-    const img = app.container.querySelector("img")!;
-    expect(img.hasAttribute("src")).toBe(false);
-    await settle();
-    expect(app.actions.calls).toContainEqual([
-        "get_upload_url",
-        "/user_uploads/thumbnail/2/ab/photo.png/840x560.webp",
-    ]);
-    expect(img.getAttribute("src")).toBe(
-        "/temporary/user_uploads/thumbnail/2/ab/photo.png/840x560.webp",
-    );
-    expect(img.classList.contains("upload-media-loading")).toBe(false);
-    app.dispose();
-});
-
 // The server's default thumbnail formats, with the user's setting
 // for animated previews.
 function with_thumbnail_formats(web_animate_image_previews: string): AppState {
@@ -181,44 +163,30 @@ function with_thumbnail_formats(web_animate_image_previews: string): AppState {
 const animated_image =
     '<div class="message_inline_image"><a href="/user_uploads/2/ab/cat.gif"><img data-animated="true" src="/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp"></a></div>';
 
-it("plays animated images while hovered", async () => {
+it("plays animated images while hovered", () => {
     const app = render_message(animated_image, with_thumbnail_formats("on_hover"));
     const img = app.container.querySelector("img")!;
     const preview = app.container.querySelector(".message-media-preview-image")!;
-    await settle();
-    expect(img.getAttribute("src")).toBe(
-        "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp",
-    );
+    expect(img.getAttribute("src")).toBe("/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp");
     expect(preview.classList.contains("message-media-animated-still")).toBe(true);
 
     img.dispatchEvent(new MouseEvent("mouseenter"));
     expect(preview.classList.contains("animated-preview-hover")).toBe(true);
-    await settle();
-    expect(img.getAttribute("src")).toBe(
-        "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp",
-    );
+    expect(img.getAttribute("src")).toBe("/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp");
 
-    // Leaving before the animated image's URL arrives shows the
-    // still one.
-    img.dispatchEvent(new MouseEvent("mouseenter"));
     img.dispatchEvent(new MouseEvent("mouseleave"));
     expect(preview.classList.contains("animated-preview-hover")).toBe(false);
-    await settle();
-    expect(img.getAttribute("src")).toBe(
-        "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp",
-    );
+    expect(img.getAttribute("src")).toBe("/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp");
     app.dispose();
 });
 
-it("loads uploaded videos through blob URLs, and hides those that cannot play", async () => {
+it("shows uploaded videos, and hides those that cannot play", () => {
     const app = render_message(
         '<div class="message_inline_image message_inline_video"><a href="/user_uploads/2/ab/clip.mp4"><video preload="metadata" src="/user_uploads/2/ab/clip.mp4" poster="/user_uploads/2/ab/clip.png"></video></a></div>',
     );
     const video = app.container.querySelector("video")!;
-    expect(video.hasAttribute("src")).toBe(false);
-    await settle();
-    expect(video.getAttribute("src")).toBe("/temporary/user_uploads/2/ab/clip.mp4");
-    expect(video.getAttribute("poster")).toBe("/temporary/user_uploads/2/ab/clip.png");
+    expect(video.getAttribute("src")).toBe("/user_uploads/2/ab/clip.mp4");
+    expect(video.getAttribute("poster")).toBe("/user_uploads/2/ab/clip.png");
 
     video.dispatchEvent(new Event("error"));
     expect(
@@ -240,31 +208,6 @@ it("loads videos in Safari, which shows no first frame otherwise", () => {
     vi.unstubAllGlobals();
 });
 
-it("marks images whose temporary URL fails", async () => {
-    const app = render_with_app(() => <FirstMessage />, {
-        state: {
-            ...make_app_state(),
-            messages: {
-                1: make_channel_message({
-                    id: 1,
-                    content: '<p><img src="/user_uploads/2/ab/photo.png"></p>',
-                }),
-            },
-        },
-        actions: {
-            async get_upload_url() {
-                await Promise.resolve();
-                throw new Error("network");
-            },
-        },
-    });
-    await settle();
-    expect(app.container.querySelector("img")!.classList.contains("upload-media-failed")).toBe(
-        true,
-    );
-    app.dispose();
-});
-
 it("shows an icon in place of an image that cannot be shown", () => {
     const app = render_message(
         '<div class="message_inline_image"><a href="https://example.com/a.png"><img src="https://example.com/a.png"></a></div>',
@@ -278,37 +221,22 @@ it("shows an icon in place of an image that cannot be shown", () => {
     app.dispose();
 });
 
-it("ignores a temporary URL that arrives after the content changed", async () => {
-    const app = render_message('<p><img src="/user_uploads/2/ab/photo.png"></p>');
-    const old_img = app.container.querySelector("img")!;
-    app.update((state) => {
-        state.messages[1]!.content = "<p>Edited</p>";
-    });
-    await settle();
-    expect(old_img.hasAttribute("src")).toBe(false);
-    app.dispose();
-});
-
-it("opens uploaded files through a temporary URL", async () => {
+it("leaves links to uploaded files to the browser", () => {
+    const app = render_message('<p><a href="/user_uploads/2/ab/page.html">page.html</a></p>');
     const open = vi.spyOn(window, "open").mockReturnValue(null);
-    const app = render_message(
-        '<p><a href="/user_uploads/2/ab/notes.pdf">notes</a> <a href="https://zulip.com">site</a></p>',
-    );
-    const [upload, external] = app.container.querySelectorAll("a");
-
-    const upload_click = new MouseEvent("click", {bubbles: true, cancelable: true});
-    upload!.dispatchEvent(upload_click);
-    expect(upload_click.defaultPrevented).toBe(true);
-    await settle();
-    expect(open).toHaveBeenCalledWith(
-        "/temporary/user_uploads/2/ab/notes.pdf",
+    const link = app.container.querySelector("a")!;
+    const click = new MouseEvent("click", {bubbles: true, cancelable: true});
+    link.dispatchEvent(click);
+    // The server sends headers that keep a file's scripts from running,
+    // which a copy of the file in this app would not have.
+    expect(click.defaultPrevented).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+    expect([link.getAttribute("href"), link.target, link.rel]).toEqual([
+        "/user_uploads/2/ab/page.html",
         "_blank",
-        "noopener,noreferrer",
-    );
-
-    const external_click = new MouseEvent("click", {bubbles: true, cancelable: true});
-    external!.dispatchEvent(external_click);
-    expect(external_click.defaultPrevented).toBe(false);
+        "noopener noreferrer",
+    ]);
+    open.mockRestore();
     app.dispose();
 });
 
@@ -362,7 +290,7 @@ it("animates images as the user's setting says, live", async () => {
     await settle();
     const img = (): HTMLImageElement => app.container.querySelector("img")!;
     expect(img().getAttribute("src")).toBe(
-        "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp",
+        "/user_uploads/thumbnail/2/ab/cat.gif/840x560-anim.webp",
     );
     expect(app.container.querySelector(".message-media-animated-still")).toBeNull();
 
@@ -370,16 +298,12 @@ it("animates images as the user's setting says, live", async () => {
         state.settings_data = with_thumbnail_formats("never").settings_data;
     });
     await settle();
-    expect(img().getAttribute("src")).toBe(
-        "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp",
-    );
+    expect(img().getAttribute("src")).toBe("/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp");
     expect(app.container.querySelector(".message-media-animated-still")).not.toBeNull();
     // Only the image viewer plays it.
     img().dispatchEvent(new MouseEvent("mouseenter"));
     await settle();
-    expect(img().getAttribute("src")).toBe(
-        "/temporary/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp",
-    );
+    expect(img().getAttribute("src")).toBe("/user_uploads/thumbnail/2/ab/cat.gif/840x560.webp");
     app.dispose();
 });
 
