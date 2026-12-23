@@ -5,16 +5,7 @@
 // web/src/pm_list.ts; its look is the Frosted design's.
 
 import type {JSX} from "@solidjs/web";
-import {
-    For,
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    flush,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, flush, untrack} from "solid-js";
 
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
@@ -23,7 +14,7 @@ import {compose_drafts} from "../compose/compose_drafts.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {SearchIcon} from "../icons.tsx";
-import {is_dm_feed, narrow_place} from "../narrow_place.ts";
+import {is_dm_feed} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {is_resolved} from "../resolved_topic.ts";
@@ -51,6 +42,7 @@ import {
     title_matches_search_term,
 } from "./channel_sort.ts";
 import {create_collapsed_sections} from "./collapsed_sections.ts";
+import {use_current_row_glide} from "./current_row_glide.ts";
 import {active_conversation_key, get_dm_list} from "./dm_list_data.ts";
 import {DmRow} from "./dm_row.tsx";
 import {DmSection} from "./dm_section.tsx";
@@ -542,114 +534,16 @@ export function LeftSidebar(props: {
         {defer: true},
     );
 
-    // The current row is marked by a chip that glides from row to row
-    // as the view changes. It appears in place the first time.
     let scroll_element: HTMLDivElement | undefined;
     let glide_element: HTMLDivElement | undefined;
     let content_element: HTMLDivElement | undefined;
     use_new_unread_highlight(() => scroll_element);
     use_stuck_headings(() => scroll_element);
-    function reveal(element: Element, container: Element): void {
-        const rect = element.getBoundingClientRect();
-        const container_rect = container.getBoundingClientRect();
-        // The headings that stay at the top cover what is below them.
-        const covered_px = Number.parseFloat(getComputedStyle(container).scrollPaddingTop) || 0;
-        if (rect.top < container_rect.top + covered_px || rect.bottom > container_rect.bottom) {
-            element.scrollIntoView({block: "nearest"});
-        }
-    }
-    // Where the row is in the scrolled list, once the sections, which
-    // slide in as the app opens, are in place.
-    function row_offset(row: HTMLElement, container: HTMLElement): number {
-        let top = 0;
-        let element: Element | null = row;
-        while (element instanceof HTMLElement && element !== container) {
-            top += element.offsetTop;
-            element = element.offsetParent;
-        }
-        return top;
-    }
-    function place_glide(reveal_row: boolean): void {
-        if (scroll_element === undefined || glide_element === undefined) {
-            return;
-        }
-        const row = scroll_element.querySelector<HTMLElement>(
-            ".left-sidebar-row[aria-current='page']",
-        );
-        if (row === null || row.closest("[hidden]") !== null) {
-            glide_element.classList.remove("left-sidebar-glide-visible");
-            return;
-        }
-        glide_element.classList.toggle(
-            "left-sidebar-glide-instant",
-            !glide_element.classList.contains("left-sidebar-glide-visible"),
-        );
-        glide_element.style.transform = `translateY(${row_offset(row, scroll_element)}px)`;
-        glide_element.style.height = `${row.offsetHeight}px`;
-        glide_element.classList.add("left-sidebar-glide-visible");
-        if (reveal_row) {
-            reveal(row, scroll_element);
-        }
-    }
-    // As the web app's scroll_stream_into_view, a channel the user goes
-    // to shows with the topics below it.
-    function reveal_channel(): void {
-        const channel = scroll_element
-            ?.querySelector(".left-sidebar-row[aria-current='page']")
-            ?.closest(".channel-item");
-        if (scroll_element !== undefined && channel !== null && channel !== undefined) {
-            reveal(channel, scroll_element);
-        }
-    }
-    createEffect(
-        () => {
-            const channel_id = narrow_place(props.narrow).channel_id;
-            return {
-                view: [props.narrow, props.hash],
-                channel_id,
-                has_topics: channel_id !== undefined && (state.topics[channel_id] ?? []).length > 0,
-            };
-        },
-        ({channel_id, has_topics}, previous) => {
-            const reveals_channel =
-                channel_id !== previous?.channel_id || has_topics !== previous?.has_topics;
-            requestAnimationFrame(() => {
-                if (reveals_channel) {
-                    reveal_channel();
-                }
-                place_glide(true);
-            });
-        },
-    );
-    // As in Zulip, pinning a channel, which moves the channels, keeps
-    // the current one in view.
-    createEffect(
-        () => Object.values(state.channels).filter((channel) => channel.pin_to_top).length,
-        (pinned_count, previous) => {
-            if (previous !== undefined && pinned_count > previous) {
-                requestAnimationFrame(reveal_channel);
-            }
-        },
-    );
-    onSettled(() => {
-        // Rows also move without the view changing, such as when a
-        // section collapses or the filter changes.
-        const observer =
-            typeof ResizeObserver === "undefined"
-                ? undefined
-                : new ResizeObserver(() => {
-                      // Placing the chip in the next frame avoids the
-                      // "ResizeObserver loop" error.
-                      requestAnimationFrame(() => {
-                          place_glide(false);
-                      });
-                  });
-        if (content_element !== undefined) {
-            observer?.observe(content_element);
-        }
-        return () => {
-            observer?.disconnect();
-        };
+    const {place_glide} = use_current_row_glide({
+        view: () => ({narrow: props.narrow, hash: props.hash}),
+        get_scroller: () => scroll_element,
+        get_glide: () => glide_element,
+        get_content: () => content_element,
     });
 
     return (
