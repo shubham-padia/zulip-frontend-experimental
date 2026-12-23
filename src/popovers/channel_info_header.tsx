@@ -7,7 +7,7 @@ import "./channel_info_header.css";
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {channel_icon_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -30,7 +30,7 @@ export function ChannelInfoHeader(props: {
                 }}
                 class="popover-menu-header channel-popover-header"
                 style={{
-                    "--color-popover-channel": vivid_channel_color(
+                    "--color-popover-channel": channel_icon_color(
                         subscription_color(state, props.channel.stream_id),
                     ),
                 }}

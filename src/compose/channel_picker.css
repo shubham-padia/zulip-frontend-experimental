@@ -51,7 +51,7 @@
     flex: none;
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
-    color: var(--channel-picker-color, var(--color-text-muted));
+    color: var(--channel-picker-icon-color, var(--color-text-muted));
 }
 
 .channel-picker-name {
