@@ -217,6 +217,10 @@ it("adds tasks, but not unnamed or duplicate ones", () => {
 
     type_into(task, "Dishes");
     expect(add.dataset["tooltip"]).toBe("Cannot add duplicate task.");
+    press(task, "Enter");
+    expect(app.container.querySelector(".widget-error")!.textContent).toBe("Task already exists");
+    expect(task.value).toBe("");
+    expect(sent_events(app)).toEqual([]);
     type_into(task, "Laundry");
     type_into(desc, " whites ");
     expect(add.disabled).toBe(false);
@@ -225,6 +229,7 @@ it("adds tasks, but not unnamed or duplicate ones", () => {
         {type: "new_task", key: 1, task: "Laundry", desc: "whites", completed: false},
     ]);
     expect([task.value, desc.value]).toEqual(["", ""]);
+    expect(app.container.querySelector(".widget-error")).toBeNull();
     expect(document.activeElement).toBe(task);
     app.dispose();
 });

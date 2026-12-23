@@ -80,6 +80,11 @@
     margin-top: 10px;
 }
 
+.widget-error {
+    margin: 6px 0 0;
+    color: var(--color-danger);
+}
+
 .poll-options,
 .todo-tasks,
 .widget-choices {
