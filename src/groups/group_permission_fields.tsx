@@ -7,6 +7,7 @@ import {For, createMemo} from "solid-js";
 
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {$t} from "../i18n.ts";
+import {SettingsField} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 
@@ -68,13 +69,16 @@ export function GroupPermissionFields(props: {
     const roles = createMemo(() => get_tab_groups(state, "roles"));
     const groups = createMemo(() => get_tab_groups(state, "all"));
     return (
-        <div class="group-permission-fields">
-            <For each={group_permission_settings}>
-                {(setting) => {
-                    const id = (): string => `group-setting-${setting}-${props.group_id ?? "new"}`;
-                    return (
+        <For each={group_permission_settings}>
+            {(setting) => {
+                const id = (): string => `group-setting-${setting}-${props.group_id ?? "new"}`;
+                return (
+                    <SettingsField
+                        class="group-permission-field"
+                        label={group_setting_label(setting)}
+                        for_id={id()}
+                    >
                         <div
-                            class="create-channel-field group-permission-field"
                             data-tooltip={
                                 props.disabled === true
                                     ? $t({
@@ -84,10 +88,8 @@ export function GroupPermissionFields(props: {
                                     : undefined
                             }
                         >
-                            <label class="create-channel-label" for={id()}>
-                                {group_setting_label(setting)}
-                            </label>
                             <GroupMemberInput
+                                class="settings-pill-field"
                                 id={id()}
                                 for_permission
                                 selection={selection_from_setting_value(
@@ -113,9 +115,9 @@ export function GroupPermissionFields(props: {
                                 disabled={props.disabled === true}
                             />
                         </div>
-                    );
-                }}
-            </For>
-        </div>
+                    </SettingsField>
+                );
+            }}
+        </For>
     );
 }
