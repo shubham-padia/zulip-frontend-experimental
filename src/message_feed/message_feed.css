@@ -93,19 +93,6 @@
     vertical-align: -0.2em;
 }
 
-.message-feed-spinner {
-    width: calc(var(--scaled-px) * 20);
-    height: calc(var(--scaled-px) * 20);
-    border: 2px solid var(--color-line-strong);
-    border-top-color: var(--color-accent);
-    border-radius: 50%;
-    animation: message-feed-spin 0.8s linear infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
-}
-
 .message-feed-retry {
     height: calc(var(--scaled-px) * 34);
     padding: 0 13px;
@@ -139,10 +126,4 @@
     box-shadow: 0 4px 14px
         light-dark(hsl(231deg 47% 29% / 10%), hsl(0deg 0% 0% / 30%));
     pointer-events: none;
-}
-
-@keyframes message-feed-spin {
-    to {
-        transform: rotate(1turn);
-    }
 }

@@ -60,6 +60,7 @@ import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {view_after_move} from "./follow_moved_messages.ts";
 import {create_loading_older_notice} from "./loading_older_notice.ts";
 import {MarkReadBanner} from "./mark_read_banner.tsx";
+import {MessageFeedLoading} from "./message_feed_loading.tsx";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
 import {MessageRow} from "./message_row.tsx";
@@ -1506,10 +1507,7 @@ function NarrowFeed(props: {
                     }}
                 />
                 <Show when={state_view() === "loading"}>
-                    <div class="message-feed-status" role="status">
-                        <span class="message-feed-spinner" aria-hidden="true" />
-                        {$t({defaultMessage: "Loading…"})}
-                    </div>
+                    <MessageFeedLoading />
                 </Show>
                 <Show when={state_view() === "error"}>
                     <div class="message-feed-status" role="alert">

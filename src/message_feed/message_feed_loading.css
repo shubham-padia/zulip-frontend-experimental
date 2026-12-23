@@ -1,0 +1,67 @@
+/* Laid out as .message-row, so that nothing seems to move when the
+   messages arrive. It waits a moment, so that a quick answer does not
+   flash it. */
+
+.message-feed-loading {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 22px 24px;
+    overflow: hidden;
+    animation: message-feed-loading-enter 250ms 200ms both;
+
+    @media (width < 768px) {
+        padding-inline: 18px;
+    }
+}
+
+@keyframes message-feed-loading-enter {
+    from {
+        opacity: 0;
+    }
+}
+
+.message-feed-loading-message {
+    display: flex;
+    gap: 11px;
+    animation: message-feed-loading-pulse 1.6s ease-in-out infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes message-feed-loading-pulse {
+    to {
+        opacity: 0.45;
+    }
+}
+
+.message-feed-loading-avatar {
+    flex: none;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    background-color: var(--color-line);
+    border-radius: 50%;
+}
+
+.message-feed-loading-lines {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    padding-top: 5px;
+}
+
+.message-feed-loading-line {
+    max-width: calc(var(--base-font-size-px) * 44);
+    height: 0.7em;
+    background-color: var(--color-line);
+    border-radius: 99px;
+}
+
+.message-feed-loading-sender {
+    width: calc(var(--base-font-size-px) * 9);
+    background-color: var(--color-line-strong);
+}

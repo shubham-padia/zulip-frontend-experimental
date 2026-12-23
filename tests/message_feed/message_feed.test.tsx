@@ -49,7 +49,7 @@ it("loads the narrow when shown", async () => {
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />);
     await settle();
     expect(app.actions.calls).toContainEqual(["load_narrow", combined_feed]);
-    expect(app.container.querySelector(".message-feed-status")!.textContent).toBe("Loading…");
+    expect(app.container.querySelector(".message-feed-loading")!.textContent).toBe("Loading…");
     app.dispose();
 });
 
