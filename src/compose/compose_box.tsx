@@ -27,10 +27,10 @@ import {min_width_query, user_font_size_px} from "../layout/information_density.
 import {create_media_query} from "../layout/media_query.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
-import {message_hash} from "../message_link.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self, is_valid_user_id} from "../people.ts";
+import {open_message} from "../routing/open_view.ts";
 import type {ScheduleBannerState} from "../scheduled_messages/schedule_banner.tsx";
 import {ScheduleBanner} from "../scheduled_messages/schedule_banner.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
@@ -40,7 +40,6 @@ import {use_app} from "../state/app_context.ts";
 import {find_channel, get_channel_info} from "../state/channel_info.ts";
 import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {
     can_create_new_topics_in_channel,
     can_use_empty_topic,
@@ -851,7 +850,7 @@ export function ComposeBox(props: {
             // goes to the message there.
             if (key === "Enter" && !contains_no_partial_conversations(props.narrow)) {
                 if (!message.is_local_echo) {
-                    window.location.hash = message_hash(message, make_narrow_url_context(state));
+                    open_message(state, message);
                 }
                 return true;
             }

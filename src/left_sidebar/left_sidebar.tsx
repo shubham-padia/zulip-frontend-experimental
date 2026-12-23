@@ -36,7 +36,7 @@ import {
 } from "../icons.tsx";
 import {is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
+import {narrow_to_hash} from "../narrow_url.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {
     SidebarPopoverButton,
@@ -48,6 +48,7 @@ import {
     history_entry_shows_all_topics,
     set_history_entry_shows_all_topics,
 } from "../routing/history_entry.ts";
+import {open_channel_topic_list, open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {topics_with_local_echoes} from "../state/local_echoes.ts";
@@ -370,7 +371,7 @@ export function LeftSidebar(props: {
     // it is not the current one.
     function zoom_in(channel_id: number): void {
         if (channel_id !== current_channel_id()) {
-            window.location.hash = narrow_to_hash({kind: "channel", channel_id}, url_context);
+            open_narrow(state, {kind: "channel", channel_id});
         }
         set_topic_search_text("");
         set_topic_state_filter(undefined);
@@ -699,7 +700,7 @@ export function LeftSidebar(props: {
         };
         let narrow = target();
         if (narrow === "list_of_topics") {
-            window.location.hash = channel_topic_list_hash(channel_id, url_context);
+            open_channel_topic_list(state, channel_id);
             return;
         }
         if (narrow === "fetch_topics") {
@@ -714,7 +715,7 @@ export function LeftSidebar(props: {
                 narrow = {kind: "channel", channel_id};
             }
         }
-        window.location.hash = narrow_to_hash(narrow, url_context);
+        open_narrow(state, narrow);
     }
 
     // A zoomed-in channel's row shows all its topics, and no button to
@@ -1651,10 +1652,10 @@ export function LeftSidebar(props: {
                                             );
                                             if (item !== undefined) {
                                                 event.preventDefault();
-                                                window.location.hash = narrow_to_hash(
-                                                    {kind: "dm", user_ids: item.user_ids},
-                                                    url_context,
-                                                );
+                                                open_narrow(state, {
+                                                    kind: "dm",
+                                                    user_ids: item.user_ids,
+                                                });
                                             }
                                             return;
                                         }

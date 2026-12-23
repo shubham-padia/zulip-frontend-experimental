@@ -21,6 +21,7 @@ import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import type {TopicRef} from "../popovers/topic_actions.ts";
 import {toggle_topic_resolved} from "../popovers/topic_actions.ts";
 import {unresolve_name} from "../resolved_topic.ts";
+import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {can_resolve_topics} from "../state/message_permissions.ts";
 import {can_apply_locally, contains_no_partial_conversations} from "../state/narrow_filter.ts";
@@ -664,10 +665,7 @@ export function create_compose_banners(options: {
                 narrow?.kind === "topic" &&
                 topic_key(narrow.channel_id, narrow.topic) === topic_key(channel_id, topic.topic)
             ) {
-                window.location.hash = narrow_to_hash(
-                    {kind: "topic", channel_id, topic: new_topic},
-                    make_narrow_url_context(state),
-                );
+                open_narrow(state, {kind: "topic", channel_id, topic: new_topic});
             }
             return;
         }

@@ -14,15 +14,13 @@ import {info_overlay} from "../help/info_overlay_state.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {open_next_feed_at_shown_message} from "../message_feed/opening_place.ts";
-import {message_hash} from "../message_link.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
 import {home_view_hash} from "../routing/home_view.ts";
+import {open_channel_topic_list, open_message, open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {AppState, Message} from "../state/types.ts";
+import type {Message} from "../state/types.ts";
 import type {ViewKind} from "../views/view_title.tsx";
 
 import {adjacent_channel_id} from "./channel_cycle.ts";
@@ -73,10 +71,6 @@ export function toggle_conversation_narrow(
         return undefined;
     }
     return message_narrow(message, "conversation", current_user_id);
-}
-
-function go_to(narrow: Narrow, state: AppState): void {
-    window.location.hash = narrow_to_hash(narrow, make_narrow_url_context(state));
 }
 
 export function AppHotkeys(props: {
@@ -131,7 +125,7 @@ export function AppHotkeys(props: {
                         return false;
                     }
                     open_next_feed_at_shown_message({state, actions}, narrow, message.id);
-                    go_to(narrow, state);
+                    open_narrow(state, narrow);
                     return true;
                 }
                 case "Y": {
@@ -149,10 +143,7 @@ export function AppHotkeys(props: {
                     if (narrow === undefined || channel_id === undefined) {
                         return false;
                     }
-                    window.location.hash = channel_topic_list_hash(
-                        channel_id,
-                        make_narrow_url_context(state),
-                    );
+                    open_channel_topic_list(state, channel_id);
                     return true;
                 }
                 case "Z": {
@@ -162,11 +153,11 @@ export function AppHotkeys(props: {
                     if (message === undefined || message.is_local_echo) {
                         return false;
                     }
-                    window.location.hash = message_hash(message, make_narrow_url_context(state));
+                    open_message(state, message);
                     return true;
                 }
                 case "A":
-                    go_to({kind: "combined_feed"}, state);
+                    open_narrow(state, {kind: "combined_feed"});
                     return true;
                 case "D":
                     window.location.hash = drafts_hash;
@@ -202,10 +193,10 @@ export function AppHotkeys(props: {
                     return true;
                 }
                 case "*":
-                    go_to({kind: "starred"}, state);
+                    open_narrow(state, {kind: "starred"});
                     return true;
                 default:
-                    go_to({kind: "filter", terms: [direct_messages_term]}, state);
+                    open_narrow(state, {kind: "filter", terms: [direct_messages_term]});
                     return true;
             }
         },
@@ -222,7 +213,7 @@ export function AppHotkeys(props: {
                     ? undefined
                     : adjacent_channel_id(state, current_id, key === "Shift+D" ? 1 : -1);
             if (channel_id !== undefined) {
-                go_to({kind: "channel", channel_id}, state);
+                open_narrow(state, {kind: "channel", channel_id});
             }
             return true;
         },
@@ -251,7 +242,7 @@ export function AppHotkeys(props: {
         priority: hotkey_priority.app,
         while_typing: true,
         run() {
-            go_to({kind: "mentions"}, state);
+            open_narrow(state, {kind: "mentions"});
             return true;
         },
     });

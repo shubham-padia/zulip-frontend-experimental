@@ -26,6 +26,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {is_popover_open_from, open_popover, toggle_popover} from "../popovers/popover_state.ts";
 import {UserCardButton} from "../popovers/user_card_button.tsx";
+import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -765,10 +766,7 @@ export function RightSidebar(props: {
                                     event.preventDefault();
                                     const user_id = cursor();
                                     if (user_id !== undefined) {
-                                        window.location.hash = narrow_to_hash(
-                                            {kind: "dm", user_ids: [user_id]},
-                                            make_narrow_url_context(state),
-                                        );
+                                        open_narrow(state, {kind: "dm", user_ids: [user_id]});
                                         clear_filter();
                                     }
                                     return;

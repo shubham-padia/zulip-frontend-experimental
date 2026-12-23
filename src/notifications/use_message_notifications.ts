@@ -3,10 +3,9 @@
 
 import {type Accessor, createEffect, createSignal, onSettled} from "solid-js";
 
-import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {open_message} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 
 import type {NotificationApi} from "./desktop_notifications.ts";
 import {create_desktop_notifications} from "./desktop_notifications.ts";
@@ -48,7 +47,7 @@ export function use_message_notifications(options: {
         open_message(message) {
             // As the web app's narrow_to_message_near, which also
             // works when the message was deleted since.
-            window.location.hash = message_hash(message, make_narrow_url_context(state));
+            open_message(state, message);
         },
     });
 

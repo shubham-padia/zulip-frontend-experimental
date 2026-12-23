@@ -33,14 +33,13 @@ import {
     format_recipient_date,
 } from "../message_feed/time_format.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {UserCardCopyButton} from "../popovers/user_card_copy_button.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {leave_card_view} from "../routing/history_depth.ts";
+import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import {topic_display_name} from "../topics.ts";
 import {is_click_in_message, move_card_focus} from "../views/card_list.ts";
@@ -446,7 +445,7 @@ export function DraftsView(props: {
         if (narrow === undefined) {
             leave_card_view();
         } else {
-            window.location.hash = narrow_to_hash(narrow, make_narrow_url_context(state));
+            open_narrow(state, narrow);
         }
     }
 
