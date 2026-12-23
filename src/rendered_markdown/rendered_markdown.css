@@ -36,6 +36,11 @@
         padding-inline-start: 2.1ch;
     }
 
+    /* The items after a nested list keep the list's rhythm. */
+    & li > :is(ul, ol) {
+        margin-bottom: 0;
+    }
+
     & ol {
         /* The numbers, a period and a gap. */
         padding-inline-start: calc((var(--list-number-length, 1) + 1.1) * 1ch);
@@ -545,12 +550,26 @@
         width: 2.8em;
     }
 
+    /* Boxes sit closer to the text that leads to them than to what
+       follows, as tables do. */
+    .codehilite,
+    .spoiler-block {
+        margin-top: var(--markdown-interelement-space-px);
+
+        &:not(:last-child) {
+            margin-bottom: var(--markdown-interelement-doubled-space-px);
+        }
+    }
+
+    .codehilite > pre {
+        margin: 0;
+    }
+
     .spoiler-block {
         border: 1px solid var(--color-border-spoiler);
         padding-block: 2px;
         padding-inline: 10px 8px;
         border-radius: 10px;
-        margin: 0 0 var(--markdown-interelement-doubled-space-px);
 
         .spoiler-header {
             display: flex;
