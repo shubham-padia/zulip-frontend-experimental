@@ -172,7 +172,10 @@ describe("SettingsDropdown", () => {
         expect(button(container).querySelector(".zulip-icon-lock")).not.toBeNull();
         open(container);
         const icons = [...container.querySelectorAll(".settings-dropdown-option")].map(
-            (option) => option.querySelector("svg")?.classList[1],
+            (option) =>
+                /zulip-icon-\w+/.exec(
+                    option.querySelector("svg")?.getAttribute("class") ?? "",
+                )?.[0],
         );
         expect(icons).toEqual([
             undefined,

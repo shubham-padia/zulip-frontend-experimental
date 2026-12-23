@@ -13,8 +13,8 @@ export function ConversationIcon(props: {user_ids: readonly number[]; class: str
     const {state} = use_app();
     const others = (): number[] => sorted_other_user_ids(props.user_ids, state.current_user_id);
     return (
-        <Show when={others().length > 1} fallback={<PersonIcon class={props.class} shade="gray" />}>
-            <UsersIcon class={props.class} shade="gray" />
+        <Show when={others().length > 1} fallback={<PersonIcon class={props.class} />}>
+            <UsersIcon class={props.class} />
         </Show>
     );
 }
