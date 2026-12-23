@@ -63,11 +63,19 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px 2px;
 }
 
 .message-edit-toolbar {
     display: contents;
+
+    /* Next to more than a new message has at the end of its row. */
+    .compose-toolbar-scroller {
+        @container message-box (width < 62em) {
+            flex-basis: 100%;
+            order: -1;
+        }
+    }
 }
 
 .message-edit-buttons {
@@ -96,7 +104,7 @@
 }
 
 .message-edit-form .compose-uploads {
-    margin-bottom: 6px;
+    margin: 0 0 6px;
 }
 
 .message-edit-timer {

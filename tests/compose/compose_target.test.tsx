@@ -237,7 +237,7 @@ describe("Go to conversation button", () => {
         const app = mount({kind: "topic", channel_id: 9, topic: "Lunch"}, make_app_state());
         open_to_lunch(app);
         expect(button(app)).toBeNull();
-        expect(app.container.querySelector(".compose-recipient-chevron")).not.toBeNull();
+        expect(app.container.querySelector(".compose-recipient-divider")).not.toBeNull();
     });
 
     it("quiets the recipient only in the conversation itself", () => {
