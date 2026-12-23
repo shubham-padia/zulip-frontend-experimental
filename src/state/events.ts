@@ -810,6 +810,15 @@ function apply_realm_user(draft: AppState, event: EventOf<"realm_user">): void {
     }
     if (person.is_active !== undefined) {
         user.is_active = person.is_active;
+        // As the web app, since the server sends no event for it. It does
+        // send one that adds a reactivated user to their groups again.
+        if (!person.is_active) {
+            for (const group of Object.values(draft.user_groups)) {
+                if (group.members.includes(person.user_id)) {
+                    group.members = group.members.filter((id) => id !== person.user_id);
+                }
+            }
+        }
     }
     if (person.role !== undefined) {
         user.role = person.role;
