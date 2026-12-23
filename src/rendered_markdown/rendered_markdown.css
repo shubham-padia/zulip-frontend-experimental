@@ -167,14 +167,14 @@
     .user-mention {
         color: var(--color-text-other-mention);
         background-color: var(--color-background-text-direct-mention);
-        font-weight: 600;
+        font-weight: 500;
 
         &.user-mention-me {
             color: var(--color-text-self-direct-mention);
             background-color: var(--color-background-text-self-direct-mention);
         }
 
-        &:hover {
+        &:not(.user-mention-me):hover {
             background-color: var(--color-background-text-hover-direct-mention);
         }
 
@@ -196,7 +196,8 @@
 
         &.user-mention-me {
             color: var(--color-text-self-group-mention);
-            font-weight: 600;
+            background-color: var(--color-background-text-self-direct-mention);
+            font-weight: 500;
         }
     }
 

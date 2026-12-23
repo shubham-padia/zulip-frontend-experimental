@@ -126,7 +126,7 @@
     width: var(--avatar-size-user-list);
     height: var(--avatar-size-user-list);
     object-fit: cover;
-    border-radius: 50%;
+    border-radius: var(--border-radius-avatar-small);
 }
 
 .read-receipts-name {

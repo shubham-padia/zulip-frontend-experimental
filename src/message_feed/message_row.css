@@ -1,42 +1,31 @@
-/* Message rows, inset on the sheet, with round avatars. */
+/* Message rows, from edge to edge of the sheet. */
 
 .message-row {
     position: relative;
     display: grid;
     grid-template-columns: var(--avatar-size) minmax(0, 1fr);
     grid-template-areas: "left body";
-    column-gap: 11px;
-    /* The time lines up with the first line of the row. */
-    --message-row-padding-top: 5px;
-    /* Where the controls float, high enough to leave the message
-       readable: above the row, beside the text of the message
-       before it, or over the sender's line. */
-    --message-controls-raised-top: calc(var(--scaled-px) * -28);
-    /* Room on the right for the time. */
-    padding-block: var(--message-row-padding-top) 5px;
-    padding-inline: 16px calc(24px + (var(--scaled-px) * 12) * 4.9);
-    border-radius: var(--border-radius-message);
+    column-gap: var(--message-row-column-gap);
+
+    --message-row-padding-top: 1px;
+    --message-row-padding-inline-end: var(--message-row-padding-inline);
+    /* The controls float on the row's top edge, off its text. */
+    --message-controls-raised-top: calc(var(--scaled-px) * -15);
+    padding-block: var(--message-row-padding-top) 1px;
+    padding-inline: var(--message-row-padding-inline)
+        var(--message-row-padding-inline-end);
 
     &.message-row-includes-sender {
         --message-row-padding-top: 11px;
-        --message-controls-raised-top: -7px;
 
         grid-template-areas:
             "left sender"
             "left body";
     }
 
-    /* The first sender under a header or a date divider sits a
-       little lower. */
-    &.message-row-includes-sender:is(
-            .recipient-block:not(.recipient-block-continued)
-                > .recipient-block-messages
-                > :first-child,
-            .date-divider + *
-        ) {
-        --message-row-padding-top: 12px;
-        /* The header would cover the controls any higher. */
-        --message-controls-raised-top: -2px;
+    /* Room for the star. */
+    &:has(.message-control-starred) {
+        padding-inline-end: calc(24px + var(--scaled-px) * 28);
     }
 
     @media (hover: hover) {
@@ -46,8 +35,7 @@
     }
 
     /* Messages that mention the current user, as Zulip's
-       .direct_mention and .group_mention; after the hover rule, so
-       the tint stays on hover. */
+       .direct_mention and .group_mention. */
     &.message-row-direct-mention {
         background-color: var(--color-background-direct-mention);
     }
@@ -56,14 +44,43 @@
         background-color: var(--color-background-group-mention);
     }
 
+    /* Room for the color around the text. */
+    &:is(.message-row-direct-mention, .message-row-group-mention) {
+        padding-block-end: 5px;
+
+        &:not(.message-row-includes-sender) {
+            --message-row-padding-top: 5px;
+
+            margin-block-start: 3px;
+        }
+    }
+
+    /* The conversation's header would cover the controls any higher,
+       and they would cover the word on a line for new messages. */
+    &:is(
+        .recipient-block:not(.recipient-block-continued)
+            > .recipient-block-messages
+            > :first-child,
+        .date-divider + *,
+        .new-messages-line + *
+    ) {
+        --message-controls-raised-top: -2px;
+    }
+
+    @media (hover: hover) {
+        &:is(.message-row-direct-mention, .message-row-group-mention):hover {
+            background-color: var(--color-background-mention-hover);
+        }
+    }
+
     /* Zulip's unread marker: an accent bar on the left edge, as
        Frosted's, which fades slowly once the message is read. */
     &::before {
         content: "";
         position: absolute;
-        top: 3px;
-        bottom: 3px;
-        inset-inline-start: 4px;
+        top: 2px;
+        bottom: 2px;
+        inset-inline-start: calc(var(--message-row-padding-inline) / 3);
         width: calc(var(--scaled-px) * 3);
         background-color: var(--color-unread-marker);
         border-radius: 3px;
@@ -73,7 +90,7 @@
     }
 
     &.message-row-unread::before {
-        opacity: 0.85;
+        opacity: 1;
         transition-duration: 200ms;
     }
 
@@ -89,7 +106,7 @@
     width: var(--avatar-size);
     height: var(--avatar-size);
     margin-top: 2px;
-    border-radius: 50%;
+    border-radius: var(--border-radius-avatar);
     object-fit: cover;
     box-shadow: inset 0 0 0 1px hsl(0deg 0% 100% / 25%);
     /* Selecting several messages selects what they say. */
@@ -125,21 +142,33 @@
     stroke-width: 2.4;
 }
 
+/* The time of a message that follows another of the same sender, and
+   under it the notice that it was edited: together as high as a line,
+   so that the time does not move the row's end. */
 .message-left-column {
     grid-area: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-end;
     place-self: start end;
+    height: var(--message-line-height-px);
+    font-size: calc(var(--scaled-px) * 11);
+    line-height: 1.15;
+    white-space: nowrap;
 }
 
 .message-sender {
     grid-area: sender;
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
+    line-height: var(--message-line-height-unitless);
 }
 
 .message-sender-name {
-    font-weight: 650;
+    font-weight: 600;
     color: var(--color-text-default);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -181,7 +210,7 @@
     overflow-wrap: anywhere;
 
     > * + * {
-        margin-inline-start: 6px;
+        margin-inline-start: 8px;
     }
 
     .message-sender-name {
@@ -210,20 +239,13 @@
     white-space: nowrap;
 }
 
-/* Only the first message of a sender run shows its time; the
-   others show it on hover or focus. */
 .message-time {
-    position: absolute;
-    top: var(--message-row-padding-top);
-    /* Ends where the date in the header above does. */
-    inset-inline-end: 8px;
+    flex: none;
     font-size: calc(var(--scaled-px) * 12);
-    line-height: var(--line-height-px);
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     user-select: none;
-    transition: opacity 80ms;
     text-decoration: none;
 
     &[href]:hover {
@@ -236,17 +258,25 @@
         visibility: hidden;
     }
 
-    .message-row:not(.message-row-includes-sender) & {
-        opacity: 0;
+    /* Only the first message of a sender run shows its time; the
+       others show it on hover or focus, above an edited notice. */
+    .message-left-column > & {
+        font-size: inherit;
     }
 
-    .message-row:not(.message-row-includes-sender):is(
+    .message-row:not(
             :hover,
             :focus-within,
+            .message-row-selected,
             .message-row-touch-controls
         )
-        & {
-        opacity: 1;
+        > .message-left-column
+        > & {
+        opacity: 0;
+
+        &:not(:only-child) {
+            position: absolute;
+        }
     }
 }
 
@@ -254,52 +284,16 @@
     grid-area: body;
     min-width: 0;
     font-size: var(--base-font-size-px);
-    line-height: var(--base-line-height-unitless);
+    line-height: var(--message-line-height-unitless);
     color: var(--color-text-message-default);
     overflow-wrap: anywhere;
 }
 
-/* On a phone the text takes the whole width: only the sender's line
-   keeps room for the time. The time of a message without that line
-   floats above its text, beside the message's controls. */
-@media (width < 768px) {
-    .message-row {
-        padding-inline: 10px;
-    }
-
-    /* The controls are beside that time. */
-    .message-row:not(.message-row-includes-sender) {
-        --message-controls-raised-top: calc(var(--scaled-px) * -25);
-    }
-
-    .message-sender {
-        padding-inline-end: calc(4px + (var(--scaled-px) * 12) * 4.9);
-    }
-
-    /* A star is beside the time. */
-    .message-row:has(.message-control-starred) .message-sender {
-        padding-inline-end: calc(
-            4px + (var(--scaled-px) * 12) * 4.9 + var(--scaled-px) * 32
-        );
-    }
-
-    .message-row:not(.message-row-includes-sender):has(
-            .message-control-starred
-        ) {
-        padding-inline-end: calc(var(--scaled-px) * 38);
-    }
-
-    .message-time {
-        inset-inline-end: 8px;
-
-        .message-row:not(.message-row-includes-sender) & {
-            top: calc(-1 * var(--line-height-px) + 2px);
-            z-index: 0;
-            padding: 0 6px;
-            background-color: var(--color-background-message-controls);
-            border-radius: 7px;
-        }
-    }
+/* Code, tables and images may be wider. */
+.message-body
+    > .rendered-markdown
+    > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+    max-width: var(--message-text-max-width);
 }
 
 /* A message that failed to send, as Zulip's failed_message. */

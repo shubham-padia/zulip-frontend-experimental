@@ -323,7 +323,7 @@
     margin-inline-start: -6px;
     object-fit: cover;
     border: 2px solid var(--color-background-sheet);
-    border-radius: 50%;
+    border-radius: var(--border-radius-avatar-small);
 
     &:first-child {
         margin-inline-start: 0;
