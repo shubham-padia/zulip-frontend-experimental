@@ -223,3 +223,18 @@ it("plays uploaded videos from their temporary URL", async () => {
     );
     app.dispose();
 });
+
+it("shows a video's first frame in the list of media", async () => {
+    const video = (name: string): string =>
+        `<div class="message_inline_image message_inline_video"><a href="/user_uploads/2/ab/${name}"><video src="/user_uploads/2/ab/${name}"></video></a></div>`;
+    const app = render_content(video("one.mp4") + video("two.mp4"));
+    await settle();
+    app.container.querySelector("video")!.click();
+    await settle();
+    const frames = lightbox().querySelectorAll("video.lightbox-media-list-image");
+    expect([...frames].map((frame) => frame.getAttribute("src"))).toEqual([
+        "/temporary/user_uploads/2/ab/one.mp4",
+        "/temporary/user_uploads/2/ab/two.mp4",
+    ]);
+    app.dispose();
+});
