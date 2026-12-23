@@ -18,7 +18,6 @@ import type {DetachedUpload, GetMessagesResponse} from "../api/messages.ts";
 import {
     add_read_flag,
     delete_message,
-    get_channel_topics,
     get_message_history,
     get_message_location,
     get_messages,
@@ -91,7 +90,6 @@ import {
     narrows_missing_messages,
     refresh_narrows,
     remove_from_narrows,
-    set_channel_topics,
 } from "./messages.ts";
 import {echo_move, whole_topic_move} from "./move_echo.ts";
 import {
@@ -105,6 +103,7 @@ import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
 import {is_transient_error, retry_in_background, wait_to_retry} from "./retry.ts";
 import {apply_spectator_setting} from "./spectator_settings.ts";
+import {create_topic_fetch} from "./topic_fetch.ts";
 import type {
     AppState,
     MarkAllAsReadScope,
@@ -214,8 +213,6 @@ function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id"
 
 export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
-    // The requests in flight for channels' topic lists.
-    const topic_requests = new Map<number, Promise<void>>();
     // Messages marked as read here but not yet on the server, with
     // their place and whether they mention the user, to restore them
     // as unread if the request fails.
@@ -741,64 +738,11 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
-    async function refresh_topics(channel_id: number): Promise<void> {
-        const request = (async () => {
-            const topics = await get_channel_topics(account, channel_id, signal);
-            update((draft) => {
-                set_channel_topics(draft, channel_id, topics);
-                draft.fetched_topics[channel_id] = true;
-            });
-        })();
-        topic_requests.set(channel_id, request);
-        try {
-            await request;
-        } finally {
-            if (topic_requests.get(channel_id) === request) {
-                topic_requests.delete(channel_id);
-            }
-        }
-    }
-
-    // The channels whose topics are asked for again until they load.
-    const topic_retries = new Set<number>();
-
-    async function refresh_topics_in_background(channel_id: number): Promise<void> {
-        try {
-            await refresh_topics(channel_id);
-        } catch (error) {
-            if (topic_retries.has(channel_id)) {
-                return;
-            }
-            topic_retries.add(channel_id);
-            await retry_in_background({
-                first_error: error,
-                async request() {
-                    await fetch_channel_topics(channel_id);
-                },
-                is_wanted: () => state.fetched_topics[channel_id] === undefined,
-                signal,
-            });
-            topic_retries.delete(channel_id);
-        }
-    }
-
-    function load_channel_topics(channel_id: number): void {
-        if (state.fetched_topics[channel_id] === undefined && !topic_requests.has(channel_id)) {
-            void refresh_topics_in_background(channel_id);
-        }
-    }
-
-    async function fetch_channel_topics(channel_id: number): Promise<void> {
-        if (state.fetched_topics[channel_id] === undefined) {
-            await (topic_requests.get(channel_id) ?? refresh_topics(channel_id));
-        }
-    }
-
     function load_topics_once(narrow: Narrow): void {
         const {channel_id} = narrow_place(narrow);
         if (channel_id !== undefined) {
             // The narrow does not wait for its sidebar topics.
-            load_channel_topics(channel_id);
+            topics.load_channel_topics(channel_id);
         }
     }
 
@@ -1371,7 +1315,7 @@ export function create_actions(context: ActionContext): DataActions {
     function keep_shown_narrow(new_state: AppState): void {
         stale_message_ids.clear();
         missed_changes_ids.clear();
-        topic_requests.clear();
+        topics.forget_requests();
         const key = shown?.key;
         const loaded = key === undefined ? undefined : state.narrows[key];
         if (key === undefined || loaded === undefined) {
@@ -1766,9 +1710,11 @@ export function create_actions(context: ActionContext): DataActions {
         const latest = Math.max(context.max_message_id(), ...known_ids);
         return Number.parseFloat((latest + 0.01).toFixed(3));
     }
+    const topics = create_topic_fetch(context);
 
     const actions: DataActions = {
         ...create_people_actions(context),
+        ...topics,
         load_narrow,
         load_older,
         async load_recent_view_history() {
@@ -1824,9 +1770,6 @@ export function create_actions(context: ActionContext): DataActions {
             await refresh_narrow(narrow_key(narrow));
         },
         find_dm_conversation,
-        load_channel_topics,
-        fetch_channel_topics,
-        refresh_topics,
         refresh_shown_narrow,
         refresh_narrow,
         preload_messages,
@@ -2520,11 +2463,6 @@ export function create_actions(context: ActionContext): DataActions {
                 is_oldest: response.messages.every((message) => message.id >= message_id),
                 is_newest: response.messages.every((message) => message.id <= message_id),
             };
-        },
-
-        async fetch_channel_topic_names(channel_id) {
-            const topics = await get_channel_topics(account, channel_id, signal);
-            return topics.map((topic) => topic.name);
         },
 
         // As the web app's post_onboarding_step_as_read. If this
