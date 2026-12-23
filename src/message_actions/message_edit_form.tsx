@@ -13,34 +13,25 @@ import {Show, createSignal, flush, onCleanup, onSettled, untrack} from "solid-js
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
-import {ComposeCallButtons} from "../compose/compose_call_buttons.tsx";
-import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
-import {format_shortcut, insert_inline} from "../compose/compose_format.ts";
-import {ComposeInsertTools} from "../compose/compose_insert_tools.tsx";
+import {format_shortcut} from "../compose/compose_format.ts";
 import {message_length_status} from "../compose/compose_limit.ts";
-import {ComposeLimitIndicator} from "../compose/compose_limit_indicator.tsx";
 import {handle_list_indent_key, handle_newline_key} from "../compose/compose_lists.ts";
 import {paste_context, paste_handler} from "../compose/compose_paste.ts";
-import type {ComposeRecipient} from "../compose/compose_recipient.ts";
 import type {MessageEditor} from "../compose/compose_state.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {
-    apply_selection,
     handle_page_key,
     has_mac_keyboard,
     replace_in_textarea,
     text_direction,
-    textarea_selection,
 } from "../compose/compose_textarea.ts";
-import {ComposeToolbar} from "../compose/compose_toolbar.tsx";
 import {contains_folder, folder_upload_error} from "../compose/compose_upload.ts";
 import {message_too_long_text} from "../compose/compose_validate.ts";
 import {create_compose_typeahead} from "../compose/create_compose_typeahead.tsx";
-import {UploadFilesButton, create_uploads} from "../compose/create_uploads.tsx";
+import {create_uploads} from "../compose/create_uploads.tsx";
 import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {create_message_preview} from "../compose/message_preview.tsx";
-import {PreviewButton} from "../compose/preview_button.tsx";
 import {handle_tab_to_submit} from "../compose/tab_to_submit.ts";
 import {create_textarea_tools} from "../compose/textarea_tools.ts";
 import {Button} from "../controls/button.tsx";
@@ -55,7 +46,8 @@ import {use_edit_field_height} from "./edit_field_height.ts";
 import {create_edit_time_limit} from "./edit_time_limit.ts";
 import type {MessageActions} from "./message_actions.ts";
 import {edit_error_text} from "./message_actions.ts";
-import {edit_limit_tooltip, edit_timer_text} from "./message_edit_timer.ts";
+import {MessageEditButtons} from "./message_edit_buttons.tsx";
+import {MessageEditToolbar} from "./message_edit_toolbar.tsx";
 import {use_message_edit_typing} from "./message_edit_typing.ts";
 import {create_edit_warnings} from "./message_edit_warnings.tsx";
 import type {EditMode} from "./message_edits.ts";
@@ -64,7 +56,6 @@ import {message_edits} from "./message_edits.ts";
 // As Zulip's copy confirmation, before the source closes.
 const COPIED_CLOSE_DELAY_MS = 1000;
 
-// The message as it will look, in place of the textarea.
 export function MessageEditForm(props: {
     message_id: number;
     mode: EditMode;
@@ -153,17 +144,9 @@ export function MessageEditForm(props: {
         };
     });
 
-    const {seconds_left, time_is_up, limit_seconds} = create_edit_time_limit({
+    const time_limit = create_edit_time_limit({
         sent_at: () => (read_only() ? undefined : message()?.timestamp),
     });
-
-    // The message's conversation, which names a call's room.
-    function recipient(): ComposeRecipient {
-        const current = message();
-        return current?.type === "stream"
-            ? {kind: "channel", channel_id: current.stream_id, topic: current.topic}
-            : {kind: "dm", user_ids: current?.recipient_ids ?? []};
-    }
 
     const typeahead = create_compose_typeahead({
         get_textarea: () => textarea,
@@ -186,8 +169,6 @@ export function MessageEditForm(props: {
         get_textarea: () => textarea,
         offer_code_languages: typeahead.offer_code_languages,
     });
-
-    const emoji_picker = create_compose_emoji_picker();
 
     use_tex_renderer(content);
     const preview = create_message_preview({
@@ -271,14 +252,14 @@ export function MessageEditForm(props: {
     const can_save = (): boolean =>
         !read_only() &&
         !saving() &&
-        !time_is_up() &&
+        !time_limit.time_is_up() &&
         original() !== undefined &&
         !uploads.is_uploading() &&
         message_length_status(content(), state.realm.max_message_length).level !== "over";
 
     // As Zulip's get_disabled_save_tooltip.
     const save_blocker = (): string | undefined => {
-        if (time_is_up()) {
+        if (time_limit.time_is_up()) {
             return $t({defaultMessage: "You can no longer save changes to this message."});
         }
         const {max_message_length} = state.realm;
@@ -491,62 +472,24 @@ export function MessageEditForm(props: {
                 )}
             </Show>
             <Show when={!read_only()}>
-                <div class="message-edit-toolbar">
-                    <ComposeToolbar
-                        preview_mode={preview.is_shown()}
-                        is_mac={is_mac}
-                        on_format={tools.format}
-                        on_emoji={(anchor) => {
-                            const field = textarea;
-                            if (field === undefined) {
-                                return;
-                            }
-                            emoji_picker.open({
-                                anchor,
-                                insert_emoji(emoji_name) {
-                                    apply_selection(
-                                        field,
-                                        insert_inline(textarea_selection(field), `:${emoji_name}:`),
-                                    );
-                                },
-                            });
-                        }}
-                        tools={
-                            <ComposeInsertTools
-                                preview_mode={preview.is_shown()}
-                                insert_inline={tools.insert_inline}
-                                insert_block={tools.insert_block}
-                                content={content}
-                                focus={() => textarea?.focus()}
-                                is_mac={is_mac}
-                            />
-                        }
-                    >
-                        <PreviewButton
-                            ref={(element) => {
-                                preview_button = element;
-                            }}
-                            class="message-edit-preview-button"
-                            preview={preview}
-                        />
-                        <UploadFilesButton
-                            disabled={preview.is_shown()}
-                            on_files={uploads.upload_files}
-                        />
-                        <ComposeCallButtons
-                            disabled={preview.is_shown()}
-                            recipient={recipient}
-                            insert_block={tools.insert_block}
-                            on_error={set_error}
-                        />
-                    </ComposeToolbar>
-                </div>
-                {emoji_picker.view()}
+                <MessageEditToolbar
+                    message_id={props.message_id}
+                    is_mac={is_mac}
+                    content={content}
+                    preview={preview}
+                    preview_button_ref={(element) => {
+                        preview_button = element;
+                    }}
+                    tools={tools}
+                    get_textarea={() => textarea}
+                    upload_files={uploads.upload_files}
+                    on_error={set_error}
+                />
             </Show>
-            <div class="message-edit-buttons">
-                <Show
-                    when={!read_only()}
-                    fallback={
+            <Show
+                when={!read_only()}
+                fallback={
+                    <div class="message-edit-buttons">
                         <Button
                             variant="secondary"
                             size="small"
@@ -555,58 +498,21 @@ export function MessageEditForm(props: {
                         >
                             {$t({defaultMessage: "Close"})}
                         </Button>
-                    }
-                >
-                    <Button
-                        ref={(element) => {
-                            save_button = element;
-                        }}
-                        type="submit"
-                        variant="primary"
-                        size="small"
-                        class="message-edit-save"
-                        disabled={!can_save()}
-                        data-tooltip={save_blocker()}
-                    >
-                        {saving() ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
-                    </Button>
-                    <Button
-                        variant="secondary"
-                        size="small"
-                        class="message-edit-cancel"
-                        onClick={cancel}
-                    >
-                        {$t({defaultMessage: "Cancel"})}
-                    </Button>
-                    <ComposeLimitIndicator
-                        content={content()}
-                        max_message_length={state.realm.max_message_length}
-                    />
-                    <Show when={seconds_left() !== undefined}>
-                        <span
-                            class={[
-                                "message-edit-timer",
-                                {"message-edit-timer-expired": time_is_up()},
-                            ]}
-                            data-tooltip={edit_limit_tooltip(limit_seconds() ?? 0)}
-                        >
-                            {edit_timer_text(seconds_left() ?? 0)}
-                        </span>
-                    </Show>
-                    <span class="message-edit-hint">
-                        {$t(
-                            {defaultMessage: "{shortcut} to save · Esc to cancel"},
-                            {
-                                shortcut: state.user_settings.enter_sends
-                                    ? "Enter"
-                                    : has_mac_keyboard()
-                                      ? "Cmd+Enter"
-                                      : "Ctrl+Enter",
-                            },
-                        )}
-                    </span>
-                </Show>
-            </div>
+                    </div>
+                }
+            >
+                <MessageEditButtons
+                    save_button_ref={(element) => {
+                        save_button = element;
+                    }}
+                    content={content()}
+                    saving={saving()}
+                    can_save={can_save()}
+                    save_blocker={save_blocker()}
+                    time_limit={time_limit}
+                    on_cancel={cancel}
+                />
+            </Show>
         </form>
     );
 }
