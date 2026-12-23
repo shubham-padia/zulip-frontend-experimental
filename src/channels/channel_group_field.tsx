@@ -45,10 +45,7 @@ export function ChannelGroupField(props: {
         !can_change_permissions_requiring_metadata_access(state, props.channel);
     const id = (): string => `id_${props.name}`;
     return (
-        <div
-            class="settings-field channel-settings-group-field"
-            data-tooltip={disabled() ? props.disabled_reason : undefined}
-        >
+        <div class="settings-field" data-tooltip={disabled() ? props.disabled_reason : undefined}>
             <div class="settings-field-label-row">
                 <label class="settings-field-label" for={id()}>
                     {props.rich_label ?? props.label}

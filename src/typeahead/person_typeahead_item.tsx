@@ -36,7 +36,7 @@ export function PersonNameMarks(props: {user: User}): JSX.Element {
         <>
             <Show when={props.user.is_guest && state.realm.realm_enable_guest_user_indicator}>
                 {" "}
-                <i class="typeahead-item-guest">{$t({defaultMessage: "(guest)"})}</i>
+                <i>{$t({defaultMessage: "(guest)"})}</i>
             </Show>
             <Show when={get_status_emoji(state, props.user.user_id)}>
                 {(emoji) => (

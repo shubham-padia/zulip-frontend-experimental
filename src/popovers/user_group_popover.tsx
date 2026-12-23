@@ -222,7 +222,6 @@ export function UserGroupPopover(props: {
                                                 when={member.is_bot}
                                                 fallback={
                                                     <PresenceDot
-                                                        class="user-card-presence-dot"
                                                         status={presence_status(
                                                             state,
                                                             member.user_id,

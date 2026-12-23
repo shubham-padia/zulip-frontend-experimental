@@ -225,7 +225,7 @@ export function PhoneBar(props: {
             <Show when={props.title !== undefined && props.can_start_message}>
                 <button
                     type="button"
-                    class="navbar-icon-button phone-bar-new-message"
+                    class="navbar-icon-button"
                     aria-label={$t({defaultMessage: "New message"})}
                     onClick={() => {
                         props.on_new_message();
