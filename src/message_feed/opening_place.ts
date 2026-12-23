@@ -33,7 +33,7 @@ const entry_schema = z.object({
 
 // The min-height of .recipient-header, which sticks to the feed's top.
 export function recipient_header_height_px(state: Pick<AppState, "settings_data">): number {
-    return 40 * scaled_px(user_font_size_px(state.settings_data));
+    return 48 * scaled_px(user_font_size_px(state.settings_data));
 }
 
 // As much of a message shows above the compose box when it keeps its

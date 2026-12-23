@@ -101,7 +101,7 @@
     }
 
     /* opening_place.ts knows this height too. */
-    --recipient-header-min-height: calc(var(--scaled-px) * 40);
+    --recipient-header-min-height: calc(var(--scaled-px) * 48);
 
     /* Corner radii. */
     --border-radius-sheet: 8px;
@@ -377,6 +377,12 @@
        the messages under it. */
     --color-background-recipient-header: var(--color-background-sheet);
     --color-text-recipient-header: var(--color-text-default);
+    /* The one line between two conversations, so it is stronger than
+       the lines within them. */
+    --color-border-recipient-header: light-dark(
+        hsl(222deg 21% 88%),
+        hsl(222deg 17% 26%)
+    );
     --color-date: var(--color-text-muted);
     --color-new-messages-line: light-dark(
         hsl(343deg 69% 49%),
