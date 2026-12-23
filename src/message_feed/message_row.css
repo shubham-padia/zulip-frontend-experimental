@@ -23,6 +23,11 @@
             "left body";
     }
 
+    /* A little lower under a header. */
+    &.message-row-includes-sender:first-child {
+        --message-row-padding-top: 14px;
+    }
+
     /* Room for the star. */
     &:has(.message-control-starred) {
         padding-inline-end: calc(24px + var(--scaled-px) * 28);
