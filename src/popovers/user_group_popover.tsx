@@ -8,6 +8,7 @@ import "./user_group_popover.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo} from "solid-js";
 
+import {PresenceDot} from "../controls/presence_dot.tsx";
 import {group_edit_hash} from "../groups/groups_route.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, GearIcon, UserGroupIcon, UsersIcon} from "../icons.tsx";
@@ -220,12 +221,12 @@ export function UserGroupPopover(props: {
                                             <Show
                                                 when={member.is_bot}
                                                 fallback={
-                                                    <span
-                                                        class={[
-                                                            "user-card-presence-dot",
-                                                            `user-card-presence-dot-${presence_status(state, member.user_id)}`,
-                                                        ]}
-                                                        aria-hidden="true"
+                                                    <PresenceDot
+                                                        class="user-card-presence-dot"
+                                                        status={presence_status(
+                                                            state,
+                                                            member.user_id,
+                                                        )}
                                                     />
                                                 }
                                             >

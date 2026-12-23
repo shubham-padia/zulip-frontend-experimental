@@ -7,7 +7,6 @@ import {Show, createMemo, createSignal} from "solid-js";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
-import {DeactivatedIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {UserCardButton} from "../popovers/user_card_button.tsx";
@@ -171,26 +170,14 @@ export function BuddyRow(props: {
                         </span>
                     }
                 >
-                    <span class="buddy-avatar-container">
+                    <span class="buddy-avatar-container presence-holder">
                         <img
                             class="buddy-avatar"
                             src={user().avatar_url ?? `/avatar/${props.user_id}`}
                             alt=""
                             loading="lazy"
                         />
-                        <Show
-                            when={is_deactivated()}
-                            fallback={
-                                <span
-                                    class={["user-circle", `user-circle-${status()}`]}
-                                    aria-hidden="true"
-                                />
-                            }
-                        >
-                            <span class="user-circle user-circle-deactivated" aria-hidden="true">
-                                <DeactivatedIcon class="user-circle-deactivated-icon" />
-                            </span>
-                        </Show>
+                        <PresenceDot status={is_deactivated() ? "deactivated" : status()} />
                     </span>
                 </Show>
                 <span dir="auto" class="buddy-label">

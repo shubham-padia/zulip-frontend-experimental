@@ -157,9 +157,7 @@ describe("RightSidebar", () => {
         expect(tooltip_lines(row(8))).toEqual(["King Hamlet", "Idle"]);
         expect(tooltip_lines(row(11))).toEqual(["Iago (you)", "Active now"]);
         expect(tooltip_lines(row(13))).toEqual(["Polonius", "Not active in the last year"]);
-        expect(row(8).querySelector(".user-circle")?.className).toBe(
-            "user-circle user-circle-idle",
-        );
+        expect(row(8).querySelector(".presence-dot-idle")).not.toBeNull();
         expect(row(8).querySelector("img")?.getAttribute("src")).toBe("/hamlet.png");
         expect(row(12).querySelector("img")?.getAttribute("src")).toBe("/avatar/12");
         expect(row(13).classList.contains("buddy-row-offline")).toBe(true);
@@ -427,9 +425,7 @@ describe("RightSidebar", () => {
         expect(former.textContent).toBe("FormerDeactivated");
         expect(tooltip_lines(former)).toEqual(["Former", "This user has been deactivated."]);
         expect(former.classList.contains("buddy-row-offline")).toBe(true);
-        expect(former.querySelector(".user-circle")?.className).toBe(
-            "user-circle user-circle-deactivated",
-        );
+        expect(former.querySelector(".presence-dot-deactivated")).not.toBeNull();
         expect(former.querySelector(".zulip-icon-deactivated-circle")).not.toBeNull();
     });
 

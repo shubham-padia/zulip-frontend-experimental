@@ -1,25 +1,72 @@
-/* An offline user's dot is a faint ring; an idle user's, a ring in
-   the idle color; an active user's, filled. */
+/* Whether someone is around, told by the shape as well as the color: a
+   dot for who is active, a moon for who is idle, and a ring for who is
+   offline. */
 .presence-dot {
     /* Whole pixels, or the ring is not round. */
-    width: round(var(--scaled-px) * 9, 1px);
-    height: round(var(--scaled-px) * 9, 1px);
+    --presence-dot-size: round(var(--scaled-px) * 9, 1px);
+
+    flex: none;
+    box-sizing: border-box;
+    width: var(--presence-dot-size);
+    height: var(--presence-dot-size);
     border-radius: 50%;
-    box-shadow: inset 0 0 0 1.6px var(--color-text-faint);
 }
 
 .presence-dot-active {
     background-color: var(--color-presence-active);
-    box-shadow: none;
 }
 
 .presence-dot-idle {
-    box-shadow: inset 0 0 0 2.4px var(--color-presence-idle);
+    background-color: var(--color-presence-idle);
+    mask-image: radial-gradient(
+        circle calc(var(--presence-dot-size) * 0.38) at 28% 28%,
+        transparent 94%,
+        hsl(0deg 0% 0%)
+    );
+}
+
+.presence-dot-offline {
+    border: calc(var(--scaled-px) * 2) solid var(--color-presence-offline);
+}
+
+.presence-dot-deactivated {
+    color: var(--color-presence-offline);
 }
 
 .presence-dot-deactivated-icon {
-    width: calc(var(--scaled-px) * 12);
-    height: calc(var(--scaled-px) * 12);
-    color: var(--color-user-circle-deactivated);
-    stroke-width: 2.4;
+    display: block;
+    width: 100%;
+    height: 100%;
+    stroke-width: 3.4;
+}
+
+/* A picture with a presence dot on its corner. The picture is cut out
+   around the dot, whatever is behind it. */
+.presence-holder {
+    --presence-dot-size: round(var(--scaled-px) * 9, 1px);
+    --presence-dot-overhang: 1px;
+    --presence-dot-inset: calc(
+        var(--presence-dot-size) / 2 - var(--presence-dot-overhang)
+    );
+
+    position: relative;
+
+    > :first-child {
+        mask-image: radial-gradient(
+            circle calc(var(--presence-dot-size) / 2 + 1.5px) at
+                calc(
+                    50% + var(--inline-direction) *
+                        (50% - var(--presence-dot-inset))
+                )
+                calc(100% - var(--presence-dot-inset)),
+            transparent calc(100% - 0.5px),
+            hsl(0deg 0% 0%)
+        );
+    }
+
+    > .presence-dot {
+        position: absolute;
+        bottom: calc(-1 * var(--presence-dot-overhang));
+        inset-inline-end: calc(-1 * var(--presence-dot-overhang));
+    }
 }

@@ -24,6 +24,7 @@ import {create_clock} from "../clock.ts";
 import {Button} from "../controls/button.tsx";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
+import {PresenceDot} from "../controls/presence_dot.tsx";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, EditIcon, LinkIcon} from "../icons.tsx";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
@@ -79,10 +80,9 @@ function ProfileHeader(props: {
             <div class="user-profile-identity-text">
                 <div class="user-profile-name-row">
                     <Show when={user().is_active && !user().is_bot}>
-                        <span
-                            class={["user-profile-presence", `user-profile-presence-${status()}`]}
-                            data-tooltip={last_seen_status(state, user().user_id, props.now)}
-                            aria-hidden="true"
+                        <PresenceDot
+                            status={status()}
+                            tooltip={last_seen_status(state, user().user_id, props.now)}
                         />
                     </Show>
                     <Show when={user().is_bot}>

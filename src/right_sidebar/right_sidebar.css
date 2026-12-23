@@ -245,55 +245,6 @@
     border-radius: 50%;
 }
 
-/* Zulip's presence circle, on the avatar's corner, ringed in the
-   sidebar's glass. */
-.user-circle {
-    position: absolute;
-    inset-inline-end: -2px;
-    bottom: -2px;
-    box-sizing: border-box;
-    width: calc(var(--scaled-px) * 10);
-    height: calc(var(--scaled-px) * 10);
-    border: 1.5px solid var(--color-background-sheet);
-    border-radius: 50%;
-}
-
-.user-circle-active {
-    background-color: var(--color-user-circle-active);
-}
-
-/* As in Zulip, an idle user's circle is half filled. */
-.user-circle-idle {
-    background: linear-gradient(
-        to right,
-        var(--color-user-circle-idle) 50%,
-        color-mix(in srgb, var(--color-user-circle-idle) 35%, transparent) 50%
-    );
-}
-
-/* Offline users have no circle; their name is muted. */
-.user-circle-offline {
-    display: none;
-}
-
-.user-circle-deactivated {
-    inset-inline-end: -4px;
-    bottom: -4px;
-    display: grid;
-    place-items: center;
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
-    border: none;
-    color: var(--color-user-circle-deactivated);
-    background-color: var(--color-background-sheet);
-}
-
-.user-circle-deactivated-icon {
-    width: calc(var(--scaled-px) * 12);
-    height: calc(var(--scaled-px) * 12);
-    stroke-width: 2.4;
-}
-
 .buddy-label {
     flex: 1;
     min-width: 0;

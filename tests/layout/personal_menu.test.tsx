@@ -47,21 +47,19 @@ describe("PersonalMenu", () => {
         expect(button.getAttribute("aria-label")).toBe("Personal menu");
         expect(button.getAttribute("aria-haspopup")).toBe("menu");
         expect(button.querySelector("img")!.getAttribute("src")).toBe("/avatar/11");
-        expect(button.querySelector(".personal-avatar-circle-active")).not.toBeNull();
+        expect(button.querySelector(".presence-dot-active")).not.toBeNull();
 
         rendered.update((draft) => {
             draft.users[11]!.avatar_url = "/user_avatars/iago.png";
             draft.user_settings.presence_enabled = false;
         });
         expect(button.querySelector("img")!.getAttribute("src")).toBe("/user_avatars/iago.png");
-        expect(button.querySelector(".personal-avatar-circle-offline")).not.toBeNull();
+        expect(button.querySelector(".presence-dot-offline")).not.toBeNull();
     });
 
     it("says what the presence circle in the menu means", () => {
         rendered = render_with_app(() => <PersonalMenu loads_appearance_controls={false} />);
-        const circles = [
-            ...rendered.container.querySelectorAll<HTMLElement>(".personal-avatar-circle"),
-        ];
+        const circles = [...rendered.container.querySelectorAll<HTMLElement>(".presence-dot")];
         expect(circles.map((circle) => circle.dataset["tooltip"])).toEqual([
             undefined,
             "Active now",

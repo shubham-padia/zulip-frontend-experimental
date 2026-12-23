@@ -344,25 +344,21 @@
         hsl(222deg 47% 11% / 8%),
         hsl(222deg 40% 94% / 10%)
     );
-    /* Presence dots in the direct message list. */
+    /* Presence dots. */
     --color-presence-active: light-dark(
         hsl(142deg 76% 36%),
         hsl(142deg 69% 58%)
     );
-    --color-presence-idle: light-dark(hsl(43deg 95% 45%), hsl(43deg 96% 56%));
+    --color-presence-idle: light-dark(hsl(30deg 95% 44%), hsl(38deg 95% 58%));
+    --color-presence-offline: light-dark(
+        hsl(225deg 12% 50%),
+        hsl(225deg 12% 66%)
+    );
     --opacity-left-sidebar-muted: 0.55;
     --opacity-left-sidebar-muted-hover: 0.75;
 
     /* User list. Presence circles keep Zulip's colors. */
     --avatar-size-user-list: calc(var(--scaled-px) * 26);
-    --color-user-circle-active: light-dark(
-        hsl(137deg 42% 45%),
-        hsl(137deg 67% 58%)
-    );
-    --color-user-circle-idle: light-dark(
-        hsl(32deg 88% 68%),
-        hsl(33deg 89% 36%)
-    );
     --color-user-circle-deactivated: hsl(0deg 0% 50%);
 
     /* Message feed. */
