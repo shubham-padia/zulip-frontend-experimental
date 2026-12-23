@@ -969,7 +969,8 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
     }
     let preceding = text_terms.slice(0, -1);
 
-    // "sender:Ted Sm" is one person, not sender:Ted and a search.
+    // "sender:Ted Sm" is one person, not sender:Ted and a search, even
+    // if someone is called just Ted.
     const previous = preceding.at(-1);
     if (
         last.operator === "search" &&
@@ -977,11 +978,16 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         (previous.operator === "sender" ||
             previous.operator === "dm" ||
             previous.operator === "dm-including" ||
-            previous.operator === "mentions") &&
-        convert_suggestion_to_term(previous, context) === undefined
+            previous.operator === "mentions")
     ) {
-        last = {...previous, operand: `${previous.operand} ${last.operand}`};
-        preceding = preceding.slice(0, -1);
+        const operand = `${previous.operand} ${last.operand}`;
+        if (
+            convert_suggestion_to_term(previous, context) === undefined ||
+            Object.values(state.users).some(person_matcher(operand))
+        ) {
+            last = {...previous, operand};
+            preceding = preceding.slice(0, -1);
+        }
     }
 
     const valid_preceding = preceding
