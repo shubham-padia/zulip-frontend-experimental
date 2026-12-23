@@ -33,6 +33,7 @@ import "./code_blocks.css";
 import "./code_highlight.css";
 import "./embeds.css";
 import "./rendered_markdown.css";
+import "./file_tiles.css";
 import "./quotes.css";
 
 // As login_to_view_image_button.hbs.
