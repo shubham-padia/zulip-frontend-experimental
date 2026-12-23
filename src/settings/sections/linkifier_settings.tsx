@@ -7,7 +7,7 @@ import "./org_lists.css";
 import "./linkifier_settings.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
+import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
@@ -28,6 +28,7 @@ import {
     reorder_linkifiers,
     update_linkifier,
 } from "../api/linkifiers.ts";
+import {DialogTextField} from "../controls/dialog_text_field.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
@@ -80,34 +81,6 @@ function LinkifierExample(props: {linkifier: Linkifier}): JSX.Element {
     );
 }
 
-// A text field of the dialog, with its error below it.
-function LinkifierTextField(props: {
-    id: string;
-    label: string;
-    placeholder: string;
-    value: string;
-    error: string | undefined;
-    on_input: (value: string) => void;
-}): JSX.Element {
-    return (
-        <>
-            <label class="org-list-dialog-label" for={props.id}>
-                {props.label}
-            </label>
-            <SettingsTextInput
-                id={props.id}
-                class="org-list-dialog-input org-list-monospace-input"
-                value={props.value}
-                placeholder={props.placeholder}
-                on_input={props.on_input}
-            />
-            <Show when={props.error}>
-                {(error) => <SettingsFieldError>{error()}</SettingsFieldError>}
-            </Show>
-        </>
-    );
-}
-
 // The add and edit dialog's fields, as linkifier_form_fields.hbs.
 function LinkifierFormFields(props: {
     fields: LinkifierFields;
@@ -116,7 +89,6 @@ function LinkifierFormFields(props: {
     show_placeholders: boolean;
 }): JSX.Element {
     const {state} = use_app();
-    const id = createUniqueId();
     const has_examples = (): boolean =>
         state.realm.zulip_feature_level >= linkifier_examples_feature_level;
     const has_alternatives = (): boolean =>
@@ -131,8 +103,8 @@ function LinkifierFormFields(props: {
     return (
         <>
             <Show when={has_examples()}>
-                <LinkifierTextField
-                    id={`${id}-example_input`}
+                <DialogTextField
+                    monospace
                     label={$t({defaultMessage: "Example text to linkify"})}
                     placeholder="#2468"
                     value={props.fields.example_input}
@@ -142,8 +114,8 @@ function LinkifierFormFields(props: {
                     }}
                 />
             </Show>
-            <LinkifierTextField
-                id={`${id}-pattern`}
+            <DialogTextField
+                monospace
                 label={$t({defaultMessage: "Pattern"})}
                 placeholder="#(?P<id>[0-9]+)"
                 value={props.fields.pattern}
@@ -152,8 +124,8 @@ function LinkifierFormFields(props: {
                     set({pattern});
                 }}
             />
-            <LinkifierTextField
-                id={`${id}-url_template`}
+            <DialogTextField
+                monospace
                 label={$t({defaultMessage: "URL template"})}
                 placeholder="https://github.com/zulip/zulip/issues/{id}"
                 value={props.fields.url_template}
@@ -163,8 +135,8 @@ function LinkifierFormFields(props: {
                 }}
             />
             <Show when={has_examples()}>
-                <LinkifierTextField
-                    id={`${id}-reverse_template`}
+                <DialogTextField
+                    monospace
                     label={$t({
                         defaultMessage: "Auto-convert pasted URLs matching the template to",
                     })}

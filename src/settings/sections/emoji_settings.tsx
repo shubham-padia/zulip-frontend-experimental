@@ -26,6 +26,7 @@ import {
     deactivate_custom_emoji,
     upload_custom_emoji,
 } from "../api/custom_emoji.ts";
+import {DialogTextField} from "../controls/dialog_text_field.tsx";
 import {
     DEFAULT_MAX_IMAGE_SIZE_MIB,
     SUPPORTED_IMAGE_TYPES,
@@ -36,12 +37,7 @@ import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, TaggedText, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
-import {
-    SettingsBanner,
-    SettingsButton,
-    SettingsFilterInput,
-    SettingsTextInput,
-} from "../settings_controls.tsx";
+import {SettingsBanner, SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
@@ -229,12 +225,9 @@ function AddEmojiDialog(props: {
                     </Show>
                 </div>
             </div>
-            <label class="org-list-dialog-label" for="emoji-name-input">
-                {$t({defaultMessage: "Emoji name"})}
-            </label>
-            <SettingsTextInput
+            <DialogTextField
                 id="emoji-name-input"
-                class="org-list-dialog-input"
+                label={$t({defaultMessage: "Emoji name"})}
                 value={name()}
                 placeholder={$t({defaultMessage: "leafy green vegetable"})}
                 on_input={set_name}
