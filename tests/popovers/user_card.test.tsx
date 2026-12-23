@@ -283,9 +283,17 @@ function open_card(
     return {app, card: () => app.container.querySelector(".user-card")};
 }
 
+// Items whose label is short have their whole name for screen readers.
+function item_name(item: Element): string {
+    return (
+        item.getAttribute("aria-label") ??
+        item.querySelector(".popover-menu-item-label")!.textContent
+    );
+}
+
 function menu_item(card: HTMLElement, label: string): HTMLElement {
     return [...card.querySelectorAll<HTMLElement>(".popover-menu-item")].find(
-        (item) => item.querySelector(".popover-menu-item-label")!.textContent === label,
+        (item) => item_name(item) === label,
     )!;
 }
 
@@ -294,7 +302,7 @@ function text_of(card: HTMLElement, selector: string): string | undefined {
 }
 
 function labels(card: HTMLElement): string[] {
-    return [...card.querySelectorAll(".popover-menu-item")].map((item) => item.textContent);
+    return [...card.querySelectorAll(".popover-menu-item")].map((item) => item_name(item));
 }
 
 describe("UserCard", () => {
@@ -333,7 +341,9 @@ describe("UserCard", () => {
             element.querySelector(":scope .user-card-status img")!.getAttribute("src"),
         ).toContain("1f4c6");
         expect(text_of(element, ".user-card-last-seen")).toBe("Active now");
-        expect(element.querySelector(".user-card-presence-dot.presence-dot-active")).not.toBeNull();
+        expect(
+            element.querySelector(":scope .user-card-picture > .presence-dot-active"),
+        ).not.toBeNull();
         expect(text_of(element, ".user-card-local-time")).toBe("4:30 PM local time");
         expect(text_of(element, ".user-card-email")).toBe("hamlet@example.com");
         expect(text_of(element, ".user-card-profile-field")).toBe("Pronounshe/him");
@@ -457,9 +467,9 @@ describe("UserCard", () => {
         const {card} = open_card(8);
         const element = card()!;
         expect(labels(element)).toEqual([
-            "View profile",
             "Send direct message",
             "Copy mention syntax",
+            "View profile",
             "View direct messages",
             "View messages sent",
             "Mute this user",
@@ -470,7 +480,7 @@ describe("UserCard", () => {
             "#narrow/dm/8-King-Hamlet",
             "#narrow/sender/8-King-Hamlet",
         ]);
-        expect(document.activeElement).toBe(links[0]);
+        expect(document.activeElement).toBe(menu_item(element, "Send direct message"));
     });
 
     it("shows spectators when the user joined, and no actions that take an account", () => {
@@ -486,8 +496,7 @@ describe("UserCard", () => {
     it("sends a direct message from the compose box, or in the conversation without one", () => {
         const {app, card} = open_card(8);
         window.location.hash = "";
-        const send = (): HTMLElement =>
-            [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][1]!;
+        const send = (): HTMLElement => menu_item(card()!, "Send direct message");
         send().click();
         flush();
         expect(card()).toBeNull();
@@ -574,9 +583,7 @@ describe("UserCard", () => {
             profile_data: {2: {value: "A *prince*", rendered_value: "<p>A <em>prince</em></p>"}},
         };
         const {card} = open_card(8, {state});
-        const first = card()!.querySelector<HTMLAnchorElement>(".popover-menu-item")!;
-        expect(first.textContent).toBe("Biography");
-        expect(first.getAttribute("href")).toBe("#user/8");
+        expect(menu_item(card()!, "Biography").getAttribute("href")).toBe("#user/8");
         expect(card()!.querySelector(".user-card-profile-field")).toBeNull();
     });
 
@@ -676,8 +683,7 @@ describe("UserCard", () => {
         });
         vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
         const {card} = open_card(8);
-        const item = [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][2]!;
-        item.click();
+        menu_item(card()!, "Copy mention syntax").click();
         flush();
         await vi.waitFor(() => {
             expect(write_text).toHaveBeenCalledWith("@**King Hamlet**");
@@ -813,7 +819,7 @@ describe("UserCard", () => {
         expect(labels(card()!)).toEqual([
             "View your profile",
             "Edit your profile",
-            "Set statusShiftY",
+            "Set status",
             "Go invisible",
             "View messages with yourself",
             "View messages sent",
@@ -1073,15 +1079,20 @@ describe("user card triggers", () => {
         flush();
         const card = app.container.querySelector<HTMLElement>(".user-card")!;
         const items = [...card.querySelectorAll<HTMLElement>(".popover-menu-item")];
-        expect(items.map((item) => item.textContent)).toEqual([
+        expect(items.map((item) => item.dataset["tooltipHotkey"])).toEqual([
+            "Shift R",
+            "@",
+            ...Array.from({length: items.length - 2}, () => undefined),
+        ]);
+        expect(items.map((item) => item_name(item))).toEqual([
+            "Send direct message",
+            "Reply mentioning user",
             "View profile",
-            "Send direct messageShiftR",
-            "Reply mentioning user@",
             "View direct messages",
             "View messages sent",
             "Mute this user",
         ]);
-        items[2]!.click();
+        items[1]!.click();
         flush();
         stop();
         expect(requests).toEqual([
@@ -1131,7 +1142,7 @@ describe("user card triggers", () => {
         expect(card()!.getAttribute("aria-label")).toBe("Othello, the Moor of Venice");
         // A mention is not the sender, so no sender shortcuts show.
         expect(labels(card()!)).toContain("Reply mentioning user");
-        expect(card()!.querySelector(".popover-menu-hotkey")).toBeNull();
+        expect(card()!.querySelector("[data-tooltip-hotkey]")).toBeNull();
         unknown!.click();
         flush();
         expect(card()!.getAttribute("aria-label")).toBe("Unknown user");
