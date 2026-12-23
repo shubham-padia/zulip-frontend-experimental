@@ -660,6 +660,27 @@ describe("validation", () => {
         expect(textarea(container).disabled).toBe(true);
     });
 
+    it("keeps the focus in the message when its recipient is deactivated", () => {
+        const {container, app} = mount({kind: "dm", user_ids: [8]});
+        const set_active = (is_active: boolean): void => {
+            app.update((draft) => {
+                draft.users[8]!.is_active = is_active;
+            });
+        };
+        textarea(container).focus();
+        flush();
+        set_active(false);
+        expect(hints(container)).toEqual(["You cannot send messages to deactivated users."]);
+        expect(textarea(container).disabled).toBe(false);
+        expect(textarea(container).readOnly).toBe(true);
+        set_active(true);
+        expect(textarea(container).readOnly).toBe(false);
+        set_active(false);
+        textarea(container).blur();
+        flush();
+        expect(textarea(container).disabled).toBe(true);
+    });
+
     it("shakes the topic field when the organization requires topics", () => {
         const state = make_app_state();
         state.realm.realm_topics_policy = "disable_empty_topic";

@@ -152,6 +152,11 @@ export function ComposeBox(props: {
         const current = recipient();
         return current.kind === "dm" ? dm_recipient_error(current.user_ids, state) : undefined;
     });
+    // An error from someone else's change, such as deactivating the
+    // recipient, may come while the user types. Disabling the field
+    // then would drop its focus, and the next letters would be
+    // hotkeys, so the field is only read-only until the user leaves it.
+    const [content_focused, set_content_focused] = createSignal(false);
     const dm_permission = (): string | undefined => {
         const current = recipient();
         return current.kind === "dm" ? dm_permission_error(current.user_ids, state) : undefined;
@@ -839,7 +844,8 @@ export function ComposeBox(props: {
                                     textarea = element;
                                 }}
                                 hidden={preview.is_shown()}
-                                disabled={dm_error() !== undefined}
+                                disabled={dm_error() !== undefined && !content_focused()}
+                                readonly={dm_error() !== undefined}
                                 class="compose-textarea"
                                 dir={text_direction(content())}
                                 rows={1}
@@ -870,9 +876,11 @@ export function ComposeBox(props: {
                                     banners.on_input();
                                 }}
                                 onFocus={() => {
+                                    set_content_focused(true);
                                     compose.set_last_editor(undefined);
                                 }}
                                 onBlur={() => {
+                                    set_content_focused(false);
                                     typeahead.on_blur();
                                 }}
                                 onPaste={(event) => {
