@@ -67,6 +67,9 @@ export function install_fake_layout(): void {
     resize_observers.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     install_fake_intersection_observer();
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) {
+        return this.classList.contains("message-feed-list") ? VIEWPORT_HEIGHT : 0;
+    });
     // jsdom has no scrolling methods.
     Element.prototype.scrollTo = fake_scroll_to;
 }
