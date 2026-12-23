@@ -23,6 +23,7 @@ export function TodoWidget(props: {
     const {state} = use_app();
     const [new_task, set_new_task] = createSignal("");
     const [new_desc, set_new_desc] = createSignal("");
+    const [show_exists_error, set_show_exists_error] = createSignal(false);
     let task_input: HTMLInputElement | undefined;
     const is_my_list = (): boolean => props.sender_id === state.current_user_id;
     const task_exists = createMemo(() =>
@@ -37,16 +38,20 @@ export function TodoWidget(props: {
 
     function add_task(): void {
         const task = new_task().trim();
-        if (task === "" || task_exists()) {
+        const is_duplicate = task_exists();
+        set_show_exists_error(is_duplicate);
+        if (task === "") {
             return;
         }
-        props.send({
-            type: "new_task",
-            key: next_idx(props.todo_list, state.current_user_id),
-            task,
-            desc: new_desc().trim(),
-            completed: false,
-        });
+        if (!is_duplicate) {
+            props.send({
+                type: "new_task",
+                key: next_idx(props.todo_list, state.current_user_id),
+                task,
+                desc: new_desc().trim(),
+                completed: false,
+            });
+        }
         set_new_task("");
         set_new_desc("");
         task_input?.focus();
@@ -142,6 +147,11 @@ export function TodoWidget(props: {
                     {$t({defaultMessage: "Add task"})}
                 </Button>
             </div>
+            <Show when={show_exists_error()}>
+                <p class="widget-error" role="alert">
+                    {$t({defaultMessage: "Task already exists"})}
+                </p>
+            </Show>
         </div>
     );
 }
