@@ -1,6 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
+import {paste_context, paste_handler_converter} from "../../src/compose/compose_paste.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {render_content} from "../fixtures/render_content.tsx";
@@ -42,6 +43,15 @@ it("copies a code block with its copy button", async () => {
     expect(button.classList.contains("copy-code-button-copied")).toBe(false);
     expect(button.getAttribute("aria-label")).toBe("Copy code");
     vi.unstubAllGlobals();
+    app.dispose();
+});
+
+it("keeps the language of code that is copied and pasted", () => {
+    const app = render_content(CODE_BLOCK);
+    const block = app.container.querySelector(".codehilite")!;
+    expect(paste_handler_converter(block.outerHTML, paste_context(make_app_state()))).toBe(
+        "```Python\ndef f():\n    pass\n```",
+    );
     app.dispose();
 });
 
