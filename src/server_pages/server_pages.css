@@ -300,6 +300,39 @@ body:is(
         }
     }
 
+    /* The arrow is that of the app's select fields. */
+    .input-box select {
+        --select-arrow-start: linear-gradient(
+            45deg,
+            transparent 42%,
+            currentcolor 42% 58%,
+            transparent 58%
+        );
+        --select-arrow-end: linear-gradient(
+            -45deg,
+            transparent 42%,
+            currentcolor 42% 58%,
+            transparent 58%
+        );
+
+        padding-inline-end: 30px;
+        text-overflow: ellipsis;
+        appearance: none;
+        background-image: var(--select-arrow-start), var(--select-arrow-end);
+        background-repeat: no-repeat;
+        background-position:
+            right 16px center,
+            right 12px center;
+        background-size: 5px 5px;
+        cursor: pointer;
+
+        &:dir(rtl) {
+            background-position:
+                left 12px center,
+                left 16px center;
+        }
+    }
+
     .password-div input {
         padding-inline-end: 36px;
     }
@@ -526,14 +559,32 @@ body:is(
     }
 
     /* The service's logo is the button's background. The logos are made
-       for a white button, and some are black. */
+       for a white background, and some are black, so a white tile shows
+       it in its place. */
     .new-style button.login-social-button {
-        color: hsl(222deg 47% 11%);
-        background-color: light-dark(hsl(0deg 0% 100%), hsl(222deg 20% 88%));
+        position: relative;
         margin-top: 0;
         padding-inline: 44px;
-        background-size: 18px 18px;
-        background-position: 13px 50%;
+        background-size: 0 0;
+
+        &[style*="background-image"]::before {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-start: 11px;
+            box-sizing: border-box;
+            width: 22px;
+            height: 22px;
+            margin-block: auto;
+            padding: 2px;
+            background-color: hsl(0deg 0% 100%);
+            background-image: inherit;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: contain;
+            background-origin: content-box;
+            border-radius: 4px;
+        }
     }
 
     .login-social {
@@ -575,6 +626,12 @@ body:is(
         & > button {
             margin: 0;
         }
+
+        @media (width < 480px) {
+            & > button {
+                width: 100%;
+            }
+        }
     }
 
     .or {
@@ -598,6 +655,7 @@ body:is(
 
         & span {
             padding: 0;
+            text-transform: lowercase;
             background: none;
         }
     }
