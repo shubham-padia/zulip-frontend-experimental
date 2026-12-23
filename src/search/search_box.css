@@ -1,6 +1,6 @@
-/* The navbar's search bar, as the Frosted look's .srch: a glass
-   field that turns into a clear one with a focus ring, its pills as
-   Frosted's chips, and its suggestions as the app's typeahead. */
+/* The navbar's search bar: a tinted field on the frame, with a focus
+   ring, its pills as chips, and its suggestions as the app's
+   typeahead. */
 
 :root {
     /* Search matches, as Frosted's <mark>. */
@@ -35,14 +35,14 @@
     gap: 8px;
     box-sizing: border-box;
     width: var(--search-box-width);
-    height: calc(var(--scaled-px) * 36);
+    height: calc(var(--scaled-px) * 32);
     margin: 0;
     padding-block: 0;
     padding-inline: 11px 6px;
     color: var(--color-text-muted);
     background-color: var(--color-background-field);
     border: 1px solid var(--color-border-field);
-    border-radius: 10px;
+    border-radius: var(--border-radius-field);
     cursor: text;
     transition:
         box-shadow 200ms,
@@ -90,7 +90,7 @@
     margin: 0;
     padding: 0;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-default);
     background: none;
     border: 0;
@@ -367,13 +367,8 @@
         z-index: 5;
         display: flex;
         width: auto;
-        background-color: var(--color-background-input);
-    }
-}
-
-/* The navbar is lower there too. */
-@media (height < 600px) {
-    .search-box-field {
-        height: calc(var(--scaled-px) * 32);
+        /* Opaque, over the title. */
+        background-color: var(--color-background-frame);
+        border-color: var(--color-line-strong);
     }
 }
