@@ -36,7 +36,7 @@ export function content_context(state: AppState): PostprocessContext {
             state.realm.realm_enable_guest_user_indicator &&
             state.users[user_id]?.is_guest === true,
         user_group: (group_id) => content_user_group(group_id, state),
-        channel_name: (channel_id) => find_channel(state, channel_id)?.name,
+        channel: (channel_id) => find_channel(state, channel_id),
         channel_color: (channel_id) => vivid_channel_color(subscription_color(state, channel_id)),
         empty_topic_display_name: state.realm.realm_empty_topic_display_name,
         twenty_four_hour_time: state.user_settings.twenty_four_hour_time,

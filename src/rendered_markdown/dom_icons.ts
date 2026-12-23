@@ -118,3 +118,24 @@ export function log_in_icon(): SVGSVGElement {
         path("m10 17 5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"),
     ]);
 }
+
+export function lock_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-lock", [
+        {tag: "rect", attributes: {width: "14", height: "10", x: "5", y: "11", rx: "2.5"}},
+        path("M8 11V7.5a4 4 0 0 1 8 0V11"),
+    ]);
+}
+
+export function globe_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-globe", [
+        {tag: "circle", attributes: {cx: "12", cy: "12", r: "10"}},
+        path("M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"),
+    ]);
+}
+
+export function archive_icon(): SVGSVGElement {
+    return lucide_icon("zulip-icon-archive", [
+        {tag: "rect", attributes: {x: "2", y: "3", width: "20", height: "5", rx: "1"}},
+        path("M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"),
+    ]);
+}

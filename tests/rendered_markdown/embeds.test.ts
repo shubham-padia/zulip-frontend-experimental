@@ -10,7 +10,7 @@ const context: PostprocessContext = {
     user_full_name: () => undefined,
     show_guest_indicator: () => false,
     user_group: () => undefined,
-    channel_name: () => undefined,
+    channel: () => undefined,
     channel_color: () => undefined,
     empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,

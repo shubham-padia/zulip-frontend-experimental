@@ -10,16 +10,30 @@
 import {image_emojiset, unicode_emoji_url} from "../emoji/emoji_images.ts";
 import {$t, intl} from "../i18n.ts";
 import {decode_hash_component} from "../narrow_url.ts";
+import type {ChannelInfo} from "../state/types.ts";
 import {escape_html} from "../util.ts";
 
 import {highlight_alert_words} from "./alert_words.ts";
 import {add_copy_buttons} from "./code_blocks.ts";
-import {bot_icon, clock_icon, download_icon} from "./dom_icons.ts";
+import {
+    archive_icon,
+    bot_icon,
+    clock_icon,
+    download_icon,
+    globe_icon,
+    lock_icon,
+} from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
 import {make_galleries, wrap_inline_images} from "./image_layout.ts";
 import {animate_spoiler} from "./spoilers.ts";
 import type {ImagePreviewSettings} from "./thumbnail.ts";
 import {with_thumbnail_name} from "./thumbnail.ts";
+
+// What a link to a channel shows of it.
+export type LinkedChannel = Pick<
+    ChannelInfo,
+    "name" | "invite_only" | "is_web_public" | "is_archived"
+>;
 
 export type PostprocessContext = {
     current_user_id: number;
@@ -40,7 +54,7 @@ export type PostprocessContext = {
     // A user group's display name, and whether the current user is
     // in it, directly or through a subgroup.
     user_group: (group_id: number) => {name: string; has_current_user: boolean} | undefined;
-    channel_name: (channel_id: number) => string | undefined;
+    channel: (channel_id: number) => LinkedChannel | undefined;
     channel_color: (channel_id: number) => string | undefined;
     // The realm_empty_topic_display_name, such as "general chat".
     empty_topic_display_name: string;
@@ -426,9 +440,38 @@ function topic_of_link(href: string): string | undefined {
     }
 }
 
+// The icon of a channel that is not an ordinary public one, as
+// ChannelIcon in src/icons.tsx.
+function channel_privacy_icon(channel: LinkedChannel): SVGSVGElement | undefined {
+    if (channel.is_archived) {
+        return archive_icon();
+    }
+    if (channel.invite_only) {
+        return lock_icon();
+    }
+    return channel.is_web_public ? globe_icon() : undefined;
+}
+
+// A channel's name in a link. As in Zulip, an icon says that the
+// channel is private, web-public or archived; the "#" it replaces
+// stays in the text, for copying and for screen readers.
+function linked_channel_name(channel: LinkedChannel): string | Node {
+    const icon = channel_privacy_icon(channel);
+    if (icon === undefined) {
+        return `#${channel.name}`;
+    }
+    const hash = document.createElement("span");
+    hash.className = "visually-hidden";
+    hash.textContent = "#";
+    const name = document.createElement("span");
+    name.className = "channel-link-name-with-icon";
+    name.append(icon, hash, channel.name);
+    return name;
+}
+
 // Channel, topic and message links take their channel's color and
-// show the channel's current name, as Zulip's rendered_markdown.ts
-// does.
+// show the channel's current name and privacy, as Zulip's
+// rendered_markdown.ts does.
 function process_channel_links(content: DocumentFragment, context: PostprocessContext): void {
     for (const link of content.querySelectorAll<HTMLElement>(
         "a.stream, a.stream-topic, a.message-link",
@@ -439,12 +482,12 @@ function process_channel_links(content: DocumentFragment, context: PostprocessCo
         if (color !== undefined) {
             link.style.setProperty("--color-channel-link", color);
         }
-        const name = context.channel_name(channel_id);
-        if (name === undefined || has_search_highlight(link)) {
+        const channel = context.channel(channel_id);
+        if (channel === undefined || has_search_highlight(link)) {
             continue;
         }
         if (link.classList.contains("stream")) {
-            link.textContent = `#${name}`;
+            link.replaceChildren(linked_channel_name(channel));
             continue;
         }
         const topic = topic_of_link(href);
@@ -466,7 +509,7 @@ function process_channel_links(content: DocumentFragment, context: PostprocessCo
             );
             topic_name = topic_html.content;
         }
-        link.replaceChildren(`#${name} > `, topic_name);
+        link.replaceChildren(linked_channel_name(channel), " > ", topic_name);
         if (link.classList.contains("message-link")) {
             link.append(" @ 💬");
         }

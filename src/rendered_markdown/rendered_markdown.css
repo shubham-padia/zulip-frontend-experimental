@@ -232,6 +232,22 @@
         &:hover {
             border-bottom-color: currentcolor;
         }
+
+        /* The icon of a private, web-public or archived channel. It
+           is in the name's padding, so that no line ends between the
+           two. */
+        .channel-link-name-with-icon {
+            position: relative;
+            padding-inline-start: 1em;
+
+            & svg {
+                position: absolute;
+                inset-block-end: 0.15em;
+                inset-inline-start: 0;
+                width: 0.85em;
+                height: 0.85em;
+            }
+        }
     }
 
     /* As in Zulip, spaces in a channel or topic name show as they
