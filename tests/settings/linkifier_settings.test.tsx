@@ -141,6 +141,30 @@ describe("LinkifierSettings", () => {
         expect(document.activeElement).toBe(handle);
     });
 
+    it("keeps the focus on a handle that moves its linkifier twice", async () => {
+        const fetch_mock = stub_fetch_routes({
+            "/json/realm/linkifiers": () => success_response({}),
+        });
+        rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
+        const handle = [...rendered.container.querySelectorAll<HTMLElement>(".row-move-handle")].at(
+            -1,
+        )!;
+        for (const key of ["ArrowUp", "ArrowDown"]) {
+            handle.focus();
+            handle.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles: true}));
+            await vi.waitFor(() => {
+                expect(fetch_mock).toHaveBeenCalled();
+            });
+            rendered.update((draft) => {
+                const linkifiers = draft.settings_data["realm_linkifiers"];
+                if (Array.isArray(linkifiers)) {
+                    draft.settings_data["realm_linkifiers"] = linkifiers.toReversed();
+                }
+            });
+            expect(document.activeElement).toBe(handle);
+        }
+    });
+
     it("is read-only for members, and hides newer columns from older servers", () => {
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state(400)});
         expect(rendered.container.querySelector(".settings-banner")?.textContent).toBe(
