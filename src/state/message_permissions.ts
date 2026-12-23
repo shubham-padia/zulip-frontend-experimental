@@ -48,6 +48,23 @@ function within_limit(message: Message, limit_seconds: number | null, buffer_sec
     );
 }
 
+// In how many seconds the next time limit for editing or moving the
+// message passes, if any is left.
+export function seconds_to_next_limit(
+    state: Pick<AppState, "realm">,
+    message: Message,
+): number | undefined {
+    const age = Date.now() / 1000 - message.timestamp;
+    const limits = [
+        state.realm.realm_message_content_edit_limit_seconds,
+        state.realm.realm_move_messages_within_stream_limit_seconds,
+        state.realm.realm_move_messages_between_streams_limit_seconds,
+    ]
+        .filter((limit) => limit !== null)
+        .filter((limit) => limit > age);
+    return limits.length === 0 ? undefined : Math.min(...limits) - age;
+}
+
 // As message_edit.is_message_editable_ignoring_permissions: neither
 // messages nor edits that the server has not confirmed can be changed.
 function is_editable_ignoring_permissions(message: Message): boolean {

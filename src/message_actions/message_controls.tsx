@@ -19,6 +19,7 @@ import {
     can_move_message,
     is_content_editable,
     is_in_archived_channel,
+    seconds_to_next_limit,
 } from "../state/message_permissions.ts";
 import type {Message} from "../state/types.ts";
 
@@ -41,6 +42,45 @@ export function first_control(
         return "edit";
     }
     return can_move_message(state, message) ? "move" : undefined;
+}
+
+// Timers stand still while the computer sleeps, so a long wait is
+// checked on the way.
+const LONGEST_WAIT_MS = 60_000;
+
+// What the first control does, also once a time limit has passed, as
+// Zulip's change_edit_content_button.
+function create_first_control(message: () => Message): () => ReturnType<typeof first_control> {
+    const {state} = use_app();
+    const [checked, set_checked] = createSignal({}, {equals: false});
+    const first = createMemo(() => {
+        checked();
+        return first_control(message(), state);
+    });
+    createEffect(
+        () => {
+            checked();
+            const seconds =
+                first() === "edit" || first() === "move"
+                    ? seconds_to_next_limit(state, message())
+                    : undefined;
+            return seconds === undefined
+                ? undefined
+                : {wait_ms: Math.min(Math.ceil(seconds * 1000), LONGEST_WAIT_MS)};
+        },
+        (next) => {
+            if (next === undefined) {
+                return undefined;
+            }
+            const timer = setTimeout(() => {
+                set_checked({});
+            }, next.wait_ms);
+            return () => {
+                clearTimeout(timer);
+            };
+        },
+    );
+    return first;
 }
 
 // Whether the feed is too narrow for the first control, which its
@@ -89,8 +129,7 @@ export function MessageControls(props: {
     message: Message;
     message_actions: MessageActions;
 }): JSX.Element {
-    const {state} = use_app();
-    const first = createMemo(() => first_control(props.message, state));
+    const first = create_first_control(() => props.message);
     const starred = (): boolean => props.message.is_starred;
 
     // The star pops when the message becomes starred while shown.
