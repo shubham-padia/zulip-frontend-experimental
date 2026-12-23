@@ -34,10 +34,10 @@ export type SettingsDropdownOption<T extends number | string> = {
     channel?: Pick<ChannelInfo, "invite_only" | "is_web_public"> & {color?: string};
     // The option that turns the setting off, such as no announcement
     // channel: the list shows "Disable" with a disabled icon, and the
-    // button shows the name in italics.
+    // button shows its name muted.
     is_setting_disabled?: boolean;
-    // Shown in italics, such as a default value.
-    italic?: boolean;
+    // Muted, for what is no choice, such as "None".
+    quiet?: boolean;
     // Buttons for what else to do with the option, such as to delete
     // it, which close the list. As in the web app, they are for the
     // mouse; what they do needs another way for the keyboard.
@@ -119,8 +119,8 @@ function OptionLabel<T extends number | string>(props: {
             class={[
                 "settings-dropdown-label",
                 {
-                    "settings-dropdown-italic":
-                        props.option.italic === true || props.option.is_setting_disabled === true,
+                    "settings-dropdown-quiet":
+                        props.option.quiet === true || props.option.is_setting_disabled === true,
                     "settings-dropdown-disable-option": props.option.is_setting_disabled === true,
                 },
             ]}
