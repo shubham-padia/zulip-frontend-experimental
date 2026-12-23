@@ -44,6 +44,38 @@ function SectionPlaceholder(): JSX.Element {
     );
 }
 
+function SettingsNavRow(props: {
+    section: SettingsSection;
+    href: string;
+    current: boolean;
+}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <li>
+            <a
+                class={["settings-nav-row", {"settings-nav-row-current": props.current}]}
+                href={props.href}
+                aria-current={props.current ? "page" : undefined}
+            >
+                <SettingsIcon name={props.section.icon} class="settings-nav-icon" />
+                <span class="settings-nav-label">{props.section.label()}</span>
+                <Show when={section_lock_reason(state, props.section)}>
+                    {(reason) => (
+                        <span
+                            class="settings-nav-lock"
+                            role="img"
+                            aria-label={reason()}
+                            data-tooltip={reason()}
+                        >
+                            <SettingsIcon name="lock" class="settings-nav-lock-icon" />
+                        </span>
+                    )}
+                </Show>
+            </a>
+        </li>
+    );
+}
+
 export function SettingsOverlay(props: {
     route: SettingsRoute;
     // The hash of a section in the navigation.
@@ -224,34 +256,6 @@ export function SettingsOverlay(props: {
         }
     });
 
-    const nav_row = (section: SettingsSection): JSX.Element => (
-        <li>
-            <a
-                class={[
-                    "settings-nav-row",
-                    {"settings-nav-row-current": section === current_section()},
-                ]}
-                href={props.section_hash(section)}
-                aria-current={section === current_section() ? "page" : undefined}
-            >
-                <SettingsIcon name={section.icon} class="settings-nav-icon" />
-                <span class="settings-nav-label">{section.label()}</span>
-                <Show when={section_lock_reason(state, section)}>
-                    {(reason) => (
-                        <span
-                            class="settings-nav-lock"
-                            role="img"
-                            aria-label={reason()}
-                            data-tooltip={reason()}
-                        >
-                            <SettingsIcon name="lock" class="settings-nav-lock-icon" />
-                        </span>
-                    )}
-                </Show>
-            </a>
-        </li>
-    );
-
     return (
         <div
             class="settings-overlay"
@@ -306,7 +310,15 @@ export function SettingsOverlay(props: {
                         aria-label={tab_title(props.route.tab)}
                         onKeyDown={handle_nav_key}
                     >
-                        <For each={visible_sections()}>{(section) => nav_row(section)}</For>
+                        <For each={visible_sections()}>
+                            {(section) => (
+                                <SettingsNavRow
+                                    section={section}
+                                    href={props.section_hash(section)}
+                                    current={section === current_section()}
+                                />
+                            )}
+                        </For>
                         <Show when={has_minor_sections()}>
                             <li>
                                 <button

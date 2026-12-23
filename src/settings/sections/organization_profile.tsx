@@ -176,10 +176,10 @@ function ProfileSettings(): JSX.Element {
     );
 }
 
-function LogoSettings(): JSX.Element {
+// The logo of the light theme, or with `night`, of the dark theme.
+function RealmLogoUpload(props: {night: boolean}): JSX.Element {
     const {account} = use_app();
     const permissions = use_realm_permissions();
-    const help_url = use_help_url();
     const plan_is_not_limited = use_realm_setting("zulip_plan_is_not_limited", z.boolean(), true);
     const can_edit = (): boolean => permissions.is_admin() && plan_is_not_limited();
     const logo_url = use_realm_setting("realm_logo_url", z.string(), "");
@@ -191,28 +191,32 @@ function LogoSettings(): JSX.Element {
     // light theme's uploaded logo, as the web app does.
     const shown_night_logo_url = (): string =>
         night_logo_source() === "D" && logo_source() !== "D" ? logo_url() : night_logo_url();
-
-    const logo = (night: boolean): JSX.Element => (
+    return (
         <ImageUploadWidget
             class={
-                night ? "realm-logo-upload realm-logo-night" : "realm-logo-upload realm-logo-day"
+                props.night
+                    ? "realm-logo-upload realm-logo-night"
+                    : "realm-logo-upload realm-logo-day"
             }
-            image_url={night ? shown_night_logo_url() : logo_url()}
+            image_url={props.night ? shown_night_logo_url() : logo_url()}
             upload_text={$t({defaultMessage: "Upload logo"})}
             delete_text={$t({defaultMessage: "Delete logo"})}
             editable={can_edit()}
-            can_delete={(night ? night_logo_source() : logo_source()) !== "D"}
+            can_delete={(props.night ? night_logo_source() : logo_source()) !== "D"}
             max_size_mib={max_logo_size()}
             crop_target="realm_logo"
             on_upload={async (file) => {
-                await upload_realm_logo(account, file, night);
+                await upload_realm_logo(account, file, props.night);
             }}
             on_delete={async () => {
-                await delete_realm_logo(account, night);
+                await delete_realm_logo(account, props.night);
             }}
         />
     );
+}
 
+function LogoSettings(): JSX.Element {
+    const help_url = use_help_url();
     return (
         <SettingsSubsection
             title={$t({defaultMessage: "Organization logo"})}
@@ -228,11 +232,11 @@ function LogoSettings(): JSX.Element {
             <div class="realm-logo-group">
                 <div class="realm-logo-block">
                     <p class="realm-logo-title">{$t({defaultMessage: "Light theme logo"})}</p>
-                    {logo(false)}
+                    <RealmLogoUpload night={false} />
                 </div>
                 <div class="realm-logo-block">
                     <p class="realm-logo-title">{$t({defaultMessage: "Dark theme logo"})}</p>
-                    {logo(true)}
+                    <RealmLogoUpload night />
                 </div>
             </div>
         </SettingsSubsection>
