@@ -90,6 +90,12 @@ test("a high contrast theme shows the current view, the selection and the focus"
     expect(await background(".view-row[aria-current='page']")).not.toBe(
         await background(".view-row:not([aria-current])"),
     );
+    // Who is active has a filled dot, and who is offline an empty ring.
+    await expect(page.locator(".presence-dot-active").first()).toBeVisible();
+    expect(await background(".presence-dot-active")).not.toBe(
+        await background(".presence-dot-offline"),
+    );
+    await expect(page.locator(".presence-dot-offline").first()).toHaveCSS("box-shadow", "none");
     const filter = page.locator(".left-sidebar-filter-input");
     await filter.focus();
     await expect(filter).toHaveCSS("outline-style", "solid");
