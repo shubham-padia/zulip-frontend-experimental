@@ -88,8 +88,8 @@ test("a tap shows a message's controls, and a long press opens its menu", async 
 
 test("the You tab opens help as a sheet, which a tap outside closes", async ({page}) => {
     await page.goto("/#inbox");
-    await page.getByRole("button", {name: "Personal menu"}).tap();
-    const you = page.getByRole("menu", {name: "Personal menu"});
+    await page.getByRole("button", {name: "You", exact: true}).tap();
+    const you = page.getByRole("menu", {name: "You", exact: true});
     await expect(you.getByRole("menuitem", {name: "Settings"})).toBeVisible();
     await you.getByRole("menuitem", {name: "Help"}).tap();
     const menu = page.locator(".navbar-menu:popover-open");
