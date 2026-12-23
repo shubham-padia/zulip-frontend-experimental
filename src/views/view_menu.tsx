@@ -9,12 +9,16 @@ import {Match, Show, Switch, createSignal, omit} from "solid-js";
 import {$t} from "../i18n.ts";
 import {
     BellIcon,
+    BellLineIcon,
     BellOffIcon,
+    BellOffLineIcon,
     BellRingIcon,
+    BellRingLineIcon,
     ChevronDownIcon,
     FolderChevronIcon,
     FolderSearchIcon,
     FollowIcon,
+    FollowLineIcon,
 } from "../icons.tsx";
 import {Popover} from "../popovers/popover.tsx";
 import type {PopoverChoice} from "../popovers/popover_choices.tsx";
@@ -148,15 +152,15 @@ export function VisibilityPolicyIcon(props: {
     class: string;
 }): JSX.Element {
     return (
-        <Switch fallback={<BellIcon class={props.class} />}>
+        <Switch fallback={<BellLineIcon class={props.class} />}>
             <Match when={props.policy === "followed"}>
-                <FollowIcon class={props.class} />
+                <FollowLineIcon class={props.class} />
             </Match>
             <Match when={props.policy === "unmuted"}>
-                <BellRingIcon class={props.class} />
+                <BellRingLineIcon class={props.class} />
             </Match>
             <Match when={props.policy === "muted"}>
-                <BellOffIcon class={props.class} />
+                <BellOffLineIcon class={props.class} />
             </Match>
         </Switch>
     );

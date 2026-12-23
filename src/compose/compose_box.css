@@ -108,6 +108,7 @@
 }
 
 .compose-bar-icon {
+    stroke-width: var(--button-icon-stroke-width);
     width: calc(var(--scaled-px) * 18);
     height: calc(var(--scaled-px) * 18);
 }
@@ -540,6 +541,7 @@
 }
 
 .compose-toolbar-icon {
+    stroke-width: var(--button-icon-stroke-width);
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
 }

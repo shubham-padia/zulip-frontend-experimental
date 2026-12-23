@@ -113,6 +113,7 @@
         color 150ms;
 
     .app-icon {
+        stroke-width: var(--button-icon-stroke-width);
         width: calc(var(--scaled-px) * 14);
         height: calc(var(--scaled-px) * 14);
     }

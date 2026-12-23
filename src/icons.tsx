@@ -375,8 +375,70 @@ export function LinkIcon(props: IconProps): JSX.Element {
     );
 }
 
-// The compose box's tool that adds a link, among other line icons.
-export function InsertLinkIcon(props: IconProps): JSX.Element {
+// Buttons on headers, messages and in the compose box are line icons
+// of one weight.
+export function EditLineIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-edit">
+            <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+            <path d="m15 5 4 4" />
+        </Icon>
+    );
+}
+
+export function CheckLineIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-check">
+            <path d="M20 6 9 17l-5-5" />
+        </Icon>
+    );
+}
+
+export function BellLineIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-inherit">
+            <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+            <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+        </Icon>
+    );
+}
+
+// Filled, to tell a followed topic from one with the default policy.
+export function FollowLineIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-follow">
+            <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+            <path
+                fill="currentColor"
+                d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"
+            />
+        </Icon>
+    );
+}
+
+export function BellRingLineIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-unmute">
+            <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+            <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+            <path d="M22 8c0-2.3-.8-4.3-2-6" />
+            <path d="M4 2C2.8 3.7 2 5.7 2 8" />
+        </Icon>
+    );
+}
+
+export function BellOffLineIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-mute">
+            <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+            <path d="M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742" />
+            <path d="M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05" />
+            <path d="m2 2 20 20" />
+        </Icon>
+    );
+}
+
+export function LinkLineIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-link">
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
