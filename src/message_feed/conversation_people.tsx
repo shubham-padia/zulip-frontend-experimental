@@ -4,6 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
+import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t, intl} from "../i18n.ts";
 import {use_open_user_list} from "../layout/user_list_context.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -77,32 +78,7 @@ export function ConversationPeople(props: {narrow: Narrow}): JSX.Element {
     );
 }
 
-// The user_ids may include the current user, who shows only in the
-// conversation with themselves.
+// The current user may be among the participants, or not.
 export function ConversationPicture(props: {user_ids: readonly number[]}): JSX.Element {
-    const {state} = use_app();
-    const users = createMemo(() => {
-        const others = props.user_ids.filter((user_id) => user_id !== state.current_user_id);
-        return (others.length > 0 ? others : [state.current_user_id])
-            .slice(0, 2)
-            .flatMap((user_id) => state.users[user_id] ?? []);
-    });
-    return (
-        <span
-            class={[
-                "conversation-title-picture",
-                {"conversation-title-picture-group": users().length > 1},
-            ]}
-        >
-            <For each={users()}>
-                {(user) => (
-                    <img
-                        class="conversation-title-picture-image"
-                        src={user_avatar_url(user)}
-                        alt=""
-                    />
-                )}
-            </For>
-        </span>
-    );
+    return <ConversationPictures user_ids={props.user_ids} class="conversation-title-picture" />;
 }
