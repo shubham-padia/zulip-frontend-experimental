@@ -68,6 +68,7 @@
     /* The message list scrolls and positions its rows itself on
        screen; on paper they follow one another. */
     .message-feed-list {
+        display: block !important;
         height: auto !important;
         overflow: visible !important;
         contain: none !important;

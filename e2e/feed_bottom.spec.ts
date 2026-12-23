@@ -1,7 +1,67 @@
+import type {Page} from "@playwright/test";
+
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {mark_as_read, send_channel_message} from "./zulip_api.ts";
 
 test.use({user_email: "cordelia@zulip.com"});
+
+// Where the first and the last message are, from the feed's top and
+// bottom.
+async function feed_edges(page: Page): Promise<{above: number; below: number}> {
+    return page.locator(".message-feed-list").evaluate((feed) => {
+        const rows = [...feed.querySelectorAll(".message-row")];
+        const area = feed.getBoundingClientRect();
+        return {
+            above: rows[0]!.getBoundingClientRect().top - area.top,
+            below: area.bottom - rows.at(-1)!.getBoundingClientRect().bottom,
+        };
+    });
+}
+
+test("the newest message stays next to the compose box", async ({page, me, othello}) => {
+    const topic = unique_topic("bottom");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "The first message.");
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    await expect(feed.getByText("The first message.")).toBeVisible();
+    const below = async (): Promise<number> => (await feed_edges(page)).below;
+    await expect.poll(below).toBeLessThan(10);
+    expect((await feed_edges(page)).above).toBeGreaterThan(200);
+    // The conversation's name stays above the empty space.
+    const header_top = async (): Promise<number> => {
+        const list_box = (await feed.locator(".message-feed-list").boundingBox())!;
+        const header_box = (await feed.locator(".recipient-header").boundingBox())!;
+        return Math.round(header_box.y - list_box.y);
+    };
+    await expect.poll(header_top).toBe(0);
+
+    // The compose box takes its place from the empty space.
+    await page.keyboard.press("r");
+    const textarea = page.locator(".compose-textarea");
+    await textarea.fill("One\nTwo\nThree\nFour");
+    await expect.poll(below).toBeLessThan(10);
+    await expect.poll(header_top).toBe(0);
+    await textarea.fill("Sent from here.");
+    await page.getByRole("button", {name: "Send", exact: true}).click();
+    await expect(feed.getByText("Sent from here.")).toBeInViewport();
+    await expect.poll(below).toBeLessThan(10);
+
+    // Also once the messages fill the feed, at whose end the user then
+    // is again.
+    await page.keyboard.press("Escape");
+    for (let index = 0; index < 8; index += 1) {
+        await send_channel_message(
+            othello,
+            {channel: CHANNEL, topic},
+            `Reply ${index}.\n\nSecond line.\n\nThird line.`,
+        );
+    }
+    await expect(feed.getByText("Reply 7.")).toBeAttached();
+    await page.keyboard.press("End");
+    await expect(feed.getByText("Reply 7.")).toBeInViewport();
+    await expect.poll(below).toBeLessThan(10);
+    await expect(feed.getByText("The first message.")).not.toBeInViewport();
+});
 
 test("the button to the next conversation is beside the last message", async ({
     page,
@@ -33,4 +93,5 @@ test("the button to the next conversation is beside the last message", async ({
             return button_box.x - row_box.x - row_box.width;
         })
         .toBeGreaterThanOrEqual(0);
+    expect((await feed_edges(page)).below).toBeLessThan(10);
 });

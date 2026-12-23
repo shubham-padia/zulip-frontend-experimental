@@ -55,6 +55,7 @@ import {message_condense} from "./condense.ts";
 import {copy_context, install_copy_handler} from "./copy_messages.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
+import {track_empty_space} from "./empty_space.ts";
 import {EndOfResultsNotice, HistoryLimitNotice} from "./end_of_results_notice.tsx";
 import type {FeedDialogsHost} from "./feed_dialogs_host.tsx";
 import {create_feed_dialogs_host} from "./feed_dialogs_host.tsx";
@@ -1423,6 +1424,16 @@ function NarrowFeed(props: {
         return "empty";
     });
 
+    createEffect(
+        () => state_view() === "messages",
+        (has_list) => {
+            const scroller = has_list
+                ? root?.querySelector<HTMLElement>(".message-feed-list")
+                : undefined;
+            return scroller ? track_empty_space(scroller) : undefined;
+        },
+    );
+
     return (
         <MessageActionsContext value={message_actions}>
             <div
@@ -1436,6 +1447,9 @@ function NarrowFeed(props: {
                     <VList
                         ref={list}
                         class="message-feed-list"
+                        // Over the list's own "block", for the CSS
+                        // that keeps a short feed at the bottom.
+                        style={{display: "flex"}}
                         data={list_items()}
                         itemSize={estimated_block_height()}
                         shift={prepended()}
@@ -1477,10 +1491,12 @@ function NarrowFeed(props: {
                                             key === block_keys()[0]
                                         }
                                     >
-                                        <EndOfResultsNotice narrow={props.narrow} />
-                                        <Show when={narrow_messages()?.history_limited}>
-                                            <HistoryLimitNotice />
-                                        </Show>
+                                        <div class="message-feed-start-notices">
+                                            <EndOfResultsNotice narrow={props.narrow} />
+                                            <Show when={narrow_messages()?.history_limited}>
+                                                <HistoryLimitNotice />
+                                            </Show>
+                                        </div>
                                     </Show>
                                     <Show when={block_by_key().get(key)}>
                                         {(block) => (

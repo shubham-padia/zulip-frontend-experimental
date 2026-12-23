@@ -19,6 +19,14 @@
         )
         transparent;
     overscroll-behavior: contain;
+    flex-direction: column;
+
+    /* Messages that don't fill the feed sit at its bottom, next to the
+       compose box, with the empty space above them. Once they fill it,
+       the margin is 0, so scroll offsets stay as the list knows them. */
+    > div {
+        margin-top: auto;
+    }
 }
 
 .recipient-block {
@@ -33,6 +41,15 @@
 
     &.recipient-block-continued {
         position: relative;
+    }
+}
+
+/* What names the conversation stays at the top, above the empty space
+   that empty_space.ts measures. */
+@media screen {
+    .message-feed-start-notices,
+    .recipient-block-first > .recipient-header {
+        transform: translateY(calc(-1 * var(--message-feed-empty-space, 0px)));
     }
 }
 

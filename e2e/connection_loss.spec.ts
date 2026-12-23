@@ -54,6 +54,9 @@ test("an expired event queue keeps the place, the edit and the message being wri
     const topic = unique_topic("queue");
     const mine = await send_channel_message(me, {channel: CHANNEL, topic}, "Please edit me.");
     const lines = Array.from({length: 40}, (_, index) => `line ${index}`).join("\n\n");
+    // Two of them fill the feed. In a shorter feed, new messages would
+    // move the others up.
+    await send_channel_message(othello, {channel: CHANNEL, topic}, lines);
     await send_channel_message(othello, {channel: CHANNEL, topic}, lines);
     await open_topic(page, me, topic);
     await write_reply(page, "Half written");
