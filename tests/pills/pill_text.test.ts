@@ -30,6 +30,15 @@ function parse(text: string): {found: (string | number)[]; rest: string} {
     };
 }
 
+it("finds people by their ids", () => {
+    const get_user_name = (user_id: number): string | undefined =>
+        user_id === 2 ? "Iago" : undefined;
+    const suggest = (query: string): NamedItem[] => (query === "Iago" ? items : []);
+    const result = items_from_text("2, 3, 2x", suggest, get_user_name);
+    expect(result.items).toEqual([items[1]]);
+    expect(result.rest).toBe("3, 2x");
+});
+
 it("finds what text names, and keeps the rest", () => {
     expect(parse("iago")).toEqual({found: [2], rest: ""});
     expect(parse(" Iago ,\nothello@EXAMPLE.com\n@members, #denmark, Nobody,, x y")).toEqual({

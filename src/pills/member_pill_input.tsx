@@ -119,7 +119,11 @@ export function MemberPillInput(props: {
             }}
             get_suggestions={(query) => props.suggest(query)}
             create_pills_from_text={(text) => {
-                const {items, rest} = items_from_text(text, props.suggest);
+                const {items, rest} = items_from_text(
+                    text,
+                    props.suggest,
+                    (user_id) => state.users[user_id]?.full_name,
+                );
                 if (items.length > 0) {
                     props.on_change([
                         ...props.pills,
