@@ -4,7 +4,8 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
-import {intl} from "../i18n.ts";
+import {$t, intl} from "../i18n.ts";
+import {use_open_user_list} from "../layout/user_list_context.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {participants_text} from "../right_sidebar/buddy_list_texts.ts";
 import {use_app} from "../state/app_context.ts";
@@ -32,26 +33,46 @@ export function recent_senders(
     return [...senders];
 }
 
+function SenderPictures(props: {senders: User[]}): JSX.Element {
+    return (
+        <For each={props.senders.slice(0, MAX_PICTURES)}>
+            {(user) => (
+                <img class="conversation-people-picture" src={user_avatar_url(user)} alt="" />
+            )}
+        </For>
+    );
+}
+
 export function ConversationPeople(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
+    const open_user_list = use_open_user_list();
     const senders = createMemo(() => recent_senders(state, props.narrow));
+    const names = (): string => intl.formatList(senders().map((user) => user.full_name));
     return (
         <Show when={senders().length > 0}>
             <span class="conversation-people-count">{participants_text(senders().length)}</span>
-            <span
-                class="conversation-people-pictures"
-                data-tooltip={intl.formatList(senders().map((user) => user.full_name))}
+            <Show
+                when={open_user_list()}
+                fallback={
+                    <span class="conversation-people-pictures" data-tooltip={names()}>
+                        <SenderPictures senders={senders()} />
+                    </span>
+                }
             >
-                <For each={senders().slice(0, MAX_PICTURES)}>
-                    {(user) => (
-                        <img
-                            class="conversation-people-picture"
-                            src={user_avatar_url(user)}
-                            alt=""
-                        />
-                    )}
-                </For>
-            </span>
+                {(open) => (
+                    <button
+                        type="button"
+                        class="conversation-people-pictures"
+                        aria-label={$t({defaultMessage: "Show user list"})}
+                        data-tooltip={names()}
+                        onClick={() => {
+                            open()();
+                        }}
+                    >
+                        <SenderPictures senders={senders()} />
+                    </button>
+                )}
+            </Show>
         </Show>
     );
 }
