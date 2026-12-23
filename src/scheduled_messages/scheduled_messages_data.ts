@@ -7,7 +7,7 @@ import type {ComposeStartOptions} from "../compose/compose_state.ts";
 import {$t, intl} from "../i18n.ts";
 import {time_format_options} from "../message_feed/time_format.ts";
 import type {Narrow} from "../narrow_url.ts";
-import type {AppState, MessageRecipient, ScheduledMessage} from "../state/types.ts";
+import type {AppState, ScheduledMessage} from "../state/types.ts";
 import {same_ids} from "../util.ts";
 
 // The server sends a scheduled message no sooner than this.
@@ -122,13 +122,6 @@ export function scheduled_messages_for_narrow(
 }
 
 // The conversation a scheduled message goes to.
-export function scheduled_message_recipient(scheduled_message: ScheduledMessage): MessageRecipient {
-    return scheduled_message.type === "stream"
-        ? {kind: "channel", channel_id: scheduled_message.stream_id, topic: scheduled_message.topic}
-        : {kind: "dm", user_ids: scheduled_message.user_ids};
-}
-
-// The narrow of that conversation.
 export function scheduled_message_narrow(scheduled_message: ScheduledMessage): Narrow {
     return scheduled_message.type === "stream"
         ? {kind: "topic", channel_id: scheduled_message.stream_id, topic: scheduled_message.topic}
