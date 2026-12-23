@@ -104,7 +104,7 @@ function ChoicesEditor(props: {
     };
     return (
         <div class="profile-field-choices">
-            <For each={props.choices}>
+            <For each={props.choices} keyed={(choice) => choice.value}>
                 {(choice, index) => {
                     const is_empty_row = (): boolean => index() === props.choices.length - 1;
                     return (
@@ -137,15 +137,15 @@ function ChoicesEditor(props: {
                                 }}
                             />
                             <SettingsTextInput
-                                value={choice.text}
+                                value={choice().text}
                                 placeholder={$t({defaultMessage: "New option"})}
                                 label={$t({defaultMessage: "Choice"})}
-                                disabled={choice.existing && !choice.unlocked}
+                                disabled={choice().existing && !choice().unlocked}
                                 on_input={(text) => {
                                     update(index(), {text});
                                 }}
                             />
-                            <Show when={choice.existing && !choice.unlocked}>
+                            <Show when={choice().existing && !choice().unlocked}>
                                 <SettingsIconButton
                                     icon={EditIcon}
                                     label={$t({defaultMessage: "Edit choice"})}

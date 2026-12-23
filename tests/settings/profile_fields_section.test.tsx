@@ -209,9 +209,12 @@ describe("ProfileFieldsSection", () => {
         label.dispatchEvent(new Event("input", {bubbles: true}));
         const choice = (): HTMLInputElement =>
             [...dialog.querySelectorAll<HTMLInputElement>("input[aria-label=Choice]")].at(-1)!;
-        choice().value = "Zebra";
-        choice().dispatchEvent(new Event("input", {bubbles: true}));
+        const first_choice = choice();
+        first_choice.value = "Zebra";
+        first_choice.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
+        // Its field stays, to type on in.
+        expect(first_choice.isConnected).toBe(true);
         choice().value = "Apple";
         choice().dispatchEvent(new Event("input", {bubbles: true}));
         flush();
