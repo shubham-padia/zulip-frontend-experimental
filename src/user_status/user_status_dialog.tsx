@@ -1,16 +1,17 @@
 // The "Set status" dialog, as zulip/zulip's user_status_ui.ts and
-// set_status_overlay.hbs (Apache-2.0), in Frosted's dialog look: an
-// emoji button, the status text, Zulip's suggested statuses, and
-// Save. The personal menu and Shift+Y open it.
+// set_status_overlay.hbs (Apache-2.0), in the app's look: the status
+// as others will see it, an emoji button, the status text, Zulip's
+// suggested statuses, and Save. The personal menu and Shift+Y open it.
 
 import "../controls/icon_button.css";
-import "../popovers/popover.css";
 import "./user_status_dialog.css";
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
-import {For, Show, createSignal, onSettled, untrack} from "solid-js";
+import {For, Show, createMemo, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
 
+import {error_text} from "../api/error_text.ts";
+import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {emoji_reaction_details} from "../emoji/emoji_data.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
@@ -20,14 +21,18 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon, SmileIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
+import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, StatusEmoji} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import {status_emoji_dict} from "./status_emoji.ts";
 import {
     STATUS_TEXT_MAX_LENGTH,
+    cleared_status,
     default_status_suggestions,
     status_changed,
+    status_matches_suggestion,
     status_update,
 } from "./user_status_data.ts";
 
@@ -59,6 +64,33 @@ export function user_status_overlay(state: AppState): UserStatusOverlay {
 const PICKER_GAP = 6;
 const PICKER_EDGE = 8;
 
+// The suggestions stand in this many columns.
+const SUGGESTION_COLUMNS = 2;
+
+// What an arrow key moves to from the text field, item 0, and the
+// suggestions after it. Up and Down keep to their column, and wrap
+// around by way of the text field.
+function item_after_arrow_key(key: string, index: number, count: number): number | undefined {
+    const step = {ArrowUp: -SUGGESTION_COLUMNS, ArrowDown: SUGGESTION_COLUMNS}[key];
+    if (step !== undefined) {
+        if (index === 0) {
+            return step > 0 ? 1 : count - 1;
+        }
+        const next = index + step;
+        if (next >= count) {
+            // The last suggestion takes the whole row under both columns.
+            return index === count - 1 ? 0 : count - 1;
+        }
+        return Math.max(next, 0);
+    }
+    const side_step = {ArrowLeft: -1, ArrowRight: 1}[reading_order_key(key)];
+    // In the text field, these move the cursor.
+    if (side_step === undefined || index === 0) {
+        return undefined;
+    }
+    return Math.max(1, Math.min(index + side_step, count - 1));
+}
+
 function StatusForm(props: {on_close: () => void}): JSX.Element {
     const {state, actions} = use_app();
     const emoji_data = use_emoji_data(state);
@@ -70,6 +102,9 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
     const [status_text, set_status_text] = createSignal(old_status.status_text ?? "");
     const [emoji, set_emoji] = createSignal<StatusEmoji | undefined>(old_status.emoji);
     const [picker_open, set_picker_open] = createSignal(false);
+    const [clear_failure, set_clear_failure] = createSignal<string | undefined>(undefined);
+    const suggestions = createMemo(() => default_status_suggestions(emoji_data()));
+    const suggestions_title_id = createUniqueId();
     let input: HTMLInputElement | undefined;
     let emoji_button: HTMLButtonElement | undefined;
     let options: HTMLUListElement | undefined;
@@ -97,6 +132,7 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
     const changed = (): boolean =>
         status_changed(old_status, {status_text: status_text(), emoji: emoji()});
     const has_status = (): boolean => status_text() !== "" || emoji() !== undefined;
+    const had_status = old_status.status_text !== undefined || old_status.emoji !== undefined;
     const emoji_dict = (): ReturnType<typeof status_emoji_dict> => {
         const current = emoji();
         return current === undefined ? undefined : status_emoji_dict(state, current);
@@ -108,20 +144,35 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
         );
     }
 
+    // Clears the status itself, not only the form.
+    async function clear(): Promise<void> {
+        set_clear_failure(undefined);
+        try {
+            await actions.update_user_status(cleared_status);
+            props.on_close();
+        } catch (error) {
+            set_clear_failure(
+                error_text(error, $t({defaultMessage: "Could not clear your status."})),
+            );
+        }
+    }
+
     // As the web app, the arrow keys move between the text field and
     // the suggestions, wrapping around.
     function on_arrow_key(event: KeyboardEvent): void {
-        if ((event.key !== "ArrowUp" && event.key !== "ArrowDown") || input === undefined) {
+        if (input === undefined || event.isComposing) {
             return;
         }
-        event.preventDefault();
         const items = [
             input,
             ...(options?.querySelectorAll<HTMLElement>(".user-status-option") ?? []),
         ];
         const index = items.findIndex((item) => item === document.activeElement);
-        const offset = event.key === "ArrowDown" ? 1 : -1;
-        items.at((index + offset) % items.length)?.focus();
+        const next = item_after_arrow_key(event.key, index, items.length);
+        if (next !== undefined) {
+            event.preventDefault();
+            items[next]?.focus();
+        }
     }
 
     function place_picker(element: HTMLElement): void {
@@ -145,8 +196,34 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
             submit_disabled={!changed()}
             on_submit={save}
             failure_text={$t({defaultMessage: "Could not set your status."})}
+            error={clear_failure()}
             on_close={props.on_close}
+            footer_extra={
+                <Show when={had_status}>
+                    <Button
+                        variant="secondary"
+                        class="user-status-clear"
+                        onClick={() => {
+                            void clear();
+                        }}
+                    >
+                        {$t({defaultMessage: "Clear status"})}
+                    </Button>
+                </Show>
+            }
         >
+            <div class="user-status-preview">
+                <UserPicture class="user-status-preview-picture" user_id={state.current_user_id} />
+                <div class="user-status-preview-text">
+                    <div class="user-status-preview-name">
+                        <bdi>{state.users[state.current_user_id]?.full_name}</bdi>
+                        <Show when={emoji_dict()}>{(dict) => <EmojiGlyph emoji={dict()} />}</Show>
+                    </div>
+                    <div dir="auto" class="user-status-preview-status">
+                        {status_text()}
+                    </div>
+                </div>
+            </div>
             <div class="user-status-field">
                 <button
                     ref={(element) => {
@@ -201,8 +278,8 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
                 <Show when={has_status()}>
                     <IconButton
                         icon={CloseIcon}
-                        class="user-status-clear"
-                        label={$t({defaultMessage: "Clear status"})}
+                        class="user-status-empty"
+                        label={$t({defaultMessage: "Clear"})}
                         onClick={() => {
                             set_status_text("");
                             set_emoji(undefined);
@@ -211,19 +288,30 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
                     />
                 </Show>
             </div>
+            <h3 id={suggestions_title_id} class="user-status-options-title">
+                {$t({defaultMessage: "Suggestions"})}
+            </h3>
             <ul
                 ref={(element) => {
                     options = element;
                 }}
                 class="user-status-options"
-                aria-label={$t({defaultMessage: "Suggested statuses"})}
+                aria-labelledby={suggestions_title_id}
             >
-                <For each={default_status_suggestions(emoji_data())}>
+                <For each={suggestions()}>
                     {(suggestion) => (
                         <li>
                             <button
                                 type="button"
-                                class="popover-menu-item user-status-option"
+                                class="user-status-option"
+                                aria-pressed={
+                                    status_matches_suggestion(
+                                        {status_text: status_text(), emoji: emoji()},
+                                        suggestion,
+                                    )
+                                        ? "true"
+                                        : "false"
+                                }
                                 onClick={() => {
                                     set_status_text(suggestion.status_text);
                                     set_emoji(suggestion.emoji);

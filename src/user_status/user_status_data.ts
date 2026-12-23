@@ -53,6 +53,17 @@ export function status_changed(
     );
 }
 
+// Whether the form has just what the suggestion fills it with.
+export function status_matches_suggestion(
+    status: {status_text: string; emoji: StatusEmoji | undefined},
+    suggestion: StatusSuggestion,
+): boolean {
+    return (
+        status.status_text.trim() === suggestion.status_text &&
+        same_emoji(status.emoji, suggestion.emoji)
+    );
+}
+
 // The request for a status. Every field goes, so that the request
 // sets the whole status.
 export function status_update(status: {
