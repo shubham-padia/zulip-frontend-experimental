@@ -36,7 +36,7 @@ import {find_channel, get_channel_info, subscription_color} from "../state/chann
 import {can_resolve_topics, is_topic_editable} from "../state/message_permissions.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {ChannelMessage, DirectMessage, Message} from "../state/types.ts";
+import type {ChannelInfo, ChannelMessage, DirectMessage, Message} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {ResolvedTopicCheck, TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
@@ -90,6 +90,37 @@ function HighlightedTopic(props: {match_topic: string}): JSX.Element {
                 }}
             </For>
         </>
+    );
+}
+
+// The channel's icon in a conversation's title, which opens the
+// channel's menu, as the channel's name in Zulip's navbar does. The
+// name beside it is a link to the channel.
+function ChannelMenuTile(props: {channel: ChannelInfo}): JSX.Element {
+    let button: HTMLButtonElement | undefined;
+    return (
+        <button
+            ref={(element) => {
+                button = element;
+            }}
+            type="button"
+            class="recipient-header-channel-icon recipient-header-channel-menu"
+            aria-label={$t({defaultMessage: "Channel actions"})}
+            data-tooltip={$t({defaultMessage: "Channel actions"})}
+            aria-haspopup="menu"
+            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
+            onClick={(event) => {
+                toggle_popover({
+                    kind: "channel",
+                    channel_id: props.channel.stream_id,
+                    context: "navbar",
+                    anchor: event.currentTarget,
+                    placement: "bottom-start",
+                });
+            }}
+        >
+            <ChannelIcon class="app-icon" channel={props.channel} />
+        </button>
     );
 }
 
@@ -172,6 +203,9 @@ function ChannelHeader(
                 ),
             }}
         >
+            <Show when={props.is_title === true && channel()}>
+                {(channel) => <ChannelMenuTile channel={channel()} />}
+            </Show>
             {/* The title of a channel's feed names it already. */}
             <Show when={props.narrow.kind !== "channel"}>
                 <a
@@ -193,10 +227,12 @@ function ChannelHeader(
                         }
                     >
                         {(channel) => (
-                            <ChannelIcon
-                                class="recipient-header-channel-icon"
-                                channel={channel()}
-                            />
+                            <Show when={props.is_title !== true}>
+                                <ChannelIcon
+                                    class="recipient-header-channel-icon"
+                                    channel={channel()}
+                                />
+                            </Show>
                         )}
                     </Show>
                     <span dir="auto" class="recipient-header-channel-label">
