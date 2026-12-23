@@ -5,9 +5,10 @@ import type {JSX} from "@solidjs/web";
 import {Show, createEffect} from "solid-js";
 
 import {PresenceDot} from "../controls/presence_dot.tsx";
+import {ConversationIcon} from "../conversation_icon.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
-import {BotIcon, navigation_icons} from "../icons.tsx";
+import {BotIcon} from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -18,19 +19,12 @@ import type {DmListItem} from "./dm_list_data.ts";
 import "./left_sidebar.css";
 import {UnreadCount, UnreadMentionMarker} from "./sidebar_row_parts.tsx";
 
-// Zulip's presence circle for a one-on-one conversation, or a group
-// icon.
+// The people in the conversation, and the presence of a single one.
 function DmIcon(props: {item: DmListItem}): JSX.Element {
     return (
-        <span class="dm-icon">
-            <Show
-                when={props.item.presence}
-                fallback={
-                    <Show when={props.item.is_group}>
-                        <navigation_icons.group_direct_message class="dm-group-icon" />
-                    </Show>
-                }
-            >
+        <span class={["dm-icon", {"presence-holder": props.item.presence !== undefined}]}>
+            <ConversationIcon user_ids={props.item.user_ids} class="dm-people-icon" />
+            <Show when={props.item.presence}>
                 {(presence) => <PresenceDot status={presence()} />}
             </Show>
         </span>

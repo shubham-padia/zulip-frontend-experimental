@@ -6,8 +6,8 @@
 
 .channel-popover-icon {
     flex: none;
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
     color: var(--color-popover-channel);
 }
 

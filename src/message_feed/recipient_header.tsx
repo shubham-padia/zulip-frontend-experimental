@@ -6,6 +6,7 @@ import {
     channel_link_opens_topic_list,
     channel_url_by_user_setting,
 } from "../channels/channel_url.ts";
+import {ConversationIcon} from "../conversation_icon.tsx";
 import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, $t_parts, intl} from "../i18n.ts";
@@ -498,7 +499,10 @@ function DirectMessageHeader(
     );
     return (
         <div class="recipient-header recipient-header-dm">
-            <navigation_icons.direct_message class="recipient-header-dm-icon" />
+            <ConversationIcon
+                user_ids={props.message.recipient_ids}
+                class="recipient-header-dm-icon"
+            />
             <a
                 class="recipient-header-dm-label text-selectable-link"
                 href={url()}

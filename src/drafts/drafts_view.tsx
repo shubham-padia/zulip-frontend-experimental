@@ -17,6 +17,7 @@ import {compose_drafts} from "../compose/compose_drafts.ts";
 import {compose_controller, draft_compose_options} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
 import {CopyButton} from "../controls/copy_button.tsx";
+import {ConversationIcon} from "../conversation_icon.tsx";
 import {calendar_days_between} from "../dates.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
@@ -103,7 +104,10 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
             when={channel_draft()}
             fallback={
                 <div class="recipient-header recipient-header-dm draft-card-header">
-                    <navigation_icons.direct_message class="recipient-header-dm-icon" />
+                    <ConversationIcon
+                        user_ids={props.draft.kind === "dm" ? props.draft.user_ids : []}
+                        class="recipient-header-dm-icon"
+                    />
                     <span
                         class={[
                             "recipient-header-dm-label",

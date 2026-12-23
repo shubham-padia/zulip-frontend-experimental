@@ -1,0 +1,117 @@
+/* The colors of solid icons, a soft gradient from a lighter start to a
+   darker end. Both stand out from the page in each theme. */
+
+.icon-gradient-start {
+    stop-color: var(--icon-start);
+}
+
+.icon-gradient-end {
+    stop-color: var(--icon-end);
+}
+
+/* In the dark theme, a white sign needs a darker shape under it. */
+.solid-icon-signed {
+    .icon-gradient-start {
+        stop-color: light-dark(
+            var(--icon-start),
+            color-mix(in oklab, var(--icon-start) 86%, hsl(0deg 0% 0%))
+        );
+    }
+
+    .icon-gradient-end {
+        stop-color: light-dark(
+            var(--icon-end),
+            color-mix(in oklab, var(--icon-end) 86%, hsl(0deg 0% 0%))
+        );
+    }
+}
+
+.icon-shade-own {
+    --icon-start: light-dark(
+        color-mix(in oklab, currentcolor 92%, hsl(0deg 0% 0%)),
+        color-mix(in oklab, currentcolor 80%, hsl(0deg 0% 100%))
+    );
+    --icon-end: light-dark(
+        color-mix(in oklab, currentcolor 78%, hsl(0deg 0% 0%)),
+        color-mix(in oklab, currentcolor 96%, hsl(0deg 0% 100%))
+    );
+}
+
+.icon-shade-blue {
+    --icon-start: var(--color-icon-blue-start);
+    --icon-end: var(--color-icon-blue-end);
+}
+
+.icon-shade-teal {
+    --icon-start: var(--color-icon-teal-start);
+    --icon-end: var(--color-icon-teal-end);
+}
+
+.icon-shade-violet {
+    --icon-start: var(--color-icon-violet-start);
+    --icon-end: var(--color-icon-violet-end);
+}
+
+.icon-shade-orange {
+    --icon-start: var(--color-icon-orange-start);
+    --icon-end: var(--color-icon-orange-end);
+}
+
+.icon-shade-pink {
+    --icon-start: var(--color-icon-pink-start);
+    --icon-end: var(--color-icon-pink-end);
+}
+
+.icon-shade-green {
+    --icon-start: var(--color-icon-green-start);
+    --icon-end: var(--color-icon-green-end);
+}
+
+.icon-shade-amber {
+    --icon-start: var(--color-icon-amber-start);
+    --icon-end: var(--color-icon-amber-end);
+}
+
+.icon-shade-yellow {
+    --icon-start: var(--color-icon-yellow-start);
+    --icon-end: var(--color-icon-yellow-end);
+}
+
+.icon-shade-gray {
+    --icon-start: var(--color-icon-gray-start);
+    --icon-end: var(--color-icon-gray-end);
+}
+
+.icon-smile-features {
+    fill: hsl(33deg 100% 18%);
+}
+
+/* High contrast themes: the text's color, with the sign on it in the
+   color behind the icon. */
+@media (forced-colors: active) {
+    .solid-icon {
+        --icon-sign: Canvas;
+
+        :is(.icon-gradient-start, .icon-gradient-end) {
+            stop-color: currentcolor;
+        }
+
+        .icon-smile-features {
+            fill: var(--icon-sign);
+        }
+    }
+
+    .solid-icon-signed {
+        [fill="white"] {
+            fill: var(--icon-sign);
+        }
+
+        [stroke="white"] {
+            stroke: var(--icon-sign);
+        }
+    }
+
+    [aria-current]:not([aria-current="false"]) .solid-icon {
+        --icon-sign: SelectedItem;
+    }
+}

@@ -12,7 +12,7 @@
     min-height: 0;
     color: var(--color-text-sidebar-row);
     /* Where names start: a row's padding, its icon and the gap. */
-    --left-sidebar-name-edge: calc(var(--scaled-px) * 16 + 18px);
+    --left-sidebar-name-edge: calc(var(--scaled-px) * 20 + 18px);
     --left-sidebar-row-padding-block: 5px;
 
     /* Rows as tall as a finger needs. */
@@ -35,11 +35,11 @@
     flex: 1;
     align-items: center;
     /* Its icon and text line up with those of the rows. */
-    gap: calc(var(--scaled-px) + 10px);
+    gap: calc(var(--scaled-px) * 2 + 10px);
     box-sizing: border-box;
     min-width: 0;
     height: calc(var(--scaled-px) * 32);
-    padding: 0 calc(var(--scaled-px) + 7px);
+    padding: 0 calc(var(--scaled-px) * 2 + 7px);
     border: 1px solid var(--color-border-field);
     border-radius: 9px;
     background-color: var(--color-background-field);
@@ -58,8 +58,8 @@
 .left-sidebar-filter-icon {
     display: flex;
     flex: none;
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .left-sidebar-filter-input {
@@ -403,12 +403,18 @@
     font-weight: 500;
 }
 
+/* Every row's icon has the same box, so that they share one center line,
+   and the names after them one edge. It may be taller than the text
+   without making the row taller. */
 .view-icon,
-.channel-icon {
+.channel-icon,
+.dm-icon {
     display: flex;
     flex: none;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
+    box-sizing: border-box;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    margin-block: -2px;
 }
 
 .view-icon {
@@ -419,13 +425,9 @@
     }
 }
 
-/* A channel's icon is in its own color, a little toned down. */
+/* A channel's icon is in its own color. */
 .channel-icon {
-    color: color-mix(
-        in oklab,
-        var(--color-sidebar-channel) 70%,
-        var(--color-text-muted)
-    );
+    color: var(--color-sidebar-channel);
 }
 
 .row-name,

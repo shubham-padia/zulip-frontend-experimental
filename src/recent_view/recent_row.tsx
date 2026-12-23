@@ -5,10 +5,11 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {ConversationIcon} from "../conversation_icon.tsx";
 import {relative_time_string} from "../dates.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, navigation_icons} from "../icons.tsx";
+import {ChannelIcon} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
 import {format_exact_time} from "../message_feed/time_format.ts";
 import {is_user_muted} from "../muted_users.ts";
@@ -230,7 +231,10 @@ function DirectMessageCells(props: {conversation: RecentDirectMessage}): JSX.Ele
         <>
             <div class="recent-cell recent-cell-channel" role="cell">
                 <span class="recent-dm-label">
-                    <navigation_icons.direct_message class="recent-channel-icon" />
+                    <ConversationIcon
+                        user_ids={props.conversation.user_ids}
+                        class="recent-channel-icon"
+                    />
                     <span class="recent-channel-name">
                         {$t({defaultMessage: "Direct messages"})}
                     </span>
@@ -238,7 +242,10 @@ function DirectMessageCells(props: {conversation: RecentDirectMessage}): JSX.Ele
             </div>
             <div class="recent-cell recent-cell-conversation" role="cell">
                 {/* On narrow screens, which hide the column above. */}
-                <navigation_icons.direct_message class="recent-channel-icon recent-narrow-dm-icon" />
+                <ConversationIcon
+                    user_ids={props.conversation.user_ids}
+                    class="recent-channel-icon recent-narrow-dm-icon"
+                />
                 <a
                     class="recent-conversation-link"
                     data-nav-col="conversation"

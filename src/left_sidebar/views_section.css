@@ -15,6 +15,7 @@
 }
 
 .views-fold-icon {
+    padding: calc(var(--scaled-px) * 2);
     transition: transform 260ms var(--easing-frosted);
 
     [aria-expanded="true"] > & {

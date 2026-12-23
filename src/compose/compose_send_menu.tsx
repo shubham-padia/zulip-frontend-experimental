@@ -21,11 +21,10 @@ import {drafts_hash} from "../drafts/drafts_data.ts";
 import {$t} from "../i18n.ts";
 import {
     CalendarClockIcon,
-    CalendarDaysIcon,
     CalendarIcon,
     ChevronDownIcon,
-    DraftsIcon,
     FileCheckIcon,
+    navigation_icons,
 } from "../icons.tsx";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
@@ -379,7 +378,7 @@ export function EnterSendsMenu(props: {
                                                 set_open(false);
                                             }}
                                         >
-                                            <CalendarDaysIcon class="popover-menu-item-icon" />
+                                            <navigation_icons.scheduled class="popover-menu-item-icon" />
                                             {$t({defaultMessage: "View scheduled messages"})}
                                         </a>
                                     </>
@@ -409,7 +408,7 @@ export function EnterSendsMenu(props: {
                                         set_open(false);
                                     }}
                                 >
-                                    <DraftsIcon class="popover-menu-item-icon" />
+                                    <navigation_icons.drafts class="popover-menu-item-icon" />
                                     {$t({defaultMessage: "View drafts"})}
                                     <Show when={(props.draft_count ?? 0) > 0}>
                                         <span class="compose-send-menu-count">

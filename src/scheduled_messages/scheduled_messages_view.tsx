@@ -6,6 +6,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo} from "solid-js";
 
+import {ConversationIcon} from "../conversation_icon.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t, intl} from "../i18n.ts";
 import {CalendarIcon, ChannelIcon, ChevronRightIcon, navigation_icons} from "../icons.tsx";
@@ -67,7 +68,7 @@ function DirectMessageRecipient(props: {user_ids: number[]}): JSX.Element {
     };
     return (
         <span class="scheduled-message-dm">
-            <navigation_icons.direct_message class="scheduled-message-recipient-icon" />
+            <ConversationIcon user_ids={props.user_ids} class="scheduled-message-recipient-icon" />
             <span class="scheduled-message-dm-label">{label()}</span>
         </span>
     );

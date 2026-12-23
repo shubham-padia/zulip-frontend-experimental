@@ -1,13 +1,13 @@
-// Line icons from Lucide (see THIRDPARTY), the style of the Frosted
-// look. The icons of the left sidebar, and the search and users
-// icons, are the Frosted prototype's own drawings in that style, a
-// little lighter than Lucide's. They are drawn inline so that they take the text color, and
-// hidden from screen readers; the controls that hold them carry
-// labels.
+// Line icons from Lucide, and solid ones for what people look for the
+// most: views, channels, people, topics and the main buttons. The solid
+// ones are our own drawings, or from Phosphor. See THIRDPARTY. They are
+// drawn inline so that they take the text color, and hidden from screen
+// readers; the controls that hold them carry labels.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Switch} from "solid-js";
+import {Match, Show, Switch, createUniqueId} from "solid-js";
 
+import "./icons.css";
 import type {ChannelInfo} from "./state/types.ts";
 
 type IconProps = {class: string};
@@ -33,7 +33,7 @@ function Icon(
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.8"
+            stroke-width="2.2"
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
@@ -43,29 +43,122 @@ function Icon(
     );
 }
 
-export function HashtagIcon(props: IconProps): JSX.Element {
+// The colors that solid icons come in, see icons.css. "own" is the
+// color of the text around the icon.
+export type IconShade =
+    "own" | "blue" | "teal" | "violet" | "orange" | "pink" | "green" | "amber" | "yellow" | "gray";
+
+type SolidIconProps = IconProps & {shade?: IconShade | undefined};
+
+// A solid icon, which is easier to see than a line icon at the size of
+// a row. Its drawing fills about 21 of the 24 units, centered, so that
+// icons in a column line up and weigh the same. With a shade, it is
+// painted in a soft gradient, or else in the text color.
+function SolidIcon(
+    props: SolidIconProps & {
+        icon_class: string;
+        // There is a white sign on it, so the shape stays dark enough.
+        signed?: boolean;
+        directional?: boolean;
+        children: (paint: string) => JSX.Element;
+    },
+): JSX.Element {
+    const gradient_id = createUniqueId();
     return (
-        <Icon class={props.class} icon_class="zulip-icon-hashtag">
-            <path d="M5 9h15M4 15h15M10.5 3.5 8 20.5M16 3.5l-2.5 17" />
-        </Icon>
+        <svg
+            class={[
+                props.class,
+                props.icon_class,
+                "solid-icon",
+                props.shade !== undefined && `icon-shade-${props.shade}`,
+                {
+                    "solid-icon-signed": props.signed === true,
+                    "directional-icon": props.directional === true,
+                },
+            ]}
+            viewBox="0 0 24 24"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <Show when={props.shade !== undefined}>
+                <linearGradient
+                    id={gradient_id}
+                    gradientUnits="userSpaceOnUse"
+                    x1="5"
+                    y1="2"
+                    x2="16"
+                    y2="22"
+                >
+                    <stop class="icon-gradient-start" />
+                    <stop class="icon-gradient-end" offset="1" />
+                </linearGradient>
+            </Show>
+            {props.children(props.shade === undefined ? "currentcolor" : `url(#${gradient_id})`)}
+        </svg>
     );
 }
 
-export function LockIcon(props: IconProps): JSX.Element {
+export function HashtagIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-lock">
-            <rect width="14" height="10" x="5" y="11" rx="2.5" />
-            <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-hashtag" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M9.35 1.52a1.93 1.93 0 0 1 1.69 2.17l-0.36 2.89h3.85l0.49-3.37a1.93 1.93 0 1 1 3.85 0.48l-0.36 2.89h2.05a1.93 1.93 0 1 1 0 3.86H18.03l-0.36 3.13h2.05a1.93 1.93 0 1 1 0 3.86h-2.53l-0.49 3.37a1.93 1.93 0 1 1-3.85-0.48l0.36-2.89H9.35l-0.48 3.37a1.93 1.93 0 1 1-3.86-0.48l0.37-2.89H3.45a1.93 1.93 0 1 1 0-3.86h2.41l0.36-3.13H4.29a1.93 1.93 0 1 1 0-3.86h2.53L7.18 3.21a1.93 1.93 0 0 1 2.17-1.69zM10.2 10.44l-0.37 3.13h3.86l0.36-3.13z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
-export function GlobeIcon(props: IconProps): JSX.Element {
+export function LockIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-globe">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-lock" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill="none"
+                        stroke={paint}
+                        stroke-width="3.18"
+                        d="M7.29 11.56V7.2a4.71 4.71 0 0 1 9.42 0V11.56"
+                    />
+                    <path
+                        fill={paint}
+                        d="M6.7 9.44h10.6a3.53 3.53 0 0 1 3.54 3.53v5.89a3.53 3.53 0 0 1-3.54 3.53h-10.6a3.53 3.53 0 0 1-3.53-3.53v-5.89a3.53 3.53 0 0 1 3.53-3.53z"
+                    />
+                </>
+            )}
+        </SolidIcon>
+    );
+}
+
+export function GlobeIcon(props: SolidIconProps): JSX.Element {
+    const mask_id = createUniqueId();
+    return (
+        <SolidIcon class={props.class} icon_class="zulip-icon-globe" shade={props.shade ?? "gray"}>
+            {(paint) => (
+                <>
+                    {/* The lines are cut out, so that they have the background's color. */}
+                    <mask id={mask_id}>
+                        <path fill="white" d="M0 0h24v24H0z" />
+                        <path
+                            fill="none"
+                            stroke="black"
+                            stroke-width="2.15"
+                            d="M0 12h24M7.21 12a11 4.78 90 1 0 9.57 0 11 4.78 90 1 0-9.57 0z"
+                        />
+                    </mask>
+                    <path
+                        fill={paint}
+                        mask={`url(#${mask_id})`}
+                        d="M1 12a11 11 0 1 0 21.99 0 11 11 0 1 0-21.99 0z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -94,29 +187,62 @@ export function ChannelIcon(
     );
 }
 
-export function AllMessagesIcon(props: IconProps): JSX.Element {
+export function AllMessagesIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-all-messages">
-            <path d="M4 6h16M4 12h16M4 18h10" />
-        </Icon>
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-all-messages"
+            shade={props.shade}
+            directional
+        >
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M4.05 2.51h15.91a2.39 2.39 0 0 1 0 4.89H4.05a2.39 2.39 0 0 1 0-4.89zM4.05 9.56h15.91a2.39 2.39 0 0 1 0 4.89H4.05a2.39 2.39 0 0 1 0-4.89zM4.05 16.61h9.09a2.39 2.39 0 0 1 0 4.89H4.05a2.39 2.39 0 0 1 0-4.89z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
-export function InboxIcon(props: IconProps): JSX.Element {
+export function InboxIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-inbox">
-            <path d="M3 13h5l1.5 2.5h5L16 13h5" />
-            <path d="M5.6 5h12.8L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-inbox" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        fill-rule="evenodd"
+                        d="M6.56 2.21h10.89c1.38 0 2.54 0.81 3.01 2.08l2.31 6.48c0.12 0.35 0.23 0.82 0.23 1.16v5.79a3.47 3.47 0 0 1-3.47 3.47h-15.05a3.47 3.47 0 0 1-3.48-3.47v-5.79c0-0.34 0.12-0.81 0.24-1.16l2.31-6.48c0.47-1.27 1.62-2.08 3.01-2.08zM7.03 5.57L5.06 11.12h2.66c0.69 0 1.27 0.35 1.5 1.04 0.47 1.28 1.51 1.97 2.78 1.97s2.32-0.69 2.78-1.97c0.23-0.69 0.81-1.04 1.51-1.04H18.95l-1.97-5.55z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
-export function RecentIcon(props: IconProps): JSX.Element {
+export function RecentIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-recent">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3.2 2" />
-        </Icon>
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-recent"
+            shade={props.shade ?? "gray"}
+            signed
+        >
+            {(paint) => (
+                <>
+                    <path fill={paint} d="M1 12a11 11 0 1 0 21.99 0 11 11 0 1 0-21.99 0z" />
+                    <path
+                        fill="none"
+                        stroke="white"
+                        stroke-width="2.87"
+                        d="M12 6.03v6.21l3.94 2.39"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -133,23 +259,6 @@ export function StarIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-star">
             <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />
-        </Icon>
-    );
-}
-
-export function DraftsIcon(props: IconProps): JSX.Element {
-    return (
-        <Icon class={props.class} icon_class="zulip-icon-drafts">
-            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-            <path d="M14 3v5h5M9 13h6M9 17h4" />
-        </Icon>
-    );
-}
-
-export function DirectMessageIcon(props: IconProps): JSX.Element {
-    return (
-        <Icon class={props.class} icon_class="zulip-icon-message-square">
-            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
         </Icon>
     );
 }
@@ -196,12 +305,26 @@ export function ChevronRightIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function PanelLeftIcon(props: IconProps): JSX.Element {
+export function PanelLeftIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-panel-left" directional>
-            <rect width="18" height="18" x="3" y="3" rx="2" />
-            <path d="M9 3v18" />
-        </Icon>
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-panel-left"
+            shade={props.shade}
+            directional
+        >
+            {(paint) => (
+                <>
+                    <path
+                        fill="none"
+                        stroke={paint}
+                        stroke-width="2.8"
+                        d="M7.09 4.07h9.81a4.2 4.2 0 0 1 4.2 4.2v7.47a4.2 4.2 0 0 1-4.2 4.2h-9.81a4.2 4.2 0 0 1-4.2-4.2v-7.47a4.2 4.2 0 0 1 4.2-4.2z"
+                    />
+                    <path fill={paint} d="M3.83 4.77h6.53v14.47H3.83z" />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -214,12 +337,20 @@ export function SendIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function SearchIcon(props: IconProps): JSX.Element {
+export function SearchIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-search">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.6-3.6" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-search" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill="none"
+                        stroke={paint}
+                        stroke-width="3.5"
+                        d="M3.24 10.9a7.66 7.66 0 1 0 15.32 0 7.66 7.66 0 1 0-15.32 0zM20.75 20.75l-3.94-3.94"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -232,13 +363,14 @@ export function UserIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function UsersIcon(props: IconProps): JSX.Element {
+const users_shape =
+    "M15.41 18.32a0.75 0.75 0 0 1-0.63 1.16H0.99a0.75 0.75 0 0 1-0.62-1.16 8.96 8.96 0 0 1 4.41-3.52 5.61 5.61 0 1 1 6.22 0A8.96 8.96 0 0 1 15.41 18.32Zm8.21-0.01a8.96 8.96 0 0 0-4.4-3.51A5.61 5.61 0 0 0 13.56 5.14a0.37 0.37 0 0 0-0.12 0.56A7.09 7.09 0 0 1 13.78 14.11a0.37 0.37 0 0 0 0.1 0.51 10.5 10.5 0 0 1 2.79 2.88 2.24 2.24 0 0 1 0.34 1.54 0.37 0.37 0 0 0 0.37 0.44h5.63a0.75 0.75 0 0 0 0.72-0.56A0.77 0.77 0 0 0 23.62 18.31Z";
+
+export function UsersIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-user-list">
-            <path d="M15.5 20v-1.5A3.5 3.5 0 0 0 12 15H7a3.5 3.5 0 0 0-3.5 3.5V20" />
-            <circle cx="9.5" cy="8" r="3.5" />
-            <path d="M20.5 20v-1.5a3.5 3.5 0 0 0-2.5-3.3M15 4.7a3.5 3.5 0 0 1 0 6.6" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-user-list" shade={props.shade}>
+            {(paint) => <path fill={paint} d={users_shape} />}
+        </SolidIcon>
     );
 }
 
@@ -299,12 +431,20 @@ export function StrikethroughIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function LinkIcon(props: IconProps): JSX.Element {
+export function LinkIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-link">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-link" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill="none"
+                        stroke={paint}
+                        stroke-width="2.82"
+                        d="M10.12 12.94a4.7 4.7 0 0 0 7.08 0.5l2.82-2.81a4.7 4.7 0 0 0-6.64-6.64l-1.62 1.6M13.88 11.06a4.7 4.7 0 0 0-7.08-0.51l-2.82 2.82a4.7 4.7 0 0 0 6.64 6.64l1.6-1.61"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -447,11 +587,9 @@ export function DismissIcon(props: IconProps): JSX.Element {
 
 export function UserGroupIcon(props: IconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-user-group">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-user-group">
+            {(paint) => <path fill={paint} d={users_shape} />}
+        </SolidIcon>
     );
 }
 
@@ -474,11 +612,20 @@ export function CornerDownRightIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function CheckIcon(props: IconProps): JSX.Element {
+export function CheckIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-check">
-            <path d="M20 6 9 17l-5-5" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-check" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill="none"
+                        stroke={paint}
+                        stroke-width="4.03"
+                        d="M20.48 6.17L8.82 17.83l-5.31-5.3"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -495,33 +642,54 @@ export function UserPlusIcon(props: IconProps): JSX.Element {
 
 // The topic visibility policies' icons: the channel's default,
 // unmuted, muted and followed.
-export function BellIcon(props: IconProps): JSX.Element {
+export function BellIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-inherit">
-            <path d="M10.27 21a2 2 0 0 0 3.46 0" />
-            <path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-inherit" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M16.13 21.92a0.83 0.83 0 0 1-0.82 0.83H8.69a0.83 0.83 0 1 1 0-1.65h6.62A0.83 0.83 0 0 1 16.13 21.92Zm5.57-4.96C21.12 15.97 20.27 13.17 20.27 9.52a8.27 8.27 0 1 0-16.54 0c0 3.65-0.85 6.45-1.43 7.44A1.65 1.65 0 0 0 3.73 19.44H20.27a1.65 1.65 0 0 0 1.43-2.48Z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
-export function BellRingIcon(props: IconProps): JSX.Element {
+export function BellRingIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-unmute">
-            <path d="M10.27 21a2 2 0 0 0 3.46 0" />
-            <path d="M22 8c0-2.3-.8-4.3-2-6M4 2C2.8 3.7 2 5.7 2 8" />
-            <path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-unmute" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M15.47 20.93a0.7 0.7 0 0 1-0.69 0.7H9.22a0.7 0.7 0 1 1 0-1.39h5.56A0.7 0.7 0 0 1 15.47 20.93Zm4.68-4.16C19.66 15.93 18.95 13.58 18.95 10.52a6.95 6.95 0 1 0-13.9 0c0 3.06-0.71 5.41-1.2 6.25A1.39 1.39 0 0 0 5.05 18.85H18.95a1.39 1.39 0 0 0 1.2-2.08Z"
+                    />
+                    <path
+                        fill="none"
+                        stroke={paint}
+                        stroke-width="2.6"
+                        d="M4.4 2.2A9.6 9.6 0 0 0 1.6 7.6M19.6 2.2a9.6 9.6 0 0 1 2.8 5.4"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
-export function BellOffIcon(props: IconProps): JSX.Element {
+export function BellOffIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-mute">
-            <path d="M10.27 21a2 2 0 0 0 3.46 0" />
-            <path d="M17 17H4a1 1 0 0 1-.74-1.67C4.59 13.96 6 12.5 6 8a6 6 0 0 1 .26-1.74" />
-            <path d="M8.67 3.17A6 6 0 0 1 18 8c0 2.35.39 3.86.93 4.94" />
-            <path d="m2 2 20 20" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-mute" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M21.7 18.62v0a0.19 0.19 0 0 1-0.31 0.02L7.38 3.23a0.41 0.41 0 0 1 0.08-0.62A8.22 8.22 0 0 1 12.12 1.25C16.65 1.32 20.25 5.08 20.27 9.61c0.01 3.61 0.86 6.37 1.43 7.34A1.64 1.64 0 0 1 21.7 18.62ZM15.31 21.1H8.72A0.85 0.85 0 0 0 7.87 21.87 0.83 0.83 0 0 0 8.69 22.75h6.59a0.85 0.85 0 0 0 0.85-0.77A0.83 0.83 0 0 0 15.31 21.1ZM4.33 2.35A0.83 0.83 0 1 0 3.11 3.46L4.85 5.37A8.21 8.21 0 0 0 3.72 9.52c0 3.63-0.84 6.41-1.41 7.41a1.7 1.7 0 0 0 0.01 1.73A1.63 1.63 0 0 0 3.72 19.44H17.65l2.01 2.21a0.83 0.83 0 0 0 1.22-1.11Z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -642,35 +810,22 @@ export function ReadReceiptsIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function MuteIcon(props: IconProps): JSX.Element {
+export function FollowIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-mute">
-            <path d="M10.268 21a2 2 0 0 0 3.464 0M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742M2 2l20 20M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05" />
-        </Icon>
-    );
-}
-
-export function UnmuteIcon(props: IconProps): JSX.Element {
-    return (
-        <Icon class={props.class} icon_class="zulip-icon-unmute">
-            <path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
-        </Icon>
-    );
-}
-
-export function FollowIcon(props: IconProps): JSX.Element {
-    return (
-        <Icon class={props.class} icon_class="zulip-icon-follow">
-            <path d="M10.268 21a2 2 0 0 0 3.464 0M22 8c0-2.3-.8-4.3-2-6M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326M4 2C2.8 3.7 2 5.7 2 8" />
-        </Icon>
-    );
-}
-
-export function InheritIcon(props: IconProps): JSX.Element {
-    return (
-        <Icon class={props.class} icon_class="zulip-icon-inherit">
-            <path d="M10.1 2.182a10 10 0 0 1 3.8 0M13.9 21.818a10 10 0 0 1-3.8 0M17.609 3.721a10 10 0 0 1 2.69 2.7M2.182 13.9a10 10 0 0 1 0-3.8M20.279 17.609a10 10 0 0 1-2.7 2.69M21.818 10.1a10 10 0 0 1 0 3.8M3.721 6.391a10 10 0 0 1 2.7-2.69M6.391 20.279a10 10 0 0 1-2.69-2.7" />
-        </Icon>
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-follow"
+            shade={props.shade ?? "violet"}
+        >
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M16.13 21.92a0.83 0.83 0 0 1-0.82 0.83H8.69a0.83 0.83 0 1 1 0-1.65h6.62A0.83 0.83 0 0 1 16.13 21.92Zm5.57-4.96C21.12 15.97 20.27 13.17 20.27 9.52a8.27 8.27 0 1 0-16.54 0c0 3.65-0.85 6.45-1.43 7.44A1.65 1.65 0 0 0 3.73 19.44H20.27a1.65 1.65 0 0 0 1.43-2.48Z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -702,13 +857,18 @@ export function PaletteIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function MoreVerticalIcon(props: IconProps): JSX.Element {
+export function MoreVerticalIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-more-vertical">
-            <circle cx="12" cy="12" r="1" />
-            <circle cx="12" cy="5" r="1" />
-            <circle cx="12" cy="19" r="1" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-more-vertical" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M12 1.99h0a2.67 2.67 0 0 1 2.67 2.67v0a2.67 2.67 0 0 1-2.67 2.67h0a2.67 2.67 0 0 1-2.66-2.67v0a2.67 2.67 0 0 1 2.66-2.67zM12 9.33h0a2.67 2.67 0 0 1 2.67 2.67v0a2.67 2.67 0 0 1-2.67 2.66h0a2.67 2.67 0 0 1-2.66-2.66v0a2.67 2.67 0 0 1 2.66-2.67zM12 16.66h0a2.67 2.67 0 0 1 2.67 2.67v0a2.67 2.67 0 0 1-2.67 2.67h0a2.67 2.67 0 0 1-2.66-2.67v0a2.67 2.67 0 0 1 2.66-2.67z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -773,12 +933,18 @@ export function FolderSearchIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function HelpIcon(props: IconProps): JSX.Element {
+export function HelpIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-help">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-help" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M12 1A11 11 0 1 0 23 12 11.01 11.01 0 0 0 12 1Zm0 17.77a1.27 1.27 0 1 1 1.27-1.27A1.27 1.27 0 0 1 12 18.77Zm0.85-5.15V13.69a0.85 0.85 0 0 1-1.7 0v-0.84a0.85 0.85 0 0 1 0.85-0.85c1.4 0 2.54-0.95 2.54-2.12s-1.14-2.11-2.54-2.11-2.54 0.95-2.54 2.11v0.43a0.85 0.85 0 0 1-1.69 0v-0.43c0-2.09 1.9-3.8 4.23-3.8s4.23 1.71 4.23 3.8C16.23 11.72 14.78 13.26 12.85 13.62Z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -800,12 +966,18 @@ export function KeyboardIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function GearIcon(props: IconProps): JSX.Element {
+export function GearIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-gear">
-            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-            <circle cx="12" cy="12" r="3" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-gear" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M23.04 9.91a0.8 0.8 0 0 0-0.39-0.54l-2.99-1.71-0.02-3.38a0.8 0.8 0 0 0-0.28-0.61 11.24 11.24 0 0 0-3.69-2.07 0.8 0.8 0 0 0-0.65 0.06L12 3.35 8.97 1.65a0.8 0.8 0 0 0-0.65-0.06A11.24 11.24 0 0 0 4.64 3.68a0.8 0.8 0 0 0-0.28 0.61l-0.02 3.38-3 1.71a0.8 0.8 0 0 0-0.39 0.54 10.69 10.69 0 0 0 0 4.17 0.8 0.8 0 0 0 0.39 0.54l3 1.71 0.01 3.38a0.8 0.8 0 0 0 0.29 0.61 11.24 11.24 0 0 0 3.69 2.08 0.8 0.8 0 0 0 0.64-0.06L12 20.65 15.03 22.35a0.79 0.79 0 0 0 0.39 0.1 0.81 0.81 0 0 0 0.26-0.05 11.26 11.26 0 0 0 3.68-2.08 0.8 0.8 0 0 0 0.28-0.61l0.02-3.38 3-1.71a0.8 0.8 0 0 0 0.39-0.54A10.69 10.69 0 0 0 23.04 9.91ZM12 16.02a4.02 4.02 0 1 1 4.02-4.02A4.02 4.02 0 0 1 12 16.02Z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -854,11 +1026,18 @@ export function SmilePlusIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function EditIcon(props: IconProps): JSX.Element {
+export function EditIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-edit">
-            <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4" />
-        </Icon>
+        <SolidIcon class={props.class} icon_class="zulip-icon-edit" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M15.2 2.75a3.5 3.5 0 0 1 4.89 0l1.17 1.17a3.5 3.5 0 0 1 0 4.89l-1.75 1.75-6.06-6.06zM12.17 5.78l6.06 6.06-8.28 8.28c-0.35 0.35-0.7 0.58-1.17 0.7l-5.47 1.4c-0.94 0.23-1.75-0.59-1.52-1.52l1.4-5.48c0.12-0.46 0.35-0.81 0.7-1.16z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -886,12 +1065,27 @@ export function TrashIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function ArchiveIcon(props: IconProps): JSX.Element {
+export function ArchiveIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-archive">
-            <rect x="2" y="3" width="20" height="5" rx="1" />
-            <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4" />
-        </Icon>
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-archive"
+            shade={props.shade ?? "gray"}
+            signed
+        >
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M7.67 1.76h8.65a5.92 5.92 0 0 1 5.92 5.92v8.65a5.92 5.92 0 0 1-5.92 5.92h-8.65a5.92 5.92 0 0 1-5.92-5.92v-8.65a5.92 5.92 0 0 1 5.92-5.92z"
+                    />
+                    <path
+                        fill="white"
+                        d="M17.55 7.37H6.44A0.93 0.93 0 0 0 5.51 8.3V9.69a0.93 0.93 0 0 0 0.93 0.92v5.1a0.93 0.93 0 0 0 0.92 0.93H16.63a0.93 0.93 0 0 0 0.92-0.93V10.61a0.93 0.93 0 0 0 0.93-0.92V8.3A0.93 0.93 0 0 0 17.55 7.37Zm-4.16 5.56H10.61a0.46 0.46 0 0 1 0-0.93h2.78a0.46 0.46 0 0 1 0 0.93Zm4.16-3.24H6.44V8.3H17.55V9.69Z"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -946,16 +1140,6 @@ export function CalendarClockIcon(props: IconProps): JSX.Element {
             <path d="M16 14v2.2l1.6 1M16 2v4M8 2v4M3 10h5" />
             <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5" />
             <circle cx="16" cy="16" r="6" />
-        </Icon>
-    );
-}
-
-export function CalendarDaysIcon(props: IconProps): JSX.Element {
-    return (
-        <Icon class={props.class} icon_class="zulip-icon-calendar-days">
-            <path d="M8 2v4M16 2v4M3 10h18" />
-            <rect width="18" height="18" x="3" y="4" rx="2" />
-            <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01" />
         </Icon>
     );
 }
@@ -1120,12 +1304,35 @@ export function CollapseDiagonalIcon(props: IconProps): JSX.Element {
     );
 }
 
-export function AlarmClockIcon(props: IconProps): JSX.Element {
+export function AlarmClockIcon(props: SolidIconProps): JSX.Element {
     return (
-        <Icon class={props.class} icon_class="zulip-icon-alarm-clock">
-            <circle cx="12" cy="13" r="8" />
-            <path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3M6.38 18.7 4 21M17.64 18.67 20 21" />
-        </Icon>
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-alarm-clock"
+            shade={props.shade ?? "gray"}
+            signed
+        >
+            {(paint) => (
+                <>
+                    <path
+                        fill="none"
+                        stroke={paint}
+                        stroke-width="3.47"
+                        d="M2.74 6.39L6.21 3.15M21.27 6.39l-3.48-3.24"
+                    />
+                    <path
+                        fill={paint}
+                        d="M2.51 13.1a9.49 9.49 0 1 0 18.99 0 9.49 9.49 0 1 0-18.99 0z"
+                    />
+                    <path
+                        fill="none"
+                        stroke="white"
+                        stroke-width="2.66"
+                        d="M12 8.36v4.97l3.13 1.97"
+                    />
+                </>
+            )}
+        </SolidIcon>
     );
 }
 
@@ -1254,27 +1461,155 @@ export function HandshakeIcon(props: IconProps): JSX.Element {
     );
 }
 
+// The icons of views that are not also the icon of an action.
+export function MentionsIcon(props: SolidIconProps): JSX.Element {
+    return (
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-at-sign"
+            shade={props.shade ?? "gray"}
+            signed
+        >
+            {(paint) => (
+                <>
+                    <path fill={paint} d="M1 12a11 11 0 1 0 21.99 0 11 11 0 1 0-21.99 0z" />
+                    <path
+                        fill="none"
+                        stroke="white"
+                        stroke-width="2.15"
+                        d="M14.88 9.28v3.76a2 2 0 0 0 4 0V12A6.89 6.89 0 1 0 16 17.61M14.88 12a2.88 2.88 0 1 1-5.77 0 2.88 2.88 0 0 1 5.77 0z"
+                    />
+                </>
+            )}
+        </SolidIcon>
+    );
+}
+
+export function ReactionsIcon(props: SolidIconProps): JSX.Element {
+    return (
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-smile-bigger"
+            shade={props.shade ?? "yellow"}
+        >
+            {(paint) => (
+                <>
+                    <path fill={paint} d="M1 12a11 11 0 1 0 21.99 0 11 11 0 1 0-21.99 0z" />
+                    <path
+                        class="icon-smile-features"
+                        d="M8.29 6.86a1.79 1.79 0 0 1 1.79 1.8v1.07a1.79 1.79 0 0 1-3.58 0v-1.07a1.79 1.79 0 0 1 1.79-1.8zM15.7 6.86a1.79 1.79 0 0 1 1.79 1.8v1.07a1.79 1.79 0 0 1-3.58 0v-1.07a1.79 1.79 0 0 1 1.79-1.8zM5.9 13.56h12.19a6.1 6.1 0 0 1-12.19 0z"
+                    />
+                </>
+            )}
+        </SolidIcon>
+    );
+}
+
+export function StarredIcon(props: SolidIconProps): JSX.Element {
+    return (
+        <SolidIcon class={props.class} icon_class="zulip-icon-star" shade={props.shade ?? "amber"}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M22.93 10.46l-4.63 3.99L19.71 20.42a1.68 1.68 0 0 1-2.51 1.83L12.01 19.05 6.82 22.25A1.68 1.68 0 0 1 4.3 20.42l1.42-5.97-4.63-3.99A1.69 1.69 0 0 1 2.05 7.5l6.06-0.49 2.34-5.66a1.68 1.68 0 0 1 3.11 0l2.34 5.66 6.06 0.49a1.69 1.69 0 0 1 0.96 2.96Z"
+                    />
+                </>
+            )}
+        </SolidIcon>
+    );
+}
+
+export function ScheduledIcon(props: SolidIconProps): JSX.Element {
+    return (
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-calendar-days"
+            shade={props.shade ?? "gray"}
+            signed
+        >
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M7.67 1.76h8.65a5.92 5.92 0 0 1 5.92 5.92v8.65a5.92 5.92 0 0 1-5.92 5.92h-8.65a5.92 5.92 0 0 1-5.92-5.92v-8.65a5.92 5.92 0 0 1 5.92-5.92z"
+                    />
+                    <path
+                        fill="white"
+                        d="M17.98 7.16s0 0 0 0.01l-3.37 11.11a0.92 0.92 0 0 1-0.81 0.67q-0.04 0-0.08 0a0.92 0.92 0 0 1-0.83-0.53L10.78 14.1a0.23 0.23 0 0 1 0.04-0.27l3.36-3.35a0.46 0.46 0 0 0-0.66-0.66L10.17 13.18a0.23 0.23 0 0 1-0.27 0.04L5.57 11.11a0.93 0.93 0 0 1 0.15-1.72l11.11-3.37 0.01 0A0.93 0.93 0 0 1 17.98 7.16Z"
+                    />
+                </>
+            )}
+        </SolidIcon>
+    );
+}
+
+// The mark of a resolved topic, before its name.
+export function ResolvedTopicIcon(props: SolidIconProps): JSX.Element {
+    return (
+        <SolidIcon
+            class={props.class}
+            icon_class="zulip-icon-check"
+            shade={props.shade ?? "gray"}
+            signed
+        >
+            {(paint) => (
+                <>
+                    <path fill={paint} d="M1 12a11 11 0 1 0 21.99 0 11 11 0 1 0-21.99 0z" />
+                    <path
+                        fill="none"
+                        stroke="white"
+                        stroke-width="3.71"
+                        d="M6.74 12.48l3.7 3.71 6.81-7.41"
+                    />
+                </>
+            )}
+        </SolidIcon>
+    );
+}
+
+export function PersonIcon(props: SolidIconProps): JSX.Element {
+    return (
+        <SolidIcon class={props.class} icon_class="zulip-icon-user" shade={props.shade}>
+            {(paint) => (
+                <>
+                    <path
+                        fill={paint}
+                        d="M6.42 6.44a5.58 5.58 0 1 0 11.16 0 5.58 5.58 0 1 0-11.16 0z"
+                    />
+                    <path
+                        fill={paint}
+                        d="M12 13.44c6.29 0 10.33 2.73 10.33 6.29 0 1.66-1.19 2.61-2.85 2.61H4.53c-1.67 0-2.85-0.95-2.85-2.61 0-3.56 4.03-6.29 10.32-6.29z"
+                    />
+                </>
+            )}
+        </SolidIcon>
+    );
+}
+
 // The icons of the views and conversations, by what they stand for.
 // The sidebar, the titles, the headers above messages and the lists all
 // take them from here, so that they match.
 export const navigation_icons = {
     // Views.
-    inbox: InboxIcon,
-    recent: RecentIcon,
-    combined_feed: AllMessagesIcon,
-    mentions: AtSignIcon,
-    my_reactions: SmileIcon,
-    starred: StarIcon,
-    drafts: DraftsIcon,
-    scheduled: CalendarDaysIcon,
-    reminders: AlarmClockIcon,
-    // Channels, also ones that are not known.
-    channel: HashtagIcon,
-    private_channel: LockIcon,
-    web_public_channel: GlobeIcon,
-    archived_channel: ArchiveIcon,
+    inbox: (props) => <InboxIcon class={props.class} shade="blue" />,
+    recent: (props) => <RecentIcon class={props.class} shade="teal" />,
+    combined_feed: (props) => <AllMessagesIcon class={props.class} shade="violet" />,
+    mentions: (props) => <MentionsIcon class={props.class} shade="orange" />,
+    my_reactions: ReactionsIcon,
+    starred: StarredIcon,
+    drafts: (props) => <EditIcon class={props.class} shade="pink" />,
+    scheduled: (props) => <ScheduledIcon class={props.class} shade="green" />,
+    reminders: (props) => <AlarmClockIcon class={props.class} shade="violet" />,
+    // Channels, also ones that are not known, in the color of the text
+    // around them. An archived one is gray.
+    channel: (props) => <HashtagIcon class={props.class} shade="own" />,
+    private_channel: (props) => <LockIcon class={props.class} shade="own" />,
+    web_public_channel: (props) => <GlobeIcon class={props.class} shade="own" />,
+    archived_channel: (props) => <ArchiveIcon class={props.class} shade="gray" />,
     followed_topic: FollowIcon,
-    // Direct messages.
-    direct_message: DirectMessageIcon,
-    group_direct_message: UsersIcon,
-};
+    muted_topic: (props) => <BellOffIcon class={props.class} shade="gray" />,
+    // Direct messages in general. A conversation has the icon of the
+    // people in it, see conversation_icon.tsx.
+    direct_message: (props) => <UsersIcon class={props.class} shade="gray" />,
+} satisfies Record<string, (props: IconProps) => JSX.Element>;

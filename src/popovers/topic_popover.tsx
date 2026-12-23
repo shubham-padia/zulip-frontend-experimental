@@ -11,21 +11,21 @@ import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
+    BellIcon,
+    BellOffIcon,
+    BellRingIcon,
     CheckIcon,
     CheckXIcon,
     EditIcon,
     FollowIcon,
-    InheritIcon,
     Link2Icon,
     LinkIcon,
     MarkAsReadIcon,
     MarkAsUnreadIcon,
     MoveIcon,
-    MuteIcon,
     SparklesIcon,
     StarIcon,
     TrashIcon,
-    UnmuteIcon,
 } from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_permalink_hash} from "../narrow_url.ts";
@@ -71,13 +71,13 @@ function visibility_label(policy: VisibilityPolicy | undefined): string {
 function visibility_icon(policy: VisibilityPolicy | undefined): IconComponent {
     switch (policy) {
         case "muted":
-            return MuteIcon;
+            return BellOffIcon;
         case "unmuted":
-            return UnmuteIcon;
+            return BellRingIcon;
         case "followed":
             return FollowIcon;
     }
-    return InheritIcon;
+    return BellIcon;
 }
 
 function item_label(item: TopicPopoverItem): string {

@@ -14,8 +14,8 @@
     color: var(--color-text-muted);
 
     .app-icon {
-        width: calc(var(--scaled-px) * 18);
-        height: calc(var(--scaled-px) * 18);
+        width: calc(var(--scaled-px) * 20);
+        height: calc(var(--scaled-px) * 20);
     }
 }
 
