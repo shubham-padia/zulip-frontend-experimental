@@ -69,6 +69,8 @@ export function RemindMenu(props: {
                     }}
                 />
             </Show>
+            {/* Unlike a menu's, its items take part in Tab, which leads to
+                them from the note. */}
             <Show
                 when={custom()}
                 fallback={
@@ -91,7 +93,6 @@ export function RemindMenu(props: {
                                             <button
                                                 type="button"
                                                 role="menuitem"
-                                                tabindex="-1"
                                                 class="popover-menu-item"
                                                 data-remind-option={option.key}
                                                 onClick={() => {
@@ -111,7 +112,6 @@ export function RemindMenu(props: {
                         <button
                             type="button"
                             role="menuitem"
-                            tabindex="-1"
                             class="popover-menu-item"
                             data-remind-option="custom"
                             onClick={() => {

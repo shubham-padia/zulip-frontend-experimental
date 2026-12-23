@@ -60,6 +60,13 @@ describe("Remind me about this", () => {
             "Monday at 9:00 AM",
             "Custom time",
         ]);
+        const times = option("today_nine_am").closest("[role='menu']")!;
+        expect(times.getAttribute("aria-label")).toBe("Schedule reminder");
+        expect(times.contains(note())).toBe(false);
+        // Tab leads from the note to the times.
+        press("Tab", {}, note()!);
+        expect(document.activeElement).toBe(option("today_nine_am"));
+        note()!.focus();
         // The arrow keys move between the times, not in the note.
         press("ArrowDown", {}, note()!);
         expect(document.activeElement).toBe(note());
