@@ -11,6 +11,7 @@ import {
     create_tooltip,
 } from "../tooltips/tooltip.tsx";
 
+import "../layout/sidebar_heading.css";
 import "./left_sidebar.css";
 import {MentionMark} from "./sidebar_row_parts.tsx";
 
@@ -49,7 +50,7 @@ export function SidebarSection(props: {
                 <h2 class="left-sidebar-section-heading">
                     <button
                         type="button"
-                        class="left-sidebar-section-toggle"
+                        class="sidebar-heading-toggle left-sidebar-section-toggle"
                         {...hover_props}
                         aria-expanded={props.collapsed ? "false" : "true"}
                         aria-controls={list_id}
@@ -72,7 +73,7 @@ export function SidebarSection(props: {
                         >
                             {props.title}
                         </span>
-                        <ChevronDownIcon class="left-sidebar-section-chevron" />
+                        <ChevronDownIcon class="sidebar-heading-chevron left-sidebar-section-chevron" />
                         <Show when={props.count}>
                             {(count) => (
                                 <span class="left-sidebar-section-marks">

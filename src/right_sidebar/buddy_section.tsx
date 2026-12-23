@@ -1,6 +1,8 @@
 // A section of the right sidebar's user list, as zulip/zulip's
 // section_header.hbs (Apache-2.0), in the Frosted look.
 
+import "../layout/sidebar_heading.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Show, createUniqueId} from "solid-js";
 
@@ -51,7 +53,7 @@ export function BuddySection(props: {
                     <h2 class="buddy-list-section-header">
                         <button
                             type="button"
-                            class="buddy-list-section-toggle"
+                            class="sidebar-heading-toggle buddy-list-section-toggle"
                             {...tooltip.anchor_props}
                             aria-describedby={tooltip.described_by()}
                             aria-expanded={header().collapsed ? "false" : "true"}
@@ -75,7 +77,7 @@ export function BuddySection(props: {
                                 }}
                                 onPointerDown={fold_tooltip.hide}
                             >
-                                <ChevronDownIcon class="buddy-list-section-chevron" />
+                                <ChevronDownIcon class="sidebar-heading-chevron buddy-list-section-chevron" />
                             </span>
                             <span class="buddy-list-section-title">
                                 {$t(
