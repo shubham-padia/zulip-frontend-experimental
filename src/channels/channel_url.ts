@@ -1,7 +1,7 @@
 // Where a link to a channel leads, as zulip/zulip's
 // web/src/hash_util.ts channel_url_by_user_setting (Apache-2.0).
 
-import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
+import {by_channel_topic_list_url, narrow_to_hash} from "../narrow_url.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
@@ -21,7 +21,7 @@ export function channel_link_opens_topic_list(state: AppState, channel_id: numbe
 export function channel_url_by_user_setting(state: AppState, channel_id: number): string {
     const context = make_narrow_url_context(state);
     if (channel_link_opens_topic_list(state, channel_id)) {
-        return channel_topic_list_hash(channel_id, context);
+        return by_channel_topic_list_url(channel_id, context);
     }
     return narrow_to_hash({kind: "channel", channel_id}, context);
 }

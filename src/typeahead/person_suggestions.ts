@@ -208,8 +208,8 @@ export function get_user_groups_for_dm(state: SuggestionState): UserGroup[] {
 
 // A check of whether the user may send a direct message to the
 // recipients plus a candidate, or undefined when the user may message
-// anyone. As message_util.make_check_message_permission_for_dm_candidate.
-export function make_dm_permission_check(
+// anyone.
+export function make_check_message_permission_for_dm_candidate(
     recipient_ids: readonly number[],
     state: SuggestionState,
 ): ((candidate_user_id: number) => boolean) | undefined {
@@ -338,7 +338,10 @@ export function get_person_suggestions(
     const check_dm_permission =
         options.dm_permission_recipient_ids === undefined
             ? undefined
-            : make_dm_permission_check(options.dm_permission_recipient_ids, state);
+            : make_check_message_permission_for_dm_candidate(
+                  options.dm_permission_recipient_ids,
+                  state,
+              );
     const filter = (persons: User[]): PersonItem[] => {
         const items: PersonItem[] = persons
             .filter((user) => !excluded.has(user.user_id))

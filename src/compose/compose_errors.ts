@@ -9,7 +9,7 @@ import type {MessageRecipient} from "../state/types.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import type {ComposeError, ComposeField} from "./compose_validate.ts";
 import {
-    dm_permission_error,
+    check_dm_permissions_and_get_error_string,
     dm_recipient_error,
     topic_to_send,
     validate_compose,
@@ -71,7 +71,9 @@ export function create_compose_errors(options: {
     });
     const dm_permission = (): string | undefined => {
         const current = options.recipient();
-        return current.kind === "dm" ? dm_permission_error(current.user_ids, state) : undefined;
+        return current.kind === "dm"
+            ? check_dm_permissions_and_get_error_string(current.user_ids, state)
+            : undefined;
     };
     const recipient_error = (): string | undefined => hint("channel", "dm", "topic") ?? dm_error();
 

@@ -2,7 +2,7 @@
 
 import {message_hash} from "../message_link.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {channel_topic_list_hash, narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
+import {by_channel_topic_list_url, narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 
@@ -32,5 +32,5 @@ export function open_message(state: AppState, message: Message): void {
 }
 
 export function open_channel_topic_list(state: AppState, channel_id: number): void {
-    window.location.hash = channel_topic_list_hash(channel_id, make_narrow_url_context(state));
+    window.location.hash = by_channel_topic_list_url(channel_id, make_narrow_url_context(state));
 }

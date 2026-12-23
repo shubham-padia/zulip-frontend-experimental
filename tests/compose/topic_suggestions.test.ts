@@ -2,9 +2,9 @@ import {describe, expect, it} from "vitest";
 
 import type {TopicOption} from "../../src/compose/topic_suggestions.ts";
 import {
-    get_topic_person_suggestions,
+    get_person_suggestion_for_topic_typeahead,
     get_topic_suggestions,
-    should_suppress_topic_suggestions,
+    should_suppress_topic_typeahead,
     wants_people,
 } from "../../src/compose/topic_suggestions.ts";
 import type {UserItem} from "../../src/typeahead/people_ranking.ts";
@@ -66,25 +66,23 @@ describe("get_topic_suggestions", () => {
     });
 });
 
-describe("should_suppress_topic_suggestions", () => {
+describe("should_suppress_topic_typeahead", () => {
     it("hides the list for a typed topic that nothing else matches", () => {
-        expect(should_suppress_topic_suggestions("", ["a"], realm)).toBe(false);
-        expect(should_suppress_topic_suggestions("release", ["release", "lunch"], realm)).toBe(
-            true,
-        );
-        expect(should_suppress_topic_suggestions(" Release ", ["release"], realm)).toBe(true);
-        expect(should_suppress_topic_suggestions("general chat", [""], realm)).toBe(true);
-        expect(should_suppress_topic_suggestions("lunch", ["lunch", "lunch plans"], realm)).toBe(
+        expect(should_suppress_topic_typeahead("", ["a"], realm)).toBe(false);
+        expect(should_suppress_topic_typeahead("release", ["release", "lunch"], realm)).toBe(true);
+        expect(should_suppress_topic_typeahead(" Release ", ["release"], realm)).toBe(true);
+        expect(should_suppress_topic_typeahead("general chat", [""], realm)).toBe(true);
+        expect(should_suppress_topic_typeahead("lunch", ["lunch", "lunch plans"], realm)).toBe(
             false,
         );
-        expect(should_suppress_topic_suggestions("lun", ["lunch"], realm)).toBe(false);
+        expect(should_suppress_topic_typeahead("lun", ["lunch"], realm)).toBe(false);
     });
     it("suppresses through get_topic_suggestions", () => {
         expect(get_topic_suggestions("release", ["release"], realm, true)).toEqual([]);
     });
 });
 
-describe("get_topic_person_suggestions", () => {
+describe("get_person_suggestion_for_topic_typeahead", () => {
     const base = make_app_state();
     const everyone = {direct_members: [8, 11, 12, 13, 14, 15], direct_subgroups: []};
     const state = make_app_state({
@@ -112,7 +110,7 @@ describe("get_topic_person_suggestions", () => {
         message_user_ids: new Set<number>(),
     };
     const suggest = (query: string, participant_ids: number[]): string[] =>
-        get_topic_person_suggestions(query, state, {
+        get_person_suggestion_for_topic_typeahead(query, state, {
             participant_ids,
             recency,
             stream_id: 9,

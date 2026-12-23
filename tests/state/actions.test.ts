@@ -3149,7 +3149,7 @@ describe("message edits, moves and deletes", () => {
         const {state, actions} = setup(lunch_state());
         const on_moved = vi.fn();
         const stop = on_messages_moved(on_moved);
-        const resolving = actions.toggle_topic_resolved(30, "lunch");
+        const resolving = actions.toggle_resolve_topic(30, "lunch");
         expect(on_moved.mock.calls).toEqual([
             [
                 {
@@ -3743,8 +3743,8 @@ describe("topic actions", () => {
     it("resolves and unresolves a topic, with a notice to the new topic only", async () => {
         const fetch_mock = stub_fetch_sequence([success(), success()]);
         const {actions} = setup();
-        await actions.toggle_topic_resolved(30, "lunch");
-        await actions.toggle_topic_resolved(30, "✔ ✔ lunch");
+        await actions.toggle_resolve_topic(30, "lunch");
+        await actions.toggle_resolve_topic(30, "✔ ✔ lunch");
         const notifications = {
             propagate_mode: "change_all",
             send_notification_to_old_thread: "false",

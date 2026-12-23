@@ -187,11 +187,11 @@ function topics_to_visit(
     };
 }
 
-// Zulip's get_next_topic, for the n key, and Shift+N, which goes only
-// to followed topics. Topics the user left unread in the current
-// topic narrow are skipped once: kept_unread holds the first unread
-// message of each, and is updated.
-export function next_unread_topic(
+// For the n key, and Shift+N, which goes only to followed topics.
+// Topics the user left unread in the current topic narrow are skipped
+// once: kept_unread holds the first unread message of each, and is
+// updated.
+export function get_next_topic(
     state: TopicState,
     narrow: Narrow | undefined,
     kept_unread: Set<number>,

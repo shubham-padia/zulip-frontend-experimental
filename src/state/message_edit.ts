@@ -33,7 +33,7 @@ export function create_message_edit(
     AppActions,
     | "edit_message"
     | "move_messages"
-    | "toggle_topic_resolved"
+    | "toggle_resolve_topic"
     | "delete_message"
     | "delete_topic"
     | "get_message_history"
@@ -179,7 +179,7 @@ export function create_message_edit(
 
         // As the web app's message_edit.toggle_resolve_topic: the
         // notice goes to the topic under its new name only.
-        async toggle_topic_resolved(message_id, topic) {
+        async toggle_resolve_topic(message_id, topic) {
             const new_topic = toggled_resolved_name(topic);
             const request = async (): Promise<void> => {
                 await update_message({

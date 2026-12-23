@@ -1,7 +1,7 @@
 import {flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
-import {LargeAvatar, medium_avatar_url} from "../../src/user_profile/large_avatar.tsx";
+import {LargeAvatar, medium_avatar_url_for_person} from "../../src/user_profile/large_avatar.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -12,7 +12,7 @@ afterEach(() => {
 
 it("asks the server, or Gravatar, for a larger avatar", () => {
     const url = (avatar_url: string | null): string =>
-        medium_avatar_url(make_user({user_id: 8, avatar_url, avatar_version: 3}));
+        medium_avatar_url_for_person(make_user({user_id: 8, avatar_url, avatar_version: 3}));
     expect(url(null)).toBe("/avatar/8/medium?version=3");
     expect(url("/user_avatars/2/hamlet.png")).toBe("/avatar/8/medium?version=3");
     expect(url("https://secure.gravatar.com/avatar/1234?d=identicon")).toBe(

@@ -25,11 +25,11 @@ import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import type {ProfileFieldValue} from "./user_card_data.ts";
 import {
-    last_seen_status,
+    get_user_time,
     needs_presence_fetch,
     profile_summary_fields,
     user_card_role_text,
-    user_local_time,
+    user_last_seen_time_status,
 } from "./user_card_data.ts";
 import {UserChipContent} from "./user_chip.tsx";
 
@@ -180,7 +180,7 @@ export function UserCardDetails(props: {
     const local_time = createMemo(() =>
         state.is_spectator || !props.user.is_active
             ? undefined
-            : user_local_time(props.user, now(), state.user_settings.twenty_four_hour_time),
+            : get_user_time(props.user, now(), state.user_settings.twenty_four_hour_time),
     );
     const status_text = (): string | undefined => state.user_status_texts[props.user.user_id];
     async function clear_status(): Promise<void> {
@@ -261,7 +261,7 @@ export function UserCardDetails(props: {
                             <span class="user-card-meta-text">
                                 {presence_loading()
                                     ? $t({defaultMessage: "Loading…"})
-                                    : last_seen_status(state, props.user.user_id, now())}
+                                    : user_last_seen_time_status(state, props.user.user_id, now())}
                             </span>
                         </div>
                     </Show>

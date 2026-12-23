@@ -10,7 +10,7 @@ import {open_next_conversation} from "../routing/open_view.ts";
 import type {AppState} from "../state/types.ts";
 
 import {hotkey_feedback} from "./hotkey_feedback.ts";
-import {next_unread_direct_message, next_unread_topic} from "./next_unread.ts";
+import {get_next_topic, next_unread_direct_message} from "./next_unread.ts";
 
 // The first unread message of topics the user left while they still
 // had unread messages, as Zulip's topics_kept_unread_by_user.
@@ -34,7 +34,7 @@ export function go_to_next_unread_topic(
     narrow: Narrow | undefined,
     options: {only_followed_topics: boolean},
 ): void {
-    const next = next_unread_topic(state, narrow, kept_unread(state), {
+    const next = get_next_topic(state, narrow, kept_unread(state), {
         ...options,
         collapsed_sections: load_collapsed_sections(),
     });

@@ -7,7 +7,7 @@ import {For, Show} from "solid-js";
 
 import {$t, intl} from "../i18n.ts";
 import {get_recipient_names} from "../people.ts";
-import {last_seen_status} from "../popovers/user_card_data.ts";
+import {user_last_seen_time_status} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState} from "../state/types.ts";
 import "./user_tooltip.css";
@@ -82,7 +82,7 @@ export function get_user_tooltip_data(
     if (options.should_show_status && status_text !== undefined && status_text !== "") {
         data.lines.push(status_text);
     }
-    data.lines.push(last_seen_status(state, user_id, options.now));
+    data.lines.push(user_last_seen_time_status(state, user_id, options.now));
     return data;
 }
 

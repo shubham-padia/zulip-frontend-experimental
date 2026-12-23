@@ -17,8 +17,7 @@ const SEEN_HEIGHT_PX = 120;
 // again as it scrolls into view.
 const THRESHOLDS = Array.from({length: 11}, (_, step) => step / 10);
 
-// As the web app's viewport_is_visible_and_focused.
-function is_user_looking(): boolean {
+function viewport_is_visible_and_focused(): boolean {
     return document.hasFocus() && !is_page_covered();
 }
 
@@ -63,7 +62,7 @@ export function create_read_tracker(options: {
 
     async function send(): Promise<void> {
         timer = undefined;
-        if (!is_user_looking()) {
+        if (!viewport_is_visible_and_focused()) {
             return;
         }
         options.note_visible(visible);

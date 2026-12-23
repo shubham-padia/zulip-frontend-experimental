@@ -157,7 +157,7 @@ export function make_fake_actions(): AppActions & {
             return ["lunch", "dinner"];
         },
         mark_one_time_notice_as_read: record("mark_one_time_notice_as_read"),
-        toggle_topic_resolved: record("toggle_topic_resolved"),
+        toggle_resolve_topic: record("toggle_resolve_topic"),
         delete_topic: record("delete_topic"),
         unstar_all_messages_in_topic: record("unstar_all_messages_in_topic"),
         mark_as_unread_from: record("mark_as_unread_from"),

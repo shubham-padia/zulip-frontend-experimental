@@ -4,7 +4,7 @@ import {Show, createMemo, onSettled} from "solid-js";
 import {$t} from "../i18n.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
-import {narrow_typists} from "../state/typing.ts";
+import {get_users_typing_for_narrow} from "../state/typing.ts";
 import "./typing_notifications.css";
 
 // What the typing line says for these typists' names, as
@@ -44,7 +44,7 @@ export function TypingNotifications(props: {
     );
     const text = createMemo(() =>
         typing_notification_text(
-            narrow_typists(state, props.narrow).map(
+            get_users_typing_for_narrow(state, props.narrow).map(
                 (user_id) => state.users[user_id]?.full_name ?? "",
             ),
         ),
