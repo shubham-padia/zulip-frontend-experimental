@@ -390,6 +390,14 @@ describe("AppLayout", () => {
         expect(title()).toBeUndefined();
         expect(container.querySelector(".phone-tabs-hidden")).not.toBeNull();
         expect(container.querySelector(".phone-bar-name")!.textContent).toBe("Denmark");
+        // The name opens the channel's menu, and says so.
+        const name_button = container.querySelector<HTMLElement>(".phone-bar-title-button")!;
+        expect(name_button.getAttribute("aria-expanded")).toBe("false");
+        name_button.click();
+        flush();
+        expect(name_button.getAttribute("aria-expanded")).toBe("true");
+        name_button.click();
+        flush();
     });
 
     it("shows a search in place of a phone's title", async () => {
