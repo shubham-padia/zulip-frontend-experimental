@@ -109,7 +109,10 @@ it("shows the server's search highlights", async () => {
     expect(block.querySelector(":scope .recipient-header-topic .highlight")!.textContent).toBe(
         "lunch",
     );
-    const rows = block.querySelectorAll(".message-row");
+    // Each result has a header of its own, since a search may lack the
+    // messages between two of the same topic.
+    expect(app.container.querySelectorAll(".recipient-block")).toHaveLength(2);
+    const rows = app.container.querySelectorAll(".message-row");
     expect(rows[0]!.querySelector(":scope .message-body .highlight")!.textContent).toBe("lunch");
     expect(rows[1]!.querySelector(".message-body")!.textContent).toBe("other");
     expect(rows[1]!.querySelector(".highlight")).toBeNull();
