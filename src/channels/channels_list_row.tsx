@@ -3,17 +3,16 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, onSettled} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
 import {Button} from "../controls/button.tsx";
 import {$t, intl} from "../i18n.ts";
-import {ChannelIcon, UsersIcon} from "../icons.tsx";
+import {UsersIcon} from "../icons.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
-import {subscription_color} from "../state/channel_info.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
 import {can_toggle_subscription} from "./channel_permissions.ts";
 import {remember_channel_settings_tab, remembered_tab} from "./channel_settings_pane.tsx";
+import {ChannelTile} from "./channel_tile.tsx";
 import {TrafficIcon} from "./channels_overlay_icons.tsx";
 import {channel_settings_hash} from "./channels_route.ts";
 
@@ -98,16 +97,7 @@ export function ChannelRow(props: {
                 class="channels-overlay-row-link"
                 href={url()}
             >
-                <span
-                    class="channels-overlay-row-icon"
-                    style={{
-                        color: vivid_channel_color(
-                            subscription_color(state, props.channel.stream_id),
-                        ),
-                    }}
-                >
-                    <ChannelIcon class="channels-overlay-icon" channel={props.channel} />
-                </span>
+                <ChannelTile channel={props.channel} />
                 <span class="channels-overlay-row-text">
                     <span dir="auto" class="channels-overlay-row-name">
                         {props.channel.name}

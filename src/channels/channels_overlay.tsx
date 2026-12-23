@@ -105,71 +105,76 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
             }}
             on_close={props.on_close}
         >
-            <div class="channels-overlay-panel">
-                <header class="channels-overlay-header">
-                    <Show when={open_channel_id()}>
-                        {(channel_id) => (
-                            <OverlayBackLink
-                                href={channels_tab_hash(
-                                    is_subscribed_to(state, channel_id()) ? "subscribed" : "all",
-                                )}
-                                label={$t({defaultMessage: "Back"})}
+            <Show
+                when={is_creating()}
+                fallback={
+                    <div class="channels-overlay-body">
+                        <div class="channels-overlay-list-pane">
+                            <header class="channels-overlay-header">
+                                <h2 id={title_id} class="channels-overlay-title">
+                                    {$t({defaultMessage: "Channels"})}
+                                </h2>
+                                <Show when={can_create()}>
+                                    <ButtonLink
+                                        variant="secondary"
+                                        class="channels-overlay-create"
+                                        data-tooltip={$t({defaultMessage: "Create new channel"})}
+                                        data-tooltip-hotkey="N"
+                                        href={new_channel_hash}
+                                    >
+                                        <PlusIcon class="channels-overlay-create-icon" />
+                                        {$t({defaultMessage: "New channel"})}
+                                    </ButtonLink>
+                                </Show>
+                            </header>
+                            <ChannelList
+                                route={props.route}
+                                filter={filter()}
+                                on_filter={set_filter}
+                                dialog={() => dialog}
                             />
-                        )}
-                    </Show>
-                    <h2 id={title_id} class="channels-overlay-title">
-                        {is_creating()
-                            ? $t({defaultMessage: "Create channel"})
-                            : $t({defaultMessage: "Channels"})}
-                    </h2>
-                    <Show when={can_create() && !is_creating()}>
-                        <ButtonLink
-                            variant="primary"
-                            class="channels-overlay-create"
-                            data-tooltip={$t({defaultMessage: "Create new channel"})}
-                            data-tooltip-hotkey="N"
-                            href={new_channel_hash}
-                        >
-                            <PlusIcon class="channels-overlay-create-icon" />
-                            {$t({defaultMessage: "Create channel"})}
-                        </ButtonLink>
-                    </Show>
-                    <IconButton
-                        class="channels-overlay-close"
-                        label={$t({defaultMessage: "Close"})}
-                        icon={CloseIcon}
-                        size="large"
-                        onClick={() => {
-                            props.on_close();
-                        }}
-                    />
-                </header>
-                <Show
-                    when={is_creating()}
-                    fallback={
-                        <div class="channels-overlay-body">
-                            <div class="channels-overlay-list-pane">
-                                <ChannelList
-                                    route={props.route}
-                                    filter={filter()}
-                                    on_filter={set_filter}
-                                    dialog={() => dialog}
-                                />
-                            </div>
-                            <div class="channels-overlay-settings-pane">
-                                <SettingsPane route={props.route} />
-                            </div>
                         </div>
-                    }
-                >
+                        <div class="channels-overlay-settings-pane">
+                            <Show when={open_channel_id()}>
+                                {(channel_id) => (
+                                    <OverlayBackLink
+                                        href={channels_tab_hash(
+                                            is_subscribed_to(state, channel_id())
+                                                ? "subscribed"
+                                                : "all",
+                                        )}
+                                        label={$t({defaultMessage: "Back"})}
+                                    />
+                                )}
+                            </Show>
+                            <SettingsPane route={props.route} />
+                        </div>
+                    </div>
+                }
+            >
+                <div class="channels-overlay-panel">
+                    <header class="channels-overlay-header">
+                        <h2 id={title_id} class="channels-overlay-title">
+                            {$t({defaultMessage: "Create channel"})}
+                        </h2>
+                    </header>
                     <CreateChannelForm
                         folder_id={props.route.kind === "new" ? props.route.folder_id : undefined}
                         // As the web app, what the user looked for
                         // and did not find names the new channel.
                         initial_name={filter().trim()}
                     />
-                </Show>
-            </div>
+                </div>
+            </Show>
+            <IconButton
+                class="channels-overlay-close"
+                label={$t({defaultMessage: "Close"})}
+                icon={CloseIcon}
+                size="large"
+                onClick={() => {
+                    props.on_close();
+                }}
+            />
         </OverlayModal>
     );
 }

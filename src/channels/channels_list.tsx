@@ -2,11 +2,21 @@
 // the web app's stream_settings_ui.ts.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
+import {
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onSettled,
+    untrack,
+} from "solid-js";
 
+import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {SettingsFilterInput} from "../settings/settings_controls.tsx";
+import {SettingsIcon} from "../settings/settings_icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_subscribed_to} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
@@ -43,6 +53,12 @@ export function ChannelList(props: {
     // As the web app, the list opens sorted by name.
     const [sort, set_sort] = createSignal<ChannelSort>("name");
     const filters = create_channel_list_filters(highlighted_id);
+    const options_id = createUniqueId();
+    // Open to begin with where a folder's menu chose the folder.
+    const [chosen_options, set_chosen_options] = createSignal<boolean>();
+    const has_changed_options = (): boolean =>
+        sort() !== "name" || filters.folder() !== "any" || filters.archived() !== "non_archived";
+    const shows_options = (): boolean => chosen_options() ?? has_changed_options();
     let filter_input: HTMLInputElement | undefined;
     onSettled(() => {
         if (highlighted_id() === undefined) {
@@ -141,8 +157,6 @@ export function ChannelList(props: {
     return (
         <>
             <div class="channels-overlay-toolbar">
-                <ChannelsTabs tab={tab()} />
-                <SortToggle sort={sort()} on_change={set_sort} />
                 <SettingsFilterInput
                     class="channels-overlay-filter"
                     value={props.filter}
@@ -157,7 +171,27 @@ export function ChannelList(props: {
                         }
                     }}
                 />
-                <ChannelListSelects filters={filters} />
+                <Button
+                    variant="secondary"
+                    class={[
+                        "channels-overlay-options-button",
+                        {"channels-overlay-options-changed": has_changed_options()},
+                    ]}
+                    aria-expanded={shows_options() ? "true" : "false"}
+                    aria-controls={options_id}
+                    data-tooltip={$t({defaultMessage: "Folder and order"})}
+                    onClick={() => {
+                        set_chosen_options(!shows_options());
+                    }}
+                >
+                    <SettingsIcon name="sliders" class="channels-overlay-options-icon" />
+                    {$t({defaultMessage: "Filter"})}
+                </Button>
+                <div id={options_id} class="channels-overlay-options" hidden={!shows_options()}>
+                    <ChannelListSelects filters={filters} />
+                    <SortToggle sort={sort()} on_change={set_sort} />
+                </div>
+                <ChannelsTabs tab={tab()} />
             </div>
             <Show when={subscriptions.error()}>
                 {(message) => (
