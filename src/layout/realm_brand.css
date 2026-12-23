@@ -18,7 +18,7 @@
     width: calc(var(--scaled-px) * 26);
     height: calc(var(--scaled-px) * 26);
     object-fit: cover;
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     box-shadow: var(--box-shadow-navbar-brand-icon);
 }
 

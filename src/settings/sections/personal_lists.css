@@ -181,7 +181,7 @@
 .settings-avatar-picker-image {
     width: calc(var(--scaled-px) * 32);
     height: calc(var(--scaled-px) * 32);
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
     object-fit: cover;
 }
 

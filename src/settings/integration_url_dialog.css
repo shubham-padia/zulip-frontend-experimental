@@ -64,7 +64,7 @@
     padding: 3px 6px;
     background-color: var(--color-background-input);
     border: 1px solid var(--color-line-strong);
-    border-radius: 9px;
+    border-radius: var(--border-radius-button);
 
     &:focus-within {
         border-color: var(--color-border-input-focus);
@@ -80,7 +80,7 @@
     padding-block: 0;
     padding-inline: 8px 2px;
     background-color: var(--color-background-hover-popover-menu);
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
 }
 
 .integration-url-pill-input {
@@ -109,5 +109,5 @@
     font-size: calc(var(--scaled-px) * 13);
     overflow-wrap: anywhere;
     background-color: var(--color-background-hover-popover-menu);
-    border-radius: 9px;
+    border-radius: var(--border-radius-button);
 }

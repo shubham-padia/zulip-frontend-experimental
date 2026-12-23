@@ -15,7 +15,7 @@
        one would be drawn in high contrast themes. */
     padding: 3px;
     border: 0 solid var(--color-line);
-    border-radius: 10px;
+    border-radius: var(--border-radius-button);
     pointer-events: none;
 
     /* A message without a sender's line keeps its time hidden, so a
@@ -75,7 +75,7 @@
     color: var(--color-text-muted);
     background: none;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
     opacity: 0;
     transform: translateX(calc(4px * var(--inline-direction)));
@@ -263,7 +263,7 @@
     color: var(--color-text-default);
     background-color: var(--color-background-input);
     border: 1px solid var(--color-border-input-focus);
-    border-radius: 10px;
+    border-radius: var(--border-radius-button);
     outline: 0;
     box-shadow: var(--box-shadow-input-focus);
     resize: vertical;
@@ -348,7 +348,7 @@
     font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-move-warning);
     background-color: var(--color-background-move-warning);
-    border-radius: 9px;
+    border-radius: var(--border-radius-button);
 }
 
 .message-move-unsubscribed {
@@ -414,7 +414,7 @@
     color: var(--color-text-notice);
     background-color: var(--color-background-notice);
     backdrop-filter: blur(12px);
-    border-radius: 12px;
+    border-radius: 8px;
     box-shadow: var(--box-shadow-notice);
     animation: message-notice-enter var(--duration-dialog) var(--easing-frosted);
 }

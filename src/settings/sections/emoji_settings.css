@@ -46,7 +46,7 @@
     width: calc(var(--scaled-px) * 56);
     height: calc(var(--scaled-px) * 56);
     border: 1px dashed var(--color-line-strong);
-    border-radius: 8px;
+    border-radius: var(--border-radius-button);
     color: var(--color-text-muted);
 }
 

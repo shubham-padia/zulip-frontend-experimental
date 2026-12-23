@@ -5,7 +5,7 @@
     z-index: 1000;
     padding: 8px 14px;
     border: 1px solid var(--color-border-popover-menu);
-    border-radius: 10px;
+    border-radius: var(--border-radius-button);
     background-color: var(--color-background-popover-menu);
     color: var(--color-text-default);
     font: inherit;

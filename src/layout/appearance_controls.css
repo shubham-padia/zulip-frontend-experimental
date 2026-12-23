@@ -17,7 +17,7 @@
     gap: 2px;
     padding: 3px;
     background-color: var(--color-background-segmented-control);
-    border-radius: 10px;
+    border-radius: var(--border-radius-button);
 }
 
 .appearance-control {
@@ -31,7 +31,7 @@
     color: var(--color-text-muted);
     background: none;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
     transition:
         background-color 150ms,
