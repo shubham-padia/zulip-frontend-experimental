@@ -690,8 +690,10 @@
 
 /* As in Zulip, a person's status emoji follows their name. */
 .dm-status-emoji {
-    font-size: calc(var(--base-font-size-px) + 0.5px);
+    font-size: 0.9em;
     line-height: 1;
+    /* Centers the image on the capitals. */
+    vertical-align: -0.15em;
 }
 
 .dm-bot-icon {
