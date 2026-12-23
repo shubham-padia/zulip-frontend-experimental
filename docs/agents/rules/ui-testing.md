@@ -33,7 +33,8 @@ must be verified before a UI change is ready.
 
 - Do live updates from server events work?
 - Does keyboard navigation work, including tabbing and shortcuts?
-- Do screen readers get sensible labels and roles?
+- Do screen readers get sensible labels and roles? Follow level AA of
+  [WCAG 2.2](https://www.w3.org/TR/WCAG22/), as Zulip does.
 - For the message view, try channel, topic, direct message and
   Combined feed narrows.
 - For compose, test channel messages and direct messages.
