@@ -672,7 +672,7 @@ function default_line(terms: readonly NarrowCanonicalTerm[]): string[] {
 // The current view, to search within it, for an empty search bar.
 export function current_narrow_lines(
     narrow: Narrow | undefined,
-    current_user_id: number,
+    context: NarrowTermContext,
 ): string[][] {
     if (narrow === undefined) {
         return [];
@@ -680,8 +680,13 @@ export function current_narrow_lines(
     if (narrow.kind === "combined_feed") {
         return [["in:home"]];
     }
-    const terms = narrow_to_terms(narrow, current_user_id);
-    if (terms.length === 0) {
+    const terms = narrow_to_terms(narrow, context.current_user_id);
+    // A link may lead to a channel the user cannot see, which is
+    // nothing to search within.
+    const is_valid = terms.every(
+        (term) => convert_suggestion_to_term(term_to_suggestion(term), context) !== undefined,
+    );
+    if (terms.length === 0 || !is_valid) {
         return [];
     }
     if (narrow.kind === "topic") {
@@ -999,7 +1004,7 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
     const lines = make_lines();
     const query_is_empty = options.pill_terms.length === 0 && text_terms.length === 0;
     if (query_is_empty) {
-        for (const line of current_narrow_lines(options.narrow, state.current_user_id)) {
+        for (const line of current_narrow_lines(options.narrow, context)) {
             lines.push(line);
         }
     }
