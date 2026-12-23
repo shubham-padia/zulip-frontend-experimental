@@ -52,6 +52,103 @@
         }
     }
 
+    /* The arrow is drawn with gradients, as an image could not follow
+       the text's color. */
+    select.field-input {
+        --select-arrow-size: calc(var(--scaled-px) * 5);
+        --select-arrow-start: linear-gradient(
+            45deg,
+            transparent 42%,
+            currentcolor 42% 58%,
+            transparent 58%
+        );
+        --select-arrow-end: linear-gradient(
+            -45deg,
+            transparent 42%,
+            currentcolor 42% 58%,
+            transparent 58%
+        );
+
+        padding-inline-end: calc(var(--scaled-px) * 30);
+        text-overflow: ellipsis;
+        appearance: none;
+        background-image: var(--select-arrow-start), var(--select-arrow-end);
+        background-repeat: no-repeat;
+        background-position:
+            right calc(12px + var(--select-arrow-size) - 1px) center,
+            right 12px center;
+        background-size: var(--select-arrow-size) var(--select-arrow-size);
+        cursor: pointer;
+
+        &:dir(rtl) {
+            background-position:
+                left 12px center,
+                left calc(12px + var(--select-arrow-size) - 1px) center;
+        }
+
+        &:disabled {
+            cursor: default;
+        }
+    }
+
+    /* A checkbox. The overlay of the settings gives it their colors. */
+    .field-checkbox {
+        --field-checkbox-fill: var(--color-accent);
+        --field-checkbox-fill-hover: var(--color-accent-hover);
+        --field-checkbox-tick: var(--color-on-accent);
+
+        box-sizing: border-box;
+        flex: none;
+        width: calc(var(--scaled-px) * 16);
+        height: calc(var(--scaled-px) * 16);
+        margin: 0;
+        background-color: var(--color-background-input);
+        border: 1px solid
+            light-dark(hsl(240deg 7% 62%), hsl(0deg 0% 100% / 40%));
+        border-radius: 5px;
+        appearance: none;
+        cursor: pointer;
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        &:checked {
+            background-color: var(--field-checkbox-fill);
+            background-image:
+                linear-gradient(
+                    -45deg,
+                    transparent 47%,
+                    var(--field-checkbox-tick) 47% 60%,
+                    transparent 60%
+                ),
+                linear-gradient(
+                    45deg,
+                    transparent 45%,
+                    var(--field-checkbox-tick) 45% 60%,
+                    transparent 60%
+                );
+            background-repeat: no-repeat;
+            background-position:
+                calc(var(--scaled-px) * 6) calc(var(--scaled-px) * 3),
+                calc(var(--scaled-px) * 2) calc(var(--scaled-px) * 6);
+            background-size:
+                calc(var(--scaled-px) * 7) calc(var(--scaled-px) * 9),
+                calc(var(--scaled-px) * 5) calc(var(--scaled-px) * 5);
+            border-color: var(--field-checkbox-fill);
+        }
+
+        &:hover:not(:disabled) {
+            border-color: var(--field-checkbox-fill);
+        }
+
+        &:checked:hover:not(:disabled) {
+            background-color: var(--field-checkbox-fill-hover);
+            border-color: var(--field-checkbox-fill-hover);
+        }
+    }
+
     textarea.field-input {
         padding-block: 7px;
         resize: vertical;

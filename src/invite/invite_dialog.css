@@ -94,8 +94,7 @@
     & input {
         flex: none;
         /* Centered on the first line, whatever the font size. */
-        margin: calc(3px + (var(--base-font-size-px) - 15px) * 0.7) 0 0;
-        accent-color: var(--color-accent);
+        margin: calc(1.5px + (var(--base-font-size-px) - 15px) * 0.2) 0 0;
     }
 }
 

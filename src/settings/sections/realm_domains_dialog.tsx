@@ -96,7 +96,7 @@ export function RealmDomainsDialog(props: {on_close: () => void}): JSX.Element {
                                     <input
                                         id={subdomains_id}
                                         type="checkbox"
-                                        class="settings-checkbox-input"
+                                        class="field-checkbox settings-checkbox-input"
                                         checked={realm_domain.allow_subdomains}
                                         aria-label={$t({defaultMessage: "Allow subdomains"})}
                                         aria-labelledby={`${subdomains_id} ${name_id}`}
@@ -174,7 +174,7 @@ export function RealmDomainsDialog(props: {on_close: () => void}): JSX.Element {
                     <td class="settings-table-cell">
                         <input
                             type="checkbox"
-                            class="settings-checkbox-input"
+                            class="field-checkbox settings-checkbox-input"
                             checked={new_allow_subdomains()}
                             aria-label={$t({defaultMessage: "Allow subdomains"})}
                             onChange={(event) => {

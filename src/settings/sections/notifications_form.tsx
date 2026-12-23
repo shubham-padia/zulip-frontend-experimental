@@ -310,7 +310,7 @@ function TableCheckbox(props: {
     return (
         <input
             type="checkbox"
-            class="settings-checkbox-input notification-table-checkbox"
+            class="field-checkbox settings-checkbox-input notification-table-checkbox"
             aria-labelledby={props.labelled_by}
             checked={props.checked}
             disabled={props.disabled}

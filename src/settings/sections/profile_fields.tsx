@@ -208,7 +208,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                         >
                                             <input
                                                 type="checkbox"
-                                                class="settings-checkbox-input profile-fields-checkbox"
+                                                class="field-checkbox settings-checkbox-input profile-fields-checkbox"
                                                 id={`profile-field-${field.id}-display`}
                                                 aria-label={$t({
                                                     defaultMessage: "Display on user card",
@@ -235,7 +235,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                 <td class="settings-table-cell profile-fields-check-column">
                                     <input
                                         type="checkbox"
-                                        class="settings-checkbox-input profile-fields-checkbox"
+                                        class="field-checkbox settings-checkbox-input profile-fields-checkbox"
                                         id={`profile-field-${field.id}-required`}
                                         aria-label={$t({defaultMessage: "Required"})}
                                         aria-labelledby={`profile-field-${field.id}-required ${name_id(field.id)}`}

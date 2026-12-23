@@ -485,7 +485,7 @@ export function LinkifierSettings(): JSX.Element {
                                 <td class="settings-table-cell linkifier-convert-cell">
                                     <input
                                         type="checkbox"
-                                        class="settings-checkbox-input"
+                                        class="field-checkbox settings-checkbox-input"
                                         checked={(linkifier.reverse_template ?? "") !== ""}
                                         disabled
                                         aria-label={$t({

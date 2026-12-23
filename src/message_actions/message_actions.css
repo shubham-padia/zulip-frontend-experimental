@@ -20,6 +20,25 @@
         border-color 180ms,
         box-shadow 180ms;
 
+    /* A message without a sender's line keeps its time hidden, so a
+       star can have that place. */
+    .message-row:not(.message-row-includes-sender) > & {
+        inset-inline-end: 11px;
+    }
+
+    @media (width < 768px) {
+        .message-row:not(.message-row-includes-sender):is(
+                :hover,
+                :focus-within,
+                .message-row-touch-controls
+            )
+            > & {
+            inset-inline-end: calc(
+                20px + (var(--base-font-size-px) - 3px) * 4.9
+            );
+        }
+    }
+
     .message-row:is(
             :focus-within,
             .message-row-popover-open,
@@ -378,11 +397,6 @@
     gap: 8px;
     margin-bottom: 8px;
     cursor: pointer;
-
-    & input {
-        margin: 0;
-        accent-color: var(--color-accent);
-    }
 }
 
 /* Notices, at the bottom center of the screen. */

@@ -2,6 +2,8 @@
 // (Apache-2.0): everyone may add tasks and check them off, and the
 // list's author may change its title.
 
+import "../controls/field.css";
+
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal} from "solid-js";
 
@@ -82,7 +84,7 @@ export function TodoWidget(props: {
                             >
                                 <input
                                     type="checkbox"
-                                    class="todo-task-checkbox"
+                                    class="field-checkbox todo-task-checkbox"
                                     checked={task().completed}
                                     onClick={(event) => {
                                         // The box shows the task's state from

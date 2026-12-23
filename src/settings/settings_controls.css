@@ -316,51 +316,35 @@
 
 .settings-checkbox-input,
 .settings-radio-input {
-    flex-shrink: 0;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
     /* Centered on the first line of its label. */
     margin: calc(
             (var(--base-font-size-px) * 1.4667 - var(--scaled-px) * 16) / 2
         )
         0 0;
-    border: 1px solid var(--color-border-settings-checkbox);
+    border-color: var(--color-border-settings-checkbox);
     background-color: var(--color-background-settings-page);
+}
+
+.settings-checkbox-input {
+    --field-checkbox-fill: var(--color-settings-checkbox);
+    --field-checkbox-fill-hover: var(--color-settings-checkbox-hover);
+    --field-checkbox-tick: var(--color-settings-checkbox-check);
+}
+
+.settings-radio-input {
+    flex-shrink: 0;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 50%;
     appearance: none;
     cursor: pointer;
 }
 
-.settings-checkbox-input {
-    border-radius: 4px;
-}
-
-.settings-radio-input {
-    border-radius: 50%;
-}
-
 .settings-checkbox-input:checked {
-    border-color: var(--color-settings-checkbox);
-    background-color: var(--color-settings-checkbox);
-    background-image:
-        linear-gradient(
-            -45deg,
-            transparent 47%,
-            var(--color-settings-checkbox-check) 47% 60%,
-            transparent 60%
-        ),
-        linear-gradient(
-            45deg,
-            transparent 45%,
-            var(--color-settings-checkbox-check) 45% 60%,
-            transparent 60%
-        );
-    background-repeat: no-repeat;
-    background-position:
-        calc(var(--scaled-px) * 6) calc(var(--scaled-px) * 3),
-        calc(var(--scaled-px) * 2) calc(var(--scaled-px) * 6);
-    background-size:
-        calc(var(--scaled-px) * 7) calc(var(--scaled-px) * 9),
-        calc(var(--scaled-px) * 5) calc(var(--scaled-px) * 5);
+    border-color: var(--field-checkbox-fill);
+    background-color: var(--field-checkbox-fill);
 }
 
 .settings-radio-input:checked {
@@ -378,6 +362,7 @@
 .settings-checkbox-input:disabled {
     border-color: var(--color-border-settings-checkbox-disabled);
     background-color: var(--color-background-settings-input-disabled);
+    opacity: 1;
     cursor: not-allowed;
 }
 
@@ -393,8 +378,8 @@
 }
 
 .settings-checkbox-input:checked:not(:disabled):hover {
-    border-color: var(--color-settings-checkbox-hover);
-    background-color: var(--color-settings-checkbox-hover);
+    border-color: var(--field-checkbox-fill-hover);
+    background-color: var(--field-checkbox-fill-hover);
 }
 
 .settings-radio-input:disabled {

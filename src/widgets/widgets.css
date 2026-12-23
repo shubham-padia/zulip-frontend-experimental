@@ -167,13 +167,7 @@
 }
 
 .todo-task-checkbox {
-    flex: none;
-    width: 1.1em;
-    height: 1.1em;
-    margin: 0;
     align-self: center;
-    accent-color: var(--color-accent);
-    cursor: pointer;
 }
 
 .todo-task-name {

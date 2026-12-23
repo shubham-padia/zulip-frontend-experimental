@@ -325,6 +325,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                         <label class="invite-checkbox">
                             <input
                                 type="checkbox"
+                                class="field-checkbox"
                                 checked={notify()}
                                 onChange={(event) => {
                                     set_notify(event.currentTarget.checked);
@@ -367,7 +368,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                             <label class="invite-checkbox">
                                 <input
                                     type="checkbox"
-                                    class="invite-default-channels"
+                                    class="field-checkbox invite-default-channels"
                                     checked={use_default_channels()}
                                     onChange={(event) => {
                                         set_use_default_channels(event.currentTarget.checked);
@@ -422,7 +423,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                     <label class="invite-checkbox">
                                         <input
                                             type="checkbox"
-                                            class="invite-custom-welcome"
+                                            class="field-checkbox invite-custom-welcome"
                                             checked={send_custom_welcome()}
                                             onChange={(event) => {
                                                 set_send_custom_welcome(
@@ -437,6 +438,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                 <label class="invite-checkbox">
                                     <input
                                         type="checkbox"
+                                        class="field-checkbox"
                                         checked={use_realm_welcome()}
                                         onChange={(event) => {
                                             set_use_realm_welcome(event.currentTarget.checked);

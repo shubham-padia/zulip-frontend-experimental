@@ -10,6 +10,7 @@
 // and show "Save changes" and "Discard" there instead, as the web
 // app does; see create_pending_changes.
 
+import "../controls/field.css";
 import "./settings_controls.css";
 import "./settings_theme.css";
 
@@ -523,7 +524,7 @@ export function SettingsCheckbox(props: {
             <input
                 id={id}
                 type="checkbox"
-                class="settings-checkbox-input"
+                class="field-checkbox settings-checkbox-input"
                 checked={props.checked}
                 disabled={props.disabled}
                 onChange={(event) => {
