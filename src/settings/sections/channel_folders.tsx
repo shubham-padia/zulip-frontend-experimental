@@ -47,6 +47,8 @@ import {
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
+import {AdminOnlyBanner} from "./realm_section_shared.tsx";
+
 function FolderDescription(props: {folder: ChannelFolderSettings}): JSX.Element {
     return (
         <RenderedContent
@@ -451,6 +453,7 @@ export function ChannelFoldersSection(): JSX.Element {
                     </SettingsEmptyState>
                 }
             >
+                <AdminOnlyBanner />
                 <SettingsListHeader title={$t({defaultMessage: "Channel folders"})}>
                     <SaveStatusIndicator status={order_status.status()} />
                     <Show when={is_admin()}>

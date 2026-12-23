@@ -113,6 +113,9 @@ describe("DefaultChannelsSettings", () => {
         rendered = render_with_app(() => <DefaultChannelsSettings />, {
             state: default_channel_state(400),
         });
+        expect(rendered.container.querySelector(".settings-banner")?.textContent).toBe(
+            "Only organization administrators can edit these settings.",
+        );
         expect(rendered.container.textContent).not.toContain("Add channel");
         expect(rendered.container.querySelector(".settings-icon-button")).toBeNull();
     });

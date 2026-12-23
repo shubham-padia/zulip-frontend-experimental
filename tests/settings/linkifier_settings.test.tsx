@@ -129,6 +129,9 @@ describe("LinkifierSettings", () => {
 
     it("is read-only for members, and hides newer columns from older servers", () => {
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state(400)});
+        expect(rendered.container.querySelector(".settings-banner")?.textContent).toBe(
+            "Only organization administrators can edit these settings.",
+        );
         expect(rendered.container.textContent).not.toContain("Add linkifier");
         expect(rendered.container.querySelector(".settings-icon-button")).toBeNull();
         expect(rendered.container.querySelector(".row-move-handle")).toBeNull();

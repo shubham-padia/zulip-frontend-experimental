@@ -135,6 +135,9 @@ describe("ChannelFoldersSection", () => {
     it("lets members only view a folder's details", () => {
         rendered = render_with_app(() => <ChannelFoldersSection />, {state: folder_state(400)});
         const {container} = rendered;
+        expect(container.querySelector(".settings-banner")?.textContent).toBe(
+            "Only organization administrators can edit these settings.",
+        );
         expect(container.textContent).not.toContain("Add a new channel folder");
         expect(container.querySelector(".row-move-handle")).toBeNull();
         container.querySelector<HTMLButtonElement>("[aria-label='View details']")!.click();
