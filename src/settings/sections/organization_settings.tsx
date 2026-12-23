@@ -12,7 +12,6 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, flush, onSettled} from "solid-js";
 import * as z from "zod/mini";
 
-import {HelpLink} from "../../controls/help_link.tsx";
 import {$t} from "../../i18n.ts";
 import {narrow_near_hash} from "../../narrow_url.ts";
 import {find_welcome_bot} from "../../people.ts";
@@ -135,11 +134,7 @@ function AnnouncementChannelField(props: {
     disabled: boolean;
 }): JSX.Element {
     return (
-        <SettingsField
-            label={props.label}
-            for_id={props.id}
-            {...(props.help_url !== undefined && {help_url: props.help_url})}
-        >
+        <SettingsField label={props.label} for_id={props.id} help_url={props.help_url}>
             <SettingsDropdown
                 id={props.id}
                 value={props.field.value()}
@@ -375,13 +370,10 @@ function OnboardingSettings(): JSX.Element {
                 })
             }
         >
-            <div class="settings-field">
-                <div class="settings-field-label-row">
-                    <span class="settings-field-label">
-                        {$t({defaultMessage: "Default profile pictures for new users"})}
-                    </span>
-                    <HelpLink url={help_url("configure-default-profile-pictures")} />
-                </div>
+            <SettingsField
+                label={$t({defaultMessage: "Default profile pictures for new users"})}
+                help_url={help_url("configure-default-profile-pictures")}
+            >
                 <SettingsRadioList
                     label={$t({defaultMessage: "Default profile pictures for new users"})}
                     value={avatar_source.value()}
@@ -400,7 +392,7 @@ function OnboardingSettings(): JSX.Element {
                     disabled={!can_edit()}
                     on_change={avatar_source.set}
                 />
-            </div>
+            </SettingsField>
             <SettingsCheckbox
                 label={$t({defaultMessage: "Send a custom Welcome Bot message to new users"})}
                 checked={custom_text_enabled.input()}
@@ -416,15 +408,11 @@ function OnboardingSettings(): JSX.Element {
                 }}
             />
             <Show when={custom_text_enabled.input()}>
-                <div class="settings-field realm-welcome-message">
-                    <div class="settings-field-label-row">
-                        <label
-                            class="settings-field-label"
-                            for="id_realm_welcome_message_custom_text"
-                        >
-                            {$t({defaultMessage: "Message text"})}
-                        </label>
-                    </div>
+                <SettingsField
+                    class="realm-welcome-message"
+                    label={$t({defaultMessage: "Message text"})}
+                    for_id="id_realm_welcome_message_custom_text"
+                >
                     <SettingsTextarea
                         ref={(element) => {
                             custom_text_field = element;
@@ -488,7 +476,7 @@ function OnboardingSettings(): JSX.Element {
                             )}
                         </Show>
                     </div>
-                </div>
+                </SettingsField>
             </Show>
             <SettingsCheckbox
                 label={$t({defaultMessage: "Send emails introducing Zulip to new users"})}
@@ -582,12 +570,10 @@ function ComposeSettings(): JSX.Element {
                 options={named_id_options(gif_options())}
                 disabled={!can_edit() || gif_keys_empty()}
             />
-            <div class="settings-field">
-                <div class="settings-field-label-row">
-                    <label class="settings-field-label" for="id_realm_topics_policy">
-                        <Italicized text={topics_policy_label()} />
-                    </label>
-                </div>
+            <SettingsField
+                label={<Italicized text={topics_policy_label()} />}
+                for_id="id_realm_topics_policy"
+            >
                 <SettingsSelect
                     id="id_realm_topics_policy"
                     value={topics_policy.value()}
@@ -595,7 +581,7 @@ function ComposeSettings(): JSX.Element {
                     disabled={!can_edit()}
                     on_change={topics_policy.set}
                 />
-            </div>
+            </SettingsField>
         </RealmSubsection>
     );
 }
