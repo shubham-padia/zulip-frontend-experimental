@@ -125,10 +125,14 @@ test("the Scroll to popover opens the feed at the oldest message or a date", asy
     await expect(selected).toHaveCount(1);
 
     const oldest = await channel_message_at(me, {anchor: "oldest"});
-    const date_button = feed.locator(".date-divider-button").last();
-    // The feed may open further up, and the menu closes when its
-    // button is scrolled out of view.
-    await page.keyboard.press("End");
+    // The date is above the day's first message.
+    const today = new Date().toISOString().slice(0, 10);
+    const first_today = await channel_message_at(me, {anchor: "date", date: today});
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/near/${first_today.id}`);
+    const date_button = feed
+        .getByRole("list", {name: "Messages"})
+        .filter({has: page.locator(`[data-message-id="${first_today.id}"]`)})
+        .locator(".date-divider-button");
     await expect(date_button).toBeInViewport();
     const popover = page.getByRole("menu", {name: "Scroll to"});
     // Messages that other tests send to the channel can scroll the date

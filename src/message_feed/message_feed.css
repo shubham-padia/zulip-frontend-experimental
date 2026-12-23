@@ -69,7 +69,7 @@
 .recipient-block-stuck-header {
     position: absolute;
     inset: calc(-1 * var(--recipient-header-min-height)) 0 0;
-    z-index: 1;
+    z-index: 2;
     pointer-events: none;
 
     > .recipient-header {
@@ -78,7 +78,7 @@
 }
 
 .recipient-block-messages {
-    padding-bottom: 10px;
+    padding-bottom: 8px;
 
     .recipient-block-continues > & {
         padding-bottom: 0;
