@@ -472,6 +472,8 @@ it("loads older messages while the top of a short feed is in view", async () => 
     });
     await settle();
     expect(app.actions.calls).toContainEqual(["load_older", combined_feed]);
+    // The load is over, but its notice stays long enough to be read.
+    expect(app.container.querySelector(".message-feed-loading-older")).not.toBeNull();
     app.dispose();
 });
 
