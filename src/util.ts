@@ -6,6 +6,13 @@ export function lower_same(a: string, b: string): boolean {
     return a.toLowerCase() === b.toLowerCase();
 }
 
+type StreamTopic = {stream_id: number; topic: string};
+
+// Topics are case-insensitive.
+export function same_stream_and_topic(a: StreamTopic, b: StreamTopic): boolean {
+    return a.stream_id === b.stream_id && lower_same(a.topic, b.topic);
+}
+
 // Orders texts as the browser's language does, which puts "apple" next
 // to "Apple" rather than after "Zebra". One collator for all, as
 // localeCompare is slow in long lists.

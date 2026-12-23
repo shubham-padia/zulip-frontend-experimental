@@ -13,7 +13,7 @@ import {
 } from "../state/topics_policy.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
 import {is_topic_name_considered_empty} from "../topics.ts";
-import {lower_same, sorted_ids} from "../util.ts";
+import {lower_same, same_stream_and_topic, sorted_ids} from "../util.ts";
 
 export type PropagateMode = MessageMove["propagate_mode"];
 
@@ -21,10 +21,6 @@ export type PropagateMode = MessageMove["propagate_mode"];
 export type MessagePlacement = "first" | "intermediate" | "last";
 
 export type TopicRef = {stream_id: number; topic: string};
-
-function same_topic(message: ChannelMessage, topic: TopicRef): boolean {
-    return message.stream_id === topic.stream_id && lower_same(message.topic, topic.topic);
-}
 
 // As the web app's get_message_placement_in_conversation, from the
 // view on screen alone: undefined when only the server can tell. A
@@ -59,7 +55,7 @@ export function placement_in_view(
     let found_older = false;
     for (const id of ids) {
         const other = state.messages[id];
-        if (other?.type !== "stream" || !same_topic(other, message)) {
+        if (other?.type !== "stream" || !same_stream_and_topic(other, message)) {
             continue;
         }
         found_newer ||= id > message.id;
@@ -131,7 +127,7 @@ export function loaded_topic_message_ids(
                 (message): message is ChannelMessage =>
                     message.type === "stream" &&
                     !message.is_local_echo &&
-                    same_topic(message, topic),
+                    same_stream_and_topic(message, topic),
             )
             .map((message) => message.id),
     );
