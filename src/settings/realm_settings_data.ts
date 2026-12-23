@@ -11,6 +11,7 @@ import * as z from "zod/mini";
 import type {GroupPermissionSettingConfig} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {build_people_matcher} from "../people.ts";
+import {get_group_setting_members, get_group_setting_value} from "../state/group_setting_value.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {
     get_realm_user_groups,
@@ -128,52 +129,17 @@ export type GroupSettingPill =
 // The pills of a value: its groups, then its users. "Nobody" shows
 // as no pills.
 export function pills_from_value(value: GroupSettingValue, state: GroupsState): GroupSettingPill[] {
-    const group_ids = typeof value === "number" ? [value] : value.direct_subgroups;
-    const pills: GroupSettingPill[] = group_ids
-        .filter((group_id) => state.user_groups[group_id]?.name !== "role:nobody")
-        .map((group_id) => ({type: "user_group", group_id}));
-    if (typeof value !== "number") {
-        for (const user_id of value.direct_members) {
-            pills.push({type: "user", user_id});
-        }
-    }
-    return pills;
+    const {user_ids, group_ids} = get_group_setting_members(value, state);
+    return [
+        ...group_ids.map((group_id) => ({type: "user_group" as const, group_id})),
+        ...user_ids.map((user_id) => ({type: "user" as const, user_id})),
+    ];
 }
 
-// As the web app's get_group_setting_widget_value: no pills is the
-// "Nobody" group, one group pill is that group, and anything else
-// lists its users and groups, sorted.
 export function value_from_pills(pills: GroupSettingPill[], state: GroupsState): GroupSettingValue {
-    const direct_subgroups: number[] = [];
-    const direct_members: number[] = [];
-    for (const pill of pills) {
-        if (pill.type === "user_group") {
-            direct_subgroups.push(pill.group_id);
-        } else {
-            direct_members.push(pill.user_id);
-        }
-    }
-    if (direct_members.length === 0 && direct_subgroups.length === 0) {
-        return (
-            get_user_group_from_name("role:nobody", state)?.id ?? {direct_members, direct_subgroups}
-        );
-    }
-    const [only_group] = direct_subgroups;
-    if (direct_members.length === 0 && direct_subgroups.length === 1 && only_group !== undefined) {
-        return only_group;
-    }
-    direct_subgroups.sort((a, b) => a - b);
-    direct_members.sort((a, b) => a - b);
-    return {direct_subgroups, direct_members};
-}
-
-// A value in the form the pill picker gives it, so that values
-// compare equal whenever they show the same pills.
-export function normalize_group_setting_value(
-    value: GroupSettingValue,
-    state: GroupsState,
-): GroupSettingValue {
-    return value_from_pills(pills_from_value(value, state), state);
+    const group_ids = pills.flatMap((pill) => (pill.type === "user_group" ? pill.group_id : []));
+    const user_ids = pills.flatMap((pill) => (pill.type === "user" ? pill.user_id : []));
+    return get_group_setting_value({user_ids, group_ids}, state);
 }
 
 // The active users in a group and its subgroups, as a pill counts
