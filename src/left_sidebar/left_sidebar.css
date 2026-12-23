@@ -226,7 +226,7 @@
 }
 
 /* A section's mentions and unread count show while it is collapsed, or
-   pointed at, and those of the direct messages always, as in Zulip. */
+   pointed at. */
 .left-sidebar-section-marks {
     display: flex;
     flex: none;
@@ -234,7 +234,7 @@
     gap: 4px;
 }
 
-.left-sidebar-section:not(.left-sidebar-section-collapsed, .dm-section)
+.left-sidebar-section:not(.left-sidebar-section-collapsed)
     > .left-sidebar-section-header:not(
         :hover,
         :focus-within,
