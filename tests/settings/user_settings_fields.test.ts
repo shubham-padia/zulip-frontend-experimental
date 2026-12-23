@@ -14,7 +14,6 @@ import {
     next_information_density_value,
     notification_rows,
     option_for_select_value,
-    parse_batching_period_minutes,
     read_source_setting,
     realm_name_in_email_notifications_policy_options,
     resolved_topic_notice_auto_read_policy_options,
@@ -142,15 +141,6 @@ describe("email batching period", () => {
         });
         expect(is_offered_batching_period(600)).toBe(true);
         expect(is_offered_batching_period(180)).toBe(false);
-    });
-
-    it("parses a custom delay in minutes", () => {
-        expect(parse_batching_period_minutes(" 3 ")).toBe(180);
-        expect(parse_batching_period_minutes("1.55")).toBe(96);
-        expect(parse_batching_period_minutes("")).toBeUndefined();
-        expect(parse_batching_period_minutes("soon")).toBeUndefined();
-        expect(parse_batching_period_minutes("0")).toBeUndefined();
-        expect(parse_batching_period_minutes("-2")).toBeUndefined();
     });
 });
 

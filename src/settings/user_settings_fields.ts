@@ -224,17 +224,6 @@ export function is_offered_batching_period(seconds: number): boolean {
     return email_notifications_batching_period_options().some((option) => option.value === seconds);
 }
 
-// Seconds from the custom delay field, in minutes, as the web app's
-// settings_components.parse_time_limit; undefined if it is not a
-// positive number.
-export function parse_batching_period_minutes(text: string): number | undefined {
-    const minutes = Number(text.trim());
-    if (text.trim() === "" || Number.isNaN(minutes) || minutes <= 0) {
-        return undefined;
-    }
-    return Math.floor(Number.parseFloat(minutes.toFixed(1)) * 60);
-}
-
 // The columns of the notification triggers table.
 export type NotificationColumn = "visual" | "audio" | "mobile" | "email" | "all_mentions";
 

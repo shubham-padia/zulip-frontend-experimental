@@ -31,6 +31,18 @@ export function sorted_ids(ids: Iterable<number>): number[] {
     return [...new Set(ids)].toSorted((a, b) => a - b);
 }
 
+// The number in an input for a length of time, whole or with one
+// decimal; NaN for input that is not a number, such as "24a", which
+// parseInt and parseFloat would take for 24.
+export function check_time_input(input_value: string, keep_number_as_float = false): number {
+    if (Number.isNaN(Number(input_value))) {
+        return NaN;
+    }
+    return keep_number_as_float
+        ? Number.parseFloat(Number.parseFloat(input_value).toFixed(1))
+        : Number.parseInt(input_value, 10);
+}
+
 export function is_numeric_string(text: string): boolean {
     return /^\d+$/.test(text);
 }
