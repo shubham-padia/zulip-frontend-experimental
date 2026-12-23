@@ -1,4 +1,4 @@
-// The compose box's "Add GIF" button, as zulip/zulip's
+// The compose box's "Add GIF" tool, as zulip/zulip's
 // gif_picker_ui.ts (Apache-2.0). It shows only when the server has a
 // GIF provider and the organization allows GIFs. It opens a picker
 // over the page with the provider's featured GIFs, which a search
@@ -21,6 +21,7 @@ import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
 import type {GifProvider} from "../state/types.ts";
 
+import type {ComposeTool} from "./compose_tool.ts";
 import type {Gif, GifRating} from "./gif_network.ts";
 import {enabled_gif_provider, fetch_gif_page, gif_rating} from "./gif_network.ts";
 
@@ -295,51 +296,43 @@ function GifPicker(props: {
     );
 }
 
-export function ComposeGifButton(props: {
-    disabled: boolean;
+export function create_gif_tool(options: {
     // Inserts a block at the cursor, with this many new lines around
     // it.
     insert_block: (syntax: string, padding_newlines: number) => void;
     focus: () => void;
-}): JSX.Element {
+}): ComposeTool {
     const {state} = use_app();
     const [open, set_open] = createSignal(false);
+    const provider = (): GifProvider | undefined => enabled_gif_provider(state.realm);
 
-    return (
-        <Show when={enabled_gif_provider(state.realm)}>
-            {(provider) => (
-                <>
-                    <button
-                        type="button"
-                        class="compose-toolbar-button compose-gif-button"
-                        aria-label={$t({defaultMessage: "Add GIF"})}
-                        data-tooltip={$t({defaultMessage: "Add GIF"})}
-                        aria-haspopup="dialog"
-                        disabled={props.disabled}
-                        onClick={() => {
-                            set_open(true);
-                        }}
-                    >
-                        <GifIcon class="compose-toolbar-icon" />
-                    </button>
-                    <Show when={open()}>
-                        <Portal>
-                            <GifPicker
-                                provider={provider()}
-                                rating={gif_rating(state.realm) ?? "g"}
-                                on_choose={(gif) => {
-                                    set_open(false);
-                                    props.insert_block(gif_syntax(gif), 1);
-                                }}
-                                on_close={() => {
-                                    set_open(false);
-                                    props.focus();
-                                }}
-                            />
-                        </Portal>
-                    </Show>
-                </>
-            )}
-        </Show>
-    );
+    return {
+        class: "compose-gif-item",
+        label: () => $t({defaultMessage: "Add GIF"}),
+        icon: GifIcon,
+        is_offered: () => provider() !== undefined,
+        use() {
+            set_open(true);
+        },
+        view: () => (
+            <Show when={open() ? provider() : undefined}>
+                {(current) => (
+                    <Portal>
+                        <GifPicker
+                            provider={current()}
+                            rating={gif_rating(state.realm) ?? "g"}
+                            on_choose={(gif) => {
+                                set_open(false);
+                                options.insert_block(gif_syntax(gif), 1);
+                            }}
+                            on_close={() => {
+                                set_open(false);
+                                options.focus();
+                            }}
+                        />
+                    </Portal>
+                )}
+            </Show>
+        ),
+    };
 }

@@ -16,6 +16,7 @@ import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {echo_edit, end_pending_edit} from "../../src/state/messages.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
+import {add_menu_item, use_tool} from "../fixtures/compose_tools.tsx";
 import {request_url, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {
     clean_up_feed_environment,
@@ -235,8 +236,8 @@ describe("the edit form's compose tools", () => {
         press("L", {ctrlKey: true, shiftKey: true}, field);
         expect(field.value).toBe("***[word](url)***");
         // As in Zulip, a message cannot become a poll or to-do list.
-        expect(row(app, 2).querySelector(".compose-add-poll-button")).toBeNull();
-        expect(row(app, 2).querySelector(".compose-add-todo-button")).toBeNull();
+        expect(add_menu_item("compose-add-poll-item", row(app, 2))).toBeNull();
+        expect(add_menu_item("compose-add-todo-item", row(app, 2))).toBeNull();
         app.dispose();
     });
 
@@ -325,7 +326,7 @@ describe("the edit form's compose tools", () => {
                 success_response({url: "/calls/bigbluebutton/join?id=7"}),
         });
         type(field, "Talk here:");
-        row(app, 2).querySelector<HTMLButtonElement>(".compose-video-call-button")!.click();
+        use_tool("compose-video-call-item", row(app, 2));
         await settle();
         const url = new URL(request_url(fetch_mock.mock.calls[0]![0]), "http://localhost");
         expect(url.searchParams.get("meeting_name")).toBe("#Denmark > lunch meeting");

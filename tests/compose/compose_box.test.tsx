@@ -27,6 +27,7 @@ import {
     make_user_group,
     nobody_group,
 } from "../fixtures/app_state.ts";
+import {add_menu_item, use_tool} from "../fixtures/compose_tools.tsx";
 import {press_esc_in_dialog, stub_dialog_api} from "../fixtures/dialog.ts";
 import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
@@ -1629,7 +1630,7 @@ describe("toolbar", () => {
         const {container} = mount(topic_narrow);
         type(textarea(container), "meet at");
         select(textarea(container), 7, 7);
-        click(container, ".compose-time-button");
+        use_tool("compose-time-item", container);
         const date = document.querySelector<HTMLInputElement>(
             ".compose-time-picker input[type=date]",
         )!;
@@ -1691,7 +1692,7 @@ describe("poll and to-do list buttons", () => {
 
     it("adds a poll from its dialog", () => {
         const {container, calls} = mount(topic_narrow);
-        click(container, ".compose-add-poll-button");
+        use_tool("compose-add-poll-item", container);
         expect(dialog()?.open).toBe(true);
         expect(dialog()!.querySelector("h2")!.textContent).toBe("Create a poll");
         const submit = dialog()!.querySelector<HTMLButtonElement>(".dialog-submit")!;
@@ -1718,7 +1719,7 @@ describe("poll and to-do list buttons", () => {
 
     it("adds a to-do list from its dialog", () => {
         const {container} = mount(topic_narrow);
-        click(container, ".compose-add-todo-button");
+        use_tool("compose-add-todo-item", container);
         const title = dialog()!.querySelector<HTMLInputElement>(".compose-widget-heading-input")!;
         expect(title.value).toBe("Task list");
         const description = row_inputs(".compose-widget-row-description")[0]!;
@@ -1742,7 +1743,7 @@ describe("poll and to-do list buttons", () => {
 
     it("goes from field to field with Tab, past the handles last", () => {
         const {container} = mount(topic_narrow);
-        click(container, ".compose-add-poll-button");
+        use_tool("compose-add-poll-item", container);
         fill(row_inputs()[0]!, "Soup");
         const row = dialog()!.querySelector(".compose-widget-row")!;
         expect([...row.children].map((element) => element.classList[0])).toEqual([
@@ -1754,7 +1755,7 @@ describe("poll and to-do list buttons", () => {
 
     it("puts options in another order, with the empty row last", () => {
         const {container} = mount(topic_narrow);
-        click(container, ".compose-add-poll-button");
+        use_tool("compose-add-poll-item", container);
         fill(dialog()!.querySelector(".compose-widget-heading-input")!, "Lunch?");
         for (const [index, option] of ["Pizza", "Tacos", "Soup"].entries()) {
             fill(row_inputs()[index]!, option);
@@ -1791,7 +1792,7 @@ describe("poll and to-do list buttons", () => {
 
     it("asks for a task's title where it has only a description", () => {
         const {container} = mount(topic_narrow);
-        click(container, ".compose-add-todo-button");
+        use_tool("compose-add-todo-item", container);
         fill(row_inputs()[0]!, "A");
         fill(row_inputs(".compose-widget-row-description")[0]!, "details");
         fill(row_inputs()[0]!, "");
@@ -1806,10 +1807,10 @@ describe("poll and to-do list buttons", () => {
     it("works only in an empty box", () => {
         const {container} = mount(topic_narrow);
         type(textarea(container), "Some text");
-        const button = container.querySelector<HTMLButtonElement>(".compose-add-poll-button")!;
+        const button = add_menu_item("compose-add-poll-item", container)!;
         expect(button.getAttribute("aria-disabled")).toBe("true");
-        expect(button.dataset["tooltip"]).toBe("Add poll");
-        expect(button.dataset["tooltipNote"]).toBe("A poll must be an entire message.");
+        expect(button.textContent).toBe("Add poll");
+        expect(button.dataset["tooltip"]).toBe("A poll must be an entire message.");
         button.click();
         flush();
         expect(dialog()).toBeNull();
@@ -1817,11 +1818,11 @@ describe("poll and to-do list buttons", () => {
 
     it("closes on Esc and Cancel, leaving the box open", () => {
         const {container} = mount(topic_narrow);
-        click(container, ".compose-add-poll-button");
+        use_tool("compose-add-poll-item", container);
         press_esc_in_dialog(dialog()!);
         expect(dialog()).toBeNull();
         expect(is_open(container)).toBe(true);
-        click(container, ".compose-add-poll-button");
+        use_tool("compose-add-poll-item", container);
         [...dialog()!.querySelectorAll<HTMLButtonElement>("button")]
             .find((button) => button.textContent === "Cancel")!
             .click();

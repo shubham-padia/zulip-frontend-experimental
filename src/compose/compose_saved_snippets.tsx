@@ -1,4 +1,4 @@
-// The compose box's "Add saved snippet" button, as zulip/zulip's
+// The compose box's "Add saved snippet" tool, as zulip/zulip's
 // saved_snippets_ui.ts (Apache-2.0): a list of the user's saved
 // snippets, sorted by title, that inserts the chosen one's content
 // at the cursor. Each snippet can be edited or deleted from the list,
@@ -24,13 +24,14 @@ import {
 import {FilterField} from "../controls/filter_field.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
-import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {EditLineIcon, MessageSquareTextIcon, PlusIcon, TrashIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import {Popover} from "../popovers/popover.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {SavedSnippet} from "../state/types.ts";
+
+import type {ComposeTool} from "./compose_tool.ts";
 
 // As the web app's get_options_for_dropdown_widget: by title, ignoring
 // case.
@@ -118,32 +119,23 @@ type DialogState =
     | {kind: "edit"; snippet: SavedSnippet}
     | {kind: "delete"; snippet: SavedSnippet};
 
-export function ComposeSavedSnippetsButton(props: {
-    disabled: boolean;
-    is_mac: boolean;
+export function create_saved_snippets_tool(options: {
     // The message being written, which a new snippet starts from.
     content: () => string;
     insert_inline: (syntax: string) => void;
     focus: () => void;
-}): JSX.Element {
+}): ComposeTool {
     const {state, actions} = use_app();
-    const [anchor, set_anchor] = createSignal<HTMLButtonElement | undefined>(undefined);
+    const [anchor, set_anchor] = createSignal<HTMLElement | undefined>(undefined);
     const [opened_by_keyboard, set_opened_by_keyboard] = createSignal(false);
     const [filter, set_filter] = createSignal("");
     const [dialog, set_dialog] = createSignal<DialogState | undefined>(undefined);
-    let button: HTMLButtonElement | undefined;
 
     const snippets = createMemo(() => sorted_saved_snippets(state.saved_snippets));
     const shown = createMemo(() => {
         const query = filter().trim().toLowerCase();
         return snippets().filter((snippet) => snippet.title.toLowerCase().includes(query));
     });
-
-    function open(by_keyboard: boolean): void {
-        set_filter("");
-        set_opened_by_keyboard(by_keyboard);
-        set_anchor(button);
-    }
 
     function close_list(): void {
         set_anchor(undefined);
@@ -156,56 +148,11 @@ export function ComposeSavedSnippetsButton(props: {
 
     function close_dialog(): void {
         set_dialog(undefined);
-        props.focus();
+        options.focus();
     }
 
-    // As the web app, only from the message field of this compose box.
-    use_hotkeys({
-        keys: ["Ctrl+'", "Cmd+'"],
-        priority: hotkey_priority.compose,
-        while_typing: true,
-        run() {
-            const form = button?.closest("form");
-            if (
-                props.disabled ||
-                button === undefined ||
-                form === null ||
-                form === undefined ||
-                !(document.activeElement instanceof HTMLTextAreaElement) ||
-                !form.contains(document.activeElement)
-            ) {
-                return false;
-            }
-            open(true);
-            return true;
-        },
-    });
-
-    return (
+    const view = (): JSX.Element => (
         <>
-            <button
-                ref={(element) => {
-                    button = element;
-                }}
-                type="button"
-                class="compose-toolbar-button compose-saved-snippets-button"
-                aria-label={$t({defaultMessage: "Add saved snippet"})}
-                data-tooltip={$t({defaultMessage: "Add saved snippet"})}
-                data-tooltip-hotkey="Ctrl '"
-                aria-haspopup="dialog"
-                aria-expanded={anchor() === undefined ? "false" : "true"}
-                aria-keyshortcuts={props.is_mac ? "Meta+'" : "Control+'"}
-                disabled={props.disabled}
-                onClick={() => {
-                    if (anchor() === undefined) {
-                        open(false);
-                    } else {
-                        close_list();
-                    }
-                }}
-            >
-                <MessageSquareTextIcon class="compose-toolbar-icon" />
-            </button>
             <Show when={anchor()}>
                 {(current) => (
                     // Out of the toolbar, whose arrow keys move
@@ -227,7 +174,7 @@ export function ComposeSavedSnippetsButton(props: {
                                 on_filter={set_filter}
                                 on_insert={(snippet) => {
                                     close_list();
-                                    props.insert_inline(snippet.content);
+                                    options.insert_inline(snippet.content);
                                 }}
                                 on_edit={(snippet) => {
                                     open_dialog({kind: "edit", snippet});
@@ -236,7 +183,7 @@ export function ComposeSavedSnippetsButton(props: {
                                     open_dialog({kind: "delete", snippet});
                                 }}
                                 on_create={() => {
-                                    open_dialog({kind: "create", content: props.content()});
+                                    open_dialog({kind: "create", content: options.content()});
                                 }}
                             />
                         </Popover>
@@ -302,6 +249,20 @@ export function ComposeSavedSnippetsButton(props: {
             </Portal>
         </>
     );
+
+    return {
+        class: "compose-saved-snippets-item",
+        label: () => $t({defaultMessage: "Add saved snippet"}),
+        icon: MessageSquareTextIcon,
+        shortcut: {keys: ["Ctrl+'", "Cmd+'"], hint: "Ctrl '"},
+        use(new_anchor, {by_keyboard}) {
+            set_filter("");
+            set_opened_by_keyboard(by_keyboard);
+            set_anchor(new_anchor);
+        },
+        close: close_list,
+        view,
+    };
 }
 
 function SavedSnippetsList(props: {

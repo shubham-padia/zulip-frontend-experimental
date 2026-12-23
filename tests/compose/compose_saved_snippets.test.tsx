@@ -3,11 +3,12 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {
-    ComposeSavedSnippetsButton,
+    create_saved_snippets_tool,
     sorted_saved_snippets,
 } from "../../src/compose/compose_saved_snippets.tsx";
 import type {AppActions, SavedSnippet} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {AddMenuWith, add_button, add_menu_item, use_tool} from "../fixtures/compose_tools.tsx";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -76,26 +77,25 @@ function mount(
                     }}
                     value="Draft message"
                 />
-                <ComposeSavedSnippetsButton
+                <AddMenuWith
                     disabled={options.disabled ?? false}
-                    is_mac={false}
-                    content={() => "Draft message"}
-                    insert_inline={(syntax) => {
-                        inserted.push(syntax);
-                    }}
-                    focus={() => {
-                        focus_count += 1;
-                    }}
+                    tools={() => [
+                        create_saved_snippets_tool({
+                            content: () => "Draft message",
+                            insert_inline(syntax) {
+                                inserted.push(syntax);
+                            },
+                            focus() {
+                                focus_count += 1;
+                            },
+                        }),
+                    ]}
                 />
             </form>
         ),
         {state, ...(options.actions !== undefined && {actions: options.actions})},
     );
     return {inserted, focused: () => focus_count, textarea: textarea!};
-}
-
-function button(): HTMLButtonElement {
-    return document.querySelector<HTMLButtonElement>(".compose-saved-snippets-button")!;
 }
 
 function titles(): string[] {
@@ -130,13 +130,13 @@ describe("sorted_saved_snippets", () => {
     });
 });
 
-describe("ComposeSavedSnippetsButton", () => {
+describe("create_saved_snippets_tool", () => {
     it("lists the snippets by title and inserts the chosen one", async () => {
         const {inserted} = mount();
-        expect(button().getAttribute("aria-label")).toBe("Add saved snippet");
-        expect(button().getAttribute("aria-keyshortcuts")).toBe("Control+'");
-        button().click();
-        flush();
+        expect(add_menu_item("compose-saved-snippets-item")?.textContent).toBe(
+            "Add saved snippetCtrl'",
+        );
+        use_tool("compose-saved-snippets-item");
         expect(titles()).toEqual(["agenda", "Welcome"]);
         expect(document.querySelector(".saved-snippet-item-content")?.textContent).toBe(
             "1. Updates\n2. Questions",
@@ -153,8 +153,7 @@ describe("ComposeSavedSnippetsButton", () => {
 
     it("filters by title", () => {
         mount();
-        button().click();
-        flush();
+        use_tool("compose-saved-snippets-item");
         type_into(document.querySelector<HTMLInputElement>(".saved-snippets-filter-input")!, "WEL");
         expect(titles()).toEqual(["Welcome"]);
         type_into(document.querySelector<HTMLInputElement>(".saved-snippets-filter-input")!, "zzz");
@@ -166,8 +165,7 @@ describe("ComposeSavedSnippetsButton", () => {
 
     it("says when there are no snippets", () => {
         mount({snippets: []});
-        button().click();
-        flush();
+        use_tool("compose-saved-snippets-item");
         expect(document.querySelector(".saved-snippets-empty")?.textContent).toBe(
             "No saved snippets",
         );
@@ -175,8 +173,7 @@ describe("ComposeSavedSnippetsButton", () => {
 
     it("updates live from the store", () => {
         mount();
-        button().click();
-        flush();
+        use_tool("compose-saved-snippets-item");
         rendered!.update((draft) => {
             draft.saved_snippets[7] = {...welcome, id: 7, title: "Bye"};
             Reflect.deleteProperty(draft.saved_snippets, 5);
@@ -198,7 +195,7 @@ describe("ComposeSavedSnippetsButton", () => {
 
     it("ignores Ctrl+' elsewhere and when disabled", () => {
         mount({disabled: true});
-        expect(button().disabled).toBe(true);
+        expect(add_button().disabled).toBe(true);
         document.querySelector("textarea")!.focus();
         document
             .querySelector("textarea")!
@@ -209,8 +206,7 @@ describe("ComposeSavedSnippetsButton", () => {
 
     it("creates a snippet from the message being written", async () => {
         const {focused} = mount();
-        button().click();
-        flush();
+        use_tool("compose-saved-snippets-item");
         document.querySelector<HTMLButtonElement>(".saved-snippets-create")!.click();
         flush();
         expect(document.querySelector(".saved-snippets-popover")).toBeNull();
@@ -237,8 +233,7 @@ describe("ComposeSavedSnippetsButton", () => {
 
     it("edits a snippet once it changes", async () => {
         mount();
-        button().click();
-        flush();
+        use_tool("compose-saved-snippets-item");
         row_button(3, ".saved-snippet-edit").click();
         flush();
         expect(dialog()?.textContent).toContain("Edit saved snippet");
@@ -268,8 +263,7 @@ describe("ComposeSavedSnippetsButton", () => {
             )
             .mockResolvedValueOnce();
         const {focused} = mount({actions: {delete_saved_snippet}});
-        button().click();
-        flush();
+        use_tool("compose-saved-snippets-item");
         row_button(5, ".saved-snippet-delete").click();
         flush();
         expect(dialog()?.textContent).toContain("Delete saved snippet?");
@@ -288,8 +282,7 @@ describe("ComposeSavedSnippetsButton", () => {
 
     it("closes a dialog on Cancel without a request", () => {
         mount();
-        button().click();
-        flush();
+        use_tool("compose-saved-snippets-item");
         row_button(5, ".saved-snippet-delete").click();
         flush();
         document.querySelector<HTMLButtonElement>(".saved-snippet-dialog .dialog-cancel")!.click();

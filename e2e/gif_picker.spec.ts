@@ -35,7 +35,8 @@ test("the GIF picker loads more while there is room, and can be resized", async 
     });
     await page.goto("/#inbox");
     await page.getByRole("button", {name: "Start new conversation"}).click();
-    await page.getByRole("button", {name: "Add GIF"}).click();
+    await page.getByRole("button", {name: "Add to message"}).click();
+    await page.getByRole("menuitem", {name: "Add GIF"}).click();
     const picker = page.getByRole("dialog", {name: "Add GIF"});
     const gifs = picker.locator(".gif-picker-gif");
     await expect.poll(async () => gifs.count()).toBeGreaterThan(15);

@@ -3,12 +3,13 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
-    ComposeTimeButton,
+    create_time_tool,
     format_iso_with_offset,
     global_time_syntax,
     parse_fields,
 } from "../../src/compose/compose_time_picker.tsx";
 import {format_markdown_time} from "../../src/rendered_markdown/postprocess_content.ts";
+import {AddMenuWith, add_button, add_menu_item, use_tool} from "../fixtures/compose_tools.tsx";
 import {stub_popover_api} from "../fixtures/popover.ts";
 
 let dispose: (() => void) | undefined;
@@ -51,10 +52,10 @@ describe("parse_fields", () => {
     });
 });
 
-describe("ComposeTimeButton", () => {
+describe("create_time_tool", () => {
     const now = new Date(2026, 11, 1, 19, 42, 13);
 
-    function mount(options: {disabled?: boolean; twenty_four_hour_time?: boolean} = {}): {
+    function mount(options: {twenty_four_hour_time?: boolean} = {}): {
         inserted: string[];
     } {
         const container = document.createElement("div");
@@ -62,22 +63,21 @@ describe("ComposeTimeButton", () => {
         const inserted: string[] = [];
         dispose = render(
             () => (
-                <ComposeTimeButton
-                    disabled={options.disabled ?? false}
-                    twenty_four_hour_time={options.twenty_four_hour_time ?? false}
-                    now={() => now}
-                    on_insert={(syntax) => {
-                        inserted.push(syntax);
-                    }}
+                <AddMenuWith
+                    tools={() => [
+                        create_time_tool({
+                            twenty_four_hour_time: () => options.twenty_four_hour_time ?? false,
+                            now: () => now,
+                            insert_inline(syntax) {
+                                inserted.push(syntax);
+                            },
+                        }),
+                    ]}
                 />
             ),
             container,
         );
         return {inserted};
-    }
-
-    function button(): HTMLButtonElement {
-        return document.querySelector<HTMLButtonElement>(".compose-time-button")!;
     }
 
     function picker(): HTMLElement | null {
@@ -120,11 +120,10 @@ describe("ComposeTimeButton", () => {
 
     it("opens at the current hour, in 12-hour time, and inserts the chosen time", async () => {
         const {inserted} = mount();
-        expect(button().getAttribute("aria-label")).toBe("Add global time");
+        expect(add_menu_item("compose-time-item")?.textContent).toBe("Add global time");
         expect(picker()).toBeNull();
-        button().click();
-        flush();
-        expect(button().getAttribute("aria-expanded")).toBe("true");
+        use_tool("compose-time-item");
+        expect(document.querySelector(".compose-add-menu")).toBeNull();
         expect(date_field().value).toBe("2026-12-01");
         expect(select("hour")!.selectedOptions[0]?.textContent).toBe("7");
         expect(select("minute")!.value).toBe("0");
@@ -147,13 +146,11 @@ describe("ComposeTimeButton", () => {
         flush();
         expect(inserted).toEqual([global_time_syntax(new Date(2026, 11, 24, 20, 15))]);
         expect(picker()).toBeNull();
-        expect(button().getAttribute("aria-expanded")).toBe("false");
     });
 
     it("shows 24-hour time as the setting says", () => {
         const {inserted} = mount({twenty_four_hour_time: true});
-        button().click();
-        flush();
+        use_tool("compose-time-item");
         expect(select("period")).toBeNull();
         expect(select("hour")!.options).toHaveLength(24);
         expect(select("hour")!.selectedOptions[0]?.textContent).toBe("19");
@@ -166,8 +163,7 @@ describe("ComposeTimeButton", () => {
 
     it("cannot confirm without a date", () => {
         const {inserted} = mount();
-        button().click();
-        flush();
+        use_tool("compose-time-item");
         set_date("");
         expect(confirm().disabled).toBe(true);
         expect(document.querySelector(".compose-time-picker-preview")).toBeNull();
@@ -177,25 +173,18 @@ describe("ComposeTimeButton", () => {
         expect(picker()).not.toBeNull();
     });
 
-    it("closes on a second press and on Escape, without inserting", () => {
+    it("closes on a press on the + button and on Escape, without inserting", () => {
         const {inserted} = mount();
-        button().click();
-        flush();
-        button().click();
+        use_tool("compose-time-item");
+        add_button().click();
         flush();
         expect(picker()).toBeNull();
 
-        button().click();
-        flush();
+        use_tool("compose-time-item");
         date_field().dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
         flush();
         expect(picker()).toBeNull();
-        expect(document.activeElement).toBe(button());
+        expect(document.activeElement).toBe(add_button());
         expect(inserted).toEqual([]);
-    });
-
-    it("is disabled in preview mode", () => {
-        mount({disabled: true});
-        expect(button().disabled).toBe(true);
     });
 });

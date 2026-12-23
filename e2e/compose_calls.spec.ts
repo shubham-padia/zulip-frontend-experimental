@@ -15,14 +15,16 @@ test("inserts Jitsi video and voice call links at the cursor", async ({page, me}
 
     const textarea = page.getByRole("textbox", {name: "Message"});
     await textarea.fill("Let's talk");
-    await page.getByRole("button", {name: "Add video call"}).click();
+    await page.getByRole("button", {name: "Add to message"}).click();
+    await page.getByRole("menuitem", {name: "Add video call"}).click();
     await expect(textarea).toHaveValue(
         /^Let's talk\n\[Join video call\.\]\(https:\/\/meet\.jit\.si\/\d{15}#config\.startWithVideoMuted=false\)\n$/,
     );
     await expect(textarea).toBeFocused();
 
     await textarea.fill("");
-    await page.getByRole("button", {name: "Add voice call"}).click();
+    await page.getByRole("button", {name: "Add to message"}).click();
+    await page.getByRole("menuitem", {name: "Add voice call"}).click();
     await expect(textarea).toHaveValue(
         /^\[Join voice call\.\]\(https:\/\/meet\.jit\.si\/\d{15}#config\.startWithVideoMuted=true\)\n$/,
     );

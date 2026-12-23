@@ -1,8 +1,9 @@
 import {flush} from "solid-js";
-import {afterEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {ComposeCallButtons} from "../../src/compose/compose_call_buttons.tsx";
+import {create_call_tools} from "../../src/compose/compose_call_tools.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {AddMenuWith, add_menu_item, use_tool} from "../fixtures/compose_tools.tsx";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {
     json_response,
@@ -10,6 +11,7 @@ import {
     stub_fetch_routes,
     success_response,
 } from "../fixtures/fetch.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -22,6 +24,10 @@ const available_providers = {
 };
 
 let rendered: RenderedApp | undefined;
+
+beforeEach(() => {
+    stub_popover_api();
+});
 
 afterEach(() => {
     rendered?.dispose();
@@ -57,16 +63,19 @@ function mount(
     });
     rendered = render_with_app(
         () => (
-            <ComposeCallButtons
-                disabled={false}
-                recipient={() => ({kind: "channel", channel_id: undefined, topic: ""})}
-                insert_block={(syntax, padding_newlines) => {
-                    expect(padding_newlines).toBe(1);
-                    inserted.push(syntax);
-                }}
-                on_error={(message) => {
-                    errors.push(message);
-                }}
+            <AddMenuWith
+                tools={() =>
+                    create_call_tools({
+                        recipient: () => ({kind: "channel", channel_id: undefined, topic: ""}),
+                        insert_block(syntax, padding_newlines) {
+                            expect(padding_newlines).toBe(1);
+                            inserted.push(syntax);
+                        },
+                        on_error(message) {
+                            errors.push(message);
+                        },
+                    })
+                }
             />
         ),
         {state},
@@ -74,19 +83,14 @@ function mount(
     return {inserted, errors};
 }
 
-function video_button(): HTMLButtonElement | null {
-    return document.querySelector<HTMLButtonElement>(".compose-video-call-button");
-}
+const VIDEO_CALL = "compose-video-call-item";
+const VOICE_CALL = "compose-voice-call-item";
 
-function voice_button(): HTMLButtonElement | null {
-    return document.querySelector<HTMLButtonElement>(".compose-voice-call-button");
-}
-
-describe("ComposeCallButtons", () => {
-    it("shows no buttons when calls are disabled", () => {
+describe("create_call_tools", () => {
+    it("offers none when calls are disabled", () => {
         mount(0);
-        expect(video_button()).toBe(null);
-        expect(voice_button()).toBe(null);
+        expect(add_menu_item(VIDEO_CALL)).toBe(null);
+        expect(add_menu_item(VOICE_CALL)).toBe(null);
     });
 
     it("follows the organization's provider live", () => {
@@ -94,15 +98,15 @@ describe("ComposeCallButtons", () => {
         rendered!.update((state) => {
             state.settings_data["realm_video_chat_provider"] = 1;
         });
-        expect(video_button()?.getAttribute("aria-label")).toBe("Add video call");
-        expect(voice_button()?.getAttribute("aria-label")).toBe("Add voice call");
+        expect(add_menu_item(VIDEO_CALL)?.textContent).toBe("Add video call");
+        expect(add_menu_item(VOICE_CALL)?.textContent).toBe("Add voice call");
     });
 
     it("inserts Jitsi links without asking the server", () => {
         vi.spyOn(Math, "random").mockReturnValue(0);
         const {inserted} = mount(1);
-        video_button()!.click();
-        voice_button()!.click();
+        use_tool(VIDEO_CALL);
+        use_tool(VOICE_CALL);
         expect(inserted).toEqual([
             "[Join video call.](https://meet.jit.si/100000000000000#config.startWithVideoMuted=false)",
             "[Join voice call.](https://meet.jit.si/100000000000000#config.startWithVideoMuted=true)",
@@ -114,7 +118,7 @@ describe("ComposeCallButtons", () => {
             "/json/calls/zoom/create": () => success_response({url: "https://zoom.us/j/1"}),
         });
         const {inserted} = mount(3, {has_zoom_token: true});
-        voice_button()!.click();
+        use_tool(VOICE_CALL);
         await settle();
         expect(fetch_mock).toHaveBeenCalledTimes(1);
         expect(inserted).toEqual(["[Join voice call.](https://zoom.us/j/1)"]);
@@ -127,7 +131,7 @@ describe("ComposeCallButtons", () => {
             "/json/calls/zoom/create": () => success_response({url: "https://zoom.us/j/2"}),
         });
         const {inserted} = mount(3, {has_zoom_token: false});
-        video_button()!.click();
+        use_tool(VIDEO_CALL);
         await settle();
         expect(open).toHaveBeenCalledWith(
             "/calls/zoom/register",
@@ -160,16 +164,14 @@ describe("ComposeCallButtons", () => {
                 (candidate) => candidate.textContent === label,
             );
         mount(8, {has_google_meet_token: false, server_google_meet_app_internal: true});
-        video_button()!.click();
-        flush();
+        use_tool(VIDEO_CALL);
         expect(document.querySelector(".dialog-title")?.textContent).toBe("Continue with Google?");
         button("Cancel")!.click();
         flush();
         expect(document.querySelector(".dialog")).toBeNull();
         expect(open).not.toHaveBeenCalled();
 
-        video_button()!.click();
-        flush();
+        use_tool(VIDEO_CALL);
         button("Continue")!.click();
         await settle();
         expect(open.mock.calls[0]?.[0]).toBe("/calls/google_meet/register");
@@ -179,8 +181,7 @@ describe("ComposeCallButtons", () => {
         rendered!.update((state) => {
             state.settings_data["server_google_meet_app_internal"] = false;
         });
-        video_button()!.click();
-        flush();
+        use_tool(VIDEO_CALL);
         expect(document.querySelector(".dialog")).toBeNull();
         expect(open).toHaveBeenCalledTimes(2);
     });
@@ -191,7 +192,7 @@ describe("ComposeCallButtons", () => {
                 success_response({url: "/calls/bigbluebutton/join?bigbluebutton=a"}),
         });
         const {inserted} = mount(4);
-        voice_button()!.click();
+        use_tool(VOICE_CALL);
         await settle();
         const url = new URL(request_url(fetch_mock.mock.calls[0]![0]), "http://localhost");
         expect(url.searchParams.get("meeting_name")).toBe("meeting");
@@ -205,10 +206,10 @@ describe("ComposeCallButtons", () => {
             "/json/calls/zoom/create": () => json_response(400, {result: "error", msg: "", code}),
         });
         const {inserted, errors} = mount(3, {has_zoom_token: true});
-        video_button()!.click();
+        use_tool(VIDEO_CALL);
         await settle();
         code = "INVALID_VIDEO_CALL_PROVIDER_TOKEN";
-        video_button()!.click();
+        use_tool(VIDEO_CALL);
         await settle();
         expect(inserted).toEqual([]);
         expect(errors).toEqual([
@@ -221,7 +222,7 @@ describe("ComposeCallButtons", () => {
         const {promise, resolve} = Promise.withResolvers<Response>();
         stub_fetch_routes({"/json/calls/zoom/create": async () => promise});
         const {inserted, errors} = mount(3, {has_zoom_token: true});
-        video_button()!.click();
+        use_tool(VIDEO_CALL);
         rendered!.dispose();
         rendered = undefined;
         resolve(success_response({url: "https://zoom.us/j/3"}));

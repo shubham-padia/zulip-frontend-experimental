@@ -29,14 +29,12 @@ import type {ChannelInfo, MessageRecipient} from "../state/types.ts";
 import {create_compose_banners} from "./compose_banners.tsx";
 import type {ComposeBarTool} from "./compose_bar.tsx";
 import {ComposeBar} from "./compose_bar.tsx";
-import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
 import {use_compose_click_away} from "./compose_click_away.ts";
 import {run_compose_command} from "./compose_commands.ts";
 import {use_field_focus} from "./compose_field_focus.ts";
 import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
 import {format_shortcut, insert_block, insert_inline} from "./compose_format.ts";
-import {ComposeInsertTools} from "./compose_insert_tools.tsx";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
 import {handle_list_indent_key, handle_newline_key} from "./compose_lists.ts";
@@ -1041,18 +1039,12 @@ export function ComposeBox(props: {
                             is_mac={is_mac}
                             on_format={tools.format}
                             on_emoji={on_emoji_button}
-                            tools={
-                                <ComposeInsertTools
-                                    preview_mode={preview.is_shown()}
-                                    insert_inline={tools.insert_inline}
-                                    insert_block={tools.insert_block}
-                                    content={content}
-                                    focus={() => textarea?.focus()}
-                                    is_mac={is_mac}
-                                />
-                            }
-                            widgets={{
-                                has_content: content() !== "",
+                            add_options={{
+                                content,
+                                recipient,
+                                tools,
+                                focus: () => textarea?.focus(),
+                                on_error: uploads.add_error,
                                 on_widget: set_widget_dialog,
                             }}
                         >
@@ -1066,12 +1058,6 @@ export function ComposeBox(props: {
                             <UploadFilesButton
                                 disabled={preview.is_shown() || dm_error() !== undefined}
                                 on_files={uploads.upload_files}
-                            />
-                            <ComposeCallButtons
-                                disabled={preview.is_shown() || dm_error() !== undefined}
-                                recipient={recipient}
-                                insert_block={tools.insert_block}
-                                on_error={uploads.add_error}
                             />
                         </ComposeToolbar>
                         <Show when={widget_dialog()}>

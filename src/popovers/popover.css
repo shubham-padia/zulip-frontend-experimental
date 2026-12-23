@@ -107,6 +107,8 @@
 }
 
 .popover-menu-item[aria-disabled="true"] {
+    color: var(--color-text-sidebar-row);
+    background: none;
     cursor: default;
     opacity: 0.5;
 }

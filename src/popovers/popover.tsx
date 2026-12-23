@@ -375,6 +375,8 @@ export function PopoverMenuItem(props: {
     class?: string;
     // The keyboard shortcut to show, for MenuHotkey.
     hotkey?: string | undefined;
+    // More about the item than its label says.
+    tooltip?: string | undefined;
 }): JSX.Element {
     const classes = (): (string | Record<string, boolean>)[] => [
         "popover-menu-item",
@@ -404,7 +406,7 @@ export function PopoverMenuItem(props: {
                     // Not the disabled attribute, with which some
                     // browsers show no tooltip.
                     aria-disabled={props.disabled_reason === undefined ? undefined : "true"}
-                    data-tooltip={props.disabled_reason ?? props.full_name}
+                    data-tooltip={props.disabled_reason ?? props.full_name ?? props.tooltip}
                     data-tooltip-hotkey={props.full_name === undefined ? undefined : props.hotkey}
                     data-keep-open={
                         props.keep_open === true || props.disabled_reason !== undefined
