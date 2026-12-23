@@ -6,7 +6,6 @@ import {untrack} from "solid-js";
 
 import {
     create_channel,
-    delete_topic,
     get_channel_subscribers,
     subscribe_to_channel,
     unsubscribe_from_channel,
@@ -14,10 +13,7 @@ import {
 } from "../api/channels.ts";
 import {ApiError} from "../api/client.ts";
 import {create_invite_link, send_invites} from "../api/invites.ts";
-import type {DetachedUpload} from "../api/messages.ts";
 import {
-    delete_message,
-    get_message_history,
     get_message_location,
     get_messages_summary,
     get_raw_message_content,
@@ -25,7 +21,6 @@ import {
     get_read_receipts,
     render_message,
     send_submessage,
-    update_message,
     update_reaction,
 } from "../api/messages.ts";
 import * as navigation_views_api from "../api/navigation_views.ts";
@@ -47,29 +42,19 @@ import {
 } from "../api/user_groups.ts";
 import {update_user_topic} from "../api/user_topics.ts";
 import {update_muted_user, update_status} from "../api/users.ts";
-import {get_loaded_server_emoji_data} from "../emoji/use_emoji_data.ts";
-import {render_local_echo} from "../markdown/local_echo.ts";
-import {toggled_resolved_name} from "../resolved_topic.ts";
 import {save_spectator_setting} from "../storage/spectator_settings_storage.ts";
-import {sha256_hash} from "../util.ts";
 
 import type {ActionContext, DataActions} from "./action_types.ts";
 import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
-import type {DeleteEcho} from "./delete_echo.ts";
-import {echo_delete} from "./delete_echo.ts";
 import {create_echo} from "./echo_changes.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
+import {create_message_edit} from "./message_edit.ts";
 import {create_message_fetch} from "./message_fetch.ts";
 import {create_message_flags} from "./message_flags.ts";
-import type {TopicPlace} from "./message_moves.ts";
-import {notify_messages_moved} from "./message_moves.ts";
-import {can_rename_topics_of_any_age} from "./message_permissions.ts";
 import {create_message_send} from "./message_send.ts";
 import {create_message_store} from "./message_store.ts";
-import {echo_edit, end_pending_edit} from "./messages.ts";
-import {echo_move, whole_topic_move} from "./move_echo.ts";
 import {narrow_terms} from "./narrow_filter.ts";
 import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
@@ -85,10 +70,6 @@ import {
 } from "./user_settings.ts";
 import {get_visibility_policy, visibility_policy_number} from "./user_topics.ts";
 
-// How often to repeat a request to delete a topic that timed out
-// before it was done, as the web app's message_delete.delete_topic.
-const delete_topic_max_attempts = 10;
-
 function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"] {
     return to.kind === "channel"
         ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
@@ -103,36 +84,6 @@ export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
 
     const pending_reactions = new Set<string>();
-
-    // Shows a move of a whole topic before the server's events
-    // confirm it, with the views that follow it, and undoes it if the
-    // request fails.
-    async function echo_topic_move(
-        from: TopicPlace,
-        to: TopicPlace,
-        request: () => Promise<void>,
-        on_echo?: () => void,
-    ): Promise<void> {
-        const move = whole_topic_move(state, from, to);
-        if (move === undefined) {
-            await request();
-            return;
-        }
-        let undo_move: ((draft: AppState) => void) | undefined;
-        // Views that follow the messages read where they were.
-        notify_messages_moved([move]);
-        await with_echo(
-            (draft) => {
-                undo_move = echo_move(draft, move);
-                on_echo?.();
-            },
-            (draft) => {
-                notify_messages_moved([{...move, from: to, to: from}]);
-                undo_move?.(draft);
-            },
-            request,
-        );
-    }
 
     // The requests for channels' subscribers under way, by channel
     // id, for whoever asks meanwhile to wait for too.
@@ -253,7 +204,7 @@ export function create_actions(context: ActionContext): DataActions {
     const topics = create_topic_fetch(context);
     const message_store = create_message_store(context);
     const message_fetch = create_message_fetch(context, topics, message_store);
-    const {refresh_narrow_in_background, find_dm_conversation} = message_fetch;
+    const {refresh_narrow_in_background} = message_fetch;
     const unread_ops = create_unread_ops(context);
     const echo = create_echo(context, refresh_narrow_in_background);
     const {with_echo, echo_events} = echo;
@@ -267,6 +218,7 @@ export function create_actions(context: ActionContext): DataActions {
         ...unread_ops,
         ...create_message_send(context),
         ...create_message_flags(context, echo, unread_ops),
+        ...create_message_edit(context, echo, message_fetch),
 
         carry_over(new_state) {
             message_fetch.keep_shown_narrow(new_state);
@@ -539,112 +491,6 @@ export function create_actions(context: ActionContext): DataActions {
             return get_read_receipts(account, message_id, signal);
         },
 
-        async edit_message(message_id, content, options) {
-            // As the web app's save_message_row_edit, show the edit
-            // at once where the client renders it as the server would.
-            const echo = render_local_echo(
-                content,
-                state,
-                get_loaded_server_emoji_data(state.realm.server_emoji_data_url),
-            );
-            if (echo !== undefined) {
-                update((draft) => {
-                    echo_edit(draft, message_id, echo);
-                });
-                options?.on_echo?.();
-            }
-            let detached_uploads: DetachedUpload[];
-            try {
-                const prev_content = options?.prev_content;
-                detached_uploads = await update_message({
-                    account,
-                    message_id,
-                    content,
-                    prev_content_sha256:
-                        prev_content === undefined ? undefined : await sha256_hash(prev_content),
-                    signal,
-                });
-            } catch (error) {
-                update((draft) => {
-                    end_pending_edit(draft, message_id, {restore: true});
-                });
-                throw error;
-            }
-            update((draft) => {
-                end_pending_edit(draft, message_id, {restore: false});
-            });
-            return detached_uploads;
-        },
-
-        async move_messages(message_id, move, options = {}) {
-            const message = state.messages[message_id];
-            const moves_channel =
-                move.stream_id !== undefined &&
-                message?.type === "stream" &&
-                move.stream_id !== message.stream_id;
-            const request = async (): Promise<void> => {
-                await update_message({
-                    account,
-                    message_id,
-                    topic: move.topic,
-                    // The server takes a channel only when it changes.
-                    stream_id: moves_channel ? move.stream_id : undefined,
-                    propagate_mode: move.propagate_mode,
-                    send_notification_to_old_thread: move.send_notification_to_old_thread,
-                    send_notification_to_new_thread: move.send_notification_to_new_thread,
-                    signal,
-                });
-            };
-            // Where the messages may be too old to move, the server
-            // may offer to move only some.
-            if (
-                options.on_echo !== undefined &&
-                message?.type === "stream" &&
-                !moves_channel &&
-                move.propagate_mode === "change_all" &&
-                can_rename_topics_of_any_age(state)
-            ) {
-                const {stream_id, topic} = message;
-                await echo_topic_move(
-                    {stream_id, topic},
-                    {stream_id, topic: move.topic},
-                    request,
-                    options.on_echo,
-                );
-                return;
-            }
-            await request();
-        },
-
-        async get_message_history(message_id) {
-            return get_message_history({
-                account,
-                message_id,
-                allow_empty_topic_name: state.realm.zulip_feature_level >= 334,
-                signal,
-            });
-        },
-
-        async delete_message(message_id) {
-            let echo: DeleteEcho | undefined;
-            await with_echo(
-                (draft) => {
-                    echo = echo_delete(draft, message_id);
-                },
-                (draft) => {
-                    echo?.undo(draft);
-                },
-                async () => delete_message(account, message_id, signal),
-            );
-            if (echo?.emptied_dm_conversation !== undefined) {
-                try {
-                    await find_dm_conversation(echo.emptied_dm_conversation);
-                } catch {
-                    // The message is deleted, which is what counts.
-                }
-            }
-        },
-
         // As the web app's post_onboarding_step_as_read. If this
         // fails, the notice shows again after a reload.
         async mark_one_time_notice_as_read(name, reminder_delay_seconds) {
@@ -657,39 +503,6 @@ export function create_actions(context: ActionContext): DataActions {
                 reminder_delay_seconds,
                 signal,
             });
-        },
-
-        // As the web app's message_edit.toggle_resolve_topic: the
-        // notice goes to the topic under its new name only.
-        async toggle_topic_resolved(message_id, topic) {
-            const new_topic = toggled_resolved_name(topic);
-            const request = async (): Promise<void> => {
-                await update_message({
-                    account,
-                    message_id,
-                    topic: new_topic,
-                    propagate_mode: "change_all",
-                    send_notification_to_old_thread: false,
-                    send_notification_to_new_thread: true,
-                    signal,
-                });
-            };
-            const message = state.messages[message_id];
-            if (message?.type !== "stream") {
-                await request();
-                return;
-            }
-            const {stream_id} = message;
-            await echo_topic_move({stream_id, topic}, {stream_id, topic: new_topic}, request);
-        },
-
-        async delete_topic(channel_id, topic) {
-            for (let attempt = 1; ; attempt += 1) {
-                const response = await delete_topic(account, channel_id, topic, signal);
-                if (response.complete || attempt >= delete_topic_max_attempts) {
-                    return;
-                }
-            }
         },
 
         async render_message(content, {channel_id, populate_url_embed_data = false} = {}) {
