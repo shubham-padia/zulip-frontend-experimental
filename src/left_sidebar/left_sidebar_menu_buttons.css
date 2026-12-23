@@ -25,6 +25,10 @@
         background: var(--color-background-quiet-hover);
         color: var(--color-text-default);
     }
+
+    &:active {
+        background: var(--color-background-quiet-pressed);
+    }
 }
 
 .left-sidebar-menu-button-icon {

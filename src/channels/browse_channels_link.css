@@ -20,6 +20,10 @@
         background: var(--color-background-quiet-hover);
         color: var(--color-text-default);
     }
+
+    &:active {
+        background: var(--color-background-quiet-pressed);
+    }
 }
 
 /* As the folder's menu beside it, it shows on hover and focus. */
