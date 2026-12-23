@@ -14,6 +14,7 @@ import type {QuoteOptions} from "../compose/compose_reply.ts";
 import {forward_messages, quote_messages, reply_options} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {copy_conversation_link} from "../copy_conversation_link.ts";
+import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
@@ -406,7 +407,10 @@ export function create_message_actions(options: {
                         original: prev_content,
                         error: text,
                     });
-                    edits.start(message_id, "edit");
+                    // The user may be writing something else by now.
+                    edits.start(message_id, "edit", {
+                        take_focus: !is_typing_target(document.activeElement),
+                    });
                     // The user may be in another view by now. The editor
                     // is there when they come back to this message.
                     if (is_in_feed(message_id)) {

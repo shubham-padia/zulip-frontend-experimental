@@ -22,8 +22,8 @@ export type TypedEdit = {
 export type MessageEdits = {
     // Reactive.
     mode: (message_id: number) => EditMode | undefined;
-    // An editor that is open already takes the focus.
-    start: (message_id: number, mode: EditMode) => void;
+    // The editor takes the focus, unless told not to.
+    start: (message_id: number, mode: EditMode, options?: {take_focus: boolean}) => void;
     // Closes the editor, and forgets what was typed in it.
     stop: (message_id: number) => void;
     // What the user typed for this message, if they have not saved
@@ -53,9 +53,11 @@ function create_message_edits(): MessageEdits {
     const heights = new Map<number, string>();
     return {
         mode: (message_id) => editing().get(message_id),
-        start(message_id, mode) {
+        start(message_id, mode, options) {
             current.set(message_id, mode);
-            wants_focus = message_id;
+            if (options?.take_focus !== false) {
+                wants_focus = message_id;
+            }
             set_editing(new Map(current));
         },
         stop(message_id) {
