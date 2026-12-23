@@ -304,22 +304,17 @@
     display: none;
 }
 
-/* A section's unread count, on a faint pill. */
+/* A section's unread count, a plain number as in its rows. */
 .left-sidebar-section-count {
     flex: none;
-    min-width: calc(var(--scaled-px) * 20);
     height: max(18px, calc(var(--base-font-size-px) + 3px));
-    box-sizing: border-box;
-    padding: 0 6px;
-    border-radius: 99px;
-    background-color: var(--color-background-section-count);
-    color: var(--color-text-sidebar-row);
+    margin-inline-start: 3px;
+    color: var(--color-unread-count);
     font-size: max(11px, calc(var(--base-font-size-px) - 3.5px));
     font-weight: 650;
     font-variant-numeric: tabular-nums;
     line-height: max(18px, calc(var(--base-font-size-px) + 3px));
     letter-spacing: normal;
-    text-align: center;
 }
 
 .left-sidebar-section-count-muted {
