@@ -221,7 +221,7 @@ describe("ChannelSettingsPane", () => {
                 ?.dataset,
         ).toMatchObject({tooltip: "Unsubscribe from this channel", tooltipHotkey: "Shift S"});
         open_menu(container);
-        expect(menu_items()).toEqual(["Edit name and description", "Archive channel"]);
+        expect(menu_items()).toEqual(["Edit channel name and description", "Archive channel"]);
         // The people in it, with a few pictures, lead to their list.
         expect(pane(container).querySelector("a.channel-people")?.getAttribute("href")).toBe(
             "#channels/9/Denmark/subscribers",

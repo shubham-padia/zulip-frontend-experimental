@@ -231,7 +231,7 @@ export function PhoneBar(props: {
                 }
             >
                 <NavbarMenu
-                    label={$t({defaultMessage: "More actions"})}
+                    label={$t({defaultMessage: "Actions"})}
                     button_class="navbar-icon-button phone-bar-more-button"
                     menu_class="phone-bar-menu"
                     button={<MoreVerticalIcon class="app-icon" />}

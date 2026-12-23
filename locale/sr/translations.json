@@ -334,6 +334,7 @@
     "Drafts are not synced to other devices and browsers.": "Нацрти нису синхронизовани са осталим уређајима и прегледачима.",
     "Edit": "Уреди",
     "Edit #{channel_name}": "Уреди #{channel_name}",
+    "Edit channel name and description": "Измени назив и опис тока",
     "Edit custom profile field": "Измени прилагођено поље профила",
     "Edit message": "Уредите поруку",
     "Edit message (e)": "Уредите поруку (e)",

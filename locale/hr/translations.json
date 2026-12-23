@@ -601,6 +601,7 @@
     "Edit": "Uredi",
     "Edit #{channel_name}": "Uredi #{channel_name}",
     "Edit #{channel_name} (archived)": "Uredi #{channel_name} (arhivirano)",
+    "Edit channel name and description": "Uredi naziv i opis kanala",
     "Edit choice": "Uredi mogućnost",
     "Edit custom profile field": "Uredi prilagođeno polje profila",
     "Edit linkifier": "Uredi poveznik",

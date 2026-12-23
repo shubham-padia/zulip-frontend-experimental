@@ -24,7 +24,7 @@ function TabCount(props: {count: number}): JSX.Element {
         <Show when={props.count > 0}>
             <span class="phone-tab-count">
                 {props.count > 99 ? "99+" : props.count}
-                <span class="visually-hidden"> {$t({defaultMessage: "unread"})}</span>
+                <span class="visually-hidden"> {$t({defaultMessage: "Unread"})}</span>
             </span>
         </Show>
     );
@@ -68,7 +68,7 @@ export function PhoneTabs(props: {
     return (
         <nav
             class={["phone-tabs frame-colors", {"phone-tabs-hidden": !props.shown}]}
-            aria-label={$t({defaultMessage: "Main views"})}
+            aria-label={$t({defaultMessage: "Views"})}
         >
             <Show when={!state.is_spectator}>
                 {view_tab(

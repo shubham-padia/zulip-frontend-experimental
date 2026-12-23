@@ -118,7 +118,7 @@ test.describe("on a phone", () => {
         expect(channel_box?.y).toBeGreaterThanOrEqual(
             (topic_box?.y ?? 0) + (topic_box?.height ?? 0) - 1,
         );
-        const more = await bar.getByRole("button", {name: "More actions"}).boundingBox();
+        const more = await bar.getByRole("button", {name: "Actions"}).boundingBox();
         expect((more?.x ?? 0) + (more?.width ?? 0)).toBeLessThanOrEqual(375);
     });
 });
