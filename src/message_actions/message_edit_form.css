@@ -1,28 +1,43 @@
-/* The message edit form's parts beyond its textarea: the compose
+/* The message edit form's parts the compose
    box's toolbar, preview and uploads, the copy button of a source,
    and the edit time limit. */
+
+/* The message box's look is in compose_box.css. */
+.message-edit-form {
+    margin: 2px 0;
+}
 
 /* The typeahead and the copy button are placed in the field. */
 .message-edit-field {
     position: relative;
 }
 
-/* The textarea's display rule would show it in preview mode. */
-.message-edit-field .message-edit-textarea[hidden] {
-    display: none;
+.message-edit-textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: calc(var(--scaled-px) * 64);
+    max-height: 50vh;
+    padding: 6px;
+    font: inherit;
+    color: var(--color-text-default);
+    background: none;
+    border: 0;
+    outline: 0;
+    resize: vertical;
+
+    &[hidden] {
+        display: none;
+    }
 }
 
 .message-edit-preview {
     min-height: min(var(--message-text-height), 50vh);
     max-height: 50vh;
-    padding: 8px 10px;
-    background-color: var(--color-background-input);
-    border: 1px dashed var(--color-border-input-focus);
+    padding: 5px;
+    border: 1px dashed var(--color-line-strong);
     border-radius: var(--border-radius-button);
-
-    &:focus-visible {
-        box-shadow: var(--box-shadow-input-focus);
-    }
+    outline: 0;
 }
 
 .message-edit-field:has(.message-edit-copy) .message-edit-textarea {
@@ -32,14 +47,50 @@
 
 .message-edit-copy {
     position: absolute;
-    top: 6px;
-    inset-inline-end: 6px;
+    top: 0;
+    inset-inline-end: 0;
+}
+
+.message-edit-error {
+    margin: 6px;
+    font-size: calc(var(--scaled-px) * 13);
+    color: var(--color-danger);
+}
+
+/* The tools and the buttons are on one line, or on two where it would
+   leave the tools too little room. */
+.message-edit-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
 }
 
 .message-edit-toolbar {
     display: flex;
+    flex: 1 1 calc(var(--scaled-px) * 530);
     min-width: 0;
-    margin-top: 6px;
+}
+
+.message-edit-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-inline-start: auto;
+}
+
+.message-edit-hint {
+    margin-inline: 6px 4px;
+    font-size: calc(var(--scaled-px) * 12);
+    white-space: nowrap;
+    color: var(--color-text-muted);
+
+    /* The keys of a keyboard, which a phone doesn't have. */
+    @media (hover: none) {
+        display: none;
+    }
 }
 
 .message-edit-form .compose-uploads {

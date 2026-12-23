@@ -110,9 +110,10 @@
 }
 
 /* The open compose box. */
-.compose-box {
-    display: flex;
-    flex-direction: column;
+/* The box around a message's text, its tools and its buttons, for a
+   new message and for one that is being edited. */
+.compose-box,
+.message-edit-form {
     box-sizing: border-box;
     padding: 5px;
     color: var(--color-text-default);
@@ -120,6 +121,15 @@
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-sheet);
     box-shadow: var(--box-shadow-control);
+}
+
+.message-edit-form:focus-within {
+    border-color: var(--color-text-faint);
+}
+
+.compose-box {
+    display: flex;
+    flex-direction: column;
     animation: compose-box-enter var(--duration-dialog) var(--easing-frosted);
     transition:
         border-color 150ms,
