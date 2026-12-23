@@ -10,7 +10,7 @@ import {narrow_permalink_hash, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {TopicLabel} from "../topic_label.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, TopicMenuButton, UnreadMentionMarker} from "../views/view_parts.tsx";
@@ -50,7 +50,7 @@ export function InboxTopicRowView(props: {
                         {"inbox-row-name-empty-topic": props.row.topic === ""},
                     ]}
                 >
-                    {topic_display_name(props.row.topic, state.realm)}
+                    <TopicLabel topic={props.row.topic} />
                 </span>
             </a>
             <UnreadMentionMarker show={props.row.has_unread_mention} />

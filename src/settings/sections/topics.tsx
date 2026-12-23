@@ -18,6 +18,7 @@ import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {find_channel} from "../../state/channel_info.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
+import {TopicLabel} from "../../topic_label.tsx";
 import {topic_display_name} from "../../topics.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
@@ -195,7 +196,7 @@ export function TopicsSection(): JSX.Element {
                                         {"settings-empty-topic": row().topic === ""},
                                     ]}
                                 >
-                                    {topic_display_name(row().topic, state.realm)}
+                                    <TopicLabel topic={row().topic} />
                                 </td>
                                 <td class="settings-table-cell">
                                     <SettingsSelect

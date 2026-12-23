@@ -669,25 +669,9 @@
     }
 }
 
-.topic-resolved-check {
-    flex: none;
-    margin-inline-end: -5px;
-    line-height: 1;
-}
-
-/* The slot for a conversation's presence dot or group icon. */
-.dm-icon {
-    display: flex;
-    flex: none;
-    justify-content: center;
-    width: calc(var(--scaled-px) * 16);
-    color: var(--color-text-muted);
-}
-
-.dm-group-icon {
-    display: flex;
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
+.dm-people-icon {
+    width: 100%;
+    height: 100%;
 }
 
 /* As the user list, the conversation with oneself reads "(you)". */

@@ -22,6 +22,7 @@ import {subscribed_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy, is_topic_visible_in_home} from "../state/user_topics.ts";
+import {TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
@@ -172,7 +173,7 @@ function TopicCells(props: {conversation: RecentTopic}): JSX.Element {
                         data-tooltip={topic_name()}
                         data-tooltip-truncated=""
                     >
-                        {topic_name()}
+                        <TopicLabel topic={props.conversation.topic} />
                     </span>
                 </a>
                 <UnreadMentionMarker show={has_mention()} />

@@ -1,0 +1,12 @@
+/* Sits on the text's line, centered on its capitals. */
+.topic-label-check {
+    display: inline-block;
+    margin-inline-end: 0.35em;
+    vertical-align: -0.12em;
+    line-height: 0;
+}
+
+.topic-label-check-icon {
+    width: 1em;
+    height: 1em;
+}

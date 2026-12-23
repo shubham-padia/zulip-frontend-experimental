@@ -15,7 +15,7 @@ import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
 import type {ScheduledMessage} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {TopicLabel} from "../topic_label.tsx";
 import {is_click_in_message} from "../views/card_list.ts";
 import {CardListHint} from "../views/card_list_hint.tsx";
 
@@ -41,7 +41,7 @@ function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Elemen
                     {"scheduled-message-topic-empty": props.topic === ""},
                 ]}
             >
-                {topic_display_name(props.topic, state.realm)}
+                <TopicLabel topic={props.topic} />
             </span>
         </>
     );

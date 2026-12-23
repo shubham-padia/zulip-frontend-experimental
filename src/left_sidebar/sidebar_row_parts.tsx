@@ -4,9 +4,9 @@ import type {JSX} from "@solidjs/web";
 import {Show, createEffect} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {RESOLVED_TOPIC_PREFIX, is_resolved} from "../resolved_topic.ts";
 import {use_app} from "../state/app_context.ts";
 import type {CountDisplay} from "../state/unread_counts.ts";
+import {TopicLabel} from "../topic_label.tsx";
 
 // Plain-number counts; "quiet" ones, such as of starred messages and
 // drafts, or of muted unread messages, read in the muted color. A
@@ -83,25 +83,17 @@ export function CountMarks(props: {display: CountDisplay}): JSX.Element {
 
 export function TopicName(props: {topic: string}): JSX.Element {
     const {state} = use_app();
-    const resolved = (): boolean => is_resolved(props.topic);
-    const bare_name = (): string =>
-        resolved() ? props.topic.slice(RESOLVED_TOPIC_PREFIX.length) : props.topic;
     return (
         <span dir="auto" class="row-name topic-name">
-            <Show when={resolved()}>
-                <span class="topic-resolved-check" aria-hidden="true">
-                    ✔{" "}
-                </span>
-            </Show>
             <Show
-                when={bare_name() !== ""}
+                when={props.topic !== ""}
                 fallback={
                     <span class="topic-name-empty">
                         {state.realm.realm_empty_topic_display_name}
                     </span>
                 }
             >
-                {bare_name()}
+                <TopicLabel topic={props.topic} />
             </Show>
         </span>
     );
