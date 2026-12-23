@@ -95,10 +95,10 @@ export function BuddyRow(props: {
     const unread_count = (): number =>
         state.unread_direct_message_counts[String(props.user_id)] ?? 0;
     const style = (): UserListStyle => state.user_settings.user_list_style;
-    // As the web app's presence_row, the "with status" style shows
-    // the user's status text under their name.
+    // As the web app's presence_row, all styles but the compact
+    // one show the user's status text under their name.
     const shown_status_text = (): string | undefined =>
-        style() === "with_status" ? state.user_status_texts[props.user_id] : undefined;
+        style() !== "compact" ? state.user_status_texts[props.user_id] : undefined;
     // As the web app's buddy list tooltips: at once, to the left of
     // the row.
     const tooltip = create_tooltip({placement: "left", delay_ms: 0});

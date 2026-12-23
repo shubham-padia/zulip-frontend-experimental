@@ -186,8 +186,8 @@ describe("RightSidebar", () => {
             draft.realm.realm_enable_guest_user_indicator = false;
         });
         const othello = container.querySelector('.buddy-row[data-user-id="12"]')!;
-        expect(text_with_emoji(othello)).toBe("Othello📅Active now2");
-        expect(tooltip_lines(othello)).toEqual(["Othello", "In a meeting", "Active now"]);
+        expect(text_with_emoji(othello)).toBe("Othello📅Active nowIn a meeting2");
+        expect(tooltip_lines(othello)).toEqual(["Othello", "Active now"]);
         expect(othello.querySelector(".buddy-unread-count")?.textContent).toBe("2");
         // Zulip's and the organization's emoji show as images.
         const hamlet = container.querySelector('.buddy-row[data-user-id="8"]')!;
@@ -241,7 +241,7 @@ describe("RightSidebar", () => {
         const othello = (): HTMLElement =>
             container.querySelector('.buddy-row[data-user-id="12"]')!;
         expect(othello().querySelector(".buddy-avatar")).not.toBeNull();
-        expect(othello().querySelector(".buddy-status-text")).toBeNull();
+        expect(othello().querySelector(".buddy-status-text")?.textContent).toBe("In a meeting");
 
         update((draft) => {
             draft.user_settings.user_list_style = "with_status";
@@ -715,9 +715,9 @@ describe("RightSidebar", () => {
             );
         expect(tooltip_text()).toEqual(["OthelloActive now"]);
         update((draft) => {
-            draft.user_status_texts[12] = "In a meeting";
+            draft.users[12]!.full_name = "Othello, the Moor";
         });
-        expect(tooltip_text()).toEqual(["OthelloIn a meetingActive now"]);
+        expect(tooltip_text()).toEqual(["Othello, the MoorActive now"]);
 
         // As in the web app, the emoji's tooltip replaces the row's.
         const emoji = othello.querySelector(".buddy-status-emoji-anchor")!;
@@ -729,7 +729,7 @@ describe("RightSidebar", () => {
         expect(tooltip_text()).toEqual(["📅:calendar:"]);
         emoji.dispatchEvent(new PointerEvent("pointerleave", {pointerType: "mouse"}));
         flush();
-        expect(tooltip_text()).toEqual(["OthelloIn a meetingActive now"]);
+        expect(tooltip_text()).toEqual(["Othello, the MoorActive now"]);
         othello.dispatchEvent(new PointerEvent("pointerleave", {pointerType: "mouse"}));
         flush();
         expect(tooltip_text()).toEqual([]);

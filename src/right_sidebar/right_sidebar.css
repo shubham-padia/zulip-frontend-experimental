@@ -324,7 +324,7 @@
     align-items: flex-start;
 }
 
-/* The "with status" style's second line, as the web app's
+/* A second line in all styles but the compact one, as the web app's
    .status-text, in the size of Frosted's secondary text. */
 .buddy-status-text {
     display: block;
