@@ -67,6 +67,9 @@
     }
 
     > .recipient-block-messages {
+        /* Keeps the space above a first line for a new day or new
+           messages inside the card. */
+        display: flow-root;
         position: relative;
         padding-bottom: 8px;
         background-color: var(--color-background-sheet);
