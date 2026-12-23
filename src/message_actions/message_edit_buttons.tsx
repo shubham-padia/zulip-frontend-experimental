@@ -53,16 +53,8 @@ export function MessageEditButtons(props: {
                     },
                 )}
             </span>
-            <Button
-                variant="secondary"
-                size="small"
-                class="message-edit-cancel"
-                onClick={() => {
-                    props.on_cancel();
-                }}
-            >
-                {$t({defaultMessage: "Cancel"})}
-            </Button>
+            {/* Tab goes from the text to Save and then Cancel, as in the web
+                app, though Save shows last. */}
             <Button
                 ref={props.save_button_ref}
                 type="submit"
@@ -73,6 +65,16 @@ export function MessageEditButtons(props: {
                 data-tooltip={props.save_blocker}
             >
                 {props.saving ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
+            </Button>
+            <Button
+                variant="secondary"
+                size="small"
+                class="message-edit-cancel"
+                onClick={() => {
+                    props.on_cancel();
+                }}
+            >
+                {$t({defaultMessage: "Cancel"})}
             </Button>
         </div>
     );
