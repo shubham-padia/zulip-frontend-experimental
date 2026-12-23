@@ -61,16 +61,20 @@ test("keeps a message's menu open by it as the feed scrolls", async ({page, me, 
     }
     // With room for the menu below the message, also after the scroll.
     await page.setViewportSize({width: 1280, height: 1000});
-    // The feed opens at the first unread message.
     await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed-list");
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
+    await expect(row).toBeVisible();
+    // The feed opens at the first unread message, which may be at its
+    // very top. From its start, there is room to scroll.
+    await page.keyboard.press("Home");
+    await expect.poll(async () => feed.evaluate((element) => element.scrollTop)).toBe(0);
     await row.hover();
     await row.getByRole("button", {name: "Message actions"}).click();
     const menu = page.locator(".message-menu");
     await expect(menu).toBeVisible();
 
     // The feed also scrolls by itself, such as when a message comes.
-    const feed = page.locator(".message-feed-list");
     const menu_top = (await menu.boundingBox())!.y;
     await feed.evaluate((element) => {
         element.scrollBy(0, 30);
