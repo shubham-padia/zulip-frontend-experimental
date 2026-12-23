@@ -9,7 +9,7 @@
         [aria-pressed="true"],
         [role="tab"][aria-selected="true"],
         [role="option"][aria-selected="true"],
-        .settings-button-group-option:has(:checked)
+        .theme-picker-option:has(:checked)
     ) {
         &,
         & * {
