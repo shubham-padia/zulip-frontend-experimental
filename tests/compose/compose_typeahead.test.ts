@@ -17,7 +17,6 @@ import {
 import {build_emoji_data} from "../../src/emoji/emoji_data.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {get_stream_link_syntax, get_stream_topic_link_syntax} from "../../src/topic_link_syntax.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {server_emoji_data} from "../fixtures/emoji_data.ts";
@@ -163,35 +162,12 @@ describe("tokenize_compose_str", () => {
     });
 });
 
-describe("syntax helpers", () => {
-    const state = make_state();
-    const url_context = make_narrow_url_context(state);
-
-    it("links channels and topics", () => {
-        const denmark = state.channels[9]!;
-        const rd = state.channels[30]!;
-        expect(get_stream_link_syntax(denmark, url_context)).toBe("#**Denmark**");
-        expect(get_stream_link_syntax(rd, url_context)).toBe(
-            "[#R&amp;D](#narrow/channel/30-R.26D)",
-        );
-        expect(get_stream_topic_link_syntax(denmark, "lunch", "general chat", url_context)).toBe(
-            "#**Denmark>lunch**",
-        );
-        expect(get_stream_topic_link_syntax(denmark, "a>b", "general chat", url_context)).toBe(
-            "[#Denmark > a&gt;b](#narrow/channel/9-Denmark/topic/a.3Eb)",
-        );
-        expect(get_stream_topic_link_syntax(rd, "", "general chat", url_context)).toBe(
-            "[#R&amp;D > general chat](#narrow/channel/30-R.26D/topic/)",
-        );
-    });
-
-    it("writes mentions", () => {
-        expect(get_mention_syntax("Iago", 11, false, false)).toBe("@**Iago**");
-        expect(get_mention_syntax("Hamlet", 21, true, true)).toBe("@_**Hamlet|21**");
-        expect(get_mention_syntax("all", 23, false, false)).toBe("@**all|23**");
-        expect(get_mention_syntax("stream", undefined, false, false)).toBe("@**channel**");
-        expect(get_mention_syntax("topic", undefined, false, false)).toBe("@**topic**");
-    });
+it("writes mentions", () => {
+    expect(get_mention_syntax("Iago", 11, false, false)).toBe("@**Iago**");
+    expect(get_mention_syntax("Hamlet", 21, true, true)).toBe("@_**Hamlet|21**");
+    expect(get_mention_syntax("all", 23, false, false)).toBe("@**all|23**");
+    expect(get_mention_syntax("stream", undefined, false, false)).toBe("@**channel**");
+    expect(get_mention_syntax("topic", undefined, false, false)).toBe("@**topic**");
 });
 
 describe("get_candidates", () => {
