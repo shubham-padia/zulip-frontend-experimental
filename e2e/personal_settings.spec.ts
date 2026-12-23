@@ -1,6 +1,7 @@
 import {readFile} from "node:fs/promises";
 
 import {expect, test} from "./fixtures.ts";
+import {dev_login_cookies} from "./zulip_api.ts";
 
 // The user's own settings that the web app's settings end-to-end test
 // changes, against a real server.
@@ -94,4 +95,17 @@ test("changes the user's name, and says so", async ({page, me}) => {
     } finally {
         await save(me.full_name);
     }
+});
+
+test("changes the language, and keeps it after a reload", async ({page, new_user}) => {
+    await page.context().addCookies(await dev_login_cookies(new_user.email));
+    await page.goto("/#settings/preferences");
+    const html = page.locator("html");
+
+    await page.getByLabel("Language", {exact: true}).click();
+    await page.getByRole("option", {name: "中文（简体）"}).click();
+    await expect(html).toHaveAttribute("lang", "zh-Hans");
+    await page.reload();
+    await expect(html).toHaveAttribute("lang", "zh-Hans");
+    await expect(page.locator(".settings-overlay")).toContainText("中文（简体）");
 });
