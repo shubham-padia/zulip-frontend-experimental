@@ -631,8 +631,11 @@ describe("validation", () => {
         press_key(document.body, "r");
         // As in Zulip, before any send.
         expect(hints(container)).toEqual([
-            "This conversation does not include any users who can authorize it.",
+            "This conversation does not include any users who can authorize it. Learn more.",
         ]);
+        expect(
+            container.querySelector<HTMLAnchorElement>(":scope .compose-field-hint a")!.pathname,
+        ).toBe("/help/restrict-direct-messages");
         expect(textarea(container).disabled).toBe(true);
         expect(container.querySelector<HTMLButtonElement>(".compose-emoji-button")?.disabled).toBe(
             true,

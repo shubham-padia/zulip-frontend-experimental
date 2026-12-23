@@ -108,6 +108,7 @@ import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {should_enter_send} from "./enter_sends.ts";
 import {create_message_preview} from "./message_preview.tsx";
+import {RecipientError} from "./recipient_error.tsx";
 import {is_topic_reply_blocked, reply_blocked_reason} from "./reply_permission.ts";
 import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {TopicInput} from "./topic_input.tsx";
@@ -231,6 +232,10 @@ export function ComposeBox(props: {
         const current = recipient();
         return current.kind === "dm" ? dm_recipient_error(current.user_ids, state) : undefined;
     });
+    const dm_permission = (): string | undefined => {
+        const current = recipient();
+        return current.kind === "dm" ? dm_permission_error(current.user_ids, state) : undefined;
+    };
     // An error with a banner shows there, rather than under its
     // field.
     const hint = (...fields: ComposeField[]): string | undefined =>
@@ -1006,8 +1011,7 @@ export function ComposeBox(props: {
             topic: topic(),
             user_ids: current.kind === "dm" ? current.user_ids : [],
             users: state.users,
-            dm_permission_error:
-                current.kind === "dm" ? dm_permission_error(current.user_ids, state) : undefined,
+            dm_permission_error: dm_permission(),
             content: content(),
             state,
             upload_in_progress: is_uploading(),
@@ -1723,9 +1727,11 @@ export function ComposeBox(props: {
                     </div>
                     <Show when={recipient_error()}>
                         {(message) => (
-                            <p id={recipient_hint_id} class="compose-field-hint" role="alert">
-                                {message()}
-                            </p>
+                            <RecipientError
+                                id={recipient_hint_id}
+                                message={message()}
+                                is_dm_permission_error={message() === dm_permission()}
+                            />
                         )}
                     </Show>
                     <Show when={schedule_banner()}>
