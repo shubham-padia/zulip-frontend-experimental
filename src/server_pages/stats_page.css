@@ -143,12 +143,31 @@
 
     /* The charts. */
     .main-svg {
+        overflow: visible !important;
         background: none !important;
     }
 
     .main-svg text {
         font-family: "Inter Variable", sans-serif !important;
+    }
+
+    /* The library gives the box under the pointer the color of its bar
+       or slice, and its text one that shows on it. */
+    .main-svg text:not(:where(.hovertext *)) {
         fill: var(--color-text-muted) !important;
+    }
+
+    /* The library cuts the legend where it ends in the font of Zulip,
+       which is narrower. */
+    .legend .scrollbox {
+        clip-path: none;
+    }
+
+    /* The series, whose colors are for a white page. */
+    @media (prefers-color-scheme: dark) {
+        :is(.scatterlayer, .barlayer, .pielayer, .legendsymbols) {
+            filter: brightness(1.25);
+        }
     }
 
     .main-svg .bartext {
