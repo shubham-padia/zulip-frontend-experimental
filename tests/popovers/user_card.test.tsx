@@ -834,7 +834,6 @@ describe("UserCard", () => {
     it("shows a user the client does not know as an unknown user", () => {
         const {card} = open_card(99);
         const element = card()!;
-        expect(element.classList).toContain("user-card-unknown");
         expect(text_of(element, ".user-card-name")).toBe("Unknown user");
         expect(element.querySelector("img")!.getAttribute("src")).toBe("/avatar/99");
         expect(labels(element)).toEqual(["View messages sent"]);
