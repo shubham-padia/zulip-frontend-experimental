@@ -4,7 +4,7 @@
 // limits, narrowed for a demo organization, which is deleted on a
 // date of its own anyway.
 
-import {$t} from "../../i18n.ts";
+import {$t, intl} from "../../i18n.ts";
 
 const minutes_per_day = 24 * 60;
 
@@ -154,7 +154,7 @@ export function deletion_description(days: number | null | undefined, now: Date)
         return $t({defaultMessage: "Data will be deleted immediately"});
     }
     const deletion = new Date(now.getTime() + days * minutes_per_day * 60 * 1000);
-    const date = new Intl.DateTimeFormat(undefined, {
+    const date = new Intl.DateTimeFormat(intl.locale, {
         month: "short",
         day: "numeric",
         year: "numeric",
