@@ -30,6 +30,10 @@ describe("changed_range", () => {
 });
 
 describe("text_direction", () => {
+    it("leaves an empty field in the direction of the app", () => {
+        expect(text_direction("")).toBeUndefined();
+    });
+
     it("reads a quote in the direction of what it quotes", () => {
         expect(text_direction("שלום")).toBe("auto");
         expect(text_direction("```quote\nשלום\n```")).toBe("rtl");
