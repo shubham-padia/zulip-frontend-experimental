@@ -4,8 +4,7 @@
 // find_date_anchor_message_id (Apache-2.0). Days are calendar days
 // in the browser's time zone, as the feed's dates are.
 
-import {calendar_days_between, format_iso_date} from "../dates.ts";
-import {intl} from "../i18n.ts";
+import {calendar_days_between, format_day_of_year, format_iso_date} from "../dates.ts";
 
 // At most this many dates are suggested.
 const MAX_SUGGESTED_DATES = 4;
@@ -29,17 +28,6 @@ type DateGroup = {
 
 function date_key(timestamp: number): string {
     return format_iso_date(new Date(timestamp * 1000));
-}
-
-// "February 12" for the current year, "February 12, 2025" for older
-// years, as Zulip's long_dayofyear formats.
-function date_label(timestamp: number, now: Date): string {
-    const date = new Date(timestamp * 1000);
-    return intl.formatDate(date, {
-        month: "long",
-        day: "numeric",
-        ...(date.getFullYear() !== now.getFullYear() && {year: "numeric"}),
-    });
 }
 
 // Messages by calendar day, with the days of silence before each
@@ -90,7 +78,7 @@ export function scroll_to_date_suggestions(
         (group) => group.date_key !== today_key && group.date_key !== clicked_key,
     );
     const suggestion = (group: DateGroup): DateSuggestion => ({
-        label: date_label(group.first.timestamp, now),
+        label: format_day_of_year(new Date(group.first.timestamp * 1000), now, "long"),
         message_id: group.first.id,
     });
     if (groups.length <= MAX_SUGGESTED_DATES) {
