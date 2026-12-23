@@ -91,10 +91,16 @@ export const test = base.extend<{
 
 export {expect} from "@playwright/test";
 
-// A topic name no earlier run has used, so that tests start from an
-// empty topic on shared data.
+// A name no earlier run has used, for what the tests create on shared
+// data.
+export function unique_name(prefix: string): string {
+    return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+// A topic no earlier run has used, so that tests start from an empty
+// one.
 export function unique_topic(name: string): string {
-    return `e2e ${name} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    return unique_name(`e2e ${name} `);
 }
 
 // Opens a topic by its URL.

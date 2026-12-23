@@ -1,16 +1,12 @@
-import {expect, test} from "./fixtures.ts";
+import {expect, test, unique_name} from "./fixtures.ts";
 import {get_invites, revoke_invite} from "./zulip_api.ts";
 
 // Iago is an administrator, who may invite users by email and with
 // links.
 test.use({user_email: "iago@zulip.com", viewport: {width: 1440, height: 900}});
 
-function unique(prefix: string): string {
-    return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-}
-
 test("invites a user by email and creates an invitation link", async ({page, me}) => {
-    const email = `${unique("e2e-invite-")}@zulip.com`;
+    const email = `${unique_name("e2e-invite-")}@zulip.com`;
     await page.goto("/#invite");
     const dialog = page.getByRole("dialog", {name: "Invite users to organization"});
     // The development server compiles the dialogs' code when a page

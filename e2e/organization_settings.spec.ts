@@ -1,6 +1,6 @@
 import type {Locator, Page} from "@playwright/test";
 
-import {expect, test} from "./fixtures.ts";
+import {expect, test, unique_name} from "./fixtures.ts";
 
 // The organization's settings that the web app's admin,
 // custom-profile, realm-linkifier, realm-playground and
@@ -13,10 +13,6 @@ async function open_section(page: Page, section: string): Promise<Locator> {
     const settings = page.locator(".settings-overlay");
     await expect(settings).toBeVisible();
     return settings;
-}
-
-function unique_name(name: string): string {
-    return `${name}${Date.now().toString(36)}`;
 }
 
 test("adds, edits and deletes a linkifier, and shows the server's errors", async ({page}) => {
