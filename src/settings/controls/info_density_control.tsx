@@ -5,6 +5,7 @@
 import "./info_density_control.css";
 
 import type {JSX} from "@solidjs/web";
+import {Show} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
@@ -43,6 +44,10 @@ function density_value(binding: SettingsBinding, setting: InformationDensitySett
     return binding.value(setting, z.number(), information_density_values[setting].default);
 }
 
+function display_value(setting: InformationDensitySetting, value: number): string {
+    return setting === "web_font_size_px" ? String(value) : line_height_display_value(value);
+}
+
 // One of the control's buttons, which the personal menu also has.
 export function InfoDensityButton(props: {
     binding: SettingsBinding;
@@ -50,6 +55,8 @@ export function InfoDensityButton(props: {
     action: InfoDensityAction;
     class: string;
     is_menu_item?: boolean;
+    // Whether the value follows the icon.
+    shows_value?: boolean;
 }): JSX.Element {
     const value = (): number => density_value(props.binding, props.setting);
     const target = (): number => info_density_target(props.setting, value(), props.action);
@@ -88,6 +95,9 @@ export function InfoDensityButton(props: {
             }}
         >
             <PreferenceIcon name={icon_name()} class="info-density-icon" />
+            <Show when={props.shows_value}>
+                <span class="info-density-value">{display_value(props.setting, value())}</span>
+            </Show>
         </button>
     );
 }
@@ -119,9 +129,7 @@ export function InfoDensityControl(props: {
                     action="default"
                     class="info-density-button info-density-default-button"
                 />
-                <span class="info-density-value">
-                    {is_font_size() ? String(value()) : line_height_display_value(value())}
-                </span>
+                <span class="info-density-value">{display_value(props.setting, value())}</span>
                 <InfoDensityButton
                     binding={props.binding}
                     setting={props.setting}

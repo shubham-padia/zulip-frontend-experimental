@@ -54,6 +54,7 @@ import {use_page_appearance} from "./page_appearance.ts";
 import {PhoneBar} from "./phone_bar.tsx";
 import type {PhoneTab} from "./phone_tabs.tsx";
 import {PhoneTabs} from "./phone_tabs.tsx";
+import {PhoneYou} from "./phone_you.tsx";
 import {UserListContext} from "./user_list_context.ts";
 
 const OVERLAY_WAIT_MS = 1000;
@@ -143,6 +144,7 @@ export function AppLayout(): JSX.Element {
     const emoji_picker = create_compose_emoji_picker();
     const left_sidebar_id = createUniqueId();
     const right_sidebar_id = createUniqueId();
+    const you_page_id = createUniqueId();
     use_page_appearance(state);
     createEffect(
         () => {
@@ -175,6 +177,9 @@ export function AppLayout(): JSX.Element {
         if (open_overlay() === "left") {
             return "channels";
         }
+        if (open_overlay() === "you") {
+            return "you";
+        }
         const current_view = view();
         if (current_view === "inbox" || current_view === "recent") {
             return current_view;
@@ -193,6 +198,8 @@ export function AppLayout(): JSX.Element {
                 return $t({defaultMessage: "Channels"});
             case "mentions":
                 return $t({defaultMessage: "Mentions"});
+            case "you":
+                return $t({defaultMessage: "You"});
             default: {
                 const current = narrow();
                 return current?.kind === "combined_feed" && up_hash(current, state) === undefined
@@ -207,6 +214,9 @@ export function AppLayout(): JSX.Element {
             ? $t({defaultMessage: "Invalid URL"})
             : view_name(current_view);
     };
+    // A phone's menus, which its You page opens.
+    let help_menu: HTMLElement | undefined;
+    let gear_menu: HTMLElement | undefined;
     let start_message: (() => void) | undefined;
     let main_element: HTMLElement | undefined;
     // As in the web app, the closed compose box shows in these views
@@ -267,6 +277,7 @@ export function AppLayout(): JSX.Element {
             >
                 <PhoneBar
                     title={phone_title()}
+                    is_only_title={open_overlay() === "you"}
                     narrow={narrow() ?? channel_topics_narrow()}
                     view_name={phone_view_name()}
                     search_narrow={narrow()}
@@ -338,6 +349,24 @@ export function AppLayout(): JSX.Element {
                         marks_current_view={!is_phone()}
                     />
                 </nav>
+                <Show when={is_phone() && !state.is_spectator}>
+                    <PhoneYou
+                        id={you_page_id}
+                        open={open_overlay() === "you"}
+                        page_ref={(element) => {
+                            sidebars.elements.you_page = element;
+                        }}
+                        on_same_view={() => {
+                            sidebars.close_overlay();
+                        }}
+                        on_organization={() => {
+                            gear_menu?.showPopover();
+                        }}
+                        on_help={() => {
+                            help_menu?.showPopover();
+                        }}
+                    />
+                </Show>
                 <div class="app-sheet">
                     <main
                         ref={(element) => {
@@ -422,6 +451,19 @@ export function AppLayout(): JSX.Element {
                     current={current_tab()}
                     shown={phone_title() !== undefined && open_overlay() !== "right"}
                     sidebar_id={left_sidebar_id}
+                    you_button_ref={(element) => {
+                        sidebars.elements.you_button = element;
+                    }}
+                    you_page_id={you_page_id}
+                    on_you={() => {
+                        sidebars.open_overlay("you");
+                    }}
+                    help_menu_ref={(element) => {
+                        help_menu = element;
+                    }}
+                    gear_menu_ref={(element) => {
+                        gear_menu = element;
+                    }}
                     loads_appearance_controls={overlays_wanted()}
                     channels_button_ref={(element) => {
                         sidebars.elements.left_toggle_button = element;

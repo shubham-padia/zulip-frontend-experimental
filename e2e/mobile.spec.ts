@@ -89,9 +89,10 @@ test("a tap shows a message's controls, and a long press opens its menu", async 
 test("the You tab opens help as a sheet, which a tap outside closes", async ({page}) => {
     await page.goto("/#inbox");
     await page.getByRole("button", {name: "You", exact: true}).tap();
-    const you = page.getByRole("menu", {name: "You", exact: true});
-    await expect(you.getByRole("menuitem", {name: "Settings"})).toBeVisible();
-    await you.getByRole("menuitem", {name: "Help"}).tap();
+    const you = page.getByRole("region", {name: "You", exact: true});
+    await expect(you.getByRole("link", {name: "Settings"})).toBeVisible();
+    await expect(you.getByRole("button", {name: "Increase font size"})).toBeVisible();
+    await you.getByRole("button", {name: "Help"}).tap();
     const menu = page.locator(".navbar-menu:popover-open");
     await expect(menu).toBeVisible();
     await expect_sheet(page, menu);
@@ -100,6 +101,20 @@ test("the You tab opens help as a sheet, which a tap outside closes", async ({pa
     await page.touchscreen.tap(20, 200);
     await expect(menu).toBeHidden();
     await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
+});
+
+test("back from a view that the You tab's page opened returns to it", async ({page}) => {
+    await page.goto("/#inbox");
+    await page.getByRole("button", {name: "You", exact: true}).tap();
+    const you = page.getByRole("region", {name: "You", exact: true});
+    await you.getByRole("link", {name: "Messages you sent"}).tap();
+    await expect(page).toHaveURL(/#narrow\/sender\//);
+    await expect(you).toBeHidden();
+    await page.getByRole("link", {name: "Back", exact: true}).tap();
+    await expect(page).toHaveURL(/#inbox$/);
+    await expect(you).toBeVisible();
+    await page.getByRole("link", {name: "Inbox"}).tap();
+    await expect(you).toBeHidden();
 });
 
 test("the bar's back button goes back, or up from a first page", async ({page, me, othello}) => {
