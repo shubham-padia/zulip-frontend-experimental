@@ -13,6 +13,8 @@ import {reading_order_key} from "./page_direction.ts";
 type SegmentedTab<K extends string> = {
     key: K;
     label: string;
+    // How many unread messages the part has.
+    count?: number;
     // Shows the tab, but does not let the user choose it.
     disabled?: boolean;
     // Why it is disabled, as its tooltip.
@@ -80,7 +82,13 @@ export function SegmentedTabs<K extends string>(props: {
                             }
                         }}
                     >
-                        {tab().label}
+                        <span>
+                            {tab().label}
+                            <Show when={(tab().count ?? 0) > 0}>
+                                {" "}
+                                <span class="segmented-tab-count">{tab().count}</span>
+                            </Show>
+                        </span>
                     </button>
                 )}
             </For>

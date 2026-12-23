@@ -1,0 +1,70 @@
+/* The views above a phone's channels, as links in a row that scrolls
+   sideways, from edge to edge. */
+.phone-views {
+    display: flex;
+    gap: 8px;
+    margin: 0 -8px;
+    padding: 4px 16px 6px;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+}
+
+.phone-view-item {
+    position: relative;
+    flex: none;
+
+    /* For screen readers. A long press opens the menu too. */
+    > .sidebar-popover-trigger:not(:focus-visible) {
+        width: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        pointer-events: none;
+    }
+}
+
+.phone-view {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    box-sizing: border-box;
+    height: max(40px, var(--scaled-px) * 40);
+    padding: 0 12px;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    color: var(--color-text-default);
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
+    letter-spacing: -0.006em;
+    text-decoration: none;
+    white-space: nowrap;
+    user-select: none;
+    -webkit-touch-callout: none;
+
+    &:active,
+    &[data-row-cursor] {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+.phone-view-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    color: var(--color-text-muted);
+}
+
+.phone-view-count {
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    font-variant-numeric: tabular-nums;
+}
+
+.phone-view-count-unread {
+    color: var(--color-unread-count);
+}

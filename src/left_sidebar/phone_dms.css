@@ -1,0 +1,125 @@
+/* A phone's list of direct message conversations. */
+.phone-dms-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+}
+
+.phone-dms {
+    --lazy-row-height: max(64px, var(--scaled-px) * 64);
+
+    margin: 0;
+    padding: 0 0 12px;
+    list-style: none;
+}
+
+.phone-dm {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--lazy-row-height);
+    padding: 6px 16px;
+    color: var(--color-text-default);
+    text-decoration: none;
+    -webkit-touch-callout: none;
+
+    &:active,
+    .phone-dm-highlighted > & {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
+}
+
+.phone-dm-icon {
+    --conversation-picture-radius: 11px;
+    --conversation-group-picture-radius: 8px;
+    --conversation-group-picture-gap: 2px;
+
+    flex: none;
+    width: calc(var(--scaled-px) * 40);
+    height: calc(var(--scaled-px) * 40);
+}
+
+.phone-dm-pictures {
+    width: 100%;
+    height: 100%;
+}
+
+.phone-dm-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.phone-dm-line {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+}
+
+.phone-dm-name,
+.phone-dm-message {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.phone-dm-name {
+    font-size: calc(var(--scaled-px) * 16);
+    line-height: calc(21 / 16);
+    letter-spacing: -0.011em;
+
+    .phone-dm-unread & {
+        font-weight: 600;
+    }
+}
+
+.phone-dm-message {
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: calc(19 / 14);
+
+    .phone-dm-unread & {
+        color: var(--color-text-default);
+    }
+}
+
+.phone-dm-you {
+    color: var(--color-text-muted);
+}
+
+.phone-dm-time {
+    flex: none;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 12);
+    font-variant-numeric: tabular-nums;
+}
+
+.phone-dm-status-emoji {
+    font-size: 0.9em;
+    line-height: 1;
+    vertical-align: -0.15em;
+}
+
+.phone-dm-bot-icon {
+    display: inline-block;
+    width: calc(var(--scaled-px) * 14);
+    height: calc(var(--scaled-px) * 14);
+    color: var(--color-text-muted);
+    vertical-align: -2px;
+}
+
+.phone-dms-empty {
+    margin: 0;
+    padding: 24px 16px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 15);
+    text-align: center;
+}

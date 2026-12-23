@@ -60,6 +60,12 @@
             opacity: 0.45;
         }
 
+        .segmented-tab-count {
+            margin-inline-start: 3px;
+            font-size: calc(var(--scaled-px) * 13);
+            font-variant-numeric: tabular-nums;
+        }
+
         /* Long names wrap to a second line where a phone has no room for
        them in one. */
         @container app (width < 30em) {

@@ -21,7 +21,10 @@ import {use_desktop_integration} from "../desktop_app/desktop_integration.ts";
 import {DraftSavedNotice} from "../drafts/draft_saved_notice.tsx";
 import {AppHotkeys} from "../hotkeys/app_hotkeys.tsx";
 import {$t} from "../i18n.ts";
+import {start_direct_message} from "../left_sidebar/dm_section_actions.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
+import {PhoneChannels} from "../left_sidebar/phone_channels.tsx";
+import {create_phone_list} from "../left_sidebar/phone_list.ts";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {NavbarAlerts} from "../navbar_alerts/navbar_alerts.tsx";
@@ -173,6 +176,7 @@ export function AppLayout(): JSX.Element {
         has_user_list: show_user_list,
     });
     const {is_phone, overlay: open_overlay} = sidebars;
+    const [phone_list, set_phone_list] = create_phone_list();
     const current_tab = createMemo((): PhoneTab | undefined => {
         if (open_overlay() === "left") {
             return "channels";
@@ -195,7 +199,9 @@ export function AppLayout(): JSX.Element {
             case "recent":
                 return $t({defaultMessage: "Recent"});
             case "channels":
-                return $t({defaultMessage: "Channels"});
+                return phone_list() === "direct_messages" && !state.is_spectator
+                    ? $t({defaultMessage: "Direct messages"})
+                    : $t({defaultMessage: "Channels"});
             case "mentions":
                 return $t({defaultMessage: "Mentions"});
             case "you":
@@ -208,6 +214,12 @@ export function AppLayout(): JSX.Element {
             }
         }
     };
+    // From a phone's list of channels and direct messages.
+    function new_direct_message(): void {
+        sidebars.close_overlay();
+        flush();
+        start_direct_message(state, narrow());
+    }
     const phone_view_name = (): string | undefined => {
         const current_view = view();
         return current_view === undefined
@@ -290,6 +302,11 @@ export function AppLayout(): JSX.Element {
                         flush();
                         start_message?.();
                     }}
+                    on_new_direct_message={
+                        open_overlay() === "left" && !state.is_spectator
+                            ? new_direct_message
+                            : undefined
+                    }
                     user_list={
                         show_user_list()
                             ? {
@@ -343,11 +360,22 @@ export function AppLayout(): JSX.Element {
                         }
                     }}
                 >
-                    <LeftSidebar
-                        narrow={narrow() ?? channel_topics_narrow()}
-                        hash={view_hash()}
-                        marks_current_view={!is_phone()}
-                    />
+                    <Show
+                        when={is_phone()}
+                        fallback={
+                            <LeftSidebar
+                                narrow={narrow() ?? channel_topics_narrow()}
+                                hash={view_hash()}
+                            />
+                        }
+                    >
+                        <PhoneChannels
+                            narrow={narrow() ?? channel_topics_narrow()}
+                            hash={view_hash()}
+                            list={phone_list()}
+                            on_list={set_phone_list}
+                        />
+                    </Show>
                 </nav>
                 <Show when={is_phone() && !state.is_spectator}>
                     <PhoneYou

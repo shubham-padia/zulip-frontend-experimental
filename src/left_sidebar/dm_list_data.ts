@@ -11,7 +11,7 @@ import {dm_conversation_key, dm_conversation_user_ids} from "../state/dm_convers
 import {dm_conversations_with_local_echoes} from "../state/local_echoes.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
-import type {AppState, User} from "../state/types.ts";
+import type {AppState, DirectMessage, Message, User} from "../state/types.ts";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 // The most recent conversations are shown even when read.
@@ -173,4 +173,24 @@ export function get_dm_list(
         });
     }
     return {items, has_more: items.length < possible_count, more_unread_count};
+}
+
+// The conversation's last message, one being sent included, if the app
+// has it.
+export function last_dm(
+    state: Pick<
+        AppState,
+        "current_user_id" | "local_echo_ids" | "messages" | "recent_dm_conversations"
+    >,
+    key: string,
+): DirectMessage | undefined {
+    const is_in_conversation = (message: Message | undefined): message is DirectMessage =>
+        message?.type === "private" &&
+        dm_conversation_key(message.recipient_ids, state.current_user_id) === key;
+    const echo = state.local_echo_ids.map((id) => state.messages[id]).findLast(is_in_conversation);
+    if (echo !== undefined) {
+        return echo;
+    }
+    const message = state.messages[state.recent_dm_conversations[key] ?? -1];
+    return is_in_conversation(message) ? message : undefined;
 }

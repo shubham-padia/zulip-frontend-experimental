@@ -1,7 +1,13 @@
 import {type Locator, type Page, devices} from "@playwright/test";
 
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {add_reaction, get_channel_id, send_channel_message, upload_image} from "./zulip_api.ts";
+import {
+    add_reaction,
+    get_channel_id,
+    send_channel_message,
+    send_direct_message,
+    upload_image,
+} from "./zulip_api.ts";
 
 // A phone, in the installed Chrome rather than the device's own
 // browser, which a test file cannot switch.
@@ -294,31 +300,43 @@ test("two fingers zoom an image in the media viewer", async ({page, me, othello}
     expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
 });
 
-test("a channel's menu button shows without hovering, beside its unread count", async ({
-    page,
-    me,
-    othello,
-}) => {
-    const topic = unique_topic("touch menu");
-    await open_topic(page, me, topic);
-    await send_channel_message(othello, {channel: CHANNEL, topic: unique_topic("unread")}, "New.");
+test("a long press on a channel, a view or a tab opens its menu", async ({page}) => {
     await page.goto("/#inbox");
     await page.locator(".left-sidebar-toggle-button").tap();
-    const channel = page.locator(".left-sidebar .channel-item", {
-        has: page.locator(".channel-row", {hasText: CHANNEL}),
-    });
-    const count = channel.locator("> .channel-row > .unread-count");
-    await expect(count).toBeVisible();
-    const menu_button = channel.locator("> .sidebar-popover-trigger");
-    await expect(menu_button).not.toHaveCSS("opacity", "0");
-    // A count grows for a moment when it changes.
-    await expect(async () => {
-        const count_box = await count.boundingBox();
-        const button_box = await menu_button.boundingBox();
-        expect(count_box!.x + count_box!.width).toBeLessThanOrEqual(button_box!.x + 2);
-    }).toPass();
-    await menu_button.tap();
-    await expect_sheet(page, page.locator(".popover-menu:popover-open"));
+    const menu = page.locator(".popover-menu:popover-open");
+    for (const [pressed, item] of [
+        [page.locator(".channel-row").first(), "Copy link to channel"],
+        [page.locator(".phone-view", {hasText: "Starred messages"}), "starred message count"],
+        [page.locator(".phone-tab", {hasText: "Recent"}), "Make recent conversations my home view"],
+    ] as const) {
+        await pressed.scrollIntoViewIfNeeded();
+        await long_press(page, pressed);
+        await expect(menu.getByRole("menuitem", {name: item})).toBeVisible();
+        // The finger's lift did not follow the link.
+        await expect(page).toHaveURL(/#inbox$/);
+        await page.touchscreen.tap(200, 20);
+        await expect(menu).toHaveCount(0);
+    }
+});
+
+test("direct messages are one tap away in the Channels tab", async ({page, me, othello}) => {
+    const text = unique_topic("last message");
+    await send_direct_message(othello, [me.user_id], text);
+    await page.goto("/#inbox");
+    await page.locator(".left-sidebar-toggle-button").tap();
+    await page.getByRole("tab", {name: "Direct messages"}).tap();
+    const heading = page.getByRole("banner").getByRole("heading", {level: 1});
+    await expect(heading).toHaveText("Direct messages");
+    const row = page.locator(".phone-dm").first();
+    await expect(row).toContainText(text);
+    await row.tap();
+    await expect(page.locator(".message-body", {hasText: text})).toBeVisible();
+    await page.getByRole("link", {name: "Back", exact: true}).tap();
+    await expect(heading).toHaveText("Direct messages");
+
+    await page.getByRole("button", {name: "Add", exact: true}).tap();
+    await page.getByRole("menuitem", {name: "New direct message"}).tap();
+    await expect(page.locator(".compose-open")).toBeVisible();
 });
 
 test("the sidebar's rows are tall enough to tap, and Channels fills the screen", async ({page}) => {
