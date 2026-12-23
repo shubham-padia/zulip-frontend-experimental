@@ -205,4 +205,38 @@ describe("has_next_unread_topic", () => {
         state.channels[10]!.is_muted = true;
         expect(has_next_unread_topic(state, lunch)).toBe(false);
     });
+
+    it("agrees with the n key about the topic without a name", () => {
+        const state = make_state();
+        state.topics[9]!.unshift({topic: "", max_message_id: 40});
+        unread(state, 9, "");
+        const channel: Narrow = {kind: "channel", channel_id: 9};
+        const nameless: Narrow = {kind: "topic", channel_id: 9, topic: ""};
+        expect(next(state, channel)).toBe("9:");
+        expect(has_next_unread_topic(state, channel)).toBe(true);
+        expect(next(state, nameless)).toBeUndefined();
+        expect(has_next_unread_topic(state, nameless)).toBe(false);
+    });
+
+    it("counts a topic that the n key skips once", () => {
+        const state = make_state();
+        const kept_unread = new Set([unread(state, 9, "lunch")]);
+        const dinner: Narrow = {kind: "topic", channel_id: 9, topic: "dinner"};
+        expect(has_next_unread_topic(state, dinner)).toBe(true);
+        expect(next(state, dinner, kept_unread)).toBeUndefined();
+        expect(next(state, dinner, kept_unread)).toBe("9:lunch");
+    });
+
+    it("judges each channel by its own muting, wherever the user is", () => {
+        const state = make_state();
+        state.channels[10]!.is_muted = true;
+        unread(state, 10, "plays");
+        expect(has_next_unread_topic(state, {kind: "channel", channel_id: 10})).toBe(false);
+        expect(has_next_unread_topic(state, {kind: "channel", channel_id: 9})).toBe(false);
+        state.user_topics = {10: {plays: "followed"}};
+        expect(has_next_unread_topic(state, {kind: "channel", channel_id: 9})).toBe(true);
+        state.user_topics = {};
+        unread(state, 9, "lunch");
+        expect(has_next_unread_topic(state, {kind: "channel", channel_id: 10})).toBe(true);
+    });
 });
