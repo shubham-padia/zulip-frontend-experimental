@@ -6,7 +6,7 @@ import type {
     SearchTermSuggestion,
 } from "../../src/narrow_terms.ts";
 import {convert_suggestion_to_term, parse_search_string} from "../../src/narrow_terms.ts";
-import {contents_from_suggestions} from "../../src/search/search_box.tsx";
+import {contents_from_suggestions} from "../../src/search/search_contents.ts";
 import {
     describe_suggestion as describe_search_suggestion,
     read_typed_text,
