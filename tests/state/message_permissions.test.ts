@@ -114,6 +114,24 @@ describe("is_content_editable", () => {
         const state = as_user(make_state(), 8);
         expect(is_content_editable(state, sent_ago(10, {is_local_echo: true}))).toBe(false);
         expect(is_content_editable(state, sent_ago(10, {failed_request: true}))).toBe(false);
+        // Nor while an edit of it is being saved.
+        const {content, is_me_message, is_mentioned, ...rest} = sent_ago(10);
+        const pending_edit = {
+            content,
+            is_me_message,
+            is_mentioned,
+            is_stream_wildcard_mentioned: rest.is_stream_wildcard_mentioned,
+            is_topic_wildcard_mentioned: rest.is_topic_wildcard_mentioned,
+        };
+        expect(is_content_editable(state, sent_ago(10, {pending_edit}))).toBe(false);
+    });
+
+    it("does not edit polls and to-do lists", () => {
+        const state = as_user(make_state(), 8);
+        const submessages = [
+            {id: 1, message_id: 1, sender_id: 8, msg_type: "widget", content: "{}"},
+        ];
+        expect(is_content_editable(state, sent_ago(10, {submessages}))).toBe(false);
     });
 });
 
