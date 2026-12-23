@@ -1,8 +1,9 @@
 /* An offline user's dot is a faint ring; an idle user's, a ring in
    the idle color; an active user's, filled. */
 .presence-dot {
-    width: calc(var(--scaled-px) * 9);
-    height: calc(var(--scaled-px) * 9);
+    /* Whole pixels, or the ring is not round. */
+    width: round(var(--scaled-px) * 9, 1px);
+    height: round(var(--scaled-px) * 9, 1px);
     border-radius: 50%;
     box-shadow: inset 0 0 0 1.6px var(--color-text-faint);
 }
