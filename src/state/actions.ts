@@ -293,14 +293,10 @@ export function create_actions(context: ActionContext): DataActions {
     // unread at once, then tells the server. A failed request makes
     // them read again, except after losing the connection, which it
     // waits out.
-    async function mark_messages_as_unread(message_ids: number[]): Promise<void> {
+    async function mark_messages_as_unread(messages: Message[]): Promise<void> {
         const skipped_channel_ids = new Set<number>();
         const marked: {id: number; entry: UnreadEntry}[] = [];
-        for (const id of message_ids) {
-            const message = state.messages[id];
-            if (message === undefined) {
-                continue;
-            }
+        for (const message of messages) {
             if (message.type === "stream" && state.channels[message.stream_id] === undefined) {
                 skipped_channel_ids.add(message.stream_id);
                 continue;
@@ -308,7 +304,7 @@ export function create_actions(context: ActionContext): DataActions {
             const place = unread_place_of(message, state.current_user_id);
             const kinds = mention_kinds_of_message(message);
             const is_mentioned = counts_as_unread_mention(state, place, kinds);
-            marked.push({id, entry: {place, is_mentioned}});
+            marked.push({id: message.id, entry: {place, is_mentioned}});
         }
         show_skipped_channels(skipped_channel_ids);
         if (marked.length === 0) {
@@ -368,18 +364,16 @@ export function create_actions(context: ActionContext): DataActions {
 
     const pending_reactions = new Set<string>();
     // Messages being sent, or whose send failed, by local id.
-    const pending_sends = new Map<
-        number,
-        {
-            transmit: () => Promise<SentMessage>;
-            make_echo: (id: number, is_local_echo: boolean) => Message;
-            in_flight: boolean;
-            // The message's id, once its event has come.
-            delivered_id: number | undefined;
-            on_delivered_late: (() => void) | undefined;
-            on_sent: ((sent: SentMessage) => void) | undefined;
-        }
-    >();
+    type PendingSend = {
+        transmit: () => Promise<SentMessage>;
+        make_echo: (id: number, is_local_echo: boolean) => Message;
+        in_flight: boolean;
+        // The message's id, once its event has come.
+        delivered_id: number | undefined;
+        on_delivered_late: (() => void) | undefined;
+        on_sent: ((sent: SentMessage) => void) | undefined;
+    };
+    const pending_sends = new Map<number, PendingSend>();
 
     // As the web app's update_read_flags_for_narrow_banner: how far
     // marking messages read or unread is, or that it is done.
@@ -1747,11 +1741,7 @@ export function create_actions(context: ActionContext): DataActions {
         }, SENT_EVENT_TIMEOUT_MS);
     }
 
-    async function transmit(local_id: number): Promise<void> {
-        const pending = pending_sends.get(local_id);
-        if (pending === undefined) {
-            return;
-        }
+    async function transmit(local_id: number, pending: PendingSend): Promise<void> {
         let sent: SentMessage;
         pending.in_flight = true;
         try {
@@ -2001,7 +1991,7 @@ export function create_actions(context: ActionContext): DataActions {
             update((draft) => {
                 add_local_echo(draft, echo);
             });
-            pending_sends.set(local_id, {
+            const pending: PendingSend = {
                 async transmit() {
                     const response = await send_message({
                         account,
@@ -2028,8 +2018,9 @@ export function create_actions(context: ActionContext): DataActions {
                 delivered_id: undefined,
                 on_delivered_late: options?.on_delivered_late,
                 on_sent: options?.on_sent,
-            });
-            await transmit(local_id);
+            };
+            pending_sends.set(local_id, pending);
+            await transmit(local_id, pending);
             pending_sends.delete(local_id);
         },
 
@@ -2074,7 +2065,7 @@ export function create_actions(context: ActionContext): DataActions {
                     failed.failed_request = false;
                 }
             });
-            await transmit(message_id);
+            await transmit(message_id, pending);
             pending_sends.delete(message_id);
             pending.on_delivered_late?.();
         },
@@ -2666,17 +2657,20 @@ export function create_actions(context: ActionContext): DataActions {
         // it marks those it has itself, at once.
         async mark_as_unread_from(narrow, message_id) {
             const loaded = state.narrows[narrow_key(narrow)];
-            const loaded_ids = (loaded?.message_ids ?? []).filter(
-                (id) =>
-                    id >= message_id &&
-                    state.unread_message_ids[id] === undefined &&
-                    state.messages[id]?.is_local_echo === false,
-            );
+            const messages = (loaded?.message_ids ?? [])
+                .map((id) => state.messages[id])
+                .filter((message) => message !== undefined)
+                .filter(
+                    (message) =>
+                        message.id >= message_id &&
+                        state.unread_message_ids[message.id] === undefined &&
+                        !message.is_local_echo,
+                );
             if (
                 !navigator.onLine ||
-                (loaded?.found_newest === true && loaded_ids.length < max_unread_by_ids)
+                (loaded?.found_newest === true && messages.length < max_unread_by_ids)
             ) {
-                await mark_messages_as_unread(loaded_ids);
+                await mark_messages_as_unread(messages);
                 return;
             }
             await update_read_flag_for_narrow(
