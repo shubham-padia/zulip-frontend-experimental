@@ -98,6 +98,20 @@
         &:disabled {
             cursor: default;
         }
+
+        /* High contrast themes would drop the arrow with the other
+           gradients, so the field takes their colors by itself. */
+        @media (forced-colors: active) {
+            forced-color-adjust: none;
+            color: FieldText;
+            background-color: Field;
+            border-color: FieldText;
+
+            &:disabled {
+                color: GrayText;
+                border-color: GrayText;
+            }
+        }
     }
 
     .field-checkbox {
@@ -150,6 +164,20 @@
         &:checked:hover:not(:disabled) {
             background-color: var(--color-action-hover);
             border-color: var(--color-action-hover);
+        }
+
+        /* As the arrow of a select, the check mark would be gone. */
+        @media (forced-colors: active) {
+            --color-background-input: Field;
+            --color-action: SelectedItem;
+            --color-action-hover: SelectedItem;
+            --color-on-action: SelectedItemText;
+
+            forced-color-adjust: none;
+
+            &:not(:checked, :hover) {
+                border-color: FieldText;
+            }
         }
     }
 
