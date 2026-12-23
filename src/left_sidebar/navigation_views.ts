@@ -99,8 +99,8 @@ export type SidebarView = {
 // The views the sidebar can show, with their counts. As in Zulip, the
 // scheduled messages and the reminders show only while there are
 // some, and the home view shows the combined unread count, unless
-// the user hid it. Spectators see only the views of what anyone may
-// read.
+// the user hid it. The home view comes first. Spectators see only the
+// views of what anyone may read.
 export function get_sidebar_views(
     state: AppState,
     options: {counts: UnreadCounts; draft_count: number; url_context: NarrowTermContext},
@@ -184,6 +184,7 @@ export function get_sidebar_views(
     return views
         .filter((view) => (view.id !== "scheduled" && view.id !== "reminders") || view.count > 0)
         .filter((view) => !state.is_spectator || spectator_views.has(view.id))
+        .toSorted((view1, view2) => Number(view2.id === home) - Number(view1.id === home))
         .map((view) => ({
             ...view,
             count:

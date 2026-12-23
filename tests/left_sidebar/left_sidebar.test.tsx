@@ -192,6 +192,21 @@ it("puts the unread count on the user's home view", () => {
     expect(row_text(view_row(container, "Combined feed")).count).toBe("4");
 });
 
+it("lists the user's home view first, live", () => {
+    const state = make_state();
+    state.user_settings.web_home_view = "all_messages";
+    const {container, set_state} = render_sidebar({kind: "combined_feed"}, state);
+    const names = (): string[] =>
+        [...container.querySelectorAll(":scope .view-item .row-name")]
+            .slice(0, 4)
+            .map((name) => name.textContent);
+    expect(names()).toEqual(["Combined feed", "Inbox", "Recent conversations", "Mentions"]);
+    set_state((draft) => {
+        draft.user_settings.web_home_view = "recent_topics";
+    });
+    expect(names()).toEqual(["Recent conversations", "Inbox", "Combined feed", "Mentions"]);
+});
+
 it("hides the home view's unread count if the user hid it, live", () => {
     const state = make_state();
     const {container, set_state} = render_sidebar(undefined, state);
