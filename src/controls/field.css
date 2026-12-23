@@ -38,8 +38,13 @@
             color: var(--color-text-muted);
         }
 
+        /* It can be read as well as others, but not changed. */
         &:disabled {
-            opacity: 0.55;
+            border-color: transparent;
+            background-color: var(--color-background-quiet-hover);
+            color: var(--color-text-muted);
+            /* The browser's own for a select is fainter. */
+            opacity: 1;
         }
 
         &[readonly] {
@@ -96,6 +101,7 @@
         }
 
         &:disabled {
+            background-image: none;
             cursor: default;
         }
 
