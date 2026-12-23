@@ -316,6 +316,11 @@ marked.InlineLexer.rules.zulip["del"] = /^(?!<~)~~([^~]+)~~(?!~)/;
 // "char **x = (char **)y".
 marked.InlineLexer.rules.zulip["em"] = /^\*(?!\s+)((?:\*\*|[\S\s])+?)(\S)\*(?!\*)/;
 
+// As the backend's BACKTICK_RE. marked's own pattern takes minutes for
+// a backtick before thousands of spaces, or thousands of backticks:
+// this one looks for a closing backtick first.
+marked.InlineLexer.rules.zulip["code"] = /^(?=`+[^`]+`)(`+)([\S\s]*?[^`])\1(?!`)/;
+
 // Disable autolink as (a) it is not used in our backend and (b) it
 // interferes with @mentions.
 disable_markdown_regex(marked.InlineLexer.rules.zulip, "autolink");

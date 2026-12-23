@@ -31,6 +31,20 @@ describe("parse", () => {
         });
     });
 
+    it("ends code spans of only spaces where the backend does", () => {
+        const html = (content: string): string | undefined => parse(content, helpers)?.content;
+        expect(html("` ` x y`")).toBe("<p><code> </code> x y`</p>");
+        expect(html("a `  ` `x y`")).toBe("<p>a <code>  </code> <code>x y</code></p>");
+        expect(html("``a`")).toBe("<p><code>`a</code></p>");
+        expect(html("` a `")).toBe("<p><code> a </code></p>");
+    });
+
+    it("renders a backtick before thousands of spaces in no time", () => {
+        // Trying every split of the spaces would take minutes.
+        const spaces = " ".repeat(9000);
+        expect(parse(`\`${spaces}!`, helpers)?.content).toBe(`<p>\`${spaces}!</p>`);
+    });
+
     it("passes on errors other than backend-only syntax", () => {
         const error = new Error("broken helper");
         expect(() =>
