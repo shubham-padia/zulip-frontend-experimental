@@ -19,9 +19,10 @@ import {load_subscribers_of_channels} from "../settings/group_pills.ts";
 import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
+import {get_user_group_from_name} from "../state/user_groups.ts";
 
 import type {ChosenMembers} from "./browse_groups.ts";
-import {default_setting_value, get_group_by_name} from "./browse_groups.ts";
+import {default_setting_value} from "./browse_groups.ts";
 import {CreateGroupMembers, chosen_member_ids} from "./create_group_members.tsx";
 import {EditGroupDialog, max_user_group_name_length} from "./edit_group_dialog.tsx";
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
@@ -64,7 +65,7 @@ export function CreateGroupForm(): JSX.Element {
     const [creating_name, set_creating_name] = createSignal<string>();
 
     const conflicting_group = createMemo((): UserGroup | undefined =>
-        creating_name() === undefined ? get_group_by_name(state, name().trim()) : undefined,
+        creating_name() === undefined ? get_user_group_from_name(name().trim(), state) : undefined,
     );
     const name_error = (): string | undefined => {
         const trimmed = name().trim();
@@ -100,7 +101,8 @@ export function CreateGroupForm(): JSX.Element {
     createEffect(
         () => {
             const created = creating_name();
-            const group = created === undefined ? undefined : get_group_by_name(state, created);
+            const group =
+                created === undefined ? undefined : get_user_group_from_name(created, state);
             return group === undefined ? undefined : group_edit_hash(group);
         },
         (hash) => {

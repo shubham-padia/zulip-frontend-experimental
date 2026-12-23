@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import type {User} from "../../src/state/types.ts";
+import {get_display_group_name} from "../../src/state/user_groups.ts";
 import type {
     BroadcastItem,
     GroupItem,
@@ -13,7 +14,6 @@ import {
     build_recency,
     compare_people_for_relevance,
     compare_users_for_dms,
-    get_display_group_name,
     group_matching_names,
     known_topics,
     sort_recipients,

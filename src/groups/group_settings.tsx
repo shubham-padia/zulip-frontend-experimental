@@ -40,9 +40,12 @@ import {
 import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
-import {is_user_in_group} from "../state/user_groups.ts";
+import {
+    get_display_group_name,
+    get_potential_subgroups,
+    is_user_in_group,
+} from "../state/user_groups.ts";
 import {$t_jsx} from "../t_jsx.tsx";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
 
 import type {AssignedPermission, KeptPermissionReason} from "./assigned_permissions.ts";
 import {
@@ -52,12 +55,7 @@ import {
     value_without_group,
 } from "./assigned_permissions.ts";
 import type {MemberSelection} from "./browse_groups.ts";
-import {
-    associated_subgroup_names,
-    can_be_subgroup,
-    get_tab_groups,
-    same_setting_value,
-} from "./browse_groups.ts";
+import {associated_subgroup_names, same_setting_value} from "./browse_groups.ts";
 import {EditGroupDialog} from "./edit_group_dialog.tsx";
 import {AddMembersHint, GroupMemberInput} from "./group_member_input.tsx";
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
@@ -229,7 +227,7 @@ function JoinGroupDialog(props: {
                         defaultMessage:
                             "You are already a member of this group because you are a member of a subgroup ({subgroup_names}). Are you sure you want to join it directly as well?",
                     },
-                    {subgroup_names: associated_subgroup_names(state, props.group)},
+                    {subgroup_names: associated_subgroup_names(props.group, state)},
                 )}
             </p>
         </SettingsDialog>
@@ -629,11 +627,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
         !props.group.deactivated &&
         can_remove_members_from_user_group(state, props.group);
     const is_member = (): boolean => is_user_in_group(props.group.id, state.current_user_id, state);
-    const subgroup_candidates = createMemo(() =>
-        [...get_tab_groups(state, "roles"), ...get_tab_groups(state, "all")].filter((group) =>
-            can_be_subgroup(state, group, props.group),
-        ),
-    );
+    const potential_subgroups = createMemo(() => get_potential_subgroups(props.group, state));
     const user_name = (user_id: number): string =>
         state.users[user_id]?.full_name ?? $t({defaultMessage: "Unknown user"});
 
@@ -727,7 +721,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                 defaultMessage:
                                     "You have this role because you have a higher role ({subgroup_names}).",
                             },
-                            {subgroup_names: associated_subgroup_names(state, props.group)},
+                            {subgroup_names: associated_subgroup_names(props.group, state)},
                         )}
                     </Match>
                     <Match when={is_member()}>
@@ -736,7 +730,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                 defaultMessage:
                                     "You are a member of this group because you are a member of a subgroup ({subgroup_names}).",
                             },
-                            {subgroup_names: associated_subgroup_names(state, props.group)},
+                            {subgroup_names: associated_subgroup_names(props.group, state)},
                         )}
                     </Match>
                     <Match when={true}>
@@ -773,7 +767,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                 excluded_user_ids={props.group.members}
                                 on_change={set_to_add}
                                 on_text_change={set_has_text}
-                                groups={subgroup_candidates()}
+                                groups={potential_subgroups()}
                                 allow_channels
                                 allow_expand
                                 placeholder={$t({

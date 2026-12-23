@@ -13,9 +13,9 @@ import {load_subscribers_of_channels, loaded_subscriber_ids} from "../settings/g
 import {SettingsFilterInput} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {AppState} from "../state/types.ts";
+import {get_all_realm_user_groups} from "../state/user_groups.ts";
 
 import type {ChosenMembers, MemberSelection} from "./browse_groups.ts";
-import {can_be_subgroup, get_tab_groups} from "./browse_groups.ts";
 import {AddMembersHint, GroupMemberInput} from "./group_member_input.tsx";
 
 // The users that the pills stand for, with the loaded subscribers of
@@ -55,11 +55,7 @@ export function CreateGroupMembers(props: {
     const {state, actions} = use_app();
     const [filter, set_filter] = createSignal("");
     const user_ids = createMemo(() => user_ids_of_selection(props.chosen.selection, state));
-    const subgroup_candidates = createMemo(() =>
-        [...get_tab_groups(state, "roles"), ...get_tab_groups(state, "all")].filter((group) =>
-            can_be_subgroup(state, group, undefined),
-        ),
-    );
+    const potential_subgroups = createMemo(() => get_all_realm_user_groups(state));
     // A channel's subscribers join the preview once fetched.
     createEffect(
         () => props.chosen.selection.channel_ids ?? [],
@@ -82,7 +78,7 @@ export function CreateGroupMembers(props: {
                         props.on_change({...props.chosen, selection});
                     }}
                     on_text_change={props.on_text_change}
-                    groups={subgroup_candidates()}
+                    groups={potential_subgroups()}
                     allow_channels
                     allow_expand
                     disabled={props.disabled}
