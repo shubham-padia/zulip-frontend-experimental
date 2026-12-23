@@ -764,9 +764,19 @@ function NarrowFeed(props: {
         is_hovered: () => scroll_button_element?.matches(":hover") === true,
     });
     // As in the web app, a conversation read to its end offers the next
-    // one with unread messages.
+    // one with unread messages. An arrow that the last feed showed
+    // stays while this one loads, so that it does not flicker.
+    const may_offer_next_conversation = createMemo(
+        (previous: boolean = untrack(feed_end(state).offers_next_conversation)) => {
+            const loaded = narrow_messages();
+            if (loaded?.found_newest === true) {
+                return message_ids().length > 0;
+            }
+            return previous && loaded?.failed !== true && loaded?.loading !== false;
+        },
+    );
     const next_conversation_mode = createMemo((): ScrollToBottomButtonMode | undefined => {
-        if (!is_newest_loaded() || message_ids().length === 0) {
+        if (!may_offer_next_conversation()) {
             return undefined;
         }
         const {narrow} = props;
@@ -781,11 +791,18 @@ function NarrowFeed(props: {
         return undefined;
     });
     const scroll_button_mode = (): ScrollToBottomButtonMode | undefined => {
-        if (scroll_button.shown()) {
+        if (state_view() === "messages" && scroll_button.shown()) {
             return "scroll_to_bottom";
         }
         return rests_at_bottom() ? next_conversation_mode() : undefined;
     };
+    let offers_next_conversation = false;
+    createEffect(
+        () => rests_at_bottom() && next_conversation_mode() !== undefined,
+        (offers) => {
+            offers_next_conversation = offers;
+        },
+    );
     // Whether by scrolling or with the keyboard.
     let user_move_until = 0;
     function note_user_move(): void {
@@ -815,6 +832,7 @@ function NarrowFeed(props: {
         const unregister_end = feed_end(state).register({
             is_above_end: () => !rests_at_bottom() || !is_newest_loaded(),
             scroll_to_end: navigation.to_bottom,
+            offers_next_conversation: () => offers_next_conversation,
         });
         document.addEventListener("keydown", on_keydown);
         for (const type of user_input_events) {
@@ -1391,33 +1409,33 @@ function NarrowFeed(props: {
                             )
                         }
                     </VList>
-                    <ScrollToBottomButtonView
-                        mode={scroll_button_mode()}
-                        ref={(element) => {
-                            scroll_button_element = element;
-                        }}
-                        on_click={() => {
-                            switch (scroll_button_mode()) {
-                                case "next_unread_topic":
-                                    go_to_next_unread_topic(state, props.narrow, {
-                                        only_followed_topics: false,
-                                    });
-                                    break;
-                                case "next_unread_direct_message":
-                                    go_to_next_unread_direct_message(state, props.narrow);
-                                    break;
-                                default:
-                                    scroll_button.hide();
-                                    navigation.to_bottom();
-                            }
-                        }}
-                    />
                     <Show when={loading_older_shown()}>
                         <div class="message-feed-loading-older" role="status">
                             {$t({defaultMessage: "Loading…"})}
                         </div>
                     </Show>
                 </Show>
+                <ScrollToBottomButtonView
+                    mode={scroll_button_mode()}
+                    ref={(element) => {
+                        scroll_button_element = element;
+                    }}
+                    on_click={() => {
+                        switch (scroll_button_mode()) {
+                            case "next_unread_topic":
+                                go_to_next_unread_topic(state, props.narrow, {
+                                    only_followed_topics: false,
+                                });
+                                break;
+                            case "next_unread_direct_message":
+                                go_to_next_unread_direct_message(state, props.narrow);
+                                break;
+                            default:
+                                scroll_button.hide();
+                                navigation.to_bottom();
+                        }
+                    }}
+                />
                 <Show when={state_view() === "loading"}>
                     <div class="message-feed-status" role="status">
                         <span class="message-feed-spinner" aria-hidden="true" />

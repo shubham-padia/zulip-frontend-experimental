@@ -9,6 +9,9 @@ type FeedPlace = {
     // Whether there are messages below the screen. Reactive.
     is_above_end: () => boolean;
     scroll_to_end: () => void;
+    // Whether the button at the end of the feed offers the next
+    // conversation. Not reactive.
+    offers_next_conversation: () => boolean;
 };
 
 export type FeedEnd = FeedPlace & {
@@ -28,6 +31,7 @@ function create_feed_end(): FeedEnd {
         scroll_to_end() {
             current?.scroll_to_end();
         },
+        offers_next_conversation: () => current?.offers_next_conversation() === true,
         register(new_place) {
             current = new_place;
             set_place(new_place);
