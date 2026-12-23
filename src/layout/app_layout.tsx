@@ -34,7 +34,7 @@ import {NotificationsBanner} from "../notifications/notifications_banner.tsx";
 import {use_message_notifications} from "../notifications/use_message_notifications.ts";
 import {PopupBanners} from "../popup_banners/popup_banners.tsx";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
-import {create_history_depth} from "../routing/history_depth.ts";
+import {create_steps_to_view_before} from "../routing/history_depth.ts";
 import {follow_moved_links} from "../routing/moved_links.ts";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
@@ -78,7 +78,7 @@ export function AppLayout(): JSX.Element {
     const route = create_narrow_route(state);
     follow_moved_links({route, state, actions});
     const settings = create_settings_route();
-    const history_depth = create_history_depth();
+    const steps_to_view_before = create_steps_to_view_before();
     const narrow = createMemo(() => {
         const current = route();
         return current.kind === "narrow" ? current.narrow : undefined;
@@ -310,7 +310,7 @@ export function AppLayout(): JSX.Element {
                     narrow={narrow() ?? channel_topics_narrow()}
                     view_name={phone_view_name()}
                     search_narrow={narrow()}
-                    history_depth={history_depth()}
+                    steps_to_view_before={steps_to_view_before()}
                     can_start_message={
                         has_compose_box() && !state.is_spectator && open_overlay() !== "right"
                     }

@@ -32,14 +32,14 @@ export function up_hash(narrow: Narrow | undefined, state: AppState): string | u
 export function NavbarBackButton(props: {
     // Undefined for a view that is not a narrow.
     narrow: Narrow | undefined;
-    // How many of the browser's history entries before this one are
-    // this app's.
-    history_depth: number;
+    // How many entries back in the browser's history the view before
+    // this one is, or 0 without one.
+    steps_to_view_before: number;
 }): JSX.Element {
     const {state} = use_app();
     const up = (): string | undefined => up_hash(props.narrow, state);
     return (
-        <Show when={props.history_depth > 0 || up() !== undefined}>
+        <Show when={props.steps_to_view_before > 0 || up() !== undefined}>
             <a
                 class="navbar-icon-button navbar-back-button"
                 // The link goes up, for a new tab.
@@ -47,9 +47,9 @@ export function NavbarBackButton(props: {
                 aria-label={$t({defaultMessage: "Back"})}
                 data-tooltip={$t({defaultMessage: "Back"})}
                 onClick={(event) => {
-                    if (props.history_depth > 0) {
+                    if (props.steps_to_view_before > 0) {
                         event.preventDefault();
-                        window.history.back();
+                        window.history.go(-props.steps_to_view_before);
                     }
                 }}
             >

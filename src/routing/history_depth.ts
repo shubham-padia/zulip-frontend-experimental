@@ -1,7 +1,9 @@
-// How many of the browser's history entries before the current one
-// are this app's, so that a back button can go back where the user
-// came from, rather than out of the app. Each entry keeps its depth
-// in its history state; an entry without one is new.
+// How far back in the browser's history the view before the current
+// one is, so that a back button can go back where the user came from,
+// rather than out of the app or into an overlay they closed. Each
+// entry keeps its depth among this app's entries, and the depth of
+// the view before it, in its history state; an entry without a depth
+// is new.
 
 import type {Accessor} from "solid-js";
 import {createSignal, onSettled} from "solid-js";
@@ -10,15 +12,34 @@ import * as z from "zod/mini";
 import {update_history_entry} from "./history_entry.ts";
 import {is_overlay_hash} from "./narrow_route.ts";
 
-const entry_schema = z.object({zulip_history_depth: z.number()});
+const entry_schema = z.object({
+    zulip_history_depth: z.number(),
+    zulip_depth_of_view_before: z.optional(z.number()),
+});
 
-function entry_depth(state: unknown): number | undefined {
+type EntryPosition = {
+    depth: number;
+    // Undefined when no view of this app came before.
+    depth_of_view_before: number | undefined;
+};
+
+function entry_position(state: unknown): EntryPosition | undefined {
     const parsed = entry_schema.safeParse(state);
-    return parsed.success ? parsed.data.zulip_history_depth : undefined;
+    return parsed.success
+        ? {
+              depth: parsed.data.zulip_history_depth,
+              depth_of_view_before: parsed.data.zulip_depth_of_view_before,
+          }
+        : undefined;
 }
 
-function mark_entry(depth: number): void {
-    update_history_entry({zulip_history_depth: depth});
+function mark_entry({depth, depth_of_view_before}: EntryPosition): void {
+    update_history_entry({
+        zulip_history_depth: depth,
+        ...(depth_of_view_before !== undefined && {
+            zulip_depth_of_view_before: depth_of_view_before,
+        }),
+    });
 }
 
 // Drafts, scheduled messages and reminders are overlays in Zulip, so
@@ -40,7 +61,7 @@ function note_entry(depth: number): void {
 // history, rather than to a new entry, returns to the same place in
 // the message feed.
 export function leave_card_view(): void {
-    const depth = entry_depth(window.history.state);
+    const depth = entry_position(window.history.state)?.depth;
     if (view_entry !== undefined && depth !== undefined && view_entry.depth < depth) {
         window.history.go(view_entry.depth - depth);
     } else {
@@ -48,33 +69,66 @@ export function leave_card_view(): void {
     }
 }
 
-// The depth of the current entry: 0 for the first entry of this
-// app. Must be called in a reactive owner, which stops following
-// the history when disposed.
-export function create_history_depth(): Accessor<number> {
-    const initial = entry_depth(window.history.state);
-    const [depth, set_depth] = createSignal(initial ?? 0);
-    if (initial === undefined) {
-        mark_entry(0);
+// How many entries before the current one the view before it is, or
+// 0 without one. Must be called in a reactive owner, which stops
+// following the history when disposed.
+export function create_steps_to_view_before(): Accessor<number> {
+    const known = entry_position(window.history.state);
+    let position = known ?? {depth: 0, depth_of_view_before: undefined};
+    if (known === undefined) {
+        mark_entry(position);
     }
+    // The last entry without an overlay.
+    let shown: (EntryPosition & {hash: string}) | undefined;
+
+    function note_position(): void {
+        const {hash} = window.location;
+        if (!is_overlay_hash(hash)) {
+            shown = {...position, hash};
+        }
+        note_entry(position.depth);
+    }
+
+    // A link or a new hash adds an entry after the current one.
+    // Closing an overlay adds one for the view behind it, which has
+    // the same view before it as when the overlay opened.
+    function new_position(): EntryPosition {
+        const closed_overlay = position.depth !== shown?.depth;
+        return {
+            depth: position.depth + 1,
+            depth_of_view_before:
+                closed_overlay && shown?.hash === window.location.hash
+                    ? shown.depth_of_view_before
+                    : shown?.depth,
+        };
+    }
+
+    function steps(): number {
+        const {depth, depth_of_view_before = depth} = position;
+        // After a jump in the history, the view shown last can come
+        // after the current entry.
+        return Math.max(0, depth - depth_of_view_before);
+    }
+
+    const [steps_back, set_steps_back] = createSignal(steps());
     view_entry = undefined;
-    note_entry(initial ?? 0);
+    note_position();
     onSettled(() => {
-        // Going back or forward returns to an entry with a depth; a
-        // link or a new hash adds one after the current entry.
         const on_hashchange = (): void => {
-            const known = entry_depth(window.history.state);
-            const current = known ?? depth() + 1;
-            if (known === undefined) {
-                mark_entry(current);
+            // Going back or forward returns to an entry with a
+            // position.
+            const returned_to = entry_position(window.history.state);
+            position = returned_to ?? new_position();
+            if (returned_to === undefined) {
+                mark_entry(position);
             }
-            set_depth(current);
-            note_entry(current);
+            set_steps_back(steps());
+            note_position();
         };
         window.addEventListener("hashchange", on_hashchange);
         return () => {
             window.removeEventListener("hashchange", on_hashchange);
         };
     });
-    return depth;
+    return steps_back;
 }
