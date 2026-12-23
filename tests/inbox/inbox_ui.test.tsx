@@ -10,10 +10,11 @@ import {
     open_beside_inbox,
 } from "../../src/routing/beside_inbox.ts";
 import {notify_messages_moved} from "../../src/state/message_moves.ts";
+import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
-import {make_app_state} from "../fixtures/app_state.ts";
+import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {hover_tooltip} from "../fixtures/hover.ts";
@@ -703,6 +704,28 @@ describe("InboxView beside a conversation", () => {
             }
         });
         expect(texts(container, ".inbox-row-name")).toEqual(["King Hamlet", "castle", "dinner"]);
+    });
+
+    it("keeps an opened conversation when only some of its messages move", () => {
+        const {container, update} = render_list();
+        update((draft) => {
+            draft.narrows[narrow_key(lunch)] = {...make_empty_narrow(), message_ids: [1, 2]};
+        });
+        open(lunch);
+        notify_messages_moved([
+            {
+                message_ids: [2],
+                from: {stream_id: 9, topic: "lunch"},
+                to: {stream_id: 9, topic: "dinner"},
+                propagate_mode: "change_later",
+            },
+        ]);
+        update((draft) => {
+            for (const message_id of [1, 2]) {
+                remove_unread(draft, message_id);
+            }
+        });
+        expect(texts(container, ".inbox-row-name")).toContain("lunch");
     });
 
     it("leaves the keys to the conversation, and goes back to its row with Escape", () => {

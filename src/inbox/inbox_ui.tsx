@@ -54,7 +54,7 @@ export function InboxView(props: {
     const [collapsed, set_collapsed] = createSignal<ReadonlySet<string>>(
         new Set(load_saved(INBOX_COLLAPSED_KEY, z.array(z.string()))),
     );
-    const {opened, follow_open_row} = create_opened_conversations();
+    const {opened, follow_open_row} = create_opened_conversations(state);
     const unread_rows = createMemo(() => get_unread_rows(state));
     const data = createMemo(() =>
         get_inbox_data(state, filter(), search(), {unread_rows: unread_rows(), opened: opened()}),
