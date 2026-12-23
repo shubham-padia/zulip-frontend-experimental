@@ -628,7 +628,9 @@ describe("SearchWindow", () => {
         container.querySelector<HTMLElement>(".search-box-button")!.click();
         await settle();
         type(field(), "x");
-        document.querySelector<HTMLElement>(".search-window-close")!.click();
+        const close = document.querySelector<HTMLElement>(".search-window-close")!;
+        expect(close.textContent).toBe("Close Esc");
+        close.click();
         flush();
         expect(search_window()).toBeNull();
         expect(window.location.hash).toBe("");
