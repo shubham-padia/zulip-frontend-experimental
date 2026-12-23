@@ -32,7 +32,8 @@
     height: calc(var(--scaled-px) * 48);
     padding: 0;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 11);
+    /* Large text stops growing where the labels would touch. */
+    font-size: min(calc(var(--scaled-px) * 11), 3.6vw);
     font-weight: 500;
     line-height: calc(14 / 11);
     text-decoration: none;
