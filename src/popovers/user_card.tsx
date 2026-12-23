@@ -16,6 +16,7 @@ import {BotIcon, MessageSquareIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {LargeAvatar} from "../user_profile/large_avatar.tsx";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
@@ -45,7 +46,7 @@ function UnknownUserCard(props: {
         >
             <div class="user-card-header">
                 <span class="user-card-avatar-container">
-                    <img class="user-card-avatar" src={`/avatar/${props.user_id}`} alt="" />
+                    <UserPicture class="user-card-avatar" user_id={props.user_id} />
                 </span>
                 <div class="user-card-header-text">
                     <div class="user-card-name">{$t({defaultMessage: "Unknown user"})}</div>
@@ -85,11 +86,7 @@ function DeletedUserCard(props: {
         >
             <div class="user-card-header">
                 <span class="user-card-avatar-container">
-                    <img
-                        class="user-card-avatar"
-                        src={props.user.avatar_url ?? `/avatar/${props.user.user_id}`}
-                        alt=""
-                    />
+                    <UserPicture class="user-card-avatar" user_id={props.user.user_id} />
                 </span>
                 <div class="user-card-header-text">
                     <div class="user-card-name">

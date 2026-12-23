@@ -2,7 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import type {GroupItem, PersonItem} from "../../src/typeahead/people_ranking.ts";
-import {PersonTypeaheadItem, user_avatar_url} from "../../src/typeahead/person_typeahead_item.tsx";
+import {PersonTypeaheadItem} from "../../src/typeahead/person_typeahead_item.tsx";
 import type {TypeaheadNavigation} from "../../src/typeahead/typeahead_list.tsx";
 import {TypeaheadList, create_typeahead_navigation} from "../../src/typeahead/typeahead_list.tsx";
 import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
@@ -105,7 +105,6 @@ it("shows people, groups and wildcards", () => {
         "everyoneNotify all channel subscribers",
     ]);
     expect(app.container.querySelector("img")!.getAttribute("src")).toBe("/avatar/5");
-    expect(user_avatar_url({...user, avatar_url: "/a.png"})).toBe("/a.png");
     app.dispose();
 });
 

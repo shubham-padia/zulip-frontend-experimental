@@ -30,6 +30,7 @@ import {download_file, text_file_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import type {AppState, User} from "../../state/types.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
+import {UserPicture} from "../../user_picture/user_picture.tsx";
 import {
     EMBEDDED_BOT_TYPE,
     OUTGOING_WEBHOOK_BOT_TYPE,
@@ -110,7 +111,8 @@ export function AvatarPicker(props: {
     file: File | undefined;
     on_change: (file: File | undefined) => void;
     upload_label: string;
-    current_url?: string;
+    // The bot whose picture shows until another is chosen.
+    bot_user_id?: number;
 }): JSX.Element {
     let input: HTMLInputElement | undefined;
     const [error, set_error] = createSignal<string | undefined>(undefined);
@@ -125,10 +127,18 @@ export function AvatarPicker(props: {
         });
         return url;
     });
-    const shown = (): string | undefined => preview() ?? props.current_url;
     return (
         <div class="settings-avatar-picker">
-            <Show when={shown()}>
+            <Show
+                when={preview()}
+                fallback={
+                    <Show when={props.bot_user_id}>
+                        {(user_id) => (
+                            <UserPicture class="settings-avatar-picker-image" user_id={user_id()} />
+                        )}
+                    </Show>
+                }
+            >
                 {(url) => <img class="settings-avatar-picker-image" src={url()} alt="" />}
             </Show>
             <input

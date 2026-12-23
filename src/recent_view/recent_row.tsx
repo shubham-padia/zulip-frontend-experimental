@@ -24,7 +24,7 @@ import type {Channel, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy, is_topic_visible_in_home} from "../state/user_topics.ts";
 import {TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
-import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, TopicMenuButton, UnreadMentionMarker} from "../views/view_parts.tsx";
@@ -52,10 +52,10 @@ function ParticipantAvatars(props: {sender_ids: number[]}): JSX.Element {
                                     />
                                 }
                             >
-                                <img
+                                <UserPicture
                                     class="recent-avatar recent-avatar-user"
-                                    src={user_avatar_url(user())}
-                                    alt={user().full_name}
+                                    user_id={sender_id}
+                                    label={user().full_name}
                                     data-tooltip={user().full_name}
                                     loading="lazy"
                                     onClick={(event) => {

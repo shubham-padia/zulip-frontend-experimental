@@ -10,18 +10,13 @@ import {BotIcon, UserGroupIcon} from "../icons.tsx";
 import {profile_field_types} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, User} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 import type {GroupItem, PersonItem} from "./people_ranking.ts";
 import {get_display_group_name} from "./people_ranking.ts";
 import {broadcast_description} from "./person_suggestions.ts";
 import {TypeaheadItem} from "./typeahead_list.tsx";
-
-// As Zulip's people.small_avatar_url_for_person: without an avatar
-// URL, the server's /avatar/{user_id} redirects to the avatar.
-export function user_avatar_url(user: User): string {
-    return user.avatar_url ?? `/avatar/${user.user_id}`;
-}
 
 // The user's value of the organization's first pronouns field, as
 // the web app's render_person.
@@ -65,10 +60,9 @@ export function PersonTypeaheadItem(props: {
                 {(user) => (
                     <TypeaheadItem
                         image={
-                            <img
+                            <UserPicture
                                 class="typeahead-item-image"
-                                src={user_avatar_url(user())}
-                                alt=""
+                                user_id={user().user_id}
                                 loading="lazy"
                             />
                         }

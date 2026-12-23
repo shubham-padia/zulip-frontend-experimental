@@ -9,6 +9,7 @@ import {For, Show, createMemo, onSettled} from "solid-js";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 
 const MAX_PICTURES = 4;
 
@@ -49,11 +50,7 @@ export function ChannelPeople(props: {
                 <span class="channel-people-pictures">
                     <For each={shown_ids()}>
                         {(user_id) => (
-                            <img
-                                class="channel-people-picture"
-                                src={state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`}
-                                alt=""
-                            />
+                            <UserPicture class="channel-people-picture" user_id={user_id} />
                         )}
                     </For>
                 </span>

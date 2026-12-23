@@ -126,7 +126,7 @@ export function ManageBotFields(props: {
                     file={props.draft.avatar()}
                     on_change={props.draft.set_avatar}
                     upload_label={$t({defaultMessage: "Change avatar"})}
-                    current_url={props.bot.avatar_url ?? `/avatar/${props.bot.user_id}`}
+                    bot_user_id={props.bot.user_id}
                 />
             </SettingsField>
             <Show when={can_generate_integration_url(state, props.bot)}>

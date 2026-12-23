@@ -10,9 +10,8 @@ import {participants_text} from "../right_sidebar/buddy_list_texts.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, User} from "../state/types.ts";
-import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
-
 import "./conversation_people.css";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 
 const MAX_PICTURES = 4;
 
@@ -44,11 +43,7 @@ export function ConversationPeople(props: {narrow: Narrow}): JSX.Element {
             >
                 <For each={senders().slice(0, MAX_PICTURES)}>
                     {(user) => (
-                        <img
-                            class="conversation-people-picture"
-                            src={user_avatar_url(user)}
-                            alt=""
-                        />
+                        <UserPicture class="conversation-people-picture" user_id={user.user_id} />
                     )}
                 </For>
             </span>
@@ -70,7 +65,7 @@ export function ConversationPicture(props: {user_ids: readonly number[]}): JSX.E
         <span class={["conversation-picture", {"conversation-picture-group": users().length > 1}]}>
             <For each={users()}>
                 {(user) => (
-                    <img class="conversation-picture-image" src={user_avatar_url(user)} alt="" />
+                    <UserPicture class="conversation-picture-image" user_id={user.user_id} />
                 )}
             </For>
         </span>

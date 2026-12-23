@@ -13,6 +13,7 @@ import {has_mac_keyboard} from "../../compose/compose_textarea.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
+import {UserPicture} from "../../user_picture/user_picture.tsx";
 import {BoundCheckbox, BoundSelect} from "../controls/bound_fields.tsx";
 import {InfoDensityControl} from "../controls/info_density_control.tsx";
 import {SampleMessage} from "../controls/sample_message.tsx";
@@ -336,16 +337,10 @@ function NavigationSubsection(props: {source: SettingsSource}): JSX.Element {
 // would, with a sample status.
 function UserListStylePicker(props: {binding: SettingsBinding}): JSX.Element {
     const {state} = use_app();
-    const user = (): {name: string; avatar: string} => {
-        const current = state.users[state.current_user_id];
-        return {
-            name: current?.full_name ?? "",
-            avatar: current?.avatar_url ?? `/avatar/${state.current_user_id}`,
-        };
-    };
+    const name = (): string => state.users[state.current_user_id]?.full_name ?? "";
     const name_and_emoji = (): JSX.Element => (
         <span class="preferences-user-list-name">
-            {user().name}
+            {name()}
             <span class="preferences-user-list-status-emoji" aria-hidden="true">
                 🏠
             </span>
@@ -359,7 +354,7 @@ function UserListStylePicker(props: {binding: SettingsBinding}): JSX.Element {
     const preview = (code: number): JSX.Element => (
         <span class="preferences-user-list-preview">
             <Show when={code === 3}>
-                <img class="preferences-user-list-avatar" src={user().avatar} alt="" />
+                <UserPicture class="preferences-user-list-avatar" user_id={state.current_user_id} />
             </Show>
             <span class="preferences-user-list-preview-text">
                 {name_and_emoji()}

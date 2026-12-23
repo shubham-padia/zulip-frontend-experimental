@@ -29,6 +29,7 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {current_user_role} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {role_name} from "../user_roles.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
@@ -45,15 +46,10 @@ function PersonalAvatar(props: {
     explains_presence?: boolean;
 }): JSX.Element {
     const {state} = use_app();
-    const user = (): {avatar_url: string | null} | undefined => state.users[state.current_user_id];
     const status = createMemo(() => presence_status(state, state.current_user_id));
     return (
         <span class={["personal-avatar presence-holder", props.class]}>
-            <img
-                class="personal-avatar-image"
-                src={user()?.avatar_url ?? `/avatar/${state.current_user_id}`}
-                alt=""
-            />
+            <UserPicture class="personal-avatar-image" user_id={state.current_user_id} />
             <PresenceDot
                 status={status()}
                 tooltip={

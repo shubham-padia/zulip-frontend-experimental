@@ -7,17 +7,14 @@ import type {JSX} from "@solidjs/web";
 
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {UserPicture} from "../../user_picture/user_picture.tsx";
 
 export function SampleMessage(): JSX.Element {
     const {state} = use_app();
     const user = (): (typeof state.users)[number] | undefined => state.users[state.current_user_id];
     return (
         <div class="sample-message">
-            <img
-                class="sample-message-picture"
-                src={user()?.avatar_url ?? `/avatar/${state.current_user_id}`}
-                alt=""
-            />
+            <UserPicture class="sample-message-picture" user_id={state.current_user_id} />
             <div class="sample-message-content">
                 <div class="sample-message-name">{user()?.full_name}</div>
                 {$t({

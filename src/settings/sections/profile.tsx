@@ -360,6 +360,7 @@ export function ProfileSection(): JSX.Element {
                 <ImageUploadWidget
                     class="profile-avatar"
                     image_url={avatar_url()}
+                    user_id={state.current_user_id}
                     editable={can_change_avatar(state)}
                     upload_text={$t({defaultMessage: "Upload new profile picture"})}
                     delete_text={$t({defaultMessage: "Delete profile picture"})}

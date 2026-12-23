@@ -16,6 +16,7 @@ import {ClockIcon, DismissIcon, MailIcon} from "../icons.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {date_joined_text} from "../user_profile/user_profile_data.ts";
 import {has_user_status} from "../user_status/status_emoji.ts";
 import {cleared_status} from "../user_status/user_status_data.ts";
@@ -286,10 +287,9 @@ export function UserCardDetails(props: {
                                     props.on_show_user(owner().user_id);
                                 }}
                             >
-                                <img
+                                <UserPicture
                                     class="user-card-user-chip-avatar"
-                                    src={owner().avatar_url ?? `/avatar/${owner().user_id}`}
-                                    alt=""
+                                    user_id={owner().user_id}
                                 />
                                 <span dir="auto" class="user-card-user-chip-name">
                                     {owner().full_name}

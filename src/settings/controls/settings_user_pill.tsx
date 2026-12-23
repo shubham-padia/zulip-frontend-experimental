@@ -12,6 +12,7 @@ import {$t} from "../../i18n.ts";
 import {BotIcon, DeactivatedIcon} from "../../icons.tsx";
 import {CardButton} from "../../popovers/card_button.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {UserPicture} from "../../user_picture/user_picture.tsx";
 
 export function SettingsUserPill(props: {
     user_id: number;
@@ -23,12 +24,7 @@ export function SettingsUserPill(props: {
     const user = (): (typeof state.users)[number] | undefined => state.users[props.user_id];
     return (
         <CardButton card={{kind: "user_card", user_id: props.user_id}} class="settings-user-pill">
-            <img
-                class="settings-user-pill-avatar"
-                src={user()?.avatar_url ?? `/avatar/${props.user_id}`}
-                alt=""
-                loading="lazy"
-            />
+            <UserPicture class="settings-user-pill-avatar" user_id={props.user_id} loading="lazy" />
             <span dir="auto" class="settings-user-pill-name">
                 {user()?.full_name ?? $t({defaultMessage: "Unknown user"})}
             </span>

@@ -18,6 +18,7 @@ import type {UserListStyle} from "../state/types.ts";
 import type {TooltipController} from "../tooltips/tooltip.tsx";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
@@ -171,12 +172,7 @@ export function BuddyRow(props: {
                     }
                 >
                     <span class="buddy-avatar-container presence-holder">
-                        <img
-                            class="buddy-avatar"
-                            src={user().avatar_url ?? `/avatar/${props.user_id}`}
-                            alt=""
-                            loading="lazy"
-                        />
+                        <UserPicture class="buddy-avatar" user_id={props.user_id} loading="lazy" />
                         <PresenceDot status={is_deactivated() ? "deactivated" : status()} />
                     </span>
                 </Show>

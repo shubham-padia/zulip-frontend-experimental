@@ -1,0 +1,68 @@
+/* Only a tint until it is known whether a picture was uploaded or
+   generated, so that a generated one doesn't flash. */
+.user-picture-unknown {
+    background-color: var(--color-background-quiet-hover);
+    object-position: -1000px;
+}
+
+/* Has the size and corners of the picture whose place it takes. The
+   letters are generated content, so that they are not part of the text
+   around them, such as when it is copied. */
+.user-initials.user-initials {
+    container-type: inline-size;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    color: var(--color-text-user-initials);
+    user-select: none;
+
+    &::before {
+        content: attr(data-initials);
+        font-size: 40cqi;
+        font-style: normal;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0;
+        white-space: nowrap;
+    }
+
+    /* Two letters would be too small to read. */
+    @container (width < 18px) {
+        &::before {
+            content: attr(data-initial);
+            font-size: 62cqi;
+        }
+    }
+}
+
+.user-initials-color-0 {
+    background-color: var(--color-user-initials-blue);
+}
+
+.user-initials-color-1 {
+    background-color: var(--color-user-initials-plum);
+}
+
+.user-initials-color-2 {
+    background-color: var(--color-user-initials-green);
+}
+
+.user-initials-color-3 {
+    background-color: var(--color-user-initials-violet);
+}
+
+.user-initials-color-4 {
+    background-color: var(--color-user-initials-brown);
+}
+
+.user-initials-color-5 {
+    background-color: var(--color-user-initials-teal);
+}
+
+.user-initials-color-6 {
+    background-color: var(--color-user-initials-slate);
+}
+
+.user-initials-color-7 {
+    background-color: var(--color-user-initials-red);
+}

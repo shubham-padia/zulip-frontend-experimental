@@ -18,6 +18,7 @@ import type {ProfileFieldValue} from "../popovers/user_card_data.ts";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import {bot_type_text, date_joined_text, profile_role_text} from "./user_profile_data.ts";
 
@@ -29,11 +30,7 @@ function UserChips(props: {user_ids: number[]}): JSX.Element {
             <For each={props.user_ids}>
                 {(user_id) => (
                     <CardButton card={{kind: "user_card", user_id}} class="user-profile-user-chip">
-                        <img
-                            class="user-profile-user-chip-avatar"
-                            src={state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`}
-                            alt=""
-                        />
+                        <UserPicture class="user-profile-user-chip-avatar" user_id={user_id} />
                         <span dir="auto" class="user-profile-user-chip-name">
                             {state.users[user_id]?.full_name ??
                                 $t({defaultMessage: "Unknown user"})}
