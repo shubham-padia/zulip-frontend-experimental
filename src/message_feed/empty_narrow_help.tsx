@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
+import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t} from "../i18n.ts";
 import {MessageSquareIcon, SearchIcon, StarIcon, navigation_icons} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -134,7 +135,19 @@ export function EmptyNarrowNotice(props: {narrow: Narrow}): JSX.Element {
     const banner = (): EmptyNarrowBanner => empty_narrow_banner(props.narrow, state);
     return (
         <EmptyState
-            icon={<EmptyNarrowIcon icon={banner().icon} />}
+            icon={
+                <Show
+                    when={props.narrow.kind === "dm" && props.narrow.user_ids}
+                    fallback={<EmptyNarrowIcon icon={banner().icon} />}
+                >
+                    {(user_ids) => (
+                        <ConversationPictures
+                            user_ids={user_ids()}
+                            class="message-feed-empty-pictures"
+                        />
+                    )}
+                </Show>
+            }
             title={<BannerParts parts={banner().title} />}
             description={
                 (banner().search_words ?? banner().description) === undefined ? undefined : (
