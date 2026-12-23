@@ -24,6 +24,7 @@ import {
     lock_icon,
 } from "./dom_icons.ts";
 import {process_embeds} from "./embeds.ts";
+import {process_file_links} from "./file_tiles.ts";
 import {make_galleries, wrap_inline_images} from "./image_layout.ts";
 import type {QuoteLink} from "./quotes.ts";
 import {process_quotes} from "./quotes.ts";
@@ -691,6 +692,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_audio(content);
     wrap_inline_images(content);
     process_links(content);
+    process_file_links(content, upload_path);
     const upload_media = process_media(content, context.image_previews);
     process_mentions(content, context);
     process_channel_links(content, context);

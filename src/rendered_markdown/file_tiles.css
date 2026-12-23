@@ -1,0 +1,84 @@
+/* An uploaded file on a line of its own: a square with the file's
+   type, in the color of its kind, and its name. */
+
+.rendered-markdown .file-tile {
+    --color-file: light-dark(hsl(222deg 14% 40%), hsl(222deg 20% 75%));
+
+    position: relative;
+    display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
+    height: calc(var(--scaled-px) * 34 + 14px);
+    margin-block: 4px;
+    padding-inline: calc(var(--scaled-px) * 34 + 18px) 14px;
+    overflow: hidden;
+    font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
+    line-height: calc(var(--scaled-px) * 34 + 12px);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    color: var(--color-text-default);
+    text-decoration: none;
+    background-color: var(--color-background-content-card);
+    border: 1px solid var(--color-line);
+    border-radius: var(--border-radius-content-card);
+    box-shadow: var(--box-shadow-content-card);
+
+    &:hover {
+        color: var(--color-text-default);
+        /* The tint goes over the card's surface. */
+        background-image: linear-gradient(
+            var(--color-background-quiet-hover) 0 0
+        );
+    }
+
+    &:active {
+        background-image: linear-gradient(
+            var(--color-background-quiet-pressed) 0 0
+        );
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    &::before {
+        content: attr(data-file-type);
+        position: absolute;
+        inset-block-start: 6px;
+        inset-inline-start: 7px;
+        width: calc(var(--scaled-px) * 34);
+        font-size: calc(var(--scaled-px) * 10);
+        font-weight: 700;
+        line-height: calc(var(--scaled-px) * 34);
+        text-align: center;
+        color: var(--color-file);
+        background-color: light-dark(
+            color-mix(in srgb, var(--color-file) 13%, transparent),
+            color-mix(in srgb, var(--color-file) 28%, transparent)
+        );
+        border-radius: 8px;
+    }
+
+    &[data-file-kind="pdf"] {
+        --color-file: light-dark(hsl(6deg 63% 46%), hsl(6deg 90% 76%));
+    }
+
+    &[data-file-kind="sheet"] {
+        --color-file: light-dark(hsl(149deg 60% 31%), hsl(149deg 50% 68%));
+    }
+
+    &[data-file-kind="document"] {
+        --color-file: light-dark(hsl(214deg 70% 47%), hsl(214deg 90% 77%));
+    }
+
+    &[data-file-kind="slides"] {
+        --color-file: light-dark(hsl(24deg 80% 42%), hsl(28deg 90% 70%));
+    }
+
+    &[data-file-kind="archive"] {
+        --color-file: light-dark(hsl(259deg 53% 51%), hsl(256deg 100% 83%));
+    }
+}
