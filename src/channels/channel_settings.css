@@ -266,12 +266,14 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
     gap: 8px;
 
-    /* Under the label, on a phone. */
-    @container app (width < 40em) {
-        justify-content: flex-start;
+    /* In a card, the control ends its row, but on a phone it is under
+       the label. */
+    @container app (width >= 40em) {
+        .settings-card & {
+            justify-content: flex-end;
+        }
     }
 }
 
