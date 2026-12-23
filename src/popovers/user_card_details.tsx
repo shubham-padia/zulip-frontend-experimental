@@ -10,6 +10,7 @@ import {For, Show, createMemo, createSignal, onSettled, untrack} from "solid-js"
 import {create_clock} from "../clock.ts";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
+import {profile_field_types} from "../custom_profile_fields.ts";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
@@ -26,7 +27,6 @@ import type {ProfileFieldValue} from "./user_card_data.ts";
 import {
     last_seen_status,
     needs_presence_fetch,
-    profile_field_types,
     profile_summary_fields,
     user_card_role_text,
     user_local_time,

@@ -1,18 +1,17 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    EXTERNAL_ACCOUNT,
-    SELECT,
-    SHORT_TEXT,
-    USER,
+    parse_choices,
+    parse_external_account,
+    parse_user_ids,
+    profile_field_types,
+} from "../../../src/custom_profile_fields.ts";
+import {
     can_display_in_profile_summary,
     can_use_for_user_matching,
     choices_field_data,
     field_type_name,
     new_choice_value,
-    parse_choices,
-    parse_external_account,
-    parse_user_ids,
     pronouns_defaults,
     read_external_account_types,
     read_field_types,
@@ -30,10 +29,17 @@ describe("profile_field_data", () => {
     it("reads the fields in their order, with defaults", () => {
         const fields = read_profile_fields({
             custom_profile_fields: [
-                {id: 2, type: SELECT, order: 2, name: "Editor", hint: "", field_data: "{}"},
+                {
+                    id: 2,
+                    type: profile_field_types.select,
+                    order: 2,
+                    name: "Editor",
+                    hint: "",
+                    field_data: "{}",
+                },
                 {
                     id: 1,
-                    type: SHORT_TEXT,
+                    type: profile_field_types.short_text,
                     order: 1,
                     name: "Phone",
                     hint: "Work",
@@ -69,17 +75,17 @@ describe("profile_field_data", () => {
             "Short text",
             "Users",
         ]);
-        expect(field_type_name(data, USER)).toBe("Users");
+        expect(field_type_name(data, profile_field_types.user)).toBe("Users");
         expect(field_type_name(data, 99)).toBe("");
         expect(read_field_types({})).toEqual([]);
     });
 
     it("knows which types the card and mentions may use", () => {
-        expect(can_display_in_profile_summary(USER)).toBe(false);
-        expect(can_display_in_profile_summary(SHORT_TEXT)).toBe(true);
-        expect(can_use_for_user_matching(SHORT_TEXT)).toBe(true);
-        expect(can_use_for_user_matching(EXTERNAL_ACCOUNT)).toBe(true);
-        expect(can_use_for_user_matching(SELECT)).toBe(false);
+        expect(can_display_in_profile_summary(profile_field_types.user)).toBe(false);
+        expect(can_display_in_profile_summary(profile_field_types.short_text)).toBe(true);
+        expect(can_use_for_user_matching(profile_field_types.short_text)).toBe(true);
+        expect(can_use_for_user_matching(profile_field_types.external_account)).toBe(true);
+        expect(can_use_for_user_matching(profile_field_types.select)).toBe(false);
     });
 
     it("parses and writes choices", () => {

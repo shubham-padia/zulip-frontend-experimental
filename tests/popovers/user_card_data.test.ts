@@ -223,7 +223,7 @@ describe("profile_summary_fields", () => {
             {field_id: 12, name: "Wiki", text: "Ada", url: "https://wiki.example/Ada"},
             {field_id: 13, name: "No pattern", text: "someone", url: undefined},
             {field_id: 14, name: "Broken account", text: "who", url: undefined},
-            {field_id: 15, name: "Broken users", text: "me", url: undefined},
+            {field_id: 15, name: "Broken users", text: "", url: undefined},
             {field_id: 16, name: "Pronouns", text: "they/them", url: undefined},
         ]);
         expect(profile_long_text_fields(state, user).map((value) => value.name)).toEqual([

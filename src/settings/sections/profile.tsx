@@ -10,6 +10,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from
 import * as z from "zod/mini";
 
 import {IconButton} from "../../controls/icon_button.tsx";
+import {parse_choices, parse_user_ids, profile_field_types} from "../../custom_profile_fields.ts";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, ExternalLinkIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -40,12 +41,6 @@ import {read_setting, read_user_setting} from "../settings_data.ts";
 
 import type {CustomProfileField} from "./account_data.ts";
 import {
-    PROFILE_FIELD_DATE,
-    PROFILE_FIELD_PARAGRAPH,
-    PROFILE_FIELD_PRONOUNS,
-    PROFILE_FIELD_SELECT,
-    PROFILE_FIELD_URL,
-    PROFILE_FIELD_USER,
     can_change_avatar,
     can_change_name,
     can_edit_profile_field,
@@ -54,7 +49,6 @@ import {
     read_profile_value,
     time_zone_options,
 } from "./account_data.ts";
-import {parse_choices, parse_user_ids} from "./profile_field_data.ts";
 import {ProfilePreviewDialog} from "./profile_preview_dialog.tsx";
 
 // As the web app's people.MAX_USER_NAME_LENGTH.
@@ -147,7 +141,7 @@ function ProfileFieldInput(props: {
                         />
                     }
                 >
-                    <Match when={props.field.type === PROFILE_FIELD_PARAGRAPH}>
+                    <Match when={props.field.type === profile_field_types.long_text}>
                         <SettingsTextarea
                             id={id}
                             value={value()}
@@ -157,7 +151,7 @@ function ProfileFieldInput(props: {
                             on_change={save_text}
                         />
                     </Match>
-                    <Match when={props.field.type === PROFILE_FIELD_SELECT}>
+                    <Match when={props.field.type === profile_field_types.select}>
                         <SettingsSelect
                             id={id}
                             value={value()}
@@ -172,7 +166,7 @@ function ProfileFieldInput(props: {
                             on_change={save_text}
                         />
                     </Match>
-                    <Match when={props.field.type === PROFILE_FIELD_DATE}>
+                    <Match when={props.field.type === profile_field_types.date}>
                         <span
                             class="profile-date-field"
                             // As the browser lays out the date itself.
@@ -202,7 +196,7 @@ function ProfileFieldInput(props: {
                             </Show>
                         </span>
                     </Match>
-                    <Match when={props.field.type === PROFILE_FIELD_URL}>
+                    <Match when={props.field.type === profile_field_types.url}>
                         <ProfileTextInput
                             id={id}
                             type="url"
@@ -212,7 +206,7 @@ function ProfileFieldInput(props: {
                             on_change={save_text}
                         />
                     </Match>
-                    <Match when={props.field.type === PROFILE_FIELD_USER}>
+                    <Match when={props.field.type === profile_field_types.user}>
                         <SettingsUserPillInput
                             id={id}
                             label={props.field.name}
@@ -223,7 +217,7 @@ function ProfileFieldInput(props: {
                             }}
                         />
                     </Match>
-                    <Match when={props.field.type === PROFILE_FIELD_PRONOUNS}>
+                    <Match when={props.field.type === profile_field_types.pronouns}>
                         <ProfileTextInput
                             id={id}
                             type="text"

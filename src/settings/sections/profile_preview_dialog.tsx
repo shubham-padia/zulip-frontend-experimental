@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch} from "solid-js";
 import * as z from "zod/mini";
 
+import {parse_choices, parse_user_ids, profile_field_types} from "../../custom_profile_fields.ts";
 import {$t, intl} from "../../i18n.ts";
 import {RenderedText} from "../../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -19,15 +20,10 @@ import {read_setting, read_user_setting} from "../settings_data.ts";
 
 import type {CustomProfileField} from "./account_data.ts";
 import {
-    PROFILE_FIELD_DATE,
-    PROFILE_FIELD_SELECT,
-    PROFILE_FIELD_URL,
-    PROFILE_FIELD_USER,
     format_date_joined,
     read_custom_profile_fields,
     read_profile_value,
 } from "./account_data.ts";
-import {parse_choices, parse_user_ids} from "./profile_field_data.ts";
 
 function local_time(time_zone: string): string {
     try {
@@ -46,17 +42,17 @@ type PreviewField = {name: string; type: number; text: string; html?: string};
 // A field's value as text: a choice's name, users' names or a date.
 function preview_text(field: CustomProfileField, value: string, users: AppState["users"]): string {
     switch (field.type) {
-        case PROFILE_FIELD_SELECT:
+        case profile_field_types.select:
             return (
                 parse_choices(field.field_data).find((choice) => choice.value === value)?.text ?? ""
             );
-        case PROFILE_FIELD_USER:
+        case profile_field_types.user:
             return intl.formatList(
                 parse_user_ids(value)
                     .map((user_id) => users[user_id]?.full_name)
                     .filter((name) => name !== undefined),
             );
-        case PROFILE_FIELD_DATE:
+        case profile_field_types.date:
             return format_date_joined(`${value}T00:00`);
         default:
             return value;
@@ -142,7 +138,7 @@ export function ProfilePreviewDialog(props: {on_close: () => void}): JSX.Element
                                     </Match>
                                     <Match
                                         when={
-                                            field.type === PROFILE_FIELD_URL &&
+                                            field.type === profile_field_types.url &&
                                             /^https?:\/\//i.test(field.text)
                                         }
                                     >

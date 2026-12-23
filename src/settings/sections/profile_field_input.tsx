@@ -9,6 +9,7 @@ import "./profile_field_input.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createUniqueId} from "solid-js";
 
+import {parse_choices, parse_user_ids, profile_field_types} from "../../custom_profile_fields.ts";
 import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
 import {
     SettingsField,
@@ -18,15 +19,6 @@ import {
 } from "../settings_controls.tsx";
 
 import type {ProfileField} from "./profile_field_data.ts";
-import {
-    DATE,
-    LONG_TEXT,
-    SELECT,
-    URL_FIELD,
-    USER,
-    parse_choices,
-    parse_user_ids,
-} from "./profile_field_data.ts";
 
 export function ProfileFieldInput(props: {
     field: ProfileField;
@@ -60,7 +52,7 @@ export function ProfileFieldInput(props: {
                     />
                 }
             >
-                <Match when={props.field.type === LONG_TEXT}>
+                <Match when={props.field.type === profile_field_types.long_text}>
                     <SettingsTextarea
                         id={id}
                         value={props.value}
@@ -69,7 +61,7 @@ export function ProfileFieldInput(props: {
                         on_input={props.on_change}
                     />
                 </Match>
-                <Match when={props.field.type === SELECT}>
+                <Match when={props.field.type === profile_field_types.select}>
                     <SettingsSelect
                         id={id}
                         value={props.value}
@@ -84,7 +76,7 @@ export function ProfileFieldInput(props: {
                         on_change={props.on_change}
                     />
                 </Match>
-                <Match when={props.field.type === USER}>
+                <Match when={props.field.type === profile_field_types.user}>
                     <SettingsUserPillInput
                         id={id}
                         user_ids={parse_user_ids(props.value)}
@@ -95,7 +87,7 @@ export function ProfileFieldInput(props: {
                         }}
                     />
                 </Match>
-                <Match when={props.field.type === DATE}>
+                <Match when={props.field.type === profile_field_types.date}>
                     <input
                         id={id}
                         type="date"
@@ -107,7 +99,7 @@ export function ProfileFieldInput(props: {
                         }}
                     />
                 </Match>
-                <Match when={props.field.type === URL_FIELD}>
+                <Match when={props.field.type === profile_field_types.url}>
                     <SettingsTextInput
                         id={id}
                         type="url"

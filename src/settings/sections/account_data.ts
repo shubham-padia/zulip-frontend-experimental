@@ -17,17 +17,6 @@ import {read_setting} from "../settings_data.ts";
 
 import timezone_data from "./timezones.json";
 
-// The types of custom profile fields, as the API numbers them.
-
-export const PROFILE_FIELD_SHORT_TEXT = 1;
-export const PROFILE_FIELD_PARAGRAPH = 2;
-export const PROFILE_FIELD_SELECT = 3;
-export const PROFILE_FIELD_DATE = 4;
-export const PROFILE_FIELD_URL = 5;
-export const PROFILE_FIELD_USER = 6;
-export const PROFILE_FIELD_EXTERNAL_ACCOUNT = 7;
-export const PROFILE_FIELD_PRONOUNS = 8;
-
 const custom_profile_field_schema = z.object({
     id: z.number(),
     name: z.string(),

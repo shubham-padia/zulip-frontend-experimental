@@ -9,6 +9,11 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
+import {
+    parse_choices,
+    parse_external_account,
+    profile_field_types,
+} from "../../custom_profile_fields.ts";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
@@ -28,16 +33,10 @@ import type {EditorChoice} from "./profile_field_choices.tsx";
 import {ChoicesField, with_empty_row} from "./profile_field_choices.tsx";
 import type {ProfileField} from "./profile_field_data.ts";
 import {
-    EXTERNAL_ACCOUNT,
     MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS,
-    PRONOUNS,
-    SELECT,
-    SHORT_TEXT,
     can_display_in_profile_summary,
     can_use_for_user_matching,
     choices_field_data,
-    parse_choices,
-    parse_external_account,
     pronouns_defaults,
     read_external_account_types,
     read_field_types,
@@ -168,14 +167,14 @@ export function AddProfileFieldDialog(props: {
     const external_accounts = createMemo(() => {
         const used = new Set(
             fields()
-                .filter((field) => field.type === EXTERNAL_ACCOUNT)
+                .filter((field) => field.type === profile_field_types.external_account)
                 .map((field) => parse_external_account(field.field_data)?.subtype),
         );
         return read_external_account_types(state.settings_data).filter(
             (external) => !used.has(external.key),
         );
     });
-    const [type, set_type] = createSignal(SHORT_TEXT);
+    const [type, set_type] = createSignal(profile_field_types.short_text);
     // Empty until the user has chosen the type of account.
     const [subtype, set_subtype] = createSignal("");
     const [name, set_name] = createSignal("");
@@ -189,23 +188,25 @@ export function AddProfileFieldDialog(props: {
     const summary_full = (): boolean =>
         summary_count(fields()) >= MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS;
     const default_account = createMemo(() =>
-        type() === EXTERNAL_ACCOUNT
+        type() === profile_field_types.external_account
             ? external_accounts().find((external) => external.key === subtype())
             : undefined,
     );
 
-    const needs_account_type = (): boolean => type() === EXTERNAL_ACCOUNT && subtype() === "";
+    const needs_account_type = (): boolean =>
+        type() === profile_field_types.external_account && subtype() === "";
     const has_fixed_name = (): boolean => default_account() !== undefined || needs_account_type();
 
     // As in the web app, each type starts with its own defaults.
     const choose_type = (value: number): void => {
-        const defaults = value === PRONOUNS ? pronouns_defaults() : {name: "", hint: ""};
+        const defaults =
+            value === profile_field_types.pronouns ? pronouns_defaults() : {name: "", hint: ""};
         set_type(value);
         set_subtype("");
         set_name(defaults.name);
         set_hint(defaults.hint);
-        set_display(value === PRONOUNS && !summary_full());
-        set_matching(value === EXTERNAL_ACCOUNT);
+        set_display(value === profile_field_types.pronouns && !summary_full());
+        set_matching(value === profile_field_types.external_account);
     };
     const choose_subtype = (value: string): void => {
         set_subtype(value);
@@ -237,9 +238,9 @@ export function AddProfileFieldDialog(props: {
                 if (can_use_for_user_matching(type())) {
                     params.use_for_user_matching = matching();
                 }
-                if (type() === SELECT) {
+                if (type() === profile_field_types.select) {
                     params.field_data = choices_field_data(choices());
-                } else if (type() === EXTERNAL_ACCOUNT) {
+                } else if (type() === profile_field_types.external_account) {
                     params.field_data =
                         subtype() === CUSTOM_SUBTYPE
                             ? {subtype: CUSTOM_SUBTYPE, url_pattern: url_pattern()}
@@ -264,7 +265,7 @@ export function AddProfileFieldDialog(props: {
                         }}
                     />
                 </SettingsField>
-                <Show when={type() === EXTERNAL_ACCOUNT}>
+                <Show when={type() === profile_field_types.external_account}>
                     <SettingsField
                         label={$t({defaultMessage: "External accounts"})}
                         for_id={subtype_id}
@@ -299,10 +300,15 @@ export function AddProfileFieldDialog(props: {
                     on_name={set_name}
                     on_hint={set_hint}
                 />
-                <Show when={type() === SELECT}>
+                <Show when={type() === profile_field_types.select}>
                     <ChoicesField choices={choices()} on_change={set_choices} />
                 </Show>
-                <Show when={type() === EXTERNAL_ACCOUNT && subtype() === CUSTOM_SUBTYPE}>
+                <Show
+                    when={
+                        type() === profile_field_types.external_account &&
+                        subtype() === CUSTOM_SUBTYPE
+                    }
+                >
                     <UrlPatternField value={url_pattern()} on_input={set_url_pattern} />
                 </Show>
                 <FieldFlags
@@ -339,12 +345,12 @@ export function EditProfileFieldDialog(props: {
         const current = field();
         return current === undefined ? undefined : parse_external_account(current.field_data);
     });
-    const type = (): number => field()?.type ?? SHORT_TEXT;
+    const type = (): number => field()?.type ?? profile_field_types.short_text;
     // A default account, such as GitHub, comes with its label and hint.
     const has_fixed_name = (): boolean => {
         const external = server_external();
         return (
-            type() === EXTERNAL_ACCOUNT &&
+            type() === profile_field_types.external_account &&
             external !== undefined &&
             external.subtype !== CUSTOM_SUBTYPE
         );
@@ -385,13 +391,13 @@ export function EditProfileFieldDialog(props: {
         if (hint() !== field()?.hint) {
             result.hint = hint();
         }
-        if (type() === SELECT) {
+        if (type() === profile_field_types.select) {
             const data = choices_field_data(choices());
             if (JSON.stringify(data) !== JSON.stringify(choices_field_data(server_choices()))) {
                 result.field_data = data;
             }
         } else if (
-            type() === EXTERNAL_ACCOUNT &&
+            type() === profile_field_types.external_account &&
             server_external()?.subtype === CUSTOM_SUBTYPE &&
             url_pattern() !== server_external()?.url_pattern
         ) {
@@ -467,10 +473,10 @@ export function EditProfileFieldDialog(props: {
                         on_name={set_name}
                         on_hint={set_hint}
                     />
-                    <Show when={type() === SELECT}>
+                    <Show when={type() === profile_field_types.select}>
                         <ChoicesField choices={choices()} on_change={set_choices} />
                     </Show>
-                    <Show when={type() === EXTERNAL_ACCOUNT}>
+                    <Show when={type() === profile_field_types.external_account}>
                         <SettingsField
                             label={$t({defaultMessage: "External account type"})}
                             for_id={subtype_id}
