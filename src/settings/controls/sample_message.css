@@ -1,0 +1,22 @@
+.sample-message {
+    display: flex;
+    gap: 12px;
+}
+
+.sample-message-picture {
+    flex: none;
+    width: calc(var(--scaled-px) * 36);
+    height: calc(var(--scaled-px) * 36);
+    border-radius: var(--border-radius-avatar);
+    object-fit: cover;
+}
+
+.sample-message-content {
+    min-width: 0;
+    font-size: calc(var(--scaled-px) * 15);
+    line-height: var(--message-line-height-unitless);
+}
+
+.sample-message-name {
+    font-weight: 600;
+}

@@ -15,18 +15,13 @@ import {use_app} from "../../state/app_context.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
 import {BoundCheckbox, BoundSelect} from "../controls/bound_fields.tsx";
 import {InfoDensityControl} from "../controls/info_density_control.tsx";
-import {PreferenceIcon} from "../controls/preference_icons.tsx";
 import {create_settings_binding} from "../controls/settings_binding.tsx";
 import type {SettingsBinding} from "../controls/settings_binding.tsx";
+import {SampleMessage} from "../controls/sample_message.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
-import {theme_options} from "../controls/theme_options.ts";
+import {ThemePicker} from "../controls/theme_picker.tsx";
 import {language_options} from "../language_list.ts";
-import {
-    SettingsButtonGroup,
-    SettingsField,
-    SettingsRadioList,
-    SettingsSubsection,
-} from "../settings_controls.tsx";
+import {SettingsField, SettingsRadioList, SettingsSubsection} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import type {SettingsSource} from "../user_settings_fields.ts";
 import {
@@ -126,28 +121,19 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
                 label={$t({defaultMessage: "Theme"})}
                 label_extra={binding.reset_button(["color_scheme"])}
             >
-                <SettingsButtonGroup
-                    label={$t({defaultMessage: "Theme"})}
-                    value={String(
-                        binding.value("color_scheme", z.number(), color_scheme_codes.automatic),
-                    )}
-                    options={theme_options().map((option) => ({
-                        value: String(option.code),
-                        label: option.label,
-                        ...(option.note !== undefined && {note: option.note}),
-                        icon: (
-                            <PreferenceIcon
-                                name={option.icon_name}
-                                class="preferences-theme-icon"
-                            />
-                        ),
-                    }))}
+                <ThemePicker
+                    value={binding.value("color_scheme", z.number(), color_scheme_codes.automatic)}
                     disabled={binding.read_only()}
-                    on_change={(value) => {
-                        void binding.set("color_scheme", Number(value));
+                    on_change={(code) => {
+                        void binding.set("color_scheme", code);
                     }}
                 />
             </SettingsField>
+            <InfoDensityControl binding={binding} setting="web_font_size_px" />
+            <InfoDensityControl binding={binding} setting="web_line_height_percent" />
+            <Show when={props.source === "user"}>
+                <SampleMessage />
+            </Show>
             <BoundCheckbox
                 binding={binding}
                 name="enter_sends"
@@ -163,10 +149,6 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
                     },
                 )}
             />
-            <div class="information-density-settings">
-                <InfoDensityControl binding={binding} setting="web_font_size_px" />
-                <InfoDensityControl binding={binding} setting="web_line_height_percent" />
-            </div>
         </SettingsSubsection>
     );
 }
