@@ -236,6 +236,10 @@
         /* The overlay is as white as a field on glass, which needs an
            edge of its own. */
         --color-border-field: var(--color-line-strong);
+        --color-background-stuck-sidebar-heading: light-dark(
+            hsl(0deg 0% 100%),
+            hsl(230deg 30% 13%)
+        );
 
         position: fixed;
         z-index: 20;

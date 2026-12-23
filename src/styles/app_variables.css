@@ -170,8 +170,8 @@
     /* The sidebar as an overlay on narrow screens needs more body
        to stay readable over the feed. */
     --color-background-sidebar-overlay: light-dark(
-        hsl(0deg 0% 100% / 72%),
-        hsl(230deg 30% 13% / 82%)
+        hsl(0deg 0% 100% / 94%),
+        hsl(230deg 30% 13% / 95%)
     );
     /* The sidebar's glass over the wash, but opaque, for headings that
        rows scroll under. */
