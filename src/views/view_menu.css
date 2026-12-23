@@ -114,9 +114,13 @@
         background-color 150ms,
         color 150ms;
 
+    /* Only channels have a color. */
     .app-icon {
-        width: calc(var(--scaled-px) * 15);
-        height: calc(var(--scaled-px) * 15);
+        --icon-start: var(--color-icon-gray-start);
+        --icon-end: var(--color-icon-gray-end);
+
+        width: calc(var(--scaled-px) * 14);
+        height: calc(var(--scaled-px) * 14);
     }
 
     &:hover,
