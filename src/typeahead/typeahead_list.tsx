@@ -89,6 +89,8 @@ export function scroll_to_option(list_id: string, index: number): void {
 export function TypeaheadOption(props: {
     list_id: string;
     index: number;
+    // How many options there are, for a list that does not draw all.
+    count?: number;
     navigation: TypeaheadNavigation;
     class: JSX.ClassValue;
     on_pick: () => void;
@@ -99,6 +101,8 @@ export function TypeaheadOption(props: {
             id={typeahead_option_id(props.list_id, props.index)}
             class={props.class}
             role="option"
+            aria-setsize={props.count}
+            aria-posinset={props.count === undefined ? undefined : props.index + 1}
             aria-selected={props.navigation.active_index() === props.index ? "true" : "false"}
             onMouseMove={() => {
                 if (!props.navigation.mouse_moved()) {
@@ -124,41 +128,9 @@ export function TypeaheadOption(props: {
     );
 }
 
-// How many options are drawn at once. No list shows more without
-// scrolling.
+// How many options are drawn before the user goes further. No list
+// shows more without scrolling.
 const FIRST_OPTIONS = 10;
-
-// The items to draw. Those in view come first, and the others once the
-// browser has shown them, so that a long list does not delay what the
-// user types. Until then, the others stay as they were, which keeps
-// the scrollbar in place.
-function create_drawn_items<T>(items: () => readonly T[]): () => readonly T[] {
-    const [shown_items, set_shown_items] = createSignal<readonly T[]>([]);
-    createEffect(items, (current) => {
-        if (current.length <= FIRST_OPTIONS) {
-            return undefined;
-        }
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        const frame = requestAnimationFrame(() => {
-            timer = setTimeout(() => {
-                set_shown_items(() => current);
-            }, 0);
-        });
-        return () => {
-            cancelAnimationFrame(frame);
-            clearTimeout(timer);
-        };
-    });
-    return createMemo((previous: readonly T[] = []): readonly T[] => {
-        const current = items();
-        return current.length <= FIRST_OPTIONS || shown_items() === current
-            ? current
-            : [
-                  ...current.slice(0, FIRST_OPTIONS),
-                  ...previous.slice(FIRST_OPTIONS, current.length),
-              ];
-    });
-}
 
 export function TypeaheadList<T>(props: {
     id: string;
@@ -175,23 +147,39 @@ export function TypeaheadList<T>(props: {
     placement?: "above" | "below" | "inline";
     class?: string;
 }): JSX.Element {
-    const drawn_items = create_drawn_items(() => props.items);
+    // As the web app's ListWidget, the list draws the rest once the user
+    // scrolls. People's pictures would load for all of them on every
+    // key otherwise.
+    const items = createMemo(() => props.items);
+    const [is_scrolled, set_is_scrolled] = createSignal(() => {
+        items();
+        return false;
+    });
+    const drawn_items = createMemo(() =>
+        is_scrolled() || props.navigation.active_index() >= FIRST_OPTIONS
+            ? items()
+            : items().slice(0, FIRST_OPTIONS),
+    );
     createEffect(
-        () => {
-            // One past the first options may not be drawn yet.
-            const index = props.navigation.active_index();
-            return index < FIRST_OPTIONS || index < drawn_items().length ? index : undefined;
-        },
+        () => props.navigation.active_index(),
         (index) => {
-            if (index !== undefined) {
-                scroll_to_option(props.id, index);
-            }
+            scroll_to_option(props.id, index);
         },
     );
     return (
         <Show when={props.items.length > 0}>
             <div class={["typeahead-menu", `typeahead-${props.placement ?? "above"}`, props.class]}>
-                <div id={props.id} class="typeahead-list" role="listbox" aria-label={props.label}>
+                <div
+                    id={props.id}
+                    class="typeahead-list"
+                    role="listbox"
+                    aria-label={props.label}
+                    onScroll={(event) => {
+                        if (event.currentTarget.scrollTop > 0) {
+                            set_is_scrolled(true);
+                        }
+                    }}
+                >
                     {/* Rows are kept by position: suggestions are rebuilt on
                         each keystroke, as fresh objects for the same items. */}
                     <For each={drawn_items()} keyed={false}>
@@ -199,6 +187,7 @@ export function TypeaheadList<T>(props: {
                             <TypeaheadOption
                                 list_id={props.id}
                                 index={index}
+                                count={props.items.length}
                                 navigation={props.navigation}
                                 class="typeahead-item"
                                 on_pick={() => {
