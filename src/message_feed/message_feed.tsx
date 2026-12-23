@@ -390,6 +390,7 @@ function NarrowFeed(props: {
         ),
     );
     const topic_edits = create_topic_edits(
+        state,
         (message_id) =>
             blocks().find((block) =>
                 block.sender_runs.some((run) => run.message_ids.includes(message_id)),

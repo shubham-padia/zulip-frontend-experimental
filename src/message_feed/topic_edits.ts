@@ -2,12 +2,16 @@
 // what is near the screen, so a recipient header can go away and come
 // back, or show again on another part of its conversation, while its
 // topic is being renamed. The feed keeps what the user typed.
+//
+// A new name shows before the server accepts it, and a topic's own
+// view follows it, with a new feed. So a name that the server refuses
+// is kept for all feeds, to correct it or try again.
 
 import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
 
 import type {MoveTimeLimit} from "../api/messages.ts";
-import type {ChannelMessage} from "../state/types.ts";
+import type {AppState, ChannelMessage} from "../state/types.ts";
 
 // A question to answer before the rename goes on.
 export type TopicEditQuestion =
@@ -37,6 +41,8 @@ export type TopicEdits = {
     find: (header_message_id: number) => TopicEdit | undefined;
     start: (message: ChannelMessage) => void;
     stop: (edit: TopicEdit) => void;
+    // Shows an edit again if it stopped before the server refused it.
+    keep_refused: (edit: TopicEdit) => void;
 };
 
 function focus_like(input: HTMLInputElement, previous: HTMLInputElement): void {
@@ -97,21 +103,50 @@ function create_topic_edit(message: ChannelMessage): TopicEdit {
     };
 }
 
+type RefusedEdits = {
+    edits: Accessor<readonly TopicEdit[]>;
+    change: (change: (all: readonly TopicEdit[]) => readonly TopicEdit[]) => void;
+};
+
+const refused_edits_by_state = new WeakMap<AppState, RefusedEdits>();
+
+function refused_edits(state: AppState): RefusedEdits {
+    let refused = refused_edits_by_state.get(state);
+    if (refused === undefined) {
+        const [edits, change] = createSignal<readonly TopicEdit[]>([]);
+        refused = {edits, change};
+        refused_edits_by_state.set(state, refused);
+    }
+    return refused;
+}
+
 // header_of returns the message whose header stands for a message's
 // conversation now, which changes as older messages load.
 export function create_topic_edits(
+    state: AppState,
     header_of: (message_id: number) => number | undefined,
 ): TopicEdits {
     const [edits, set_edits] = createSignal<readonly TopicEdit[]>([]);
+    const refused = refused_edits(state);
     return {
         find: (header_message_id) =>
-            edits().find((edit) => header_of(edit.message_id) === header_message_id),
+            [...edits(), ...refused.edits()].find(
+                (edit) => header_of(edit.message_id) === header_message_id,
+            ),
         start(message) {
             const edit = create_topic_edit(message);
             set_edits((all) => [...all, edit]);
         },
         stop(edit) {
-            set_edits((all) => all.filter((other) => other !== edit));
+            const without = (all: readonly TopicEdit[]): readonly TopicEdit[] =>
+                all.filter((other) => other !== edit);
+            set_edits(without);
+            refused.change(without);
+        },
+        keep_refused(edit) {
+            if (!edits().includes(edit) && !refused.edits().includes(edit)) {
+                refused.change((all) => [...all, edit]);
+            }
         },
     };
 }
