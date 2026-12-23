@@ -1,6 +1,14 @@
 import {afterEach, expect, it, vi} from "vitest";
 
-import {clamp, escape_html, escape_regexp, parse_json, same_ids, sha256_hash} from "../src/util.ts";
+import {
+    clamp,
+    escape_html,
+    escape_regexp,
+    parse_json,
+    robust_url_decode,
+    same_ids,
+    sha256_hash,
+} from "../src/util.ts";
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -11,6 +19,12 @@ it("compares lists of ids in order", () => {
     expect(same_ids([1, 2], [1, 2])).toBe(true);
     expect(same_ids([1, 2], [2, 1])).toBe(false);
     expect(same_ids([1], [1, 2])).toBe(false);
+});
+
+it("decodes what it can of malformed URL-encoded text", () => {
+    expect(robust_url_decode("caf%C3%A9%20menu.pdf")).toBe("café menu.pdf");
+    expect(robust_url_decode("100%")).toBe("100%");
+    expect(robust_url_decode("my%20notes%zz.txt")).toBe("my notes%zz.txt");
 });
 
 it("keeps a number within a range", () => {

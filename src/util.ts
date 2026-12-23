@@ -57,3 +57,20 @@ export function remove_diacritics(text: string): string {
     }
     return text.normalize("NFKD").replaceAll(/\p{M}/gu, "");
 }
+
+// As decodeURIComponent, which throws on malformed text such as "%zz"
+// or "100%".
+export function robust_url_decode(text: string): string {
+    try {
+        return decodeURIComponent(text);
+    } catch {
+        // Decode what can be decoded, and keep the rest.
+        return text.replaceAll(/(%[\dA-Fa-f]{2})+/g, (encoded) => {
+            try {
+                return decodeURIComponent(encoded);
+            } catch {
+                return encoded;
+            }
+        });
+    }
+}

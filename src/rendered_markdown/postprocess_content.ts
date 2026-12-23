@@ -11,7 +11,7 @@ import {image_emojiset, unicode_emoji_url} from "../emoji/emoji_images.ts";
 import {$t, intl} from "../i18n.ts";
 import {decode_hash_component} from "../narrow_url.ts";
 import type {ChannelInfo} from "../state/types.ts";
-import {escape_html} from "../util.ts";
+import {escape_html, robust_url_decode} from "../util.ts";
 
 import {highlight_alert_words} from "./alert_words.ts";
 import {add_code_block_headers} from "./code_blocks.ts";
@@ -202,7 +202,7 @@ function process_links(content: DocumentFragment): void {
 }
 
 function file_name_of(url: URL): string {
-    return decodeURIComponent(url.pathname.slice(url.pathname.lastIndexOf("/") + 1));
+    return robust_url_decode(url.pathname.slice(url.pathname.lastIndexOf("/") + 1));
 }
 
 // An audio file gets the browser's player and a download button, as
