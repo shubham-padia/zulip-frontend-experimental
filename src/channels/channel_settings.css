@@ -58,6 +58,16 @@
     margin-inline-start: auto;
 }
 
+/* Outlined, as the buttons beside it. */
+.channel-settings-title-buttons .settings-icon-button {
+    width: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 34);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--border-radius-button);
+    background-color: var(--color-background-control);
+    box-shadow: var(--box-shadow-control);
+}
+
 .channel-settings-view-button {
     width: calc(var(--scaled-px) * 34);
     padding: 0;
