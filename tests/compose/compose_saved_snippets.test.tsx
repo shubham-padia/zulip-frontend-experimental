@@ -143,7 +143,7 @@ describe("ComposeSavedSnippetsButton", () => {
         );
         // Opened with the mouse, the filter takes focus.
         await settle();
-        expect(document.activeElement).toBe(document.querySelector(".saved-snippets-filter"));
+        expect(document.activeElement).toBe(document.querySelector(".saved-snippets-filter-input"));
 
         row_button(3, ".saved-snippet-item").click();
         flush();
@@ -155,9 +155,9 @@ describe("ComposeSavedSnippetsButton", () => {
         mount();
         button().click();
         flush();
-        type_into(document.querySelector<HTMLInputElement>(".saved-snippets-filter")!, "WEL");
+        type_into(document.querySelector<HTMLInputElement>(".saved-snippets-filter-input")!, "WEL");
         expect(titles()).toEqual(["Welcome"]);
-        type_into(document.querySelector<HTMLInputElement>(".saved-snippets-filter")!, "zzz");
+        type_into(document.querySelector<HTMLInputElement>(".saved-snippets-filter-input")!, "zzz");
         expect(titles()).toEqual([]);
         expect(document.querySelector(".saved-snippets-empty")?.textContent).toBe(
             "No matching results",

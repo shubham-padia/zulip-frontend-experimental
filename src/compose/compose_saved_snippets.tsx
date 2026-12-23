@@ -21,11 +21,12 @@ import {
     onSettled,
 } from "solid-js";
 
+import {FilterField} from "../controls/filter_field.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {EditIcon, MessageSquareTextIcon, PlusIcon, TrashIcon} from "../icons.tsx";
+import {EditLineIcon, MessageSquareTextIcon, PlusIcon, TrashIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import {Popover} from "../popovers/popover.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -329,19 +330,16 @@ function SavedSnippetsList(props: {
 
     return (
         <div class="saved-snippets">
-            <input
-                ref={(element) => {
+            <FilterField
+                class="saved-snippets-filter"
+                input_class="saved-snippets-filter-input"
+                value={props.filter}
+                placeholder={$t({defaultMessage: "Filter"})}
+                label={$t({defaultMessage: "Filter"})}
+                input_ref={(element) => {
                     filter_input = element;
                 }}
-                type="text"
-                class="saved-snippets-filter"
-                placeholder={$t({defaultMessage: "Filter"})}
-                aria-label={$t({defaultMessage: "Filter"})}
-                autocomplete="off"
-                value={props.filter}
-                onInput={(event) => {
-                    props.on_filter(event.currentTarget.value);
-                }}
+                on_input={props.on_filter}
             />
             <div class="saved-snippets-list">
                 <For
@@ -376,7 +374,7 @@ function SavedSnippetsList(props: {
                             <IconButton
                                 class="saved-snippet-edit"
                                 label={$t({defaultMessage: "Edit snippet"})}
-                                icon={EditIcon}
+                                icon={EditLineIcon}
                                 onClick={() => {
                                     props.on_edit(snippet);
                                 }}
