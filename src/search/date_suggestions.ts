@@ -5,6 +5,7 @@
 
 import {format_iso_date, is_same_day} from "../dates.ts";
 import {parse_date_operand} from "../narrow_terms.ts";
+import {phrase_match} from "../util.ts";
 
 function days_before(date: Date, days: number): Date {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() - days);
@@ -31,11 +32,6 @@ function default_dates(now: Date): DefaultDate[] {
         {date: days_before(now, 7), search_pill_value: "a week ago"},
         {date: a_month_before(now), search_pill_value: "a month ago"},
     ];
-}
-
-// As the web app's common.phrase_match.
-function phrase_match(query: string, phrase: string): boolean {
-    return ` ${phrase.toLowerCase()}`.includes(` ${query.toLowerCase()}`);
 }
 
 // The date a half-typed operand can be, matched to the target date

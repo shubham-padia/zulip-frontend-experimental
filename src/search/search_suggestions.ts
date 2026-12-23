@@ -27,7 +27,7 @@ import {get_final_topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, compare_users_for_dms, known_topics} from "../typeahead/people_ranking.ts";
 import {contains_diacritics, sorter, triage} from "../typeahead/typeahead.ts";
-import {remove_diacritics, strcmp} from "../util.ts";
+import {phrase_match, remove_diacritics, strcmp} from "../util.ts";
 
 import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
 
@@ -161,12 +161,6 @@ function compatible(terms: readonly NarrowCanonicalTerm[], suggestions: string[]
     return suggestions.filter(
         (suggestion) => !matches_pattern(terms, incompatible_patterns[suggestion] ?? []),
     );
-}
-
-// As the web app's common.phrase_match: the query starts the phrase
-// or one of its words.
-export function phrase_match(query: string, phrase: string): boolean {
-    return ` ${phrase.toLowerCase()}`.includes(` ${query.toLowerCase()}`);
 }
 
 type Filterer = (last: SearchTermSuggestion, terms: NarrowCanonicalTerm[]) => string[];
