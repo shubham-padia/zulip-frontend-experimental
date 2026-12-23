@@ -273,6 +273,24 @@ describe("quote_messages", () => {
         app.dispose();
     });
 
+    it("quotes the rendered message when its Markdown takes long, as Zulip", async () => {
+        const app = mount({kind: "channel", channel_id: 10});
+        vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
+        const quoting = quote_messages({
+            messages: [{...channel_message, content: "<p>Hello</p>"}],
+            state: app.state,
+            compose: compose_controller(app.state),
+            get_raw_contents: async () =>
+                await Promise.withResolvers<Map<number, string>>().promise,
+        });
+        await vi.advanceTimersByTimeAsync(1000);
+        await quoting;
+        vi.useRealTimers();
+        flush();
+        expect(textarea(app.container).value).toMatch(/\n```quote\nHello\n```\n\n$/);
+        app.dispose();
+    });
+
     it("leaves the recipient that several messages do not share to the user", async () => {
         const app = mount({kind: "combined_feed"});
         const compose = compose_controller(app.state);
