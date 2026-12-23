@@ -241,7 +241,7 @@ describe("OrganizationPermissions", () => {
             join.querySelector("#id_realm_org_join_restrictions")!,
             "only_selected_domain",
         );
-        expect(join.querySelector(".realm-link-button")).toBeNull();
+        expect(join.querySelector(":scope .realm-dependent-text .text-link")).toBeNull();
     });
 
     it("shows members the settings read-only", () => {

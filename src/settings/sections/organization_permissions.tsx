@@ -7,6 +7,7 @@
 // others see the settings read-only.
 
 import "./organization_settings.css";
+import "../../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal} from "solid-js";
@@ -354,7 +355,7 @@ function JoinSettings(): JSX.Element {
                         <Show when={permissions.is_owner()}>
                             <button
                                 type="button"
-                                class="realm-link-button"
+                                class="text-link"
                                 onClick={() => {
                                     set_domains_dialog_open(true);
                                 }}

@@ -6,6 +6,7 @@
 // retention; others see the settings read-only.
 
 import "./organization_settings.css";
+import "../../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, flush, onSettled} from "solid-js";
@@ -481,10 +482,7 @@ function OnboardingSettings(): JSX.Element {
                         </Show>
                         <Show when={test_message_hash()}>
                             {(href) => (
-                                <a
-                                    class="realm-link-button realm-welcome-message-view"
-                                    href={href()}
-                                >
+                                <a class="text-link realm-welcome-message-view" href={href()}>
                                     {$t({defaultMessage: "View message"})}
                                 </a>
                             )}

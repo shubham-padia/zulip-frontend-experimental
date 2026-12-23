@@ -4,6 +4,7 @@
 // the behavior of web/src/settings_notifications.ts (Apache-2.0).
 
 import "../settings_table.css";
+import "../../controls/text_link.css";
 import "./notifications_form.css";
 
 import type {JSX} from "@solidjs/web";
@@ -579,7 +580,7 @@ function ChannelNotificationRows(props: {
 function TopicNotificationsSubsection(props: {source: SettingsSource}): JSX.Element {
     const binding = create_settings_binding(props.source, "topic_notifications");
     const help_link = (url: string) => (chunks: JSX.Element[]) => (
-        <a href={url} target="_blank" rel="noopener noreferrer">
+        <a class="text-link" href={url} target="_blank" rel="noopener noreferrer">
             {chunks}
         </a>
     );

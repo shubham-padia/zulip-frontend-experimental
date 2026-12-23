@@ -103,14 +103,6 @@
     }
 }
 
-.settings-subsection-description a {
-    color: var(--color-accent-text);
-}
-
-.settings-subsection-description a:hover {
-    text-decoration: underline;
-}
-
 /* The forms on the default user settings page are one list of
    subsections. */
 .preferences-form + .notifications-form > .settings-subsection:first-child {
