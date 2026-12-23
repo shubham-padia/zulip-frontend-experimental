@@ -287,3 +287,24 @@ test("one message at a time shows its buttons", async ({page, me}) => {
         .poll(async () => showing())
         .toEqual([await selected.getAttribute("data-message-id")]);
 });
+
+test("the message that scrolls under a resting pointer shows its buttons", async ({page, me}) => {
+    const topic = unique_topic("rest");
+    const lines = Array.from({length: 10}, (_, index) => `Line ${index + 1}`).join("\n\n");
+    for (let sent = 0; sent < 8; sent += 1) {
+        await send_channel_message(me, {channel: CHANNEL, topic}, lines);
+    }
+    await open_topic(page, me, topic);
+    const list = page.locator(".message-feed-list");
+    await list.hover();
+    // Without the element that message_feed.css adds, some of them wait
+    // until something else changes the layout.
+    for (const step of [250, 250, 250, -250, 250, 250, -250, -250]) {
+        const before = await list.evaluate((element) => element.scrollTop);
+        await page.mouse.wheel(0, step);
+        await expect
+            .poll(async () => list.evaluate((element) => element.scrollTop))
+            .not.toBe(before);
+        await expect(list.locator(".message-row:hover")).toHaveCount(1, {timeout: 1000});
+    }
+});
