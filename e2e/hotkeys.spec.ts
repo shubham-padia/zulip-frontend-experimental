@@ -79,3 +79,26 @@ test("keyboard shortcuts select, reply, narrow and show help", async ({page, me,
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/#inbox$/);
 });
+
+test("an input method's keys do not reach the app", async ({page, me}) => {
+    await open_topic(page, me, unique_topic("input method"));
+    const filter = page.getByRole("textbox", {name: "Filter left sidebar"});
+    await filter.focus();
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.imeSetComposition", {
+        text: "かい",
+        selectionStart: 2,
+        selectionEnd: 2,
+    });
+    await expect(filter).toHaveValue("かい");
+    // Escape would clear the filter and leave it.
+    await page.keyboard.press("Escape");
+    await expect(filter).toBeFocused();
+    await expect(filter).toHaveValue("かい");
+
+    await cdp.send("Input.insertText", {text: "会"});
+    await expect(filter).toHaveValue("会");
+    await page.keyboard.press("Escape");
+    await expect(filter).toHaveValue("");
+    await expect(filter).not.toBeFocused();
+});

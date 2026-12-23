@@ -6,7 +6,7 @@
 import {createEffect} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
-import {activity_events} from "../state/activity.ts";
+import {activity_events, captures_activity} from "../state/activity.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ReloadScheduler} from "../state/reload_scheduler.ts";
 import {schedule_reload} from "../state/reload_scheduler.ts";
@@ -31,13 +31,16 @@ export function use_server_reload(): void {
                 pending_reload.note_activity();
             };
             for (const type of activity_events) {
-                window.addEventListener(type, note_activity, {passive: true});
+                window.addEventListener(type, note_activity, {
+                    capture: captures_activity(type),
+                    passive: true,
+                });
             }
             return () => {
                 pending_reload.stop();
                 scheduler = undefined;
                 for (const type of activity_events) {
-                    window.removeEventListener(type, note_activity);
+                    window.removeEventListener(type, note_activity, captures_activity(type));
                 }
             };
         },
