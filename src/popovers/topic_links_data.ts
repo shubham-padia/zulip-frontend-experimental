@@ -83,9 +83,10 @@ function links_of(
 // see, are left out.
 function resolve(state: LinksState, link: TopicLink): TopicLink | undefined {
     let target = link;
-    if (link.message_id !== undefined) {
-        const message = state.messages[link.message_id];
-        const last_topic = state.topics_of_deleted_messages[link.message_id];
+    const {message_id} = link;
+    if (message_id !== undefined) {
+        const message = state.messages[message_id];
+        const last_topic = state.topics_of_deleted_messages[message_id];
         if (last_topic !== undefined) {
             if (link.kind === "message") {
                 return undefined;
@@ -99,6 +100,13 @@ function resolve(state: LinksState, link: TopicLink): TopicLink | undefined {
                 return undefined;
             }
             target = {...link, channel_id: message.stream_id, topic: message.topic};
+        } else {
+            const move = state.moves_of_unloaded_messages.findLast((each) =>
+                each.message_ids.includes(message_id),
+            );
+            if (move !== undefined) {
+                target = {...link, channel_id: move.channel_id, topic: move.topic};
+            }
         }
     }
     return find_channel(state, target.channel_id) === undefined ? undefined : target;

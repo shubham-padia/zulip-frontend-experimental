@@ -508,6 +508,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
         topics,
         fetched_topics: {},
         topics_of_deleted_messages: {},
+        moves_of_unloaded_messages: [],
         messages: {},
         narrows: {},
         held_from_id: null,
