@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import {afterEach, beforeEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
     quote_menu_target,
@@ -67,6 +67,13 @@ describe("selected_quote_target", () => {
         expect(selected_quote_target(context)?.markdown).toBe("```\na = 1\nb = 2\n```");
     });
 
+    it("keeps where a list starts to count", () => {
+        const content = message_row(1, '<ol start="3"><li>three</li><li>four</li></ol>');
+        const [first, second] = content.querySelectorAll("li");
+        select(first!.firstChild!, 0, second!.firstChild!, 4);
+        expect(selected_quote_target(context)?.markdown).toBe("3. three\n4. four");
+    });
+
     it("leaves out what is past the message, as after a triple click", () => {
         const first = message_row(1, "<p>One</p>");
         const second = message_row(2, "<p>Two</p>");
@@ -82,8 +89,37 @@ describe("selected_quote_target", () => {
         expect(selected_quote_target(context)).toEqual({message_ids: [1, 2, 3]});
     });
 
-    it("is undefined without a selection", () => {
+    // Firefox can select several parts of a page.
+    it("leaves out selected parts outside the message", () => {
+        const content = message_row(1, "<p>One two</p>");
+        const date = document.createElement("p");
+        date.textContent = "Today";
+        feed.prepend(date);
+        const text = content.querySelector("p")!.firstChild!;
+        select(text, 0, text, 3);
+        const selection = window.getSelection()!;
+        const outside = document.createRange();
+        outside.selectNodeContents(date);
+        const ranges = [outside, selection.getRangeAt(0)];
+        const range_count = vi.spyOn(selection, "rangeCount", "get").mockReturnValue(2);
+        const get_range = vi
+            .spyOn(selection, "getRangeAt")
+            .mockImplementation((index) => ranges[index]!);
+        expect(selected_quote_target(context, selection)).toEqual({
+            message_ids: [1],
+            markdown: "One",
+        });
+        range_count.mockRestore();
+        get_range.mockRestore();
+    });
+
+    it("is undefined without a selection in a message", () => {
         message_row(1, "<p>One</p>");
+        expect(selected_quote_target(context)).toBeUndefined();
+        const date = document.createElement("p");
+        date.textContent = "Today";
+        feed.append(date);
+        select(date.firstChild!, 0, date.firstChild!, 5);
         expect(selected_quote_target(context)).toBeUndefined();
     });
 });
