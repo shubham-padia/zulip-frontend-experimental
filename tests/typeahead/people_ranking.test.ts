@@ -14,8 +14,8 @@ import {
     build_recency,
     compare_people_for_relevance,
     compare_users_for_dms,
+    get_recent_topic_names,
     group_matching_names,
-    known_topics,
     sort_recipients,
 } from "../../src/typeahead/people_ranking.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -91,7 +91,7 @@ describe("build_recency", () => {
     });
 });
 
-describe("known_topics", () => {
+describe("get_recent_topic_names", () => {
     it("has the topics the server listed, or else those of the loaded messages", () => {
         const state = make_app_state({
             topics: {9: [{topic: "listed", max_message_id: 9}]},
@@ -103,9 +103,9 @@ describe("known_topics", () => {
             },
         });
         const get_recency = (): Recency => build_recency(state);
-        expect(known_topics(state, get_recency, 9)).toEqual(["listed"]);
-        expect(known_topics(state, get_recency, 10)).toEqual(["newer", "older"]);
-        expect(known_topics(state, get_recency, 11)).toEqual([]);
+        expect(get_recent_topic_names(state, get_recency, 9)).toEqual(["listed"]);
+        expect(get_recent_topic_names(state, get_recency, 10)).toEqual(["newer", "older"]);
+        expect(get_recent_topic_names(state, get_recency, 11)).toEqual([]);
     });
 });
 

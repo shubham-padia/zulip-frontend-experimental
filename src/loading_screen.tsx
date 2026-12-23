@@ -9,7 +9,10 @@ import {Match, Switch} from "solid-js";
 import app_icon from "./favicon.svg";
 import {reload_in_place} from "./first_loading_screen.ts";
 import {$t} from "./i18n.ts";
-import {is_browser_unsupported, is_desktop_app_insecure} from "./navbar_alerts/outdated_app.ts";
+import {
+    is_browser_unsupported_old_version,
+    is_desktop_app_insecure,
+} from "./navbar_alerts/outdated_app.ts";
 import {$t_jsx} from "./t_jsx.tsx";
 
 function OutdatedAppNote(): JSX.Element {
@@ -36,7 +39,7 @@ function OutdatedAppNote(): JSX.Element {
                     )}
                 </p>
             </Match>
-            <Match when={is_browser_unsupported(navigator.userAgent)}>
+            <Match when={is_browser_unsupported_old_version(navigator.userAgent)}>
                 <p class="app-status-message">
                     {$t({
                         defaultMessage:

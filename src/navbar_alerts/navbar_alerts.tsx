@@ -43,7 +43,7 @@ import {ManyUnreadsAlert} from "./many_unreads_alert.tsx";
 import {find_percent_muted} from "./muted_messages.ts";
 import type {NavbarAlert} from "./navbar_alerts.ts";
 import {navbar_alert} from "./navbar_alerts.ts";
-import {is_browser_unsupported, is_desktop_app_insecure} from "./outdated_app.ts";
+import {is_browser_unsupported_old_version, is_desktop_app_insecure} from "./outdated_app.ts";
 import {TimeZoneOffer} from "./time_zone_alert.tsx";
 
 const UPGRADE_NAG_HELP_URL =
@@ -81,7 +81,7 @@ export function NavbarAlerts(): JSX.Element {
     const [closed, set_closed] = createSignal(false);
     const outdated_app = {
         is_desktop_app_insecure: is_desktop_app_insecure(navigator.userAgent),
-        is_browser_unsupported: is_browser_unsupported(navigator.userAgent),
+        is_browser_unsupported_old_version: is_browser_unsupported_old_version(navigator.userAgent),
     };
     const [many_unreads, set_many_unreads] = createSignal<ManyUnreads | undefined>(undefined);
     const [percent_muted, set_percent_muted] = createSignal<number | undefined>(undefined);

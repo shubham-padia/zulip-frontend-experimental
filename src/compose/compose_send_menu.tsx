@@ -12,7 +12,7 @@ import type {PopoverAnchor} from "../popovers/popover.tsx";
 import {Popover, focus_first_item} from "../popovers/popover.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {CustomTimeForm, ScheduleOptions} from "../scheduled_messages/schedule_options.tsx";
-import {send_later_options} from "../scheduled_messages/scheduled_messages_data.ts";
+import {get_filtered_send_opts} from "../scheduled_messages/scheduled_messages_data.ts";
 
 import type {SendMenuSchedule} from "./send_menu_main_page.tsx";
 import {SendMenuMainPage, modifier_enter} from "./send_menu_main_page.tsx";
@@ -39,7 +39,7 @@ export function EnterSendsMenu(props: {
     // For the times that the menu offers.
     const [now, set_now] = createSignal(new Date());
     const send_later_times = createMemo(
-        () => send_later_options(now(), props.schedule?.twenty_four_hour_time === true),
+        () => get_filtered_send_opts(now(), props.schedule?.twenty_four_hour_time === true),
         // Their buttons, one of which may have the focus, stay until
         // the times change.
         {equals: (a, b) => JSON.stringify(a) === JSON.stringify(b)},

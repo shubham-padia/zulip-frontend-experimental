@@ -298,8 +298,8 @@ export function get_built_in_primary_condensed_views(views: SidebarView[]): Side
 }
 
 // The views of the menu beside the collapsed views section's icons:
-// the others, as the web app's get_built_in_popover_condensed_views.
-export function popover_condensed_views(views: SidebarView[]): SidebarView[] {
+// the others.
+export function get_built_in_popover_condensed_views(views: SidebarView[]): SidebarView[] {
     const primary = new Set(get_built_in_primary_condensed_views(views).map((view) => view.id));
     return views.filter((view) => !primary.has(view.id));
 }

@@ -11,7 +11,7 @@ import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 
 import type {EditTimeLimit} from "./edit_time_limit.ts";
-import {edit_timer_text, get_edit_time_limit_tooltip} from "./message_edit_timer.ts";
+import {get_edit_time_limit_tooltip, timer_text} from "./message_edit_timer.ts";
 
 export function MessageEditButtons(props: {
     save_button_ref: (element: HTMLButtonElement) => void;
@@ -40,7 +40,7 @@ export function MessageEditButtons(props: {
                         props.time_limit.limit_seconds() ?? 0,
                     )}
                 >
-                    {edit_timer_text(props.time_limit.seconds_left() ?? 0)}
+                    {timer_text(props.time_limit.seconds_left() ?? 0)}
                 </span>
             </Show>
             <span class="message-edit-hint">

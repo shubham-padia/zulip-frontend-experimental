@@ -6,10 +6,10 @@ import {
     can_download_zuliprc,
     can_manage_bot,
     get_allowed_bot_types,
-    is_valid_bot_short_name,
     list_bots,
     outgoing_webhook_service,
     realm_bot,
+    validate_bot_short_name,
     zuliprc_content,
 } from "../../../src/settings/sections/bots_data.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
@@ -131,9 +131,9 @@ describe("short names", () => {
     });
 
     it("validates as an email's local part", () => {
-        expect(is_valid_bot_short_name("my.bot_1")).toBe(true);
-        expect(is_valid_bot_short_name("my bot")).toBe(false);
-        expect(is_valid_bot_short_name("a..b")).toBe(false);
-        expect(is_valid_bot_short_name("")).toBe(false);
+        expect(validate_bot_short_name("my.bot_1")).toBe(true);
+        expect(validate_bot_short_name("my bot")).toBe(false);
+        expect(validate_bot_short_name("a..b")).toBe(false);
+        expect(validate_bot_short_name("")).toBe(false);
     });
 });

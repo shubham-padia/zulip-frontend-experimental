@@ -25,7 +25,11 @@ import {subscribed_channels} from "../state/channel_info.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
-import {MAX_ITEMS, compare_users_for_dms, known_topics} from "../typeahead/people_ranking.ts";
+import {
+    MAX_ITEMS,
+    compare_users_for_dms,
+    get_recent_topic_names,
+} from "../typeahead/people_ranking.ts";
 import {sorter, triage} from "../typeahead/typeahead.ts";
 import {phrase_match, strcmp} from "../util.ts";
 
@@ -509,7 +513,7 @@ function gather_topic_entries(
     load_channel_topics: (channel_id: number) => void,
 ): {scoped: TopicEntry[]; others: TopicEntry[]} {
     const entries = (id: number): TopicEntry[] =>
-        known_topics(state, get_recency, id).map((topic) => ({channel_id: id, topic}));
+        get_recent_topic_names(state, get_recency, id).map((topic) => ({channel_id: id, topic}));
     let scoped: TopicEntry[] = [];
     if (scoped_channel_id !== undefined && !excluded.has(scoped_channel_id)) {
         load_channel_topics(scoped_channel_id);

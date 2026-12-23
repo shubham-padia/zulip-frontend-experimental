@@ -2,10 +2,10 @@ import {describe, expect, it} from "vitest";
 
 import {
     format_send_at_time,
+    get_filtered_send_opts,
     scheduled_message_compose_options,
     scheduled_message_narrow,
     scheduled_messages_for_narrow,
-    send_later_options,
     sorted_scheduled_messages,
 } from "../../src/scheduled_messages/scheduled_messages_data.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -17,12 +17,12 @@ function seconds(year: number, month: number, day: number, hour: number): number
 }
 
 function options_at(date: Date): [string, string, number][][] {
-    return send_later_options(date, false).map((group) =>
+    return get_filtered_send_opts(date, false).map((group) =>
         group.map((option) => [option.key, option.text, option.timestamp]),
     );
 }
 
-describe("send_later_options", () => {
+describe("get_filtered_send_opts", () => {
     // December 1, 2026 is a Tuesday.
     it("offers both of today's times early in the day", () => {
         expect(options_at(new Date(2026, 11, 1, 8, 54))).toEqual([
@@ -59,7 +59,7 @@ describe("send_later_options", () => {
     });
 
     it("shows times in the user's format", () => {
-        const [, tomorrow] = send_later_options(new Date(2026, 11, 1, 8), true);
+        const [, tomorrow] = get_filtered_send_opts(new Date(2026, 11, 1, 8), true);
         expect(tomorrow?.map((option) => option.text)).toEqual([
             "Tomorrow at 09:00",
             "Tomorrow at 16:00",

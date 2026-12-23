@@ -13,9 +13,9 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import type {FeedSelection, RenderedRow, VisibleArea} from "./message_selection.ts";
 import {
     adjacent_message_id,
+    amount_to_paginate,
     autoscroll_distance,
     is_long_message,
-    page_scroll_amount,
     passed_message_ids,
     recenter_scroll_delta,
     selection_in_view,
@@ -221,7 +221,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
             }
             return;
         }
-        list.scrollBy(direction * page_scroll_amount(visible_area(element)));
+        list.scrollBy(direction * amount_to_paginate(visible_area(element)));
     }
 
     // The arrow keys and j and k, as Zulip's navigate.up and down.
@@ -255,7 +255,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
             return;
         }
         move_selection(next_id);
-        if (!recenter(next_id, page_scroll_amount(area))) {
+        if (!recenter(next_id, amount_to_paginate(area))) {
             select(next_id, {scroll: true});
         }
     }
