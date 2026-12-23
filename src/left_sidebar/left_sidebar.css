@@ -651,11 +651,10 @@
     height: calc(var(--scaled-px) * 15);
 }
 
-.left-sidebar-loading-topics {
-    margin: 0;
-    padding: 4px 8px 4px var(--left-sidebar-name-edge);
-    color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13);
+.left-sidebar-loading-row {
+    /* As a .topic-row. */
+    min-height: var(--left-sidebar-row-min-height);
+    padding-inline: var(--left-sidebar-name-edge) 8px;
 }
 
 @keyframes left-sidebar-enter {

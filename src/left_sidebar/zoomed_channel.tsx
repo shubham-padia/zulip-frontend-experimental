@@ -9,6 +9,7 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel} from "../state/types.ts";
+import {LoadingRows} from "../views/loading_rows.tsx";
 
 import {use_channel_list} from "./channel_list_context.ts";
 import {ChannelRow, can_post_in} from "./channel_row.tsx";
@@ -38,9 +39,10 @@ export function ZoomedChannel(props: {
             <Show
                 when={state.fetched_topics[props.channel.stream_id] === true}
                 fallback={
-                    <p class="left-sidebar-loading-topics" role="status">
-                        {$t({defaultMessage: "Loading…"})}
-                    </p>
+                    <LoadingRows
+                        class="left-sidebar-loading-topics"
+                        row_class="left-sidebar-loading-row"
+                    />
                 }
             >
                 <Show when={can_post_in(props.channel, state)}>

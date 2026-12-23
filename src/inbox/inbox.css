@@ -55,7 +55,12 @@
     }
 
     /* Rows go from edge to edge of the sheet. */
-    > :is(.inbox-group, .inbox-folder, .inbox-channel-topic-list) {
+    > :is(
+        .inbox-group,
+        .inbox-folder,
+        .inbox-channel-topic-list,
+        .inbox-loading
+    ) {
         margin-inline: calc(-1 * var(--view-page-padding-inline));
     }
 }
@@ -302,12 +307,16 @@
     padding-inline-start: var(--inbox-icon-inline-start);
 }
 
-.inbox-loading {
-    margin: 0;
-    padding: 12px;
-    text-align: center;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-muted);
+.inbox-loading-row {
+    /* As an .inbox-row. */
+    height: var(--lazy-row-height);
+    padding-inline: var(--message-text-inline-start)
+        var(--inbox-row-padding-inline-end);
+    border-bottom: 1px solid var(--color-line);
+
+    &:last-child {
+        border-bottom-color: transparent;
+    }
 }
 
 /* Shown when every section is folded away, as the web app's

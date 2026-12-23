@@ -335,7 +335,7 @@ describe("Channels tab", () => {
         const app = await render_profile("#user/8");
         tab("channels");
         expect(app.actions.calls).toContainEqual(["load_user_subscriptions", 8]);
-        expect(text_of(".user-profile-list-empty")).toBe("Loading…");
+        expect(text_of(".loading-indicator")).toBe("Loading…");
         app.update((draft) => {
             draft.user_subscriptions[8] = {status: "loaded", subscribed: {9: true, 20: true}};
         });
