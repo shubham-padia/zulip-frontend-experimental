@@ -103,9 +103,7 @@ function FilterChip(props: {
             aria-pressed={props.is_on ? "true" : "false"}
             onClick={props.on_toggle}
         >
-            <span class="recent-filter-chip-box">
-                <CheckIcon class="recent-filter-chip-check" />
-            </span>
+            <CheckIcon class="recent-filter-chip-check" />
             {props.label}
         </button>
     );
