@@ -346,10 +346,6 @@
     }
 }
 
-.recent-avatar-user {
-    cursor: pointer;
-}
-
 .recent-avatar-others {
     display: grid;
     place-items: center;
