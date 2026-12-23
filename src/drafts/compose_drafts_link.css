@@ -15,6 +15,14 @@
     gap: 6px;
 }
 
+/* As in Zulip, the send menu holds the link where the message needs the
+   width. Keep in sync with compose_box.tsx. */
+@container app (width < 38.4em) {
+    .compose-side {
+        display: none;
+    }
+}
+
 .compose-drafts-link {
     padding: 4px 6px;
     font-size: calc(var(--base-font-size-px) - 2px);

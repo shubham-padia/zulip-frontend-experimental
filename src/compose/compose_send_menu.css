@@ -140,3 +140,10 @@
 .compose-send-menu-schedule-button {
     align-self: flex-end;
 }
+
+.compose-send-menu-count {
+    margin-inline-start: auto;
+    padding-inline-start: 12px;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
