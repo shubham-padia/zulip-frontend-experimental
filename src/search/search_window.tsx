@@ -476,12 +476,14 @@ export function SearchWindow(props: {
                             <button
                                 type="button"
                                 class="search-window-close"
-                                aria-label={$t({defaultMessage: "Close"})}
                                 onClick={() => {
                                     props.on_close("cancelled");
                                 }}
                             >
-                                <kbd aria-hidden="true">Esc</kbd>
+                                {/* Both are its name, so that saying what
+                                    it shows presses it. */}
+                                <span class="visually-hidden">{$t({defaultMessage: "Close"})}</span>{" "}
+                                <kbd>Esc</kbd>
                                 <CloseIcon class="search-window-close-icon" />
                             </button>
                         }
