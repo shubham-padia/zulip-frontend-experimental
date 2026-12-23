@@ -76,6 +76,44 @@ function use_folder_limits(): {name: () => number; description: () => number} {
     };
 }
 
+// The name and the description of a folder, new or not.
+function FolderFields(props: {
+    name: string;
+    description: string;
+    disabled?: boolean;
+    on_name: (name: string) => void;
+    on_description: (description: string) => void;
+}): JSX.Element {
+    const id = createUniqueId();
+    const limits = use_folder_limits();
+    return (
+        <>
+            <label class="org-list-dialog-label" for={`${id}-name`}>
+                {$t({defaultMessage: "Channel folder name"})}
+            </label>
+            <SettingsTextInput
+                id={`${id}-name`}
+                class="org-list-dialog-input"
+                value={props.name}
+                disabled={props.disabled === true}
+                maxlength={limits.name()}
+                on_input={props.on_name}
+            />
+            <label class="org-list-dialog-label" for={`${id}-description`}>
+                {$t({defaultMessage: "Description"})}
+            </label>
+            <SettingsTextarea
+                id={`${id}-description`}
+                class="org-list-dialog-input"
+                value={props.description}
+                disabled={props.disabled === true}
+                maxlength={limits.description()}
+                on_input={props.on_description}
+            />
+        </>
+    );
+}
+
 // Also offered beside a channel's folder in its settings, which then
 // picks the new folder.
 export function CreateFolderDialog(props: {
@@ -83,8 +121,6 @@ export function CreateFolderDialog(props: {
     on_created?: (folder_id: number) => void;
 }): JSX.Element {
     const {account} = use_app();
-    const id = createUniqueId();
-    const limits = use_folder_limits();
     const [name, set_name] = createSignal("");
     const [description, set_description] = createSignal("");
     return (
@@ -100,25 +136,11 @@ export function CreateFolderDialog(props: {
             }}
             on_close={props.on_close}
         >
-            <label class="org-list-dialog-label" for={`${id}-name`}>
-                {$t({defaultMessage: "Channel folder name"})}
-            </label>
-            <SettingsTextInput
-                id={`${id}-name`}
-                class="org-list-dialog-input"
-                value={name()}
-                maxlength={limits.name()}
-                on_input={set_name}
-            />
-            <label class="org-list-dialog-label" for={`${id}-description`}>
-                {$t({defaultMessage: "Description"})}
-            </label>
-            <SettingsTextarea
-                id={`${id}-description`}
-                class="org-list-dialog-input"
-                value={description()}
-                maxlength={limits.description()}
-                on_input={set_description}
+            <FolderFields
+                name={name()}
+                description={description()}
+                on_name={set_name}
+                on_description={set_description}
             />
         </SettingsDialog>
     );
@@ -131,8 +153,6 @@ export function ManageFolderDialog(props: {
     on_close: () => void;
 }): JSX.Element {
     const {state, account} = use_app();
-    const id = createUniqueId();
-    const limits = use_folder_limits();
     const can_manage = (): boolean => is_organization_admin(state);
     const [name, set_name] = create_form_value(() => props.folder.name);
     const [description, set_description] = create_form_value(() => props.folder.description);
@@ -219,27 +239,12 @@ export function ManageFolderDialog(props: {
                     </p>
                 )}
             </Show>
-            <label class="org-list-dialog-label" for={`${id}-name`}>
-                {$t({defaultMessage: "Channel folder name"})}
-            </label>
-            <SettingsTextInput
-                id={`${id}-name`}
-                class="org-list-dialog-input"
-                value={name()}
+            <FolderFields
+                name={name()}
+                description={description()}
                 disabled={!can_manage()}
-                maxlength={limits.name()}
-                on_input={set_name}
-            />
-            <label class="org-list-dialog-label" for={`${id}-description`}>
-                {$t({defaultMessage: "Description"})}
-            </label>
-            <SettingsTextarea
-                id={`${id}-description`}
-                class="org-list-dialog-input"
-                value={description()}
-                disabled={!can_manage()}
-                maxlength={limits.description()}
-                on_input={set_description}
+                on_name={set_name}
+                on_description={set_description}
             />
             <h3 class="channel-folder-dialog-heading">{$t({defaultMessage: "Channels"})}</h3>
             <SettingsFilterInput
