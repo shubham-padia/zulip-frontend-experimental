@@ -1148,10 +1148,10 @@ it("shows the date in the header and where the day changes", async () => {
     await settle();
     const block = app.container.querySelector(".recipient-block-messages")!;
     expect([...block.children].map((child) => child.className)).toEqual([
-        "message-row message-row-includes-sender",
+        "message-row message-row-includes-sender message-row-ends-run",
         "date-divider",
         // The newest message starts selected.
-        "message-row message-row-includes-sender message-row-selected",
+        "message-row message-row-includes-sender message-row-ends-run message-row-selected",
     ]);
     expect(
         [...app.container.querySelectorAll(".recipient-header-date, .date-divider")].map(

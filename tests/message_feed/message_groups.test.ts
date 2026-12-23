@@ -154,6 +154,7 @@ describe("group_messages", () => {
                     sender_id: 8,
                     message_ids: [1],
                     continued: false,
+                    continues: false,
                     date_divider: true,
                     year_changed: false,
                     starts_new_messages: false,
@@ -164,6 +165,7 @@ describe("group_messages", () => {
                     sender_id: 8,
                     message_ids: [2],
                     continued: false,
+                    continues: false,
                     date_divider: false,
                     year_changed: false,
                     starts_new_messages: false,
@@ -238,6 +240,7 @@ describe("group_messages", () => {
                         sender_id: 8,
                         message_ids: [1, 3],
                         continued: false,
+                        continues: false,
                         date_divider: true,
                         year_changed: false,
                         starts_new_messages: false,
@@ -280,6 +283,12 @@ describe("group_messages", () => {
             true,
             false,
         ]);
+        expect(blocks.flatMap((block) => block.sender_runs.map((run) => run.continues))).toEqual([
+            true,
+            true,
+            false,
+            false,
+        ]);
     });
 
     it("shows the date where a cut block starts a new day", () => {
@@ -292,6 +301,7 @@ describe("group_messages", () => {
                 sender_id: 8,
                 message_ids: [8],
                 continued: false,
+                continues: false,
                 date_divider: true,
                 year_changed: true,
                 starts_new_messages: false,

@@ -18,11 +18,18 @@
         var(--message-row-padding-inline-end);
 
     &.message-row-includes-sender {
-        --message-row-padding-top: 11px;
+        --message-row-padding-top: 8px;
+        --message-controls-raised-top: calc(var(--scaled-px) * -18);
 
         grid-template-areas:
             "left sender"
             "left body";
+    }
+
+    /* The space between two senders is part of both, so that the color of
+       a message has as much room below its text as above. */
+    &.message-row-ends-run {
+        --message-row-padding-bottom: 4px;
     }
 
     /* Next to its conversation's header. */
@@ -103,7 +110,7 @@
         content: "";
         position: absolute;
         top: 2px;
-        bottom: calc(var(--message-row-padding-bottom) + 1px);
+        bottom: var(--message-unread-bar-bottom, 2px);
         inset-inline-start: var(
             --message-unread-bar-inline-start,
             calc(var(--message-row-padding-inline) / 3)

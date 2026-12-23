@@ -140,6 +140,8 @@ export function MessageRow(props: {
     // Whether this message starts a sender run, and so shows the
     // sender's avatar, name and the time.
     include_sender: boolean;
+    // Whether the next message shows its sender.
+    ends_run?: boolean;
     // Whether this is the feed's selected message.
     selected?: boolean;
     // For a search, the content with the server's highlights of the
@@ -227,6 +229,7 @@ export function MessageRow(props: {
                 "message-row",
                 {
                     "message-row-includes-sender": include_sender(),
+                    "message-row-ends-run": props.ends_run === true,
                     "message-row-muted-sender": is_hidden(),
                     "message-row-selected": props.selected === true,
                     "message-row-local-echo": props.message.is_local_echo,

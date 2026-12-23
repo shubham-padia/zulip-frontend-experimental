@@ -162,6 +162,7 @@ function create_now(): () => Date {
 function TrackedMessageRow(props: {
     message: Message;
     include_sender: boolean;
+    ends_run: boolean;
     selected: boolean;
     read_tracker: ReadTracker;
     revealed_messages: RevealedMessages;
@@ -178,6 +179,7 @@ function TrackedMessageRow(props: {
         <MessageRow
             message={props.message}
             include_sender={props.include_sender}
+            ends_run={props.ends_run}
             selected={props.selected}
             match_content={props.search_match?.match_content}
             revealed_messages={props.revealed_messages}
@@ -339,6 +341,10 @@ function BlockView(props: {
                                             <TrackedMessageRow
                                                 message={message()}
                                                 include_sender={index() === 0 && !run().continued}
+                                                ends_run={
+                                                    index() === run().message_ids.length - 1 &&
+                                                    !run().continues
+                                                }
                                                 selected={props.selected_id === message_id}
                                                 read_tracker={props.read_tracker}
                                                 revealed_messages={props.revealed_messages}

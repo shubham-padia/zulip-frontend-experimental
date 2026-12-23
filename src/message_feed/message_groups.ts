@@ -17,8 +17,9 @@ export type SenderRun = {
     sender_id: number;
     message_ids: number[];
     // The run goes on from the end of the previous block, so it does
-    // not show its sender again.
+    // not show its sender again, or the next run goes on from it.
     continued: boolean;
+    continues: boolean;
     // The run starts a new day, or the feed, so a date divider goes
     // above it. The date shows the year when it changed.
     date_divider: boolean;
@@ -128,6 +129,7 @@ export function group_messages(
                 sender_id: message.sender_id,
                 message_ids: [message.id],
                 continued: false,
+                continues: false,
                 date_divider: new_day,
                 year_changed,
                 starts_new_messages,
@@ -171,10 +173,14 @@ export function group_messages(
         if (run !== undefined && same_run && !cut && subscription_change === undefined) {
             run.message_ids.push(message.id);
         } else {
+            if (run !== undefined) {
+                run.continues = same_run;
+            }
             run = {
                 sender_id: message.sender_id,
                 message_ids: [message.id],
                 continued: same_run,
+                continues: false,
                 date_divider: new_day,
                 year_changed,
                 starts_new_messages,
