@@ -37,7 +37,9 @@ body:is(
     font-weight: 400;
     line-height: var(--base-line-height-unitless);
     color: var(--color-text-default);
-    background-color: var(--color-background-canvas);
+    /* The navy of the app's frame, as on its login page. */
+    background-color: var(--color-background-frame);
+    background-image: var(--background-image-frame);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
 }
@@ -51,15 +53,8 @@ body:is(
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
-    /* The navy of the app's frame, as on its login page. */
-    background-image: var(--background-image-frame);
-
-    .header {
-        background: none;
-    }
 
     /* What is on the navy itself, which is dark in both themes. */
-    #footer,
     .get-started,
     .desktop-redirect-box > h1,
     .pitch,
@@ -694,6 +689,11 @@ body:is(
         line-height: var(--base-line-height-unitless);
         color: var(--color-text-default);
         text-align: start;
+    }
+
+    .terms-of-service {
+        width: 100%;
+        margin: 0;
     }
 
     /* Lines after the first line up with the text. */
