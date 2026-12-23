@@ -22,6 +22,12 @@
         }
     }
 
+    @media (hover: none) {
+        .filter-field {
+            height: max(44px, var(--scaled-px) * 44);
+        }
+    }
+
     .filter-field-icon {
         flex: none;
         width: calc(var(--scaled-px) * 15);

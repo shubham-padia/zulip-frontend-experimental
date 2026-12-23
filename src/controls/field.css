@@ -240,6 +240,13 @@
         }
     }
 
+    /* A finger needs more room than a pointer. */
+    @media (hover: none) {
+        .field-input {
+            min-height: max(44px, var(--scaled-px) * 44);
+        }
+    }
+
     textarea.field-input {
         padding-block: 7px;
         resize: vertical;

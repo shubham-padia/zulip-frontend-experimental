@@ -53,6 +53,17 @@
         font-size: calc(var(--scaled-px) * 13);
     }
 
+    /* A finger needs more room than a pointer. */
+    @media (hover: none) {
+        .action-button {
+            min-height: max(44px, var(--scaled-px) * 44);
+        }
+
+        .action-button-small {
+            min-height: max(36px, var(--scaled-px) * 36);
+        }
+    }
+
     .action-button-primary {
         color: var(--color-on-action);
         background-color: var(--color-action);
