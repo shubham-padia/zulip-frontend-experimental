@@ -37,7 +37,7 @@ import {EditGroupDialog, max_user_group_name_length} from "./edit_group_dialog.t
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
 import {GroupPermissionFields} from "./group_permission_fields.tsx";
 import {can_manage_user_group} from "./group_permissions.ts";
-import {group_edit_hash, groups_tab_hash} from "./groups_route.ts";
+import {group_edit_url, groups_tab_hash} from "./groups_route.ts";
 
 type Step = "settings" | "members";
 
@@ -122,7 +122,7 @@ export function CreateGroupForm(): JSX.Element {
             const created = creating_name();
             const group =
                 created === undefined ? undefined : get_user_group_from_name(created, state);
-            return group === undefined ? undefined : group_edit_hash(group);
+            return group === undefined ? undefined : group_edit_url(group);
         },
         (hash) => {
             if (hash !== undefined) {
