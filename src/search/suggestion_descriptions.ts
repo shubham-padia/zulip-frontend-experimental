@@ -86,6 +86,11 @@ const channels_descriptions: Record<string, Phrases> = {
     ],
 };
 
+const visible_public_channels: Phrases = [
+    () => $t({defaultMessage: "All public channels that you can view"}),
+    () => $t({defaultMessage: "Exclude all public channels that you can view"}),
+];
+
 const unknown_operator = (): string => $t({defaultMessage: "Unknown operator"});
 
 const operator_descriptions: Record<string, Phrases> = {
@@ -171,6 +176,8 @@ export function describe_suggestion(
     search_string: string,
     context: NarrowTermContext,
     typed: TypedText,
+    // Guests and spectators see only some of the public channels.
+    sees_all_public_channels: boolean,
 ): SuggestionDescription | undefined {
     const terms = parse_search_string(search_string);
     const [only] = terms;
@@ -206,7 +213,14 @@ export function describe_suggestion(
         case "has":
             return text_description(phrase(has_descriptions[term.operand], term.negated));
         case "channels":
-            return text_description(phrase(channels_descriptions[term.operand], term.negated));
+            return text_description(
+                phrase(
+                    term.operand === "public" && !sees_all_public_channels
+                        ? visible_public_channels
+                        : channels_descriptions[term.operand],
+                    term.negated,
+                ),
+            );
         case "sender":
             if (term.operand !== context.current_user_id) {
                 return undefined;
