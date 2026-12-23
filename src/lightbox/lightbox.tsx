@@ -3,6 +3,7 @@
 // Frosted's glass. It is a modal <dialog>, so focus stays inside it
 // and returns to the message when it closes.
 
+import "../controls/toast.css";
 import "./lightbox.css";
 
 import type {JSX} from "@solidjs/web";
@@ -19,7 +20,7 @@ import {chevron_left_icon, chevron_right_icon} from "../rendered_markdown/dom_ic
 import {LightboxButton} from "./lightbox_button.tsx";
 import {LightboxHeader} from "./lightbox_header.tsx";
 import type {LightboxMedia} from "./lightbox_media.ts";
-import {file_name} from "./lightbox_media.ts";
+import {fetch_failure_text, file_name} from "./lightbox_media.ts";
 import {LightboxMediaList} from "./lightbox_media_list.tsx";
 import {LightboxMediaView} from "./lightbox_media_view.tsx";
 import {ZOOM_STEP, create_pan_zoom} from "./pan_zoom.ts";
@@ -42,6 +43,9 @@ function download_path(path: string): string {
 export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.Element {
     const [index, set_index] = createSignal(props.index);
     const [full_src, set_full_src] = createSignal<string | undefined>();
+    // Why the last thing the user asked for did not work. The app's
+    // own notices are behind the lightbox.
+    const [failure, set_failure] = createSignal<string | undefined>();
     const pan_zoom = create_pan_zoom();
     let dialog: HTMLDialogElement | undefined;
     // Counts the media shown, so that a late URL for earlier media
@@ -65,7 +69,10 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                 set_full_src(url);
             }
         } catch {
-            // The preview stays.
+            // The preview of an image stays.
+            if (count === shown_count && !(media.kind === "image" && media.preview_src)) {
+                set_failure(fetch_failure_text(media.upload_path));
+            }
         }
     }
 
@@ -77,6 +84,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
         shown_count += 1;
         set_index(new_index);
         set_full_src(undefined);
+        set_failure(undefined);
         pan_zoom.reset();
         void load_full_size(media, shown_count);
     }
@@ -86,7 +94,17 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
     }
 
     async function open_upload(path: string, download: boolean): Promise<void> {
-        const url = await props.get_upload_url(download ? download_path(path) : path);
+        const count = shown_count;
+        set_failure(undefined);
+        let url: string;
+        try {
+            url = await props.get_upload_url(download ? download_path(path) : path);
+        } catch {
+            if (count === shown_count) {
+                set_failure(fetch_failure_text(path));
+            }
+            return;
+        }
         if (download) {
             download_file(url, file_name(path));
         } else {
@@ -191,6 +209,7 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                             <LightboxMediaView
                                 media={media()}
                                 full_src={full_src()}
+                                failed={failure() !== undefined}
                                 pan_zoom={pan_zoom}
                             />
                             <LightboxButton
@@ -202,6 +221,15 @@ export function Lightbox(props: LightboxOptions & {on_close: () => void}): JSX.E
                                     show(index() + 1);
                                 }}
                             />
+                            <div class="toast-region lightbox-notice" role="status">
+                                <Show when={failure()}>
+                                    {(text) => (
+                                        <div class="toast">
+                                            <span class="toast-text">{text()}</span>
+                                        </div>
+                                    )}
+                                </Show>
+                            </div>
                         </div>
                         <Show when={props.media.length > 1}>
                             <LightboxMediaList

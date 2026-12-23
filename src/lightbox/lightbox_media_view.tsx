@@ -22,16 +22,18 @@ function image_width(media: LightboxMedia): string | undefined {
         : `min(${size.width}px, 100cqw, ${(100 * size.width) / size.height}cqh)`;
 }
 
-function LoadingMedia(): JSX.Element {
+function LoadingMedia(props: {failed: boolean}): JSX.Element {
     return (
-        <span
-            role="status"
-            aria-label={$t({
-                defaultMessage: "Loading…",
-            })}
-        >
-            <Spinner class="lightbox-spinner" />
-        </span>
+        <Show when={!props.failed}>
+            <span
+                role="status"
+                aria-label={$t({
+                    defaultMessage: "Loading…",
+                })}
+            >
+                <Spinner class="lightbox-spinner" />
+            </span>
+        </Show>
     );
 }
 
@@ -39,6 +41,8 @@ export function LightboxMediaView(props: {
     media: LightboxMedia;
     // Undefined while the full size loads.
     full_src: string | undefined;
+    // Whether it could not be loaded, so that nothing is on its way.
+    failed: boolean;
     pan_zoom: PanZoom;
 }): JSX.Element {
     return (
@@ -61,7 +65,7 @@ export function LightboxMediaView(props: {
                 >
                     <Show
                         when={props.full_src ?? props.media.preview_src}
-                        fallback={<LoadingMedia />}
+                        fallback={<LoadingMedia failed={props.failed} />}
                     >
                         {(src) => (
                             <img
@@ -79,7 +83,7 @@ export function LightboxMediaView(props: {
                 </div>
             </Match>
             <Match when={props.media.kind === "video"}>
-                <Show when={props.full_src} fallback={<LoadingMedia />}>
+                <Show when={props.full_src} fallback={<LoadingMedia failed={props.failed} />}>
                     {(src) => <video class="lightbox-video" src={src()} controls autoplay />}
                 </Show>
             </Match>

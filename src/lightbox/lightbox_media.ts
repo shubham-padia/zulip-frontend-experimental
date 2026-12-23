@@ -2,6 +2,7 @@
 // from processed message content. Adapted from zulip/zulip's
 // web/src/lightbox.ts (Apache-2.0).
 
+import {$t} from "../i18n.ts";
 import {IMAGE_WRAPPER_SELECTOR, upload_path} from "../rendered_markdown/postprocess_content.ts";
 
 export type LightboxMedia = {
@@ -207,4 +208,9 @@ export function clicked_lightbox_media(
 // The name of the file at the end of a URL's path.
 export function file_name(path: string): string {
     return decodeURIComponent(path.slice(path.lastIndexOf("/") + 1));
+}
+
+// What to say when an uploaded file could not be fetched.
+export function fetch_failure_text(path: string): string {
+    return $t({defaultMessage: "Could not fetch {file_name}."}, {file_name: file_name(path)});
 }

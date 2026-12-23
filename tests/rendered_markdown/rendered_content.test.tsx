@@ -2,6 +2,7 @@ import type {JSX} from "@solidjs/web";
 import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {RenderedContent} from "../../src/rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -309,6 +310,23 @@ it("opens uploaded files through a temporary URL", async () => {
     const external_click = new MouseEvent("click", {bubbles: true, cancelable: true});
     external!.dispatchEvent(external_click);
     expect(external_click.defaultPrevented).toBe(false);
+    app.dispose();
+});
+
+it("says when an uploaded file could not be opened", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const app = render_content('<p><a href="/user_uploads/2/ab/notes%20v2.pdf">notes</a></p>', {
+        actions: {
+            async get_upload_url() {
+                await Promise.resolve();
+                throw new Error("The server cannot be reached.");
+            },
+        },
+    });
+    app.container.querySelector("a")!.click();
+    await settle();
+    expect(hotkey_feedback(app.state).current()?.text).toBe("Could not fetch notes v2.pdf.");
+    expect(open).not.toHaveBeenCalled();
     app.dispose();
 });
 

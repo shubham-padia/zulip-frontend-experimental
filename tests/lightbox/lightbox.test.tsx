@@ -84,6 +84,52 @@ it("opens an uploaded image, then its original, with the sender's name", async (
     app.dispose();
 });
 
+function notice(): string | undefined {
+    return lightbox().querySelector(".toast-text")?.textContent;
+}
+
+it("says when a video, or a file to open or download, could not be fetched", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const app = render_content(
+        '<div class="message_inline_image message_inline_video"><a href="/user_uploads/2/ab/clip.mp4"><video src="/user_uploads/2/ab/clip.mp4"></video></a></div>' +
+            '<div class="message_inline_image"><a href="/user_uploads/2/ab/one.png"><img src="/user_uploads/thumbnail/2/ab/one.png/840x560.webp"></a></div>',
+        {
+            actions: {
+                async get_upload_url() {
+                    await Promise.resolve();
+                    throw new Error("The server cannot be reached.");
+                },
+            },
+        },
+    );
+    await settle();
+    app.container.querySelector<HTMLElement>("video")!.click();
+    flush();
+    expect(lightbox().querySelector(".lightbox-spinner")).not.toBeNull();
+    await settle();
+    expect(notice()).toBe("Could not fetch clip.mp4.");
+    expect(lightbox().querySelector(".lightbox-spinner")).toBeNull();
+
+    // Not even the preview of the image loaded.
+    key("ArrowRight");
+    flush();
+    expect(notice()).toBeUndefined();
+    await settle();
+    expect(notice()).toBe("Could not fetch one.png.");
+    lightbox().querySelector<HTMLButtonElement>(".lightbox-download")!.click();
+    flush();
+    expect(notice()).toBeUndefined();
+    await settle();
+    expect(notice()).toBe("Could not fetch one.png.");
+    lightbox().querySelector<HTMLButtonElement>(".lightbox-open")!.click();
+    flush();
+    expect(notice()).toBeUndefined();
+    await settle();
+    expect(notice()).toBe("Could not fetch one.png.");
+    expect(open).not.toHaveBeenCalled();
+    app.dispose();
+});
+
 it("moves between media with the arrows, keys and the media list", async () => {
     const app = await open_gallery();
     const prev = lightbox().querySelector<HTMLButtonElement>(".lightbox-arrow-prev")!;

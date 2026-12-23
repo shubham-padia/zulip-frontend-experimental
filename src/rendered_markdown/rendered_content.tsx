@@ -3,9 +3,14 @@ import "katex/dist/katex.css";
 import {createEffect, createMemo, untrack} from "solid-js";
 import * as z from "zod/mini";
 
+import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {$t} from "../i18n.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
-import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
+import {
+    clicked_lightbox_media,
+    collect_lightbox_media,
+    fetch_failure_text,
+} from "../lightbox/lightbox_media.ts";
 import {format_quoted_time} from "../message_feed/time_format.ts";
 import {user_avatar_url} from "../people.ts";
 import {read_playgrounds} from "../settings/api/playgrounds.ts";
@@ -130,7 +135,13 @@ export function RenderedContent(props: {
     }
 
     async function open_upload(path: string): Promise<void> {
-        const url = await actions.get_upload_url(path);
+        let url: string;
+        try {
+            url = await actions.get_upload_url(path);
+        } catch {
+            hotkey_feedback(state).show({text: fetch_failure_text(path)});
+            return;
+        }
         window.open(url, "_blank", "noopener,noreferrer");
     }
 
