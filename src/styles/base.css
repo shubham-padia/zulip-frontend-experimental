@@ -52,6 +52,11 @@ body {
         outline: 0;
     }
 
+    /* The browser's own blue and purple belong to no theme. */
+    :any-link {
+        color: var(--color-accent-text);
+    }
+
     /* Keys such as < and [ would be mirrored in right-to-left text. */
     kbd {
         direction: ltr;
