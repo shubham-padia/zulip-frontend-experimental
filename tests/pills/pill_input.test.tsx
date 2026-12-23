@@ -3,6 +3,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {PillInput} from "../../src/pills/pill_input.tsx";
+import {find_by_name} from "../fixtures/accessible_name.ts";
 
 const fruits = ["apple", "banana", "cherry"];
 
@@ -109,7 +110,7 @@ describe("PillInput", () => {
         key(cherry!, "Backspace");
         expect(chosen()).toEqual(["banana"]);
         expect(document.activeElement).toBe(input);
-        container.querySelector<HTMLButtonElement>("[aria-label='Remove banana']")!.click();
+        find_by_name(container, "Remove banana").click();
         flush();
         expect(chosen()).toEqual([]);
     });

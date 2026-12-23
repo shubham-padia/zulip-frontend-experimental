@@ -439,17 +439,25 @@ export function SettingsSelect(props: {
     on_change: (value: string) => void;
     disabled?: boolean;
     label?: string;
+    // The id of what the choice is for, which screen readers say after
+    // the label.
+    subject_id?: string;
     class?: string;
     tooltip?: string;
 }): JSX.Element {
+    const own_id = createUniqueId();
+    const id = (): string => props.id ?? own_id;
     return (
         <span class="settings-select-wrapper">
             <select
-                id={props.id}
+                id={id()}
                 class={["settings-select", props.class]}
                 disabled={props.disabled}
                 aria-label={props.label}
                 data-tooltip={props.tooltip}
+                aria-labelledby={
+                    props.subject_id === undefined ? undefined : `${id()} ${props.subject_id}`
+                }
                 onChange={(event) => {
                     props.on_change(event.currentTarget.value);
                 }}
@@ -743,19 +751,27 @@ export function SettingsButton(props: {
     on_click?: () => void;
     icon?: JSX.Element;
     label?: string;
+    // The id of what the button is for, which screen readers say after
+    // the button's text.
+    subject_id?: string;
     tooltip?: string | undefined;
     tooltip_hotkey?: string | undefined;
     class?: string;
     children?: JSX.Element;
 }): JSX.Element {
+    const id = createUniqueId();
     return (
         <Button
+            id={id}
             variant={button_variants[props.variant]}
             size={props.size === "compact" ? "small" : "normal"}
             type={props.type ?? "button"}
             class={props.class}
             disabled={props.disabled}
             aria-label={props.label}
+            aria-labelledby={
+                props.subject_id === undefined ? undefined : `${id} ${props.subject_id}`
+            }
             data-tooltip={props.tooltip}
             data-tooltip-hotkey={props.tooltip_hotkey}
             onClick={() => {

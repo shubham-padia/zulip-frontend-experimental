@@ -38,6 +38,10 @@ import {AddProfileFieldDialog, EditProfileFieldDialog, move_item} from "./profil
 
 type FieldDialog = {kind: "add"} | {kind: "edit" | "delete"; field_id: number};
 
+function name_id(field_id: number): string {
+    return `profile-field-${field_id}-name`;
+}
+
 export function ProfileFieldsSection(): JSX.Element {
     const {state, account} = use_app();
     const is_admin = createMemo(() => is_organization_admin(state));
@@ -183,7 +187,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                             <GripIcon class="settings-icon-button-icon" />
                                         </button>
                                     </Show>
-                                    <span>{field.name}</span>
+                                    <span id={name_id(field.id)}>{field.name}</span>
                                 </span>
                             </td>
                             <td class="settings-table-cell settings-table-cell-wrap profile-fields-hint-column">
@@ -205,10 +209,11 @@ export function ProfileFieldsSection(): JSX.Element {
                                             <input
                                                 type="checkbox"
                                                 class="settings-checkbox-input profile-fields-checkbox"
-                                                aria-label={$t(
-                                                    {defaultMessage: "Display {name} on user card"},
-                                                    {name: field.name},
-                                                )}
+                                                id={`profile-field-${field.id}-display`}
+                                                aria-label={$t({
+                                                    defaultMessage: "Display on user card",
+                                                })}
+                                                aria-labelledby={`profile-field-${field.id}-display ${name_id(field.id)}`}
                                                 checked={field.display_in_profile_summary}
                                                 disabled={summary_is_full_for(field)}
                                                 onChange={(event) => {
@@ -231,10 +236,9 @@ export function ProfileFieldsSection(): JSX.Element {
                                     <input
                                         type="checkbox"
                                         class="settings-checkbox-input profile-fields-checkbox"
-                                        aria-label={$t(
-                                            {defaultMessage: "Require {name}"},
-                                            {name: field.name},
-                                        )}
+                                        id={`profile-field-${field.id}-required`}
+                                        aria-label={$t({defaultMessage: "Required"})}
+                                        aria-labelledby={`profile-field-${field.id}-required ${name_id(field.id)}`}
                                         checked={field.required}
                                         onChange={(event) => {
                                             const checked = event.currentTarget.checked;

@@ -4,6 +4,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {move_item} from "../../src/settings/sections/profile_field_form.tsx";
 import {ProfileFieldsSection} from "../../src/settings/sections/profile_fields.tsx";
 import type {AppState} from "../../src/state/types.ts";
+import {find_by_name} from "../fixtures/accessible_name.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 import {request_params, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -124,10 +125,8 @@ describe("ProfileFieldsSection", () => {
         });
         const state = fields_state();
         rendered = render_with_app(() => <ProfileFieldsSection />, {state});
-        const card = row(rendered.container, "Editor").querySelector<HTMLInputElement>(
-            "input[aria-label='Display Editor on user card']",
-        )!;
-        expect(card.disabled).toBe(false);
+        const card = find_by_name(row(rendered.container, "Editor"), "Display on user card Editor");
+        expect(card).toHaveProperty("disabled", false);
         card.click();
         await settle();
         expect(params(fetch_mock)).toEqual({display_in_profile_summary: "true"});
@@ -147,10 +146,7 @@ describe("ProfileFieldsSection", () => {
             "input[type=checkbox]",
         )!;
         expect(mentor_required.disabled).toBe(false);
-        const phone_required = row(rendered.container, "Phone").querySelector<HTMLInputElement>(
-            "input[aria-label='Require Phone']",
-        )!;
-        phone_required.click();
+        find_by_name(row(rendered.container, "Phone"), "Required Phone").click();
         await settle();
         expect(params(fetch_mock, 1)).toEqual({required: "true"});
     });

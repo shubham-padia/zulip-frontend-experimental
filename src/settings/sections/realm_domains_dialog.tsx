@@ -4,7 +4,7 @@
 // realm_domains events update the list.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal, onCleanup} from "solid-js";
+import {For, Show, createSignal, createUniqueId, onCleanup} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {focus_submit} from "../../layout/dialog.tsx";
@@ -84,71 +84,74 @@ export function RealmDomainsDialog(props: {on_close: () => void}): JSX.Element {
                 has_rows
             >
                 <For each={domains()}>
-                    {(realm_domain) => (
-                        <tr class="settings-table-row">
-                            <td class="settings-table-cell realm-domain-name">
-                                {realm_domain.domain}
-                            </td>
-                            <td class="settings-table-cell">
-                                <input
-                                    type="checkbox"
-                                    class="settings-checkbox-input"
-                                    checked={realm_domain.allow_subdomains}
-                                    aria-label={$t(
-                                        {defaultMessage: "Allow subdomains of {domain}"},
-                                        {domain: realm_domain.domain},
-                                    )}
-                                    onChange={(event) => {
-                                        const allow_subdomains = event.currentTarget.checked;
-                                        const {domain} = realm_domain;
-                                        void run(
-                                            async () => {
-                                                await update_realm_domain(
-                                                    account,
-                                                    domain,
-                                                    allow_subdomains,
-                                                );
-                                            },
-                                            allow_subdomains
-                                                ? $t(
-                                                      {
-                                                          defaultMessage:
-                                                              "Update successful: Subdomains allowed for {domain}",
-                                                      },
-                                                      {domain},
-                                                  )
-                                                : $t(
-                                                      {
-                                                          defaultMessage:
-                                                              "Update successful: Subdomains no longer allowed for {domain}",
-                                                      },
-                                                      {domain},
-                                                  ),
-                                        );
-                                    }}
-                                />
-                            </td>
-                            <td class="settings-table-cell">
-                                <SettingsButton
-                                    variant="danger"
-                                    size="compact"
-                                    on_click={() => {
-                                        void run(
-                                            async () => {
-                                                await remove_realm_domain(
-                                                    account,
-                                                    realm_domain.domain,
-                                                );
-                                            },
-                                            $t({defaultMessage: "Deleted successfully!"}),
-                                        );
-                                    }}
-                                >
-                                    {$t({defaultMessage: "Remove"})}
-                                </SettingsButton>
-                            </td>
-                        </tr>
-                    )}
+                    {(realm_domain) => {
+                        const name_id = createUniqueId();
+                        const subdomains_id = createUniqueId();
+                        return (
+                            <tr class="settings-table-row">
+                                <td id={name_id} class="settings-table-cell realm-domain-name">
+                                    {realm_domain.domain}
+                                </td>
+                                <td class="settings-table-cell">
+                                    <input
+                                        id={subdomains_id}
+                                        type="checkbox"
+                                        class="settings-checkbox-input"
+                                        checked={realm_domain.allow_subdomains}
+                                        aria-label={$t({defaultMessage: "Allow subdomains"})}
+                                        aria-labelledby={`${subdomains_id} ${name_id}`}
+                                        onChange={(event) => {
+                                            const allow_subdomains = event.currentTarget.checked;
+                                            const {domain} = realm_domain;
+                                            void run(
+                                                async () => {
+                                                    await update_realm_domain(
+                                                        account,
+                                                        domain,
+                                                        allow_subdomains,
+                                                    );
+                                                },
+                                                allow_subdomains
+                                                    ? $t(
+                                                          {
+                                                              defaultMessage:
+                                                                  "Update successful: Subdomains allowed for {domain}",
+                                                          },
+                                                          {domain},
+                                                      )
+                                                    : $t(
+                                                          {
+                                                              defaultMessage:
+                                                                  "Update successful: Subdomains no longer allowed for {domain}",
+                                                          },
+                                                          {domain},
+                                                      ),
+                                            );
+                                        }}
+                                    />
+                                </td>
+                                <td class="settings-table-cell">
+                                    <SettingsButton
+                                        variant="danger"
+                                        size="compact"
+                                        on_click={() => {
+                                            void run(
+                                                async () => {
+                                                    await remove_realm_domain(
+                                                        account,
+                                                        realm_domain.domain,
+                                                    );
+                                                },
+                                                $t({defaultMessage: "Deleted successfully!"}),
+                                            );
+                                        }}
+                                    >
+                                        {$t({defaultMessage: "Remove"})}
+                                    </SettingsButton>
+                                </td>
+                            </tr>
+                        );
+                    }}
                 </For>
                 <tr class="settings-table-row realm-domains-add-row">
                     <td class="settings-table-cell">

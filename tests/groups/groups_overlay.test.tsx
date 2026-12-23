@@ -5,6 +5,7 @@ import {ApiError} from "../../src/api/client.ts";
 import {remember_group_settings_tab} from "../../src/groups/group_settings.tsx";
 import {GroupsOverlay} from "../../src/groups/groups_overlay.tsx";
 import type {AppActions, AppState, UserGroup} from "../../src/state/types.ts";
+import {find_by_name} from "../fixtures/accessible_name.ts";
 import {
     make_app_state,
     make_channel,
@@ -735,15 +736,15 @@ describe("GroupsOverlay", () => {
             [...container.querySelectorAll(".pill-name")].map((name) => name.textContent);
         expect(pills()).toEqual(["Iago", "leadership", "Denmark"]);
 
-        container
-            .querySelector<HTMLButtonElement>(
-                '.member-table-remove[aria-label="Remove leadership"]',
-            )!
-            .click();
+        find_by_name(
+            container.querySelector(".member-table-row")!.parentElement!,
+            "Remove leadership",
+        ).click();
         flush();
-        container
-            .querySelector<HTMLButtonElement>('.member-table-remove[aria-label="Remove Iago"]')!
-            .click();
+        find_by_name(
+            container.querySelector(".member-table-row")!.parentElement!,
+            "Remove Iago(you)",
+        ).click();
         flush();
         // Those removed stay crossed out, to add back.
         const removed = (): string[] =>
@@ -754,7 +755,7 @@ describe("GroupsOverlay", () => {
             ].map((name) => name.textContent);
         expect(names()).toEqual(["leadership", "Iago(you)", "King Hamlet"]);
         expect(removed()).toEqual(["leadership", "Iago(you)"]);
-        container.querySelector<HTMLButtonElement>('[aria-label="Add Iago"]')!.click();
+        find_by_name(container, "Add Iago(you)").click();
         flush();
         expect(removed()).toEqual(["leadership"]);
         container
