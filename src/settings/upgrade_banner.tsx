@@ -11,7 +11,7 @@ import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 
-import {has_billing_access, is_business_organization, is_plan_limited} from "./realm_plan.ts";
+import {is_business_organization, is_plan_limited, user_has_billing_access} from "./realm_plan.ts";
 import {SettingsBanner} from "./settings_controls.tsx";
 
 function UpgradeButtons(): JSX.Element {
@@ -46,7 +46,7 @@ function UpgradeButtons(): JSX.Element {
 export function UpgradeBanner(): JSX.Element {
     const {state} = use_app();
     // Only those who can do something about it are asked to.
-    const can_upgrade = createMemo(() => has_billing_access(state));
+    const can_upgrade = createMemo(() => user_has_billing_access(state));
     return (
         <Show when={is_plan_limited(state) && !is_current_user_guest(state)}>
             <SettingsBanner

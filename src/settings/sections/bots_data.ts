@@ -87,12 +87,11 @@ function has_realm_permission(state: BotsState, setting_name: string): boolean {
     );
 }
 
-// The bot types the current user may create, as
-// settings_bots.get_allowed_bot_types: every type with
+// The bot types the current user may create: every type with
 // can_create_bots_group, and only incoming webhooks, which can only
 // send messages, with can_create_write_only_bots_group. Embedded bots
 // are experimental, and off on production servers.
-export function allowed_bot_types(state: BotsState): number[] {
+export function get_allowed_bot_types(state: BotsState): number[] {
     if (has_realm_permission(state, "can_create_bots_group")) {
         return [
             GENERIC_BOT_TYPE,

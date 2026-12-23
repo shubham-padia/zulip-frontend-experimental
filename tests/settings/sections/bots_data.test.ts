@@ -1,11 +1,11 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    allowed_bot_types,
     bot_short_name,
     bot_type_label,
     can_download_zuliprc,
     can_manage_bot,
+    get_allowed_bot_types,
     is_valid_bot_short_name,
     list_bots,
     outgoing_webhook_service,
@@ -87,19 +87,19 @@ describe("permissions", () => {
 
     it("allows bot types from the group settings", () => {
         const state = bots_state();
-        expect(allowed_bot_types(state)).toEqual([]);
+        expect(get_allowed_bot_types(state)).toEqual([]);
         state.settings_data["realm_can_create_write_only_bots_group"] = {
             direct_members: [11],
             direct_subgroups: [],
         };
-        expect(allowed_bot_types(state)).toEqual([2]);
+        expect(get_allowed_bot_types(state)).toEqual([2]);
         state.settings_data["realm_can_create_bots_group"] = {
             direct_members: [11],
             direct_subgroups: [],
         };
-        expect(allowed_bot_types(state)).toEqual([1, 2, 3]);
+        expect(get_allowed_bot_types(state)).toEqual([1, 2, 3]);
         state.page_params = {...state.page_params, embedded_bots_enabled: true};
-        expect(allowed_bot_types(state)).toEqual([1, 2, 3, 4]);
+        expect(get_allowed_bot_types(state)).toEqual([1, 2, 3, 4]);
     });
 });
 

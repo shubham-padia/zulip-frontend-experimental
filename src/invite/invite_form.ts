@@ -100,9 +100,7 @@ export function invite_group_options(state: InviteState): UserGroup[] {
         .toSorted((a, b) => strcmp(a.name, b.name));
 }
 
-// Whether guests may see every user, as the web app's
-// settings_data.guests_can_access_all_other_users.
-export function guests_can_access_all_users(state: GroupPermissionState): boolean {
+export function guests_can_access_all_other_users(state: GroupPermissionState): boolean {
     const setting = state.realm.realm_can_access_all_users_group;
     return typeof setting === "number" && state.user_groups[setting]?.name === "role:everyone";
 }

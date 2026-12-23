@@ -11,10 +11,9 @@ import {message_edit_typing_feature_level} from "../api/typing.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 
-// As Zulip's message_edit_typing_notifications_enabled: the user's
-// typing notification setting for the message's kind, on a server
-// that has message edit typing notifications.
-export function message_edit_typing_enabled(
+// The user's typing notification setting for the message's kind, on a
+// server that has message edit typing notifications.
+export function message_edit_typing_notifications_enabled(
     message: Pick<Message, "type">,
     state: Pick<AppState, "realm" | "user_settings">,
 ): boolean {
@@ -91,7 +90,10 @@ export function use_message_edit_typing(message_id: () => number): {on_input: ()
     return {
         on_input() {
             const message = state.messages[message_id()];
-            if (message === undefined || !message_edit_typing_enabled(message, state)) {
+            if (
+                message === undefined ||
+                !message_edit_typing_notifications_enabled(message, state)
+            ) {
                 return;
             }
             status.on_input({

@@ -5,7 +5,7 @@ import {
     can_invite_users,
     expiry_minutes,
     guest_visible_user_count,
-    guests_can_access_all_users,
+    guests_can_access_all_other_users,
     invite_channel_options,
     invite_channel_suggestions,
     invite_group_options,
@@ -217,15 +217,15 @@ describe("add_email_pills", () => {
     });
 });
 
-describe("guests_can_access_all_users", () => {
+describe("guests_can_access_all_other_users", () => {
     it("is true only for role:everyone", () => {
         const state = invite_state();
         state.realm.realm_can_access_all_users_group = 15;
-        expect(guests_can_access_all_users(state)).toBe(true);
+        expect(guests_can_access_all_other_users(state)).toBe(true);
         state.realm.realm_can_access_all_users_group = 14;
-        expect(guests_can_access_all_users(state)).toBe(false);
+        expect(guests_can_access_all_other_users(state)).toBe(false);
         state.realm.realm_can_access_all_users_group = {direct_members: [], direct_subgroups: [15]};
-        expect(guests_can_access_all_users(state)).toBe(false);
+        expect(guests_can_access_all_other_users(state)).toBe(false);
     });
 });
 

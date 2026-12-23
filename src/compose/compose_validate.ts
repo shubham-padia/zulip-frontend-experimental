@@ -86,14 +86,19 @@ export function dm_permission_error(
             defaultMessage: "This conversation does not include any users who can authorize it.",
         });
     }
-    if (is_known_empty_dm(user_ids, state) && !can_start_dm(user_ids, state)) {
+    if (
+        is_known_empty_dm(user_ids, state) &&
+        !user_can_initiate_direct_message_thread(user_ids, state)
+    ) {
         return $t({defaultMessage: "You are not allowed to start direct message conversations."});
     }
     return undefined;
 }
 
-// As people.user_can_initiate_direct_message_thread.
-function can_start_dm(user_ids: readonly number[], state: DmPermissionState): boolean {
+function user_can_initiate_direct_message_thread(
+    user_ids: readonly number[],
+    state: DmPermissionState,
+): boolean {
     return (
         is_user_in_setting_group(
             state.realm.realm_direct_message_initiator_group,

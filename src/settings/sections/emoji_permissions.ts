@@ -8,8 +8,7 @@ import {
 import type {AppState, RealmEmoji} from "../../state/types.ts";
 import {read_setting} from "../settings_data.ts";
 
-// As the web app's settings_data.user_can_add_custom_emoji.
-export function can_add_custom_emoji(state: AppState): boolean {
+export function user_can_add_custom_emoji(state: AppState): boolean {
     const setting = read_setting(
         state.settings_data,
         "realm_can_add_custom_emoji_group",

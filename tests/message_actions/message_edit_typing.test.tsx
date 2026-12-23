@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {
     create_edit_typing_status,
-    message_edit_typing_enabled,
+    message_edit_typing_notifications_enabled,
 } from "../../src/message_actions/message_edit_typing.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {
@@ -90,19 +90,19 @@ describe("create_edit_typing_status", () => {
     });
 });
 
-describe("message_edit_typing_enabled", () => {
+describe("message_edit_typing_notifications_enabled", () => {
     it("follows the setting for the message's kind, on servers that have it", () => {
         const state = make_app_state();
-        expect(message_edit_typing_enabled({type: "stream"}, state)).toBe(true);
-        expect(message_edit_typing_enabled({type: "private"}, state)).toBe(true);
+        expect(message_edit_typing_notifications_enabled({type: "stream"}, state)).toBe(true);
+        expect(message_edit_typing_notifications_enabled({type: "private"}, state)).toBe(true);
         state.user_settings.send_stream_typing_notifications = false;
-        expect(message_edit_typing_enabled({type: "stream"}, state)).toBe(false);
-        expect(message_edit_typing_enabled({type: "private"}, state)).toBe(true);
+        expect(message_edit_typing_notifications_enabled({type: "stream"}, state)).toBe(false);
+        expect(message_edit_typing_notifications_enabled({type: "private"}, state)).toBe(true);
         state.user_settings.send_private_typing_notifications = false;
-        expect(message_edit_typing_enabled({type: "private"}, state)).toBe(false);
+        expect(message_edit_typing_notifications_enabled({type: "private"}, state)).toBe(false);
         state.user_settings.send_stream_typing_notifications = true;
         state.realm.zulip_feature_level = 350;
-        expect(message_edit_typing_enabled({type: "stream"}, state)).toBe(false);
+        expect(message_edit_typing_notifications_enabled({type: "stream"}, state)).toBe(false);
     });
 });
 
