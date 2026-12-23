@@ -350,6 +350,12 @@ describe("postprocess_content", () => {
         expect(upload_paths).toEqual(["/user_uploads/2/ab/song.mp3"]);
     });
 
+    it("gives audio without a file no download button", () => {
+        const {root} = process("<p><audio></audio></p>");
+        expect(root.querySelector(":scope .media-audio-wrapper audio")).not.toBeNull();
+        expect(root.querySelector(".media-audio-download")).toBeNull();
+    });
+
     it("highlights mentions of the current user and shows current names", () => {
         const {root} = process(
             '<p><span class="user-mention" data-user-id="11">@Iago</span> <span class="user-mention" data-user-id="8">@Hamlet</span> <span class="user-mention silent" data-user-id="8">Hamlet</span> <span class="user-mention" data-user-id="99">@Gone</span> <span class="user-mention" data-user-email="old@zulip.com">@Old</span></p>',
