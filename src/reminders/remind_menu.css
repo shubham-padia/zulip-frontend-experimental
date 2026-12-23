@@ -44,6 +44,19 @@
     max-height: 30vh;
 }
 
+/* On a sheet, the field is as wide as the cards below it, and the text
+   starts where theirs does. */
+.popover-sheet {
+    :is(.remind-menu-header, .remind-menu-label) {
+        padding-inline: 14px;
+    }
+
+    :is(.remind-menu-note, .remind-menu-time-input) {
+        width: 100%;
+        margin-inline: 0;
+    }
+}
+
 .remind-menu-custom-time {
     display: flex;
     flex-direction: column;
