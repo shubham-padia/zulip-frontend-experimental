@@ -1498,7 +1498,8 @@ function NarrowFeed(props: {
                 class={[
                     "message-feed",
                     {
-                        "message-feed-cards": !is_one_conversation(props.narrow),
+                        "message-feed-cards":
+                            !is_one_conversation(props.narrow) && state_view() !== "empty",
                         "message-feed-selects-with-keys": selects_with_keys(),
                     },
                 ]}
