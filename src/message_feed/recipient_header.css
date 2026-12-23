@@ -315,8 +315,31 @@
     }
 }
 
-/* As in Zulip, only the menu stays on a phone; it holds the rest. */
+/* As in Zulip, only the menu stays on a phone; it holds the rest. It is
+   at the header's end there, after the date. */
 @media (width <= 576px) {
+    .recipient-header.recipient-header-channel {
+        grid-template-columns:
+            [topic-start] minmax(0, max-content) [date-start] 1fr
+            [controls-start] auto [controls-end];
+        gap: 4px;
+
+        &:has(> .recipient-header-channel-name) {
+            grid-template-columns:
+                minmax(0, max-content) auto
+                [topic-start] minmax(0, max-content) [date-start] 1fr
+                [controls-start] auto [controls-end];
+        }
+
+        > * {
+            grid-row: 1;
+        }
+
+        > .recipient-header-date {
+            grid-column: date-start;
+        }
+    }
+
     .recipient-header-controls > :not(.recipient-header-topic-menu) {
         display: none;
     }
