@@ -13,6 +13,7 @@ import {get_channel_info, is_subscribed_to} from "./channel_info.ts";
 import {
     can_administer_channel,
     has_group_permission,
+    is_current_user_guest,
     is_organization_admin,
     is_organization_moderator,
 } from "./permissions.ts";
@@ -224,7 +225,7 @@ export function can_post_messages_in_channel(
     if (channel.is_web_public || is_subscribed(state, channel)) {
         return true;
     }
-    if (state.users[state.current_user_id]?.is_guest === true) {
+    if (is_current_user_guest(state)) {
         return false;
     }
     if (!channel.invite_only) {

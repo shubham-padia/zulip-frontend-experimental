@@ -15,6 +15,7 @@ import {$t} from "../i18n.ts";
 import {BotIcon, GearIcon, UserGroupIcon, UsersIcon} from "../icons.tsx";
 import {TaggedText, tag_marker} from "../settings/controls/settings_list.tsx";
 import {use_app} from "../state/app_context.ts";
+import {is_current_user_guest} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
@@ -135,7 +136,7 @@ export function UserGroupPopover(props: {
     on_close: (reason: PopoverCloseReason) => void;
 }): JSX.Element {
     const {state} = use_app();
-    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
+    const is_guest = (): boolean => is_current_user_guest(state);
     const group = createMemo(() => state.user_groups[props.group_id]);
     // As the web app, a group the client does not know, such as one
     // deleted, has no popover: one open closes when its group goes.

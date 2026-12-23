@@ -24,7 +24,7 @@ import {
     PlusIcon,
 } from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
-import {is_organization_admin} from "../state/permissions.ts";
+import {is_current_user_guest, is_organization_admin} from "../state/permissions.ts";
 import type {
     StreamUnreadsCountDisplayPolicy,
     ViewSettingsChange,
@@ -137,7 +137,7 @@ export function ChannelFolderPopover(props: {
     on_close: (reason: PopoverCloseReason) => void;
 }): JSX.Element {
     const {state} = use_app();
-    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
+    const is_guest = (): boolean => is_current_user_guest(state);
     return (
         <Popover
             anchor={props.anchor}
