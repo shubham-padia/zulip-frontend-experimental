@@ -22,7 +22,8 @@ const MAX_PICTURES = 3;
 export function PollWidget(props: {
     poll: Poll;
     sender_id: number;
-    send: (data: WidgetOutboundData) => void;
+    // Whether it was sent.
+    send: (data: WidgetOutboundData) => Promise<boolean>;
 }): JSX.Element {
     const {state} = use_app();
     const [new_option, set_new_option] = createSignal("");
@@ -63,17 +64,21 @@ export function PollWidget(props: {
         return voter_ids.map((user_id) => get_display_full_name(user_id, state)).join(", ");
     }
 
-    function add_option(): void {
+    async function add_option(): Promise<void> {
         const option = new_option().trim();
         if (option === "" || option_exists()) {
             return;
         }
         set_new_option("");
-        props.send({
+        const is_sent = await props.send({
             type: "new_option",
             idx: next_idx(props.poll, state.current_user_id),
             option,
         });
+        // To try again, unless the user went on.
+        if (!is_sent && adding() && new_option() === "") {
+            set_new_option(option);
+        }
     }
 
     return (
@@ -84,9 +89,7 @@ export function PollWidget(props: {
                 start_editing={props.poll.question === ""}
                 placeholder={$t({defaultMessage: "Add question"})}
                 edit_label={$t({defaultMessage: "Edit question"})}
-                on_save={(question) => {
-                    props.send({type: "question", question});
-                }}
+                on_save={async (question) => props.send({type: "question", question})}
             />
             <Show when={!is_my_poll() && props.poll.question.trim() === ""}>
                 <p class="widget-notice">
@@ -117,7 +120,7 @@ export function PollWidget(props: {
                                     aria-description={voter_names(option().voter_ids)}
                                     data-tooltip={voter_names(option().voter_ids)}
                                     onClick={() => {
-                                        props.send({
+                                        void props.send({
                                             type: "vote",
                                             key: option().key,
                                             vote: voted() ? -1 : 1,
@@ -189,7 +192,7 @@ export function PollWidget(props: {
                             event.stopPropagation();
                             if (event.key === "Enter" && !event.isComposing) {
                                 event.preventDefault();
-                                add_option();
+                                void add_option();
                             } else if (event.key === "Escape") {
                                 stop_adding();
                             }
@@ -203,7 +206,9 @@ export function PollWidget(props: {
                         data-tooltip={
                             option_exists() ? $t({defaultMessage: "Option already present."}) : ""
                         }
-                        onClick={add_option}
+                        onClick={() => {
+                            void add_option();
+                        }}
                     >
                         {$t({defaultMessage: "Add option"})}
                     </Button>

@@ -7,6 +7,7 @@ import "./widgets.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Switch, createMemo} from "solid-js";
 
+import {report_failure} from "../hotkeys/report_failure.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -42,20 +43,15 @@ export function MessageContent(props: {
         return current?.widget_type === "zform" ? current : undefined;
     });
 
-    async function send_event(data: WidgetOutboundData): Promise<void> {
-        try {
-            await actions.send_submessage(props.message.id, JSON.stringify(data));
-        } catch {
-            // As in Zulip, a failed event changes nothing.
-        }
-    }
-
-    const send = (data: WidgetOutboundData): void => {
+    async function send(data: WidgetOutboundData): Promise<boolean> {
         if (asked_to_log_in(state)) {
-            return;
+            return false;
         }
-        void send_event(data);
-    };
+        return report_failure(
+            state,
+            actions.send_submessage(props.message.id, JSON.stringify(data)),
+        );
+    }
 
     return (
         <Switch

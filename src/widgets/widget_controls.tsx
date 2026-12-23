@@ -16,7 +16,8 @@ export function EditableWidgetTitle(props: {
     start_editing: boolean;
     placeholder: string;
     edit_label: string;
-    on_save: (title: string) => void;
+    // Whether it was saved.
+    on_save: (title: string) => Promise<boolean>;
 }): JSX.Element {
     // Untracked: the editor opens once, not again when the title
     // changes.
@@ -31,11 +32,15 @@ export function EditableWidgetTitle(props: {
         input?.focus();
     }
 
-    function save(): void {
+    async function save(): Promise<void> {
         const title = draft().trim();
         set_editing(false);
-        if (title !== "" && title !== props.title) {
-            props.on_save(title);
+        if (title === "" || title === props.title) {
+            return;
+        }
+        if (!(await props.on_save(title))) {
+            // To try again.
+            set_editing(true);
         }
     }
 
@@ -77,7 +82,7 @@ export function EditableWidgetTitle(props: {
                         event.stopPropagation();
                         if (event.key === "Enter" && !event.isComposing) {
                             event.preventDefault();
-                            save();
+                            void save();
                         } else if (event.key === "Escape") {
                             set_editing(false);
                         }
@@ -100,7 +105,9 @@ export function EditableWidgetTitle(props: {
                         class="widget-icon-button widget-title-save"
                         aria-label={$t({defaultMessage: "Save"})}
                         data-tooltip={$t({defaultMessage: "Save"})}
-                        onClick={save}
+                        onClick={() => {
+                            void save();
+                        }}
                     >
                         {check_icon()}
                     </button>
