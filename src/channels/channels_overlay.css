@@ -560,18 +560,6 @@
 /* As the web app's footer, going back is at the start. */
 .create-channel-back {
     margin-inline-end: auto;
-    padding: 0 4px;
-    border: 0;
-    background: none;
-    color: var(--color-accent-text);
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 14);
-    font-weight: 600;
-    cursor: pointer;
-
-    &:hover {
-        text-decoration: underline;
-    }
 }
 
 .create-channel-hint {

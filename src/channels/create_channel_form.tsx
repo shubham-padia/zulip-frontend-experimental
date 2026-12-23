@@ -5,17 +5,16 @@
 
 import "../controls/field.css";
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
 import {error_text} from "../api/error_text.ts";
-import {Button, ButtonLink} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {channel_ids_of_pills, load_subscribers_of_channels} from "../settings/group_pills.ts";
-import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
+import {CreateFormFooter, create_subscribers_loading} from "../settings/create_form.tsx";
+import {channel_ids_of_pills} from "../settings/group_pills.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_sub} from "../state/find_by_name.ts";
 import type {ChannelInfo} from "../state/types.ts";
@@ -129,24 +128,9 @@ export function CreateChannelForm(props: {
         return true;
     }
 
-    const [is_loading_subscribers, set_is_loading_subscribers] = createSignal(false);
-    const is_busy = (): boolean => is_loading_subscribers() || creating_name() !== undefined;
-    let is_closed = false;
-    onSettled(() => () => {
-        is_closed = true;
-    });
-
-    // The channel must not be created without those that a channel's
-    // pill still stands for. Whether it may be created now.
-    async function load_subscribers(channel_ids: number[]): Promise<boolean> {
-        set_is_loading_subscribers(true);
-        const failed_channel = await load_subscribers_of_channels(channel_ids, state, actions);
-        set_is_loading_subscribers(false);
-        if (failed_channel !== undefined && !is_closed) {
-            set_request_error(subscriber_fetch_failure(failed_channel));
-        }
-        return failed_channel === undefined && !is_closed;
-    }
+    const subscribers_loading = create_subscribers_loading(set_request_error);
+    const is_busy = (): boolean =>
+        subscribers_loading.is_loading() || creating_name() !== undefined;
 
     async function submit(): Promise<void> {
         set_request_error(undefined);
@@ -163,7 +147,7 @@ export function CreateChannelForm(props: {
             return;
         }
         const channel_ids = channel_ids_of_pills(subscribers().pills);
-        if (channel_ids.length > 0 && !(await load_subscribers(channel_ids))) {
+        if (channel_ids.length > 0 && !(await subscribers_loading.load(channel_ids))) {
             return;
         }
         if (subscriber_ids().length === 0) {
@@ -196,6 +180,15 @@ export function CreateChannelForm(props: {
             }
             set_request_error(error_text(error, $t({defaultMessage: "Error creating channel"})));
         }
+    }
+
+    function submit_label(): string {
+        if (step() === "settings") {
+            return $t({defaultMessage: "Continue to add subscribers"});
+        }
+        return creating_name() === undefined
+            ? $t({defaultMessage: "Create"})
+            : $t({defaultMessage: "Creating channel…"});
     }
 
     return (
@@ -247,42 +240,19 @@ export function CreateChannelForm(props: {
                         />
                     </div>
                 </Show>
-                <Show when={request_error()}>
-                    {(message) => (
-                        <p class="create-channel-error create-channel-request-error" role="alert">
-                            {message()}
-                        </p>
-                    )}
-                </Show>
-                <div class="create-channel-actions">
-                    <Show when={step() === "subscribers"}>
-                        <button
-                            type="button"
-                            class="create-channel-back"
-                            disabled={is_busy()}
-                            onClick={() => {
-                                set_step("settings");
-                            }}
-                        >
-                            {$t({defaultMessage: "Back to settings"})}
-                        </button>
-                    </Show>
-                    <ButtonLink variant="secondary" href={channels_settings_section_url("all")}>
-                        {$t({defaultMessage: "Cancel"})}
-                    </ButtonLink>
-                    <Button
-                        type="submit"
-                        variant="primary"
-                        disabled={is_busy()}
-                        aria-busy={is_busy() ? "true" : undefined}
-                    >
-                        {step() === "settings"
-                            ? $t({defaultMessage: "Continue to add subscribers"})
-                            : creating_name() === undefined
-                              ? $t({defaultMessage: "Create"})
-                              : $t({defaultMessage: "Creating channel…"})}
-                    </Button>
-                </div>
+                <CreateFormFooter
+                    error={request_error()}
+                    on_back={
+                        step() === "subscribers"
+                            ? () => {
+                                  set_step("settings");
+                              }
+                            : undefined
+                    }
+                    cancel_url={channels_settings_section_url("all")}
+                    submit_label={submit_label()}
+                    is_busy={is_busy()}
+                />
             </form>
             {/* Outside the form, for their own forms not to submit this one. */}
             <Show when={confirming_count()}>

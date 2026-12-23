@@ -208,11 +208,3 @@
     font-size: calc(var(--scaled-px) * 15);
     font-weight: 600;
 }
-
-.create-group-back {
-    margin-inline-end: auto;
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 14);
-    font-weight: 600;
-    cursor: pointer;
-}
