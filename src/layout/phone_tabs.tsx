@@ -6,6 +6,7 @@
 import "./phone_tabs.css";
 
 import type {JSX} from "@solidjs/web";
+import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
@@ -30,6 +31,34 @@ function TabCount(props: {count: number}): JSX.Element {
     );
 }
 
+// A tab that is a link to a view.
+function ViewTab(props: {
+    href: string;
+    label: string;
+    icon: Component<{class: string}>;
+    // How many unread messages the view has.
+    count?: number;
+    current: boolean;
+    on_open: () => void;
+}): JSX.Element {
+    return (
+        <a
+            class={["phone-tab", {"phone-tab-current": props.current}]}
+            href={props.href}
+            aria-current={props.current ? "page" : undefined}
+            onClick={() => {
+                props.on_open();
+            }}
+        >
+            <span class="phone-tab-icon">
+                {props.icon({class: "app-icon"})}
+                <TabCount count={props.count ?? 0} />
+            </span>
+            {props.label}
+        </a>
+    );
+}
+
 export function PhoneTabs(props: {
     // Undefined on the home view when it has no tab.
     current: PhoneTab | undefined;
@@ -47,46 +76,28 @@ export function PhoneTabs(props: {
     const {counts, mentions} = shared_unread_counts(state);
     let help_menu: HTMLElement | undefined;
     let gear_menu: HTMLElement | undefined;
-    const view_tab = (
-        tab: PhoneTab,
-        href: string,
-        label: string,
-        icon: JSX.Element,
-    ): JSX.Element => (
-        <a
-            class={["phone-tab", {"phone-tab-current": props.current === tab}]}
-            href={href}
-            aria-current={props.current === tab ? "page" : undefined}
-            onClick={() => {
-                props.on_view();
-            }}
-        >
-            <span class="phone-tab-icon">{icon}</span>
-            {label}
-        </a>
-    );
     return (
         <nav
             class={["phone-tabs frame-colors", {"phone-tabs-hidden": !props.shown}]}
             aria-label={$t({defaultMessage: "Main views"})}
         >
             <Show when={!state.is_spectator}>
-                {view_tab(
-                    "inbox",
-                    "#inbox",
-                    $t({defaultMessage: "Inbox"}),
-                    <>
-                        <navigation_icons.inbox class="app-icon" />
-                        <TabCount count={counts().combined_feed} />
-                    </>,
-                )}
+                <ViewTab
+                    href="#inbox"
+                    label={$t({defaultMessage: "Inbox"})}
+                    icon={navigation_icons.inbox}
+                    count={counts().combined_feed}
+                    current={props.current === "inbox"}
+                    on_open={props.on_view}
+                />
             </Show>
-            {view_tab(
-                "recent",
-                "#recent",
-                $t({defaultMessage: "Recent"}),
-                <navigation_icons.recent class="app-icon" />,
-            )}
+            <ViewTab
+                href="#recent"
+                label={$t({defaultMessage: "Recent"})}
+                icon={navigation_icons.recent}
+                current={props.current === "recent"}
+                on_open={props.on_view}
+            />
             <button
                 ref={(element) => {
                     props.channels_button_ref(element);
@@ -110,15 +121,14 @@ export function PhoneTabs(props: {
                 {$t({defaultMessage: "Channels"})}
             </button>
             <Show when={!state.is_spectator}>
-                {view_tab(
-                    "mentions",
-                    "#narrow/is/mentioned",
-                    $t({defaultMessage: "Mentions"}),
-                    <>
-                        <navigation_icons.mentions class="app-icon" />
-                        <TabCount count={mentions().count} />
-                    </>,
-                )}
+                <ViewTab
+                    href="#narrow/is/mentioned"
+                    label={$t({defaultMessage: "Mentions"})}
+                    icon={navigation_icons.mentions}
+                    count={mentions().count}
+                    current={props.current === "mentions"}
+                    on_open={props.on_view}
+                />
                 <PersonalMenu
                     loads_appearance_controls={props.loads_appearance_controls}
                     tab_label={$t({defaultMessage: "You"})}
