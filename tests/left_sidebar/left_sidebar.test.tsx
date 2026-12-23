@@ -1538,12 +1538,10 @@ it("marks mentioned, followed and muted topics, live", () => {
     const markers = (): string[] =>
         items().map((item) =>
             item.querySelector(".unread-mention-marker") === null
-                ? item.querySelector(".topic-followed-marker") === null
-                    ? ""
-                    : "followed"
+                ? (item.querySelector(".topic-policy-marker")?.getAttribute("aria-label") ?? "")
                 : "@",
         );
-    expect(markers()).toEqual(["@", "followed", ""]);
+    expect(markers()).toEqual(["@", "You follow this topic.", "You have muted this topic."]);
     // The current topic is shown though muted, faded.
     expect(items().map((item) => item.classList.contains("is-muted"))).toEqual([
         false,
@@ -1555,7 +1553,7 @@ it("marks mentioned, followed and muted topics, live", () => {
         remove_unread(draft, 1);
         draft.user_topics[9] = {lunch: "followed"};
     });
-    expect(markers()).toEqual(["followed", "", ""]);
+    expect(markers()).toEqual(["You follow this topic.", "", ""]);
     expect(items().some((item) => item.classList.contains("is-muted"))).toBe(false);
 });
 

@@ -587,7 +587,7 @@
     opacity: var(--opacity-left-sidebar-muted);
 }
 
-.topic-followed-marker {
+.topic-policy-marker {
     display: flex;
     flex: none;
     margin-inline-start: auto;
@@ -598,9 +598,9 @@
     }
 }
 
-.topic-followed-icon {
-    width: calc(var(--scaled-px) * 13);
-    height: calc(var(--scaled-px) * 13);
+.topic-policy-icon {
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
 }
 
 /* Muted channels read faded, as do muted topics and, in a muted
@@ -609,7 +609,7 @@
     .channel-icon,
     .row-name,
     .topic-name,
-    .topic-followed-marker,
+    .topic-policy-marker,
     .unread-count-quiet {
         opacity: var(--opacity-left-sidebar-muted);
     }
@@ -622,7 +622,7 @@
         .channel-icon,
         .row-name,
         .topic-name,
-        .topic-followed-marker,
+        .topic-policy-marker,
         .unread-count-quiet {
             opacity: var(--opacity-left-sidebar-muted-hover);
         }
@@ -822,7 +822,7 @@
                     )
             )
         ):has(~ .sidebar-popover-trigger)
-        > :is(.unread-mention-marker, .topic-followed-marker) {
+        > :is(.unread-mention-marker, .topic-policy-marker) {
         visibility: hidden;
     }
 }
