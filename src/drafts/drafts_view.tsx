@@ -26,7 +26,7 @@ import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {move_card_focus} from "../views/card_list.ts";
 import {CardListHint} from "../views/card_list_hint.tsx";
 import {use_card_view_hotkeys} from "../views/card_view_hotkeys.ts";
@@ -87,7 +87,7 @@ function conversation_heading(
     if (conversation.topic === undefined) {
         return $t({defaultMessage: "Drafts from #{channel}"}, {channel});
     }
-    const topic = topic_display_name(conversation.topic, state.realm);
+    const topic = get_final_topic_display_name(conversation.topic, state.realm);
     return $t({defaultMessage: "Drafts from #{channel} > {topic}"}, {channel, topic});
 }
 

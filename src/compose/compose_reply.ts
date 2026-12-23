@@ -15,6 +15,7 @@ import {get_channel_info} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_stream_topic_link_syntax} from "../topic_link_syntax.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {strcmp} from "../util.ts";
 
 import {message_recipient} from "./compose_fade.ts";
@@ -56,7 +57,7 @@ function quote_context(message: Message, state: AppState, with_recipient: boolea
             const topic_link = get_stream_topic_link_syntax(
                 channel,
                 message.topic,
-                state.realm.realm_empty_topic_display_name,
+                get_final_topic_display_name("", state.realm),
                 url_context,
                 message.id,
             );

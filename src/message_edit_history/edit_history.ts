@@ -8,6 +8,7 @@ import {$t} from "../i18n.ts";
 import {format_message_time, format_recipient_date} from "../message_feed/time_format.ts";
 import {find_channel} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {is_poll_edited} from "../widgets/widget_data.ts";
 
 // A change to a poll counts as an edit, but has no time or history.
@@ -154,7 +155,7 @@ function channel_name(
 
 function topic_name(state: Pick<AppState, "realm">, topic: string): TopicName {
     return topic === ""
-        ? {name: state.realm.realm_empty_topic_display_name, is_empty: true}
+        ? {name: get_final_topic_display_name("", state.realm), is_empty: true}
         : {name: topic, is_empty: false};
 }
 

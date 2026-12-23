@@ -25,6 +25,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {is_click_in_message} from "../views/card_list.ts";
 
 import {render_draft_preview} from "./draft_preview.ts";
@@ -107,7 +108,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                     // As Zulip, which can name the empty topic only
                     // in a channel that allows it.
                     return can_use_empty_topic(state, channel())
-                        ? {text: state.realm.realm_empty_topic_display_name, empty: true}
+                        ? {text: get_final_topic_display_name("", state.realm), empty: true}
                         : {text: $t({defaultMessage: "No topic entered"}), empty: true};
                 });
                 return (

@@ -7,7 +7,7 @@
 
 import {user_ids_string_to_ids_array} from "../people.ts";
 import type {AppState, Realm, User} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import type {Recency, UserItem} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, sort_recipients} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
@@ -42,7 +42,7 @@ export function should_suppress_topic_suggestions(
         return false;
     }
     const normalize = (topic: string): string =>
-        topic_display_name(topic, realm).trim().toLowerCase();
+        get_final_topic_display_name(topic, realm).trim().toLowerCase();
     const normalized_query = normalize(query);
     if (topics.every((topic) => normalize(topic) !== normalized_query)) {
         return false;
@@ -138,7 +138,7 @@ export function get_topic_suggestions(
     }
     const matcher = get_topic_matcher(query, realm);
     const matches = topics.filter((topic) => matcher(topic));
-    const sorted = sorter(query, matches, (topic) => topic_display_name(topic, realm));
+    const sorted = sorter(query, matches, (topic) => get_final_topic_display_name(topic, realm));
     if (can_create_topic && sorted.length > 0 && !sorted.includes(query)) {
         sorted.unshift(query);
     }

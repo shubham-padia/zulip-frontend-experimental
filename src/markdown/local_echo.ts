@@ -17,7 +17,7 @@ import {
     is_user_group_mention_disallowed,
     is_user_in_setting_group,
 } from "../state/user_groups.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {escape_html} from "../util.ts";
 
 import {compile_linkifier} from "./linkifiers.ts";
@@ -120,7 +120,7 @@ function make_helpers(
             narrow_to_hash({kind: "channel", channel_id: stream_id}, url_context),
         stream_topic_hash: (stream_id, topic) =>
             narrow_to_hash({kind: "topic", channel_id: stream_id, topic}, url_context),
-        get_topic_display_name: (topic) => topic_display_name(topic, state.realm),
+        get_topic_display_name: (topic) => get_final_topic_display_name(topic, state.realm),
 
         get_linkifiers() {
             const linkifiers = state.realm_linkifiers

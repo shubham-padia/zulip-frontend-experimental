@@ -23,7 +23,7 @@ import {find_channel} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import {DescriptionLine, TitleDescription} from "./title_parts.tsx";
 
@@ -73,7 +73,7 @@ export function narrow_name(narrow: Narrow, state: AppState): string {
             if (narrow.kind === "channel") {
                 return `#${channel.name}`;
             }
-            const topic = topic_display_name(narrow.topic, state.realm);
+            const topic = get_final_topic_display_name(narrow.topic, state.realm);
             return `#${channel.name} > ${topic}`;
         }
         case "filter":
@@ -108,7 +108,7 @@ function TopicName(props: {topic: string}): JSX.Element {
     const {state} = use_app();
     return (
         <span class={props.topic === "" ? "narrow-title-empty-topic" : "narrow-title-topic"}>
-            {props.topic === "" ? state.realm.realm_empty_topic_display_name : props.topic}
+            {get_final_topic_display_name(props.topic, state.realm)}
         </span>
     );
 }

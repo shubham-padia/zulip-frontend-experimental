@@ -7,6 +7,7 @@ import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 import type {CountDisplay} from "../state/unread_counts.ts";
 import {TopicLabel} from "../topic_label.tsx";
+import {get_final_topic_display_name} from "../topics.ts";
 
 // Plain-number counts; "quiet" ones, such as of starred messages and
 // drafts, or of muted unread messages, read in the muted color. A
@@ -89,7 +90,7 @@ export function TopicName(props: {topic: string}): JSX.Element {
                 when={props.topic !== ""}
                 fallback={
                     <span class="topic-name-empty">
-                        {state.realm.realm_empty_topic_display_name}
+                        {get_final_topic_display_name("", state.realm)}
                     </span>
                 }
             >

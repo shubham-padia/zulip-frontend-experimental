@@ -8,13 +8,14 @@ import type {PermissionState} from "../state/message_permissions.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_mention_many_users} from "../state/permissions.ts";
 import {can_use_empty_topic, is_topic_creation_blocked} from "../state/topics_policy.ts";
-import type {AppState, Channel, ChannelInfo, Realm, User} from "../state/types.ts";
+import type {AppState, Channel, ChannelInfo, User} from "../state/types.ts";
 import {
     get_user_group_from_name,
     is_setting_group_empty,
     is_user_group_mention_disallowed,
     is_user_in_setting_group,
 } from "../state/user_groups.ts";
+import {get_final_topic_display_name, is_topic_name_considered_empty} from "../topics.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {WILDCARD_MENTION_THRESHOLD, get_subscriber_count} from "../typeahead/person_suggestions.ts";
 
@@ -61,18 +62,6 @@ export function topic_to_send(topic: string): string {
 // code units.
 function code_point_length(text: string): number {
     return [...text].length;
-}
-
-// As Zulip's util.is_topic_name_considered_empty: where the empty
-// topic is not allowed, neither are "(no topic)" and the name the
-// empty topic is shown with, such as "general chat".
-export function is_topic_considered_empty(topic: string, realm: Realm): boolean {
-    const trimmed = topic_to_send(topic);
-    return (
-        trimmed === "" ||
-        trimmed === "(no topic)" ||
-        trimmed === realm.realm_empty_topic_display_name
-    );
 }
 
 type DmPermissionState = Pick<
@@ -301,7 +290,7 @@ export function validate_compose(options: {
         const channel = options.channel ?? options.unsubscribed_channel;
         if (
             !can_use_empty_topic(state, channel) &&
-            is_topic_considered_empty(options.topic, realm)
+            is_topic_name_considered_empty(options.topic, realm)
         ) {
             return {
                 field: "topic",
@@ -310,7 +299,7 @@ export function validate_compose(options: {
                         defaultMessage:
                             "Sending messages to the {empty_topic_display_name} topic is not allowed in this channel.",
                     },
-                    {empty_topic_display_name: realm.realm_empty_topic_display_name},
+                    {empty_topic_display_name: get_final_topic_display_name("", realm)},
                 ),
                 banner: {kind: "topic_missing"},
             };

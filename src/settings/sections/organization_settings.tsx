@@ -12,6 +12,8 @@ import {Show} from "solid-js";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {use_app} from "../../state/app_context.ts";
+import {get_final_topic_display_name} from "../../topics.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
 import {create_pending_changes} from "../pending_changes.tsx";
 import {PLAN_TYPE_SELF_HOSTED} from "../realm_plan.ts";
@@ -141,6 +143,7 @@ function NotificationsSecurity(): JSX.Element {
 }
 
 function ComposeSettings(): JSX.Element {
+    const {state} = use_app();
     const permissions = use_realm_permissions();
     const help_url = use_help_url();
     const pending = create_pending_changes("compose");
@@ -156,11 +159,7 @@ function ComposeSettings(): JSX.Element {
         z.string(),
         "allow_empty_topic",
     );
-    const empty_topic_name = use_realm_setting(
-        "realm_empty_topic_display_name",
-        z.string(),
-        "general chat",
-    );
+    const empty_topic_name = (): string => get_final_topic_display_name("", state.realm);
     const topics_policy_label = (): string =>
         $t(
             {defaultMessage: "Default <i>{empty_topic_name}</i> topic configuration for channels"},

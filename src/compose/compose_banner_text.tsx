@@ -8,7 +8,7 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import type {BannerType} from "./compose_banner_row.tsx";
 import "./compose_banners.css";
@@ -130,7 +130,7 @@ function error_text(
                         "Sending messages to the <z-empty-topic>{empty_topic_display_name}</z-empty-topic> topic is not allowed in this channel.",
                 },
                 {
-                    empty_topic_display_name: state.realm.realm_empty_topic_display_name,
+                    empty_topic_display_name: get_final_topic_display_name("", state.realm),
                     "z-empty-topic": (chunks) => (
                         <span class="compose-banner-empty-topic">{chunks}</span>
                     ),
@@ -226,7 +226,7 @@ function notice_text(
     );
     const values = {
         channel_name: channel_name(sent_notice.channel_id),
-        topic_name: topic_display_name(sent_notice.topic, state.realm),
+        topic_name: get_final_topic_display_name(sent_notice.topic, state.realm),
         "z-link": link,
     };
     return sent_notice.followed
@@ -259,7 +259,7 @@ function topic_moved_text(
         {
             "z-link": () => (
                 <a class="text-link text-link-strong" href={href}>
-                    {`#${channel_name(from.channel_id)} > ${topic_display_name(from.topic, state.realm)}`}
+                    {`#${channel_name(from.channel_id)} > ${get_final_topic_display_name(from.topic, state.realm)}`}
                 </a>
             ),
         },

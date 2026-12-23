@@ -14,6 +14,7 @@ import {SettingsBanner, SettingsSubsection} from "../settings/settings_controls.
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo, ChannelTopicsPolicy} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import {ChannelGroupField} from "./channel_group_field.tsx";
 import {group_setting_params} from "./channel_group_setting_params.ts";
@@ -38,7 +39,7 @@ export function ChannelMessagingPermissions(props: {
     const may_edit = (): boolean =>
         can_change_permissions_requiring_metadata_access(state, props.channel);
     const feature_level = (): number => state.realm.zulip_feature_level;
-    const empty_topic_name = (): string => state.realm.realm_empty_topic_display_name;
+    const empty_topic_name = (): string => get_final_topic_display_name("", state.realm);
     const topics_policy = (): ChannelTopicsPolicy =>
         props.pending.value(
             "topics_policy",
