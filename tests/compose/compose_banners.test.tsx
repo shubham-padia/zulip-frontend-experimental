@@ -612,7 +612,11 @@ describe("notices after sending", () => {
         const app: RenderedApp = mount(lunch, {actions: sends_message_42(() => app)});
         const [above_end, set_above_end] = createSignal(true);
         const scroll_to_end = vi.fn();
-        const unregister = feed_end(app.state).register({is_above_end: above_end, scroll_to_end});
+        const unregister = feed_end(app.state).register({
+            is_above_end: above_end,
+            scroll_to_end,
+            offers_next_conversation: () => false,
+        });
         flush();
         const toast = (): HTMLElement | null => document.querySelector(".compose-sent-toast");
         const send_text = async (): Promise<void> => {
