@@ -8,14 +8,13 @@ import "../controls/field.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, untrack} from "solid-js";
 
+import {SendMenuItem} from "../compose/send_menu_item.tsx";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 
-import {
-    MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS,
-    type SendLaterOption,
-} from "./scheduled_messages_data.ts";
+import type {SendLaterOption} from "./scheduled_messages_data.ts";
+import {MINIMUM_SCHEDULED_MESSAGE_DELAY_SECONDS} from "./scheduled_messages_data.ts";
 
 // A time chosen to schedule a message at, in seconds since the
 // epoch. below_minimum says the user picked a time sooner than the
@@ -54,15 +53,6 @@ export function ScheduleOptions(props: {
     on_choose: (choice: ScheduleChoice) => void;
     on_custom_time: () => void;
 }): JSX.Element {
-    const activate =
-        (action: () => void) =>
-        (event: KeyboardEvent): void => {
-            if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                event.stopPropagation();
-                action();
-            }
-        };
     return (
         <>
             <div class="compose-send-menu-header">{$t({defaultMessage: "Schedule message"})}</div>
@@ -71,43 +61,27 @@ export function ScheduleOptions(props: {
                     <>
                         <PopoverMenuSeparator />
                         <For each={group}>
-                            {(option) => {
-                                const choose = (): void => {
-                                    props.on_choose({
-                                        timestamp: option.timestamp,
-                                        below_minimum: false,
-                                    });
-                                };
-                                return (
-                                    <div
-                                        class="popover-menu-item"
-                                        role="menuitem"
-                                        tabindex={-1}
-                                        data-send-later-option={option.key}
-                                        onClick={choose}
-                                        onKeyDown={activate(choose)}
-                                    >
-                                        {option.text}
-                                    </div>
-                                );
-                            }}
+                            {(option) => (
+                                <SendMenuItem
+                                    send_later_option={option.key}
+                                    on_choose={() => {
+                                        props.on_choose({
+                                            timestamp: option.timestamp,
+                                            below_minimum: false,
+                                        });
+                                    }}
+                                >
+                                    {option.text}
+                                </SendMenuItem>
+                            )}
                         </For>
                     </>
                 )}
             </For>
             <PopoverMenuSeparator />
-            <div
-                class="popover-menu-item"
-                role="menuitem"
-                tabindex={-1}
-                data-send-later-option="custom"
-                onClick={() => {
-                    props.on_custom_time();
-                }}
-                onKeyDown={activate(props.on_custom_time)}
-            >
+            <SendMenuItem send_later_option="custom" on_choose={props.on_custom_time}>
                 {$t({defaultMessage: "Custom time"})}
-            </div>
+            </SendMenuItem>
         </>
     );
 }
