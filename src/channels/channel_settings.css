@@ -69,10 +69,6 @@
     height: calc(var(--scaled-px) * 16);
 }
 
-.channel-settings-archive-button {
-    color: var(--color-text-settings-failed);
-}
-
 .channel-settings-error {
     margin: 0 24px 8px;
     color: var(--color-text-settings-failed);

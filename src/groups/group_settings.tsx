@@ -26,6 +26,7 @@ import {update_realm} from "../settings/api/realm.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
+import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {load_subscribers_of_channels, loaded_subscriber_ids} from "../settings/group_pills.ts";
 import {
     KeptChangesContext,
@@ -335,17 +336,14 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
                 <Show when={!props.group.is_system_group}>
                     <div class="group-settings-buttons">
                         <Show when={can_manage()}>
-                            <button
-                                type="button"
-                                class="settings-icon-button group-settings-edit-info"
-                                aria-label={$t({defaultMessage: "Change group info"})}
-                                data-tooltip={$t({defaultMessage: "Change group info"})}
-                                onClick={() => {
+                            <SettingsIconButton
+                                class="group-settings-edit-info"
+                                label={$t({defaultMessage: "Change group info"})}
+                                icon={EditIcon}
+                                on_click={() => {
                                     set_editing(true);
                                 }}
-                            >
-                                <EditIcon class="group-settings-edit-icon" />
-                            </button>
+                            />
                         </Show>
                         <span data-tooltip={membership_hint()}>
                             <Button
