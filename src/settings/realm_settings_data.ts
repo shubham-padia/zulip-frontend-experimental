@@ -8,6 +8,7 @@
 
 import * as z from "zod/mini";
 
+import type {GroupPermissionSettingConfig} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {build_people_matcher} from "../people.ts";
 import {plain_users} from "../state/plain_state.ts";
@@ -28,38 +29,9 @@ import {
 
 import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
 import type {SelectOption} from "./settings_controls.tsx";
-import type {SettingsData} from "./settings_data.ts";
-import {read_setting} from "./settings_data.ts";
 
 type GroupsState = Pick<AppState, "user_groups">;
 type PeopleState = Pick<AppState, "users" | "user_groups">;
-
-// What the server allows in a group setting; see
-// server_supported_permission_settings in
-// https://zulip.com/api/register-queue.
-export const permission_setting_config_schema = z.object({
-    require_system_group: z.boolean(),
-    allow_internet_group: z.boolean(),
-    allow_nobody_group: z.boolean(),
-    allow_everyone_group: z.boolean(),
-    allowed_system_groups: z.array(z.string()),
-});
-export type PermissionSettingConfig = z.infer<typeof permission_setting_config_schema>;
-
-const supported_permission_settings_schema = z.object({
-    realm: z.record(z.string(), permission_setting_config_schema),
-});
-
-export function get_realm_permission_config(
-    data: SettingsData,
-    setting_name: string,
-): PermissionSettingConfig | undefined {
-    return read_setting(
-        data,
-        "server_supported_permission_settings",
-        supported_permission_settings_schema,
-    )?.realm[setting_name];
-}
 
 // The system groups, in the order the web app lists them.
 export const system_group_names = [
@@ -102,7 +74,7 @@ export function system_group_option_name(group_name: string): string {
 // hides full members while every member is a full member.
 export function check_system_user_group_allowed_for_setting(
     group_name: string,
-    config: PermissionSettingConfig,
+    config: GroupPermissionSettingConfig,
     options: {for_picker: boolean; waiting_period_threshold: number},
 ): boolean {
     if (!config.allow_internet_group && group_name === "role:internet") {
@@ -131,7 +103,7 @@ export function check_system_user_group_allowed_for_setting(
 // can create web-public channels.
 export function system_group_options(
     state: GroupsState,
-    config: PermissionSettingConfig,
+    config: GroupPermissionSettingConfig,
     waiting_period_threshold: number,
 ): SelectOption[] {
     const options: SelectOption[] = [];
@@ -223,7 +195,7 @@ export function get_group_setting_suggestions(
     query: string,
     options: {
         state: PeopleState;
-        config: PermissionSettingConfig;
+        config: GroupPermissionSettingConfig;
         pills: GroupSettingPill[];
         waiting_period_threshold: number;
     },

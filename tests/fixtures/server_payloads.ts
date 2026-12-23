@@ -159,6 +159,7 @@ export function register_payload(fields: Record<string, unknown> = {}): Record<s
         realm_waiting_period_threshold: 0,
         realm_enable_guest_user_dm_warning: true,
         realm_presence_disabled: false,
+        server_supported_permission_settings: {realm: {}, stream: {}, group: {}},
         server_needs_upgrade: false,
         server_presence_ping_interval_seconds: 60,
         server_presence_offline_threshold_seconds: 140,

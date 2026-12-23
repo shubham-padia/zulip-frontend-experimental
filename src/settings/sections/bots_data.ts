@@ -7,10 +7,12 @@ import * as z from "zod/mini";
 
 import {group_setting_value_schema} from "../../api/register.ts";
 import {$t} from "../../i18n.ts";
-import {is_organization_admin} from "../../state/permissions.ts";
+import {
+    is_organization_admin,
+    user_has_permission_for_group_setting,
+} from "../../state/permissions.ts";
 import {plain_users} from "../../state/plain_state.ts";
 import type {AppState, User} from "../../state/types.ts";
-import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {
     EMBEDDED_BOT_TYPE,
     GENERIC_BOT_TYPE,
@@ -73,9 +75,16 @@ export function can_generate_integration_url(state: BotsState, bot: User): boole
     return can_manage_bot(state, bot) && bot.bot_type === INCOMING_WEBHOOK_BOT_TYPE;
 }
 
-function has_group_permission(state: BotsState, setting: string): boolean {
-    const value = read_setting(state.settings_data, setting, group_setting_value_schema);
-    return value !== undefined && is_user_in_setting_group(value, state.current_user_id, state);
+function has_realm_permission(state: BotsState, setting_name: string): boolean {
+    const value = read_setting(
+        state.settings_data,
+        `realm_${setting_name}`,
+        group_setting_value_schema,
+    );
+    return (
+        value !== undefined &&
+        user_has_permission_for_group_setting(value, setting_name, "realm", state)
+    );
 }
 
 // The bot types the current user may create, as
@@ -84,7 +93,7 @@ function has_group_permission(state: BotsState, setting: string): boolean {
 // send messages, with can_create_write_only_bots_group. Embedded bots
 // are experimental, and off on production servers.
 export function allowed_bot_types(state: BotsState): number[] {
-    if (has_group_permission(state, "realm_can_create_bots_group")) {
+    if (has_realm_permission(state, "can_create_bots_group")) {
         return [
             GENERIC_BOT_TYPE,
             INCOMING_WEBHOOK_BOT_TYPE,
@@ -92,7 +101,7 @@ export function allowed_bot_types(state: BotsState): number[] {
             ...(state.page_params.embedded_bots_enabled ? [EMBEDDED_BOT_TYPE] : []),
         ];
     }
-    if (has_group_permission(state, "realm_can_create_write_only_bots_group")) {
+    if (has_realm_permission(state, "can_create_write_only_bots_group")) {
         return [INCOMING_WEBHOOK_BOT_TYPE];
     }
     return [];
