@@ -22,6 +22,7 @@ import {calendar_days_between} from "../dates.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, ChevronRightIcon, CloseIcon, FileTextIcon} from "../icons.tsx";
+import {is_touch_screen} from "../layout/media_query.ts";
 import {
     format_exact_time,
     format_message_time,
@@ -537,7 +538,9 @@ export function DraftsView(props: {
 
     onSettled(() => {
         // As Zulip, the first draft has focus, for the keyboard.
-        cards()[0]?.focus({preventScroll: true});
+        if (!is_touch_screen()) {
+            cards()[0]?.focus({preventScroll: true});
+        }
     });
 
     return (
@@ -566,6 +569,7 @@ export function DraftsView(props: {
                             defaultMessage:
                                 "To restore a draft, click on it or press <z-shortcut></z-shortcut>.",
                         }}
+                        touch_text={$t({defaultMessage: "Tap a draft to restore it."})}
                     >
                         <Show when={!state.user_settings.enable_drafts_synchronization}>
                             {" "}

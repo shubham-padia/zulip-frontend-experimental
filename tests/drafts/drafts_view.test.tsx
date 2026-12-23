@@ -91,6 +91,20 @@ it("says so when drafts are not synced", () => {
     );
 });
 
+it("opens without focus or keys in its hint on a touch screen", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("hover: none"),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+    }));
+    const {app} = mount([channel_draft(9, "lunch", "Soup?")]);
+    expect(app.container.querySelector(".card-list-hint")!.textContent).toBe(
+        "Tap a draft to restore it.",
+    );
+    expect(document.activeElement).toBe(document.body);
+    vi.unstubAllGlobals();
+});
+
 it("lists the current conversation's drafts first, with their recipients", () => {
     const {app} = mount(
         [

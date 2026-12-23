@@ -158,6 +158,9 @@ export function ScheduledMessagesView(): JSX.Element {
                         defaultMessage:
                             "To edit or reschedule a message, click on it or press <z-shortcut></z-shortcut>.",
                     }}
+                    touch_text={$t({
+                        defaultMessage: "Tap a message to edit or reschedule it.",
+                    })}
                 />
             }
         >
