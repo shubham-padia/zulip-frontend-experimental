@@ -79,6 +79,19 @@ describe("reverse_linkify_text", () => {
         );
     });
 
+    it("skips linkifiers whose text names what the URL does not have", () => {
+        const url = "https://tracker.example.com/issue/42";
+        const broken = linkifier({
+            pattern: String.raw`#(?P<id>\d+)`,
+            url_template: "https://tracker.example.com/issue/{id}",
+            reverse_template: "#{number}",
+        });
+        expect(reverse_linkify_text(url, [broken])).toBe(null);
+        expect(reverse_linkify_text(url, [broken, {...broken, reverse_template: "#{id}"}])).toBe(
+            "#42",
+        );
+    });
+
     it("uses the first linkifier that matches", () => {
         const flutter = linkifier({
             pattern: String.raw`flutter#(?P<id>\d+)`,

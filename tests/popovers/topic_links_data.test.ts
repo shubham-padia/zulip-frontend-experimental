@@ -117,6 +117,17 @@ describe("topic_links_from", () => {
     });
 });
 
+it("skips links that are no URLs", () => {
+    const state = make_state();
+    state.messages = {
+        1: make_channel_message({
+            id: 1,
+            content: `<p>${link("http://[")} ${link("#narrow/channel/10-Verona/topic/plans")}</p>`,
+        }),
+    };
+    expect(topic_links_from(state, 9, "lunch").map((each) => each.topic)).toEqual(["plans"]);
+});
+
 describe("topic_links_to", () => {
     it("lists the first message of each topic that links here", () => {
         expect(topic_links_to(make_state(), 9, "lunch")).toEqual([

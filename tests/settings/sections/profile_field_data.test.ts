@@ -17,6 +17,7 @@ import {
     read_external_account_types,
     read_field_types,
     read_profile_fields,
+    summary_full_reason,
 } from "../../../src/settings/sections/profile_field_data.ts";
 
 const field_types = {
@@ -127,6 +128,12 @@ describe("profile_field_data", () => {
         expect(parse_user_ids(undefined)).toEqual([]);
         expect(parse_user_ids("nope")).toEqual([]);
         expect(parse_user_ids('["a"]')).toEqual([]);
+    });
+
+    it("says why the card shows no more fields", () => {
+        expect(summary_full_reason()).toBe(
+            "Only 2 custom profile fields can be displayed on the user card.",
+        );
     });
 
     it("has the pronouns defaults", () => {

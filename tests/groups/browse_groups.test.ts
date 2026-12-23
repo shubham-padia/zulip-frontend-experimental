@@ -5,6 +5,7 @@ import {
     can_be_subgroup,
     default_setting_value,
     filter_groups,
+    replace_group_with_members,
     same_setting_value,
     selection_from_setting_value,
     setting_value_from_selection,
@@ -105,5 +106,18 @@ describe("associated_subgroup_names", () => {
             },
         });
         expect(associated_subgroup_names(state, group)).toBe("design & icons");
+    });
+});
+
+describe("replace_group_with_members", () => {
+    it("puts a group's own members and groups in its place", () => {
+        const state = groups_state();
+        state.user_groups[30]!.members = [8, 11];
+        const selection = {user_ids: [11], group_ids: [30, 32]};
+        expect(replace_group_with_members(state, selection, 30)).toEqual({
+            user_ids: [11, 8],
+            group_ids: [32, 31],
+        });
+        expect(replace_group_with_members(state, selection, 99)).toBe(selection);
     });
 });
