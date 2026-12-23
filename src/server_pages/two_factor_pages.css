@@ -13,7 +13,7 @@ body:has(> .alert-success > p.container) {
     justify-content: center;
     min-height: 100dvh;
     margin: 0;
-    padding: 2.5em 16px;
+    padding: 40px 24px;
 
     & > .alert-success {
         display: none;
@@ -21,15 +21,11 @@ body:has(> .alert-success > p.container) {
 
     & > .container {
         box-sizing: border-box;
-        width: min(36em, 100%);
+        width: var(--sign-in-width);
         max-width: none;
         margin: 0;
-        padding: 1.75em;
+        padding: 0;
         overflow-wrap: anywhere;
-        background-color: var(--color-background-sheet);
-        border: 0;
-        border-radius: var(--border-radius-dialog);
-        box-shadow: var(--box-shadow-popover-menu);
     }
 
     .row {
@@ -53,14 +49,22 @@ body:has(> .alert-success > p.container) {
     }
 
     & h1 {
-        margin: 0 0 0.6em;
-        font-size: calc(var(--base-font-size-px) * 1.6);
-        letter-spacing: -0.01em;
+        margin: 0 0 24px;
+        font-size: calc(var(--base-font-size-px) + 19px);
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        text-align: center;
     }
 
     & p,
     & ul {
-        margin: 0 0 0.85em;
+        margin: 0 0 18px;
+    }
+
+    & h1 ~ p {
+        text-align: center;
+        text-wrap: balance;
+        color: var(--color-text-muted);
     }
 
     & > .container > :last-child,
@@ -71,6 +75,7 @@ body:has(> .alert-success > p.container) {
     /* The QR code, which phones read best on white. */
     & img {
         display: block;
+        margin-inline: auto;
         padding: 8px;
         background-color: hsl(0deg 0% 100%);
         border-radius: var(--border-radius-button);
@@ -127,17 +132,29 @@ body:has(> .alert-success > p.container) {
     }
 
     & th {
-        margin: 0 0 6px;
-        font-size: calc(var(--base-font-size-px) - 2px);
-        font-weight: 600;
-        color: var(--color-text-muted);
+        margin: 0 0 7px;
+        font-size: calc(var(--base-font-size-px) - 1px);
+        font-weight: 500;
     }
 
+    /* The methods to choose from, as the login page's services. */
     & td label {
+        box-sizing: border-box;
         display: flex;
-        gap: 0.5em;
+        gap: 12px;
         align-items: center;
-        margin: 0 0 0.4em;
+        min-height: 50px;
+        margin: 0 0 10px;
+        padding: 0 15px;
+        font-weight: 500;
+        cursor: pointer;
+        background-color: var(--color-background-control);
+        border: 1px solid var(--color-line-strong);
+        border-radius: 12px;
+
+        &:has(:checked) {
+            border-color: var(--color-accent-text);
+        }
     }
 
     & input:is([type="radio"], [type="checkbox"]) {
@@ -148,14 +165,14 @@ body:has(> .alert-success > p.container) {
     & td > input:is([type="text"], [type="number"], [type="tel"]) {
         box-sizing: border-box;
         width: 100%;
-        min-height: 38px;
-        padding: 0 10px;
+        min-height: 50px;
+        padding: 0 15px;
         font-family: inherit;
-        font-size: calc(var(--base-font-size-px) - 0.5px);
+        font-size: inherit;
         color: var(--color-text-default);
         background-color: var(--color-background-input);
         border: 1px solid var(--color-line-strong);
-        border-radius: var(--border-radius-button);
+        border-radius: 12px;
 
         &:focus {
             border-color: var(--color-border-input-focus);
@@ -169,17 +186,18 @@ body:has(> .alert-success > p.container) {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 38px;
-        padding: 0 1.1em;
+        min-height: 50px;
+        margin-inline-end: 6px;
+        padding: 0 18px;
         font-family: inherit;
-        font-size: calc(var(--base-font-size-px) - 0.5px);
+        font-size: inherit;
         font-weight: 600;
         color: var(--color-text-default);
         text-decoration: none;
         cursor: pointer;
         background-color: var(--color-background-control);
         border: 1px solid var(--color-line-strong);
-        border-radius: var(--border-radius-button);
+        border-radius: 12px;
 
         &:focus-visible {
             outline: var(--focus-ring-outline);
@@ -209,6 +227,7 @@ body:has(> .alert-success > p.container) {
 
     .btn-link {
         float: inline-end;
+        margin: 0;
         color: var(--color-text-muted);
         background: none;
         border-color: transparent;

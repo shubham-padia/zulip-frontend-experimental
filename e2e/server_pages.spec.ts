@@ -106,8 +106,9 @@ test("a high contrast theme shows the edges and the focus of the server's pages"
     page,
 }) => {
     await page.emulateMedia({forcedColors: "active"});
+    await page.goto("/integrations/");
+    await expect(page.locator(".portico-landing .main")).toHaveCSS("outline-style", "solid");
     await page.goto("/accounts/find/");
-    await expect(page.locator(".white-box")).toHaveCSS("outline-style", "solid");
     const email = page.getByRole("textbox", {name: "Email address"});
     await email.focus();
     await expect(email).toHaveCSS("outline-style", "solid");

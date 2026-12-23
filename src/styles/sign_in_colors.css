@@ -1,7 +1,13 @@
-/* The colors of the pages for signing in. Everything stands on the navy itself, which is dark
+/* The colors of the pages for signing in and up, the app's and the
+   Zulip server's. Everything stands on the navy itself, which is dark
    in both themes, so the main button is white. */
 
-.login-page {
+.login-page,
+/* The server's, whose names are Zulip's. */
+/* stylelint-disable selector-class-pattern */
+body:has(> .new-style),
+body:has(> .portico-container :is(.new-style, .error_page)),
+body:has(> .alert-success > p.container) {
     --color-accent-text: hsl(216deg 100% 83%);
     --color-text-default: hsl(0deg 0% 100%);
     --color-text-muted: hsl(222deg 50% 87%);
