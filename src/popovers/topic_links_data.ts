@@ -3,14 +3,18 @@
 // topic_links_to_narrow (Apache-2.0), for the topic menu's "View
 // links". The web app keeps maps of the links that it updates as
 // messages arrive, change and move; here they are worked out from the
-// loaded messages when the menu opens, so they follow those changes
-// without bookkeeping.
+// loaded messages when the menu opens, and again when messages arrive
+// or move, without bookkeeping.
+
+import {untrack} from "solid-js";
 
 import type {NarrowUrlContext} from "../narrow_url.ts";
 import {parse_narrow_location} from "../narrow_url.ts";
 import {find_channel} from "../state/channel_info.ts";
+import type {MessageOutline} from "../state/message_outlines.ts";
+import {message_outlines} from "../state/message_outlines.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {AppState, ChannelMessage} from "../state/types.ts";
+import type {AppState} from "../state/types.ts";
 
 // A link to a message, or to a topic: either unanchored, or anchored
 // on a message, which the link follows if it moves.
@@ -22,6 +26,8 @@ export type TopicLink = {
 };
 
 type LinksState = AppState;
+
+type ChannelOutline = Extract<MessageOutline, {type: "stream"}>;
 
 // The links each message's content has, by message id, until its
 // content changes.
@@ -59,21 +65,20 @@ function parse_links(content: string, realm_url: string, context: NarrowUrlConte
     return links;
 }
 
-function links_of(
-    state: LinksState,
-    message: ChannelMessage,
-    context: NarrowUrlContext,
-): TopicLink[] {
+function links_of(state: LinksState, message_id: number, context: NarrowUrlContext): TopicLink[] {
+    // Untracked, as following the content of tens of thousands of
+    // messages would make the menu slow to open.
+    const content = untrack(() => state.messages[message_id]?.content) ?? "";
     // Parsing HTML is slow, and most messages have no narrow links.
-    if (!message.content.includes("#narrow/")) {
+    if (!content.includes("#narrow/")) {
         return [];
     }
-    const cached = parsed_links.get(message.id);
-    if (cached?.content === message.content) {
+    const cached = parsed_links.get(message_id);
+    if (cached?.content === content) {
         return cached.links;
     }
-    const links = parse_links(message.content, state.realm.realm_url, context);
-    parsed_links.set(message.id, {content: message.content, links});
+    const links = parse_links(content, state.realm.realm_url, context);
+    parsed_links.set(message_id, {content, links});
     return links;
 }
 
@@ -121,13 +126,14 @@ function same_topic(
 }
 
 // The loaded channel messages that links count from, oldest first.
-function linking_messages(state: LinksState): ChannelMessage[] {
-    return Object.values(state.messages)
+function linking_messages(state: LinksState): ChannelOutline[] {
+    const muted_user_ids = new Set(Object.keys(state.muted_user_ids).map(Number));
+    return message_outlines(state)
         .filter(
-            (message): message is ChannelMessage =>
-                message.type === "stream" &&
-                !message.is_local_echo &&
-                state.muted_user_ids[message.sender_id] !== true,
+            (outline): outline is ChannelOutline =>
+                outline.type === "stream" &&
+                !outline.is_local_echo &&
+                !muted_user_ids.has(outline.sender_id),
         )
         .toSorted((a, b) => a.id - b.id);
 }
@@ -146,7 +152,7 @@ export function topic_links_from(
         if (!same_topic({channel_id: message.stream_id, topic: message.topic}, channel_id, topic)) {
             continue;
         }
-        for (const link of links_of(state, message, context)) {
+        for (const link of links_of(state, message.id, context)) {
             const target = resolve(state, link);
             if (target === undefined || same_topic(target, channel_id, topic)) {
                 continue;
@@ -174,11 +180,19 @@ export function topic_links_to(state: LinksState, channel_id: number, topic: str
     const seen = new Set<string>();
     for (const message of linking_messages(state)) {
         const source = {channel_id: message.stream_id, topic: message.topic};
-        const key = JSON.stringify([source.channel_id, source.topic.toLowerCase()]);
-        if (same_topic(source, channel_id, topic) || seen.has(key)) {
+        if (same_topic(source, channel_id, topic)) {
             continue;
         }
-        const links_here = links_of(state, message, context).some((link) => {
+        // First, as most messages have none.
+        const links = links_of(state, message.id, context);
+        if (links.length === 0) {
+            continue;
+        }
+        const key = JSON.stringify([source.channel_id, source.topic.toLowerCase()]);
+        if (seen.has(key)) {
+            continue;
+        }
+        const links_here = links.some((link) => {
             const target = resolve(state, link);
             return target !== undefined && same_topic(target, channel_id, topic);
         });
