@@ -7,6 +7,7 @@ import {
     dev_login,
     dev_login_cookies,
     get_channel_id,
+    send_channel_message,
     stop_time_zone_offers,
 } from "./zulip_api.ts";
 
@@ -106,4 +107,13 @@ export async function open_topic(
     const channel_id = await get_channel_id(user, channel);
     const slug = channel.replaceAll(" ", "-");
     await page.goto(`/#narrow/channel/${channel_id}-${slug}/topic/${encodeURIComponent(topic)}`);
+}
+
+// Opens a topic that a first message starts, and the compose box to it.
+export async function open_new_topic(page: Page, user: ZulipUser, topic: string): Promise<void> {
+    const content = "Start of the topic.";
+    await send_channel_message(user, {channel: CHANNEL, topic}, content);
+    await open_topic(page, user, topic);
+    await expect(page.locator(".message-feed").getByText(content)).toBeVisible();
+    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
 }

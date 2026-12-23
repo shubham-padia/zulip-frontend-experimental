@@ -1,17 +1,8 @@
 import type {Page} from "@playwright/test";
 
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {type ZulipUser, send_channel_message} from "./zulip_api.ts";
+import {CHANNEL, expect, open_new_topic, test, unique_topic} from "./fixtures.ts";
 
 test.use({user_email: "iago@zulip.com"});
-
-// Opens the compose box in a topic of CHANNEL that holds one message.
-async function open_new_topic(page: Page, me: ZulipUser, topic: string): Promise<void> {
-    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
-    await open_topic(page, me, topic);
-    await expect(page.locator(".message-feed").getByText("Start of the topic.")).toBeVisible();
-    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
-}
 
 function message_field(page: Page): ReturnType<Page["getByRole"]> {
     return page.getByRole("textbox", {name: "Message"});

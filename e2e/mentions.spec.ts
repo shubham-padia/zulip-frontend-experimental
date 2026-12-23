@@ -1,5 +1,4 @@
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {send_channel_message} from "./zulip_api.ts";
+import {expect, open_new_topic, test, unique_topic} from "./fixtures.ts";
 
 test.use({user_email: "iago@zulip.com", viewport: {width: 1440, height: 900}});
 
@@ -8,9 +7,7 @@ test.use({user_email: "iago@zulip.com", viewport: {width: 1440, height: 900}});
 // the test notifies no one.
 test("mentions a group and a user, and opens their popovers", async ({page, me, othello}) => {
     const topic = unique_topic("mentions");
-    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
-    await open_topic(page, me, topic);
-    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+    await open_new_topic(page, me, topic);
     const textarea = page.getByRole("textbox", {name: "Message"});
     const listbox = page.getByRole("listbox", {name: "Suggestions"});
 

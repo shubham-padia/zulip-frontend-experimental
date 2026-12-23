@@ -1,6 +1,6 @@
 import type {Page} from "@playwright/test";
 
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {CHANNEL, expect, open_new_topic, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
     type ZulipUser,
     get_channel_id,
@@ -28,14 +28,6 @@ async function hold_sends(page: Page): Promise<() => void> {
     return () => {
         resolve(undefined);
     };
-}
-
-async function open_new_topic(page: Page, me: ZulipUser, topic: string): Promise<void> {
-    // Seed the topic, so that its view opens with a message in it.
-    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
-    await open_topic(page, me, topic);
-    await expect(page.locator(".message-feed").getByText("Start of the topic.")).toBeVisible();
-    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
 }
 
 for (const enter_sends of [true, false]) {
@@ -450,9 +442,7 @@ test("inserts an emoji from the emoji picker", async ({page, me}) => {
 
 test("Tab stays in the open compose box", async ({page, me}) => {
     const topic = unique_topic("tab");
-    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
-    await open_topic(page, me, topic);
-    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+    await open_new_topic(page, me, topic);
     const compose_box = page.locator("form.compose-box");
     const focus_in_box = async (): Promise<boolean> =>
         await compose_box.evaluate((element) => element.contains(document.activeElement));
