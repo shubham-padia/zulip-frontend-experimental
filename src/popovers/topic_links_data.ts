@@ -79,12 +79,19 @@ function links_of(
 
 // The link's target where it is now: a linked message, or the message
 // a topic link is anchored on, may have moved since. Links to a muted
-// user's message, and to channels the user cannot see, are left out.
+// user's message, to a deleted one, and to channels the user cannot
+// see, are left out.
 function resolve(state: LinksState, link: TopicLink): TopicLink | undefined {
     let target = link;
     if (link.message_id !== undefined) {
         const message = state.messages[link.message_id];
-        if (message !== undefined) {
+        const last_topic = state.topics_of_deleted_messages[link.message_id];
+        if (last_topic !== undefined) {
+            if (link.kind === "message") {
+                return undefined;
+            }
+            target = {...link, ...last_topic, message_id: undefined};
+        } else if (message !== undefined) {
             if (
                 message.type !== "stream" ||
                 (link.kind === "message" && state.muted_user_ids[message.sender_id] === true)

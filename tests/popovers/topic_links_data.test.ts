@@ -82,6 +82,17 @@ describe("topic_links_from", () => {
         expect(topic_links_from(state, 9, "lunch")).toEqual([]);
     });
 
+    it("leaves out deleted messages, and links to the last topic of a permalink's", () => {
+        const state = make_state();
+        state.messages[2]!.content += link("#narrow/channel/10-Verona/topic/old/with/5");
+        Reflect.deleteProperty(state.messages, 5);
+        state.topics_of_deleted_messages = {5: {channel_id: 10, topic: "moved"}};
+        expect(topic_links_from(state, 9, "lunch")).toEqual([
+            {channel_id: 10, topic: "plans", message_id: undefined, kind: "topic"},
+            {channel_id: 10, topic: "moved", message_id: undefined, kind: "topic"},
+        ]);
+    });
+
     it("follows a message's edited content", () => {
         const state = make_state();
         state.messages[1]!.content = "<p>No links now.</p>";
