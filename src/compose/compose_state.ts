@@ -86,11 +86,12 @@ export type ComposeStartOptions = {
 export type ComposeFocus = "channel" | "topic" | "dm" | "content";
 
 // What code outside the compose box, such as quoting a message, asks
-// the box to do: open, as its own buttons open it, insert a block or
-// inline syntax at the cursor of its textarea, or replace text in
-// it.
+// the box to do: open, as its own buttons open it, focus a field of a
+// message that the code opened itself, insert a block or inline
+// syntax at the cursor of its textarea, or replace text in it.
 export type ComposeRequest =
     | {kind: "start"; options: ComposeStartOptions}
+    | {kind: "focus"; field: ComposeFocus}
     | {kind: "insert_block"; text: string}
     | {kind: "insert_inline"; text: string}
     | {kind: "replace"; text: string; replacement: string};
@@ -119,11 +120,6 @@ export type ComposeController = {
     // Returns the field to focus, or undefined where the box stays
     // closed, as for a reply in an archived channel.
     start: (options: ComposeStartOptions, narrow: Narrow | undefined) => ComposeFocus | undefined;
-    // Asks the compose box to focus a field once it shows, for code
-    // that opens the box from elsewhere, such as the drafts view.
-    request_focus: (field: ComposeFocus) => void;
-    // The field asked for, which only the first caller gets.
-    take_requested_focus: () => ComposeFocus | undefined;
     // Closes the box, saving its content as a draft.
     cancel: () => void;
     // Calls the listener when closing the box, or opening it to
@@ -568,20 +564,10 @@ function create_compose_controller(state: AppState): ComposeController {
         return undefined;
     }
 
-    let requested_focus: ComposeFocus | undefined;
-
     return {
         snapshot,
         is_open: () => open,
         start,
-        request_focus(field) {
-            requested_focus = field;
-        },
-        take_requested_focus() {
-            const field = requested_focus;
-            requested_focus = undefined;
-            return field;
-        },
         cancel,
         on_saved_as_draft(listener) {
             saved_as_draft_listeners.add(listener);

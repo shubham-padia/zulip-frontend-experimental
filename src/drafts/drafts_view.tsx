@@ -481,7 +481,7 @@ export function DraftsView(props: {
         );
         const field = compose.start(options, narrow);
         if (field !== undefined) {
-            compose.request_focus(field);
+            compose.request_when_shown({kind: "focus", field});
         }
         if (narrow === undefined) {
             leave_card_view();

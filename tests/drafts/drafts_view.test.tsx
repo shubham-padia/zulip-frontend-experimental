@@ -4,6 +4,7 @@ import {afterEach, beforeEach, expect, it, vi} from "vitest";
 import {vivid_channel_color} from "../../src/channel_color.ts";
 import type {Draft} from "../../src/compose/compose_drafts.ts";
 import {compose_drafts} from "../../src/compose/compose_drafts.ts";
+import type {ComposeRequest} from "../../src/compose/compose_state.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {DraftsView} from "../../src/drafts/drafts_view.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -159,15 +160,19 @@ it("renders the preview, with the plain text until then", async () => {
 
 it("restores a draft into the compose box, in its conversation", () => {
     const {app, ids} = mount([channel_draft(9, "lunch", "Soup?")]);
+    const compose = compose_controller(app.state);
+    const requests: ComposeRequest[] = [];
+    compose.handle_requests((request) => {
+        requests.push(request);
+    });
     button(app.container, ".draft-restore-button").click();
     flush();
-    const compose = compose_controller(app.state);
     expect(compose.snapshot()).toMatchObject({
         open: true,
         content: "Soup?",
         recipient: {kind: "channel", channel_id: 9, topic: "lunch"},
     });
-    expect(compose.take_requested_focus()).toBe("content");
+    expect(requests).toEqual([{kind: "focus", field: "content"}]);
     expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
     // Closing the box saves to the same draft.
     compose.cancel();
