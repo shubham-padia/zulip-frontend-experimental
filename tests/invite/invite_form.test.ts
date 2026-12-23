@@ -15,7 +15,7 @@ import {
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
 // Iago (11) is a member, in role:members (14) but not in
@@ -26,25 +26,10 @@ function invite_state(role = 400): AppState {
             11: make_user({user_id: 11, full_name: "Iago", role, is_guest: role === 600}),
         },
         user_groups: {
-            9: make_user_group({id: 9, name: "role:nobody", is_system_group: true}),
-            11: make_user_group({
-                id: 11,
-                name: "role:administrators",
-                members: [8],
-                is_system_group: true,
-            }),
-            14: make_user_group({
-                id: 14,
-                name: "role:members",
-                members: [8, 11],
-                is_system_group: true,
-            }),
-            15: make_user_group({
-                id: 15,
-                name: "role:everyone",
-                direct_subgroup_ids: [14],
-                is_system_group: true,
-            }),
+            ...make_system_group("nobody"),
+            ...make_system_group("administrators", {members: [8]}),
+            ...make_system_group("members", {members: [8, 11]}),
+            ...make_system_group("everyone", {direct_subgroup_ids: [14]}),
             24: make_user_group({id: 24, name: "hamletcharacters", can_add_members_group: 14}),
             25: make_user_group({id: 25, name: "leadership", can_add_members_group: 11}),
             26: make_user_group({

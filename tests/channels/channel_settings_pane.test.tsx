@@ -7,7 +7,7 @@ import {find_by_name} from "../fixtures/accessible_name.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
@@ -64,25 +64,10 @@ function admin_state(fields: Partial<AppState> = {}): AppState {
             12: make_user({user_id: 12, full_name: "Othello", email: "othello@zulip.com"}),
         },
         user_groups: {
-            9: make_user_group({id: 9, name: "role:nobody", is_system_group: true, members: []}),
-            11: make_user_group({
-                id: 11,
-                name: "role:administrators",
-                is_system_group: true,
-                members: [11],
-            }),
-            14: make_user_group({
-                id: 14,
-                name: "role:members",
-                is_system_group: true,
-                members: [8, 11, 12],
-            }),
-            15: make_user_group({
-                id: 15,
-                name: "role:everyone",
-                is_system_group: true,
-                direct_subgroup_ids: [14],
-            }),
+            ...make_system_group("nobody"),
+            ...make_system_group("administrators", {members: [11]}),
+            ...make_system_group("members", {members: [8, 11, 12]}),
+            ...make_system_group("everyone", {direct_subgroup_ids: [14]}),
         },
         channels: {
             9: make_channel({

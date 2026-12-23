@@ -8,7 +8,7 @@ import {UserProfileOverlay} from "../../src/user_profile/user_profile.tsx";
 import {open_user_profile} from "../../src/user_profile/user_profile_request.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel_info} from "../fixtures/example_channel.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
@@ -105,21 +105,12 @@ function profile_state(options: {admin?: boolean} = {}): AppState {
             },
         ],
         user_groups: {
-            10: make_user_group({id: 10, name: "role:owners", is_system_group: true}),
-            11: make_user_group({
-                id: 11,
-                name: "role:administrators",
-                is_system_group: true,
+            ...make_system_group("owners"),
+            ...make_system_group("administrators", {
                 members: options.admin === true ? [11] : [],
                 direct_subgroup_ids: [10],
             }),
-            14: make_user_group({
-                id: 14,
-                name: "role:members",
-                is_system_group: true,
-                members: [8, 11, 12],
-                direct_subgroup_ids: [11],
-            }),
+            ...make_system_group("members", {members: [8, 11, 12], direct_subgroup_ids: [11]}),
             30: make_user_group({id: 30, name: "hamletcharacters", members: [8]}),
             31: make_user_group({id: 31, name: "leadership", direct_subgroup_ids: [30]}),
             32: make_user_group({id: 32, name: "support", can_add_members_group: 14}),
