@@ -180,11 +180,21 @@
     transition: background-color 150ms;
 
     &:hover {
-        background: var(--color-background-channels-overlay-row-hover);
+        background: var(--color-background-quiet-hover);
     }
 
     &.is-highlighted {
-        background: var(--color-background-channels-overlay-row-highlighted);
+        background: var(--color-background-quiet-selected);
+    }
+}
+
+/* Quiet, so that the channels left to join stand out. */
+.channels-overlay-subscribe.action-button-quiet {
+    color: var(--color-text-muted);
+
+    &:hover:not(:disabled) {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
     }
 }
 
@@ -369,12 +379,12 @@
         border-color 150ms;
 
     &:hover {
-        background: var(--color-background-channels-overlay-row-hover);
+        background: var(--color-background-quiet-hover);
     }
 
     &:has(input:checked) {
         border-color: var(--color-border-input-focus);
-        background: var(--color-background-channels-overlay-row-highlighted);
+        background: var(--color-background-quiet-selected);
     }
 
     & input {

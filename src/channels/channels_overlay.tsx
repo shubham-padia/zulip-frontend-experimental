@@ -245,7 +245,7 @@ function ChannelRow(props: {
                 </span>
             </a>
             <Button
-                variant={props.is_subscribed ? "secondary" : "tinted"}
+                variant={props.is_subscribed ? "quiet" : "tinted"}
                 size="small"
                 class="channels-overlay-subscribe"
                 disabled={props.is_pending || !can_toggle()}
