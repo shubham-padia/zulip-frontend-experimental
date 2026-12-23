@@ -1,15 +1,11 @@
-import {expect, test} from "./fixtures.ts";
+import {expect, test, unique_name} from "./fixtures.ts";
 import {deactivate_user_group, get_user_group} from "./zulip_api.ts";
 
 // Iago is an administrator, who may create user groups.
 test.use({user_email: "iago@zulip.com", viewport: {width: 1440, height: 900}});
 
-function unique(prefix: string): string {
-    return `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-}
-
 test("creates a user group, leaves it and joins it again", async ({page, me}) => {
-    const name = unique("e2e-group-");
+    const name = unique_name("e2e-group-");
     await page.goto("/#feed");
     await page.getByRole("button", {name: "Main menu"}).click();
     await page.getByRole("menuitem", {name: "Group settings"}).click();
