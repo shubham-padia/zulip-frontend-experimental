@@ -1,9 +1,10 @@
-import {describe, expect, it} from "vitest";
+import {beforeAll, describe, expect, it} from "vitest";
 
 import {
     expand_reverse_template,
     reverse_linkify_text,
 } from "../../src/compose/reverse_linkifier.ts";
+import {load_linkifier_engine} from "../../src/markdown/linkifier_regex.ts";
 import type {Linkifier} from "../../src/state/types.ts";
 
 // As zulip/zulip's web/tests/compose_ui.test.cjs (Apache-2.0).
@@ -13,6 +14,8 @@ function linkifier(fields: Omit<Linkifier, "id">): Linkifier {
 }
 
 describe("reverse_linkify_text", () => {
+    beforeAll(load_linkifier_engine);
+
     it("shortens URLs that a linkifier makes", () => {
         const linkifiers = [
             linkifier({
