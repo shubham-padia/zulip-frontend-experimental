@@ -443,3 +443,8 @@ export function parse_channel_topic_list_hash(
         throw error;
     }
 }
+
+// A link to a narrow on the organization's server, for sharing.
+export function narrow_link(realm_url: string, hash: string): string {
+    return `${realm_url.replace(/\/$/, "")}/${hash}`;
+}

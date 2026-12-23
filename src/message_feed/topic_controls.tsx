@@ -16,7 +16,7 @@ import {
     MoreVerticalIcon,
 } from "../icons.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
-import {narrow_link} from "../popovers/channel_popover.tsx";
+import {narrow_link} from "../narrow_url.ts";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 import {is_resolving, toggle_topic_resolved} from "../popovers/topic_actions.ts";
 import {is_resolved} from "../resolved_topic.ts";

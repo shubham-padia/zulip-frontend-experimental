@@ -3,7 +3,7 @@
 // near the message.
 
 import type {NarrowUrlContext} from "./narrow_url.ts";
-import {encode_hash_component, narrow_to_hash} from "./narrow_url.ts";
+import {encode_hash_component, narrow_link, narrow_to_hash} from "./narrow_url.ts";
 import type {Message} from "./state/types.ts";
 
 // The hash of a link to the message, such as
@@ -30,5 +30,5 @@ export function message_url(
     context: NarrowUrlContext,
     realm_url: string,
 ): string {
-    return `${realm_url.replace(/\/$/, "")}/${message_hash(message, context)}`;
+    return narrow_link(realm_url, message_hash(message, context));
 }

@@ -6,6 +6,14 @@
 // as zulip/zulip's stream_color.get_recipient_bar_color adjusts
 // colors for the dark theme.
 
+// Zulip's channel color palette, from stream_color.ts, by rows.
+export const channel_color_palette = [
+    ["#a47462", "#c2726a", "#e4523d", "#e7664d", "#ee7e4a", "#f4ae55"],
+    ["#76ce90", "#53a063", "#94c849", "#bfd56f", "#fae589", "#f5ce6e"],
+    ["#a6dcbf", "#addfe5", "#a6c7e5", "#4f8de4", "#95a5fd", "#b0a5fd"],
+    ["#c2c2c2", "#c8bebf", "#c6a8ad", "#e79ab5", "#bd86e5", "#9987e1"],
+];
+
 type Oklch = {l: number; c: number; h: number};
 
 // Grays, such as #c2c2c2, stay gray: their hue is noise.

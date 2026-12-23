@@ -10,8 +10,8 @@ import {For} from "solid-js";
 
 import type {SubscriptionProperty} from "../api/channels.ts";
 import {update_subscription_properties} from "../api/channels.ts";
+import {channel_color_palette} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
-import {channel_color_palette} from "../popovers/channel_popover.tsx";
 import {SaveStatusIndicator, create_save_status} from "../settings/save_status.tsx";
 import {
     SettingsButton,
