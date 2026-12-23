@@ -5,6 +5,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Show, onSettled} from "solid-js";
 
+import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {$t} from "../i18n.ts";
 import {ArrowLeftIcon, CloseIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -28,6 +29,27 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
     onSettled(() => {
         filter_input?.focus();
     });
+
+    const rows = (): HTMLElement[] => [
+        ...(scroll_element?.querySelectorAll<HTMLElement>(".dm-row") ?? []),
+    ];
+    // As in the sidebar's other filters, Tab goes to the row that the
+    // arrow keys went to.
+    function handle_filter_key(event: KeyboardEvent): boolean {
+        if (event.key !== "Tab" || event.shiftKey) {
+            return filter.handle_key(event);
+        }
+        const key = filter.highlighted_key();
+        const row = rows().find(
+            (candidate) => candidate.closest<HTMLElement>(".dm-item")?.dataset["dmKey"] === key,
+        );
+        if (key === undefined || row === undefined) {
+            return false;
+        }
+        event.preventDefault();
+        row.focus();
+        return true;
+    }
 
     return (
         <div class="left-sidebar-zoomed">
@@ -63,7 +85,7 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
                     on_input={filter.on_input}
                     on_focus={filter.on_focus}
                     on_blur={filter.on_blur}
-                    handle_key={filter.handle_key}
+                    handle_key={handle_filter_key}
                 />
             </div>
             <div
@@ -71,6 +93,12 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
                     scroll_element = element;
                 }}
                 class="left-sidebar-scroll left-sidebar-zoomed-scroll"
+                onKeyDown={(event) => {
+                    move_focus_with_arrow_key(event, {
+                        rows: rows(),
+                        row_beside: (element) => element.closest<HTMLElement>(".dm-row"),
+                    });
+                }}
             >
                 <ul class="left-sidebar-list">
                     <For each={filter.dm_list().items} keyed={(item) => item.key}>

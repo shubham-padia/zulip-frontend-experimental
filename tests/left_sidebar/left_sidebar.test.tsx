@@ -851,6 +851,23 @@ it("filters the zoomed conversations and opens one from the keyboard", () => {
     expect(dm_names(container)).toHaveLength(11);
 });
 
+it("moves the focus from the zoomed conversations' filter to them", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const {container} = render_sidebar(undefined, state_with_many_dms());
+    container.querySelector<HTMLButtonElement>(".left-sidebar-more-dms")!.click();
+    flush();
+    const input = container.querySelector<HTMLInputElement>(".left-sidebar-dm-filter-input")!;
+    const rows = [
+        ...container.querySelectorAll<HTMLElement>(":scope .left-sidebar-zoomed .dm-row"),
+    ];
+    dm_filter_key(input, "ArrowDown");
+    dm_filter_key(input, "ArrowDown");
+    dm_filter_key(input, "Tab");
+    expect(document.activeElement).toBe(rows[1]);
+    rows[1]!.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown", bubbles: true}));
+    expect(document.activeElement).toBe(rows[2]);
+});
+
 it("shows the direct messages heading without conversations, unless filtering", () => {
     const state = make_state();
     state.recent_dm_conversations = {};
