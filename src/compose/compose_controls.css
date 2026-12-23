@@ -38,6 +38,7 @@
 .compose-widget-row > .row-move-handle,
 .compose-widget-row-no-handle {
     flex: none;
+    order: -1;
     width: calc(var(--scaled-px) * 16);
     margin: 0;
 }

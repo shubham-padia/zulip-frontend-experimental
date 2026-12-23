@@ -171,19 +171,6 @@ export function ComposeWidgetDialog(props: {
                             ]}
                             {...reorder.row_props(row.id)}
                         >
-                            <Show
-                                when={row.id !== last_id()}
-                                fallback={<span class="compose-widget-row-no-handle" />}
-                            >
-                                <reorder.Handle
-                                    id={row.id}
-                                    label={
-                                        is_poll()
-                                            ? $t({defaultMessage: "Move option"})
-                                            : $t({defaultMessage: "Move task"})
-                                    }
-                                />
-                            </Show>
                             <input
                                 type="text"
                                 class="field-input compose-widget-row-input"
@@ -241,6 +228,21 @@ export function ComposeWidgetDialog(props: {
                                     });
                                 }}
                             />
+                            {/* Shown first, but last with Tab, so that Tab goes
+                                from one field to the next. */}
+                            <Show
+                                when={row.id !== last_id()}
+                                fallback={<span class="compose-widget-row-no-handle" />}
+                            >
+                                <reorder.Handle
+                                    id={row.id}
+                                    label={
+                                        is_poll()
+                                            ? $t({defaultMessage: "Move option"})
+                                            : $t({defaultMessage: "Move task"})
+                                    }
+                                />
+                            </Show>
                         </li>
                     )}
                 </For>
