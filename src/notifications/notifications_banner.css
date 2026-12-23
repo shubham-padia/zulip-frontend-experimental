@@ -1,16 +1,23 @@
-/* The Frosted prototype's draft card (.draft), as a sheet on the
-   wash: its text above a row of small buttons. */
+/* A flat strip at the top of the sheet, with its buttons beside the
+   text, or below it without the room. */
 .notifications-banner {
+    display: flex;
     flex: none;
-    background-color: var(--color-background-sheet);
-    border: 1px solid var(--color-line);
-    border-radius: 8px;
-    box-shadow: var(--box-shadow-sheet);
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    padding: 8px 24px;
+    border-block-end: 1px solid var(--color-line);
+
+    @container app (width < 51.2em) {
+        padding-inline: 16px;
+    }
 }
 
 .notifications-banner-message {
+    flex: 1 1 calc(var(--scaled-px) * 280);
     margin: 0;
-    padding: 10px 16px;
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-default);
 }
 
@@ -18,5 +25,4 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 0 16px 12px;
 }
