@@ -15,6 +15,7 @@ import {
     update_user_group_members,
 } from "../api/user_profile.ts";
 
+import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {set_presences, update_presences} from "./presence.ts";
 import type {AppActions, AppState} from "./types.ts";
@@ -46,7 +47,7 @@ export function create_people_actions(context: {
     const {account, state, update, signal} = context;
 
     function channel_name(channel_id: number): string | undefined {
-        return (state.channels[channel_id] ?? state.unsubscribed_channels[channel_id])?.name;
+        return get_channel_info(state, channel_id)?.name;
     }
 
     // Older servers answer for one channel at a time. The client

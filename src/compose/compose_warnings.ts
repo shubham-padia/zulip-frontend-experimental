@@ -10,6 +10,7 @@
 import {can_subscribe_others, has_content_access} from "../channels/channel_permissions.ts";
 import {full_name_matches_wildcard_mention} from "../people.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import {find_users_by_name, get_sub_by_name} from "../state/find_by_name.ts";
 import type {AppState} from "../state/types.ts";
 import {get_recursive_group_members, get_user_group_from_name} from "../state/user_groups.ts";
@@ -237,8 +238,7 @@ function channel_warnings(
         warnings.push({kind: "group_not_subscribed", channel_id, group_id: group.id});
     }
     for (const linked_channel_id of find_channel_links(content, state)) {
-        const linked =
-            state.channels[linked_channel_id] ?? state.unsubscribed_channels[linked_channel_id];
+        const linked = get_channel_info(state, linked_channel_id);
         if (
             linked === undefined ||
             !linked.invite_only ||
@@ -293,8 +293,7 @@ export function channels_needing_subscribers(
     const private_links = find_channel_links(content, state).filter(
         (channel_id) =>
             channel_id !== recipient.channel_id &&
-            (state.channels[channel_id] ?? state.unsubscribed_channels[channel_id])?.invite_only ===
-                true,
+            get_channel_info(state, channel_id)?.invite_only === true,
     );
     const channel_ids =
         needs_target || private_links.length > 0 ? [recipient.channel_id, ...private_links] : [];

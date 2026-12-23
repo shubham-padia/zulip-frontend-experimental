@@ -7,6 +7,7 @@ import type {Accessor} from "solid-js";
 import {createMemo} from "solid-js";
 
 import {sorted_other_user_ids} from "../people.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import type {TopicsPolicyState} from "../state/topics_policy.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState, Message} from "../state/types.ts";
@@ -45,7 +46,7 @@ export function unfaded_recipient(
     if (channel_id === undefined) {
         return undefined;
     }
-    const channel = state.channels[channel_id] ?? state.unsubscribed_channels[channel_id];
+    const channel = get_channel_info(state, channel_id);
     if (channel === undefined) {
         return undefined;
     }
