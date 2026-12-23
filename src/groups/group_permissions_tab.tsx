@@ -9,13 +9,14 @@ import {update_channel} from "../api/channels.ts";
 import type {Params} from "../api/client.ts";
 import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
-import {ChannelIcon} from "../icons.tsx";
+import {ChannelIcon, LockIcon} from "../icons.tsx";
 import {update_realm} from "../settings/api/realm.ts";
 import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
-import {SettingsCheckbox} from "../settings/settings_controls.tsx";
+import {SettingsCheckbox, SettingsEmptyState} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 import {get_display_group_name} from "../state/user_groups.ts";
+import {EmptyStateIcon} from "../views/empty_state.tsx";
 
 import type {AssignedPermission, KeptPermissionReason} from "./assigned_permissions.ts";
 import {
@@ -156,11 +157,14 @@ export function GroupPermissionsTab(props: {group: UserGroup}): JSX.Element {
             <Show
                 when={all_permissions().length > 0}
                 fallback={
-                    <p class="group-settings-empty">
-                        {props.group.is_system_group
-                            ? $t({defaultMessage: "This role has no assigned permissions."})
-                            : $t({defaultMessage: "This group has no assigned permissions."})}
-                    </p>
+                    <div class="group-settings-empty">
+                        <EmptyStateIcon icon={<LockIcon class="app-icon" />} />
+                        <SettingsEmptyState>
+                            {props.group.is_system_group
+                                ? $t({defaultMessage: "This role has no assigned permissions."})
+                                : $t({defaultMessage: "This group has no assigned permissions."})}
+                        </SettingsEmptyState>
+                    </div>
                 }
             >
                 <Show when={none_allowed()}>
