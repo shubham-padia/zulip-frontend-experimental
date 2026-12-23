@@ -17,6 +17,7 @@ import {trap_tab} from "../focus_trap.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
 import {is_page_rtl} from "../layout/page_direction.ts";
 
+import {menu_focus_key, move_menu_focus} from "./menu_keys.ts";
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position, mirrored_placement} from "./popover_position.ts";
 import {end_popover, focus_popover, is_sheet_mode, place_popover} from "./popover_sheet.ts";
@@ -101,54 +102,6 @@ function shows_focus(element: Element): boolean {
         // tests', shows all focus.
         return true;
     }
-}
-
-// The key that moves the menu focus for a key press: the arrow
-// keys, Home and End, and as in Zulip, J and K for down and up.
-function menu_focus_key(event: KeyboardEvent): string {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-        return event.key;
-    }
-    switch (event.key.toLowerCase()) {
-        case "j":
-            return "ArrowDown";
-        case "k":
-            return "ArrowUp";
-    }
-    return event.key;
-}
-
-// Moves focus between the items for the arrow, Home and End keys,
-// wrapping around. Returns whether it handled the key. As in
-// Zulip's popover_items_handle_keyboard, an item whose focus the
-// user has not seen, such as the first item of a menu opened with
-// the mouse, counts as no item, so that the first arrow key press
-// shows the first or last item rather than skip one.
-export function move_menu_focus(popover: HTMLElement, key: string, focus_unseen = false): boolean {
-    const items = popover_menu_items(popover);
-    if (items.length === 0) {
-        return false;
-    }
-    const index = focus_unseen ? -1 : items.findIndex((item) => item === document.activeElement);
-    let next: number;
-    switch (key) {
-        case "ArrowDown":
-            next = index + 1;
-            break;
-        case "ArrowUp":
-            next = index <= 0 ? items.length - 1 : index - 1;
-            break;
-        case "Home":
-            next = 0;
-            break;
-        case "End":
-            next = items.length - 1;
-            break;
-        default:
-            return false;
-    }
-    items[next % items.length]!.focus();
-    return true;
 }
 
 export function Popover(props: {
@@ -238,7 +191,7 @@ export function Popover(props: {
             trap_tab(popover, event);
         } else if (
             !is_typing_target(event.target) &&
-            move_menu_focus(popover, menu_focus_key(event), focus_unseen)
+            move_menu_focus(popover_menu_items(popover), menu_focus_key(event), focus_unseen)
         ) {
             event.preventDefault();
         }
