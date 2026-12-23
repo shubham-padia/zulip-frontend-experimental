@@ -47,3 +47,14 @@ export function get_status_emoji(
     const status = state.user_status_emoji[user_id];
     return status === undefined ? undefined : status_emoji_dict(state, status);
 }
+
+// Whether a user has a status: a text, an emoji or both.
+export function has_user_status(
+    state: Pick<AppState, "user_status_emoji" | "user_status_texts" | "realm_emoji">,
+    user_id: number,
+): boolean {
+    return (
+        state.user_status_texts[user_id] !== undefined ||
+        get_status_emoji(state, user_id) !== undefined
+    );
+}
