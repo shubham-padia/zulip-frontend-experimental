@@ -16,18 +16,24 @@
     );
 }
 
-.invite-dialog {
-    width: min(var(--scaled-px) * 560, calc(100vw - 32px));
-    height: fit-content;
-    max-height: calc(100vh - 64px);
-    /* It never fills a phone's screen, as the Channels overlay does. */
-    border-radius: var(--border-radius-dialog);
+/* On a phone, it takes the whole screen, as the Channels overlay. */
+@container app (width >= 32em) {
+    .invite-dialog {
+        width: min(var(--scaled-px) * 560, calc(100vw - 32px));
+        height: fit-content;
+        max-height: calc(100vh - 64px);
+    }
 }
 
 .invite-form {
     display: flex;
     flex-direction: column;
     max-height: calc(100vh - 66px);
+
+    @container app (width < 32em) {
+        height: 100%;
+        max-height: none;
+    }
 }
 
 .invite-fields {
@@ -38,6 +44,10 @@
     min-height: 0;
     padding: 8px 20px 18px;
     overflow-y: auto;
+
+    @container app (width < 32em) {
+        padding-inline: 16px;
+    }
 
     &:has(> :disabled) {
         opacity: 0.6;
