@@ -21,6 +21,11 @@
     height: var(--conversation-group-picture-size, 70%);
     border-radius: var(--conversation-group-picture-radius, 25%);
 
+    /* The second picture would cut through its letters. */
+    &:first-child::before {
+        content: none;
+    }
+
     + .conversation-picture {
         inset: auto;
         inset-block-end: 0;
