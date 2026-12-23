@@ -142,10 +142,10 @@ function NotificationTriggersSubsection(props: {source: SettingsSource}): JSX.El
                     {binding.status()}
                 </>
             }
+            description={$t({
+                defaultMessage: "Configure how Zulip notifies you about new messages.",
+            })}
         >
-            <p class="settings-subsection-description">
-                {$t({defaultMessage: "Configure how Zulip notifies you about new messages."})}
-            </p>
             <div class="notification-table-wrapper">
                 <table class="notification-table">
                     <thead>
@@ -592,19 +592,17 @@ function TopicNotificationsSubsection(props: {source: SettingsSource}): JSX.Elem
             title={$t({defaultMessage: "Topic notifications"})}
             help_url="/help/topic-notifications"
             status={binding.status()}
+            description={$t_jsx(
+                {
+                    defaultMessage:
+                        "You will automatically follow topics that you have configured to both <z-follow>follow</z-follow> and <z-unmute>unmute</z-unmute>.",
+                },
+                {
+                    "z-follow": help_link("/help/follow-a-topic"),
+                    "z-unmute": help_link("/help/mute-a-topic"),
+                },
+            )}
         >
-            <p class="settings-subsection-description">
-                {$t_jsx(
-                    {
-                        defaultMessage:
-                            "You will automatically follow topics that you have configured to both <z-follow>follow</z-follow> and <z-unmute>unmute</z-unmute>.",
-                    },
-                    {
-                        "z-follow": help_link("/help/follow-a-topic"),
-                        "z-unmute": help_link("/help/mute-a-topic"),
-                    },
-                )}
-            </p>
             <BoundSelect
                 binding={binding}
                 name="automatically_follow_topics_policy"

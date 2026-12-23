@@ -32,6 +32,7 @@ export function BoundCheckbox(props: {
             label_extra={
                 props.reset === false ? undefined : props.binding.reset_button([props.name])
             }
+            saves_at_once={props.binding.source === "user"}
             on_change={(checked) => {
                 void props.binding.set(props.name, checked);
             }}

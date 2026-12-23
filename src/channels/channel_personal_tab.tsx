@@ -87,6 +87,7 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
                 status={<SaveStatusIndicator status={personal_status.status()} />}
             >
                 <SettingsCheckbox
+                    saves_at_once
                     label={$t({defaultMessage: "Pin channel to top of left sidebar"})}
                     checked={props.channel.pin_to_top}
                     on_change={(checked) => {
@@ -147,6 +148,7 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
                     </SettingsButton>
                 </div>
                 <SettingsCheckbox
+                    saves_at_once
                     label={$t({defaultMessage: "Mute channel"})}
                     help_url="/help/mute-a-channel"
                     checked={props.channel.is_muted}
@@ -157,6 +159,7 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
                 <For each={notification_settings}>
                     {(setting) => (
                         <SettingsCheckbox
+                            saves_at_once
                             label={notification_label(setting)}
                             {...(setting === "push_notifications" && {
                                 help_url:

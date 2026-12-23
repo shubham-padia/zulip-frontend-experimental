@@ -46,6 +46,7 @@ export function PrivacySubsection(): JSX.Element {
             status={<SaveStatusIndicator status={privacy_status.status()} />}
         >
             <SettingsCheckbox
+                saves_at_once
                 label={$t({
                     defaultMessage: "Let recipients see when I'm typing direct messages",
                 })}
@@ -55,6 +56,7 @@ export function PrivacySubsection(): JSX.Element {
                 }}
             />
             <SettingsCheckbox
+                saves_at_once
                 label={$t({
                     defaultMessage: "Let recipients see when I'm typing messages in channels",
                 })}
@@ -64,6 +66,7 @@ export function PrivacySubsection(): JSX.Element {
                 }}
             />
             <SettingsCheckbox
+                saves_at_once
                 label={$t({defaultMessage: "Let others see when I've read messages"})}
                 checked={user_setting("send_read_receipts")}
                 help_url="/help/read-receipts"
@@ -78,6 +81,7 @@ export function PrivacySubsection(): JSX.Element {
                 }}
             />
             <SettingsCheckbox
+                saves_at_once
                 label={
                     <>
                         {$t({defaultMessage: "Display my availability to other users"})} (
@@ -92,6 +96,7 @@ export function PrivacySubsection(): JSX.Element {
             />
             <Show when={has_data_export_setting()}>
                 <SettingsCheckbox
+                    saves_at_once
                     label={$t({defaultMessage: "Let administrators export my private data"})}
                     checked={user_setting("allow_private_data_export") || export_without_consent()}
                     disabled={export_without_consent()}

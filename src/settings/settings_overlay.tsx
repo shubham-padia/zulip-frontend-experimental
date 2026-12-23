@@ -285,6 +285,9 @@ export function SettingsOverlay(props: {
                 }}
             >
                 <div class="settings-nav-column">
+                    <Show when={!is_narrow()}>
+                        <p class="settings-nav-title">{$t({defaultMessage: "Settings"})}</p>
+                    </Show>
                     <SegmentedLinks<SettingsTab>
                         class="settings-tabs"
                         label={$t({defaultMessage: "Settings categories"})}
@@ -350,11 +353,9 @@ export function SettingsOverlay(props: {
                             />
                         </Show>
                         <h1 class="settings-header-title">
-                            <span class="settings-header-prefix">{tab_title(props.route.tab)}</span>
-                            <span class="settings-header-section">
-                                {" / "}
-                                {current_section().label()}
-                            </span>
+                            {show_nav_only()
+                                ? tab_title(props.route.tab)
+                                : current_section().label()}
                         </h1>
                         <IconButton
                             class="settings-close-button"

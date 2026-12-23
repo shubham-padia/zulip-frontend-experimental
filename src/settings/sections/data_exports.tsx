@@ -235,7 +235,7 @@ export function DataExportsSection(): JSX.Element {
 
     return (
         <div class="data-exports-section">
-            <SettingsSubsection>
+            <SettingsSubsection plain>
                 <h3 class="data-exports-title">
                     {$t({defaultMessage: "Export organization"})}
                     <HelpLink url="/help/export-your-organization" />
@@ -290,7 +290,7 @@ export function DataExportsSection(): JSX.Element {
                     </div>
                 </Show>
             </SettingsSubsection>
-            <SettingsSubsection>
+            <SettingsSubsection plain>
                 <SegmentedTabs
                     class="settings-section-tabs"
                     label={$t({defaultMessage: "Data exports"})}
