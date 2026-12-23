@@ -91,6 +91,19 @@ export function get_recipient_names(
     return get_recipients(user_ids, state, options).map((recipient) => recipient.name);
 }
 
+// The recipients of a direct message that the user has not sent yet,
+// such as "You and Iago".
+export function unsent_dm_label(user_ids: readonly number[], state: PeopleState): string {
+    if (is_conversation_with_self(user_ids, state)) {
+        return $t({defaultMessage: "You"});
+    }
+    const recipients = intl.formatList(get_recipient_names(user_ids, state), {
+        style: "long",
+        type: "unit",
+    });
+    return $t({defaultMessage: "You and {recipients}"}, {recipients});
+}
+
 // As people.dm_matches_search_string: whether a direct message
 // conversation with these users matches search text, such as the
 // left sidebar's filter.

@@ -4,12 +4,12 @@
 // next one first, each under its own recipient header.
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo} from "solid-js";
+import {For, Match, Switch, createMemo} from "solid-js";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
-import {$t, intl} from "../i18n.ts";
+import {$t} from "../i18n.ts";
 import {CalendarIcon, ChannelIcon, ChevronRightIcon, navigation_icons} from "../icons.tsx";
-import {get_recipient_names, is_conversation_with_self} from "../people.ts";
+import {unsent_dm_label} from "../people.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
@@ -28,14 +28,7 @@ function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Elemen
     return (
         <>
             <span class="scheduled-message-channel">
-                <Show
-                    when={channel()}
-                    fallback={<navigation_icons.channel class="scheduled-message-recipient-icon" />}
-                >
-                    {(found) => (
-                        <ChannelIcon class="scheduled-message-recipient-icon" channel={found()} />
-                    )}
-                </Show>
+                <ChannelIcon class="scheduled-message-recipient-icon" channel={channel()} />
                 <span class="scheduled-message-channel-name">
                     {channel()?.name ?? $t({defaultMessage: "Unknown channel"})}
                 </span>
@@ -55,20 +48,10 @@ function ChannelRecipient(props: {stream_id: number; topic: string}): JSX.Elemen
 
 function DirectMessageRecipient(props: {user_ids: number[]}): JSX.Element {
     const {state} = use_app();
-    const label = (): string => {
-        if (is_conversation_with_self(props.user_ids, state)) {
-            return $t({defaultMessage: "You"});
-        }
-        const recipients = intl.formatList(get_recipient_names(props.user_ids, state), {
-            style: "long",
-            type: "unit",
-        });
-        return $t({defaultMessage: "You and {recipients}"}, {recipients});
-    };
     return (
         <span class="scheduled-message-dm">
             <navigation_icons.direct_message class="scheduled-message-recipient-icon" />
-            <span class="scheduled-message-dm-label">{label()}</span>
+            <span class="scheduled-message-dm-label">{unsent_dm_label(props.user_ids, state)}</span>
         </span>
     );
 }
