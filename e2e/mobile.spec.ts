@@ -132,8 +132,14 @@ test("leaving a search gives the bar back", async ({page, me, othello}) => {
     await navbar.getByRole("button", {name: "Search", exact: true}).tap();
     const input = page.getByRole("combobox", {name: "Search"});
     await input.fill(topic);
-    await input.press("Enter");
-    await expect(page).toHaveURL(/#narrow\/.*search/);
+    await input.press("Shift+Enter");
+    await expect(page).toHaveURL(/#narrow\/search\//);
+    await expect(input).toBeHidden();
+
+    // The search takes the place of the title, and a tap edits it.
+    await navbar.getByRole("button", {name: `Search ${topic}`}).tap();
+    await expect(input).toHaveValue(topic);
+    await page.getByRole("dialog", {name: "Search"}).getByRole("button", {name: "Close"}).tap();
     await expect(input).toBeHidden();
 
     await page.goBack();

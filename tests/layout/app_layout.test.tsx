@@ -384,6 +384,22 @@ describe("AppLayout", () => {
         expect(container.querySelector(".phone-bar-name")!.textContent).toBe("Denmark");
     });
 
+    it("shows a search in place of a phone's title", async () => {
+        const {container} = await render_at("#narrow/search/lunch");
+        const shows_search = (): boolean => {
+            flush();
+            return container.querySelector(".phone-bar-with-search") !== null;
+        };
+        expect(shows_search()).toBe(true);
+        expect(container.querySelector(".search-box-text")!.textContent).toBe("lunch");
+        await go_to("#narrow/channel/9-Denmark");
+        expect(shows_search()).toBe(false);
+        await go_to("#narrow/is/unread");
+        expect(shows_search()).toBe(true);
+        await go_to("#inbox");
+        expect(shows_search()).toBe(false);
+    });
+
     it("titles a phone's main screens", async () => {
         const {container} = await render_at("#recent");
         const title = (): string | null | undefined => {

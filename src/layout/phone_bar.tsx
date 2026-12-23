@@ -1,6 +1,7 @@
 // The bar at the top of a phone's screen: a large title over the
 // screens that the tabs at the bottom lead to, and in a conversation
-// its name, with a button to go back and a menu with the rest.
+// its name, with a button to go back and a menu with the rest. Over
+// the results of a search, the search takes the place of the name.
 
 import "./phone_bar.css";
 
@@ -19,6 +20,7 @@ import {
 } from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
+import {is_search_narrow} from "../search/filter_narrow_text.ts";
 import {SearchBox} from "../search/search_box.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
@@ -152,8 +154,21 @@ export function PhoneBar(props: {
 }): JSX.Element {
     const {state, actions} = use_app();
     let title_button: HTMLButtonElement | undefined;
+    const shows_search = (): boolean =>
+        props.title === undefined &&
+        props.user_list?.open !== true &&
+        props.search_narrow?.kind === "filter" &&
+        is_search_narrow(props.search_narrow.terms, state);
     return (
-        <header class={["phone-bar frame-colors", {"phone-bar-main": props.title !== undefined}]}>
+        <header
+            class={[
+                "phone-bar frame-colors",
+                {
+                    "phone-bar-main": props.title !== undefined,
+                    "phone-bar-with-search": shows_search(),
+                },
+            ]}
+        >
             <Switch
                 fallback={
                     <>

@@ -64,6 +64,30 @@
     letter-spacing: -0.024em;
 }
 
+/* The search bar, as on wide screens. The title stays for screen
+   readers. */
+.phone-bar-with-search {
+    .phone-bar-title {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+    }
+
+    .search-box {
+        flex: 1;
+    }
+
+    .search-box .search-box-open-button {
+        display: none;
+    }
+
+    .search-box-field {
+        display: flex;
+        height: 40px;
+    }
+}
+
 .phone-bar-title-button {
     display: block;
     width: 100%;
