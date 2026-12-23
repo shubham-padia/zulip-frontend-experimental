@@ -6,6 +6,7 @@ import {createEffect, onSettled} from "solid-js";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
+import {narrow_key} from "../state/narrow_key.ts";
 
 function reveal(element: Element, container: Element): void {
     const rect = element.getBoundingClientRect();
@@ -77,19 +78,22 @@ export function use_current_row_glide(options: {
             const view = options.view();
             const channel_id = narrow_place(view.narrow).channel_id;
             return {
-                view,
+                // By value, as the effect also runs when the channel
+                // gets a topic.
+                view_key: view.narrow === undefined ? view.hash : narrow_key(view.narrow),
                 channel_id,
                 has_topics: channel_id !== undefined && (state.topics[channel_id] ?? []).length > 0,
             };
         },
-        ({channel_id, has_topics}, previous) => {
+        ({view_key, channel_id, has_topics}, previous) => {
             const reveals_channel =
                 channel_id !== previous?.channel_id || has_topics !== previous?.has_topics;
             requestAnimationFrame(() => {
                 if (reveals_channel) {
                     reveal_channel();
                 }
-                place_glide(true);
+                // The user may have scrolled away from the current row.
+                place_glide(reveals_channel || view_key !== previous?.view_key);
             });
         },
     );
