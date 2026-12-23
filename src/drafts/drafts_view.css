@@ -27,9 +27,12 @@
 }
 
 .drafts-list {
-    /* In line with the senders' pictures in a feed. */
-    max-width: calc(var(--scaled-px) * 900);
-    padding: 14px var(--message-row-padding-inline) 20px;
+    /* As wide as the cards of a feed. */
+    padding: 12px 12px 20px;
+
+    @media (width < 768px) {
+        padding-inline: 8px;
+    }
 }
 
 .drafts-select-all-button,
