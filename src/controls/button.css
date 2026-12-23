@@ -70,7 +70,6 @@
         color: var(--color-text-default);
         background-color: var(--color-background-control);
         border-color: var(--color-line-strong);
-        box-shadow: var(--box-shadow-control);
 
         /* The tints are translucent, so they go over its surface. */
         &:hover:not(:disabled, [aria-disabled="true"]) {

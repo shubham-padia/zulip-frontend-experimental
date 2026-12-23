@@ -280,7 +280,6 @@
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-field);
     background-color: var(--color-background-input);
-    box-shadow: var(--box-shadow-control);
 }
 
 .settings-radio-list-row {
