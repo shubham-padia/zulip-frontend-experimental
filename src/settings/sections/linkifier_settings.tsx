@@ -85,6 +85,34 @@ function LinkifierExample(props: {linkifier: Linkifier}): JSX.Element {
     );
 }
 
+// A text field of the dialog, with its error below it.
+function LinkifierTextField(props: {
+    id: string;
+    label: string;
+    placeholder: string;
+    value: string;
+    error: string | undefined;
+    on_input: (value: string) => void;
+}): JSX.Element {
+    return (
+        <>
+            <label class="org-list-dialog-label" for={props.id}>
+                {props.label}
+            </label>
+            <SettingsTextInput
+                id={props.id}
+                class="org-list-dialog-input org-list-monospace-input"
+                value={props.value}
+                placeholder={props.placeholder}
+                on_input={props.on_input}
+            />
+            <Show when={props.error}>
+                {(error) => <SettingsFieldError>{error()}</SettingsFieldError>}
+            </Show>
+        </>
+    );
+}
+
 // The add and edit dialog's fields, as linkifier_form_fields.hbs.
 function LinkifierFormFields(props: {
     fields: LinkifierFields;
@@ -105,47 +133,53 @@ function LinkifierFormFields(props: {
     // a new template in.
     const alternative_rows = (): string[] => [...props.fields.alternative_url_templates, ""];
 
-    const field = (
-        key: "example_input" | "pattern" | "url_template" | "reverse_template",
-        label: string,
-        placeholder: string,
-    ): JSX.Element => (
-        <>
-            <label class="org-list-dialog-label" for={`${id}-${key}`}>
-                {label}
-            </label>
-            <SettingsTextInput
-                id={`${id}-${key}`}
-                class="org-list-dialog-input org-list-monospace-input"
-                value={props.fields[key]}
-                placeholder={placeholder}
-                on_input={(value) => {
-                    set({[key]: value});
-                }}
-            />
-            <Show when={props.errors[key]}>
-                {(error) => <SettingsFieldError>{error()}</SettingsFieldError>}
-            </Show>
-        </>
-    );
-
     return (
         <>
             <Show when={has_examples()}>
-                {field("example_input", $t({defaultMessage: "Example text to linkify"}), "#2468")}
+                <LinkifierTextField
+                    id={`${id}-example_input`}
+                    label={$t({defaultMessage: "Example text to linkify"})}
+                    placeholder="#2468"
+                    value={props.fields.example_input}
+                    error={props.errors.example_input}
+                    on_input={(example_input) => {
+                        set({example_input});
+                    }}
+                />
             </Show>
-            {field("pattern", $t({defaultMessage: "Pattern"}), "#(?P<id>[0-9]+)")}
-            {field(
-                "url_template",
-                $t({defaultMessage: "URL template"}),
-                "https://github.com/zulip/zulip/issues/{id}",
-            )}
+            <LinkifierTextField
+                id={`${id}-pattern`}
+                label={$t({defaultMessage: "Pattern"})}
+                placeholder="#(?P<id>[0-9]+)"
+                value={props.fields.pattern}
+                error={props.errors.pattern}
+                on_input={(pattern) => {
+                    set({pattern});
+                }}
+            />
+            <LinkifierTextField
+                id={`${id}-url_template`}
+                label={$t({defaultMessage: "URL template"})}
+                placeholder="https://github.com/zulip/zulip/issues/{id}"
+                value={props.fields.url_template}
+                error={props.errors.url_template}
+                on_input={(url_template) => {
+                    set({url_template});
+                }}
+            />
             <Show when={has_examples()}>
-                {field(
-                    "reverse_template",
-                    $t({defaultMessage: "Auto-convert pasted URLs matching the template to"}),
-                    "#{id}",
-                )}
+                <LinkifierTextField
+                    id={`${id}-reverse_template`}
+                    label={$t({
+                        defaultMessage: "Auto-convert pasted URLs matching the template to",
+                    })}
+                    placeholder="#{id}"
+                    value={props.fields.reverse_template}
+                    error={props.errors.reverse_template}
+                    on_input={(reverse_template) => {
+                        set({reverse_template});
+                    }}
+                />
             </Show>
             <Show when={has_alternatives()}>
                 <span class="org-list-dialog-label">
