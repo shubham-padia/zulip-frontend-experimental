@@ -118,3 +118,27 @@ export function PartialMoveText(props: {limit: MoveTimeLimit}): JSX.Element {
         </>
     );
 }
+
+// How many messages move. Without the whole topic at hand, the count
+// is not exact.
+export function MovedCount(props: {count: number; exact: boolean}): JSX.Element {
+    return (
+        <p class="message-move-count">
+            {props.exact
+                ? $t(
+                      {
+                          defaultMessage:
+                              "{count, plural, one {# message} other {# messages}} will be moved.",
+                      },
+                      {count: props.count},
+                  )
+                : $t(
+                      {
+                          defaultMessage:
+                              "At least {count, plural, one {# message} other {# messages}} will be moved.",
+                      },
+                      {count: props.count},
+                  )}
+        </p>
+    );
+}
