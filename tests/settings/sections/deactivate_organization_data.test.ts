@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 
-import type {DeletionLimits} from "../../src/settings/sections/deactivate_organization_data.ts";
+import type {DeletionLimits} from "../../../src/settings/sections/deactivate_organization_data.ts";
 import {
     custom_deletion_label,
     custom_deletion_minutes,
@@ -9,7 +9,7 @@ import {
     deletion_description,
     deletion_limits,
     deletion_options,
-} from "../../src/settings/sections/deactivate_organization_data.ts";
+} from "../../../src/settings/sections/deactivate_organization_data.ts";
 
 const day = 24 * 60;
 const now = new Date("2026-12-01T12:00:00Z");

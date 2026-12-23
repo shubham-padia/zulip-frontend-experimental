@@ -6,10 +6,10 @@ import {
     last_active_or_joined_timestamp,
     read_user_details,
     user_matches_text,
-} from "../../src/settings/sections/people_data.ts";
-import {is_only_owner} from "../../src/state/permissions.ts";
-import {ROLE_MEMBER, ROLE_OWNER} from "../../src/user_roles.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+} from "../../../src/settings/sections/people_data.ts";
+import {is_only_owner} from "../../../src/state/permissions.ts";
+import {ROLE_MEMBER, ROLE_OWNER} from "../../../src/user_roles.ts";
+import {make_app_state, make_user} from "../../fixtures/app_state.ts";
 
 describe("people_data", () => {
     it("reads the details of active and deactivated users", () => {

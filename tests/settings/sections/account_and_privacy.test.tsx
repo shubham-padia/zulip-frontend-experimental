@@ -1,11 +1,11 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {AccountAndPrivacySection} from "../../src/settings/sections/account_and_privacy.tsx";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
-import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+import {AccountAndPrivacySection} from "../../../src/settings/sections/account_and_privacy.tsx";
+import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 

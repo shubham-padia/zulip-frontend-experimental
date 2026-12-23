@@ -9,7 +9,6 @@ import {stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
 import {choose_dropdown_option} from "../../fixtures/settings_dropdown.ts";
-
 import {
     capture_link_clicks,
     cell_texts,
@@ -18,7 +17,7 @@ import {
     settle,
     stub_dialogs,
     type_into,
-} from "./section_helpers.ts";
+} from "../../fixtures/settings_section.ts";
 
 let rendered: RenderedApp | undefined;
 

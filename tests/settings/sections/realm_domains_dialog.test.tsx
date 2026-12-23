@@ -1,9 +1,9 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {RealmDomainsDialog} from "../../src/settings/sections/realm_domains_dialog.tsx";
-import {find_by_name} from "../fixtures/accessible_name.ts";
-import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {RealmDomainsDialog} from "../../../src/settings/sections/realm_domains_dialog.tsx";
+import {find_by_name} from "../../fixtures/accessible_name.ts";
+import {json_response, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import {
     DESDEMONA,
     button,
@@ -11,9 +11,9 @@ import {
     request_params,
     settle,
     type_into,
-} from "../fixtures/realm_sections.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+} from "../../fixtures/realm_sections.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 

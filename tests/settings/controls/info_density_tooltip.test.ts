@@ -1,6 +1,6 @@
 import {expect, it} from "vitest";
 
-import {info_density_tooltip} from "../../src/settings/controls/info_density_tooltip.ts";
+import {info_density_tooltip} from "../../../src/settings/controls/info_density_tooltip.ts";
 
 it("tells what a font size button does now", () => {
     const tooltip = (value: number, action: "default" | "decrease" | "increase"): object =>

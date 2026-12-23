@@ -17,7 +17,7 @@ import {
     read_external_account_types,
     read_field_types,
     read_profile_fields,
-} from "../../src/settings/sections/profile_field_data.ts";
+} from "../../../src/settings/sections/profile_field_data.ts";
 
 const field_types = {
     SHORT_TEXT: {id: 1, name: "Short text"},

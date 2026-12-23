@@ -1,23 +1,23 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {DefaultChannelsSettings} from "../../src/settings/sections/default_channels.tsx";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {DefaultChannelsSettings} from "../../../src/settings/sections/default_channels.tsx";
+import {make_app_state, make_user} from "../../fixtures/app_state.ts";
 import {
     json_response,
     request_url,
     stub_fetch_routes,
     success_response,
-} from "../fixtures/fetch.ts";
-import {stub_popover_api} from "../fixtures/popover.ts";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+} from "../../fixtures/fetch.ts";
+import {stub_popover_api} from "../../fixtures/popover.ts";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 import {
     choose_dropdown_option,
     close_dropdown,
     dropdown_option_names,
     open_dropdown,
-} from "../fixtures/settings_dropdown.ts";
+} from "../../fixtures/settings_dropdown.ts";
 
 let rendered: RenderedApp | undefined;
 

@@ -1,16 +1,16 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
-import {$t} from "../../src/i18n.ts";
-import {TrashIcon} from "../../src/icons.tsx";
-import {SettingsIconButton} from "../../src/settings/controls/settings_icon_button.tsx";
+import {$t} from "../../../src/i18n.ts";
+import {TrashIcon} from "../../../src/icons.tsx";
+import {SettingsIconButton} from "../../../src/settings/controls/settings_icon_button.tsx";
 import {
     SettingsListIntro,
     TaggedText,
     tag_marker,
-} from "../../src/settings/controls/settings_list.tsx";
-import {SettingsListHeader} from "../../src/settings/controls/settings_list_header.tsx";
-import type {RenderedApp} from "../fixtures/render_with_app.tsx";
-import {render_with_app} from "../fixtures/render_with_app.tsx";
+} from "../../../src/settings/controls/settings_list.tsx";
+import {SettingsListHeader} from "../../../src/settings/controls/settings_list_header.tsx";
+import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
+import {render_with_app} from "../../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 

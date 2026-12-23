@@ -17,7 +17,7 @@ import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import {choose_dropdown_option} from "../fixtures/settings_dropdown.ts";
-import {stub_dialogs} from "../settings/sections/section_helpers.ts";
+import {stub_dialogs} from "../fixtures/settings_section.ts";
 
 let rendered: RenderedApp | undefined;
 
