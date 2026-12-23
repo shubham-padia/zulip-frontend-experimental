@@ -399,6 +399,8 @@ export function AppLayout(): JSX.Element {
                 {
                     "app-layout-fluid": state.user_settings.fluid_layout_width,
                     "app-layout-phone-main": is_phone() && phone_title() !== undefined,
+                    "app-layout-phone-main-feed":
+                        narrow() !== undefined && open_overlay() === undefined,
                     "app-layout-without-user-list": !show_user_list(),
                     "app-layout-left-sidebar-hidden": hidden_sidebars().left,
                     "app-layout-right-sidebar-hidden": hidden_sidebars().right,

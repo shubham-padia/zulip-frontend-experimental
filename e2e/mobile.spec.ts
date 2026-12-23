@@ -167,6 +167,16 @@ test("the tabs lead to the main views, and back leads to the list of channels", 
     await expect(heading).toHaveText("Channels");
 });
 
+test("the closed compose box shows under Mentions, but not under Inbox", async ({page}) => {
+    await page.goto("/#narrow/is/mentioned");
+    const compose = page.locator(".compose-area");
+    await expect(page.getByRole("navigation", {name: "Views"})).toBeVisible();
+    await expect(compose).toBeVisible();
+    await page.goto("/#inbox");
+    await expect(page.locator(".inbox-view")).toBeVisible();
+    await expect(compose).toBeHidden();
+});
+
 test("the bar starts a new message, and shows the user list", async ({page}) => {
     await page.goto("/#inbox");
     const bar = page.getByRole("banner");
