@@ -59,7 +59,7 @@ function CondensedView(props: {
 }): JSX.Element {
     const tooltip = create_tooltip({placement: "bottom"});
     return (
-        <li class="condensed-view-item" data-view={props.view.id}>
+        <li data-view={props.view.id}>
             <a
                 class="condensed-view"
                 href={props.view.href}
@@ -104,7 +104,7 @@ export function CondensedViews(props: {
 export function MoreViewsRow(): JSX.Element {
     const label = (): string => $t({defaultMessage: "Other views"});
     return (
-        <li class="left-sidebar-item view-item more-views-item-row">
+        <li class="left-sidebar-item view-item">
             <MoreViewsButton
                 condensed={false}
                 in_home_view={false}

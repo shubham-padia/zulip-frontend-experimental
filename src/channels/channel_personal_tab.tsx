@@ -142,7 +142,7 @@ export function ChannelPersonalTab(props: {channel: Channel}): JSX.Element {
                 help_url="/help/channel-notifications"
                 status={<SaveStatusIndicator status={notification_status.status()} />}
             >
-                <div class="channel-settings-reset-row">
+                <div>
                     <SettingsButton variant="neutral" size="compact" on_click={reset_notifications}>
                         {$t({defaultMessage: "Reset to default notifications"})}
                     </SettingsButton>

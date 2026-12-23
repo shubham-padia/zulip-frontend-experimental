@@ -111,7 +111,7 @@ export function TopicsFilterDropdown(props: {
             current={props.filter}
             on_choose={props.on_change}
         >
-            <span class="topics-filter-button-name">{topics_filter_name(props.filter)}</span>
+            <span>{topics_filter_name(props.filter)}</span>
             <ChevronDownIcon class="topics-filter-button-chevron" />
         </ChoiceMenuButton>
     );

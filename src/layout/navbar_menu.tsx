@@ -237,7 +237,7 @@ export function NavbarMenu(props: {
                 onKeyDown={on_menu_key}
             >
                 {props.header}
-                <div class="navbar-menu-items" role="menu" aria-label={props.label}>
+                <div role="menu" aria-label={props.label}>
                     {props.children}
                 </div>
             </div>

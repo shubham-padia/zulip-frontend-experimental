@@ -538,7 +538,7 @@ function InvitationList(): JSX.Element {
                                                 when={!resent().has(invite.id)}
                                                 fallback={
                                                     <span
-                                                        class="settings-icon-button settings-icon-button-success"
+                                                        class="settings-icon-button"
                                                         role="img"
                                                         aria-label={$t({defaultMessage: "Sent"})}
                                                     >
