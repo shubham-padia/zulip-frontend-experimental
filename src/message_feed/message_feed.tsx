@@ -58,6 +58,7 @@ import {create_feed_navigation} from "./feed_navigation.ts";
 import {register_feed_place} from "./feed_place.ts";
 import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {view_after_move} from "./follow_moved_messages.ts";
+import {create_loading_older_notice} from "./loading_older_notice.ts";
 import {MarkReadBanner} from "./mark_read_banner.tsx";
 import {group_messages} from "./message_groups.ts";
 import type {RecipientBlock} from "./message_groups.ts";
@@ -380,6 +381,11 @@ function NarrowFeed(props: {
     });
 
     const [loading_older, set_loading_older] = createSignal(false);
+    const [is_at_top, set_at_top] = createSignal(false);
+    const loading_older_shown = create_loading_older_notice({
+        is_loading: loading_older,
+        is_at_top,
+    });
 
     const opening_place = untrack(() => props.opening_place);
     const open_at_id =
@@ -479,6 +485,7 @@ function NarrowFeed(props: {
         ) {
             return;
         }
+        set_at_top(list.scrollOffset <= 0);
         set_loading_older(true);
         try {
             // Effects call this too. The request takes the state as it
@@ -844,6 +851,7 @@ function NarrowFeed(props: {
             return;
         }
         update_stuck_header();
+        set_at_top(offset <= 0);
         if (bottom_frame === undefined) {
             rest_offset = offset;
         }
@@ -1347,7 +1355,13 @@ function NarrowFeed(props: {
                                 />
                             ) : (
                                 <>
-                                    <Show when={is_oldest_loaded() && key === block_keys()[0]}>
+                                    <Show
+                                        when={
+                                            is_oldest_loaded() &&
+                                            !loading_older_shown() &&
+                                            key === block_keys()[0]
+                                        }
+                                    >
                                         <EndOfResultsNotice narrow={props.narrow} />
                                         <Show when={narrow_messages()?.history_limited}>
                                             <HistoryLimitNotice />
@@ -1398,7 +1412,7 @@ function NarrowFeed(props: {
                             }
                         }}
                     />
-                    <Show when={loading_older()}>
+                    <Show when={loading_older_shown()}>
                         <div class="message-feed-loading-older" role="status">
                             {$t({defaultMessage: "Loading…"})}
                         </div>
