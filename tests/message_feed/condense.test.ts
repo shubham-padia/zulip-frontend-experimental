@@ -142,6 +142,16 @@ describe("create_message_condense", () => {
         expect(condense.length(message)).toBe("full");
     });
 
+    it("notices a height that changed while no message was shown", async () => {
+        const {condense} = setup();
+        const message = make_channel_message({id: 1});
+        const {stop} = await show(condense, message, 700);
+        stop();
+        vi.spyOn(window, "innerHeight", "get").mockReturnValue(1200);
+        await show(condense, message, 700);
+        expect(condense.length(message)).toBe("full");
+    });
+
     it("gives messages unread when shown more room, until the narrow changes", async () => {
         const {condense} = setup([2]);
         const read = make_channel_message({id: 1});
