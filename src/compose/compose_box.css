@@ -204,7 +204,10 @@
     order: 1;
     /* Centered on the 32px fields. */
     margin-block: 2px 0;
-    margin-inline: 4px 0;
+}
+
+.compose-main {
+    display: flex;
 }
 
 .compose-content-field {
