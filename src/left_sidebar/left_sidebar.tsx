@@ -86,6 +86,8 @@ function ChannelSectionActions(props: {
 export function LeftSidebar(props: {
     narrow: Narrow | undefined;
     hash: string;
+    // False where the sidebar is a screen of its own, over the view.
+    marks_current_view?: boolean;
     topic_menu?: TopicMenuHook;
 }): JSX.Element {
     const {state, actions} = use_app();
@@ -515,6 +517,7 @@ export function LeftSidebar(props: {
                                             has_more_views={has_more_views()}
                                             is_searching={search_term() !== ""}
                                             current_view={current_view()}
+                                            marks_current_view={props.marks_current_view ?? true}
                                             collapsed={is_collapsed("views")}
                                             on_toggle={() => {
                                                 collapsed_sections.toggle("views");
