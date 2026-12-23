@@ -684,18 +684,21 @@ describe("RecentView", () => {
         expect(target.current()).toBeUndefined();
     });
 
-    it("focuses the newest conversation once loaded", () => {
-        const state = make_state({
-            recent_view_history: {
-                status: "loading",
-                oldest_message_id: undefined,
-                found_oldest: false,
-            },
-        });
-        const {container, update} = render_recent(state);
+    it("focuses the newest conversation once there is one, while more load", () => {
+        const loaded = make_state();
+        const {container, update} = render_recent(
+            make_state({
+                messages: {},
+                recent_view_history: {
+                    status: "loading",
+                    oldest_message_id: undefined,
+                    found_oldest: false,
+                },
+            }),
+        );
         expect(document.activeElement).toBe(document.body);
         update((draft) => {
-            draft.recent_view_history.status = "loaded";
+            draft.messages = loaded.messages;
         });
         const row = container.querySelector(".recent-row");
         expect(row?.contains(document.activeElement)).toBe(true);
