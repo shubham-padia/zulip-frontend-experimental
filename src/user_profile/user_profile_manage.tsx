@@ -15,45 +15,31 @@ import type {UserChange} from "../api/user_profile.ts";
 import {Button} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
-import {DownloadIcon} from "../icons.tsx";
-import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE, update_bot} from "../settings/api/bots.ts";
-import {SettingsCopyButton} from "../settings/controls/settings_copy_button.tsx";
-import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
-import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
+import {update_bot} from "../settings/api/bots.ts";
 import {IntegrationUrlDialog} from "../settings/integration_url_dialog.tsx";
 import {
     ApiKeyDialog,
-    AvatarPicker,
     DeactivateBotDialog,
     ReactivateBotDialog,
     ShortNameInput,
     bot_short_name_feature_level,
-    bot_zuliprc,
-    download_zuliprc,
     fetch_api_key,
 } from "../settings/sections/bot_dialogs.tsx";
-import {
-    bot_type_label,
-    can_generate_integration_url,
-    is_valid_bot_short_name,
-} from "../settings/sections/bots_data.ts";
+import {is_valid_bot_short_name} from "../settings/sections/bots_data.ts";
 import {read_profile_fields} from "../settings/sections/profile_field_data.ts";
 import {ProfileFieldInput} from "../settings/sections/profile_field_input.tsx";
 import {DeactivateUserDialog, ReactivateUserDialog} from "../settings/sections/user_dialogs.tsx";
 import type {SelectOption} from "../settings/settings_controls.tsx";
-import {
-    SettingsField,
-    SettingsSelect,
-    SettingsTextInput,
-    error_message,
-} from "../settings/settings_controls.tsx";
+import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_only_owner, is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 import type {User} from "../state/types.ts";
 import {ROLE_OWNER, role_name, role_values} from "../user_roles.ts";
 
-import {bot_changes, bot_fields, profile_data_changes, user_changes} from "./manage_changes.ts";
+import {create_bot_draft} from "./bot_draft.ts";
+import {ManageBotFields} from "./manage_bot_fields.tsx";
+import {profile_data_changes, user_changes} from "./manage_changes.ts";
 
 // The web app's people.MAX_USER_NAME_LENGTH; the server checks it.
 const MAX_USER_NAME_LENGTH = 100;
@@ -88,34 +74,12 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const [role, set_role] = create_form_value(() => user().role);
     const profile_fields = createMemo(() => read_profile_fields(state.settings_data));
     const [edited_fields, set_edited_fields] = createSignal<Record<number, string>>({});
-    const server_bot = createMemo(() => bot_fields(state, user()));
-    const [short_name, set_short_name] = create_form_value(() => server_bot().short_name);
-    const [owner_id, set_owner_id] = create_form_value(() => server_bot().owner_id);
-    const [payload_url, set_payload_url] = create_form_value(() => server_bot().payload_url);
-    const [interface_type, set_interface_type] = create_form_value(
-        () => server_bot().interface_type,
-    );
-    const [config_data, set_config_data] = create_form_value(() => server_bot().config_data);
-    const [avatar, set_avatar] = createSignal<File | undefined>(undefined);
+    const bot = create_bot_draft(user, () => user_changes(user(), full_name(), role()));
     // The bot's API key, for the open dialog to generate a URL.
     const [integration_api_key, set_integration_api_key] = createSignal<string>();
     const [show_api_key, set_show_api_key] = createSignal(false);
     const feature_level = (): number =>
         read_setting(state.settings_data, "zulip_feature_level", z.number()) ?? 0;
-    const is_outgoing = (): boolean => user().bot_type === OUTGOING_WEBHOOK_BOT_TYPE;
-    const is_bot_owner = (): boolean => user().bot_owner_id === state.current_user_id;
-    // Active humans, and the current owner even if deactivated, as
-    // the web app's owner dropdown.
-    const owner_options = createMemo(() =>
-        Object.values(state.users)
-            .filter(
-                (candidate) =>
-                    (!candidate.is_bot && candidate.is_active) ||
-                    candidate.user_id === user().bot_owner_id,
-            )
-            .toSorted((a, b) => a.full_name.localeCompare(b.full_name))
-            .map((candidate) => ({value: candidate.user_id, name: candidate.full_name})),
-    );
     const [saving, set_saving] = createSignal(false);
     const [saved, set_saved] = createSignal(false);
     const [error, set_error] = createSignal<string>();
@@ -126,25 +90,10 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
         const profile_data = profile_data_changes(user(), profile_fields(), edited_fields());
         return profile_data.length === 0 ? change : {...change, profile_data};
     });
-    const bot_change = createMemo(() =>
-        bot_changes(
-            state,
-            user(),
-            user_changes(user(), full_name(), role()),
-            {
-                short_name: short_name(),
-                owner_id: owner_id(),
-                payload_url: payload_url(),
-                interface_type: interface_type(),
-                config_data: config_data(),
-            },
-            avatar(),
-        ),
-    );
     const can_save = (): boolean =>
         !saving() &&
         full_name().trim() !== "" &&
-        Object.keys(user().is_bot ? bot_change() : user_change()).length > 0;
+        Object.keys(user().is_bot ? bot.changes() : user_change()).length > 0;
 
     const is_owner = (): boolean => is_organization_owner(state);
     const only_owner = createMemo(() => is_only_owner(state, user().user_id));
@@ -170,10 +119,6 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const email_id = createUniqueId();
     const user_id_id = createUniqueId();
     const role_id = createUniqueId();
-    const type_id = createUniqueId();
-    const owner_id_id = createUniqueId();
-    const payload_url_id = createUniqueId();
-    const interface_id = createUniqueId();
 
     async function open_integration_url_dialog(): Promise<void> {
         set_error(undefined);
@@ -189,7 +134,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
         set_error(undefined);
         try {
             if (user().is_bot) {
-                const current = bot_change();
+                const current = bot.changes();
                 if (
                     current.short_name !== undefined &&
                     !is_valid_bot_short_name(current.short_name)
@@ -203,7 +148,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                     return;
                 }
                 await update_bot(account, user().user_id, current);
-                set_avatar(undefined);
+                bot.set_avatar(undefined);
             } else {
                 await actions.update_user(user().user_id, user_change());
             }
@@ -254,9 +199,9 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                         >
                             <ShortNameInput
                                 id={email_id}
-                                value={short_name()}
+                                value={bot.short_name()}
                                 disabled={feature_level() < bot_short_name_feature_level}
-                                on_input={set_short_name}
+                                on_input={bot.set_short_name}
                             />
                             <p class="settings-field-description user-profile-manage-hint">
                                 {$t({
@@ -331,136 +276,17 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                             </For>
                         }
                     >
-                        <SettingsField label={$t({defaultMessage: "Bot type"})} for_id={type_id}>
-                            <SettingsTextInput
-                                id={type_id}
-                                value={bot_type_label(user().bot_type)}
-                                readonly
-                            />
-                        </SettingsField>
-                        <SettingsField
-                            label={$t({defaultMessage: "Bot owner"})}
-                            for_id={owner_id_id}
-                        >
-                            <SettingsDropdown
-                                id={owner_id_id}
-                                value={owner_id() ?? undefined}
-                                options={owner_options()}
-                                disabled={!is_organization_admin(state)}
-                                text_if_value_not_in_options={$t({defaultMessage: "No owner"})}
-                                on_change={set_owner_id}
-                            />
-                        </SettingsField>
-                        <Show when={is_outgoing()}>
-                            <SettingsField
-                                label={$t({defaultMessage: "Endpoint URL"})}
-                                for_id={payload_url_id}
-                            >
-                                <SettingsTextInput
-                                    id={payload_url_id}
-                                    type="url"
-                                    maxlength={2083}
-                                    value={payload_url()}
-                                    on_input={set_payload_url}
-                                />
-                            </SettingsField>
-                            <SettingsField
-                                label={$t({defaultMessage: "Webhook format"})}
-                                for_id={interface_id}
-                            >
-                                <SettingsSelect
-                                    id={interface_id}
-                                    value={String(interface_type())}
-                                    options={[
-                                        {value: "1", label: "Zulip"},
-                                        {
-                                            value: "2",
-                                            label: $t({defaultMessage: "Slack-compatible"}),
-                                        },
-                                    ]}
-                                    on_change={(value) => {
-                                        set_interface_type(Number(value));
-                                    }}
-                                />
-                            </SettingsField>
-                        </Show>
-                        <Show when={user().bot_type === EMBEDDED_BOT_TYPE}>
-                            <For each={Object.keys(server_bot().config_data)}>
-                                {(key) => {
-                                    const id = createUniqueId();
-                                    return (
-                                        <SettingsField label={key} for_id={id}>
-                                            <SettingsTextInput
-                                                id={id}
-                                                value={config_data()[key] ?? ""}
-                                                on_input={(value) => {
-                                                    set_config_data({
-                                                        ...config_data(),
-                                                        [key]: value,
-                                                    });
-                                                }}
-                                            />
-                                        </SettingsField>
-                                    );
-                                }}
-                            </For>
-                        </Show>
-                        <SettingsField label={$t({defaultMessage: "Avatar"})}>
-                            <AvatarPicker
-                                file={avatar()}
-                                on_change={set_avatar}
-                                upload_label={$t({defaultMessage: "Change avatar"})}
-                                current_url={user().avatar_url ?? `/avatar/${user().user_id}`}
-                            />
-                        </SettingsField>
-                        <Show when={can_generate_integration_url(state, user())}>
-                            <div class="user-profile-manage-bot-buttons">
-                                <Button
-                                    variant="secondary"
-                                    onClick={() => {
-                                        void open_integration_url_dialog();
-                                    }}
-                                >
-                                    {$t({defaultMessage: "Generate URL for an integration"})}
-                                </Button>
-                            </div>
-                        </Show>
-                        <Show when={user().is_active && is_bot_owner()}>
-                            <SettingsField
-                                label={$t({defaultMessage: "Zuliprc configuration"})}
-                                help_url="/api/api-keys"
-                            >
-                                <div class="user-profile-manage-bot-buttons">
-                                    <SettingsIconButton
-                                        label={$t({defaultMessage: "Download zuliprc"})}
-                                        icon={DownloadIcon}
-                                        on_click={() => {
-                                            void (async () => {
-                                                set_error(undefined);
-                                                try {
-                                                    await download_zuliprc(state, account, user());
-                                                } catch (request_error) {
-                                                    set_error(error_message(request_error));
-                                                }
-                                            })();
-                                        }}
-                                    />
-                                    <SettingsCopyButton
-                                        label={$t({defaultMessage: "Copy zuliprc"})}
-                                        text={async () => bot_zuliprc(state, account, user())}
-                                        on_error={set_error}
-                                    />
-                                    <Button
-                                        variant="secondary"
-                                        onClick={() => {
-                                            set_show_api_key(true);
-                                        }}
-                                    >
-                                        {$t({defaultMessage: "API key"})}
-                                    </Button>
-                                </div>
-                            </SettingsField>
-                        </Show>
+                        <ManageBotFields
+                            bot={user()}
+                            draft={bot}
+                            on_error={set_error}
+                            on_generate_integration_url={() => {
+                                void open_integration_url_dialog();
+                            }}
+                            on_show_api_key={() => {
+                                set_show_api_key(true);
+                            }}
+                        />
                     </Show>
                     <Show when={show_active_button()}>
                         <div
