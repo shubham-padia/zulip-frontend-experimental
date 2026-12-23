@@ -173,9 +173,10 @@ span.settings-icon-button {
 
         & > tr {
             display: flex;
-            gap: 20px;
+            gap: 6px;
             align-items: center;
-            padding-inline: 16px;
+            min-height: calc(var(--scaled-px) * 48);
+            padding-inline: 10px;
             overflow-x: auto;
             scrollbar-width: none;
         }
@@ -184,6 +185,7 @@ span.settings-icon-button {
     .settings-table > thead .settings-table-header-cell {
         position: static;
         width: auto;
+        height: auto;
         padding: 0;
         background: none;
         box-shadow: none;
@@ -193,8 +195,21 @@ span.settings-icon-button {
         }
     }
 
+    /* The columns are gone, so these read as ways to sort the list. */
     .settings-table-sort-button {
-        height: 100%;
+        height: calc(var(--scaled-px) * 32);
+        padding-inline: 10px;
+        border-radius: 99px;
+        font-size: calc(var(--scaled-px) * 13);
+
+        & + & {
+            margin-inline-start: 6px;
+        }
+
+        &:has(> [aria-hidden]) {
+            background-color: var(--color-background-quiet-selected);
+            color: var(--color-text-default);
+        }
     }
 
     .settings-table-row {
