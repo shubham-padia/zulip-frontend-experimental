@@ -31,6 +31,7 @@ import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {UpgradeBanner} from "../settings/upgrade_banner.tsx";
 import {use_app} from "../state/app_context.ts";
+import {is_current_user_guest} from "../state/permissions.ts";
 import type {UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
@@ -501,7 +502,7 @@ export function GroupsOverlay(): JSX.Element {
     const route = createMemo(() => parse_groups_hash(overlay_hash.hash() ?? ""), {
         equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
     });
-    const is_guest = (): boolean => state.users[state.current_user_id]?.is_guest === true;
+    const is_guest = (): boolean => is_current_user_guest(state);
     createEffect(
         () => route() !== undefined && is_guest(),
         (guest_route) => {
