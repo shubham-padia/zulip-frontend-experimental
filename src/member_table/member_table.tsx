@@ -19,6 +19,7 @@ import {compare_text, create_table_sort} from "../settings/sections/table_sort.t
 import {SettingsButton} from "../settings/settings_controls.tsx";
 import {SettingsTable} from "../settings/settings_table.tsx";
 import {use_app} from "../state/app_context.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {User, UserGroup} from "../state/types.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import {query_matches_group_name, query_matches_person} from "../typeahead/person_suggestions.ts";
@@ -65,13 +66,16 @@ export function MemberTable(props: {
         return member.user === undefined ? 3 : 2;
     };
 
-    const members = createMemo((): Member[] => [
-        ...(props.group_ids ?? []).flatMap((id): Member[] => {
-            const group = state.user_groups[id];
-            return group === undefined ? [] : [{type: "group", id, group}];
-        }),
-        ...props.user_ids.map((id): Member => ({type: "user", id, user: state.users[id]})),
-    ]);
+    const members = createMemo((): Member[] => {
+        const users = plain_users(state);
+        return [
+            ...(props.group_ids ?? []).flatMap((id): Member[] => {
+                const group = state.user_groups[id];
+                return group === undefined ? [] : [{type: "group", id, group}];
+            }),
+            ...props.user_ids.map((id): Member => ({type: "user", id, user: users[id]})),
+        ];
+    });
     const matches = (member: Member, query: string): boolean => {
         if (member.type === "group") {
             return query_matches_group_name(query, member.group);
