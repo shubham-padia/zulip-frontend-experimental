@@ -19,7 +19,7 @@ import {stop_tab_at_ends} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {CloseIcon, PreviewIcon, SendIcon} from "../icons.tsx";
+import {CloseIcon, SendIcon} from "../icons.tsx";
 import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
@@ -82,6 +82,7 @@ import {UploadFilesButton, create_uploads} from "./create_uploads.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {should_enter_send} from "./enter_sends.ts";
 import {create_message_preview} from "./message_preview.tsx";
+import {PreviewButton} from "./preview_button.tsx";
 import {RecipientError} from "./recipient_error.tsx";
 import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {create_textarea_tools} from "./textarea_tools.ts";
@@ -1219,25 +1220,13 @@ export function ComposeBox(props: {
                                 on_widget: set_widget_dialog,
                             }}
                         >
-                            <button
+                            <PreviewButton
                                 ref={(element) => {
                                     preview_button = element;
                                 }}
-                                type="button"
-                                class="compose-toolbar-button compose-preview-button"
-                                aria-label={$t({defaultMessage: "Preview mode"})}
-                                data-tooltip={
-                                    !preview.is_shown()
-                                        ? $t({defaultMessage: "Preview mode"})
-                                        : $t({defaultMessage: "Exit preview mode"})
-                                }
-                                data-tooltip-hotkey="Alt P"
-                                aria-pressed={preview.is_shown() ? "true" : "false"}
-                                aria-keyshortcuts="Alt+P"
-                                onClick={preview.toggle}
-                            >
-                                <PreviewIcon class="compose-toolbar-icon" />
-                            </button>
+                                class="compose-preview-button"
+                                preview={preview}
+                            />
                             <UploadFilesButton
                                 disabled={preview.is_shown() || dm_error() !== undefined}
                                 on_files={uploads.upload_files}

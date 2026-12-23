@@ -40,13 +40,14 @@ import {UploadFilesButton, create_uploads} from "../compose/create_uploads.tsx";
 import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {create_message_preview} from "../compose/message_preview.tsx";
+import {PreviewButton} from "../compose/preview_button.tsx";
 import {handle_tab_to_submit} from "../compose/tab_to_submit.ts";
 import {create_textarea_tools} from "../compose/textarea_tools.ts";
 import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
-import {CheckIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
+import {CheckIcon, CopyIcon} from "../icons.tsx";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -521,25 +522,13 @@ export function MessageEditForm(props: {
                             />
                         }
                     >
-                        <button
+                        <PreviewButton
                             ref={(element) => {
                                 preview_button = element;
                             }}
-                            type="button"
-                            class="compose-toolbar-button message-edit-preview-button"
-                            aria-label={$t({defaultMessage: "Preview mode"})}
-                            data-tooltip={
-                                !preview.is_shown()
-                                    ? $t({defaultMessage: "Preview mode"})
-                                    : $t({defaultMessage: "Exit preview mode"})
-                            }
-                            data-tooltip-hotkey="Alt P"
-                            aria-keyshortcuts="Alt+P"
-                            aria-pressed={preview.is_shown() ? "true" : "false"}
-                            onClick={preview.toggle}
-                        >
-                            <PreviewIcon class="compose-toolbar-icon" />
-                        </button>
+                            class="message-edit-preview-button"
+                            preview={preview}
+                        />
                         <UploadFilesButton
                             disabled={preview.is_shown()}
                             on_files={uploads.upload_files}
