@@ -13,7 +13,7 @@ afterEach(() => {
 const SPOILER =
     '<div class="spoiler-block"><div class="spoiler-header"><p>header</p></div><div class="spoiler-content" aria-hidden="true"><p>secret</p></div></div>';
 
-type FakeAnimation = EventTarget & {keyframes: Keyframe[]; cancel: () => void};
+type FakeAnimation = EventTarget & {keyframes: Keyframe[]; is_over: boolean; cancel: () => void};
 
 // Records the animations that elements start, which jsdom lacks.
 function stub_animations(reduced_motion: boolean): FakeAnimation[] {
@@ -28,14 +28,21 @@ function stub_animations(reduced_motion: boolean): FakeAnimation[] {
         animate: {
             configurable: true,
             value(keyframes: Keyframe[]): FakeAnimation {
-                const animation = Object.assign(new EventTarget(), {keyframes, cancel: vi.fn()});
+                const animation = Object.assign(new EventTarget(), {
+                    keyframes,
+                    is_over: false,
+                    cancel() {
+                        animation.is_over = true;
+                    },
+                });
                 animations.push(animation);
                 return animation;
             },
         },
         getAnimations: {
             configurable: true,
-            value: () => [],
+            // As a browser, only those still running.
+            value: () => animations.filter((animation) => !animation.is_over),
         },
     });
     return animations;
@@ -58,6 +65,16 @@ it("slides spoilers open and closed", () => {
     expect(animations[1]!.keyframes[0]!["opacity"]).toBe(1);
     animations[1]!.dispatchEvent(new Event("finish"));
     expect(content.classList.contains("spoiler-content-closing")).toBe(false);
+    app.dispose();
+});
+
+it("stops a spoiler's animation when it is clicked again", () => {
+    const animations = stub_animations(false);
+    const app = render_content(SPOILER);
+    const header = app.container.querySelector<HTMLElement>(".spoiler-header")!;
+    header.click();
+    header.click();
+    expect(animations.map((animation) => animation.is_over)).toEqual([true, false]);
     app.dispose();
 });
 
