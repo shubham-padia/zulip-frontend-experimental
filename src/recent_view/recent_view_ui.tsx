@@ -24,7 +24,7 @@ import {folder_filter_name, folder_filter_tooltip} from "../channels/folder_filt
 import {Button} from "../controls/button.tsx";
 import {relative_time_string} from "../dates.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
-import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
+import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, ClockIcon, DirectMessageIcon, SearchIcon} from "../icons.tsx";
 import {MutedSenderAvatar} from "../message_feed/muted_messages.tsx";
@@ -45,7 +45,7 @@ import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
 import {handle_view_keydown, move_grid_focus} from "../views/grid_navigation.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
-import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
+import {use_view_reply_target} from "../views/reply_target.ts";
 import {
     FolderFilterDropdown,
     TopicsFilterDropdown,
@@ -225,6 +225,7 @@ export function RecentView(): JSX.Element {
 
     use_view_tab_focus(() => view, "search");
     use_view_arrow_focus(() => view);
+    use_view_reply_target(state, () => view);
     const position = use_view_position({state, name: () => "recent", search, view: () => view});
 
     function change_search(value: string): void {
@@ -233,16 +234,11 @@ export function RecentView(): JSX.Element {
     }
 
     onSettled(() => {
-        const reply_target = view_reply_target(state);
-        const owner = reply_target.take();
-        const stop_tracking = view === undefined ? undefined : track_reply_target(state, view);
         const timer = setInterval(() => {
             set_now(new Date());
         }, 60_000);
         return () => {
             clearInterval(timer);
-            stop_tracking?.();
-            reply_target.give_up(owner);
         };
     });
 
@@ -274,27 +270,7 @@ export function RecentView(): JSX.Element {
         ) {
             return;
         }
-        // Shift+M toggles the focused topic's visibility, as the web
-        // app's hotkey.
-        const target = event.target;
-        if (
-            event.key !== "M" ||
-            !event.shiftKey ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.altKey ||
-            !(target instanceof HTMLElement)
-        ) {
-            return;
-        }
-        const row = target.closest<HTMLElement>("[data-channel-id][data-topic]");
-        const channel_id = Number(row?.dataset["channelId"]);
-        const topic = row?.dataset["topic"];
-        if (topic === undefined || state.channels[channel_id] === undefined) {
-            return;
-        }
-        event.preventDefault();
-        void toggle_topic_mute(state, actions, channel_id, topic);
+        toggle_focused_topic_mute(event, state, actions);
     }
 
     // As in the web app, a click anywhere in a row's channel or
