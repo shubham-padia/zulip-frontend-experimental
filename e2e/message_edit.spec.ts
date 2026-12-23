@@ -195,12 +195,12 @@ test("several messages are edited at once, each in a field of the user's size", 
     await expect(row(second_id).locator(".message-edit-save")).toBeInViewport({ratio: 1});
     await expect(first).toHaveValue("First, edited");
 
-    await first.hover();
     const height = (await first.boundingBox())!.height;
-    // While the feed still scrolls to the second message's buttons, the
-    // pointer does not reach the field, and a drag selects text.
+    // The feed may still scroll to the second message's buttons, which
+    // takes the field from under the pointer, and a drag selects text.
     const corner = {x: 0, y: 0};
     await expect(async () => {
+        await first.hover({timeout: 1000});
         const box = (await first.boundingBox())!;
         corner.x = box.x + box.width - 4;
         corner.y = box.y + box.height - 4;
