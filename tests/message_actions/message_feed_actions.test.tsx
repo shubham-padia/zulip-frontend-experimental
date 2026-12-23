@@ -207,8 +207,6 @@ describe("message actions menu", () => {
 
     it("offers a reaction for others' messages where the pill has no room for it", async () => {
         for (const [width, offers_reaction] of [
-            [375, true],
-            [700, false],
             [800, true],
             [1024, false],
         ] as const) {

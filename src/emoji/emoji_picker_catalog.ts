@@ -5,7 +5,7 @@
 
 import type {EmojiCategoryName, EmojiData, EmojiDict} from "./emoji_data.ts";
 import type {EmojiItem, EmojiSuggestion} from "./emoji_matching.ts";
-import {search_emojis} from "./emoji_matching.ts";
+import {popular_emojis, search_emojis} from "./emoji_matching.ts";
 
 // The picker's grid has this many emoji in a row.
 export const EMOJI_PICKER_COLUMNS = 8;
@@ -24,21 +24,42 @@ function reaction_key(emoji: EmojiDict): string {
         : `unicode_emoji,${emoji.emoji_code}`;
 }
 
-export function get_picker_catalog(
-    data: EmojiData,
-    frequently_used: readonly EmojiItem[],
-): EmojiPickerSection[] {
+function find_emojis(data: EmojiData, items: readonly EmojiItem[]): EmojiSuggestion[] {
     const by_key = new Map<string, EmojiDict>();
     for (const emoji of data.emojis_by_name.values()) {
         by_key.set(reaction_key(emoji), emoji);
     }
-    const frequent: EmojiSuggestion[] = [];
-    for (const {emoji_type, emoji_code} of frequently_used) {
+    const emojis: EmojiSuggestion[] = [];
+    for (const {emoji_type, emoji_code} of items) {
         const emoji = by_key.get(`${emoji_type},${emoji_code}`);
         if (emoji !== undefined) {
-            frequent.push({emoji_name: emoji.name, emoji});
+            emojis.push({emoji_name: emoji.name, emoji});
         }
     }
+    return emojis;
+}
+
+// A few emoji to react with at once: those used often, then popular
+// ones.
+export function get_quick_emojis(
+    data: EmojiData,
+    frequently_used: readonly EmojiItem[],
+    count: number,
+): EmojiSuggestion[] {
+    const items = new Map(
+        [...frequently_used, ...popular_emojis].map((item) => [
+            `${item.emoji_type},${item.emoji_code}`,
+            item,
+        ]),
+    );
+    return find_emojis(data, items.values().toArray()).slice(0, count);
+}
+
+export function get_picker_catalog(
+    data: EmojiData,
+    frequently_used: readonly EmojiItem[],
+): EmojiPickerSection[] {
+    const frequent = find_emojis(data, frequently_used);
     const categories = data.categories.map(({name, emojis}): EmojiPickerSection => ({
         name,
         emojis: emojis.map((emoji) => ({emoji_name: emoji.name, emoji})),
