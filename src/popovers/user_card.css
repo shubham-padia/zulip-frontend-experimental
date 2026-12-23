@@ -17,7 +17,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 14px 10px;
+    padding: 14px 16px 10px;
 }
 
 .user-card-avatar-container {
@@ -76,7 +76,8 @@
 .user-card-meta {
     display: grid;
     gap: 5px;
-    padding: 0 14px 10px;
+    /* In columns with the icons and texts of the menu below. */
+    padding: 0 16px 10px;
     font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-sidebar-row);
 
@@ -88,7 +89,7 @@
 .user-card-meta-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
 }
 
@@ -100,8 +101,8 @@
 
 .user-card-meta-icon {
     flex: none;
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
     color: var(--color-text-muted);
 }
 
@@ -123,7 +124,7 @@
 
 /* In the place of an icon. */
 .user-card-presence-dot {
-    margin: 0 calc(var(--scaled-px) * 2.5);
+    margin: 0 calc(var(--scaled-px) * 3.5);
 }
 
 .user-card-email-text {
