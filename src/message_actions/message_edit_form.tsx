@@ -358,7 +358,7 @@ export function MessageEditForm(props: {
 
     return (
         <form
-            class="message-edit-form"
+            class={["message-edit-form", {"message-source-form": read_only()}]}
             aria-label={
                 read_only()
                     ? $t({defaultMessage: "View original message"})
