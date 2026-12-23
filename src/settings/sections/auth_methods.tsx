@@ -12,12 +12,8 @@ import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_owner} from "../../state/permissions.ts";
 import {update_realm} from "../api/realm.ts";
-import {
-    SaveDiscardButtons,
-    SettingsCheckbox,
-    SettingsSubsection,
-    create_pending_changes,
-} from "../settings_controls.tsx";
+import {SaveDiscardButtons, create_pending_changes} from "../pending_changes.tsx";
+import {SettingsCheckbox, SettingsSubsection} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 
 import {OwnerOnlyBanner} from "./realm_section_shared.tsx";

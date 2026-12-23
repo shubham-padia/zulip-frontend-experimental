@@ -11,11 +11,8 @@ import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
 import {update_realm} from "../settings/api/realm.ts";
-import {
-    SaveDiscardButtons,
-    SettingsCheckbox,
-    create_pending_changes,
-} from "../settings/settings_controls.tsx";
+import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
+import {SettingsCheckbox} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 import {get_display_group_name} from "../typeahead/people_ranking.ts";

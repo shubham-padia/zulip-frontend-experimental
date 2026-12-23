@@ -32,13 +32,12 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
 import {
-    SaveStatusIndicator,
     SettingsButton,
     SettingsFieldError,
     SettingsFilterInput,
     SettingsTextInput,
-    create_save_status,
 } from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 

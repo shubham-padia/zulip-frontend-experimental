@@ -22,12 +22,8 @@ import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsTypeaheadInput} from "../controls/settings_typeahead_input.tsx";
-import {
-    SettingsButton,
-    SettingsFilterInput,
-    SettingsTextInput,
-    error_message,
-} from "../settings_controls.tsx";
+import {error_message} from "../save_status.tsx";
+import {SettingsButton, SettingsFilterInput, SettingsTextInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";

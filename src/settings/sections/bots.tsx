@@ -22,12 +22,12 @@ import {LazyRows} from "../../views/lazy_rows.tsx";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../api/bots.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {error_message} from "../save_status.tsx";
 import {
     SettingsBanner,
     SettingsButton,
     SettingsFilterInput,
     SettingsSelect,
-    error_message,
 } from "../settings_controls.tsx";
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";

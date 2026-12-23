@@ -23,9 +23,9 @@ import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 
+import {KeptChangesContext, create_kept_changes} from "./pending_changes.tsx";
 import {can_see_section, section_lock_reason} from "./section_locks.ts";
 import {settings_section_views} from "./section_views.tsx";
-import {KeptChangesContext, create_kept_changes} from "./settings_controls.tsx";
 import {SettingsIcon} from "./settings_icons.tsx";
 import type {SettingsRoute, SettingsSection, SettingsTab} from "./settings_sections.ts";
 import {first_section, settings_sections} from "./settings_sections.ts";

@@ -19,13 +19,12 @@ import {current_user_role, is_only_owner, is_organization_owner} from "../../sta
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {update_user_role} from "../api/account.ts";
+import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
 import {
-    SaveStatusIndicator,
     SettingsButton,
     SettingsField,
     SettingsSelect,
     SettingsSubsection,
-    create_save_status,
 } from "../settings_controls.tsx";
 
 import {

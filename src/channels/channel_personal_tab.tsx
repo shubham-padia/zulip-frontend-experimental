@@ -12,13 +12,12 @@ import type {SubscriptionProperty} from "../api/channels.ts";
 import {update_subscription_properties} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
 import {channel_color_palette} from "../popovers/channel_popover.tsx";
+import {SaveStatusIndicator, create_save_status} from "../settings/save_status.tsx";
 import {
-    SaveStatusIndicator,
     SettingsButton,
     SettingsCheckbox,
     SettingsField,
     SettingsSubsection,
-    create_save_status,
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {Channel} from "../state/types.ts";
