@@ -104,7 +104,7 @@ import {
 import {narrow_key} from "./narrow_key.ts";
 import {create_people_actions} from "./people_actions.ts";
 import {send_reaction_request} from "./reaction_request.ts";
-import {is_transient_error, retry_in_background, wait_to_retry} from "./retry.ts";
+import {is_rate_limit, is_transient_error, retry_in_background, wait_to_retry} from "./retry.ts";
 import {apply_spectator_setting} from "./spectator_settings.ts";
 import type {
     AppActions,
@@ -341,7 +341,9 @@ export function create_actions(context: ActionContext): DataActions {
                         if (!is_transient_error(error)) {
                             throw error;
                         }
-                        await wait_to_retry(error, failures, signal, read_flag_changes);
+                        await wait_to_retry(error, failures, signal, {
+                            user_changes: read_flag_changes,
+                        });
                         failures += 1;
                         continue;
                     }
@@ -455,16 +457,17 @@ export function create_actions(context: ActionContext): DataActions {
                     signal,
                 });
             } catch (error) {
-                if (error instanceof ApiError && is_transient_error(error)) {
-                    const is_rate_limit = error.http_status === 429;
-                    if (is_rate_limit || failures < max_read_flag_retries) {
-                        await wait_to_retry(error, failures, signal);
-                        if (!is_rate_limit) {
-                            failures += 1;
-                        }
-                        if (!signal.aborted) {
-                            continue;
-                        }
+                if (
+                    error instanceof ApiError &&
+                    is_transient_error(error) &&
+                    (is_rate_limit(error) || failures < max_read_flag_retries)
+                ) {
+                    await wait_to_retry(error, failures, signal);
+                    if (!is_rate_limit(error)) {
+                        failures += 1;
+                    }
+                    if (!signal.aborted) {
+                        continue;
                     }
                 }
                 if (shows_progress) {
@@ -2130,7 +2133,9 @@ export function create_actions(context: ActionContext): DataActions {
                             }
                             // As the web app's message_flags.ts, keep
                             // what the user already sees as read.
-                            await wait_to_retry(error, failures, signal, read_flag_changes);
+                            await wait_to_retry(error, failures, signal, {
+                                user_changes: read_flag_changes,
+                            });
                             failures += 1;
                             continue;
                         }

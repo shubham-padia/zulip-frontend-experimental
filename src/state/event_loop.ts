@@ -7,7 +7,7 @@ import type {Account} from "../api/client.ts";
 import type {ServerEvent} from "../api/server_events.ts";
 import {get_events} from "../api/server_events.ts";
 
-import {retry_delay_seconds} from "./retry.ts";
+import {get_retry_backoff_seconds} from "./retry.ts";
 
 export type EventQueue = {
     queue_id: string;
@@ -27,8 +27,6 @@ export type EventLoopOptions = {
     // Called when the connection's status changes, and again with
     // each new retry delay while it fails.
     on_status?: (status: ConnectionStatus) => void;
-    // For tests.
-    random?: () => number;
 };
 
 // How the loop is doing, as the web app's server_events.js reports
@@ -69,7 +67,6 @@ export const FAILURES_BEFORE_REPORT = 8;
 export function start_event_loop(options: EventLoopOptions): EventLoop {
     const controller = new AbortController();
     const signal = controller.signal;
-    const random = options.random ?? Math.random;
     let queue = options.queue;
     // Why the user or the client cut short a poll or a retry delay.
     let interruption: "retry" | "wake" | "reload" | undefined;
@@ -227,7 +224,7 @@ export function start_event_loop(options: EventLoopOptions): EventLoop {
                     failures = 0;
                     continue;
                 }
-                const delay_seconds = retry_delay_seconds(error, failures, random);
+                const delay_seconds = get_retry_backoff_seconds(error, failures);
                 failures += 1;
                 if (failures >= FAILURES_BEFORE_REPORT) {
                     report({kind: "failing", retry_delay_seconds: Math.round(delay_seconds)});
