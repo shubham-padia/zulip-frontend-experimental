@@ -2,9 +2,10 @@
    the copy and "View in playground" buttons, over the code. */
 
 .rendered-markdown .codehilite {
-    max-width: calc(var(--scaled-px) * 640);
+    max-width: var(--content-card-max-width);
+    box-sizing: border-box;
     overflow: hidden;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-border-content-card);
     border-radius: var(--border-radius-content-card);
     background-color: var(--color-markdown-pre-background);
     box-shadow: var(--box-shadow-content-card);
