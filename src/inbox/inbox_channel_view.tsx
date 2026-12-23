@@ -12,7 +12,7 @@ import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {HashtagIcon, SearchIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {find_channel, subscribed_channel} from "../state/channel_info.ts";
 import type {ChannelInfo, TopicSummary} from "../state/types.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 import {EmptyState} from "../views/empty_state.tsx";
@@ -32,14 +32,15 @@ export const INBOX_CHANNEL_FILTERS_KEY = "zulip_new_frontend.inbox_channel_filte
 // search, kept while the app runs.
 const kept_searches = create_kept_value<ReadonlyMap<number, string>>(new Map());
 
-// The topics fetched for a channel; for a channel the user is not
-// subscribed to, which the store has no topics for, the topics too.
+// The topics fetched for a channel; for one that the store has no
+// topics for, as the user is not subscribed to it or it is archived,
+// the topics too.
 type FetchedTopics = {channel_id: number; topics?: TopicSummary[]};
 
 export function InboxChannelView(props: {channel_id: number | undefined}): JSX.Element {
     const {state, actions, account} = use_app();
     const channel = (): ChannelInfo | undefined =>
-        props.channel_id === undefined ? undefined : get_channel_info(state, props.channel_id);
+        props.channel_id === undefined ? undefined : find_channel(state, props.channel_id);
     const [filters, set_filters] = createSignal<Record<string, TopicsFilter>>(
         load_saved(INBOX_CHANNEL_FILTERS_KEY, z.record(z.string(), topics_filter_schema)) ?? {},
     );
@@ -103,8 +104,8 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                     if (target.subscribed) {
                         await actions.fetch_channel_topics(target.id);
                     } else {
-                        // The user gets no events for a channel they
-                        // are not subscribed to, so the list stays.
+                        // The user gets no events about new topics in
+                        // such a channel, so the list stays.
                         const server_topics = await get_channel_topics(
                             account,
                             target.id,
@@ -205,7 +206,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                                 {(row) => (
                                     <InboxTopicRowView
                                         row={row()}
-                                        channel={state.channels[channel_id()]}
+                                        channel={subscribed_channel(state, channel_id())}
                                     />
                                 )}
                             </LazyRows>
