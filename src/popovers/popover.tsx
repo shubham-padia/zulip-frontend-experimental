@@ -21,6 +21,7 @@ import {menu_focus_key, move_menu_focus} from "./menu_keys.ts";
 import type {PopoverPlacement, Rect} from "./popover_position.ts";
 import {compute_popover_position, mirrored_placement} from "./popover_position.ts";
 import {end_popover, focus_popover, is_sheet_mode, place_popover} from "./popover_sheet.ts";
+import {watch_sheet_closing} from "./sheet_gestures.ts";
 
 // What a popover opens next to: an element, or a point in one, from
 // its top left corner, for a menu opened with a right click.
@@ -265,11 +266,15 @@ export function Popover(
             }
         };
         dialog?.addEventListener("close", on_dialog_close);
+        const stop_sheet_closing = watch_sheet_closing(element, () => {
+            close("outside");
+        });
         document.addEventListener("pointerdown", on_pointerdown, {capture: true});
         window.addEventListener("scroll", on_layout_change, {capture: true});
         window.addEventListener("resize", on_layout_change);
         return () => {
             items_observer.disconnect();
+            stop_sheet_closing();
             dialog?.removeEventListener("close", on_dialog_close);
             document.removeEventListener("pointerdown", on_pointerdown, true);
             window.removeEventListener("scroll", on_layout_change, true);
