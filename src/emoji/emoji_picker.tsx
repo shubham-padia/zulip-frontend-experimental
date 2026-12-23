@@ -14,20 +14,10 @@
 import "./emoji_picker.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    For,
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    flush,
-    onCleanup,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {For, Show, createMemo, createSignal, flush, onSettled, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
-import {EmojiCategoryIcon, SearchIcon} from "../icons.tsx";
+import {SearchIcon} from "../icons.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
@@ -36,46 +26,18 @@ import type {EmojiDict} from "./emoji_data.ts";
 import {get_frequently_used_emojis} from "./emoji_frequency.ts";
 import {EmojiGlyph} from "./emoji_glyph.tsx";
 import type {EmojiItem, EmojiSuggestion} from "./emoji_matching.ts";
-import type {EmojiPickerSectionName, EmojiPosition} from "./emoji_picker_catalog.ts";
+import type {EmojiPosition} from "./emoji_picker_catalog.ts";
 import {
     EMOJI_PICKER_COLUMNS,
     get_next_emoji_position,
     get_picker_sections,
     get_visible_section,
 } from "./emoji_picker_catalog.ts";
+import {EmojiPickerGrid} from "./emoji_picker_grid.tsx";
+import {display_name} from "./emoji_picker_labels.ts";
+import {EmojiPickerTabs} from "./emoji_picker_tabs.tsx";
+import {create_filled_sections} from "./filled_sections.ts";
 import {use_emoji_data} from "./use_emoji_data.ts";
-
-function section_label(name: EmojiPickerSectionName): string {
-    const labels: Record<EmojiPickerSectionName, string> = {
-        "Frequently used": $t({defaultMessage: "Frequently used"}),
-        "Smileys & Emotion": $t({defaultMessage: "Smileys & Emotion"}),
-        "People & Body": $t({defaultMessage: "People & Body"}),
-        "Animals & Nature": $t({defaultMessage: "Animals & Nature"}),
-        "Food & Drink": $t({defaultMessage: "Food & Drink"}),
-        Activities: $t({defaultMessage: "Activities"}),
-        "Travel & Places": $t({defaultMessage: "Travel & Places"}),
-        Objects: $t({defaultMessage: "Objects"}),
-        Symbols: $t({defaultMessage: "Symbols"}),
-        Flags: $t({defaultMessage: "Flags"}),
-        Custom: $t({defaultMessage: "Custom"}),
-        "Search results": $t({defaultMessage: "Search results"}),
-    };
-    return labels[name];
-}
-
-// The name an emoji shows under, as the web app's: with spaces.
-function display_name(emoji: EmojiSuggestion): string {
-    return emoji.emoji_name.replaceAll("_", " ");
-}
-
-// The sections that a picker fills when it opens.
-const INITIAL_SECTIONS = 2;
-// The height of a section that is not filled yet: its buttons, which
-// follow the font size, the gaps between them and the grid's padding.
-function grid_height(emoji_count: number): string {
-    const rows = Math.ceil(emoji_count / EMOJI_PICKER_COLUMNS);
-    return `calc(var(--scaled-px) * ${rows * 38} + ${rows * 2 + 2 * 2}px)`;
-}
 
 // One printable character, as the web app's is_printable_ascii lets
 // through to the filter.
@@ -116,37 +78,7 @@ export function EmojiPicker(props: {
         const data = emoji_data();
         return data === undefined ? [] : get_picker_sections(data, "", frequently_used);
     });
-    // Without an IntersectionObserver, which only the unit tests lack,
-    // every section is filled.
-    const lazy = typeof IntersectionObserver !== "undefined";
-    const [filled, set_filled] = createSignal<ReadonlySet<number>>(() => {
-        // Other sections start with the first ones filled again.
-        sections();
-        return new Set(Array.from({length: INITIAL_SECTIONS}).keys());
-    });
-    let observer: IntersectionObserver | undefined;
-    function observe_sections(): void {
-        if (observer === undefined) {
-            return;
-        }
-        observer.disconnect();
-        for (const element of map!.querySelectorAll("[data-section-index]")) {
-            observer.observe(element);
-        }
-    }
-    createEffect(sections, () => {
-        observe_sections();
-    });
-    const is_filled = (section: number): boolean => !lazy || filled().has(section);
-    function fill(section: number): void {
-        if (!is_filled(section)) {
-            set_filled(new Set([...filled(), section]));
-            flush();
-        }
-    }
-    onCleanup(() => {
-        observer?.disconnect();
-    });
+    const {is_filled, fill} = create_filled_sections(sections, () => map!);
 
     function emoji_button(target: EmojiPosition): HTMLElement | null {
         return map!.querySelector<HTMLElement>(
@@ -268,20 +200,6 @@ export function EmojiPicker(props: {
         if (!is_touch_screen()) {
             filter!.focus();
         }
-        if (lazy) {
-            observer = new IntersectionObserver(
-                (entries) => {
-                    for (const entry of entries) {
-                        const section = Number(entry.target.getAttribute("data-section-index"));
-                        if (entry.isIntersecting) {
-                            fill(section);
-                        }
-                    }
-                },
-                {root: map!, rootMargin: `${map!.clientHeight / 2}px 0px`},
-            );
-            observe_sections();
-        }
         const on_pointerdown = (event: PointerEvent): void => {
             if (event.target instanceof Node && !root!.contains(event.target)) {
                 props.on_close();
@@ -330,41 +248,20 @@ export function EmojiPicker(props: {
                     onKeyDown={on_filter_keydown}
                 />
             </label>
-            <div
-                class="emoji-picker-tabs"
-                role="toolbar"
-                aria-label={$t({defaultMessage: "Categories"})}
-            >
-                <For each={catalog()}>
-                    {(section, index) => (
-                        <button
-                            type="button"
-                            class="emoji-picker-tab"
-                            tabindex="-1"
-                            aria-label={section_label(section.name)}
-                            data-tooltip={section_label(section.name)}
-                            aria-current={
-                                !searching() && visible_section() === index() ? "true" : undefined
-                            }
-                            onClick={() => {
-                                if (searching()) {
-                                    filter!.value = "";
-                                    on_filter_input("");
-                                    // The catalog must be in the page to
-                                    // scroll to its section.
-                                    flush();
-                                }
-                                scroll_to_section(index());
-                            }}
-                        >
-                            <EmojiCategoryIcon
-                                category={section.name}
-                                class="emoji-picker-tab-icon"
-                            />
-                        </button>
-                    )}
-                </For>
-            </div>
+            <EmojiPickerTabs
+                sections={catalog()}
+                current={searching() ? undefined : visible_section()}
+                on_choose={(section) => {
+                    if (searching()) {
+                        filter!.value = "";
+                        on_filter_input("");
+                        // The catalog must be in the page to scroll to
+                        // its section.
+                        flush();
+                    }
+                    scroll_to_section(section);
+                }}
+            />
             <div
                 ref={(element) => {
                     map = element;
@@ -386,72 +283,19 @@ export function EmojiPicker(props: {
             >
                 <For each={sections()}>
                     {(section, section_index) => (
-                        <section class="emoji-picker-section" data-section-index={section_index()}>
-                            <h3 class="emoji-picker-heading" data-heading={section_index()}>
-                                {section_label(section.name)}
-                            </h3>
-                            <div
-                                class="emoji-picker-grid"
-                                role="group"
-                                aria-label={section_label(section.name)}
-                                style={
-                                    is_filled(section_index())
-                                        ? undefined
-                                        : {
-                                              "min-height": grid_height(section.emojis.length),
-                                          }
-                                }
-                            >
-                                <For each={is_filled(section_index()) ? section.emojis : []}>
-                                    {(emoji, index) => (
-                                        <button
-                                            type="button"
-                                            class={[
-                                                "emoji-picker-emoji",
-                                                {
-                                                    "emoji-picker-emoji-selected":
-                                                        props.is_selected?.(emoji.emoji) === true,
-                                                },
-                                            ]}
-                                            aria-pressed={
-                                                props.is_selected === undefined
-                                                    ? undefined
-                                                    : props.is_selected(emoji.emoji)
-                                                      ? "true"
-                                                      : "false"
-                                            }
-                                            data-section={section_index()}
-                                            data-index={index()}
-                                            tabindex="-1"
-                                            aria-label={display_name(emoji)}
-                                            onClick={(event) => {
-                                                props.on_select(emoji.emoji_name, event.shiftKey);
-                                            }}
-                                            onFocus={(event) => {
-                                                make_tabbable(event.currentTarget);
-                                                set_position({
-                                                    section: section_index(),
-                                                    index: index(),
-                                                });
-                                                set_showcase(emoji);
-                                            }}
-                                            onMouseMove={(event) => {
-                                                if (
-                                                    document.activeElement !== event.currentTarget
-                                                ) {
-                                                    event.currentTarget.focus({
-                                                        preventScroll: true,
-                                                    });
-                                                }
-                                            }}
-                                            onKeyDown={on_grid_keydown}
-                                        >
-                                            <EmojiGlyph emoji={emoji.emoji} />
-                                        </button>
-                                    )}
-                                </For>
-                            </div>
-                        </section>
+                        <EmojiPickerGrid
+                            section={section}
+                            section_index={section_index()}
+                            is_filled={is_filled(section_index())}
+                            is_selected={props.is_selected}
+                            on_select={props.on_select}
+                            on_focus={(emoji, index, button) => {
+                                make_tabbable(button);
+                                set_position({section: section_index(), index});
+                                set_showcase(emoji);
+                            }}
+                            on_key_down={on_grid_keydown}
+                        />
                     )}
                 </For>
             </div>
