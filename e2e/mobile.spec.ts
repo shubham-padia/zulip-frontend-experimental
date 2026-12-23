@@ -275,6 +275,8 @@ test("back does not open settings again after they were closed", async ({page}) 
     await tabs.getByRole("button", {name: "Channels and topics"}).tap();
     await page.locator(".left-sidebar .channel-row").first().tap();
     await expect(page).toHaveURL(/#narrow\/channel\//);
+    // The address changes a moment before the app follows it.
+    await expect(page.locator(".phone-bar-name")).toBeVisible();
 
     await page.goto("/#settings/profile");
     const settings = page.getByRole("dialog", {name: "Settings"});
