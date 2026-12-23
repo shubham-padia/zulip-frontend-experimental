@@ -33,10 +33,12 @@ export function Dialog(props: DialogProps): JSX.Element {
     return (
         <Modal {...modal_props} class={["dialog", props.class]} labelled_by={title_id}>
             <div class="dialog-header">
-                <h2 id={title_id} class="dialog-title">
-                    {props.title}
-                </h2>
-                <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                <div class="dialog-heading">
+                    <h2 id={title_id} class="dialog-title">
+                        {props.title}
+                    </h2>
+                    <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                </div>
                 <IconButton
                     class="dialog-close"
                     label={$t({defaultMessage: "Close"})}
