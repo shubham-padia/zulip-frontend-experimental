@@ -32,7 +32,7 @@ import {
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {download_botserverrc} from "./bot_dialogs.tsx";
+import {download_botserverrc} from "./bot_config.ts";
 import {BotRow} from "./bot_row.tsx";
 import type {RunRequest} from "./bot_row.tsx";
 import {

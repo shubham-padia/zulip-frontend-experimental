@@ -13,7 +13,7 @@ import {role_name} from "../../user_roles.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
 
-import {download_zuliprc, fetch_api_key} from "./bot_dialogs.tsx";
+import {download_zuliprc, fetch_api_key} from "./bot_config.ts";
 import {
     bot_owner,
     bot_type_label,

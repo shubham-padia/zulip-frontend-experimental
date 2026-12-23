@@ -18,11 +18,11 @@ import {$t} from "../i18n.ts";
 import {update_bot} from "../settings/api/bots.ts";
 import {IntegrationUrlDialog} from "../settings/integration_url_dialog.tsx";
 import {
-    ApiKeyDialog,
     ShortNameInput,
     bot_short_name_feature_level,
-    fetch_api_key,
-} from "../settings/sections/bot_dialogs.tsx";
+} from "../settings/sections/add_bot_dialog.tsx";
+import {ApiKeyDialog} from "../settings/sections/bot_api_key_dialog.tsx";
+import {fetch_api_key} from "../settings/sections/bot_config.ts";
 import {is_valid_bot_short_name} from "../settings/sections/bots_data.ts";
 import {read_profile_fields} from "../settings/sections/profile_field_data.ts";
 import {ProfileFieldInput} from "../settings/sections/profile_field_input.tsx";
