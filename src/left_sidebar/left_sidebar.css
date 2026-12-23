@@ -1,6 +1,7 @@
-/* The left sidebar on glass, as the Frosted design: a filter field on
-   top, then plain rows that scroll, with a white chip that glides to
-   the current view. */
+/* The left sidebar on glass: a filter field on top, then plain rows
+   that scroll, with a tinted chip that glides to the current view.
+   Icons and headings start on one edge, and names on another. Only
+   the current row and what is unread are in the dark ink. */
 
 .left-sidebar {
     display: flex;
@@ -10,6 +11,16 @@
     min-width: 0;
     min-height: 0;
     color: var(--color-text-sidebar-row);
+    /* Where names start: a row's padding, its icon and the gap. */
+    --left-sidebar-name-edge: calc(var(--scaled-px) * 16 + 18px);
+}
+
+.left-sidebar-item {
+    --left-sidebar-row-padding-block: 5px;
+}
+
+.topic-item {
+    --left-sidebar-row-padding-block: 4px;
 }
 
 .left-sidebar-top:not([hidden]) {
@@ -82,14 +93,19 @@
     flex: 1;
     min-height: 0;
     padding: 0 8px 16px;
-    /* A .left-sidebar-section-toggle, or the buttons beside it. */
-    --left-sidebar-heading-height: max(
-        30px,
+    /* A .left-sidebar-section-toggle. */
+    --left-sidebar-heading-height: calc(
         var(--font-size-sidebar-heading) * var(--base-line-height-unitless) +
-            14px
+            21px
+    );
+    /* The room above a heading in the list, most of which scrolls away
+       before the heading sticks. */
+    --left-sidebar-heading-gap: 10px;
+    --left-sidebar-stuck-heading-height: calc(
+        var(--left-sidebar-heading-height) - var(--left-sidebar-heading-gap)
     );
     /* Rows that scroll into view stay clear of the headings. */
-    scroll-padding-top: calc(2 * var(--left-sidebar-heading-height));
+    scroll-padding-top: calc(2 * var(--left-sidebar-stuck-heading-height));
     overflow: hidden auto;
     scrollbar-width: thin;
     scrollbar-color: light-dark(
@@ -108,8 +124,7 @@
     inset-inline: 8px;
     height: 0;
     border-radius: var(--border-radius-row);
-    background-color: var(--color-background-selected-glass);
-    box-shadow: var(--box-shadow-selected-glass);
+    background-color: var(--color-background-quiet-selected);
     opacity: 0;
     pointer-events: none;
     transition:
@@ -152,12 +167,12 @@
 }
 
 .dm-section > .left-sidebar-section-header {
-    top: 0;
+    top: calc(-1 * var(--left-sidebar-heading-gap));
     z-index: 3;
 }
 
 .left-sidebar-channel-section > .left-sidebar-section-header {
-    top: 0;
+    top: calc(-1 * var(--left-sidebar-heading-gap));
 }
 
 /* Asking with :has() or ~ whether there is a .dm-section would restyle
@@ -165,7 +180,10 @@
 .left-sidebar-content-with-dms
     > .left-sidebar-channel-section
     > .left-sidebar-section-header {
-    top: var(--left-sidebar-heading-height);
+    top: calc(
+        var(--left-sidebar-stuck-heading-height) -
+            var(--left-sidebar-heading-gap)
+    );
 }
 
 .left-sidebar-section-header[data-stuck] {
@@ -185,7 +203,35 @@
     flex: none;
     width: calc(var(--scaled-px) * 14);
     height: calc(var(--scaled-px) * 14);
-    transition: transform 260ms var(--easing-frosted);
+    transition:
+        transform 260ms var(--easing-frosted),
+        opacity 150ms;
+
+    /* An open section's chevron waits for the pointer or the focus. */
+    @media (hover: hover) {
+        .left-sidebar-section:not(.left-sidebar-section-collapsed)
+            > .left-sidebar-section-header:not(
+                :hover,
+                :focus-within,
+                :has([data-row-cursor]),
+                [data-past-rows]
+            )
+            & {
+            opacity: 0;
+        }
+    }
+}
+
+/* So do the buttons beside a heading, except one for the current
+   view or with its menu open. */
+@media (hover: hover) {
+    .left-sidebar-section-header:not(:hover, :focus-within)
+        :is(.dm-section-action, .browse-channels-button):not(
+            [aria-current="page"],
+            [aria-expanded="true"]
+        ) {
+        opacity: 0;
+    }
 }
 
 /* Section headings are muted sentence-case labels. */
@@ -196,7 +242,7 @@
     box-sizing: border-box;
     width: 100%;
     margin: 0;
-    padding: 10px 6px 4px;
+    padding: 16px 8px 5px;
     border: 0;
     border-radius: 7px;
     background: none;
@@ -272,41 +318,44 @@
     animation: left-sidebar-enter 300ms var(--easing-frosted);
 }
 
-.left-sidebar-separator {
-    height: 1px;
-    margin: 8px 6px 2px;
-    border: 0;
-    background-color: var(--color-sidebar-separator);
-}
-
 .left-sidebar-list,
 .topic-list {
-    /* A .topic-item: its button, or its text and padding. */
-    --lazy-row-height: max(
-        26px,
-        (var(--base-font-size-px) - 1.5px) * var(--base-line-height-unitless) +
-            6px
-    );
-
     margin: 0;
     padding: 0;
     list-style: none;
+}
+
+/* The height of a .channel-row, and of a .topic-row. */
+.left-sidebar-list {
+    --lazy-row-height: calc(
+        (var(--base-font-size-px) - 1px) * var(--base-line-height-unitless) +
+            10px
+    );
+}
+
+.topic-list {
+    animation: left-sidebar-enter 300ms var(--easing-frosted);
+
+    --lazy-row-height: calc(
+        (var(--base-font-size-px) - 1.5px) * var(--base-line-height-unitless) +
+            8px
+    );
 }
 
 .left-sidebar-row {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
     margin: 0;
-    padding: 4px 8px;
+    padding: var(--left-sidebar-row-padding-block) 8px;
     border: 0;
     border-radius: var(--border-radius-row);
     background: none;
-    color: inherit;
+    color: var(--color-text-muted);
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 1px);
     line-height: var(--base-line-height-unitless);
@@ -318,7 +367,12 @@
         color 150ms;
 
     &:hover {
-        background-color: var(--color-background-hover-glass);
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     /* The focus ring sits inside the row, so that the next row does
@@ -332,7 +386,7 @@
    behind it. */
 .left-sidebar-item.is-active > .left-sidebar-row {
     color: var(--color-text-default);
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .view-icon,
@@ -351,9 +405,13 @@
     }
 }
 
-/* A channel's icon is in its own color, at full strength. */
+/* A channel's icon is in its own color, a little toned down. */
 .channel-icon {
-    color: var(--color-sidebar-channel);
+    color: color-mix(
+        in oklab,
+        var(--color-sidebar-channel) 70%,
+        var(--color-text-muted)
+    );
 }
 
 .row-name,
@@ -459,8 +517,7 @@
         z-index: -1;
         inset: 0;
         border-radius: var(--border-radius-row);
-        background-color: var(--color-background-selected-glass);
-        box-shadow: var(--box-shadow-selected-glass);
+        background-color: var(--color-background-quiet-selected);
         animation: new-unread-highlight 5s ease-in-out both;
     }
 }
@@ -558,6 +615,7 @@
 
 /* Rows that show more, such as "Show all topics". */
 .left-sidebar-more-row {
+    padding-inline-start: var(--left-sidebar-name-edge);
     color: var(--color-accent-text);
     font-size: calc(var(--base-font-size-px) - 2.5px);
     font-weight: 500;
@@ -571,14 +629,9 @@
 
 .left-sidebar-loading-topics {
     margin: 0;
-    padding: 4px 8px 4px calc(var(--scaled-px) * 33);
+    padding: 4px 8px 4px var(--left-sidebar-name-edge);
     color: var(--color-text-muted);
     font-size: calc(var(--base-font-size-px) - 2.5px);
-}
-
-/* A thin guide line ties a channel's topics together. */
-.topic-list {
-    animation: left-sidebar-enter 300ms var(--easing-frosted);
 }
 
 @keyframes left-sidebar-enter {
@@ -588,40 +641,15 @@
     }
 }
 
+/* A channel's topics line up with its name. */
 .topic-row {
-    padding-inline-start: calc(var(--scaled-px) * 34);
-    color: var(--color-text-muted);
+    padding-inline-start: var(--left-sidebar-name-edge);
     font-size: calc(var(--base-font-size-px) - 1.5px);
-
-    &::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        inset-inline-start: 17px;
-        width: 1px;
-        background-color: var(--color-topic-guide-line);
-        pointer-events: none;
-    }
 
     &.left-sidebar-more-row {
         color: var(--color-accent-text);
         font-size: calc(var(--base-font-size-px) - 2.5px);
     }
-}
-
-/* The current topic is marked on the guide line by a short bar in
-   its channel's color. */
-.topic-item.is-active > .topic-row::after {
-    content: "";
-    position: absolute;
-    top: 22%;
-    bottom: 22%;
-    inset-inline-start: 16px;
-    width: calc(var(--scaled-px) * 3);
-    border-radius: 3px;
-    background-color: var(--color-sidebar-channel, var(--color-accent));
-    pointer-events: none;
 }
 
 .topic-resolved-check {
@@ -635,7 +663,7 @@
     display: flex;
     flex: none;
     justify-content: center;
-    width: calc(var(--scaled-px) * 18);
+    width: calc(var(--scaled-px) * 16);
     color: var(--color-text-muted);
 }
 
@@ -713,7 +741,7 @@
         color 150ms;
 
     &:hover {
-        background-color: var(--color-background-hover-glass);
+        background-color: var(--color-background-quiet-hover);
         color: var(--color-text-default);
     }
 
@@ -777,14 +805,13 @@
 /* The zoomed list has no glide chip: its current row and the row
    under the keyboard cursor wear the chip themselves. */
 .left-sidebar-zoomed-scroll .dm-item.is-active > .left-sidebar-row {
-    background-color: var(--color-background-selected-glass);
-    box-shadow: var(--box-shadow-selected-glass);
+    background-color: var(--color-background-quiet-selected);
 }
 
 .left-sidebar-zoomed-scroll .dm-item.is-highlighted > .left-sidebar-row,
 .left-sidebar-row[data-row-cursor],
 .left-sidebar-section-toggle[data-row-cursor] {
-    background-color: var(--color-background-hover-glass);
+    background-color: var(--color-background-quiet-hover);
     box-shadow: inset 0 0 0 1px var(--color-border-input-focus);
 }
 
@@ -844,7 +871,7 @@
     transition: background-color 150ms;
 
     &:hover {
-        background-color: var(--color-background-hover-glass);
+        background-color: var(--color-background-quiet-hover);
     }
 
     &:focus-visible {
@@ -879,7 +906,10 @@
     place-items: center;
     box-sizing: border-box;
     width: calc(var(--scaled-px) * 24);
-    height: calc(8px + 1em * var(--base-line-height-unitless));
+    height: calc(
+        2 * var(--left-sidebar-row-padding-block) + 1em *
+            var(--base-line-height-unitless)
+    );
     padding: 0;
     border: 0;
     border-radius: var(--border-radius-popover-menu-item);
@@ -934,4 +964,12 @@
 
 .topic-filter-typeahead {
     inset-inline: 0;
+}
+
+/* A conversation has no menu button, which a touch screen shows beside
+   the unread count, so its count keeps the room for one. */
+@media (hover: none) {
+    .dm-row {
+        padding-inline-end: 28px;
+    }
 }

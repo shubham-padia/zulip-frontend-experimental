@@ -9,8 +9,11 @@
     place-items: center;
     box-sizing: border-box;
     width: calc(var(--scaled-px) * 24);
-    /* The row's height: its 4px padding above and below a line. */
-    height: calc(8px + 1em * var(--base-line-height-unitless));
+    /* The row's height. */
+    height: calc(
+        2 * var(--left-sidebar-row-padding-block) + 1em *
+            var(--base-line-height-unitless)
+    );
     padding: 0;
     font-size: calc(var(--base-font-size-px) - 1px);
     color: var(--color-text-muted);

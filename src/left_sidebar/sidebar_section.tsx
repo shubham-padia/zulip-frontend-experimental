@@ -57,7 +57,6 @@ export function SidebarSection(props: {
                             props.on_toggle();
                         }}
                     >
-                        <ChevronDownIcon class="left-sidebar-section-chevron" />
                         <span
                             dir="auto"
                             class="left-sidebar-title"
@@ -73,6 +72,7 @@ export function SidebarSection(props: {
                         >
                             {props.title}
                         </span>
+                        <ChevronDownIcon class="left-sidebar-section-chevron" />
                         <Show when={props.count}>
                             {(count) => (
                                 <span class="left-sidebar-section-marks">

@@ -498,7 +498,7 @@ export function LeftSidebar(props: {
                             }}
                             type="text"
                             class="left-sidebar-filter-input"
-                            placeholder={$t({defaultMessage: "Filter left sidebar"})}
+                            placeholder={$t({defaultMessage: "Filter"})}
                             aria-label={$t({defaultMessage: "Filter left sidebar"})}
                             data-tooltip={$t({defaultMessage: "Filter left sidebar"})}
                             data-tooltip-hotkey="Q"
@@ -653,9 +653,6 @@ export function LeftSidebar(props: {
                                                 more_dms_button = element;
                                             }}
                                         />
-                                    </Show>
-                                    <Show when={sections().length > 0}>
-                                        <hr class="left-sidebar-separator" />
                                     </Show>
                                     <For each={sections()} keyed={(section) => section.id}>
                                         {(section, index) => (

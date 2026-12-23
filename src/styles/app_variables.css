@@ -160,7 +160,7 @@
         inset 0 1px 0 hsl(0deg 0% 100% / 35%);
     --color-text-realm-icon-tile: hsl(0deg 0% 100%);
     --color-background-sidebar: light-dark(
-        hsl(0deg 0% 100% / 35%),
+        hsl(0deg 0% 100% / 45%),
         hsl(230deg 30% 14% / 40%)
     );
     --color-border-sidebar: light-dark(
@@ -222,9 +222,6 @@
         hsl(0deg 0% 100% / 90%),
         hsl(222deg 40% 94% / 11%)
     );
-    --box-shadow-selected-glass:
-        0 1px 2px light-dark(hsl(231deg 47% 29% / 8%), hsl(0deg 0% 0% / 30%)),
-        0 0 0 1px light-dark(hsl(0deg 0% 100% / 70%), hsl(222deg 40% 94% / 6%));
 
     /* Fields on glass, such as the compose bar's. */
     --color-background-field: light-dark(
@@ -341,10 +338,6 @@
         hsl(217deg 33% 17%),
         hsl(222deg 22% 86%)
     );
-    --color-topic-guide-line: light-dark(
-        hsl(222deg 47% 11% / 10%),
-        hsl(222deg 40% 94% / 12%)
-    );
     /* Unread counts are plain numbers, with no fill behind them. */
     --color-unread-count: var(--color-accent-text);
     --color-unread-count-muted: var(--color-text-muted);
@@ -352,10 +345,6 @@
     --color-background-section-count: light-dark(
         hsl(222deg 47% 11% / 8%),
         hsl(222deg 40% 94% / 10%)
-    );
-    --color-sidebar-separator: light-dark(
-        hsl(222deg 47% 11% / 7%),
-        hsl(222deg 40% 94% / 8%)
     );
     /* Presence dots in the direct message list. */
     --color-presence-active: light-dark(

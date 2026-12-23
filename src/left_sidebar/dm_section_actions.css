@@ -5,7 +5,7 @@
     display: flex;
     flex: none;
     gap: 2px;
-    margin-block: 6px 0;
+    margin-block: 11px 0;
     margin-inline: 0 2px;
 }
 
@@ -26,7 +26,7 @@
 
     &:hover,
     &[aria-current="page"] {
-        background: var(--color-background-hover-glass);
+        background: var(--color-background-quiet-hover);
         color: var(--color-text-default);
     }
 
