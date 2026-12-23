@@ -26,6 +26,12 @@ export const activity_events = [
     "wheel",
 ] as const;
 
+// An input method's keys are activity too, but go no further than the
+// window's capturing listeners (input_method_keys.ts).
+export function captures_activity(type: (typeof activity_events)[number]): boolean {
+    return type === "keydown";
+}
+
 export type ActivityOptions = {
     account: Account;
     state: AppState;
@@ -109,7 +115,7 @@ export function start_activity(options: ActivityOptions): void {
     }
 
     for (const type of activity_events) {
-        window.addEventListener(type, mark_client_active);
+        window.addEventListener(type, mark_client_active, captures_activity(type));
     }
     document.addEventListener("mousemove", on_mousemove);
     signal.addEventListener(
@@ -118,7 +124,7 @@ export function start_activity(options: ActivityOptions): void {
             clearTimeout(idle_timer);
             clearTimeout(ping_timer);
             for (const type of activity_events) {
-                window.removeEventListener(type, mark_client_active);
+                window.removeEventListener(type, mark_client_active, captures_activity(type));
             }
             document.removeEventListener("mousemove", on_mousemove);
         },
