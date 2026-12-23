@@ -42,12 +42,7 @@ import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
-import {
-    focus_first_row,
-    grid_key_of,
-    handle_view_keydown,
-    move_grid_focus,
-} from "../views/grid_navigation.ts";
+import {handle_view_keydown, move_grid_focus} from "../views/grid_navigation.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {
@@ -62,7 +57,7 @@ import {
     ViewSearch,
 } from "../views/view_parts.tsx";
 import {create_kept_value, use_view_position} from "../views/view_position.ts";
-import {use_view_tab_focus} from "../views/view_tab_focus.ts";
+import {use_view_arrow_focus, use_view_tab_focus} from "../views/view_tab_focus.ts";
 import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
 
 import type {
@@ -252,6 +247,7 @@ export function RecentView(): JSX.Element {
     );
 
     use_view_tab_focus(() => view, "search");
+    use_view_arrow_focus(() => view);
     const position = use_view_position({state, name: () => "recent", search, view: () => view});
 
     function change_search(value: string): void {
@@ -266,21 +262,8 @@ export function RecentView(): JSX.Element {
         const timer = setInterval(() => {
             set_now(new Date());
         }, 60_000);
-        const on_document_keydown = (event: KeyboardEvent): void => {
-            const key = grid_key_of(event);
-            if (
-                view !== undefined &&
-                event.target === document.body &&
-                (key === "down" || key === "up")
-            ) {
-                event.preventDefault();
-                focus_first_row(view);
-            }
-        };
-        document.addEventListener("keydown", on_document_keydown);
         return () => {
             clearInterval(timer);
-            document.removeEventListener("keydown", on_document_keydown);
             stop_tracking?.();
             reply_target.give_up(owner);
         };

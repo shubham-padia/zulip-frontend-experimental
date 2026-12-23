@@ -36,7 +36,7 @@ import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {EmptyState} from "../views/empty_state.tsx";
-import {focus_first_row, grid_key_of, handle_view_keydown} from "../views/grid_navigation.ts";
+import {handle_view_keydown} from "../views/grid_navigation.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
 import {track_reply_target, view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
@@ -47,7 +47,7 @@ import {
     ViewSearch,
 } from "../views/view_parts.tsx";
 import {create_kept_value, use_view_position} from "../views/view_position.ts";
-import {use_view_tab_focus} from "../views/view_tab_focus.ts";
+import {use_view_arrow_focus, use_view_tab_focus} from "../views/view_tab_focus.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
 
@@ -253,6 +253,8 @@ export function InboxPage(props: {
     // With nothing focused, as when the view opens, the arrow keys
     // and Tab start at the first row.
     use_view_tab_focus(() => view, "stay");
+    // As the web app, skip the headers to the first conversation.
+    use_view_arrow_focus(() => view, ".inbox-row");
     const position = use_view_position({
         state,
         name: () => (props.channel_id === undefined ? "inbox" : `channel:${props.channel_id}`),
@@ -263,22 +265,7 @@ export function InboxPage(props: {
         const reply_target = view_reply_target(state);
         const owner = reply_target.take();
         const stop_tracking = view === undefined ? undefined : track_reply_target(state, view);
-        const on_document_keydown = (event: KeyboardEvent): void => {
-            const key = grid_key_of(event);
-            if (
-                view !== undefined &&
-                event.target === document.body &&
-                (key === "down" || key === "up")
-            ) {
-                event.preventDefault();
-                // As the web app, skip the headers to the first
-                // conversation.
-                focus_first_row(view, ".inbox-row");
-            }
-        };
-        document.addEventListener("keydown", on_document_keydown);
         return () => {
-            document.removeEventListener("keydown", on_document_keydown);
             stop_tracking?.();
             reply_target.give_up(owner);
         };

@@ -7,9 +7,11 @@
 // opens, goes into the view: to its first row, or for Recent
 // conversations with no rows, to its search box.
 
+import {onSettled} from "solid-js";
+
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 
-import {focus_first_row, navigable_rows} from "./grid_navigation.ts";
+import {focus_first_row, grid_key_of, navigable_rows} from "./grid_navigation.ts";
 
 // What the first Tab does in a view with no rows: Inbox keeps the
 // focus where it is, and Recent conversations focuses its search
@@ -49,5 +51,32 @@ export function use_view_tab_focus(
             const container = view();
             return container !== undefined && tab_into_view(container, event, when_empty);
         },
+    });
+}
+
+// With nothing focused, as when a view opens, the up and down arrow
+// keys start at its first row, or at the first row that matches the
+// selector.
+export function use_view_arrow_focus(
+    view: () => HTMLElement | undefined,
+    row_selector?: string,
+): void {
+    onSettled(() => {
+        const on_document_keydown = (event: KeyboardEvent): void => {
+            const container = view();
+            const key = grid_key_of(event);
+            if (
+                container !== undefined &&
+                event.target === document.body &&
+                (key === "down" || key === "up")
+            ) {
+                event.preventDefault();
+                focus_first_row(container, row_selector);
+            }
+        };
+        document.addEventListener("keydown", on_document_keydown);
+        return () => {
+            document.removeEventListener("keydown", on_document_keydown);
+        };
     });
 }
