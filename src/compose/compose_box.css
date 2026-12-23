@@ -324,7 +324,7 @@
     flex: none;
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
-    transition: transform 250ms var(--easing-frosted);
+    transition: transform var(--duration-dialog) var(--easing-frosted);
 }
 
 .compose-send-button {
