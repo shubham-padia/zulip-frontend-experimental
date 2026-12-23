@@ -19,15 +19,15 @@ import {
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_terms} from "../narrow_url.ts";
-import {get_visible_email, pm_lookup_key_from_user_ids} from "../people.ts";
+import {build_person_matcher, pm_lookup_key_from_user_ids} from "../people.ts";
 import {display_parts} from "../resolved_topic.ts";
 import {subscribed_channels} from "../state/channel_info.ts";
 import type {AppState, Channel, User} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import type {Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, compare_users_for_dms, known_topics} from "../typeahead/people_ranking.ts";
-import {contains_diacritics, sorter, triage} from "../typeahead/typeahead.ts";
-import {phrase_match, remove_diacritics, strcmp} from "../util.ts";
+import {sorter, triage} from "../typeahead/typeahead.ts";
+import {phrase_match, strcmp} from "../util.ts";
 
 import {get_matching_default_date_suggestions} from "./date_suggestions.ts";
 
@@ -396,32 +396,6 @@ function person_suggestions(
     };
 }
 
-// As the web app's people.build_person_matcher: each word of the
-// query starts a word of the name, or the query starts the email the
-// user can see, or is the user's id.
-function person_matcher(raw_query: string): (user: User) => boolean {
-    const query = raw_query.trim().toLowerCase();
-    const termlets = query.split(/\s+/).map((termlet) => ({
-        termlet,
-        strip: !contains_diacritics(termlet),
-    }));
-    return (user) => {
-        if (String(user.user_id) === query) {
-            return true;
-        }
-        if (get_visible_email(user).toLowerCase().startsWith(query)) {
-            return true;
-        }
-        return termlets.every(({termlet, strip}) => {
-            const name = strip ? remove_diacritics(user.full_name) : user.full_name;
-            return name
-                .toLowerCase()
-                .split(" ")
-                .some((word) => word.startsWith(termlet));
-        });
-    };
-}
-
 const MIN_MESSAGE_PEOPLE = 5;
 
 function make_people_getter(
@@ -436,7 +410,7 @@ function make_people_getter(
         }
         const query = last.operator === "is" && last.operand === "dm" ? "" : last.operand;
         const recency = get_recency();
-        const matches = person_matcher(query);
+        const matches = build_person_matcher(query);
         // Deactivated users too, whose messages remain.
         const matching = Object.values(state.users).filter(
             (user) => !user.is_deleted && matches(user),
@@ -477,7 +451,7 @@ function group_suggestions(
         if (existing.some((user_id) => state.users[user_id] === undefined)) {
             return [];
         }
-        const matches = person_matcher(query);
+        const matches = build_person_matcher(query);
         const recency = get_recency();
         const group_message_id = (user_id: number): number =>
             state.recent_dm_conversations[

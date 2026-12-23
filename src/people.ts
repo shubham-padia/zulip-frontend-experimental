@@ -179,7 +179,7 @@ export function unsent_dm_label(user_ids: readonly number[], state: PeopleState)
 // conversation with these users matches search text, such as the
 // left sidebar's filter.
 export function dm_matches_search_string(users: readonly User[], search_text: string): boolean {
-    const matcher = build_person_matcher(search_text.trim().toLowerCase());
+    const matcher = build_person_matcher(search_text);
     return users.some((user) => matcher(user));
 }
 
@@ -202,7 +202,8 @@ function build_termlet_matcher(termlet: string): (user: User) => boolean {
 // As people.build_person_matcher: a user whose id is the query,
 // whose visible email starts with it, or whose name matches each of
 // its words.
-function build_person_matcher(query: string): (user: User) => boolean {
+export function build_person_matcher(search_text: string): (user: User) => boolean {
+    const query = search_text.trim().toLowerCase();
     const termlet_matchers = query.split(/\s+/).map((termlet) => build_termlet_matcher(termlet));
     return (user) =>
         String(user.user_id) === query ||
@@ -214,10 +215,7 @@ function build_person_matcher(query: string): (user: User) => boolean {
 // of terms separated by "," or "|", which matches users who match any
 // of them.
 export function build_people_matcher(search_text: string): (user: User) => boolean {
-    const matchers = search_text
-        .toLowerCase()
-        .split(/[,|]+/)
-        .map((term) => build_person_matcher(term.trim()));
+    const matchers = search_text.split(/[,|]+/).map((term) => build_person_matcher(term));
     return (user) => matchers.some((matcher) => matcher(user));
 }
 
