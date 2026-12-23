@@ -31,6 +31,7 @@
     height: calc(var(--scaled-px) * 30);
     padding: 0;
     background-color: var(--color-swatch);
+    forced-color-adjust: none;
     border-radius: var(--border-radius-button);
     transition: transform 150ms var(--easing-frosted);
 

@@ -118,4 +118,13 @@ test("a high contrast theme shows the current view, the selection and the focus"
         "background-image",
         /gradient/,
     );
+    // Channel colors to choose from keep their colors.
+    await page.goto("/#channels/3/Verona/personal");
+    await expect(page.locator(".channel-settings-color-swatch").first()).toBeVisible();
+    const colors = await page
+        .locator(".channel-settings-color-swatch")
+        .evaluateAll((swatches) =>
+            swatches.map((swatch) => getComputedStyle(swatch).backgroundColor),
+        );
+    expect(new Set(colors).size).toBeGreaterThan(10);
 });
