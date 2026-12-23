@@ -50,6 +50,21 @@
     }
 }
 
+/* After the recipients, the field takes a line of its own only once
+   something is typed, so that on a phone a recipient, the field and
+   the button share one line. */
+.dm-recipient-input-spare {
+    flex-basis: calc(var(--scaled-px) * 10);
+    min-width: calc(var(--scaled-px) * 10);
+    /* Its padding is part of the width. */
+    box-sizing: border-box;
+}
+
+.dm-recipient-field .pill {
+    /* The field, the button and their gaps. */
+    max-width: calc(100% - var(--scaled-px) * 34 - 10px);
+}
+
 /* Zulip's "Add recipient" button, at the field's right end. */
 .dm-recipient-add-button {
     margin-inline-start: auto;
