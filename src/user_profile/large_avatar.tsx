@@ -6,7 +6,7 @@
 import type {JSX} from "@solidjs/web";
 import {createEffect, createMemo, createSignal} from "solid-js";
 
-import {user_avatar_url} from "../people.ts";
+import {small_avatar_url_for_person} from "../people.ts";
 import type {User} from "../state/types.ts";
 import {picture_src} from "../user_picture/generated_pictures.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
@@ -29,7 +29,7 @@ export function medium_avatar_url(
 }
 
 export function LargeAvatar(props: {user: User; class: JSX.ClassValue}): JSX.Element {
-    const small_url = (): string => user_avatar_url(props.user);
+    const small_url = (): string => small_avatar_url_for_person(props.user);
     const medium_url = createMemo(() => medium_avatar_url(props.user));
     const [loaded_url, set_loaded_url] = createSignal<string>();
     createEffect(medium_url, (url) => {

@@ -36,14 +36,6 @@ export function find_users_by_name(state: Pick<AppState, "users">, name: string)
     );
 }
 
-// Whether several users have this name, so that a mention needs an id.
-export function is_duplicate_full_name(state: Pick<AppState, "users">, full_name: string): boolean {
-    return (
-        find_users_by_name(state, full_name).filter((user) => user.full_name === full_name).length >
-        1
-    );
-}
-
 type ChannelsState = Pick<AppState, "channels" | "unsubscribed_channels" | "archived_channels">;
 
 const channel_ids_by_name = create_kept(

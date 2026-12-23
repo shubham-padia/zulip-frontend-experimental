@@ -6,8 +6,8 @@ import {get_user_group_mentions} from "../compose/compose_validate.ts";
 import type {ServerEmojiData} from "../emoji/emoji_data.ts";
 import {zulip_emoji} from "../emoji/emoji_data.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {get_user_id_from_name, is_duplicate_full_name} from "../people.ts";
 import {find_channel} from "../state/channel_info.ts";
-import {find_users_by_name} from "../state/find_by_name.ts";
 import {is_mentioned} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
@@ -67,10 +67,6 @@ function make_helpers(
 ): MarkdownHelpers {
     const url_context = make_narrow_url_context(state);
 
-    function user_ids_named(full_name: string): number[] {
-        return find_users_by_name(state, full_name).map((user) => user.user_id);
-    }
-
     function require_emoji_data(): ServerEmojiData {
         if (server_emoji_data === undefined) {
             throw new BackendOnlySyntaxError();
@@ -81,14 +77,14 @@ function make_helpers(
     return {
         get_actual_name_from_user_id: (user_id) => state.users[user_id]?.full_name,
         get_user_id_from_name(full_name) {
-            const user_ids = user_ids_named(full_name);
-            if (user_ids.length === 0) {
+            const user_id = get_user_id_from_name(full_name, state);
+            // Users with the same name need the @**name|id** syntax.
+            if (user_id === undefined && !is_duplicate_full_name(full_name, state)) {
                 // The client may not know every user, so the server
                 // may find one.
                 throw new BackendOnlySyntaxError();
             }
-            // Users with the same name need the @**name|id** syntax.
-            return user_ids.length === 1 ? user_ids[0] : undefined;
+            return user_id;
         },
         is_valid_full_name_and_user_id: (full_name, user_id) =>
             state.users[user_id]?.full_name === full_name,

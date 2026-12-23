@@ -4,7 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, omit} from "solid-js";
 
-import {avatar_url_by_id} from "../people.ts";
+import {small_avatar_url_for_user_id} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {
@@ -38,7 +38,7 @@ export function UserPicture(props: UserPictureProps): JSX.Element {
     const {state} = use_app();
     // A memo, which keeps its value for a picture that loads after its
     // row is gone, when the props can't be read any more.
-    const url = createMemo(() => props.url ?? avatar_url_by_id(props.user_id, state.users));
+    const url = createMemo(() => props.url ?? small_avatar_url_for_user_id(props.user_id, state));
     const [found, set_found] = createSignal<{url: string; kind: PictureKind}>();
     const kind = (): PictureKind | undefined => {
         const last = found();

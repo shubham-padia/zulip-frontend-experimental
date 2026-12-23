@@ -11,13 +11,14 @@ import type {EmojiItem, EmojiSuggestion} from "../emoji/emoji_matching.ts";
 import {get_emoji_collection, get_emoji_matcher, sort_emojis} from "../emoji/emoji_matching.ts";
 import {$t} from "../i18n.ts";
 import type {NarrowUrlContext} from "../narrow_url.ts";
+import {get_mention_syntax} from "../people.ts";
 import {
     default_code_block_language,
     get_channel_info,
     is_subscribed_channel,
     subscribed_channels,
 } from "../state/channel_info.ts";
-import {get_sub_by_name, is_duplicate_full_name} from "../state/find_by_name.ts";
+import {get_sub_by_name} from "../state/find_by_name.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Channel, ChannelInfo} from "../state/types.ts";
 import {
@@ -130,25 +131,6 @@ export function get_slash_commands(is_development: boolean): SlashCommand[] {
             info: $t({defaultMessage: "Create a collaborative to-do list"}),
         },
     ];
-}
-
-const wildcard_mention_names = new Set(["all", "everyone", "stream", "channel", "topic"]);
-
-// The mention syntax for a user or wildcard, with the user's id when
-// another user has the same name, or the name is a wildcard's.
-// Picking the "stream" wildcard inserts "channel", its new name.
-export function get_mention_syntax(
-    full_name: string,
-    user_id: number | undefined,
-    silent: boolean,
-    is_duplicate_full_name: boolean,
-): string {
-    const is_wildcard = wildcard_mention_names.has(full_name);
-    const name =
-        is_wildcard && user_id === undefined && full_name === "stream" ? "channel" : full_name;
-    const id_part =
-        user_id !== undefined && (is_duplicate_full_name || is_wildcard) ? `|${user_id}` : "";
-    return `${silent ? "@_**" : "@**"}${name}${id_part}**`;
 }
 
 export type ComposeTypeaheadState = SuggestionState &
@@ -552,7 +534,7 @@ function mention_text(
         return `${is_silent ? "@_*" : "@*"}${item.group.name}* `;
     }
     if (item.type === "broadcast") {
-        return `${get_mention_syntax(item.name, undefined, is_silent, false)} `;
+        return `${get_mention_syntax(item.name, undefined, is_silent, context.state)} `;
     }
     const {user} = item;
     // Mentioning the only other person of a direct message notifies
@@ -561,8 +543,7 @@ function mention_text(
     const is_dm_recipient =
         context.dm_user_ids?.length === 1 && context.dm_user_ids[0] === user.user_id;
     const silent = is_silent || (is_dm_recipient && !user.is_bot);
-    const duplicate = is_duplicate_full_name(context.state, user.full_name);
-    return `${get_mention_syntax(user.full_name, user.user_id, silent, duplicate)} `;
+    return `${get_mention_syntax(user.full_name, user.user_id, silent, context.state)} `;
 }
 
 // The text after picking a suggestion. With escape, a topic link

@@ -10,9 +10,8 @@
 import {$t, intl} from "../i18n.ts";
 import {feed_selection} from "../message_feed/message_selection.ts";
 import {message_url} from "../message_link.ts";
-import {sorted_other_user_ids} from "../people.ts";
+import {get_mention_syntax, sorted_other_user_ids} from "../people.ts";
 import {get_channel_info} from "../state/channel_info.ts";
-import {is_duplicate_full_name} from "../state/find_by_name.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_stream_topic_link_syntax} from "../topic_link_syntax.ts";
@@ -22,7 +21,6 @@ import {message_recipient} from "./compose_fade.ts";
 import {paste_context, paste_handler_converter} from "./compose_paste.ts";
 import {same_recipient} from "./compose_recipient.ts";
 import type {ComposeController, ComposeStartOptions} from "./compose_state.ts";
-import {get_mention_syntax} from "./compose_typeahead.ts";
 
 // As the web app's fenced_code.get_unused_fence: a fence of
 // backticks longer than any the content starts a line with. The
@@ -39,7 +37,7 @@ export function get_unused_fence(content: string): string {
 }
 
 function silent_mention(user_id: number, name: string, state: AppState): string {
-    return get_mention_syntax(name, user_id, true, is_duplicate_full_name(state, name));
+    return get_mention_syntax(name, user_id, true, state);
 }
 
 // What the line before a quote says: who said it, with a link to the
@@ -114,8 +112,7 @@ export function quote_content(
 // reply_with_mention: by the name the message was sent with, and
 // with the sender's id when another user has the same name.
 export function sender_mention(message: Message, state: AppState): string {
-    const name = message.sender_full_name;
-    return get_mention_syntax(name, message.sender_id, false, is_duplicate_full_name(state, name));
+    return get_mention_syntax(message.sender_full_name, message.sender_id, false, state);
 }
 
 // How the compose box opens to reply to a message: to its

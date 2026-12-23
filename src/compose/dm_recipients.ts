@@ -2,7 +2,7 @@
 // message recipient field, as zulip/zulip's composebox_typeahead.ts
 // (get_pm_people and set_recipient_from_typeahead, Apache-2.0).
 
-import {plain_users} from "../state/plain_state.ts";
+import {get_by_email} from "../people.ts";
 import type {AppState} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 import type {GroupItem, Recency, UserItem} from "../typeahead/people_ranking.ts";
@@ -88,10 +88,7 @@ function find_user_id(text: string, state: Pick<AppState, "users">): number | un
     if (is_numeric_string(text)) {
         return state.users[Number(text)]?.user_id;
     }
-    const key = text.toLowerCase();
-    return Object.values(plain_users(state)).find(
-        (user) => user.email.toLowerCase() === key || user.delivery_email?.toLowerCase() === key,
-    )?.user_id;
+    return get_by_email(text, state)?.user_id;
 }
 
 // The recipients after the user typed or pasted text, and what is
