@@ -327,6 +327,53 @@ function TableCheckbox(props: {
     );
 }
 
+// The checkboxes of one channel's row, disabled until the row has a
+// channel.
+function ChannelCheckboxCells(props: {
+    channel: Channel | undefined;
+    row_id: string;
+    column_id: (column: NotificationColumn) => string;
+    overrides: ChannelNotificationOverrides | undefined;
+    user_setting: (name: string) => boolean;
+    push_enabled: boolean;
+    save: (change: SubscriptionPropertyChange) => Promise<boolean>;
+}): JSX.Element {
+    return (
+        <For each={channel_notification_settings}>
+            {(setting: ChannelNotificationSetting, index) => (
+                <td class="notification-table-cell">
+                    <TableCheckbox
+                        labelled_by={`${props.row_id} ${props.column_id(notification_columns[index()] ?? "visual")}`}
+                        checked={
+                            props.channel !== undefined &&
+                            channel_receives_notifications(
+                                props.overrides,
+                                setting,
+                                props.user_setting,
+                            )
+                        }
+                        disabled={
+                            props.channel === undefined ||
+                            (setting === "push_notifications" && !props.push_enabled)
+                        }
+                        on_change={async (checked) => {
+                            const channel = props.channel;
+                            if (channel === undefined) {
+                                return false;
+                            }
+                            return props.save({
+                                stream_id: channel.stream_id,
+                                property: setting,
+                                value: checked,
+                            });
+                        }}
+                    />
+                </td>
+            )}
+        </For>
+    );
+}
+
 // The channels whose notifications differ from the user's settings,
 // each with a row, and a row to customize another channel, as the
 // web app's stream-specific-notify-table.
@@ -360,42 +407,21 @@ function ChannelNotificationRows(props: {
             await update_subscription_properties(account, changes);
         });
 
-    const checkbox_cells = (
-        channel: () => Channel | undefined,
-        row_id: string,
-        overrides_of: () => ChannelNotificationOverrides | undefined,
-    ): JSX.Element => (
-        <For each={channel_notification_settings}>
-            {(setting: ChannelNotificationSetting, index) => (
-                <td class="notification-table-cell">
-                    <TableCheckbox
-                        labelled_by={`${row_id} ${props.column_id(notification_columns[index()] ?? "visual")}`}
-                        checked={
-                            channel() !== undefined &&
-                            channel_receives_notifications(overrides_of(), setting, user_setting)
-                        }
-                        disabled={
-                            channel() === undefined ||
-                            (setting === "push_notifications" && !push_enabled())
-                        }
-                        on_change={async (checked) => {
-                            const current = channel();
-                            if (current === undefined) {
-                                return false;
-                            }
-                            const saved = await save([
-                                {stream_id: current.stream_id, property: setting, value: checked},
-                            ]);
-                            if (saved) {
-                                set_customizing(undefined);
-                            }
-                            return saved;
-                        }}
-                    />
-                </td>
-            )}
-        </For>
-    );
+    const save_channel_setting = async (change: SubscriptionPropertyChange): Promise<boolean> => {
+        const saved = await save([change]);
+        if (saved) {
+            set_customizing(undefined);
+        }
+        return saved;
+    };
+    const customized_channel = (): Channel | undefined => {
+        const stream_id = customizing();
+        return stream_id === undefined ? undefined : state.channels[stream_id];
+    };
+    const customized_overrides = (): ChannelNotificationOverrides | undefined => {
+        const stream_id = customizing();
+        return stream_id === undefined ? undefined : overrides()[stream_id];
+    };
 
     return (
         <>
@@ -464,11 +490,15 @@ function ChannelNotificationRows(props: {
                                             </button>
                                         </span>
                                     </td>
-                                    {checkbox_cells(
-                                        () => channel,
-                                        row_id,
-                                        () => overrides()[channel.stream_id],
-                                    )}
+                                    <ChannelCheckboxCells
+                                        column_id={props.column_id}
+                                        user_setting={user_setting}
+                                        push_enabled={push_enabled()}
+                                        save={save_channel_setting}
+                                        channel={channel}
+                                        row_id={row_id}
+                                        overrides={overrides()[channel.stream_id]}
+                                    />
                                 </tr>
                             );
                         }}
@@ -493,17 +523,15 @@ function ChannelNotificationRows(props: {
                             on_change={set_customizing}
                         />
                     </td>
-                    {checkbox_cells(
-                        () => {
-                            const stream_id = customizing();
-                            return stream_id === undefined ? undefined : state.channels[stream_id];
-                        },
-                        `${props.column_id("visual")}-customize`,
-                        () => {
-                            const stream_id = customizing();
-                            return stream_id === undefined ? undefined : overrides()[stream_id];
-                        },
-                    )}
+                    <ChannelCheckboxCells
+                        column_id={props.column_id}
+                        user_setting={user_setting}
+                        push_enabled={push_enabled()}
+                        save={save_channel_setting}
+                        channel={customized_channel()}
+                        row_id={`${props.column_id("visual")}-customize`}
+                        overrides={customized_overrides()}
+                    />
                 </tr>
             </tbody>
             <Show when={resetting()}>

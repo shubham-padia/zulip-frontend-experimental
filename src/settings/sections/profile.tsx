@@ -60,6 +60,33 @@ import {ProfilePreviewDialog} from "./profile_preview_dialog.tsx";
 // As the web app's people.MAX_USER_NAME_LENGTH.
 const MAX_USER_NAME_LENGTH = 100;
 
+// A one-line field, saved once the user leaves it.
+function ProfileTextInput(props: {
+    id: string;
+    type: "text" | "url";
+    value: string;
+    maxlength: number;
+    disabled: boolean;
+    // The id of a datalist of suggestions.
+    list?: string;
+    on_change: (value: string) => void;
+}): JSX.Element {
+    return (
+        <input
+            id={props.id}
+            type={props.type}
+            class="settings-text-input"
+            value={props.value}
+            maxlength={props.maxlength}
+            disabled={props.disabled}
+            list={props.list}
+            onChange={(event) => {
+                props.on_change(event.currentTarget.value);
+            }}
+        />
+    );
+}
+
 function ProfileFieldInput(props: {
     field: CustomProfileField;
     save: (value: string | number[] | undefined) => Promise<void>;
@@ -77,20 +104,6 @@ function ProfileFieldInput(props: {
         save(text === "" ? undefined : text);
     };
     const is_empty_required = (): boolean => props.field.required && value() === "";
-    const text_input = (type: "text" | "url", maxlength: number, list?: string): JSX.Element => (
-        <input
-            id={id}
-            type={type}
-            class="settings-text-input"
-            value={value()}
-            maxlength={maxlength}
-            disabled={!editable()}
-            list={list}
-            onChange={(event) => {
-                save_text(event.currentTarget.value);
-            }}
-        />
-    );
 
     return (
         <SettingsField
@@ -119,7 +132,18 @@ function ProfileFieldInput(props: {
                           })
                 }
             >
-                <Switch fallback={text_input("text", 50)}>
+                <Switch
+                    fallback={
+                        <ProfileTextInput
+                            id={id}
+                            type="text"
+                            value={value()}
+                            maxlength={50}
+                            disabled={!editable()}
+                            on_change={save_text}
+                        />
+                    }
+                >
                     <Match when={props.field.type === PROFILE_FIELD_PARAGRAPH}>
                         <SettingsTextarea
                             id={id}
@@ -172,7 +196,14 @@ function ProfileFieldInput(props: {
                         </span>
                     </Match>
                     <Match when={props.field.type === PROFILE_FIELD_URL}>
-                        {text_input("url", 2048)}
+                        <ProfileTextInput
+                            id={id}
+                            type="url"
+                            value={value()}
+                            maxlength={2048}
+                            disabled={!editable()}
+                            on_change={save_text}
+                        />
                     </Match>
                     <Match when={props.field.type === PROFILE_FIELD_USER}>
                         <SettingsUserPillInput
@@ -186,7 +217,15 @@ function ProfileFieldInput(props: {
                         />
                     </Match>
                     <Match when={props.field.type === PROFILE_FIELD_PRONOUNS}>
-                        {text_input("text", 50, `${id}-pronouns`)}
+                        <ProfileTextInput
+                            id={id}
+                            type="text"
+                            value={value()}
+                            maxlength={50}
+                            disabled={!editable()}
+                            list={`${id}-pronouns`}
+                            on_change={save_text}
+                        />
                         <datalist id={`${id}-pronouns`}>
                             <option value={$t({defaultMessage: "he/him"})} />
                             <option value={$t({defaultMessage: "she/her"})} />
