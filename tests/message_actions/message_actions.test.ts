@@ -258,7 +258,7 @@ describe("a message being edited", () => {
                 narrow,
                 actions: {
                     async edit_message(_message_id, _content, options) {
-                        options.on_echo?.();
+                        options?.on_echo?.();
                         await Promise.resolve();
                         throw new Error("offline");
                     },

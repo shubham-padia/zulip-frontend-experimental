@@ -2682,9 +2682,9 @@ export function create_actions(context: ActionContext): DataActions {
             const loaded = state.narrows[narrow_key(narrow)];
             const messages = (loaded?.message_ids ?? [])
                 .map((id) => state.messages[id])
+                .filter((message) => message !== undefined)
                 .filter(
                     (message) =>
-                        message !== undefined &&
                         message.id >= message_id &&
                         state.unread_message_ids[message.id] === undefined &&
                         !message.is_local_echo,
