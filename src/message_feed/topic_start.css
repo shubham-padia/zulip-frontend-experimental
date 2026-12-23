@@ -12,6 +12,10 @@
     box-sizing: border-box;
     background-color: var(--color-background-title-tile);
     border-radius: calc(var(--scaled-px) * 16);
+
+    > * {
+        color: var(--color-tile-icon);
+    }
 }
 
 .topic-start-name {

@@ -31,6 +31,10 @@
         height: calc(var(--scaled-px) * 18);
     }
 
+    &.narrow-title-channel-icon > * {
+        color: var(--color-tile-icon);
+    }
+
     &.narrow-title-picture {
         background: none;
     }
