@@ -286,7 +286,8 @@ export function AppLayout(): JSX.Element {
     });
     // As in the web app, the closed compose box shows in these views
     // too, to start a new conversation.
-    const has_compose_view = (): boolean =>
+    const has_compose_box = (): boolean =>
+        narrow() !== undefined ||
         view() === "inbox" ||
         view() === "recent" ||
         view() === "drafts" ||
@@ -430,76 +431,69 @@ export function AppLayout(): JSX.Element {
                     <Show
                         when={narrow()}
                         fallback={
-                            <>
-                                <div class="message-sheet">
-                                    <Switch
-                                        fallback={
-                                            <div class="unsupported-view">
-                                                <h1 class="unsupported-view-message">
-                                                    {$t({defaultMessage: "Invalid URL"})}
-                                                </h1>
-                                                <a class="unsupported-view-link" href="#feed">
-                                                    {$t({defaultMessage: "Go to combined feed"})}
-                                                </a>
-                                            </div>
-                                        }
-                                    >
-                                        <Match when={view() === "inbox"}>
-                                            <InboxView />
-                                        </Match>
-                                        <Match when={channel_topics()}>
-                                            {(current) => (
-                                                <InboxChannelView
-                                                    channel_id={current().channel_id}
-                                                />
-                                            )}
-                                        </Match>
-                                        <Match when={view() === "recent"}>
-                                            <RecentView />
-                                        </Match>
-                                        <Match when={view() === "drafts"}>
-                                            <DraftsView previous_narrow={previous_narrow()} />
-                                        </Match>
-                                        <Match when={view() === "scheduled"}>
-                                            <ScheduledMessagesView />
-                                        </Match>
-                                        <Match when={view() === "reminders"}>
-                                            <RemindersView />
-                                        </Match>
-                                    </Switch>
-                                </div>
-                                <Show when={has_compose_view()}>
-                                    <div class="compose-area">
-                                        <ComposeBox
-                                            narrow={undefined}
-                                            start_narrow={channel_topics_narrow()}
-                                            on_emoji_button={emoji_picker.open}
-                                        />
-                                        {emoji_picker.view()}
-                                    </div>
-                                </Show>
-                            </>
+                            <div class="message-sheet">
+                                <Switch
+                                    fallback={
+                                        <div class="unsupported-view">
+                                            <h1 class="unsupported-view-message">
+                                                {$t({defaultMessage: "Invalid URL"})}
+                                            </h1>
+                                            <a class="unsupported-view-link" href="#feed">
+                                                {$t({defaultMessage: "Go to combined feed"})}
+                                            </a>
+                                        </div>
+                                    }
+                                >
+                                    <Match when={view() === "inbox"}>
+                                        <InboxView />
+                                    </Match>
+                                    <Match when={channel_topics()}>
+                                        {(current) => (
+                                            <InboxChannelView channel_id={current().channel_id} />
+                                        )}
+                                    </Match>
+                                    <Match when={view() === "recent"}>
+                                        <RecentView />
+                                    </Match>
+                                    <Match when={view() === "drafts"}>
+                                        <DraftsView previous_narrow={previous_narrow()} />
+                                    </Match>
+                                    <Match when={view() === "scheduled"}>
+                                        <ScheduledMessagesView />
+                                    </Match>
+                                    <Match when={view() === "reminders"}>
+                                        <RemindersView />
+                                    </Match>
+                                </Switch>
+                            </div>
                         }
                     >
                         {(current_narrow) => (
-                            <>
-                                <div class="message-sheet">
-                                    <MessageFeed
-                                        narrow={current_narrow()}
-                                        anchor_message_id={anchor_message_id()}
-                                    />
-                                    <NewMessageAnnouncer narrow={current_narrow()} />
-                                </div>
-                                <div class="compose-area">
-                                    <ScheduledMessagesIndicator narrow={current_narrow()} />
-                                    <ComposeBox
-                                        narrow={current_narrow()}
-                                        on_emoji_button={emoji_picker.open}
-                                    />
-                                    {emoji_picker.view()}
-                                </div>
-                            </>
+                            <div class="message-sheet">
+                                <MessageFeed
+                                    narrow={current_narrow()}
+                                    anchor_message_id={anchor_message_id()}
+                                />
+                                <NewMessageAnnouncer narrow={current_narrow()} />
+                            </div>
                         )}
+                    </Show>
+                    {/* One box for every view, so that going to another
+                        view keeps the focus in an open message. */}
+                    <Show when={has_compose_box()}>
+                        <div class="compose-area">
+                            <Show when={narrow()}>
+                                {(current_narrow) => (
+                                    <ScheduledMessagesIndicator narrow={current_narrow()} />
+                                )}
+                            </Show>
+                            <ComposeBox
+                                narrow={narrow()}
+                                start_narrow={channel_topics_narrow()}
+                                on_emoji_button={emoji_picker.open}
+                            />
+                            {emoji_picker.view()}
+                        </div>
                     </Show>
                 </main>
                 <Show when={show_user_list()}>
