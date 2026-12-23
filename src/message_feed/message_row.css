@@ -36,6 +36,8 @@
             .date-divider + *
         ) {
         --message-row-padding-top: 12px;
+        /* The header would cover the controls any higher. */
+        --message-controls-raised-top: -2px;
     }
 
     @media (hover: hover) {
