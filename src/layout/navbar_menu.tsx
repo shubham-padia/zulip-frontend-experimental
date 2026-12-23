@@ -15,6 +15,7 @@ import type {IconComponent} from "../icons.tsx";
 import {menu_focus_key, move_menu_focus} from "../popovers/menu_keys.ts";
 import {MenuHotkey} from "../popovers/popover.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
+import {watch_sheet_closing} from "../popovers/sheet_gestures.ts";
 
 import {is_page_rtl} from "./page_direction.ts";
 
@@ -87,7 +88,9 @@ export function NavbarMenu(props: {
     const [open, set_open] = createSignal(false);
     let button: HTMLButtonElement | undefined;
     let menu: HTMLDivElement | undefined;
+    let stop_sheet_closing: (() => void) | undefined;
     onCleanup(() => {
+        stop_sheet_closing?.();
         if (menu !== undefined) {
             end_popover(menu);
         }
@@ -176,7 +179,12 @@ export function NavbarMenu(props: {
                     });
                     element.addEventListener("toggle", (event) => {
                         set_open(event.newState === "open");
+                        stop_sheet_closing?.();
+                        stop_sheet_closing = undefined;
                         if (event.newState === "open") {
+                            stop_sheet_closing = watch_sheet_closing(element, () => {
+                                element.hidePopover();
+                            });
                             if (!element.contains(document.activeElement)) {
                                 focus_popover(
                                     element,

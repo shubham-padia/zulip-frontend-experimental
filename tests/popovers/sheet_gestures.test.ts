@@ -69,6 +69,10 @@ describe("watch_sheet_closing", () => {
         expect(closes).toBe(0);
         touch("touchend", 1000, []);
         expect(closes).toBe(1);
+        // A menu may open again with the same element.
+        stop!();
+        stop = undefined;
+        expect(sheet.style.getPropertyValue("translate")).toBe("");
     });
 
     it("closes on a short swipe that is fast, not on a slow one", () => {
