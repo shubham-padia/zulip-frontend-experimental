@@ -110,6 +110,7 @@ import {create_topic_edits} from "./topic_edits.ts";
 import {TopicStart} from "./topic_start.tsx";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
+import {create_used_messages} from "./used_messages.ts";
 import "./message_feed.css";
 
 // Older messages load once the top of the feed is this close, and
@@ -367,12 +368,13 @@ function NarrowFeed(props: {
             contains_no_partial_conversations(props.narrow),
         ),
     );
+    const block_index = (message_id: number): number =>
+        blocks().findIndex((block) =>
+            block.sender_runs.some((run) => run.message_ids.includes(message_id)),
+        );
     const topic_edits = create_topic_edits(
         state,
-        (message_id) =>
-            blocks().find((block) =>
-                block.sender_runs.some((run) => run.message_ids.includes(message_id)),
-            )?.header_message_id,
+        (message_id) => blocks()[block_index(message_id)]?.header_message_id,
     );
     const block_keys = createMemo(() => blocks().map((block) => block.key), {
         equals: array_compare,
@@ -457,6 +459,11 @@ function NarrowFeed(props: {
         }
     });
     let root: HTMLDivElement | undefined;
+    const used_messages = create_used_messages(() => root);
+    const used_blocks = createMemo(
+        () => [...used_messages()].map((id) => block_index(id)).filter((index) => index !== -1),
+        {equals: array_compare},
+    );
     let block_count = 0;
     let at_bottom = true;
     // The same, for the button, which follows it.
@@ -1607,6 +1614,7 @@ function NarrowFeed(props: {
                         itemSize={estimated_block_height()}
                         cache={initial_heights()}
                         shift={prepended()}
+                        keepMounted={used_blocks()}
                         onScroll={(offset) => {
                             untrack(() => {
                                 on_scroll(offset);
