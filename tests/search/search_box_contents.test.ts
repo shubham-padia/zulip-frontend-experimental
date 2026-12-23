@@ -1,6 +1,10 @@
 import {describe, expect, it} from "vitest";
 
-import type {NarrowTermContext} from "../../src/narrow_terms.ts";
+import type {
+    NarrowCanonicalTerm,
+    NarrowTermContext,
+    SearchTermSuggestion,
+} from "../../src/narrow_terms.ts";
 import {convert_suggestion_to_term, parse_search_string} from "../../src/narrow_terms.ts";
 import {contents_from_suggestions} from "../../src/search/search_box.tsx";
 import {
@@ -41,6 +45,20 @@ describe("contents_from_suggestions", () => {
             pills: [{operator: "channel", operand: 9, negated: false}],
             text: "is:bogus sender:",
             has_invalid: true,
+        });
+    });
+
+    it("makes a pill of the general chat topic, unless topic: is to fill in", () => {
+        const suggestions = parse_search_string("channel:Denmark topic:");
+        const to_term = (suggestion: SearchTermSuggestion): NarrowCanonicalTerm | undefined =>
+            convert_suggestion_to_term(suggestion, context);
+        expect(contents_from_suggestions(suggestions, to_term)).toMatchObject({
+            pills: [{operator: "channel"}, {operator: "topic", operand: ""}],
+            text: "",
+        });
+        expect(contents_from_suggestions(suggestions, to_term, true)).toMatchObject({
+            pills: [{operator: "channel"}],
+            text: "topic:",
         });
     });
 
