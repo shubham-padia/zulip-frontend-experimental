@@ -235,6 +235,15 @@ describe("edit_history_versions", () => {
         expect(versions[0]!.stream_id).toBeUndefined();
     });
 
+    it("shows no content of a version that the server sent without", () => {
+        const [version] = edit_history_versions(
+            [entry({rendered_content: undefined})],
+            make_direct_message({id: 1}),
+            state_with_policy("all"),
+        );
+        expect(version?.content_html).toBeUndefined();
+    });
+
     it("tells of images deleted before they had a thumbnail", () => {
         const [version] = edit_history_versions(
             [

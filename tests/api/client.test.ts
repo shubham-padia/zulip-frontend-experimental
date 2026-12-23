@@ -219,3 +219,11 @@ describe("watch_session", () => {
         expect(on_lost).toHaveBeenCalledTimes(1);
     });
 });
+
+it("makes the request of a session that nothing watches", async () => {
+    const request = vi.fn(async () => {
+        await Promise.resolve();
+    });
+    await while_replacing_session({csrf_token: "other"}, request);
+    expect(request).toHaveBeenCalledOnce();
+});

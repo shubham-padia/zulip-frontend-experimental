@@ -1,6 +1,8 @@
+// @vitest-environment jsdom
+
 import {expect, it} from "vitest";
 
-import {items_from_text} from "../../src/pills/pill_text.ts";
+import {items_from_text, text_after_paste} from "../../src/pills/pill_text.ts";
 import type {NamedItem} from "../../src/pills/pill_text.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
@@ -53,4 +55,24 @@ it("finds what text names, and keeps the rest", () => {
     // Part of a name isn't enough.
     expect(parse("Iag")).toEqual({found: [], rest: "Iag"});
     expect(parse(" ")).toEqual({found: [], rest: ""});
+    // Nor an id that nobody has.
+    expect(parse("99")).toEqual({found: [], rest: "99"});
+});
+
+it("keeps the line breaks of what is pasted into the input", () => {
+    function paste(target: HTMLElement, text: string): string | undefined {
+        let result: string | undefined;
+        target.addEventListener("paste", (event) => {
+            result = text_after_paste(event);
+        });
+        const event = new Event("paste");
+        Object.defineProperty(event, "clipboardData", {value: {getData: () => text}});
+        target.dispatchEvent(event);
+        return result;
+    }
+    const input = document.createElement("input");
+    input.value = "to: here";
+    input.setSelectionRange(4, 8);
+    expect(paste(input, "Iago\nCordelia")).toBe("to: Iago\nCordelia");
+    expect(paste(document.createElement("textarea"), "Iago")).toBeUndefined();
 });

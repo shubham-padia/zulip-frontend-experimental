@@ -31,6 +31,7 @@ function invite_state(role = 400): AppState {
             ...make_system_group("members", {members: [8, 11]}),
             ...make_system_group("everyone", {direct_subgroup_ids: [14]}),
             24: make_user_group({id: 24, name: "hamletcharacters", can_add_members_group: 14}),
+            23: make_user_group({id: 23, name: "witches", can_add_members_group: 14}),
             25: make_user_group({id: 25, name: "leadership", can_add_members_group: 11}),
             26: make_user_group({
                 id: 26,
@@ -128,6 +129,7 @@ describe("invite_group_options", () => {
     it("lists active groups the user may add members to", () => {
         expect(invite_group_options(invite_state()).map((group) => group.name)).toEqual([
             "hamletcharacters",
+            "witches",
         ]);
     });
 });
@@ -191,7 +193,7 @@ describe("add_email_pills", () => {
         const hamlet = parse_email("hamlet@zulip.com")!;
         const {pills, rest} = add_email_pills(
             [hamlet],
-            "othello@zulip.com, nobody\n\n hamlet@zulip.com ,iago@zulip.com,othello@zulip.com",
+            "othello@zulip.com, nobody\n\n , hamlet@zulip.com ,iago@zulip.com,othello@zulip.com",
         );
         expect(pills.map((pill) => pill.address)).toEqual([
             "hamlet@zulip.com",

@@ -71,6 +71,10 @@ describe("gif_request_url", () => {
             contentfilter: "off",
         });
         expect(params(url)).not.toHaveProperty("client_key");
+        const locale = (language: string): string | undefined =>
+            params(gif_request_url(klipy, {...options, language}))["locale"];
+        expect(locale("tlh")).toBe("tlh");
+        expect(locale("not a language")).toBe("en_US");
     });
 
     it("asks GIPHY for trending GIFs and searches", () => {

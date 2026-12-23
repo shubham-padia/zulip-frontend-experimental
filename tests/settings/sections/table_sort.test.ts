@@ -67,6 +67,21 @@ describe("create_table_sort", () => {
         dispose();
     });
 
+    it("keeps the order of rows that no column tells apart", () => {
+        createRoot((dispose) => {
+            const sort = create_table_sort<"size">("size");
+            const same = [
+                {name: "b", size: 1},
+                {name: "a", size: 1},
+            ];
+            expect(sort.sort(same, {size: compare.size}).map((row) => row.name)).toEqual([
+                "b",
+                "a",
+            ]);
+            dispose();
+        });
+    });
+
     it("starts descending if asked", () => {
         createRoot((dispose) => {
             const sort = create_table_sort<"size">("size", "descending");
