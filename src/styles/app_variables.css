@@ -122,8 +122,8 @@
     --border-radius-title-tile: calc(var(--scaled-px) * 10);
     --border-radius-field: 6px;
     --border-radius-button: 6px;
-    --border-radius-popover-menu: 8px;
-    --border-radius-popover-menu-item: 5px;
+    --border-radius-popover-menu: 10px;
+    --border-radius-popover-menu-item: 6px;
 
     /* Motion. */
     --easing-frosted: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -135,9 +135,9 @@
     --duration-reveal: 300ms;
 
     /* What sends or saves: Send, and the one main button of a screen,
-       in the violet of the website's buttons. */
-    --color-action: light-dark(hsl(240deg 66% 60%), hsl(240deg 70% 63%));
-    --color-action-hover: light-dark(hsl(240deg 56% 53%), hsl(241deg 74% 69%));
+       in a blue of the website's buttons. */
+    --color-action: light-dark(hsl(214deg 70% 47%), hsl(217deg 66% 51%));
+    --color-action-hover: light-dark(hsl(214deg 70% 41%), hsl(217deg 66% 57%));
     --color-on-action: hsl(0deg 0% 100%);
     --color-danger: light-dark(hsl(350deg 69% 51%), hsl(350deg 90% 68%));
 
@@ -161,7 +161,7 @@
     /* The current row of the sidebar. */
     --color-background-selected-row: light-dark(
         hsl(224deg 100% 95%),
-        hsl(224deg 73% 88%)
+        hsl(225deg 65% 83%)
     );
     --color-text-selected-row: light-dark(
         hsl(224deg 51% 21%),
@@ -242,19 +242,18 @@
     /* Popover menus. */
     --color-background-popover-menu: light-dark(
         hsl(0deg 0% 100%),
-        hsl(222deg 20% 17%)
+        hsl(223deg 23% 21%)
     );
     --color-border-popover-menu: light-dark(
-        hsl(222deg 21% 88%),
-        hsl(222deg 18% 28%)
+        hsl(222deg 47% 11% / 8%),
+        hsl(0deg 0% 100% / 9%)
     );
-    --box-shadow-popover-menu:
-        0 1px 2px light-dark(hsl(0deg 0% 0% / 10%), hsl(0deg 0% 0% / 40%)),
-        0 6px 16px light-dark(hsl(0deg 0% 0% / 14%), hsl(0deg 0% 0% / 50%));
+    --box-shadow-popover-menu: 0 12px 32px -8px
+        light-dark(hsl(222deg 47% 11% / 26%), hsl(0deg 0% 0% / 60%));
     --color-background-hover-popover-menu: var(--color-background-quiet-hover);
     --color-background-dialog: light-dark(
         hsl(0deg 0% 100%),
-        hsl(221deg 21% 15%)
+        hsl(223deg 26% 16%)
     );
     /* A scrim that dims the app without blurring it, as a
        blur of the whole window costs time in every frame. */
@@ -551,7 +550,7 @@
     --color-accent-text: hsl(208deg 100% 82%);
     --color-mention-text: hsl(44deg 100% 67%);
     --color-text-default: hsl(0deg 0% 100%);
-    --color-text-muted: hsl(222deg 35% 73%);
+    --color-text-muted: hsl(222deg 36% 77%);
     --color-text-faint: var(--color-text-muted);
     --color-text-sidebar-row: hsl(222deg 45% 84%);
     --color-unread-count: var(--color-text-default);
