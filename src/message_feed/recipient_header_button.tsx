@@ -4,6 +4,7 @@
 import type {JSX} from "@solidjs/web";
 import type {Component} from "solid-js";
 
+import "../controls/icon_button.css";
 import "./recipient_header.css";
 
 // No attribute for a button without such a state.
@@ -36,7 +37,7 @@ export function RecipientHeaderButton(props: {
                 props.ref?.(element);
             }}
             type={props.type ?? "button"}
-            class={["recipient-header-control", props.class]}
+            class={["icon-button icon-button-bar", props.class]}
             aria-label={props.label}
             data-tooltip={props.tooltip ?? props.label}
             aria-pressed={aria_state(props.pressed)}
@@ -47,7 +48,7 @@ export function RecipientHeaderButton(props: {
                 props.on_click?.(event);
             }}
         >
-            {props.icon({class: "recipient-header-control-icon"})}
+            {props.icon({class: "icon-button-icon"})}
         </button>
     );
 }

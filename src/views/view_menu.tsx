@@ -1,6 +1,7 @@
 // The menus of Inbox and Recent conversations: the topics filter,
 // and a topic's visibility policy.
 
+import "../controls/icon_button.css";
 import "./view_menu.css";
 
 import type {JSX} from "@solidjs/web";
@@ -227,7 +228,7 @@ export function VisibilityPolicyButton(props: {
     return (
         <ChoiceMenuButton
             class={[
-                "visibility-policy-button",
+                "icon-button icon-button-bar visibility-policy-button",
                 {"visibility-policy-button-inherit": props.policy === undefined},
             ]}
             data-nav-col=""
@@ -240,7 +241,7 @@ export function VisibilityPolicyButton(props: {
             current={props.policy}
             on_choose={props.on_change}
         >
-            <VisibilityPolicyIcon policy={props.policy} class="app-icon" />
+            <VisibilityPolicyIcon policy={props.policy} class="icon-button-icon" />
         </ChoiceMenuButton>
     );
 }

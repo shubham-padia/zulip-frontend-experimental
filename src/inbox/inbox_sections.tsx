@@ -1,6 +1,8 @@
 // The sections of Inbox that fold away: the direct messages, and each
 // folder with its channels.
 
+import "../controls/icon_button.css";
+
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
@@ -232,7 +234,7 @@ function ChannelGroup(props: {folds: InboxFolds; item: InboxChannel}): JSX.Eleme
                     <Show when={channel().is_muted}>
                         <button
                             type="button"
-                            class="visibility-policy-button inbox-unmute-channel-button"
+                            class="icon-button icon-button-bar visibility-policy-button inbox-unmute-channel-button"
                             data-nav-col=""
                             aria-label={$t({defaultMessage: "Unmute channel"})}
                             data-tooltip={[
@@ -249,7 +251,7 @@ function ChannelGroup(props: {folds: InboxFolds; item: InboxChannel}): JSX.Eleme
                                 );
                             }}
                         >
-                            <BellOffIcon class="app-icon" />
+                            <BellOffIcon class="icon-button-icon" />
                         </button>
                     </Show>
                 }

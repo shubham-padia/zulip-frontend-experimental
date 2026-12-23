@@ -101,13 +101,11 @@
         opacity: 1;
     }
 
-    .recipient-header-control,
-    .recipient-header-controls .visibility-policy-button {
+    .recipient-header-controls .icon-button {
         width: calc(var(--scaled-px) * 30);
         height: calc(var(--scaled-px) * 30);
 
-        .recipient-header-control-icon,
-        .app-icon {
+        .icon-button-icon {
             width: calc(var(--scaled-px) * 18);
             height: calc(var(--scaled-px) * 18);
         }

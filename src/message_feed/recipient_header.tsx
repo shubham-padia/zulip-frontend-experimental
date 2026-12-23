@@ -49,6 +49,7 @@ import {open_next_feed_at_shown_message} from "./opening_place.ts";
 import {RecipientHeaderButton} from "./recipient_header_button.tsx";
 import type {TopicEdit, TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
+import "../controls/icon_button.css";
 import "./recipient_header.css";
 
 type HeaderProps = {
@@ -348,14 +349,14 @@ function TopicControls(props: {
             <For each={props.message.topic_links ?? []}>
                 {(link) => (
                     <a
-                        class="recipient-header-control recipient-header-topic-link"
+                        class="icon-button icon-button-bar recipient-header-topic-link"
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={$t({defaultMessage: "Open {text}"}, {text: link.text})}
                         data-tooltip={$t({defaultMessage: "Open {text}"}, {text: link.text})}
                     >
-                        <ExternalLinkIcon class="recipient-header-control-icon" />
+                        <ExternalLinkIcon class="icon-button-icon" />
                     </a>
                 )}
             </For>
