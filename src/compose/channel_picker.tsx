@@ -13,12 +13,13 @@
 import "./channel_picker.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
+import {Show, createMemo, createSignal, createUniqueId, onCleanup} from "solid-js";
 
 import {channel_icon_color, vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, ChevronDownIcon, UsersIcon} from "../icons.tsx";
-import {aligned_left} from "../layout/page_direction.ts";
+import {place_beside_button} from "../popovers/beside_button.ts";
+import {follow_size} from "../popovers/follow_size.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
@@ -33,10 +34,6 @@ import {
 
 // The web app shows the filter only for more channels than this.
 const MIN_ITEMS_TO_SHOW_SEARCH_BOX = 3;
-
-// The popover's height, as the web app's dropdowns; it opens above
-// the button when there is room, as the compose box's does.
-const POPOVER_HEIGHT = 300;
 
 // A channel, with its color where the user is subscribed to it.
 export type PickerChannel = ChannelInfo & {color?: string};
@@ -132,17 +129,14 @@ export function ChannelPicker(props: {
             (dm_position() === undefined ? 0 : 1) >
         MIN_ITEMS_TO_SHOW_SEARCH_BOX;
 
+    // Ends the placing of the open popover.
+    let stop_placing: (() => void) | undefined;
+    onCleanup(() => stop_placing?.());
+
     // The button renders before its popover can open.
-    function place_popover(popover: HTMLElement): void {
-        const rect = button!.getBoundingClientRect();
-        const left = aligned_left(rect, popover.offsetWidth, "start", 8);
-        popover.style.setProperty("left", `${left}px`);
-        if (rect.top >= POPOVER_HEIGHT || rect.top > window.innerHeight - rect.bottom) {
-            popover.style.setProperty("top", "auto");
-            popover.style.setProperty("bottom", `${window.innerHeight - rect.top + 4}px`);
-        } else {
-            popover.style.setProperty("bottom", "auto");
-            popover.style.setProperty("top", `${rect.bottom + 4}px`);
+    function place(): void {
+        if (popover !== undefined && button?.isConnected === true) {
+            place_beside_button(popover, button);
         }
     }
 
@@ -266,7 +260,10 @@ export function ChannelPicker(props: {
                         if (event.newState === "open") {
                             set_query("");
                             set_open(true);
-                            place_popover(element);
+                            stop_placing = follow_size(element, place);
+                            place();
+                        } else {
+                            stop_placing?.();
                         }
                     });
                     element.addEventListener("toggle", (event) => {

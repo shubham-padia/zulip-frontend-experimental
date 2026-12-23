@@ -75,3 +75,34 @@ test("goes to the conversation of the compose box with Ctrl+.", async ({page, me
     await expect(textarea).toHaveValue("Still writing");
     await expect(textarea).toBeFocused();
 });
+
+test("keeps the pickers inside a short window", async ({page, me}) => {
+    const topic = unique_topic("short window");
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
+    await page.setViewportSize({width: 1000, height: 400});
+    await open_topic(page, me, topic);
+    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+
+    await page.getByRole("button", {name: "Add emoji"}).click();
+    const emoji_picker = page.getByRole("dialog", {name: "Emoji picker"});
+    await expect(emoji_picker.getByRole("button", {name: "grinning", exact: true})).toBeVisible();
+    await expect(emoji_picker).toBeInViewport({ratio: 1});
+    // It follows its button when the window changes size.
+    await page.setViewportSize({width: 1000, height: 600});
+    const button = page.getByRole("button", {name: "Add emoji"});
+    await expect
+        .poll(async () => {
+            const [picker_box, button_box] = [
+                await emoji_picker.boundingBox(),
+                await button.boundingBox(),
+            ];
+            return button_box!.y - (picker_box!.y + picker_box!.height);
+        })
+        .toBeCloseTo(6, 0);
+    await page.keyboard.press("Escape");
+
+    await page.setViewportSize({width: 1000, height: 400});
+    await page.getByRole("button", {name: `Channel: ${CHANNEL}`}).click();
+    const channel_picker = page.getByRole("dialog", {name: "Select a channel"});
+    await expect(channel_picker).toBeInViewport({ratio: 1});
+});
