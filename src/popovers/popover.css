@@ -159,7 +159,7 @@
 .popover-menu-separator {
     height: 1px;
     margin: 6px -6px;
-    background-color: var(--color-line);
+    background-color: light-dark(var(--color-line), hsl(0deg 0% 100% / 10%));
 }
 
 /* A title over the items, such as a channel's or topic's name. */
