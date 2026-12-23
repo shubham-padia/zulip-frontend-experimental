@@ -11,12 +11,11 @@ import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from
 import * as z from "zod/mini";
 
 import {error_text} from "../api/error_text.ts";
-import type {ProfileDataChange, UserChange} from "../api/user_profile.ts";
+import type {UserChange} from "../api/user_profile.ts";
 import {Button} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {DownloadIcon} from "../icons.tsx";
-import type {BotChanges} from "../settings/api/bots.ts";
 import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE, update_bot} from "../settings/api/bots.ts";
 import {SettingsCopyButton} from "../settings/controls/settings_copy_button.tsx";
 import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
@@ -34,19 +33,11 @@ import {
     fetch_api_key,
 } from "../settings/sections/bot_dialogs.tsx";
 import {
-    bot_short_name,
     bot_type_label,
     can_generate_integration_url,
-    embedded_bot_config,
     is_valid_bot_short_name,
-    outgoing_webhook_service,
 } from "../settings/sections/bots_data.ts";
-import type {ProfileField} from "../settings/sections/profile_field_data.ts";
-import {
-    USER,
-    parse_user_ids,
-    read_profile_fields,
-} from "../settings/sections/profile_field_data.ts";
+import {read_profile_fields} from "../settings/sections/profile_field_data.ts";
 import {ProfileFieldInput} from "../settings/sections/profile_field_input.tsx";
 import {DeactivateUserDialog, ReactivateUserDialog} from "../settings/sections/user_dialogs.tsx";
 import type {SelectOption} from "../settings/settings_controls.tsx";
@@ -59,100 +50,15 @@ import {
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_only_owner, is_organization_admin, is_organization_owner} from "../state/permissions.ts";
-import type {AppState, User} from "../state/types.ts";
+import type {User} from "../state/types.ts";
 import {ROLE_OWNER, role_name, role_values} from "../user_roles.ts";
+
+import {bot_changes, bot_fields, profile_data_changes, user_changes} from "./manage_changes.ts";
 
 // The web app's people.MAX_USER_NAME_LENGTH; the server checks it.
 const MAX_USER_NAME_LENGTH = 100;
 // How long "Saved" shows, as the web app's ui_report.success.
 const SAVED_MS = 1200;
-
-// The changes to send: only what differs from the server's values.
-function user_changes(user: User, full_name: string, role: number): UserChange {
-    const change: UserChange = {};
-    if (full_name.trim() !== user.full_name) {
-        change.full_name = full_name.trim();
-    }
-    if (role !== user.role) {
-        change.role = role;
-    }
-    return change;
-}
-
-// The custom profile fields to send, from the edited values by field
-// id: only what differs from the server's values.
-function profile_data_changes(
-    user: User,
-    fields: ProfileField[],
-    edited: Record<number, string>,
-): ProfileDataChange[] {
-    return fields.flatMap(({id, type}) => {
-        const value = edited[id];
-        if (value === undefined || value === (user.profile_data[id]?.value ?? "")) {
-            return [];
-        }
-        return {id, value: type === USER ? parse_user_ids(value) : value};
-    });
-}
-
-// A bot's fields beyond a user's, as the web app's edit_bot_form.hbs.
-type BotFields = {
-    short_name: string;
-    owner_id: number | null;
-    payload_url: string;
-    interface_type: number;
-    config_data: Record<string, string>;
-};
-
-function bot_fields(state: AppState, bot: User): BotFields {
-    const service = outgoing_webhook_service(state, bot.user_id);
-    return {
-        short_name: bot_short_name(bot.email),
-        owner_id: bot.bot_owner_id,
-        payload_url: service?.base_url ?? "",
-        interface_type: service?.interface ?? 1,
-        config_data: embedded_bot_config(state, bot.user_id) ?? {},
-    };
-}
-
-// The changes to send for a bot: only what differs from the server's
-// values, with the avatar if one was chosen.
-export function bot_changes(
-    state: AppState,
-    bot: User,
-    change: UserChange,
-    fields: BotFields,
-    avatar: File | undefined,
-): BotChanges {
-    const initial = bot_fields(state, bot);
-    const result: BotChanges = {...change};
-    if (fields.short_name.trim() !== initial.short_name) {
-        result.short_name = fields.short_name.trim();
-    }
-    if (fields.owner_id !== null && fields.owner_id !== initial.owner_id) {
-        result.bot_owner_id = fields.owner_id;
-    }
-    if (bot.bot_type === OUTGOING_WEBHOOK_BOT_TYPE) {
-        if (fields.payload_url.trim() !== initial.payload_url) {
-            result.service_payload_url = fields.payload_url.trim();
-        }
-        if (fields.interface_type !== initial.interface_type) {
-            result.service_interface = fields.interface_type;
-        }
-    }
-    if (
-        bot.bot_type === EMBEDDED_BOT_TYPE &&
-        Object.entries(fields.config_data).some(
-            ([key, value]) => value !== initial.config_data[key],
-        )
-    ) {
-        result.config_data = fields.config_data;
-    }
-    if (avatar !== undefined) {
-        result.avatar = avatar;
-    }
-    return result;
-}
 
 // Asks before deactivating or reactivating.
 function ChangeActiveDialog(props: {user: User; on_close: () => void}): JSX.Element {
