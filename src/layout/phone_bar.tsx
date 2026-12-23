@@ -27,6 +27,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 import {is_search_narrow} from "../search/filter_narrow_text.ts";
 import {SearchBox} from "../search/search_box.tsx";
+import type {SearchContents} from "../search/search_contents.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import type {ChannelInfo} from "../state/types.ts";
@@ -193,6 +194,7 @@ export function PhoneBar(props: {
     view_name: string | undefined;
     // What the search field starts from.
     search_narrow: Narrow | undefined;
+    on_search: (start: SearchContents) => void;
     steps_to_view_before: number;
     can_start_message: boolean;
     on_new_message: () => void;
@@ -279,7 +281,7 @@ export function PhoneBar(props: {
                     <span>{$t({defaultMessage: "Log in"})}</span>
                 </button>
             </Show>
-            <SearchBox narrow={props.search_narrow} />
+            <SearchBox narrow={props.search_narrow} on_open={props.on_search} />
             <Switch>
                 <Match when={props.on_new_direct_message}>
                     {(on_new_direct_message) => (

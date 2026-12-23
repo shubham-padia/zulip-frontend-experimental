@@ -128,3 +128,20 @@ test("the suggestions describe themselves and match names with spaces", async ({
     await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
     await expect(page.locator(".message-feed .message-row")).toHaveCount(1);
 });
+
+test("turning a phone keeps what the user typed in the search", async ({page}) => {
+    await page.setViewportSize({width: 390, height: 844});
+    await page.goto("/#inbox");
+    await page.getByRole("button", {name: "Search", exact: true}).click();
+    const input = page.locator(".search-window-input");
+    await input.fill("hello wor");
+    for (const size of [
+        {width: 844, height: 390},
+        {width: 390, height: 844},
+    ]) {
+        await page.setViewportSize(size);
+        await expect(input).toBeInViewport({ratio: 1});
+        await expect(input).toHaveValue("hello wor");
+        await expect(input).toBeFocused();
+    }
+});
