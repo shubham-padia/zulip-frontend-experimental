@@ -87,12 +87,16 @@ function same_year(a: Message, b: Message): boolean {
 // Messages missing from `messages` are skipped. With
 // `shows_subscription_changes`, for messages of one channel, the
 // groups note where the user subscribed or unsubscribed. The messages
-// from `new_from_id` on are new to the user.
+// from `new_from_id` on are new to the user. Without
+// `collapse_messages`, for views such as a search that may lack
+// messages between two of the same conversation, each message gets a
+// header and a sender line of its own, as in Zulip.
 export function group_messages(
     message_ids: readonly number[],
     messages: Readonly<Record<number, Message>>,
     shows_subscription_changes = false,
     new_from_id?: number,
+    collapse_messages = true,
 ): RecipientBlock[] {
     const blocks: RecipientBlock[] = [];
     let block: RecipientBlock | undefined;
@@ -123,7 +127,12 @@ export function group_messages(
             was_historical = message.is_historical;
         }
 
-        if (block === undefined || previous === undefined || !same_recipient(previous, message)) {
+        if (
+            block === undefined ||
+            previous === undefined ||
+            !collapse_messages ||
+            !same_recipient(previous, message)
+        ) {
             run = {
                 sender_id: message.sender_id,
                 message_ids: [message.id],

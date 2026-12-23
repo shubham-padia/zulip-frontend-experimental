@@ -364,6 +364,7 @@ function NarrowFeed(props: {
                 ({operator, negated}) => operator === "channel" && negated !== true,
             ),
             new_from_id(),
+            contains_no_partial_conversations(props.narrow),
         ),
     );
     const topic_edits = create_topic_edits(

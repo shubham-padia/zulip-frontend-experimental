@@ -225,6 +225,18 @@ describe("group_messages", () => {
         expect(runs(1)).toEqual([[[1, 2, 4, 5], true]]);
     });
 
+    it("keeps messages apart where some between them may be missing", () => {
+        const messages = [1, 2, 8].map((id) => make_channel_message({id}));
+        const blocks = group_messages([1, 2, 8], by_id(messages), false, undefined, false);
+        expect(
+            blocks.map(({header_message_id, continued, sender_runs}) => [
+                header_message_id,
+                continued,
+                sender_runs.map((run) => [run.message_ids, run.continued]),
+            ]),
+        ).toEqual([1, 2, 8].map((id) => [id, false, [[[id], false]]]));
+    });
+
     it("skips message ids it has no message for", () => {
         const messages = [make_channel_message({id: 1}), make_channel_message({id: 3})];
         expect(group_messages([1, 2, 3], by_id(messages))).toEqual([
