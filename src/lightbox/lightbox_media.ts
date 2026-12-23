@@ -7,6 +7,9 @@ import {IMAGE_WRAPPER_SELECTOR, upload_path} from "../rendered_markdown/postproc
 import {with_thumbnail_name} from "../rendered_markdown/thumbnail.ts";
 import {is_numeric_string, robust_url_decode} from "../util.ts";
 
+// The preview that a message shows of an image or video.
+export type MediaElement = HTMLImageElement | HTMLVideoElement;
+
 export type LightboxMedia = {
     kind: "image" | "video" | "embed";
     // The preview the message shows, which the lightbox shows while
@@ -25,7 +28,7 @@ export type LightboxMedia = {
     url: string;
     title: string;
     // The previewed element, to find it again in the message list.
-    element: HTMLImageElement | HTMLVideoElement;
+    element: MediaElement;
 };
 
 // The previews that open in the lightbox, in a message list or in
@@ -86,9 +89,7 @@ function supports_heic(user_agent: string): boolean {
     return version !== undefined && !user_agent.includes("Chrome/") && Number(version) >= 17;
 }
 
-export function parse_lightbox_media(
-    element: HTMLImageElement | HTMLVideoElement,
-): LightboxMedia | undefined {
+export function parse_lightbox_media(element: MediaElement): LightboxMedia | undefined {
     const preview = element.closest(`${IMAGE_WRAPPER_SELECTOR}, .message-media-preview-video`);
     if (preview === null) {
         return undefined;
@@ -163,19 +164,18 @@ export function full_image_size(media: LightboxMedia): {width: number; height: n
     return width > 0 && height > 0 ? {width, height} : undefined;
 }
 
-// The media of the message list around a clicked preview, and the
-// clicked one's place in it.
-export function collect_lightbox_media(clicked: HTMLImageElement | HTMLVideoElement): {
+// The media around a preview, and that one's place in it: those of its
+// feed, or else, as in a preview of a message, of its own content.
+export function collect_lightbox_media(
+    chosen: MediaElement,
+    feed_media: readonly MediaElement[] = [],
+): {
     media: LightboxMedia[];
     index: number;
 } {
-    const container = clicked.closest(".message-feed") ?? clicked.closest(".rendered-markdown");
-    const elements =
-        container === null
-            ? [clicked]
-            : container.querySelectorAll<HTMLImageElement | HTMLVideoElement>(
-                  LIGHTBOX_MEDIA_SELECTOR,
-              );
+    const content = chosen.closest(".rendered-markdown");
+    const own_media = content?.querySelectorAll<MediaElement>(LIGHTBOX_MEDIA_SELECTOR) ?? [chosen];
+    const elements = feed_media.includes(chosen) ? feed_media : own_media;
     const media: LightboxMedia[] = [];
     let index = 0;
     for (const element of elements) {
@@ -183,7 +183,7 @@ export function collect_lightbox_media(clicked: HTMLImageElement | HTMLVideoElem
         if (parsed === undefined) {
             continue;
         }
-        if (element === clicked) {
+        if (element === chosen) {
             index = media.length;
         }
         media.push(parsed);
@@ -193,9 +193,7 @@ export function collect_lightbox_media(clicked: HTMLImageElement | HTMLVideoElem
 
 // The previewed image or video that a click in message content
 // opens, if any.
-export function clicked_lightbox_media(
-    target: Element,
-): HTMLImageElement | HTMLVideoElement | undefined {
+export function clicked_lightbox_media(target: Element): MediaElement | undefined {
     const preview = target.closest(
         `${IMAGE_WRAPPER_SELECTOR}, .message-media-preview-video:not(.video-format-unsupported)`,
     );
