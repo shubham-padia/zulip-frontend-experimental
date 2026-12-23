@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createSignal, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {leave_for_page} from "../leave_page.ts";
 import {convert_demo_organization} from "../settings/api/realm.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {email_not_configured} from "../settings/sections/account_data.ts";
@@ -30,9 +31,7 @@ function ConvertForm(): JSX.Element {
             submit_label={$t({defaultMessage: "Convert"})}
             submit_disabled={email_not_configured(state) || subdomain().trim() === ""}
             on_submit={async () => {
-                window.location.assign(
-                    await convert_demo_organization(account, subdomain().trim()),
-                );
+                leave_for_page(await convert_demo_organization(account, subdomain().trim()));
             }}
             on_close={close_convert_dialog}
         >

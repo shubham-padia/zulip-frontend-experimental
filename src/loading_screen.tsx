@@ -7,7 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Switch} from "solid-js";
 
 import app_icon from "./favicon.svg";
-import {reload_page} from "./first_loading_screen.ts";
+import {reload_in_place} from "./first_loading_screen.ts";
 import {$t} from "./i18n.ts";
 import {is_browser_unsupported, is_desktop_app_insecure} from "./navbar_alerts/outdated_app.ts";
 import {$t_jsx} from "./t_jsx.tsx";
@@ -64,7 +64,7 @@ export function LoadingScreen(): JSX.Element {
                     },
                     {
                         "z-link": (content) => (
-                            <a href="" onClick={reload_page}>
+                            <a href="" onClick={reload_in_place}>
                                 {content}
                             </a>
                         ),

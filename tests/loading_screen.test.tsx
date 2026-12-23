@@ -1,7 +1,10 @@
 import {render} from "@solidjs/web";
 import {afterEach, expect, it, vi} from "vitest";
 
+import {reload_page} from "../src/leave_page.ts";
 import {LoadingScreen} from "../src/loading_screen.tsx";
+
+vi.mock("../src/leave_page.ts", () => ({leave_for_page: vi.fn(), reload_page: vi.fn()}));
 
 let dispose: (() => void) | undefined;
 
@@ -31,14 +34,12 @@ it("offers to reload the page", () => {
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
     );
     expect(messages(container)).toEqual(["Loading…", reload_hint]);
-    const reload = vi.fn();
-    vi.stubGlobal("location", {...window.location, reload});
     const click = new MouseEvent("click", {bubbles: true, cancelable: true});
     document.body.append(container);
     container.querySelector(":scope .app-loading-hint a")!.dispatchEvent(click);
     container.remove();
     expect(click.defaultPrevented).toBe(true);
-    expect(reload).toHaveBeenCalledOnce();
+    expect(reload_page).toHaveBeenCalledOnce();
 });
 
 it("says that a very old browser may be the reason", () => {

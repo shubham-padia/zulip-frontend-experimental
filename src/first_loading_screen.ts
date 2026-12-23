@@ -1,11 +1,13 @@
 // The loading screen of index.html, before the app's code draws its
 // own.
 
+import {reload_page} from "./leave_page.ts";
+
 // For links that reload the page. The links themselves would lose the
 // view that the address names.
-export function reload_page(event: MouseEvent): void {
+export function reload_in_place(event: MouseEvent): void {
     event.preventDefault();
-    window.location.reload();
+    reload_page();
 }
 
 function first_loading_screen(): HTMLElement | null {
@@ -15,7 +17,7 @@ function first_loading_screen(): HTMLElement | null {
 export function keep_view_on_reload(): void {
     const links = first_loading_screen()?.querySelectorAll<HTMLElement>(":scope a") ?? [];
     for (const link of links) {
-        link.addEventListener("click", reload_page);
+        link.addEventListener("click", reload_in_place);
     }
 }
 

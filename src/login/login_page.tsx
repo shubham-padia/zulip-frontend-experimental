@@ -7,6 +7,7 @@ import {Match, Switch, createMemo, createSignal, onSettled} from "solid-js";
 
 import {DEACTIVATED_PAGE_PATH} from "../api/server_page.ts";
 import {$t} from "../i18n.ts";
+import {leave_for_page} from "../leave_page.ts";
 
 import {CodeForm} from "./code_form.tsx";
 import {DevLogin} from "./dev_login.tsx";
@@ -61,7 +62,7 @@ export function LoginPage(props: {
         } catch (error) {
             if (error instanceof DeactivatedRealmError) {
                 // The notice opens the same view at the new URL.
-                window.location.assign(`${DEACTIVATED_PAGE_PATH}${window.location.hash}`);
+                leave_for_page(`${DEACTIVATED_PAGE_PATH}${window.location.hash}`);
                 return;
             }
             set_options_state({kind: "failed"});

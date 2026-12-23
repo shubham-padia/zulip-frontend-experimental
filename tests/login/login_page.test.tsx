@@ -2,6 +2,7 @@ import {render} from "@solidjs/web";
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {leave_for_page} from "../../src/leave_page.ts";
 import {LoginPage} from "../../src/login/login_page.tsx";
 import type {FetchRoute} from "../fixtures/fetch.ts";
 import {
@@ -14,6 +15,8 @@ import {
     stub_fetch_routes,
     success_response,
 } from "../fixtures/fetch.ts";
+
+vi.mock("../../src/leave_page.ts", () => ({leave_for_page: vi.fn(), reload_page: vi.fn()}));
 
 let dispose: (() => void) | undefined;
 const on_login = vi.fn<() => void>();
@@ -34,6 +37,7 @@ afterEach(() => {
     dispose?.();
     dispose = undefined;
     document.body.replaceChildren();
+    window.location.hash = "";
     vi.unstubAllGlobals();
 });
 
@@ -265,8 +269,8 @@ describe("LoginPage", () => {
             () => new Response('<div class="white-box deactivated-realm-container"></div>'),
         ],
     ])("goes to the server's notice when the organization %s", async (_state, login_response) => {
-        const assign = vi.fn();
-        vi.stubGlobal("location", {...window.location, hash: "#narrow/is/starred", assign});
+        window.location.hash = "#narrow/is/starred";
+        vi.mocked(leave_for_page).mockClear();
         stub_fetch_routes({
             "/api/v1/server_settings": () => success_response(production_settings),
             "/accounts/login/": login_response,
@@ -276,7 +280,7 @@ describe("LoginPage", () => {
             document.createElement("div"),
         );
         await vi.waitFor(() => {
-            expect(assign).toHaveBeenCalledWith("/accounts/deactivated/#narrow/is/starred");
+            expect(leave_for_page).toHaveBeenCalledWith("/accounts/deactivated/#narrow/is/starred");
         });
     });
 
