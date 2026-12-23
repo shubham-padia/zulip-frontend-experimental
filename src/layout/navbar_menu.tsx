@@ -11,6 +11,7 @@ import "./navbar_menu.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal, createUniqueId, onCleanup} from "solid-js";
 
+import {menu_focus_key, move_menu_focus} from "../popovers/menu_keys.ts";
 import {MenuHotkey} from "../popovers/popover.tsx";
 import {end_popover, focus_popover, place_popover} from "../popovers/popover_sheet.ts";
 
@@ -27,13 +28,6 @@ const NAVBAR_ITEM_SELECTOR = ".navbar-menu-button, .right-sidebar-toggle-button"
 // What the arrow keys move between: the items, the controls, such
 // as for the font size, and links in the menu's header.
 const MENU_ENTRY_SELECTOR = ".navbar-menu-item, .navbar-menu-control, .navbar-menu-link";
-
-// The keys that move like the arrow keys, as Zulip's vim_down and
-// vim_up.
-const vim_keys = new Map([
-    ["j", "ArrowDown"],
-    ["k", "ArrowUp"],
-]);
 
 function is_shown(element: HTMLElement): boolean {
     // jsdom, in the unit tests, lacks checkVisibility.
@@ -121,48 +115,23 @@ export function NavbarMenu(props: {
             return;
         }
         const menu = event.currentTarget;
-        const menu_items = items(menu);
-        const index = menu_items.findIndex((item) => item === document.activeElement);
-        const has_modifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
-        // As in Zulip's menus, J and K move down and up too.
-        const key = has_modifier ? event.key : (vim_keys.get(event.key.toLowerCase()) ?? event.key);
-        let next: number;
-        switch (key) {
-            case "ArrowDown":
-                next = index + 1;
-                break;
-            case "ArrowUp":
-                next = index <= 0 ? -1 : index - 1;
-                break;
-            case "ArrowLeft":
-            case "ArrowRight": {
-                const step = sideways_step(event);
-                const target =
-                    step === undefined || button === undefined
-                        ? undefined
-                        : adjacent_navbar_item(button, step);
-                if (target !== undefined) {
-                    event.preventDefault();
-                    menu.hidePopover();
-                    open_navbar_item(target);
-                }
-                return;
-            }
-            case "Home":
-                next = 0;
-                break;
-            case "End":
-                next = -1;
-                break;
-            case "Tab":
-                // Tab leaves the menu, as from Zulip's popover menus.
-                menu.hidePopover();
-                return;
-            default:
-                return;
+        if (event.key === "Tab") {
+            // Tab leaves the menu, as from Zulip's popover menus.
+            menu.hidePopover();
+            return;
         }
-        event.preventDefault();
-        menu_items.at(next % menu_items.length)?.focus();
+        const step = sideways_step(event);
+        const target =
+            step === undefined || button === undefined
+                ? undefined
+                : adjacent_navbar_item(button, step);
+        if (target !== undefined) {
+            event.preventDefault();
+            menu.hidePopover();
+            open_navbar_item(target);
+        } else if (move_menu_focus(items(menu), menu_focus_key(event))) {
+            event.preventDefault();
+        }
     }
 
     return (
