@@ -67,6 +67,19 @@ function visibility_label(policy: VisibilityPolicy | undefined): string {
     return $t({defaultMessage: "Default"});
 }
 
+// How the topic is now, beside the icon of the choice.
+function visibility_state(policy: VisibilityPolicy | undefined): string {
+    switch (policy) {
+        case "muted":
+            return $t({defaultMessage: "Muted"});
+        case "unmuted":
+            return $t({defaultMessage: "Unmuted"});
+        case "followed":
+            return $t({defaultMessage: "Followed"});
+    }
+    return $t({defaultMessage: "Default"});
+}
+
 function item_label(item: TopicPopoverItem): string {
     switch (item) {
         case "summarize":
@@ -278,6 +291,11 @@ export function TopicPopover(props: {
                                                     policy={option}
                                                     class="popover-menu-item-icon"
                                                 />
+                                                <Show when={option === shown().visibility_policy}>
+                                                    <span class="topic-visibility-state">
+                                                        {visibility_state(option)}
+                                                    </span>
+                                                </Show>
                                             </button>
                                         )}
                                     </For>
