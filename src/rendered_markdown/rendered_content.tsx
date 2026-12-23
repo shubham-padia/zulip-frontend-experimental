@@ -30,6 +30,7 @@ import {
     upload_path,
 } from "./postprocess_content.ts";
 import type {UploadMedia} from "./postprocess_content.ts";
+import "../controls/icon_button.css";
 import "./code_blocks.css";
 import "./code_highlight.css";
 import "./embeds.css";

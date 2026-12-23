@@ -43,39 +43,15 @@
         }
     }
 
-    .copy-code-button,
-    .playground-link-button {
-        display: grid;
-        flex: none;
-        place-items: center;
-        width: calc(var(--scaled-px) * 28);
-        height: calc(var(--scaled-px) * 28);
-        padding: 0;
-        color: var(--color-text-muted);
-        background: none;
-        border: 0;
-        border-radius: var(--border-radius-button);
-        cursor: pointer;
+    .code-block-header .content-icon {
+        width: calc(var(--scaled-px) * 15);
+        height: calc(var(--scaled-px) * 15);
+    }
 
-        &:hover,
-        &[aria-expanded="true"] {
-            color: var(--color-text-default);
-            background-color: var(--color-background-quiet-hover);
-        }
-
-        &:active {
-            background-color: var(--color-background-quiet-pressed);
-        }
-
-        &:focus-visible {
-            outline: var(--focus-ring-outline);
-            outline-offset: -2px;
-        }
-
-        .content-icon {
-            width: calc(var(--scaled-px) * 15);
-            height: calc(var(--scaled-px) * 15);
-        }
+    /* While its menu is open. */
+    .playground-link-button[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
     }
 
     .copy-code-button {
