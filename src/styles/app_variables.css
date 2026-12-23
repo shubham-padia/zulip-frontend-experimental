@@ -172,6 +172,8 @@
     );
     --color-on-action: hsl(0deg 0% 100%);
     --color-danger: light-dark(hsl(350deg 69% 49%), hsl(350deg 90% 70%));
+    /* Behind white text. */
+    --color-background-danger-button: hsl(350deg 66% 47%);
 
     /* Text. */
     --color-text-message-default: var(--color-text-default);
