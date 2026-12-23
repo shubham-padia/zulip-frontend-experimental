@@ -144,6 +144,17 @@ describe("the settings overlay", () => {
         expect(window.location.hash).toBe("");
     });
 
+    it("goes back to the list from a section on a phone", async () => {
+        stub_media_queries(390);
+        const {container} = await render_at("#settings");
+        expect(container.querySelector(".settings-page-nav-only")).not.toBeNull();
+        expect(container.querySelector(".settings-back-button")).toBeNull();
+
+        await go_to("#settings/profile");
+        const back = container.querySelector<HTMLAnchorElement>(".settings-back-button")!;
+        expect(back.getAttribute("href")).toBe("#settings");
+    });
+
     it("lists the tab's sections, and data exports only for administrators", async () => {
         const {container, update} = await render_at("#organization/users");
         const labels = (): string[] =>
