@@ -371,10 +371,6 @@
     --box-shadow-message-controls: 0 2px 6px
         light-dark(hsl(0deg 0% 0% / 14%), hsl(0deg 0% 0% / 40%));
     --color-star: light-dark(hsl(39deg 89% 52%), hsl(42deg 95% 60%));
-    --color-background-scrim: light-dark(
-        hsl(232deg 40% 20% / 18%),
-        hsl(230deg 40% 4% / 45%)
-    );
 
     /* Reactions. */
     --color-message-reaction-border: transparent;
