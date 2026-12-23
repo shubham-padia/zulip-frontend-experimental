@@ -21,14 +21,12 @@ describe("people_data", () => {
                 },
                 {user_id: "bad"},
             ],
-            realm_non_active_users: [{user_id: 9, is_imported_stub: true}],
+            realm_non_active_users: [{user_id: 9}],
         });
         expect(details.get(8)).toEqual({
-            is_imported_stub: false,
             profile_data: {"3": "Rust"},
         });
         expect(details.get(9)).toEqual({
-            is_imported_stub: true,
             profile_data: {},
         });
         expect(details.size).toBe(2);

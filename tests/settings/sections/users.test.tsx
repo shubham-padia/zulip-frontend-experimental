@@ -313,7 +313,7 @@ describe("UsersSection", () => {
 
     it("shows the imported tab when stub users exist", () => {
         const state = people_state();
-        state.settings_data["realm_users"] = [{user_id: 9, is_imported_stub: true}];
+        state.users[9]!.is_imported_stub = true;
         window.location.hash = "#organization/users/imported";
         rendered = render_with_app(() => <UsersSection />, {state});
         expect(rendered.container.querySelector("[role=tablist]")!.textContent).toContain(

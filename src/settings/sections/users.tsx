@@ -36,6 +36,7 @@ import {
     is_organization_admin,
     is_organization_owner,
 } from "../../state/permissions.ts";
+import {plain_users} from "../../state/plain_state.ts";
 import {presence_status} from "../../state/presence.ts";
 import type {User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
@@ -59,12 +60,7 @@ import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {create_kept_listing} from "./kept_listing.ts";
-import {
-    compare_emails,
-    last_active_or_joined_timestamp,
-    read_user_details,
-    user_matches_text,
-} from "./people_data.ts";
+import {compare_emails, last_active_or_joined_timestamp, user_matches_text} from "./people_data.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 import {DeactivateUserDialog, ReactivateUserDialog} from "./user_dialogs.tsx";
 import {UserRowMenu} from "./user_row_menu.tsx";
@@ -115,22 +111,20 @@ function UserList(props: {
     const {state, actions} = use_app();
     const is_admin = createMemo(() => is_organization_admin(state));
     const is_owner = createMemo(() => is_organization_owner(state));
-    const details = createMemo(() => read_user_details(state.settings_data));
     const [role_filter, set_role_filter] = createSignal("");
     const [text, set_text] = createSignal("");
     const sort = create_table_sort<UserSortKey>("full_name");
     const now = new Date();
 
     const users = createMemo(() =>
-        Object.values(state.users).filter((user) => {
+        Object.values(plain_users(state)).filter((user) => {
             if (user.is_bot) {
                 return false;
             }
             if (props.kind === "deactivated") {
                 return !user.is_active && !user.is_deleted;
             }
-            const is_stub = details().get(user.user_id)?.is_imported_stub ?? false;
-            return user.is_active && is_stub === (props.kind === "imported");
+            return user.is_active && user.is_imported_stub === (props.kind === "imported");
         }),
     );
     const listed_users = create_kept_listing({
@@ -668,15 +662,11 @@ function InvitationList(): JSX.Element {
 export function UsersSection(): JSX.Element {
     const {state} = use_app();
     const hash = create_location_hash();
-    const has_imported = createMemo(() => {
-        const details = read_user_details(state.settings_data);
-        return Object.values(state.users).some(
-            (user) =>
-                user.is_active &&
-                !user.is_bot &&
-                (details.get(user.user_id)?.is_imported_stub ?? false),
-        );
-    });
+    const has_imported = createMemo(() =>
+        Object.values(plain_users(state)).some(
+            (user) => user.is_active && !user.is_bot && user.is_imported_stub,
+        ),
+    );
     const tab = createMemo((): UsersTab => {
         const key = users_tab_of_hash(hash());
         return key === "imported" && !has_imported() ? "active" : key;
