@@ -3,6 +3,7 @@
 // zulip/zulip's web/src/rendered_markdown.ts, realm_playground.ts
 // and playground_links_popover.ts (Apache-2.0).
 
+import {copy_text} from "../copy_text.ts";
 import {$t} from "../i18n.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import type {Playground} from "../settings/api/playgrounds.ts";
@@ -47,7 +48,7 @@ export function copy_code_on_click(target: Element): boolean {
 
 async function copy_code(button: HTMLButtonElement, code: string): Promise<void> {
     try {
-        await navigator.clipboard.writeText(code);
+        await copy_text(code);
     } catch {
         return;
     }
