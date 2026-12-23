@@ -34,6 +34,7 @@ import {
     WrenchIcon,
 } from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {close_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -41,7 +42,6 @@ import {is_organization_admin} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {Message, User} from "../state/types.ts";
 import {LargeAvatar} from "../user_profile/large_avatar.tsx";
-import {RenderedFieldValue} from "../user_profile/rendered_field_value.tsx";
 import {date_joined_text, reactivation_text} from "../user_profile/user_profile_data.ts";
 import {is_overlay_hash, open_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
@@ -140,7 +140,7 @@ function UserCardFieldValue(props: {field: ProfileFieldValue}): JSX.Element {
                         </>
                     }
                 >
-                    {(html) => <RenderedFieldValue html={html()} class="user-card-meta-text" />}
+                    {(html) => <RenderedText html={html()} class="user-card-meta-text" />}
                 </Show>
             }
         >

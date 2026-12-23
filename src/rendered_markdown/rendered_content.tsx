@@ -3,17 +3,13 @@ import "katex/dist/katex.css";
 import {createEffect, createMemo, untrack} from "solid-js";
 import * as z from "zod/mini";
 
-import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {open_lightbox} from "../lightbox/lightbox.tsx";
 import {clicked_lightbox_media, collect_lightbox_media} from "../lightbox/lightbox_media.ts";
 import {read_playgrounds} from "../settings/api/playgrounds.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, subscription_color} from "../state/channel_info.ts";
-import type {AppState, Message} from "../state/types.ts";
-import {is_user_in_group} from "../state/user_groups.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import type {Message} from "../state/types.ts";
 
 import {alert_words_to_highlight} from "./alert_words.ts";
 import {
@@ -22,6 +18,7 @@ import {
     open_playground_on_click,
     update_playground_buttons,
 } from "./code_blocks.ts";
+import {content_context} from "./content_context.ts";
 import {log_in_icon} from "./dom_icons.ts";
 import {move_mention_popover, open_mention_popover} from "./mention_popovers.ts";
 import {
@@ -31,33 +28,10 @@ import {
     upload_path,
 } from "./postprocess_content.ts";
 import type {UploadMedia} from "./postprocess_content.ts";
-import {image_preview_settings} from "./thumbnail.ts";
 import "./code_blocks.css";
 import "./code_highlight.css";
 import "./embeds.css";
 import "./rendered_markdown.css";
-
-// A user group, as a mention of it in content shows it.
-export function content_user_group(
-    group_id: number,
-    state: AppState,
-): {name: string; has_current_user: boolean} | undefined {
-    const group = state.user_groups[group_id];
-    return (
-        group && {
-            name: get_display_group_name(group.name),
-            has_current_user: is_user_in_group(group_id, state.current_user_id, state),
-        }
-    );
-}
-
-// Whether a mention of the user in content says "(guest)".
-export function content_show_guest_indicator(
-    user_id: number,
-    state: Pick<AppState, "users" | "realm">,
-): boolean {
-    return state.realm.realm_enable_guest_user_indicator && state.users[user_id]?.is_guest === true;
-}
 
 // As login_to_view_image_button.hbs.
 function login_to_view_image_button(log_in: () => void): HTMLButtonElement {
@@ -215,22 +189,12 @@ export function RenderedContent(props: {
 
     const processed = createMemo(() =>
         postprocess_content(props.content ?? props.message.content, {
-            current_user_id: state.current_user_id,
+            ...content_context(state),
             is_stream_wildcard_mentioned: props.message.is_stream_wildcard_mentioned,
             is_topic_wildcard_mentioned: props.message.is_topic_wildcard_mentioned,
-            user_full_name: (user_id) => state.users[user_id]?.full_name,
             user_id_of_email: (email) =>
                 Object.values(state.users).find((user) => user.email === email)?.user_id,
-            show_guest_indicator: (user_id) => content_show_guest_indicator(user_id, state),
             is_bot: (user_id) => state.users[user_id]?.is_bot === true,
-            user_group: (group_id) => content_user_group(group_id, state),
-            channel_name: (channel_id) => find_channel(state, channel_id)?.name,
-            channel_color: (channel_id) =>
-                vivid_channel_color(subscription_color(state, channel_id)),
-            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
-            twenty_four_hour_time: state.user_settings.twenty_four_hour_time,
-            image_previews: image_preview_settings(state.settings_data),
-            emojiset: state.user_settings.emojiset,
             alert_words: alert_words(),
         }),
     );

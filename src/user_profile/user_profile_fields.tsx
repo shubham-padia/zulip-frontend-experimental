@@ -15,10 +15,10 @@ import {
     user_local_time,
 } from "../popovers/user_card_data.ts";
 import type {ProfileFieldValue} from "../popovers/user_card_data.ts";
+import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
 
-import {RenderedFieldValue} from "./rendered_field_value.tsx";
 import {bot_type_text, date_joined_text, profile_role_text} from "./user_profile_data.ts";
 
 // How long a copy button shows that it copied.
@@ -127,7 +127,7 @@ function FieldValue(props: {field: ProfileFieldValue}): JSX.Element {
                 )}
             </Match>
             <Match when={field().rendered_value}>
-                {(html) => <RenderedFieldValue html={html()} class="user-profile-field-value" />}
+                {(html) => <RenderedText html={html()} class="user-profile-field-value" />}
             </Match>
         </Switch>
     );
