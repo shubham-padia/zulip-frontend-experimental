@@ -74,7 +74,6 @@
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-button);
     background-color: var(--color-background-control);
-    box-shadow: var(--box-shadow-control);
 }
 
 .channel-settings-view-button {

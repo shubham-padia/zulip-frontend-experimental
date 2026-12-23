@@ -326,7 +326,7 @@
     /* Message feed. */
     --color-background-message-hover: light-dark(
         hsl(225deg 29% 97%),
-        hsl(220deg 19% 15%)
+        hsl(222deg 20% 17%)
     );
     --color-unread-marker: var(--color-accent);
     /* Mentions of the current user tint the whole message. */
@@ -508,8 +508,8 @@
     --color-unread-count-muted: var(--color-text-muted);
 
     /* Hairlines. */
-    --color-line: light-dark(hsl(225deg 19% 92%), hsl(222deg 19% 21%));
-    --color-line-strong: light-dark(hsl(222deg 19% 82%), hsl(223deg 17% 33%));
+    --color-line: light-dark(hsl(225deg 19% 92%), hsl(222deg 18% 22%));
+    --color-line-strong: light-dark(hsl(222deg 21% 88%), hsl(222deg 17% 32%));
 
     /* The states of what has no surface of its own at rest, such as
        icon buttons and sidebar rows: tints without borders or shadows.
@@ -529,10 +529,10 @@
 
     /* A field at rest, and with the focus. */
     --color-background-field: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(0deg 0% 100% / 5%)
+        hsl(220deg 25% 95%),
+        hsl(221deg 20% 19%)
     );
-    --color-border-field: var(--color-line-strong);
+    --color-border-field: transparent;
     --color-background-input: light-dark(hsl(0deg 0% 100%), hsl(224deg 23% 9%));
     --color-background-keyboard-hint: light-dark(
         hsl(0deg 0% 0% / 3%),
