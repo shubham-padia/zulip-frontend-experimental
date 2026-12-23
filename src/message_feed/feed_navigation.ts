@@ -49,6 +49,9 @@ export type FeedNavigationOptions = {
     // Marks messages as read, where the narrow allows it. The message
     // that the selection left, if any, is one that the user has seen.
     mark_as_read: (message_ids: number[], left_message_id?: number) => Promise<void>;
+    // Marks the feed as read if its newest message is on screen, for
+    // keys that may not scroll it.
+    process_visible: () => void;
     // Reads out the selected message, after a key moved in the feed.
     announce_selection: () => void;
 };
@@ -168,15 +171,6 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         }
     }
 
-    // A feed scrolled to its newest message has been read, as Zulip's
-    // unread_ops.process_visible.
-    function process_visible(): void {
-        const list = options.list();
-        if (list !== undefined && document.hasFocus() && at_bottom(list) && options.has_end(1)) {
-            void options.mark_as_read([...options.message_ids()]);
-        }
-    }
-
     function show(message_id: number): void {
         shown_id = undefined;
         if (recenter(message_id)) {
@@ -216,7 +210,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
                 move_selection(edge_id);
             }
             if (direction === 1) {
-                process_visible();
+                options.process_visible();
             }
             return;
         }
@@ -249,7 +243,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
             // Zulip's down(with_centering).
             if (direction === 1) {
                 options.scroll_to_end(1);
-                process_visible();
+                options.process_visible();
             }
             return;
         }
@@ -288,7 +282,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         move_selection(edge_id);
         options.scroll_to_end(direction);
         if (direction === 1) {
-            process_visible();
+            options.process_visible();
         }
     }
 
@@ -386,7 +380,6 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
                 });
             }
         }
-        process_visible();
     }
 
     onSettled(() => () => {

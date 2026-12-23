@@ -816,7 +816,7 @@ it("offers the next unread conversation at the end of the direct message feed", 
     window.location.hash = "";
 });
 
-it("marks unread messages on screen as read", async () => {
+it("marks unread messages as read, but not local echoes", async () => {
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
     const narrow: Narrow = {kind: "channel", channel_id: 1};
     const messages = [
@@ -902,11 +902,24 @@ it("marks the whole feed as read once its newest message is on screen", async ()
     vi.restoreAllMocks();
 });
 
-it("marks only what is on screen while newer messages are not loaded", async () => {
+it("leaves what is on screen unread while newer messages are not loaded", async () => {
     const app = read_feed(channel, {fields: {found_newest: false}});
     await settle();
     await see_rows(app, [3]);
-    expect(read_calls(app)).toEqual([["mark_as_read", [3]]]);
+    expect(read_calls(app)).toEqual([]);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("marks the feed as read once it learns that no newer messages follow", async () => {
+    const app = read_feed(channel, {fields: {found_newest: false}});
+    await settle();
+    await see_rows(app, [3]);
+    app.update((draft) => {
+        draft.narrows["channel:9"]!.found_newest = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(read_calls(app)).toEqual([["mark_as_read", [1, 2, 3]]]);
     app.dispose();
     vi.restoreAllMocks();
 });
@@ -938,13 +951,13 @@ it("marks nothing as read with the setting at never, and says so", async () => {
 it("marks as read again when the setting changes", async () => {
     const app = read_feed(topic, {policy: "never"});
     await settle();
-    await see_rows(app, [1]);
+    await see_rows(app, [3]);
     expect(read_calls(app)).toEqual([]);
     app.update((draft) => {
         draft.user_settings.web_mark_read_on_scroll_policy = "always";
     });
     await new Promise((resolve) => setTimeout(resolve, 250));
-    expect(read_calls(app)).toEqual([["mark_as_read", [1]]]);
+    expect(read_calls(app)).toEqual([["mark_as_read", [1, 2, 3]]]);
     expect(banner_text(app)).toBeUndefined();
     app.dispose();
     vi.restoreAllMocks();
@@ -953,7 +966,7 @@ it("marks as read again when the setting changes", async () => {
 it("marks as read only in conversation views with that setting", async () => {
     const app = read_feed(channel, {policy: "conversation_only"});
     await settle();
-    await see_rows(app, [1]);
+    await see_rows(app, [3]);
     expect(read_calls(app)).toEqual([]);
     expect(banner_text(app)).toBe(
         "Messages will not be automatically marked as read because this is not a conversation view. Change setting",
@@ -961,14 +974,14 @@ it("marks as read only in conversation views with that setting", async () => {
     // A dismissed banner stays away.
     app.container.querySelector<HTMLButtonElement>(".mark-read-banner-dismiss")!.click();
     flush();
-    await see_rows(app, [2]);
+    await see_rows(app, [2, 3]);
     expect(banner_text(app)).toBeUndefined();
     app.dispose();
 
     const topic_app = read_feed(topic, {policy: "conversation_only"});
     await settle();
-    await see_rows(topic_app, [1]);
-    expect(read_calls(topic_app)).toEqual([["mark_as_read", [1]]]);
+    await see_rows(topic_app, [3]);
+    expect(read_calls(topic_app)).toEqual([["mark_as_read", [1, 2, 3]]]);
     topic_app.dispose();
     vi.restoreAllMocks();
 });
@@ -980,7 +993,7 @@ it("does not mark search results as read", async () => {
     };
     const app = read_feed(search);
     await settle();
-    await see_rows(app, [1]);
+    await see_rows(app, [3]);
     expect(read_calls(app)).toEqual([]);
     expect(banner_text(app)).toBe(
         "To preserve your reading state, this view does not mark messages as read.",
@@ -995,7 +1008,35 @@ it("opened at a message, waits until the first unread message is seen", async ()
     await see_rows(app, [3]);
     expect(read_calls(app)).toEqual([]);
     await see_rows(app, [2, 3]);
+    expect(read_calls(app)[0]).toEqual(["mark_as_read", [2, 3]]);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("opened at a message above the first unread one, reads what the user passes", async () => {
+    const app = read_feed(topic, {anchor_message_id: 1, unread: [2, 3]});
+    await settle();
+    await see_rows(app, [1]);
+    press("j");
+    press("j");
     expect(read_calls(app)).toEqual([["mark_as_read", [2, 3]]]);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("says that messages stay unread once the user marked them so", async () => {
+    const app = read_feed(topic, {unread: []});
+    await settle();
+    await next_frame();
+    press("U", {shiftKey: true});
+    app.update((draft) => {
+        add_unread(draft, 3, {stream_id: 9, topic: "lunch"});
+    });
+    expect(banner_text(app)).toBe(
+        "To preserve your reading state, this view does not mark messages as read.",
+    );
+    await see_rows(app, [3]);
+    expect(read_calls(app)).toEqual([]);
     app.dispose();
     vi.restoreAllMocks();
 });

@@ -7,6 +7,7 @@ import {
     mark_all_as_read,
     send_channel_message,
     set_mark_read_on_scroll_policy,
+    update_message_flags,
 } from "./zulip_api.ts";
 
 // Othello reads; Iago sends. No other file logs in as Othello, so
@@ -113,8 +114,54 @@ test("a link to a message leaves the unread messages above it unread", async ({p
     // The first unread message, once seen, lets it go on.
     await page.keyboard.press("Home");
     await expect(feed.locator(`.message-row[data-message-id="${first_id}"]`)).toBeInViewport();
+    await page.keyboard.press("j");
     await expect.poll(async () => get_message_flags(me, first_id)).toContain("read");
     await expect(feed.locator(".mark-read-banner")).toHaveCount(0);
+});
+
+test("messages are read as the user moves past them, and all of them at the end", async ({
+    page,
+    me,
+}) => {
+    const topic = unique_topic("moving");
+    const message_ids: number[] = [];
+    for (let i = 1; i <= 25; i += 1) {
+        message_ids.push(await send_channel_message(iago, {channel: CHANNEL, topic}, `Row ${i}.`));
+    }
+    const [first_id, second_id] = message_ids;
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    await expect(feed.locator(`.message-row[data-message-id="${second_id}"]`)).toBeInViewport();
+    await page.keyboard.press("j");
+    await expect.poll(async () => get_message_flags(me, first_id!)).toContain("read");
+    expect(await get_message_flags(me, second_id!)).not.toContain("read");
+
+    await feed.hover();
+    await page.mouse.wheel(0, 300);
+    await expect.poll(async () => get_message_flags(me, second_id!)).toContain("read");
+    expect(await get_message_flags(me, message_ids.at(-1)!)).not.toContain("read");
+
+    await page.keyboard.press("End");
+    for (const message_id of [message_ids[20]!, message_ids.at(-1)!]) {
+        await expect.poll(async () => get_message_flags(me, message_id)).toContain("read");
+    }
+});
+
+test("messages marked as unread in another window stay unread", async ({page, me}) => {
+    const topic = unique_topic("elsewhere");
+    const first_id = await send_channel_message(iago, {channel: CHANNEL, topic}, "First.");
+    const last_id = await send_channel_message(iago, {channel: CHANNEL, topic}, "Last.");
+    await open_topic(page, me, topic);
+    await expect.poll(async () => get_message_flags(me, last_id)).toContain("read");
+    await update_message_flags(me, [first_id, last_id], "remove", "read");
+    const topic_row = page
+        .getByRole("navigation", {name: "Channels and topics"})
+        .locator(".topic-row", {hasText: topic});
+    await expect(topic_row.locator(".unread-count")).toHaveText("2");
+
+    // Coming back to the window reads them.
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(topic_row.locator(".unread-count")).toHaveText("");
 });
 
 test("the Mentions view does not mark messages as read", async ({page, me}) => {
