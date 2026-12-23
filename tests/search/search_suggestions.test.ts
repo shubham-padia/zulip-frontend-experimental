@@ -432,6 +432,56 @@ describe("get_search_suggestions", () => {
         ).toBe("dm-including:8,12");
     });
 
+    it("goes on searching direct messages after an excluded one", () => {
+        expect(suggest("-dm:ham")).toContain("is:dm -dm:8");
+        expect(suggest("", {pill_terms: [{operator: "dm", operand: [8], negated: true}]})[0]).toBe(
+            "-dm:8 is:dm -dm:8,12",
+        );
+    });
+
+    it("adds people to a direct message only while it can", () => {
+        const dm = (...user_ids: number[]): NarrowCanonicalTerm => ({
+            operator: "dm",
+            operand: user_ids,
+            negated: false,
+        });
+        // The text is another operator now.
+        expect(suggest("is:st", {pill_terms: [dm(8)]})).toEqual(["dm:8 is:starred"]);
+        // Someone the client does not know.
+        expect(suggest("oth", {pill_terms: [dm(99)]})).not.toContain("dm:99,12");
+    });
+
+    it("finds a person by id", () => {
+        expect(suggest("sender:12")).toContain("sender:12");
+    });
+
+    it("leaves out the topics of an excluded channel", () => {
+        const pill_terms: NarrowCanonicalTerm[] = [
+            {operator: "channel", operand: 9, negated: true},
+        ];
+        const suggestions = suggest("topic:", {pill_terms});
+        expect(suggestions).toContain("-channel:9 channel:10 topic:plays");
+        expect(suggestions).not.toContain("-channel:9 channel:9 topic:lunch");
+    });
+
+    it("suggests no view for a search without terms", () => {
+        expect(suggest("", {narrow: {kind: "filter", terms: []}})).toEqual(suggest(""));
+    });
+
+    it("stops at the limit", () => {
+        const limited = get_search_suggestions({
+            pill_terms: [],
+            text: "",
+            narrow: undefined,
+            state,
+            context,
+            get_recency: () => build_recency(state),
+            load_channel_topics,
+            limit: 2,
+        });
+        expect(limited).toEqual(suggest("").slice(0, 2));
+    });
+
     it("matches channel and topic names with spaces", () => {
         const words_state = {
             ...state,
@@ -475,6 +525,13 @@ describe("get_search_suggestions", () => {
             "channel:9 topic:release no",
             "channel:9 topic:old+release+notes",
         ]);
+        // After other terms, and for a name that no channel has.
+        expect(suggest_words("is:starred channel:core te")).toEqual([
+            "is:starred channel:21",
+            "is:starred channel:20 te",
+            "is:starred channel:22",
+        ]);
+        expect(suggest_words("channel:the co").slice(0, 2)).toEqual(["channel:22", "co"]);
         // A channel's id finds names that start with it.
         const venice = suggest_words("channel:Venice");
         expect(venice.slice(0, 2)).toEqual(["channel:7", "channel:31"]);
