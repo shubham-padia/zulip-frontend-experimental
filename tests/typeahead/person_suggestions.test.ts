@@ -29,6 +29,7 @@ function empty_recency(): Recency {
         channel_senders: new Map(),
         topic_senders: new Map(),
         channel_topics: new Map(),
+        topic_message_ids: new Map(),
         message_user_ids: new Set(),
     };
 }
@@ -58,7 +59,9 @@ const mention_options: PersonSuggestionOptions = {
 
 describe("broadcast mentions", () => {
     const wildcard_names = (state: ReturnType<typeof make_app_state>, is_dm = false): string[] =>
-        broadcast_mentions(state, {is_dm, stream_id: 9, topic: "lunch"}).map((item) => item.name);
+        broadcast_mentions(state, {is_dm, stream_id: 9, topic: "lunch"}, build_recency(state)).map(
+            (item) => item.name,
+        );
     // A realm where the user may not mention many users.
     const limited = (
         fields: Parameters<typeof make_app_state>[0] = {},
@@ -74,18 +77,18 @@ describe("broadcast mentions", () => {
     it("offers every wildcard in a channel, and two in a direct message", () => {
         const state = make_app_state();
         expect(wildcard_names(state)).toEqual(["all", "everyone", "stream", "channel", "topic"]);
-        const dm_items = broadcast_mentions(state, {
-            is_dm: true,
-            stream_id: undefined,
-            topic: undefined,
-        });
+        const dm_items = broadcast_mentions(
+            state,
+            {is_dm: true, stream_id: undefined, topic: undefined},
+            empty_recency(),
+        );
         expect(dm_items.map((item) => item.name)).toEqual(["all", "everyone"]);
         expect(broadcast_description(dm_items[0]!, true)).toBe("Notify recipients");
-        const channel_items = broadcast_mentions(state, {
-            is_dm: false,
-            stream_id: 9,
-            topic: "lunch",
-        });
+        const channel_items = broadcast_mentions(
+            state,
+            {is_dm: false, stream_id: 9, topic: "lunch"},
+            empty_recency(),
+        );
         expect(broadcast_description(channel_items[0]!, false)).toBe(
             "Notify all channel subscribers",
         );

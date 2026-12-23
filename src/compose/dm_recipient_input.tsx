@@ -22,8 +22,7 @@ import {
 import {text_after_paste} from "../pills/pill_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {with_plain_users} from "../state/plain_state.ts";
-import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
-import {build_recency} from "../typeahead/people_ranking.ts";
+import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {
     TypeaheadList,
@@ -55,7 +54,7 @@ export function DmRecipientInput(props: {
     const [query, set_query_signal] = createSignal("");
     // How recently people wrote, worked out when the user starts
     // typing a name, and kept until the input is empty again.
-    const recency = create_lazy_snapshot(() => build_recency(state));
+    const recency = create_recency_snapshot(state);
     function set_query(value: string): void {
         if (value.trim() === "") {
             recency.clear();

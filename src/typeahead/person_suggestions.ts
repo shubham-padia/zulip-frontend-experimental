@@ -2,6 +2,8 @@
 // for a query. Ported from zulip/zulip's web/src/composebox_typeahead.ts,
 // typeahead_helper.ts and message_util.ts (Apache-2.0).
 
+import {snapshot} from "solid-js";
+
 import {$t} from "../i18n.ts";
 import {is_known_empty_dm} from "../state/dm_conversations.ts";
 import {can_mention_many_users} from "../state/permissions.ts";
@@ -12,6 +14,7 @@ import {
     get_user_ids_in_setting_group,
     is_user_in_setting_group,
 } from "../state/user_groups.ts";
+import {topic_key} from "../topics.ts";
 import {remove_diacritics} from "../util.ts";
 
 import type {BroadcastItem, GroupItem, PersonItem, Recency, UserItem} from "./people_ranking.ts";
@@ -52,13 +55,16 @@ export const WILDCARD_MENTION_THRESHOLD = 15;
 export function broadcast_mentions(
     state: SuggestionState,
     target: {is_dm: boolean; stream_id: number | undefined; topic: string | undefined},
+    recency: Recency,
 ): BroadcastItem[] {
     let names: string[] = [];
     if (target.is_dm) {
         names = ["all", "everyone"];
     } else if (stream_wildcard_mention_allowed(state, target.stream_id)) {
         names = ["all", "everyone", "stream", "channel", "topic"];
-    } else if (topic_wildcard_mention_allowed(state, target.stream_id, target.topic ?? "")) {
+    } else if (
+        topic_wildcard_mention_allowed(state, target.stream_id, target.topic ?? "", recency)
+    ) {
         names = ["topic"];
     }
     return names.map((name, idx) => ({type: "broadcast", name, idx}));
@@ -96,8 +102,9 @@ export function topic_wildcard_mention_allowed(
     state: SuggestionState,
     stream_id: number | undefined,
     topic: string,
+    recency: Recency,
 ): boolean {
-    return !is_large_topic(state, stream_id, topic) || can_mention_many_users(state);
+    return !is_large_topic(state, stream_id, topic, recency) || can_mention_many_users(state);
 }
 
 // The topic's participants are those who sent to it or reacted to
@@ -106,18 +113,16 @@ function is_large_topic(
     state: SuggestionState,
     stream_id: number | undefined,
     topic: string,
+    recency: Recency,
 ): boolean {
     if (stream_id === undefined) {
         return false;
     }
-    const topic_key = topic.toLowerCase();
     const participant_ids = new Set<number>();
-    for (const message of Object.values(state.messages)) {
-        if (
-            message.type !== "stream" ||
-            message.stream_id !== stream_id ||
-            message.topic.toLowerCase() !== topic_key
-        ) {
+    const message_ids = recency.topic_message_ids.get(topic_key(stream_id, topic)) ?? [];
+    for (const message_id of message_ids) {
+        const message = state.messages[message_id];
+        if (message === undefined) {
             continue;
         }
         participant_ids.add(message.sender_id);
@@ -314,7 +319,8 @@ export function get_person_suggestions(
         subscribed:
             options.stream_id === undefined
                 ? undefined
-                : state.channel_subscribers[options.stream_id]?.subscribed,
+                : // Plain, as ranking reads it for everyone who matches.
+                  snapshot(state.channel_subscribers[options.stream_id]?.subscribed),
     };
 
     const unique_user = get_from_unique_full_name(query, state);
@@ -343,11 +349,11 @@ export function get_person_suggestions(
             .map((user) => ({type: "user", user}));
         if (options.want_broadcast) {
             items.push(
-                ...broadcast_mentions(state, {
-                    is_dm: options.is_dm,
-                    stream_id: options.stream_id,
-                    topic: options.topic,
-                }),
+                ...broadcast_mentions(
+                    state,
+                    {is_dm: options.is_dm, stream_id: options.stream_id, topic: options.topic},
+                    options.recency,
+                ),
             );
         }
         return items.filter(

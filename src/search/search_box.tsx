@@ -42,8 +42,7 @@ import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {with_plain_users} from "../state/plain_state.ts";
 import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
-import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
-import {build_recency} from "../typeahead/people_ranking.ts";
+import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
 import {
     TypeaheadList,
@@ -162,7 +161,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     const [focused, set_focused] = createSignal(false);
     const [list_open, set_list_open_signal] = createSignal(false);
     // How recently people wrote, kept until the list closes.
-    const recency = create_lazy_snapshot(() => build_recency(state));
+    const recency = create_recency_snapshot(state);
     function set_list_open(open: boolean): void {
         if (!open) {
             recency.clear();

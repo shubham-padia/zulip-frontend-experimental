@@ -32,6 +32,7 @@ function empty_recency(): Recency {
         channel_senders: new Map(),
         topic_senders: new Map(),
         channel_topics: new Map(),
+        topic_message_ids: new Map(),
         message_user_ids: new Set(),
     };
 }
