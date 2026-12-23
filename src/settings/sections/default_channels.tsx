@@ -29,6 +29,7 @@ import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsButton, SettingsFilterInput, error_message} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
+import {AdminOnlyBanner} from "./realm_section_shared.tsx";
 import {compare_text, create_table_sort} from "./table_sort.ts";
 
 // As the web app's "Add default channels" dialog: one channel picker
@@ -159,6 +160,7 @@ export function DefaultChannelsSettings(): JSX.Element {
 
     return (
         <div>
+            <AdminOnlyBanner />
             <SettingsListIntro>
                 {$t({
                     defaultMessage:

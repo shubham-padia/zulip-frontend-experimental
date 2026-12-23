@@ -81,6 +81,9 @@ describe("PlaygroundSettings", () => {
 
     it("updates live, and is read-only for members", () => {
         rendered = render_with_app(() => <PlaygroundSettings />, {state: playground_state(400)});
+        expect(rendered.container.querySelector(".settings-banner")?.textContent).toBe(
+            "Only organization administrators can edit these settings.",
+        );
         expect(rendered.container.querySelector(".playground-add-form")).toBeNull();
         expect(rendered.container.querySelector(".settings-icon-button")).toBeNull();
         rendered.update((draft) => {

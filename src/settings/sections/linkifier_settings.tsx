@@ -43,6 +43,7 @@ import {
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";
+import {AdminOnlyBanner} from "./realm_section_shared.tsx";
 
 const help_path = "/help/add-a-custom-linkifier";
 
@@ -418,6 +419,7 @@ export function LinkifierSettings(): JSX.Element {
 
     return (
         <div class="linkifier-settings">
+            <AdminOnlyBanner />
             <SettingsListIntro>
                 {$t({
                     defaultMessage:

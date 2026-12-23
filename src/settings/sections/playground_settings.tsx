@@ -32,6 +32,7 @@ import {SettingsTable} from "../settings_table.tsx";
 
 import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";
 import {playground_language_suggestions} from "./playground_languages.ts";
+import {AdminOnlyBanner} from "./realm_section_shared.tsx";
 import {compare_text, create_table_sort} from "./table_sort.ts";
 
 const help_path = "/help/code-blocks#code-playgrounds";
@@ -199,6 +200,7 @@ export function PlaygroundSettings(): JSX.Element {
 
     return (
         <div class="playground-settings">
+            <AdminOnlyBanner />
             <SettingsListIntro>
                 <HelpCenterText
                     path="/help/code-blocks"
