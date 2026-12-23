@@ -2,7 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ProfileSection} from "../../../src/settings/sections/profile.tsx";
-import type {CustomProfileField} from "../../../src/state/types.ts";
+import type {CustomProfileField, User} from "../../../src/state/types.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_custom_profile_field} from "../../fixtures/custom_profile_field.ts";
 import {stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
@@ -60,6 +60,7 @@ function render_profile(
         role?: number;
         settings?: Record<string, unknown>;
         custom_profile_fields?: CustomProfileField[];
+        profile_data?: User["profile_data"];
     } = {},
 ): RenderedApp {
     const state = make_app_state({
@@ -68,19 +69,20 @@ function render_profile(
             user_id: 11,
             avatar_source: "U",
             avatar_url_medium: "/user_avatars/iago-medium.png",
-            date_joined: "2026-11-30T15:52+00:00",
             max_avatar_file_size_mib: 5,
-            profile_data: {
-                "1": {value: "+1 555 0100"},
-                "4": {value: "1"},
-                "5": {value: "1900-01-01"},
-                "7": {value: "[8]"},
-            },
             user_settings: {timezone: "Asia/Kolkata", web_suggest_update_timezone: true},
             ...options.settings,
         },
     });
-    state.users[11]!.role = options.role ?? 200;
+    const me = state.users[11]!;
+    me.role = options.role ?? 200;
+    me.date_joined = "2026-11-30T15:52+00:00";
+    me.profile_data = options.profile_data ?? {
+        1: {value: "+1 555 0100", rendered_value: null},
+        4: {value: "1", rendered_value: null},
+        5: {value: "1900-01-01", rendered_value: null},
+        7: {value: "[8]", rendered_value: null},
+    };
     rendered = render_with_app(() => <ProfileSection />, {state});
     return rendered;
 }
@@ -288,7 +290,7 @@ describe("ProfileSection", () => {
         const {container, update} = render_profile();
         update((draft) => {
             draft.users[11]!.full_name = "Iago 2";
-            draft.settings_data["profile_data"] = {"1": {value: "+44"}};
+            draft.users[11]!.profile_data = {1: {value: "+44", rendered_value: null}};
             draft.settings_data["avatar_source"] = "G";
         });
         expect(field_control(container, "Name")).toHaveProperty("value", "Iago 2");
@@ -341,7 +343,7 @@ describe("ProfileSection", () => {
 
     it("marks a required field without a value", () => {
         const {container} = render_profile({
-            settings: {profile_data: {}},
+            profile_data: {},
             custom_profile_fields: [{...fields[0]!, required: true}],
         });
         const field = container.querySelector(".profile-custom-field-empty-required")!;
@@ -415,18 +417,16 @@ describe("ProfileSection", () => {
 
     it("previews the profile", () => {
         const {container} = render_profile({
-            settings: {
-                profile_data: {
-                    "2": {
-                        value: "[Hi](https://example.com)",
-                        rendered_value: '<p><a href="https://example.com">Hi</a></p>',
-                    },
-                    "4": {value: "1"},
-                    "5": {value: "1900-01-01"},
-                    "6": {value: "https://example.com"},
-                    "7": {value: "[8, 12]"},
-                    "9": {value: "he/him"},
+            profile_data: {
+                2: {
+                    value: "[Hi](https://example.com)",
+                    rendered_value: '<p><a href="https://example.com">Hi</a></p>',
                 },
+                4: {value: "1", rendered_value: null},
+                5: {value: "1900-01-01", rendered_value: null},
+                6: {value: "https://example.com", rendered_value: null},
+                7: {value: "[8, 12]", rendered_value: null},
+                9: {value: "he/him", rendered_value: null},
             },
         });
         container.querySelector<HTMLButtonElement>(".profile-preview-button")!.click();

@@ -7,7 +7,6 @@ import {
     read_setting,
     read_user_setting,
 } from "../../src/settings/settings_data.ts";
-import type {SettingsData} from "../../src/settings/settings_data.ts";
 
 describe("build_settings_data", () => {
     it("keeps the fields the settings overlay reads", () => {
@@ -31,7 +30,6 @@ describe("build_settings_data", () => {
             server_name_changes_disabled: false,
             alert_words: ["lunch"],
             user_settings: {enter_sends: true},
-            realm_users: [{user_id: 1}],
             user_topics: [],
             muted_users: [],
         });
@@ -310,28 +308,7 @@ describe("the current user's profile", () => {
         user_id: 9,
         full_name: "Desdemona",
         avatar_source: "G",
-        realm_users: [
-            {user_id: 8, date_joined: "2026-01-01T00:00+00:00", profile_data: {}},
-            {
-                user_id: 9,
-                date_joined: "2026-11-30T15:52+00:00",
-                profile_data: {"1": {value: "+1 555 0100", rendered_value: "<p>+1</p>"}},
-            },
-        ],
     };
-
-    it("keeps the user's join date and profile data from realm_users", () => {
-        const data = build_settings_data(register);
-        expect(data["date_joined"]).toBe("2026-11-30T15:52+00:00");
-        expect(data["profile_data"]).toEqual({
-            "1": {value: "+1 555 0100", rendered_value: "<p>+1</p>"},
-        });
-    });
-
-    it("keeps empty profile data for a user without any", () => {
-        const data = build_settings_data({user_id: 3, realm_users: [{user_id: 3}]});
-        expect(data["profile_data"]).toEqual({});
-    });
 
     it("applies realm_user updates of the current user", () => {
         const data = build_settings_data(register);
@@ -349,24 +326,6 @@ describe("the current user's profile", () => {
             },
             {type: "realm_user", op: "update", person: {user_id: 9, full_name: "Desi"}},
             {type: "realm_user", op: "update", person: {user_id: 9, role: 200}},
-            {
-                type: "realm_user",
-                op: "update",
-                person: {user_id: 9, custom_profile_field: {id: 1, value: null}},
-            },
-            {
-                type: "realm_user",
-                op: "update",
-                person: {user_id: 9, custom_profile_field: {id: 2, value: "Hi"}},
-            },
-            {
-                type: "realm_user",
-                op: "update",
-                person: {
-                    user_id: 9,
-                    custom_profile_field: {id: 3, value: "*a*", rendered_value: "<em>a</em>"},
-                },
-            },
         ]);
         expect(data).toMatchObject({
             full_name: "Desi",
@@ -377,23 +336,17 @@ describe("the current user's profile", () => {
             is_admin: true,
             is_moderator: false,
             is_guest: false,
-            profile_data: {"2": {value: "Hi"}, "3": {value: "*a*", rendered_value: "<em>a</em>"}},
         });
     });
 
     it("ignores other users and other realm_user events", () => {
         const data = build_settings_data(register);
-        // realm_user_events.ts keeps the user lists themselves.
-        const own_fields = (): SettingsData => {
-            const {realm_users: _users, realm_non_active_users: _non_active, ...rest} = data;
-            return rest;
-        };
-        const before = structuredClone(own_fields());
+        const before = structuredClone(data);
         apply_settings_events(data, [
             {type: "realm_user", op: "update", person: {user_id: 8, full_name: "Hamlet"}},
             {type: "realm_user", op: "add", person: {user_id: 9, full_name: "Again"}},
             {type: "realm_user", op: "update", person: {full_name: "No id"}},
         ]);
-        expect(own_fields()).toEqual(before);
+        expect(data).toEqual(before);
     });
 });

@@ -15,7 +15,6 @@ import {ROLE_ADMINISTRATOR, ROLE_GUEST, ROLE_MODERATOR, ROLE_OWNER} from "../use
 import {is_record, lower_same} from "../util.ts";
 
 import {apply_realm_bot_event} from "./realm_bot_events.ts";
-import {apply_realm_user_event} from "./realm_user_events.ts";
 
 export type SettingsData = Record<string, unknown>;
 
@@ -24,10 +23,12 @@ export type RawEvent = Record<string, unknown> & {type?: unknown};
 // The register fields the overlay keeps. Everything else in the
 // response is either typed in AppState or unused.
 // Large lists the rest of the client keeps, typed, in AppState.
-// The organization's user settings also keep realm_users and
-// realm_non_active_users, for the fields only they read, such as
-// date_joined; see realm_user_events.ts.
-const typed_lists = new Set(["realm_user_groups", "realm_emoji"]);
+const typed_lists = new Set([
+    "realm_user_groups",
+    "realm_emoji",
+    "realm_users",
+    "realm_non_active_users",
+]);
 
 function is_settings_field(key: string): boolean {
     if (typed_lists.has(key)) {
@@ -45,7 +46,6 @@ function is_settings_field(key: string): boolean {
             "can_create_streams",
             "can_invite_others_to_realm",
             "channel_folders",
-            "cross_realm_bots",
             "custom_profile_field_types",
             "delivery_email",
             "demo_organization_scheduled_deletion_date",
@@ -79,34 +79,11 @@ function is_settings_field(key: string): boolean {
     );
 }
 
-// The current user's own entry in realm_users, for the fields the
-// profile settings read that the register response has nowhere else.
-const own_user_schema = z.object({
-    user_id: z.number(),
-    date_joined: z.optional(z.string()),
-    profile_data: z.optional(z.record(z.string(), z.unknown())),
-});
-
 export function build_settings_data(raw: Record<string, unknown>): SettingsData {
     const data: SettingsData = {};
     for (const [key, value] of Object.entries(raw)) {
         if (is_settings_field(key)) {
             data[key] = value;
-        }
-    }
-    const users = raw["realm_users"];
-    if (Array.isArray(users)) {
-        // Only validates the user's own entry, as there can be very
-        // many others.
-        const own = own_user_schema.safeParse(
-            users.find((user) => is_record(user) && user["user_id"] === raw["user_id"]),
-        );
-        if (own.success) {
-            // As the web app's current_user and people data: the date
-            // the user joined, and their custom profile field values by
-            // field id.
-            data["date_joined"] = own.data.date_joined;
-            data["profile_data"] = own.data.profile_data ?? {};
         }
     }
     return data;
@@ -130,13 +107,6 @@ const own_user_update_schema = z.object({
     avatar_url: z.optional(z.nullable(z.string())),
     avatar_url_medium: z.optional(z.nullable(z.string())),
     role: z.optional(z.number()),
-    custom_profile_field: z.optional(
-        z.object({
-            id: z.number(),
-            value: z.nullable(z.string()),
-            rendered_value: z.optional(z.string()),
-        }),
-    ),
 });
 
 const own_user_copied_fields: readonly (
@@ -283,7 +253,6 @@ export const settings_event_handlers: Record<
         data["realm_default_streams"] = event["default_streams"];
     },
     realm_user(data, event) {
-        apply_realm_user_event(data, event);
         const update = own_user_update_schema.safeParse(event["person"]);
         if (
             event["op"] !== "update" ||
@@ -303,20 +272,6 @@ export const settings_event_handlers: Record<
             data["is_admin"] = person.role <= ROLE_ADMINISTRATOR;
             data["is_moderator"] = person.role === ROLE_MODERATOR;
             data["is_guest"] = person.role === ROLE_GUEST;
-        }
-        const field = person.custom_profile_field;
-        if (field !== undefined) {
-            const profile_data = record_of(data, "profile_data");
-            if (field.value === null) {
-                Reflect.deleteProperty(profile_data, String(field.id));
-            } else {
-                profile_data[String(field.id)] = {
-                    value: field.value,
-                    ...(field.rendered_value !== undefined && {
-                        rendered_value: field.rendered_value,
-                    }),
-                };
-            }
         }
     },
     channel_folder(data, event) {

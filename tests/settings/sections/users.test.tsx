@@ -62,15 +62,6 @@ function people_state(fields: Partial<AppState> = {}): AppState {
             12: make_user({user_id: 12, full_name: "Desdemona", role: 100}),
             20: make_user({user_id: 20, full_name: "Welcome Bot", is_bot: true}),
         },
-        settings_data: {
-            realm_users: [
-                {user_id: 8, profile_data: {"1": {value: "Rust"}}},
-                {user_id: 9},
-                {user_id: 11},
-                {user_id: 12},
-            ],
-            realm_non_active_users: [{user_id: 10}],
-        },
         ...fields,
     });
 }
