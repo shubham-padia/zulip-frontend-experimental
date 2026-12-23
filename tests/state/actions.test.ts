@@ -8,7 +8,7 @@ import {server_event_schema} from "../../src/api/server_events.ts";
 import {server_message_schema} from "../../src/api/server_message.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
-import type {DataActions} from "../../src/state/actions.ts";
+import type {DataActions} from "../../src/state/action_types.ts";
 import {create_actions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
 import {on_messages_moved} from "../../src/state/message_moves.ts";

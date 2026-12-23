@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from "vitest";
 
+import type {DataActions} from "../../src/state/action_types.ts";
 import {create_actions} from "../../src/state/actions.ts";
-import type {DataActions} from "../../src/state/actions.ts";
 import {apply_events} from "../../src/state/events.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
