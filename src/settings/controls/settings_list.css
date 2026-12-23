@@ -1,15 +1,9 @@
-/* A section's intro reads as one tinted card: each run of intro
-   paragraphs, and parts such as a worked example between them, draws
-   one box, the first paragraph in the default text color and the rest
-   as secondary text, with a clear gap before the controls. */
+/* A section's intro: what its list is for, as plain secondary text
+   above the list. */
 :is(.settings-list-intro, .settings-list-intro-part) {
     box-sizing: border-box;
-    max-width: calc(var(--scaled-px) * 760);
-    margin: 0;
-    padding: 8px 16px 0;
-    border: 0;
-    border-radius: 0;
-    background-color: var(--color-background-quiet-hover);
+    max-width: calc(var(--scaled-px) * 640);
+    margin: 0 0 8px;
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.5;
@@ -20,23 +14,6 @@
     :has(+ :is(.settings-list-intro, .settings-list-intro-part))
 ) {
     margin-bottom: 20px;
-    padding-bottom: 12px;
-    border-end-start-radius: 10px;
-    border-end-end-radius: 10px;
-}
-
-.settings-list-intro:not(
-    :is(.settings-list-intro, .settings-list-intro-part) + .settings-list-intro
-) {
-    padding-top: 12px;
-    border-start-start-radius: 10px;
-    border-start-end-radius: 10px;
-    color: var(--color-text-default);
-}
-
-/* The button that adds an item, below the intro. */
-.settings-list-add-button {
-    margin-bottom: 16px;
 }
 
 .settings-table-row-dragged > .settings-table-cell {
