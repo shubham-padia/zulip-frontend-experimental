@@ -508,3 +508,11 @@
         }
     }
 }
+
+/* One that can't be changed doesn't look as if it could. */
+.settings-checkbox-input:disabled
+    ~ .settings-checkbox-text
+    > .settings-checkbox-label {
+    color: var(--color-text-muted);
+    cursor: default;
+}
