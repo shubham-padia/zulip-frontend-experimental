@@ -1,6 +1,6 @@
 /* The linkifiers section. */
 
-.linkifier-example-cell {
+.linkifier-example-column {
     width: 14%;
 }
 
@@ -15,6 +15,10 @@
 .linkifier-example {
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.settings-table-cell .linkifier-url {
+    word-break: normal;
 }
 
 .linkifier-example-link {
