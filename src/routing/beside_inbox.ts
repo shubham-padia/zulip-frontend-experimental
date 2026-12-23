@@ -5,6 +5,8 @@
 import type {Accessor} from "solid-js";
 import {createSignal} from "solid-js";
 
+import {stay_in_view} from "./on_leave_view.ts";
+
 const [link, set_link] = createSignal<string | undefined>(undefined);
 // The same, at once, for logic that reads its own writes.
 let current_link: string | undefined;
@@ -38,11 +40,14 @@ export function shown_view_hash(): string {
 export function follow_shown_view(hash: string, {replace}: {replace: boolean}): void {
     if (current_link !== undefined) {
         open_beside_inbox(hash);
-    } else if (replace) {
+        return;
+    }
+    if (replace) {
         window.location.replace(hash);
     } else {
         window.location.assign(hash);
     }
+    stay_in_view();
 }
 
 // Gives the conversation on screen a better link, without showing it
