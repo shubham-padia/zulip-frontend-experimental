@@ -295,6 +295,9 @@ describe("filter narrows", () => {
         expect(matching(t("is", "followed"))).toEqual([1]);
         expect(matching(t("is", "muted"))).toEqual([4]);
         expect(matching(t("is", "alerted"))).toEqual([4]);
+        // What a newer server's link may ask for.
+        expect(matching(t("is", "unknown"))).toEqual([]);
+        expect(matching(t("has", "unknown"))).toEqual([]);
     });
 
     it("matches has: operators from the rendered content", () => {
