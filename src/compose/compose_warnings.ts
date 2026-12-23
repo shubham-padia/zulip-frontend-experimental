@@ -8,6 +8,7 @@
 // text, so that typed and pasted mentions count too.
 
 import {can_subscribe_others, has_content_access} from "../channels/channel_permissions.ts";
+import {full_name_matches_wildcard_mention} from "../people.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
 import {find_users_by_name, get_sub_by_name} from "../state/find_by_name.ts";
 import type {AppState} from "../state/types.ts";
@@ -48,8 +49,6 @@ export type ComposeWarning =
 // As Zulip's resolved_topic.RESOLVED_TOPIC_PREFIX.
 export const resolved_topic_prefix = "✔ ";
 
-const wildcard_names = new Set(["all", "everyone", "stream", "channel", "topic"]);
-
 // A mention or link starts the text or follows a space or an
 // opening mark, as in the server's markdown/mention.py. A silent
 // mention, @_**Name**, notifies no one and so is left out.
@@ -79,7 +78,7 @@ export function find_user_mentions(content: string, state: Pick<AppState, "users
             }
             continue;
         }
-        if (wildcard_names.has(text)) {
+        if (full_name_matches_wildcard_mention(text)) {
             continue;
         }
         const matches = find_users_by_name(state, text).filter((user) => user.is_active);
