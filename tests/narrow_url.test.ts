@@ -98,6 +98,29 @@ describe("narrow_to_hash", () => {
     });
 });
 
+it.each([
+    ["test stream autocomplete", true],
+    ["books, film, tv, and games", true],
+    // Chinese, and accented letters, take many characters each.
+    ["精选 - 译文", false],
+    ["goûta à l'œuf brûlé", false],
+    // Short names, where a few characters are much of the URL.
+    ["యశ", false],
+    ["(2+3)%5", false],
+    ["abcd é", false],
+    // At the limits: ten more characters, and half as long again.
+    ["abcdefghijklmnop éé", true],
+    ["abcdefghijklmno éé", true],
+    ["abcdefghijklmnopqrstu éé.", false],
+])("names the channel in its URL only while that stays short: %s", (name, is_named) => {
+    const hash = narrow_to_hash(
+        {kind: "channel", channel_id: 1},
+        {...context, channel_name: () => name},
+    );
+    const slug = `1-${name.replaceAll(" ", "-")}`;
+    expect(hash).toBe(`#narrow/channel/${is_named ? encode_hash_component(slug) : 1}`);
+});
+
 describe("parse_narrow_hash", () => {
     it("parses the combined feed and its old names", () => {
         for (const hash of ["", "#", "#feed", "#all_messages", "#narrow", "#narrow/"]) {
@@ -164,6 +187,15 @@ describe("parse_narrow_hash", () => {
             user_ids: [8, 12],
         });
         expect(parse_narrow_hash("#narrow/dm/me", context)).toEqual({kind: "dm", user_ids: [11]});
+        // A name after the ids may have commas.
+        expect(parse_narrow_hash("#narrow/dm/8-Hamlet,-King", context)).toEqual({
+            kind: "dm",
+            user_ids: [8],
+        });
+        expect(parse_narrow_hash("#narrow/dm/11,11", context)).toEqual({
+            kind: "dm",
+            user_ids: [11],
+        });
     });
 
     it("lists each user once", () => {
@@ -183,7 +215,14 @@ describe("parse_narrow_hash", () => {
                 user_ids: [-1],
             });
         }
-        for (const slug of ["user8", "8,12"]) {
+        // An address, a list with one that is no id, and an empty one.
+        for (const slug of ["8@example.com", "8,invalid", ",8", "8,99999999999999999"]) {
+            expect(parse_narrow_hash(`#narrow/dm/${slug}`, context)).toEqual({
+                kind: "dm",
+                user_ids: slug === "8@example.com" ? [-1] : [-1, 8],
+            });
+        }
+        for (const slug of ["user8", "8,12", "11,invalid"]) {
             expect(parse_narrow_terms(`#narrow/sender/${slug}`, context)).toEqual([
                 {operator: "sender", operand: -1, negated: false},
             ]);

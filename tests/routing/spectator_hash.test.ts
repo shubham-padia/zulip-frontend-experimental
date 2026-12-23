@@ -14,7 +14,12 @@ describe("spectator_access", () => {
         "",
         "#",
         "#recent",
+        "#recent_topics",
         "#feed",
+        "#all_messages",
+        "#message-formatting",
+        "#search-operators",
+        "#about-zulip",
         "#keyboard-shortcuts",
         "#narrow/channel/9-Denmark",
         "#narrow/channel/9-Denmark/topic/lunch/with/5",
@@ -22,6 +27,9 @@ describe("spectator_access", () => {
         "#narrow/search/dinner",
         "#narrow/has/link/sender/8-King-Hamlet",
         "#narrow/is/resolved",
+        "#narrow/id/42",
+        "#narrow/near/100",
+        "#narrow/with/5",
         "#topics/channel/9-Denmark",
     ])("shows %s", (hash) => {
         expect(spectator_access(hash, state)).toBe("public");
@@ -37,12 +45,16 @@ describe("spectator_access", () => {
         expect(spectator_access(hash, state)).toBe("private");
     });
 
-    it.each(["#inbox", "#drafts", "#settings/profile", "#narrow/is/starred", "#narrow/in/home"])(
-        "knows that %s takes an account",
-        (hash) => {
-            expect(spectator_access(hash, state)).toBe("account");
-        },
-    );
+    it.each([
+        "#inbox",
+        "#drafts",
+        "#settings/profile",
+        "#channels/subscribed",
+        "#narrow/is/starred",
+        "#narrow/in/home",
+    ])("knows that %s takes an account", (hash) => {
+        expect(spectator_access(hash, state)).toBe("account");
+    });
 });
 
 describe("guard_spectator_hash", () => {
