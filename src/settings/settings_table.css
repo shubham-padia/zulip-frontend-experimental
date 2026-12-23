@@ -230,11 +230,19 @@ span.settings-icon-button {
             padding-block: 8px;
         }
 
-        /* A person's name starts where the small text below it does,
-           with the picture before both. */
+        /* A person's picture stands before both lines. */
         &:has(> :first-child .settings-user-pill) {
-            padding-inline-start: 48px;
+            padding-inline-start: calc(26px + var(--scaled-px) * 28);
         }
+    }
+
+    .settings-table-row > :first-child .settings-user-pill-avatar {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 16px;
+        width: calc(var(--scaled-px) * 28);
+        height: calc(var(--scaled-px) * 28);
+        margin-block: auto;
     }
 
     .settings-table-row > .settings-table-cell:nth-child(n) {
@@ -258,12 +266,6 @@ span.settings-icon-button {
             line-height: 1.4286;
         }
 
-        &:first-child:has(.settings-user-pill) {
-            flex-basis: calc(100% + 32px);
-            max-width: none;
-            margin-inline-start: -32px;
-        }
-
         &:empty {
             display: none;
         }
@@ -277,11 +279,12 @@ span.settings-icon-button {
         }
     }
 
-    .settings-table-row
-        > :not(:first-child)
-        > .settings-user-pill
-        > .settings-user-pill-avatar {
-        display: none;
+    .settings-table-row > :not(:first-child) > .settings-user-pill {
+        vertical-align: top;
+
+        & > .settings-user-pill-avatar {
+            display: none;
+        }
     }
 
     /* The handle that moves a row comes before all of its text. */
