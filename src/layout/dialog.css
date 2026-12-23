@@ -1,5 +1,4 @@
-/* A dialog: frosted glass over a scrim, as Frosted's
-   .dlg and .scrim. A dialog's own class sets its --dialog-width. */
+/* A dialog over a scrim. A dialog's own class sets its --dialog-width. */
 
 /* In a layer, so that a component's own class overrides these
    whatever the order the files load in. */
@@ -14,8 +13,7 @@
         padding: 0;
         overflow: hidden;
         color: var(--color-text-default);
-        background-color: var(--color-background-popover-menu);
-        backdrop-filter: blur(18px) saturate(1.6);
+        background-color: var(--color-background-dialog);
         border: 1px solid var(--color-border-popover-menu);
         border-radius: 16px;
         box-shadow: var(--box-shadow-popover-menu);

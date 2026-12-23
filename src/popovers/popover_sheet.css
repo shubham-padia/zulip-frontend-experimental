@@ -1,6 +1,5 @@
-/* A popover on a narrow screen: a frosted sheet along the bottom of
-   the window, with its top corners rounded, over Frosted's dialog
-   scrim. The :root raises these rules over each popover's own. */
+/* A popover on a narrow screen: a sheet along the bottom of the
+   window, with its top corners rounded, over the dialogs' scrim. The :root raises these rules over each popover's own. */
 
 :root .popover-sheet,
 :root .popover-sheet:popover-open {
@@ -18,8 +17,7 @@
         max(8px, var(--safe-area-inline-end));
     overflow-y: auto;
     overscroll-behavior: contain;
-    background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.7);
+    background-color: var(--color-background-dialog);
     border: 1px solid var(--color-border-popover-menu);
     border-bottom: 0;
     border-radius: 18px 18px 0 0;

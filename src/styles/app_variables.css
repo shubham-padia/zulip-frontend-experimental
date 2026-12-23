@@ -293,7 +293,12 @@
         hsl(223deg 100% 72% / 12%)
     );
 
-    /* Dialogs: a scrim that dims the app without blurring it, as a
+    /* Dialogs are opaque, as the scrim would turn glass gray. */
+    --color-background-dialog: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(230deg 28% 13%)
+    );
+    /* A scrim that dims the app without blurring it, as a
        blur of the whole window costs time in every frame. */
     --color-background-dialog-scrim: light-dark(
         hsl(233deg 40% 14% / 36%),

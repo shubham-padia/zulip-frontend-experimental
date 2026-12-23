@@ -1,5 +1,4 @@
-/* The info overlay: a frosted glass dialog over a softly blurred
-   scrim, as Frosted's .dlg and .scrim. */
+/* The info overlay: a dialog over a scrim. */
 
 .info-overlay {
     box-sizing: border-box;
@@ -8,8 +7,7 @@
     max-height: min(var(--scaled-px) * 680, calc(100dvh - 100px));
     padding: 0;
     color: var(--color-text-default);
-    background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.6);
+    background-color: var(--color-background-dialog);
     border: 1px solid var(--color-border-popover-menu);
     border-radius: 16px;
     box-shadow: var(--box-shadow-popover-menu);
