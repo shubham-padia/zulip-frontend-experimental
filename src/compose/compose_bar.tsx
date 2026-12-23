@@ -15,7 +15,7 @@ import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {can_create_new_topics_in_channel} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import "./compose_box.css";
 import type {ComposeStartOptions} from "./compose_state.ts";
@@ -49,7 +49,7 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
         {defaultMessage: "Message #{channel_name} > {topic_name}"},
         {
             channel_name: isolated_name(channel_name),
-            topic_name: isolated_name(topic_display_name(topic, state.realm)),
+            topic_name: isolated_name(get_final_topic_display_name(topic, state.realm)),
         },
     );
 }

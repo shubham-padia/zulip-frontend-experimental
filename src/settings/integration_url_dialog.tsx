@@ -16,6 +16,7 @@ import {use_app} from "../state/app_context.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {Channel, IncomingWebhookIntegration} from "../state/types.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {strcmp} from "../util.ts";
 
 import type {SettingsDropdownOption} from "./controls/settings_dropdown.tsx";
@@ -307,7 +308,7 @@ export function IntegrationUrlDialog(props: {
                         maxlength={state.realm.max_topic_length}
                         placeholder={
                             empty_topic_allowed()
-                                ? state.realm.realm_empty_topic_display_name
+                                ? get_final_topic_display_name("", state.realm)
                                 : undefined
                         }
                         value={topic()}

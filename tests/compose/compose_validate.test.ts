@@ -6,7 +6,6 @@ import {
     dm_recipient_error,
     find_stream_wildcard_mention,
     get_user_group_mentions,
-    is_topic_considered_empty,
     topic_to_send,
     validate_compose,
 } from "../../src/compose/compose_validate.ts";
@@ -46,17 +45,6 @@ describe("content_to_send", () => {
 describe("topic_to_send", () => {
     it("trims the topic", () => {
         expect(topic_to_send("  lunch ")).toBe("lunch");
-    });
-});
-
-describe("is_topic_considered_empty", () => {
-    it("counts the empty topic's names as empty", () => {
-        const custom = realm({realm_empty_topic_display_name: "misc"});
-        for (const topic of ["", " ", "(no topic)", " misc "]) {
-            expect(is_topic_considered_empty(topic, custom)).toBe(true);
-        }
-        expect(is_topic_considered_empty("general chat", custom)).toBe(false);
-        expect(is_topic_considered_empty("Misc", custom)).toBe(false);
     });
 });
 

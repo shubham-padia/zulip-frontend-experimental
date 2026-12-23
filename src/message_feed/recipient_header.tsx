@@ -20,7 +20,7 @@ import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo, ChannelMessage, Message} from "../state/types.ts";
 import {ResolvedTopicCheck, TopicLabel} from "../topic_label.tsx";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {lower_same} from "../util.ts";
 
 import {ConversationPeople} from "./conversation_people.tsx";
@@ -108,7 +108,7 @@ function ChannelHeader(
     // Archived channels too, which Zulip still names and marks.
     const channel = createMemo(() => find_channel(state, props.message.stream_id));
     const channel_name = (): string => channel()?.name ?? $t({defaultMessage: "Unknown channel"});
-    const topic_name = (): string => topic_display_name(props.message.topic, state.realm);
+    const topic_name = (): string => get_final_topic_display_name(props.message.topic, state.realm);
     // As in the web app, the channel's name leads where the user's
     // web_channel_default_view setting says a channel link does.
     const channel_url = createMemo(() =>

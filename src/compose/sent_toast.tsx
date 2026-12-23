@@ -15,7 +15,7 @@ import {can_apply_locally} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import {is_outside_narrow} from "./compose_notifications.ts";
 
@@ -130,7 +130,7 @@ function sent_toast_label(
             {defaultMessage: "Message sent to #{channel_name} › {topic_name}"},
             {
                 channel_name: channel_name(message.stream_id),
-                topic_name: topic_display_name(message.topic, state.realm),
+                topic_name: get_final_topic_display_name(message.topic, state.realm),
             },
         );
     }

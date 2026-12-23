@@ -20,7 +20,7 @@ import {
     is_empty_topic_only_channel,
 } from "../state/topics_policy.ts";
 import type {ChannelInfo} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {
@@ -115,7 +115,7 @@ export function TopicInput(props: {
         empty_topic_only() ||
         (props.names_empty_topic === true && !focused() && can_use_empty_topic(state, channel()));
     const placeholder = (): string => {
-        const empty_topic_name = state.realm.realm_empty_topic_display_name;
+        const empty_topic_name = get_final_topic_display_name("", state.realm);
         if (shows_empty_topic()) {
             return empty_topic_name;
         }
@@ -240,7 +240,7 @@ export function TopicInput(props: {
                     ) : (
                         <TypeaheadItem
                             image={<CornerDownRightIcon class="typeahead-item-icon" />}
-                            primary={topic_display_name(option.topic, state.realm)}
+                            primary={get_final_topic_display_name(option.topic, state.realm)}
                             primary_class={option.topic === "" ? "typeahead-empty-topic" : ""}
                         />
                     )

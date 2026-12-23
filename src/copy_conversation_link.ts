@@ -5,7 +5,7 @@ import {copy_formats, copy_text} from "./copy_text.ts";
 import {find_channel} from "./state/channel_info.ts";
 import type {AppState} from "./state/types.ts";
 import {escape_markdown_syntax_characters} from "./topic_link_syntax.ts";
-import {topic_display_name} from "./topics.ts";
+import {get_final_topic_display_name} from "./topics.ts";
 
 export type ConversationInChannel = {channel_id: number; topic?: string; message_id?: number};
 
@@ -21,7 +21,7 @@ function conversation_label(
     }
     let label = `#${format_name(channel.name)}`;
     if (topic !== undefined) {
-        label += ` > ${format_name(topic_display_name(topic, state.realm))}`;
+        label += ` > ${format_name(get_final_topic_display_name(topic, state.realm))}`;
     }
     return message_id === undefined ? label : `${label} @ 💬`;
 }
