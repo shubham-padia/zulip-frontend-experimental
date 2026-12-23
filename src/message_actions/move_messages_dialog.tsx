@@ -499,7 +499,9 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                     class="message-move-dialog"
                     title={title()}
                     submit_label={
-                        saving() ? $t({defaultMessage: "Moving…"}) : $t({defaultMessage: "Confirm"})
+                        saving()
+                            ? $t({defaultMessage: "Moving messages"})
+                            : $t({defaultMessage: "Confirm"})
                     }
                     submit_disabled={propagate_mode() === undefined || blocker() !== undefined}
                     on_submit={submit}

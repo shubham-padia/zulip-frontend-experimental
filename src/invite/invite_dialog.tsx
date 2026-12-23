@@ -592,7 +592,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                             {$t(
                                 {
                                     defaultMessage:
-                                        "Guests will be able to see {N, plural, one {# user} other {# users}} in their channels when they join.",
+                                        "Guests will be able to see {N} users in their channels when they join.",
                                 },
                                 {N: guest_visible_users() ?? 0},
                             )}

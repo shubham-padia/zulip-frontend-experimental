@@ -38,7 +38,7 @@ test("shows more topics, zooms in to them and filters them", async ({page, me, o
 
         // Zoomed in: only the channel, with all its topics, and the
         // topic filter has focus.
-        await expect(sidebar.getByRole("button", {name: "Back to channels"})).toBeVisible();
+        await expect(sidebar.getByRole("button", {name: "Back", exact: true})).toBeVisible();
         await expect(sidebar.locator(".channel-row")).toHaveCount(1);
         await expect(topics).toHaveCount(9);
         const filter = sidebar.getByRole("combobox", {name: "Filter topics"});
@@ -63,10 +63,10 @@ test("shows more topics, zooms in to them and filters them", async ({page, me, o
         // Another topic of the channel stays zoomed in.
         await topics.filter({hasText: "topic 2"}).click();
         await expect(page).toHaveURL(/\/topic\/topic\.202\/with\/\d+$/u);
-        await expect(sidebar.getByRole("button", {name: "Back to channels"})).toBeVisible();
+        await expect(sidebar.getByRole("button", {name: "Back", exact: true})).toBeVisible();
 
-        await sidebar.getByRole("button", {name: "Back to channels"}).click();
-        await expect(sidebar.getByRole("button", {name: "Back to channels"})).toBeHidden();
+        await sidebar.getByRole("button", {name: "Back", exact: true}).click();
+        await expect(sidebar.getByRole("button", {name: "Back", exact: true})).toBeHidden();
         await expect(sidebar.getByRole("button", {name: "Show all topics"})).toBeVisible();
 
         // Q focuses the left sidebar's filter.

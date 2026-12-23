@@ -377,7 +377,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                     <SettingsField
                         label={
                             user().is_bot
-                                ? $t({defaultMessage: "Bot role"})
+                                ? $t({defaultMessage: "Role"})
                                 : $t({defaultMessage: "User role"})
                         }
                         for_id={role_id}

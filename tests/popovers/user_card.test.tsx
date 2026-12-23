@@ -1151,7 +1151,7 @@ describe("user card triggers", () => {
         const button = app.container
             .querySelector("[data-user-id='8']")!
             .parentElement!.querySelector<HTMLButtonElement>(".sidebar-popover-trigger")!;
-        expect(button.getAttribute("aria-label")).toBe("User card");
+        expect(button.getAttribute("aria-label")).toBe("View user card");
         expect(button.getAttribute("aria-expanded")).toBe("false");
         button.click();
         flush();

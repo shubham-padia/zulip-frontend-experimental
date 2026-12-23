@@ -657,7 +657,7 @@ export function create_message_actions(options: {
             set_menu(undefined);
             run(
                 async () => actions.delete_message(message_id),
-                $t({defaultMessage: "Could not delete the message."}),
+                $t({defaultMessage: "Error deleting message"}),
             );
         },
         schedule_reminder(message_id, timestamp, note) {

@@ -105,7 +105,7 @@ test("copies another user's message source and closes it", async ({page, me, oth
     await row.hover();
     await row.getByRole("button", {name: "Message actions"}).click();
     await page.getByRole("menuitem", {name: "View original message"}).click();
-    const field = row.getByRole("textbox", {name: "Original message"});
+    const field = row.getByRole("textbox", {name: "View original message"});
     await expect(field).toHaveValue("*Mine*");
     await expect(field).toHaveAttribute("readonly", "");
     await expect(row.getByRole("toolbar", {name: "Message formatting"})).toHaveCount(0);
@@ -143,7 +143,7 @@ test("shows an edit at once, and opens it again when it fails", async ({page, me
     await edit_to("After *echo*");
     await expect(row.locator(".message-edit-form")).toHaveCount(0);
     await expect(row.locator(".message-body em")).toHaveText("echo");
-    await expect(row.locator(".message-edited-notice")).toHaveText("(saving…)");
+    await expect(row.locator(".message-edited-notice")).toHaveText("(Saving)");
     await expect.poll(() => held).toBe(true);
     answer.resolve(undefined);
     await expect(row.locator(".message-edited-notice")).toHaveText("(edited)");

@@ -72,7 +72,7 @@ test("a date link opens the channel at the day's first message", async ({page, m
     // same view. The search bar opens empty, as in Zulip.
     await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}`);
     await expect(feed).toHaveAttribute("data-narrow-kind", "channel");
-    const search = page.getByRole("combobox", {name: "Search messages"});
+    const search = page.getByRole("combobox", {name: "Search"});
     await page.keyboard.press("/");
     await expect(search).toBeFocused();
     await search.fill(`channel:${CHANNEL} date:${day}`);
@@ -96,7 +96,7 @@ test("the search bar suggests dates", async ({page}) => {
         timeZone: "UTC",
     });
     await page.goto("/#feed");
-    const search = page.getByRole("combobox", {name: "Search messages"});
+    const search = page.getByRole("combobox", {name: "Search"});
     await search.click();
     await search.fill("date:yes");
     const options = page.getByRole("listbox", {name: "Search suggestions"}).getByRole("option");

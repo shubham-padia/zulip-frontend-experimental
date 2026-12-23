@@ -63,12 +63,10 @@ function ReminderCard(props: {reminder: Reminder; on_delete: () => void}): JSX.E
                         class="scheduled-message-failed"
                         role="img"
                         data-tooltip={$t({
-                            defaultMessage:
-                                "This reminder could not be sent at the scheduled time.",
+                            defaultMessage: "This message could not be sent at the scheduled time.",
                         })}
                         aria-label={$t({
-                            defaultMessage:
-                                "This reminder could not be sent at the scheduled time.",
+                            defaultMessage: "This message could not be sent at the scheduled time.",
                         })}
                     >
                         <CircleAlertIcon class="scheduled-message-failed-icon" />

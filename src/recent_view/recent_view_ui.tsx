@@ -777,7 +777,7 @@ export function RecentView(): JSX.Element {
                     <ViewSearch
                         value={search()}
                         placeholder={$t({defaultMessage: "Filter topics (t)"})}
-                        label={$t({defaultMessage: "Filter conversations"})}
+                        label={$t({defaultMessage: "Filter topics"})}
                         on_input={change_search}
                     />
                 </div>
@@ -838,7 +838,7 @@ export function RecentView(): JSX.Element {
                                     void load_history(actions.load_more_recent_view_history);
                                 }}
                             >
-                                {$t({defaultMessage: "Try again"})}
+                                {$t({defaultMessage: "Retry"})}
                             </Button>
                         </Match>
                         <Match

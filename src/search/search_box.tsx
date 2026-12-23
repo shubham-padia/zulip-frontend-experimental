@@ -623,7 +623,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                         spellcheck="false"
                         enterkeyhint="search"
                         placeholder={pills().length === 0 ? $t({defaultMessage: "Search"}) : ""}
-                        aria-label={$t({defaultMessage: "Search messages"})}
+                        aria-label={$t({defaultMessage: "Search"})}
                         role="combobox"
                         aria-autocomplete="list"
                         aria-expanded={suggestions().length > 0 ? "true" : "false"}

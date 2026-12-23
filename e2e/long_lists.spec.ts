@@ -138,7 +138,7 @@ test("Inbox reaches every one of many topics, drawing those near the screen", as
     await expect(rows.filter({hasText: topic_name("Verona", 0)})).toBeInViewport();
 
     // The filter looks through topics that are not drawn too.
-    const filter = page.getByRole("textbox", {name: "Filter conversations"});
+    const filter = page.getByRole("textbox", {name: "Filter", exact: true});
     await filter.fill(topic_name("Verona", 150));
     await expect(rows).toHaveCount(1);
     await filter.fill("");

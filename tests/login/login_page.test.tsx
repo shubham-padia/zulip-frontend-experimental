@@ -152,23 +152,23 @@ describe("LoginPage", () => {
         [
             "the server gives no reason",
             () => login_page_response(),
-            "Something went wrong. Please try again.",
+            "Something went wrong. Please wait a few seconds and try again.",
         ],
         [
             "the token is out of date",
             () => new Response("", {status: 403}),
-            "Something went wrong. Please try again.",
+            "Something went wrong. Please wait a few seconds and try again.",
         ],
         [
             "the server fails",
             () => new Response("", {status: 500}),
-            "Something went wrong. Please try again.",
+            "Something went wrong. Please wait a few seconds and try again.",
         ],
         [
             // Such as to its page about wrong LDAP settings.
             "the server redirects without logging in",
             redirect_response,
-            "Something went wrong. Please try again.",
+            "Something went wrong. Please wait a few seconds and try again.",
         ],
     ])("shows a failure when %s", async (_name, submit, message) => {
         const {container} = await render_page({
@@ -387,7 +387,7 @@ describe("LoginPage", () => {
             [
                 "a failure",
                 () => new Response("", {status: 403}),
-                "Something went wrong. Please try again.",
+                "Something went wrong. Please wait a few seconds and try again.",
             ],
         ])("shows %s", async (_name, reply, message) => {
             const container = await render_reset_form(reply);

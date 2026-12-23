@@ -92,6 +92,6 @@ test("the left sidebar views' menus change settings, mark read and delete drafts
     // Without drafts, the menu only moves the view.
     await drafts_row.hover();
     await drafts_row.getByRole("button", {name: "Drafts options"}).click();
-    await expect(page.getByRole("menuitem", {name: "Move to more views"})).toBeVisible();
+    await expect(page.getByRole("menuitem", {name: "Move to other views"})).toBeVisible();
     await expect(page.getByRole("menuitem", {name: "Delete all drafts"})).toHaveCount(0);
 });

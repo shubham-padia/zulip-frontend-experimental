@@ -184,7 +184,7 @@ describe("ChannelSettingsPane", () => {
         await go_to("#channels/99/Gone/general");
         expect(
             container.querySelector(".channels-overlay-settings-empty-text")?.textContent,
-        ).toContain("does not exist");
+        ).toContain("doesn't exist");
     });
 
     it("shows the channel's name, buttons and tabs", async () => {

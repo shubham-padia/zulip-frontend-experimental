@@ -215,8 +215,8 @@ describe("pinning views", () => {
         const app = render_layer();
         const menu = open_view("mentions")!;
         expect(menu.getAttribute("aria-label")).toBe("Mentions options");
-        expect(labels(menu)).toEqual(["Move to more views"]);
-        click_item(menu, "Move to more views");
+        expect(labels(menu)).toEqual(["Move to other views"]);
+        click_item(menu, "Move to other views");
         app.update((draft) => {
             draft.navigation_views["narrow/is/mentioned"] = {
                 fragment: "narrow/is/mentioned",
@@ -238,12 +238,12 @@ describe("pinning views", () => {
         expect(labels(menu)).toEqual([
             "Unstar all messages",
             "Hide starred message count",
-            "Move to more views",
+            "Move to other views",
         ]);
         expect(menu.querySelectorAll(".popover-menu-separator")).toHaveLength(1);
         close_popover();
         flush();
-        expect(labels(open_view("drafts")!)).toEqual(["Move to more views"]);
+        expect(labels(open_view("drafts")!)).toEqual(["Move to other views"]);
     });
 });
 
