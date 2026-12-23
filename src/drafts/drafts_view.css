@@ -51,7 +51,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: calc(var(--scaled-px) * 34);
+    height: var(--view-tool-height);
     padding: 0 12px;
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
@@ -63,10 +63,6 @@
         background-color 150ms,
         border-color 150ms,
         color 150ms;
-
-    @media (hover: none) {
-        height: max(44px, var(--scaled-px) * 44);
-    }
 
     /* The tints are translucent, so they go over its surface. */
     &:hover {

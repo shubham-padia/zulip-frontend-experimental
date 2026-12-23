@@ -6,7 +6,7 @@
     flex: none;
     align-items: center;
     gap: 8px;
-    height: calc(var(--scaled-px) * 34);
+    height: var(--view-tool-height);
     padding-block: 0;
     padding-inline: 12px 10px;
     font: inherit;
@@ -48,8 +48,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: calc(var(--scaled-px) * 34);
-    height: calc(var(--scaled-px) * 34);
+    width: var(--view-tool-height);
+    height: var(--view-tool-height);
     padding: 0;
     color: var(--color-text-muted);
     background-color: var(--color-background-control);

@@ -35,7 +35,7 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    height: calc(var(--scaled-px) * 34);
+    height: var(--view-tool-height);
     padding-inline: 14px;
     font: inherit;
     font-size: calc(var(--scaled-px) * 13);
@@ -505,6 +505,23 @@
     .recent-narrow-dm-pictures {
         display: block;
     }
+
+    /* What picks the topics is above the checkboxes. */
+    .recent-view :is(.topics-filter-button, .folder-filter-button) {
+        order: -1;
+    }
+
+    .recent-view .filter-field {
+        flex: 1 1 calc(100% - var(--scaled-px) * 214);
+        order: -1;
+        min-width: calc(var(--scaled-px) * 100);
+    }
+
+    @media (hover: none) {
+        .recent-filter-chip {
+            height: max(36px, var(--scaled-px) * 36);
+        }
+    }
 }
 
 /* On a phone each row has two lines beside the channel's icon: the
@@ -512,18 +529,6 @@
    get only a few letters. */
 @container message-sheet (width < 30.9333em) {
     /* 464px at 15px/1em */
-    /* What picks the topics is above the checkboxes. */
-    .recent-view :is(.topics-filter-button, .folder-filter-button) {
-        order: -1;
-    }
-
-    .recent-view .filter-field {
-        flex: 1 1 calc(100% - var(--scaled-px) * 200);
-        order: -1;
-        min-width: calc(var(--scaled-px) * 100);
-        max-width: none;
-    }
-
     /* While the user types, the text has the line to itself. */
     .recent-view
         .view-tools:has(.filter-field:focus-within)
