@@ -4,8 +4,10 @@
 import type {EmojiDict} from "../emoji/emoji_data.ts";
 import {intl} from "../i18n.ts";
 import {all_others_muted} from "../muted_users.ts";
+import {narrow_place} from "../narrow_place.ts";
+import type {Narrow} from "../narrow_url.ts";
 import {dm_matches_search_string, get_recipient_names} from "../people.ts";
-import {dm_conversation_user_ids} from "../state/dm_conversations.ts";
+import {dm_conversation_key, dm_conversation_user_ids} from "../state/dm_conversations.ts";
 import {dm_conversations_with_local_echoes} from "../state/local_echoes.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
@@ -77,6 +79,17 @@ function conversations_with_unread_mentions(state: DmListState): Set<string> {
         }
     }
     return conversations;
+}
+
+// The dm_conversation_key() of the conversation that the narrow shows.
+export function active_conversation_key(
+    narrow: Narrow | undefined,
+    state: Pick<AppState, "current_user_id">,
+): string | undefined {
+    const {user_ids} = narrow_place(narrow);
+    return user_ids === undefined
+        ? undefined
+        : dm_conversation_key(user_ids, state.current_user_id);
 }
 
 // active_key is the current conversation's dm_conversation_key(), if
