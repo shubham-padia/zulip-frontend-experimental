@@ -36,6 +36,10 @@
         outline: var(--focus-ring-outline);
         outline-offset: var(--focus-ring-outline-offset);
     }
+
+    @media (hover: none) {
+        height: max(44px, var(--scaled-px) * 44);
+    }
 }
 
 .topics-filter-button-chevron {

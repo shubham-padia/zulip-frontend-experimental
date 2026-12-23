@@ -82,6 +82,10 @@
             var(--color-background-quiet-pressed) 0 0
         );
     }
+
+    @media (hover: none) {
+        height: max(44px, var(--scaled-px) * 44);
+    }
 }
 
 .recent-filter-chip-check {
