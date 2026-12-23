@@ -38,17 +38,22 @@
         outline-offset: 0;
     }
 
+    /* The dots tell who is around by their shape, which a forced
+       background would hide. */
     .presence-dot {
         forced-color-adjust: none;
-        box-shadow: inset 0 0 0 1.6px GrayText;
     }
 
+    .presence-dot-active,
     .presence-dot-idle {
-        box-shadow: inset 0 0 0 2.4px CanvasText;
+        background-color: CanvasText;
     }
 
-    .presence-dot-active {
-        background-color: CanvasText;
-        box-shadow: none;
+    .presence-dot-offline {
+        border-color: GrayText;
+    }
+
+    .presence-dot-deactivated {
+        color: GrayText;
     }
 }
