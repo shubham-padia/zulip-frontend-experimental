@@ -16,6 +16,7 @@ import {
 
 import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {ComposeDraftsLink, use_compose_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {stop_tab_at_ends} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
@@ -1592,14 +1593,14 @@ export function ComposeBox(props: {
                     >
                         {/* First, and shown last, so that Tab goes from
                             the recipient to the message, as in Zulip. */}
-                        <button
+                        <IconButton
                             {...close_tooltip.anchor_props}
-                            type="button"
                             class="compose-close-button"
-                            aria-label={$t({defaultMessage: "Cancel compose"})}
+                            label={$t({defaultMessage: "Cancel compose"})}
+                            tooltip={false}
+                            icon={CloseIcon}
                             onClick={close}
                         >
-                            <CloseIcon class="compose-close-icon" />
                             <close_tooltip.Tooltip>
                                 {() => (
                                     <>
@@ -1612,7 +1613,7 @@ export function ComposeBox(props: {
                                     </>
                                 )}
                             </close_tooltip.Tooltip>
-                        </button>
+                        </IconButton>
                         <ChannelPicker
                             channel_id={channel()?.stream_id}
                             is_dm={recipient().kind === "dm"}
@@ -1771,11 +1772,12 @@ export function ComposeBox(props: {
                                         <span class="compose-upload-text">
                                             {upload_failure.message}
                                         </span>
-                                        <button
-                                            type="button"
+                                        <IconButton
                                             class="compose-upload-dismiss"
-                                            aria-label={$t({defaultMessage: "Dismiss"})}
-                                            data-tooltip={$t({defaultMessage: "Dismiss"})}
+                                            label={$t({defaultMessage: "Dismiss"})}
+                                            icon={CloseIcon}
+                                            size="small"
+                                            tone="inherit"
                                             onClick={() => {
                                                 set_upload_errors((errors) =>
                                                     errors.filter(
@@ -1784,9 +1786,7 @@ export function ComposeBox(props: {
                                                 );
                                                 textarea?.focus();
                                             }}
-                                        >
-                                            <CloseIcon class="compose-upload-dismiss-icon" />
-                                        </button>
+                                        />
                                     </li>
                                 )}
                             </For>

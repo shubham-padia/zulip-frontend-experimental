@@ -82,33 +82,6 @@
     letter-spacing: -0.01em;
 }
 
-.channels-overlay-close {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: calc(var(--scaled-px) * 34);
-    height: calc(var(--scaled-px) * 34);
-    padding: 0;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    background: none;
-    color: var(--color-text-muted);
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover {
-        background: var(--color-background-hover-glass);
-        color: var(--color-text-default);
-    }
-}
-
-.channels-overlay-close-icon {
-    width: calc(var(--scaled-px) * 18);
-    height: calc(var(--scaled-px) * 18);
-}
-
 .channels-overlay-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -605,10 +578,6 @@
 
 .channels-overlay-back {
     display: none;
-}
-
-.channels-overlay-back-icon {
-    transform: rotate(180deg);
 }
 
 /* Too narrow for two panes: the list, or what is open from it with a

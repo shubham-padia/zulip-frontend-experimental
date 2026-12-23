@@ -8,6 +8,7 @@ import "./mark_read_banner.css";
 import type {JSX} from "@solidjs/web";
 
 import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {$t_jsx} from "../t_jsx.tsx";
@@ -66,17 +67,15 @@ export function MarkReadBanner(props: {
             >
                 {$t({defaultMessage: "Mark as read"})}
             </Button>
-            <button
-                type="button"
+            <IconButton
                 class="mark-read-banner-dismiss"
-                aria-label={$t({defaultMessage: "Dismiss"})}
-                data-tooltip={$t({defaultMessage: "Dismiss"})}
+                label={$t({defaultMessage: "Dismiss"})}
+                icon={CloseIcon}
+                tone="inherit"
                 onClick={() => {
                     props.on_dismiss();
                 }}
-            >
-                <CloseIcon class="mark-read-banner-dismiss-icon" />
-            </button>
+            />
         </div>
     );
 }

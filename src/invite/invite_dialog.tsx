@@ -23,6 +23,7 @@ import {error_text} from "../api/error_text.ts";
 import {invitation_failure} from "../api/invites.ts";
 import type {Invitation, InvitationFailure} from "../api/invites.ts";
 import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {GroupMemberInput} from "../groups/group_member_input.tsx";
@@ -314,16 +315,15 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                 <h2 id={props.title_id} class="channels-overlay-title">
                     {$t({defaultMessage: "Invite users to organization"})}
                 </h2>
-                <button
-                    type="button"
+                <IconButton
                     class="channels-overlay-close"
-                    aria-label={$t({defaultMessage: "Close"})}
+                    label={$t({defaultMessage: "Close"})}
+                    icon={CloseIcon}
+                    size="large"
                     onClick={() => {
                         props.on_close();
                     }}
-                >
-                    <CloseIcon class="channels-overlay-close-icon" />
-                </button>
+                />
             </header>
             <Show when={needs_email()}>
                 <div class="invite-email-needed">

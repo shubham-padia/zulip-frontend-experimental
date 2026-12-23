@@ -78,28 +78,3 @@
 .navbar-alert-button-quiet {
     background: none;
 }
-
-.navbar-alert-close {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 28);
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: none;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-glass);
-    }
-}
-
-.navbar-alert-close-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-}

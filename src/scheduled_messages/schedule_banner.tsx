@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createEffect} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -161,17 +162,16 @@ export function ScheduleBanner(props: {
                     {(banner) => <p class="compose-schedule-banner-text">{banner().message}</p>}
                 </Match>
             </Switch>
-            <button
-                type="button"
+            <IconButton
                 class="compose-schedule-banner-dismiss"
-                aria-label={$t({defaultMessage: "Dismiss"})}
-                data-tooltip={$t({defaultMessage: "Dismiss"})}
+                label={$t({defaultMessage: "Dismiss"})}
+                icon={CloseIcon}
+                size="small"
+                tone="inherit"
                 onClick={() => {
                     props.on_dismiss();
                 }}
-            >
-                <CloseIcon class="compose-schedule-banner-dismiss-icon" />
-            </button>
+            />
         </div>
     );
 }

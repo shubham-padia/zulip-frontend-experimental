@@ -23,6 +23,7 @@ import {
 import {error_text} from "../api/error_text.ts";
 import {OverlayBackLink} from "../channels/overlay_back_link.tsx";
 import {ButtonLink} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, ChevronRightIcon, CloseIcon, PlusIcon} from "../icons.tsx";
@@ -426,16 +427,15 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                             {$t({defaultMessage: "Create user group"})}
                         </ButtonLink>
                     </Show>
-                    <button
-                        type="button"
+                    <IconButton
                         class="channels-overlay-close"
-                        aria-label={$t({defaultMessage: "Close"})}
+                        label={$t({defaultMessage: "Close"})}
+                        icon={CloseIcon}
+                        size="large"
                         onClick={() => {
                             props.on_close();
                         }}
-                    >
-                        <CloseIcon class="channels-overlay-close-icon" />
-                    </button>
+                    />
                 </header>
                 <div class="groups-overlay-body">
                     <GroupList tab={tab()} active_group={active_group()} />

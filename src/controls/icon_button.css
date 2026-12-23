@@ -1,0 +1,82 @@
+/* In a layer, so that a component's own class overrides these
+   whatever the order the files load in. */
+@layer shared {
+    .icon-button {
+        display: grid;
+        flex: none;
+        place-items: center;
+        box-sizing: border-box;
+        width: calc(var(--scaled-px) * 28);
+        height: calc(var(--scaled-px) * 28);
+        margin: 0;
+        padding: 0;
+        color: var(--color-text-muted);
+        background: none;
+        border: 0;
+        border-radius: 7px;
+        cursor: pointer;
+        transition:
+            background-color 150ms,
+            color 150ms;
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: -2px;
+        }
+
+        &:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        &:hover:not(:disabled) {
+            color: var(--color-text-default);
+            background-color: var(--color-background-hover-popover-menu);
+        }
+    }
+
+    .icon-button-icon {
+        width: calc(var(--scaled-px) * 16);
+        height: calc(var(--scaled-px) * 16);
+    }
+
+    .icon-button-small {
+        width: calc(var(--scaled-px) * 24);
+        height: calc(var(--scaled-px) * 24);
+
+        & .icon-button-icon {
+            width: calc(var(--scaled-px) * 14);
+            height: calc(var(--scaled-px) * 14);
+        }
+    }
+
+    .icon-button-large {
+        width: calc(var(--scaled-px) * 34);
+        height: calc(var(--scaled-px) * 34);
+        border-radius: var(--border-radius-button);
+
+        & .icon-button-icon {
+            width: calc(var(--scaled-px) * 18);
+            height: calc(var(--scaled-px) * 18);
+        }
+    }
+
+    .icon-button-inherit {
+        color: inherit;
+
+        &:hover:not(:disabled) {
+            color: inherit;
+            background-color: color-mix(in srgb, currentcolor 12%, transparent);
+        }
+    }
+
+    .icon-button-danger:hover:not(:disabled) {
+        color: var(--color-danger);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .icon-button {
+            transition: none;
+        }
+    }
+}

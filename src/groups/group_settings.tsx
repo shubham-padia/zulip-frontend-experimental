@@ -17,6 +17,7 @@ import {group_setting_value_schema} from "../api/register.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, EditIcon} from "../icons.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
@@ -471,17 +472,14 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                 <div class="group-settings-label-row">
                     <h4 class="create-channel-label">{$t({defaultMessage: "Description"})}</h4>
                     <Show when={!props.group.is_system_group && can_manage()}>
-                        <button
-                            type="button"
-                            class="channels-overlay-close group-settings-edit"
-                            aria-label={$t({defaultMessage: "Change group info"})}
-                            data-tooltip={$t({defaultMessage: "Change group info"})}
+                        <IconButton
+                            class="group-settings-edit"
+                            label={$t({defaultMessage: "Change group info"})}
+                            icon={EditIcon}
                             onClick={() => {
                                 set_editing(true);
                             }}
-                        >
-                            <EditIcon class="group-settings-edit-icon" />
-                        </button>
+                        />
                     </Show>
                 </div>
                 <p class="group-settings-description">

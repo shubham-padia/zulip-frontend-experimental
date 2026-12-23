@@ -7,6 +7,7 @@ import "../popup_banners/popup_banners.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 
@@ -31,16 +32,14 @@ export function OlderUnreadsBanner(props: {on_jump: () => void}): JSX.Element {
                     >
                         {$t({defaultMessage: "Jump"})}
                     </button>
-                    <button
-                        type="button"
+                    <IconButton
                         class="popup-banner-close"
-                        aria-label={$t({defaultMessage: "Close"})}
+                        label={$t({defaultMessage: "Close"})}
+                        icon={CloseIcon}
                         onClick={() => {
                             set_closed(true);
                         }}
-                    >
-                        <CloseIcon class="popup-banner-close-icon" />
-                    </button>
+                    />
                 </div>
             </div>
         </Show>

@@ -52,26 +52,5 @@
 
 /* Zulip's "Add recipient" button, at the field's right end. */
 .dm-recipient-add-button {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 26);
-    height: calc(var(--scaled-px) * 26);
     margin-inline-start: auto;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.dm-recipient-add-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
 }

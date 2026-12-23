@@ -12,6 +12,7 @@ import {Show, createSignal, createUniqueId, omit} from "solid-js";
 import {error_text} from "../api/error_text.ts";
 import {Button} from "../controls/button.tsx";
 import {HelpLink} from "../controls/help_link.tsx";
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 
@@ -36,17 +37,15 @@ export function Dialog(props: DialogProps): JSX.Element {
                     {props.title}
                 </h2>
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
-                <button
-                    type="button"
+                <IconButton
                     class="dialog-close"
-                    aria-label={$t({defaultMessage: "Close"})}
-                    data-tooltip={$t({defaultMessage: "Close"})}
+                    label={$t({defaultMessage: "Close"})}
+                    icon={CloseIcon}
+                    size="large"
                     onClick={() => {
                         props.on_close();
                     }}
-                >
-                    <CloseIcon class="dialog-close-icon" />
-                </button>
+                />
             </div>
             {props.children}
         </Modal>

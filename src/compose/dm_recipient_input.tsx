@@ -9,6 +9,7 @@ import "./dm_recipient_input.css";
 import type {JSX} from "@solidjs/web";
 import {For, createMemo, createSignal, createUniqueId} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {SquarePlusIcon} from "../icons.tsx";
 import {
@@ -230,14 +231,14 @@ export function DmRecipientInput(props: {
                     set_query("");
                 }}
             />
-            <button
-                type="button"
+            <IconButton
                 class="dm-recipient-add-button"
+                label={$t({defaultMessage: "Add recipient"})}
+                icon={SquarePlusIcon}
+                size="small"
                 // As in Zulip, Tab goes from the recipients to the
                 // message.
                 tabindex="-1"
-                aria-label={$t({defaultMessage: "Add recipient"})}
-                data-tooltip={$t({defaultMessage: "Add recipient"})}
                 onMouseDown={(event) => {
                     event.preventDefault();
                 }}
@@ -245,9 +246,7 @@ export function DmRecipientInput(props: {
                     input!.focus();
                     set_browsing(true);
                 }}
-            >
-                <SquarePlusIcon class="dm-recipient-add-icon" />
-            </button>
+            />
         </div>
     );
 }

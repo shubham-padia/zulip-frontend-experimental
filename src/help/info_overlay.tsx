@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Switch, createEffect, createUniqueId} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {KeyboardShortcutsList} from "../hotkeys/keyboard_shortcuts.tsx";
 import {$t} from "../i18n.ts";
@@ -167,17 +168,15 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                             props.overlay.open(tab);
                         }}
                     />
-                    <button
-                        type="button"
+                    <IconButton
                         class="info-overlay-close"
-                        aria-label={$t({defaultMessage: "Close"})}
-                        data-tooltip={$t({defaultMessage: "Close"})}
+                        label={$t({defaultMessage: "Close"})}
+                        icon={CloseIcon}
+                        size="large"
                         onClick={() => {
                             props.overlay.close();
                         }}
-                    >
-                        <CloseIcon class="info-overlay-close-icon" />
-                    </button>
+                    />
                 </div>
                 <div
                     ref={(element) => {

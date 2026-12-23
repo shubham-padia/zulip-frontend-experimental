@@ -239,7 +239,7 @@ describe("ComposeSavedSnippetsButton", () => {
         mount();
         button().click();
         flush();
-        row_button(3, ".saved-snippet-icon-button:not(.saved-snippet-delete)").click();
+        row_button(3, ".saved-snippet-edit").click();
         flush();
         expect(dialog()?.textContent).toContain("Edit saved snippet");
         const title = document.querySelector<HTMLInputElement>(".saved-snippet-title")!;

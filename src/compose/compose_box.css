@@ -196,31 +196,10 @@
 }
 
 .compose-close-button {
-    display: grid;
     order: 1;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 26);
-    height: calc(var(--scaled-px) * 26);
     /* Centered on the 32px fields. */
-    margin-block: 3px 0;
+    margin-block: 2px 0;
     margin-inline: 4px 0;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 7px;
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.compose-close-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
 }
 
 .compose-recipient-chevron {
@@ -616,34 +595,6 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-}
-
-.compose-upload-dismiss {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 24);
-    height: calc(var(--scaled-px) * 24);
-    margin: 0;
-    padding: 0;
-    color: inherit;
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    cursor: pointer;
-
-    &:hover {
-        background-color: color-mix(
-            in srgb,
-            var(--color-danger) 12%,
-            transparent
-        );
-    }
-}
-
-.compose-upload-dismiss-icon {
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
 }
 
 .compose-upload-progress {

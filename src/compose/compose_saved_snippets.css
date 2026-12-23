@@ -68,40 +68,6 @@
     color: var(--color-text-muted);
 }
 
-.saved-snippet-icon-button {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 28);
-    margin: 0;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 7px;
-    cursor: pointer;
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
-    }
-}
-
-.saved-snippet-delete:hover {
-    color: var(--color-danger);
-}
-
-.saved-snippet-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
-}
-
 /* The dialogs to create, edit and delete a snippet. */
 .saved-snippet-dialog {
     --dialog-width: calc(var(--base-font-size-px) * 32);

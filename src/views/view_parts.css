@@ -74,30 +74,6 @@
     }
 }
 
-.view-search-clear {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 22);
-    height: calc(var(--scaled-px) * 22);
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    cursor: pointer;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-hover-glass);
-    }
-
-    .app-icon {
-        width: calc(var(--scaled-px) * 14);
-        height: calc(var(--scaled-px) * 14);
-    }
-}
-
 /* Unread counts are plain numbers, as in the left sidebar. A click
    marks the conversation as read. */
 .view-unread-count {

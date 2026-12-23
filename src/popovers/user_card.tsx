@@ -11,6 +11,7 @@ import {For, Match, Show, Switch, createMemo, createSignal, onSettled, untrack} 
 import {reply_mentioning} from "../compose/compose_reply.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {IconButton} from "../controls/icon_button.tsx";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
@@ -491,17 +492,16 @@ export function UserCard(props: {
                                     {/* As the web app, the user's own card
                                     clears their status. */}
                                     <Show when={is_me()}>
-                                        <button
-                                            type="button"
+                                        <IconButton
                                             class="user-card-clear-status"
-                                            aria-label={$t({defaultMessage: "Clear status"})}
-                                            data-tooltip={$t({defaultMessage: "Clear your status"})}
+                                            label={$t({defaultMessage: "Clear status"})}
+                                            tooltip={$t({defaultMessage: "Clear your status"})}
+                                            icon={DismissIcon}
+                                            size="small"
                                             onClick={() => {
                                                 void clear_status();
                                             }}
-                                        >
-                                            <DismissIcon class="user-card-clear-status-icon" />
-                                        </button>
+                                        />
                                     </Show>
                                 </div>
                             </Show>

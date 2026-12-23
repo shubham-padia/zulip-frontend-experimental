@@ -5,6 +5,7 @@ import "./view_parts.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect} from "solid-js";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
@@ -136,17 +137,16 @@ export function ViewSearch(props: {
                 }}
             />
             <Show when={props.value !== ""}>
-                <button
-                    type="button"
+                <IconButton
                     class="view-search-clear"
-                    aria-label={$t({defaultMessage: "Clear filter"})}
+                    label={$t({defaultMessage: "Clear filter"})}
+                    icon={CloseIcon}
+                    size="small"
                     onClick={() => {
                         props.on_input("");
                         input?.focus();
                     }}
-                >
-                    <CloseIcon class="app-icon" />
-                </button>
+                />
             </Show>
         </div>
     );
