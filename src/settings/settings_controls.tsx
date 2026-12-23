@@ -298,7 +298,8 @@ export function SaveDiscardButtons(props: {
                         <SettingsButton
                             variant="brand"
                             size="compact"
-                            disabled={saving() || props.save_disabled === true}
+                            disabled={props.save_disabled === true}
+                            busy={saving()}
                             on_click={() => {
                                 if (props.confirm_save === undefined) {
                                     void save();
@@ -703,6 +704,9 @@ export function SettingsButton(props: {
     size?: "normal" | "compact";
     type?: "button" | "submit";
     disabled?: boolean;
+    // While what it does is on its way: it takes no clicks, but keeps
+    // the focus, which a disabled button loses.
+    busy?: boolean;
     on_click?: () => void;
     icon?: JSX.Element;
     label?: string;
@@ -723,13 +727,18 @@ export function SettingsButton(props: {
             type={props.type ?? "button"}
             class={props.class}
             disabled={props.disabled}
+            aria-disabled={props.busy === true ? "true" : undefined}
             aria-label={props.label}
             aria-labelledby={
                 props.subject_id === undefined ? undefined : `${id} ${props.subject_id}`
             }
             data-tooltip={props.tooltip}
             data-tooltip-hotkey={props.tooltip_hotkey}
-            onClick={() => {
+            onClick={(event) => {
+                if (props.busy === true) {
+                    event.preventDefault();
+                    return;
+                }
                 props.on_click?.();
             }}
         >

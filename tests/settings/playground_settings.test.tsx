@@ -107,8 +107,17 @@ describe("PlaygroundSettings", () => {
         type_into(inputs[0]!, "Go");
         type_into(inputs[1]!, "Go playground");
         type_into(inputs[2]!, "https://go.dev/play/?code={code}");
-        form.requestSubmit();
+        const button = form.querySelector<HTMLButtonElement>(".playground-add-form-submit")!;
+        button.focus();
+        button.click();
+        flush();
+        // It keeps the focus while the request is on its way, and
+        // takes no second click.
+        expect(document.activeElement).toBe(button);
+        button.click();
         await settle();
+        expect(document.activeElement).toBe(button);
+        expect(routes).toHaveBeenCalledOnce();
         expect(form.textContent).toContain("Failed: Invalid URL template.");
         expect(inputs[0]!.value).toBe("Go");
 

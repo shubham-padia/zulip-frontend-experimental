@@ -164,7 +164,7 @@ function AddPlaygroundForm(): JSX.Element {
                     variant="quiet"
                     type="submit"
                     class="playground-add-form-submit"
-                    disabled={submitting()}
+                    busy={submitting()}
                 >
                     {$t({defaultMessage: "Add code playground"})}
                 </SettingsButton>
