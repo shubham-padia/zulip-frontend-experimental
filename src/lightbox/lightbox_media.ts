@@ -189,3 +189,8 @@ export function clicked_lightbox_media(
         ? element
         : undefined;
 }
+
+// The name of the file at the end of a URL's path.
+export function file_name(path: string): string {
+    return decodeURIComponent(path.slice(path.lastIndexOf("/") + 1));
+}
