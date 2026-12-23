@@ -24,7 +24,7 @@ import {
 import {UnreadCount} from "../left_sidebar/sidebar_row_parts.tsx";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import {get_unread_counts} from "../state/unread_counts.ts";
+import {get_counts} from "../state/unread_counts.ts";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator} from "./popover.tsx";
@@ -43,7 +43,7 @@ export function MoreViewsPopover(props: {
     const url_context = make_narrow_url_context(state);
     const all_views = createMemo((): SidebarView[] =>
         get_sidebar_views(state, {
-            counts: get_unread_counts(state),
+            counts: get_counts(state),
             draft_count: drafts.count(),
             url_context,
         }),

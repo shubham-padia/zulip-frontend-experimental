@@ -15,7 +15,7 @@ import {on_messages_moved} from "../../src/state/message_moves.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState, SentMessage} from "../../src/state/types.ts";
 import {add_unread, set_unread_mention} from "../../src/state/unread.ts";
-import {get_visibility_policy} from "../../src/state/user_topics.ts";
+import {get_topic_visibility_policy} from "../../src/state/user_topics.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
@@ -2711,12 +2711,12 @@ describe("set_topic_visibility_policy", () => {
         stub_fetch_sequence([success(), error_reply("BAD_REQUEST")]);
         const {state, actions} = setup();
         const following = actions.set_topic_visibility_policy(9, "lunch", "followed");
-        expect(get_visibility_policy(state, 9, "lunch")).toBe("followed");
+        expect(get_topic_visibility_policy(state, 9, "lunch")).toBe("followed");
         await following;
         const muting = actions.set_topic_visibility_policy(9, "lunch", "muted");
-        expect(get_visibility_policy(state, 9, "lunch")).toBe("muted");
+        expect(get_topic_visibility_policy(state, 9, "lunch")).toBe("muted");
         await expect(muting).rejects.toThrow();
-        expect(get_visibility_policy(state, 9, "lunch")).toBe("followed");
+        expect(get_topic_visibility_policy(state, 9, "lunch")).toBe("followed");
     });
 });
 

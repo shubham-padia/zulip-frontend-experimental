@@ -135,7 +135,7 @@ import {
 } from "./user_settings.ts";
 import {
     convert_visibility_policy,
-    get_visibility_policy,
+    get_topic_visibility_policy,
     visibility_policy_number,
 } from "./user_topics.ts";
 
@@ -2180,7 +2180,7 @@ export function create_actions(context: ActionContext): DataActions {
             });
             const visibility_policy = visibility_policy_number(policy);
             const previous = visibility_policy_number(
-                get_visibility_policy(state, channel_id, topic),
+                get_topic_visibility_policy(state, channel_id, topic),
             );
             await echo_events([event_for(visibility_policy)], [event_for(previous)], async () =>
                 update_user_topic({

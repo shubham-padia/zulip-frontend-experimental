@@ -19,7 +19,7 @@ import {
 import {narrow_key} from "../state/narrow_key.ts";
 import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {get_topic_visibility_policy} from "../state/user_topics.ts";
 import {name_key} from "../util.ts";
 
 import {topic_links_from, topic_links_to} from "./topic_links_data.ts";
@@ -182,7 +182,7 @@ export function topic_popover_data(
     if (state.is_spectator) {
         return read_only_topic_popover_data(state, channel_id, topic, current_narrow);
     }
-    const visibility_policy = get_visibility_policy(state, channel_id, topic);
+    const visibility_policy = get_topic_visibility_policy(state, channel_id, topic);
     // As in the web app, "Unmute" is offered only where it differs
     // from the default: in a muted channel, or for an unmuted topic.
     const offers_unmute =
