@@ -1,5 +1,7 @@
 // The tabs above the emoji picker's grid, one for each category.
 
+import "../controls/icon_button.css";
+
 import type {JSX} from "@solidjs/web";
 import {For} from "solid-js";
 
@@ -25,7 +27,7 @@ export function EmojiPickerTabs(props: {
                 {(section, index) => (
                     <button
                         type="button"
-                        class="emoji-picker-tab"
+                        class="icon-button icon-button-bar emoji-picker-tab"
                         tabindex="-1"
                         aria-label={section_label(section.name)}
                         data-tooltip={section_label(section.name)}
@@ -34,7 +36,7 @@ export function EmojiPickerTabs(props: {
                             props.on_choose(index());
                         }}
                     >
-                        <EmojiCategoryIcon category={section.name} class="emoji-picker-tab-icon" />
+                        <EmojiCategoryIcon category={section.name} class="icon-button-icon" />
                     </button>
                 )}
             </For>

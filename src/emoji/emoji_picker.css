@@ -100,29 +100,8 @@
 
 /* Frosted's .tbtn, narrower so that eleven fit in a row. */
 .emoji-picker-tab {
-    display: grid;
-    place-items: center;
-    width: calc(var(--scaled-px) * 26);
+    flex-shrink: 1;
     height: calc(var(--scaled-px) * 28);
-    margin: 0;
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
-    }
 
     &[aria-current="true"] {
         color: var(--color-accent-text);
@@ -132,11 +111,6 @@
             transparent
         );
     }
-}
-
-.emoji-picker-tab-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
 }
 
 .emoji-picker-map {
