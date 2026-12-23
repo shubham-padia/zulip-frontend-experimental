@@ -21,6 +21,10 @@
     &:focus-visible {
         background: var(--color-background-quiet-hover);
     }
+
+    &:active {
+        background: var(--color-background-quiet-pressed);
+    }
 }
 
 .user-chip-avatar {

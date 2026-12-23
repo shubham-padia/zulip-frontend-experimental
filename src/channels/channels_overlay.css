@@ -191,6 +191,10 @@
         background: var(--color-background-quiet-hover);
     }
 
+    &:has(> .channels-overlay-row-link:active) {
+        background: var(--color-background-quiet-pressed);
+    }
+
     &.is-highlighted {
         background: var(--color-background-current-row);
     }
