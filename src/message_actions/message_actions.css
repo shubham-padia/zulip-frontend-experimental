@@ -304,8 +304,14 @@
     min-width: 0;
     margin-bottom: 12px;
 
+    /* As wide as the fields below it, with its arrow at the end. */
     & > .channel-picker-button {
-        max-width: 100%;
+        flex: 1;
+        max-width: none;
+    }
+
+    .channel-picker-chevron {
+        margin-inline-start: auto;
     }
 
     & > .topic-input-field {
