@@ -83,8 +83,9 @@
 }
 
 /* Most menu icons are line icons, so the solid ones show their outlines
-   here. A hash is a line already. */
-.popover-menu-item-icon.solid-icon:not(.zulip-icon-hashtag) {
+   here. A hash is a line already, and a globe is nothing without its
+   lines, which are cut out of it. */
+.popover-menu-item-icon.solid-icon:not(.zulip-icon-hashtag, .zulip-icon-globe) {
     :is([fill="currentcolor"], [fill="white"]) {
         fill: none;
         stroke: currentcolor;
