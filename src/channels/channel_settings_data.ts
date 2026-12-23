@@ -4,15 +4,9 @@
 
 import * as z from "zod/mini";
 
-import {read_setting, read_user_setting} from "../settings/settings_data.ts";
+import {read_setting} from "../settings/settings_data.ts";
 import {is_organization_owner} from "../state/permissions.ts";
-import type {
-    AppState,
-    Channel,
-    ChannelInfo,
-    ChannelNotificationSettings,
-    GroupSettingValue,
-} from "../state/types.ts";
+import type {AppState, ChannelInfo, GroupSettingValue} from "../state/types.ts";
 import {get_user_group_from_name} from "../state/user_groups.ts";
 import {is_numeric_string} from "../util.ts";
 
@@ -61,46 +55,6 @@ export function privacy_request_data(
         is_web_public: privacy === "web_public",
         history_public_to_subscribers: privacy !== "private" || history_public_to_subscribers,
     };
-}
-
-export type NotificationSetting = keyof ChannelNotificationSettings;
-
-export const notification_settings: readonly NotificationSetting[] = [
-    "desktop_notifications",
-    "audible_notifications",
-    "push_notifications",
-    "email_notifications",
-    "wildcard_mentions_notify",
-];
-
-// The user's global setting for channels that a channel's
-// notification setting falls back to.
-const global_notification_setting: Record<NotificationSetting, string> = {
-    desktop_notifications: "enable_stream_desktop_notifications",
-    audible_notifications: "enable_stream_audible_notifications",
-    push_notifications: "enable_stream_push_notifications",
-    email_notifications: "enable_stream_email_notifications",
-    wildcard_mentions_notify: "wildcard_mentions_notify",
-};
-
-export function global_notification_value(
-    state: Pick<AppState, "settings_data">,
-    setting: NotificationSetting,
-): boolean {
-    return (
-        read_user_setting(state.settings_data, global_notification_setting[setting], z.boolean()) ??
-        false
-    );
-}
-
-// Whether the user gets a kind of notification for the channel, as
-// the web app's receives_notifications.
-export function receives_notifications(
-    state: Pick<AppState, "settings_data">,
-    channel: Channel,
-    setting: NotificationSetting,
-): boolean {
-    return channel[setting] ?? global_notification_value(state, setting);
 }
 
 // Whether the organization turned off mobile notifications, which

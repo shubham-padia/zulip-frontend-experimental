@@ -1280,6 +1280,8 @@ function apply_user_settings(draft: AppState, event: EventOf<"user_settings">): 
         case "enable_sounds":
         case "enable_stream_desktop_notifications":
         case "enable_stream_audible_notifications":
+        case "enable_stream_push_notifications":
+        case "enable_stream_email_notifications":
         case "wildcard_mentions_notify":
         case "enable_followed_topic_desktop_notifications":
         case "enable_followed_topic_audible_notifications":

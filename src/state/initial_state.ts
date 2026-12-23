@@ -575,6 +575,10 @@ export function build_initial_state(response: RegisterResponse): AppState {
                 response.user_settings.enable_stream_desktop_notifications,
             enable_stream_audible_notifications:
                 response.user_settings.enable_stream_audible_notifications,
+            enable_stream_push_notifications:
+                response.user_settings.enable_stream_push_notifications,
+            enable_stream_email_notifications:
+                response.user_settings.enable_stream_email_notifications,
             wildcard_mentions_notify: response.user_settings.wildcard_mentions_notify,
             enable_followed_topic_desktop_notifications:
                 response.user_settings.enable_followed_topic_desktop_notifications,
