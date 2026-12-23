@@ -252,11 +252,10 @@
 }
 
 .buddy-list-empty,
-.buddy-list-loading {
-    margin: 0;
-    padding: 4px 8px 8px;
-    color: var(--color-text-empty-list-message);
-    font-size: calc(var(--scaled-px) * 13);
+.buddy-list-loading-row {
+    /* As a .buddy-row. */
+    gap: 10px;
+    padding: 4px 8px;
 }
 
 .buddy-list-view-all-link {

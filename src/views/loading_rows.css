@@ -1,0 +1,14 @@
+.loading-row {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    font-size: calc(var(--scaled-px) * 14);
+}
+
+.loading-row-picture {
+    flex: none;
+    width: var(--avatar-size-user-list);
+    height: var(--avatar-size-user-list);
+    background-color: var(--color-line);
+    border-radius: var(--border-radius-avatar-small);
+}
