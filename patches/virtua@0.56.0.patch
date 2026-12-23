@@ -1,0 +1,19 @@
+diff --git a/lib/solid/index.jsx b/lib/solid/index.jsx
+index 8b76dcbbab47600a9e7c90ae046692bdd214f74e..fa5071c7cd4a6798445bd9fe1b6f363ba1652a60 100644
+--- a/lib/solid/index.jsx
++++ b/lib/solid/index.jsx
+@@ -1108,11 +1108,14 @@ var createScrollObserver = (store, layout, viewport, scroller, isHorizontal, isR
+ 		scheduleScrollEnd();
+ 	};
+ 	const onWheel = ((e) => {
++		// The user's own scroll ends one that is still being repeated.
++		cancelScroll && cancelScroll();
+ 		if (store.$isScrolling() && !e.ctrlKey && (isHorizontal ? e.deltaX : e.deltaY)) {
+ 			wheeling = true;
+ 		}
+ 	});
+ 	const onTouchStart = () => {
++		cancelScroll && cancelScroll();
+ 		touching = true;
+ 		justTouchEnded = stillMomentumScrolling = false;
+ 	};
