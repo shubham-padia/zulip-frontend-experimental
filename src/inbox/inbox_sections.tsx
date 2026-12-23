@@ -91,6 +91,21 @@ function FoldToggle(props: {
     );
 }
 
+// As in the web app, the heading of a folder or of the direct messages
+// counts what it hides, only while it is collapsed.
+function CollapsedUnreads(props: {
+    collapsed: boolean;
+    unread_count: number;
+    has_unread_mention: boolean;
+}): JSX.Element {
+    return (
+        <Show when={props.collapsed}>
+            <UnreadMentionMarker show={props.has_unread_mention} />
+            <span class="view-unread-count view-unread-count-static">{props.unread_count}</span>
+        </Show>
+    );
+}
+
 function GroupHeader(props: {
     folds: InboxFolds;
     section_id: string;
@@ -122,20 +137,24 @@ function GroupHeader(props: {
                     <i class="inbox-group-archived">({$t({defaultMessage: "archived"})})</i>
                 </Show>
             </FoldToggle>
-            <UnreadMentionMarker show={props.has_unread_mention} />
             <Show
                 when={props.on_mark_as_read}
                 fallback={
-                    <span class="view-unread-count view-unread-count-static">
-                        {props.unread_count}
-                    </span>
+                    <CollapsedUnreads
+                        collapsed={props.folds.is_collapsed(props.section_id)}
+                        unread_count={props.unread_count}
+                        has_unread_mention={props.has_unread_mention}
+                    />
                 }
             >
                 {(on_mark_as_read) => (
-                    <MarkAsReadCount
-                        count={props.unread_count}
-                        on_mark_as_read={on_mark_as_read()}
-                    />
+                    <>
+                        <UnreadMentionMarker show={props.has_unread_mention} />
+                        <MarkAsReadCount
+                            count={props.unread_count}
+                            on_mark_as_read={on_mark_as_read()}
+                        />
+                    </>
                 )}
             </Show>
             {props.end}
@@ -284,10 +303,11 @@ export function InboxFolderSection(props: {
                         {folder_title(props.folder, props.is_only_folder)}
                     </span>
                 </FoldToggle>
-                <UnreadMentionMarker show={props.folder.has_unread_mention} />
-                <span class="view-unread-count view-unread-count-static">
-                    {props.folder.unread_count}
-                </span>
+                <CollapsedUnreads
+                    collapsed={props.folds.is_collapsed(section_id())}
+                    unread_count={props.folder.unread_count}
+                    has_unread_mention={props.folder.has_unread_mention}
+                />
             </div>
             <Fold id={`${section_id()}-rows`} collapsed={props.folds.is_collapsed(section_id())}>
                 <LazyRows
