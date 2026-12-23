@@ -88,11 +88,12 @@ Comment: Zulip's translations, contributed by Zulip's translators
  entries this client uses are copied by tools/update-translations
  from zulip/zulip's locale/*/translations.json.
 
-Files: tests/fixtures/markdown_test_cases.json
+Files: tests/fixtures/markdown_test_cases.json tests/fixtures/katex_test_cases.json
 Copyright: 2012-2015 Dropbox, Inc., 2015-2023 Kandra Labs, Inc., and contributors
 License: Apache-2.0
 Comment: Copied from zulip/zulip's
- zerver/tests/fixtures/markdown_test_cases.json.
+ zerver/tests/fixtures/markdown_test_cases.json and
+ katex_test_cases.json.
 
 Files: third/marked/*
 Copyright: 2011-2014, Christopher Jeffrey

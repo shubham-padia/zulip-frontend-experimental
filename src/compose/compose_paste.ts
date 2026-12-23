@@ -78,6 +78,10 @@ function image_to_zulip_markdown(_content: string, node: HTMLElement): string {
     return src === "" ? (node.getAttribute("alt") ?? "") : `![${alt}](${src})`;
 }
 
+// Image previews in Zulip messages; message_inline_image is for content
+// from older versions of Zulip.
+const IMAGE_PREVIEW_SELECTOR = ".message_inline_image, .message-media-preview-image";
+
 function is_ignored_node(child: ChildNode): boolean {
     // Empty or whitespace-only text, and comments.
     return child.nodeValue?.trim() === "" || child.nodeName === "#comment";
@@ -86,9 +90,6 @@ function is_ignored_node(child: ChildNode): boolean {
 // The count of text nodes with text in the tree, stopping once it
 // reaches `cutoff`, to avoid walking the whole tree.
 function count_valid_text_nodes_upto(child_nodes: ChildNode[], cutoff: number): number {
-    if (cutoff <= 0) {
-        return 0;
-    }
     let textful_nodes = 0;
     for (const child of child_nodes) {
         if (is_ignored_node(child)) {
@@ -158,10 +159,7 @@ export function is_white_space_pre(paste_html: string): boolean {
 }
 
 function is_from_excel(body: HTMLElement): boolean {
-    const html_tag = body.parentElement;
-    if (html_tag?.nodeName !== "HTML") {
-        return false;
-    }
+    const html_tag = body.ownerDocument.documentElement;
     const excel_namespaces = [
         "urn:schemas-microsoft-com:office:excel",
         "urn:schemas-microsoft-com:office:office",
@@ -183,10 +181,7 @@ function is_from_excel(body: HTMLElement): boolean {
 
 // Pasting only a table from LibreOffice Writer looks the same.
 function is_from_libreoffice_calc(body: HTMLElement): boolean {
-    const html_tag = body.parentElement;
-    if (html_tag?.nodeName !== "HTML") {
-        return false;
-    }
+    const html_tag = body.ownerDocument.documentElement;
     const has_libreoffice_metadata = [...html_tag.querySelectorAll("meta")].some(
         (meta) => meta.name === "generator" && meta.content.startsWith("LibreOffice"),
     );
@@ -403,6 +398,7 @@ export function paste_handler_converter(
     turndown_service.addRule("links", {
         filter: ["a"],
         replacement(content, node) {
+            /* v8 ignore next -- @preserve The filter takes no other element. */
             if (!(node instanceof HTMLAnchorElement)) {
                 return content;
             }
@@ -505,35 +501,6 @@ export function paste_handler_converter(
             return `$$${katex_source}$$`;
         },
     });
-    turndown_service.addRule("zulipImagePreview", {
-        // Image previews in Zulip messages; message_inline_image is
-        // for content from older versions of Zulip.
-        filter: (node) =>
-            (node.classList.contains("message_inline_image") ||
-                node.classList.contains("message-media-preview-image")) &&
-            node.firstChild?.nodeName === "A",
-        replacement(content, node) {
-            // A preview whose link is copied too is skipped, so that
-            // the link is not pasted twice. The link, when copied,
-            // comes before the preview, as the first element with
-            // its URL.
-            const copied_html = new DOMParser().parseFromString(paste_html, "text/html");
-            const image_link = node.firstElementChild;
-            const href = image_link?.getAttribute("href") ?? "";
-            const anchor_parent = copied_html.querySelector(
-                `a[href='${CSS.escape(href)}']`,
-            )?.parentElement;
-            if (
-                !(image_link instanceof HTMLElement) ||
-                href === "" ||
-                anchor_parent?.classList.contains("message_inline_image") !== true ||
-                !anchor_parent.classList.contains("message-media-preview-image")
-            ) {
-                return "";
-            }
-            return image_to_zulip_markdown(content, image_link);
-        },
-    });
     turndown_service.addRule("images", {
         filter: "img",
         replacement: image_to_zulip_markdown,
@@ -597,6 +564,26 @@ export function paste_handler_converter(
     turndown_service.addRule("no extra newline", {
         filter: "div",
         replacement: (content) => `\n${content}\n`,
+    });
+    // Turndown tries the newest rule first, and previews are <div>s.
+    turndown_service.addRule("zulipImagePreview", {
+        filter: (node) => node.matches(IMAGE_PREVIEW_SELECTOR) && node.firstChild?.nodeName === "A",
+        replacement(content, node) {
+            // A preview whose link is copied too is skipped, so that
+            // the link is not pasted twice. The link, when copied,
+            // comes before the preview, as the first element with
+            // its URL.
+            const copied_html = new DOMParser().parseFromString(paste_html, "text/html");
+            const image_link = node.firstElementChild;
+            const href = image_link?.getAttribute("href") ?? "";
+            const first_link = copied_html.querySelector(`a[href='${CSS.escape(href)}']`);
+            const is_link_pasted =
+                first_link?.parentElement?.matches(IMAGE_PREVIEW_SELECTOR) !== true;
+            if (!(image_link instanceof HTMLElement) || href === "" || is_link_pasted) {
+                return "";
+            }
+            return image_to_zulip_markdown(content, image_link);
+        },
     });
     turndown_service.addRule("message-header paste output", {
         filter: (node) =>

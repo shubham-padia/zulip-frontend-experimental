@@ -1,17 +1,24 @@
 // @vitest-environment jsdom
 
-import {describe, expect, it} from "vitest";
+import {beforeAll, describe, expect, it, vi} from "vitest";
 
 import type {PasteContext, PasteConverterContext} from "../../src/compose/compose_paste.ts";
 import {
     is_single_image,
     maybe_transform_html,
+    paste_context,
     paste_handler,
     paste_handler_converter,
     position_inside_code_block,
+    track_shift_key,
     try_stream_topic_syntax_text,
 } from "../../src/compose/compose_paste.ts";
+import {render_local_echo} from "../../src/markdown/local_echo.ts";
+import {load_tex_renderer} from "../../src/markdown/tex_renderer.ts";
 import type {NarrowUrlContext} from "../../src/narrow_url.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import katex_test_cases from "../fixtures/katex_test_cases.json";
 
 // As zulip/zulip's web/tests/compose_paste.test.cjs (Apache-2.0).
 
@@ -765,5 +772,196 @@ describe("paste_handler reverse linkify", () => {
             linkifier_context,
         );
         expect(event.defaultPrevented).toBe(false);
+    });
+});
+
+// Zulip's shared cases for math, from zulip/zulip's
+// zerver/tests/fixtures/katex_test_cases.json.
+describe("pasting math", () => {
+    beforeAll(async () => {
+        await load_tex_renderer();
+    });
+
+    it.each(katex_test_cases.math_block_tests)("$description", (test_case) => {
+        expect(convert(test_case.input)).toBe(test_case.expected_output);
+    });
+
+    // These go through the client's own rendering of messages and
+    // back.
+    it.each([
+        ...katex_test_cases.inline_math_expression_tests,
+        ...katex_test_cases.text_node_to_span_conversion_tests,
+    ])("$description", (test_case) => {
+        const echo = render_local_echo(test_case.original_markup, make_app_state(), undefined);
+        expect(convert(echo!.content)).toBe(test_case.expected_output);
+    });
+
+    it("takes the shown text where the source was not selected", () => {
+        const html =
+            '<p>so <span class="katex"><span class="katex-mathml"><math>x</math></span></span> it is</p>';
+        expect(convert(html)).toBe("so $$x$$ it is");
+    });
+});
+
+describe("pasting images and code", () => {
+    it("pastes an image with text around it", () => {
+        expect(
+            convert(
+                '<p>Look: <img class="inline-image" alt="cat" data-original-src="/user_uploads/cat.png" src="/thumbnail/cat.webp"> here</p>',
+            ),
+        ).toBe("Look: ![cat](/user_uploads/cat.png) here");
+        // Previews of older versions have a title instead.
+        expect(
+            convert('<p>Look: <img title="a\n\n  cat" src="https://example.com/cat.png"> here</p>'),
+        ).toBe("Look: ![a\ncat](https://example.com/cat.png) here");
+        expect(convert('<p>Look: <img alt="a cat"> and <img></p>')).toBe("Look: a cat and");
+    });
+
+    it("pastes custom emoji by their names", () => {
+        expect(
+            convert('<p>Hi <img class="emoji" alt=":zulip:" src="/static/zulip.png"> there</p>'),
+        ).toBe("Hi :zulip: there");
+    });
+
+    it("pastes an image whose link is not text as the image", () => {
+        expect(
+            convert(
+                '<p>See <a href="https://example.com/"><img title="cat" src="https://example.com/cat.png"></a> here</p>',
+            ),
+        ).toBe("See ![cat](https://example.com/cat.png) here");
+    });
+
+    const preview = (class_name: string, href: string): string =>
+        `<div class="${class_name}"><a href="${href}" title="cat">` +
+        '<img src="/thumbnail/cat.webp"></a></div>';
+
+    // The first is from older servers.
+    describe.each([
+        "message_inline_image",
+        "message-media-preview-image",
+        "message_inline_image message-media-preview-image",
+    ])("a preview with the class %s", (class_name) => {
+        it("is skipped where its link is pasted too", () => {
+            const url = "https://example.com/cat.png";
+            expect(convert(`<p>My <a href="${url}">cat</a></p>${preview(class_name, url)}`)).toBe(
+                `My [cat](${url})`,
+            );
+        });
+
+        it("becomes the image where its link is not", () => {
+            expect(convert(`<p>My <b>cat</b></p>${preview(class_name, "cat.png")}`)).toBe(
+                "My **cat**\n\n![cat](cat.png)",
+            );
+        });
+
+        it("is skipped where it links nowhere", () => {
+            expect(convert(`<p>My <b>cat</b></p>${preview(class_name, "")}`)).toBe("My **cat**");
+        });
+    });
+
+    it("pastes several images without text", () => {
+        expect(convert('<p><img src="a.png"><img src="b.png"></p>')).toBe("![](a.png)![](b.png)");
+    });
+
+    it("keeps backticks within code", () => {
+        expect(convert("<p>Use <code>a `b` c</code> or <code>`</code></p>")).toBe(
+            "Use ``a `b` c`` or `` ` ``",
+        );
+        // A code block of one line is pasted as inline code.
+        expect(convert("<p>Use</p><pre><code>a `b` c</code></pre>")).toBe("Use\n\n``a `b` c``");
+        expect(convert("<p>Use <b>nothing</b></p><pre><code>\n</code></pre>")).toBe(
+            "Use **nothing**",
+        );
+    });
+
+    it("fences code that has a fence in it with a longer one", () => {
+        expect(convert("<p>Type</p><pre><code>```\ncode\n```\n</code></pre>")).toBe(
+            "Type\n\n````\n```\ncode\n```\n````",
+        );
+    });
+
+    it("drops the style around the only text", () => {
+        expect(convert("<!-- copied --><h1><!-- title --><b>Only\n text</b></h1>")).toBe(
+            "Only text",
+        );
+    });
+});
+
+describe("try_stream_topic_syntax_text for other URLs", () => {
+    it.each([
+        "https://[broken",
+        "https://zulip.com/#narrow/channel/4-Rome",
+        "http://zulip.zulipdev.com/#settings",
+        "http://zulip.zulipdev.com/#narrow/is/starred",
+        "http://zulip.zulipdev.com/#narrow/-channel/4-Rome",
+        "http://zulip.zulipdev.com/#narrow/channel/4-Rome/is/starred",
+        "http://zulip.zulipdev.com/#narrow/channel/4-Rome/topic/lunch/is/starred",
+        "http://zulip.zulipdev.com/#narrow/channel/4-Rome/topic/lunch/near/3/is/starred",
+        "http://zulip.zulipdev.com/#narrow/channel/999-unknown",
+    ])("leaves %s as it is", (url) => {
+        expect(try_stream_topic_syntax_text(url, context)).toBeNull();
+    });
+
+    it("writes a Markdown link to a channel whose name breaks the syntax", () => {
+        expect(
+            try_stream_topic_syntax_text("http://zulip.zulipdev.com/#narrow/channel/5", context),
+        ).toBe("[#Romeo&#96;s lair](#narrow/channel/5-Romeo.60s-lair)");
+    });
+
+    it("leaves links to another server when the organization's URL is not one", () => {
+        expect(
+            try_stream_topic_syntax_text("https://other.example.com/#narrow/channel/4-Rome", {
+                ...context,
+                realm_url: "",
+            }),
+        ).toBeNull();
+    });
+});
+
+describe("paste_context", () => {
+    it("gives the names, linkifiers and server of the organization", () => {
+        const state = make_app_state({user_groups: {5: make_user_group({id: 5, name: "support"})}});
+        const app_context = paste_context(state);
+        expect(app_context.user_full_name(8)).toBe("King Hamlet");
+        expect(app_context.user_full_name(999)).toBeUndefined();
+        expect(app_context.group_name(5)).toBe("support");
+        expect(app_context.group_name(999)).toBeUndefined();
+        expect(app_context.linkifiers).toBe(state.realm_linkifiers);
+        expect(app_context.realm_url).toBe("http://localhost:9991");
+        expect(app_context.empty_topic_display_name).toBe("general chat");
+    });
+});
+
+describe("a paste that the browser handles", () => {
+    it("is one into a field that takes no text", () => {
+        const textarea = textarea_at("", 0);
+        textarea.disabled = true;
+        expect(paste_into(textarea, {text: "", html: "<b>bold</b> text"}).defaultPrevented).toBe(
+            false,
+        );
+    });
+
+    it("is one without data", () => {
+        const preventDefault = vi.fn();
+        paste_handler({clipboardData: null, preventDefault}, textarea_at("", 0), context);
+        expect(preventDefault).not.toHaveBeenCalled();
+    });
+
+    it("is one with Shift down", () => {
+        track_shift_key();
+        // A second field that tracks it changes nothing.
+        track_shift_key();
+        const data = {text: "bold text", html: "<b>bold</b> text"};
+        const pasted = (): boolean => paste_into(textarea_at("", 0), data).defaultPrevented;
+        const press = (type: string, shiftKey: boolean): boolean =>
+            window.dispatchEvent(new KeyboardEvent(type, {key: "Shift", shiftKey}));
+        press("keydown", true);
+        expect(pasted()).toBe(false);
+        press("keyup", false);
+        expect(pasted()).toBe(true);
+        // Shift may go up while another window has the focus.
+        press("keydown", true);
+        window.dispatchEvent(new Event("blur"));
+        expect(pasted()).toBe(true);
     });
 });
