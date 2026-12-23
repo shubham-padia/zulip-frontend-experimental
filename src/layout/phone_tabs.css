@@ -77,6 +77,5 @@
 }
 
 .phone-tabs-menus {
-    display: flex;
-    align-items: center;
+    display: contents;
 }

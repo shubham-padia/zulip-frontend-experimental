@@ -534,6 +534,26 @@ describe("AppLayout", () => {
         expect(actions.calls).toContainEqual(["log_in"]);
     });
 
+    it("gives a spectator's phone labeled tabs for help and the settings", async () => {
+        const {container, update} = await render_at("");
+        const button = (name: string): Element =>
+            container.querySelector(`.phone-tabs .${name}-menu-button`)!;
+        // Others open these menus from their own tab.
+        expect(button("help").textContent).toBe("");
+        expect(button("help").getAttribute("aria-label")).toBe("Help menu");
+        update((draft) => {
+            draft.is_spectator = true;
+        });
+        for (const [name, label] of [
+            ["help", "Help"],
+            ["gear", "Settings"],
+        ] as const) {
+            expect(button(name).textContent).toBe(label);
+            expect(button(name).getAttribute("aria-label")).toBe(label);
+            expect(button(name).classList.contains("phone-tab")).toBe(true);
+        }
+    });
+
     it("follows the user's fluid layout width setting", async () => {
         const {container, update} = await render_at("");
         const layout = container.querySelector(".app-layout")!;

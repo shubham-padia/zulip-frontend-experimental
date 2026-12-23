@@ -152,11 +152,13 @@ export function PhoneTabs(props: {
             {/* A spectator has no personal menu, so both are tabs. */}
             <div class={state.is_spectator ? "phone-tabs-menus" : "phone-tabs-hidden-menus"}>
                 <HelpMenu
+                    tab_label={state.is_spectator ? $t({defaultMessage: "Help"}) : undefined}
                     menu_ref={(element) => {
                         help_menu = element;
                     }}
                 />
                 <GearMenu
+                    tab_label={state.is_spectator ? $t({defaultMessage: "Settings"}) : undefined}
                     menu_ref={(element) => {
                         gear_menu = element;
                     }}

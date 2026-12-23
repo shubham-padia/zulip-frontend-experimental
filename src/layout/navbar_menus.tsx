@@ -61,7 +61,27 @@ import {open_select_language} from "./select_language.ts";
 
 const SERVER_UPGRADE_URL = "https://zulip.readthedocs.io/en/stable/production/upgrade.html";
 
-export function HelpMenu(props: {menu_ref?: (element: HTMLElement) => void}): JSX.Element {
+// What a menu's button shows: its icon, with a label below it where
+// the button is one of a phone's tabs.
+function MenuButtonContent(props: {icon: JSX.Element; tab_label: string | undefined}): JSX.Element {
+    return (
+        <Show when={props.tab_label} fallback={props.icon}>
+            {(label) => (
+                <>
+                    <span class="phone-tab-icon">{props.icon}</span>
+                    {label()}
+                </>
+            )}
+        </Show>
+    );
+}
+
+export function HelpMenu(props: {
+    menu_ref?: (element: HTMLElement) => void;
+    // Shown under the icon, where the button is a tab, and names the
+    // menu there.
+    tab_label?: string | undefined;
+}): JSX.Element {
     const {state} = use_app();
     const server_page_url = use_server_page_url();
     const overlay = info_overlay(state);
@@ -73,11 +93,20 @@ export function HelpMenu(props: {menu_ref?: (element: HTMLElement) => void}): JS
                 menu_ref={(element) => {
                     props.menu_ref?.(element);
                 }}
-                label={$t({defaultMessage: "Help menu"})}
-                button_class="navbar-icon-button help-menu-button"
+                label={props.tab_label ?? $t({defaultMessage: "Help menu"})}
+                button_class={
+                    props.tab_label === undefined
+                        ? "navbar-icon-button help-menu-button"
+                        : "phone-tab help-menu-button"
+                }
                 tooltip_hotkey="G ←"
                 menu_class="help-menu"
-                button={<HelpIcon class="app-icon" />}
+                button={
+                    <MenuButtonContent
+                        icon={<HelpIcon class="app-icon" />}
+                        tab_label={props.tab_label}
+                    />
+                }
             >
                 <NavbarMenuLink
                     href={server_page_url("/help/")}
@@ -146,6 +175,8 @@ export function HelpMenu(props: {menu_ref?: (element: HTMLElement) => void}): JS
 
 export function GearMenu(props: {
     menu_ref?: (element: HTMLElement) => void;
+    // As HelpMenu's.
+    tab_label?: string | undefined;
     // Whether to load the controls the menu shares with the settings.
     loads_appearance_controls: boolean;
 }): JSX.Element {
@@ -198,11 +229,20 @@ export function GearMenu(props: {
                 menu = element;
                 props.menu_ref?.(element);
             }}
-            label={$t({defaultMessage: "Main menu"})}
-            button_class="navbar-icon-button gear-menu-button"
+            label={props.tab_label ?? $t({defaultMessage: "Main menu"})}
+            button_class={
+                props.tab_label === undefined
+                    ? "navbar-icon-button gear-menu-button"
+                    : "phone-tab gear-menu-button"
+            }
             tooltip_hotkey="G"
             menu_class="gear-menu"
-            button={<GearIcon class="app-icon" />}
+            button={
+                <MenuButtonContent
+                    icon={<GearIcon class="app-icon" />}
+                    tab_label={props.tab_label}
+                />
+            }
             header={
                 <div class="gear-menu-header">
                     <div class="gear-menu-realm-name">{state.realm.realm_name}</div>
