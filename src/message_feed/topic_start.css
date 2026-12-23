@@ -1,0 +1,35 @@
+/* Where a topic begins, above its first day. */
+
+.topic-start {
+    padding: 40px var(--message-row-padding-inline) 0;
+}
+
+.topic-start-icon {
+    display: block;
+    width: calc(var(--scaled-px) * 56);
+    height: calc(var(--scaled-px) * 56);
+    padding: calc(var(--scaled-px) * 14);
+    box-sizing: border-box;
+    background-color: var(--color-background-title-tile);
+    border-radius: calc(var(--scaled-px) * 16);
+}
+
+.topic-start-name {
+    margin: 16px 0 0;
+    font-size: calc(var(--scaled-px) * 22);
+    font-weight: 600;
+    line-height: calc(var(--scaled-px) * 28);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+}
+
+.topic-start-text {
+    margin: 4px 0 0;
+    line-height: calc(var(--scaled-px) * 22);
+    color: var(--color-text-muted);
+}
+
+.topic-start-channel {
+    font-weight: 500;
+    color: var(--color-text-default);
+}
