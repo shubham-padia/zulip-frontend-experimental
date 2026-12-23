@@ -53,6 +53,21 @@ describe("scroll_to_date_suggestions", () => {
         // day's first message.
         expect(suggestions[1]!.message_id).toBe(31);
     });
+
+    it("suggests another day in place of the clicked one", () => {
+        const messages = Array.from({length: 10}, (_, index) => ({
+            id: index + 1,
+            timestamp: noon(2026, 11, index + 1),
+        }));
+        const labels = (clicked: number): string[] =>
+            scroll_to_date_suggestions(messages, clicked, now).map(({label}) => label);
+        const not_clicked = labels(noon(2026, 11, 20));
+        expect(not_clicked).toHaveLength(4);
+        expect(not_clicked).toContain("November 4");
+        const clicked = labels(noon(2026, 11, 4));
+        expect(clicked).toHaveLength(4);
+        expect(clicked).not.toContain("November 4");
+    });
 });
 
 describe("loaded_message_at", () => {
