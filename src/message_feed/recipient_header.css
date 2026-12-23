@@ -121,9 +121,18 @@
     margin-inline: var(--recipient-header-icon-margin-inline);
     width: calc(var(--scaled-px) * 18);
     height: calc(var(--scaled-px) * 18);
-    color: var(
-        --color-recipient-channel,
-        var(--color-recipient-channel-fallback)
+    /* As channel_icon_color. */
+    color: light-dark(
+        color-mix(
+            in srgb,
+            var(
+                    --color-recipient-channel,
+                    var(--color-recipient-channel-fallback)
+                )
+                76%,
+            hsl(0deg 0% 0%)
+        ),
+        var(--color-recipient-channel, var(--color-recipient-channel-fallback))
     );
 }
 

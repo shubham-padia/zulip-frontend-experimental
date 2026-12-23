@@ -6,7 +6,7 @@
 import type {JSX} from "@solidjs/web";
 import {createMemo} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {channel_icon_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon} from "../icons.tsx";
 import type {Pill} from "../pills/pill_input.tsx";
@@ -30,7 +30,7 @@ export function InviteChannelPillInput(props: {
     }
 
     function color(channel_id: number): string | undefined {
-        return vivid_channel_color(state.channels[channel_id]?.color);
+        return channel_icon_color(state.channels[channel_id]?.color);
     }
 
     const pills = createMemo((): Pill[] =>

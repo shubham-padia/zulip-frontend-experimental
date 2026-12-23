@@ -7,7 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
-import {vivid_channel_color} from "../channel_color.ts";
+import {channel_icon_color} from "../channel_color.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {LoadingIndicator} from "../controls/load_status.tsx";
 import {$t} from "../i18n.ts";
@@ -159,7 +159,7 @@ export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.
                                             <span
                                                 class="user-profile-row-icon"
                                                 style={{
-                                                    color: vivid_channel_color(
+                                                    color: channel_icon_color(
                                                         state.channels[channel.stream_id]?.color,
                                                     ),
                                                 }}

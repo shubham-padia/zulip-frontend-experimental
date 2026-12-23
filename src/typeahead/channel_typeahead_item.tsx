@@ -3,7 +3,7 @@
 
 import type {JSX} from "@solidjs/web";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {channel_icon_color} from "../channel_color.ts";
 import {ChannelIcon} from "../icons.tsx";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import type {Channel, ChannelInfo} from "../state/types.ts";
@@ -21,7 +21,7 @@ export function ChannelTypeaheadItem(props: {
                 <span
                     class="typeahead-item-channel-icon"
                     style={{
-                        "--typeahead-icon-color": vivid_channel_color(
+                        "--typeahead-icon-color": channel_icon_color(
                             is_subscribed_channel(props.channel) ? props.channel.color : undefined,
                         ),
                     }}
