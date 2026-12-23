@@ -232,8 +232,14 @@
             opacity: 1;
         }
 
-        .channels-overlay-row:not(:hover, :focus-within) > &:not([aria-busy]) {
+        .channels-overlay-row:not(:hover) > &:not([aria-busy]) {
             opacity: 0;
+        }
+
+        /* A channel opened with the mouse or by its address has the
+           focus too. */
+        .keyboard-used .channels-overlay-row:focus-within > &:not(:disabled) {
+            opacity: 1;
         }
     }
 
@@ -293,7 +299,10 @@
 }
 
 /* A long name ends before the button over it. */
-.channels-overlay-row:has(> .action-button-quiet):is(:hover, :focus-within)
+:is(
+        .channels-overlay-row:hover,
+        .keyboard-used .channels-overlay-row:focus-within
+    ):has(> .action-button-quiet)
     .channels-overlay-row-name {
     @media (hover: hover) {
         margin-inline-end: calc(var(--scaled-px) * 100);
