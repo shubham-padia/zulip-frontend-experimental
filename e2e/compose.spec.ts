@@ -190,7 +190,8 @@ test("opens, closes with Esc and keeps the draft", async ({page, me}) => {
     await page.keyboard.press("Escape");
     await expect(textarea).toHaveCount(0);
     const reply = page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`});
-    await expect(reply).toBeFocused();
+    // The keys act on the page again.
+    await expect(page.locator("body")).toBeFocused();
     await reply.click();
     await expect(textarea).toHaveValue("A draft to keep ");
     await page.getByRole("button", {name: "Cancel compose"}).click();
