@@ -110,35 +110,6 @@
     line-height: 1.5385;
 }
 
-/* Beside a field's label: "Reset users to default". */
-.settings-reset-users-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: calc(var(--scaled-px) * 22);
-    height: calc(var(--scaled-px) * 22);
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--color-text-settings-muted);
-    cursor: pointer;
-}
-
-.settings-reset-users-button:hover {
-    background-color: var(--color-background-settings-close-hover);
-    color: var(--color-text-settings);
-}
-
-.settings-reset-users-button:focus-visible {
-    outline: 2px solid var(--color-border-settings-field-focus);
-}
-
-.settings-reset-users-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
-}
-
 .settings-select-row {
     display: flex;
     gap: 6px;

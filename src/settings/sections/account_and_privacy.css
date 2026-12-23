@@ -16,41 +16,11 @@
     cursor: default;
 }
 
-.account-email-editable .account-email-input.settings-text-input {
-    padding-inline-end: calc(var(--scaled-px) * 40);
-}
-
-/* The edit button: a 28px ghost icon button inside the field's
-   right end. (34px field - 28px button) / 2 = 3px */
+/* At the end of the field. */
 .account-email-edit {
     position: absolute;
-    top: 3px;
-    inset-inline-end: 3px;
-    display: grid;
-    place-items: center;
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 28);
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--color-text-settings-muted);
-    cursor: pointer;
-}
-
-.account-email-edit:hover,
-.account-email-edit:focus-visible {
-    background-color: var(--color-background-settings-button-neutral-hover);
-    color: var(--color-text-settings);
-}
-
-.account-email-edit:focus-visible {
-    outline: 2px solid var(--color-border-settings-field-focus);
-}
-
-.account-email-edit-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
+    inset-block-start: calc(var(--scaled-px) * 3);
+    inset-inline-end: calc(var(--scaled-px) * 3);
 }
 
 .account-email-status {

@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, createUniqueId} from "solid-js";
 import * as z from "zod/mini";
 
+import {IconButton} from "../../controls/icon_button.tsx";
 import {$t} from "../../i18n.ts";
 import {CloseIcon, ExternalLinkIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -182,16 +183,16 @@ function ProfileFieldInput(props: {
                                 }}
                             />
                             <Show when={editable() && value() !== ""}>
-                                <button
-                                    type="button"
+                                <IconButton
                                     class="profile-date-clear"
-                                    aria-label={$t({defaultMessage: "Clear date"})}
+                                    label={$t({defaultMessage: "Clear date"})}
+                                    tooltip={false}
+                                    icon={CloseIcon}
+                                    size="small"
                                     onClick={() => {
                                         save(undefined);
                                     }}
-                                >
-                                    <CloseIcon class="profile-date-clear-icon" />
-                                </button>
+                                />
                             </Show>
                         </span>
                     </Match>

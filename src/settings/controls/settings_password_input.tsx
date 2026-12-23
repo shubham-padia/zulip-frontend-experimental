@@ -5,8 +5,9 @@
 import "./settings_password_input.css";
 
 import type {JSX} from "@solidjs/web";
-import {createSignal} from "solid-js";
+import {Show, createSignal} from "solid-js";
 
+import {IconButton} from "../../controls/icon_button.tsx";
 import {$t} from "../../i18n.ts";
 import {EyeIcon, EyeOffIcon} from "../../icons.tsx";
 
@@ -40,30 +41,23 @@ export function SettingsPasswordInput(props: {
                     props.on_input(event.currentTarget.value);
                 }}
             />
-            <button
-                type="button"
+            <IconButton
                 class="settings-password-input-toggle"
-                aria-label={
+                label={
                     visible()
                         ? $t({defaultMessage: "Hide password"})
                         : $t({defaultMessage: "Show password"})
                 }
-                data-tooltip={
-                    visible()
-                        ? $t({defaultMessage: "Hide password"})
-                        : $t({defaultMessage: "Show password"})
-                }
+                icon={(icon) => (
+                    <Show when={visible()} fallback={<EyeOffIcon class={icon.class} />}>
+                        <EyeIcon class={icon.class} />
+                    </Show>
+                )}
                 aria-pressed={visible() ? "true" : "false"}
                 onClick={() => {
                     set_visible(!visible());
                 }}
-            >
-                {visible() ? (
-                    <EyeIcon class="settings-password-input-icon" />
-                ) : (
-                    <EyeOffIcon class="settings-password-input-icon" />
-                )}
-            </button>
+            />
         </span>
     );
 }
