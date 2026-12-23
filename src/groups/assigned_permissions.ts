@@ -3,8 +3,6 @@
 // of the organization, of channels and of other groups that name the
 // group, or a group that contains it.
 
-import * as z from "zod/mini";
-
 import {group_setting_value_schema} from "../api/register.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {
@@ -19,6 +17,7 @@ import {
 } from "../settings/realm_group_setting_labels.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {get_unsorted_subs} from "../state/channel_info.ts";
+import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
 import {is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {get_user_group_from_name, is_subgroup_of_target_group} from "../state/user_groups.ts";
@@ -68,25 +67,6 @@ export function value_without_group(
         : (get_user_group_from_name("role:nobody", state)?.id ?? rest);
 }
 
-const allows_nobody_schema = z.record(
-    z.string(),
-    z.record(z.string(), z.object({allow_nobody_group: z.boolean()})),
-);
-
-function allows_nobody(
-    state: AppState,
-    setting_type: "realm" | "stream" | "group",
-    setting: string,
-): boolean {
-    return (
-        read_setting(
-            state.settings_data,
-            "server_supported_permission_settings",
-            allows_nobody_schema,
-        )?.[setting_type]?.[setting]?.allow_nobody_group ?? true
-    );
-}
-
 // The group that contains this one and is given the permission.
 function find_supergroup(
     state: AppState,
@@ -129,7 +109,9 @@ function assigned_permissions<Setting extends string>(
             return {
                 ...permission,
                 kept_because:
-                    is_sole_holder && !allows_nobody(state, setting_type, setting)
+                    is_sole_holder &&
+                    get_group_permission_setting_config(setting, setting_type, state)
+                        ?.allow_nobody_group === false
                         ? {type: "sole_holder"}
                         : undefined,
             };

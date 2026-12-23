@@ -149,20 +149,6 @@ describe("creatable_channel_privacies", () => {
     });
 });
 
-// The server's configuration of the group settings that these
-// checks read, as the development server sends it.
-const permission_settings = {
-    stream: {
-        can_administer_channel_group: {allow_everyone_group: false},
-        can_add_subscribers_group: {allow_everyone_group: false},
-        can_remove_subscribers_group: {allow_everyone_group: true},
-    },
-    realm: {
-        can_add_subscribers_group: {allow_everyone_group: false},
-        can_set_topics_policy_group: {allow_everyone_group: false},
-    },
-};
-
 function settings_state(options: {role?: number} = {}): AppState {
     const state = state_for({is_guest: options.role === 600});
     state.users[11] = make_user({
@@ -171,7 +157,6 @@ function settings_state(options: {role?: number} = {}): AppState {
         is_guest: options.role === 600,
     });
     state.settings_data = {
-        server_supported_permission_settings: permission_settings,
         realm_can_add_subscribers_group: 11,
         realm_can_set_topics_policy_group: 14,
     };

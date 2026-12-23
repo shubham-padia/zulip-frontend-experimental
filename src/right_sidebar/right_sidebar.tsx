@@ -9,6 +9,7 @@ import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon} from "../icons.tsx";
+import {can_invite_users} from "../invite/invite_form.ts";
 import {invite_hash} from "../invite/invite_state.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
@@ -18,7 +19,7 @@ import {LoadingRows} from "../views/loading_rows.tsx";
 
 import {create_buddy_cursor} from "./buddy_cursor.ts";
 import type {BuddyListData} from "./buddy_data.ts";
-import {buddy_list_place, can_invite_to_organization} from "./buddy_data.ts";
+import {buddy_list_place} from "./buddy_data.ts";
 import {BuddyFilter} from "./buddy_filter.tsx";
 import {
     all_subscribers_link,
@@ -330,7 +331,7 @@ export function RightSidebar(props: {
                         </Show>
                     </Match>
                 </Switch>
-                <Show when={can_invite_to_organization(state)}>
+                <Show when={can_invite_users(state)}>
                     <a class="buddy-list-invite-link" href={invite_hash}>
                         {$t({defaultMessage: "Invite to organization"})}
                     </a>

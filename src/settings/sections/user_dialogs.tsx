@@ -8,18 +8,16 @@ import "./user_dialogs.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 
-import {group_setting_value_schema} from "../../api/register.ts";
 import {deactivate_user, reactivate_user} from "../../api/user_profile.ts";
 import {$t} from "../../i18n.ts";
 import {focus_submit} from "../../layout/dialog.tsx";
 import {use_app} from "../../state/app_context.ts";
-import {is_user_in_setting_group} from "../../state/user_groups.ts";
+import {user_has_permission_for_group_setting} from "../../state/permissions.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {deactivate_own_user} from "../api/account.ts";
 import {get_invites} from "../api/users.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsCheckbox} from "../settings_controls.tsx";
-import {read_setting} from "../settings_data.ts";
 
 // What else deactivating a user may delete, as the web app's
 // settings_config.user_deactivation_action_values.
@@ -80,14 +78,14 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
             .toSorted((a, b) => a.localeCompare(b)),
     );
     // Messages may be deleted only by who may delete any message.
-    const can_delete_messages = createMemo(() => {
-        const group = read_setting(
-            state.settings_data,
-            "realm_can_delete_any_message_group",
-            group_setting_value_schema,
-        );
-        return group !== undefined && is_user_in_setting_group(group, state.current_user_id, state);
-    });
+    const can_delete_messages = createMemo(() =>
+        user_has_permission_for_group_setting(
+            state.realm.realm_can_delete_any_message_group,
+            "can_delete_any_message_group",
+            "realm",
+            state,
+        ),
+    );
     const [send_email, set_send_email] = createSignal(false);
     const [comment, set_comment] = createSignal("");
     const [chosen, set_chosen] = createSignal<Record<string, true>>({});

@@ -14,6 +14,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import {get_group_permission_setting_config} from "../../state/group_permission_settings.ts";
 import {is_setting_group_empty} from "../../state/user_groups.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
 import {create_pending_changes} from "../pending_changes.tsx";
@@ -24,7 +25,7 @@ import {
     has_billing_access,
     realm_plan_type,
 } from "../realm_plan.ts";
-import {get_realm_permission_config, system_group_options} from "../realm_settings_data.ts";
+import {system_group_options} from "../realm_settings_data.ts";
 import {SettingsCheckbox, SettingsField, SettingsSelect} from "../settings_controls.tsx";
 import {UpgradeBanner} from "../upgrade_banner.tsx";
 
@@ -98,7 +99,7 @@ function ChannelPermissions(): JSX.Element {
     const plan_is_not_limited = use_realm_setting("zulip_plan_is_not_limited", z.boolean(), true);
     const waiting_period = use_realm_setting("realm_waiting_period_threshold", z.number(), 0);
     const web_public_config = createMemo(() =>
-        get_realm_permission_config(state.settings_data, "can_create_web_public_channel_group"),
+        get_group_permission_setting_config("can_create_web_public_channel_group", "realm", state),
     );
     const topics_policy_label = (): string =>
         $t(
@@ -363,7 +364,7 @@ function GuestSettings(): JSX.Element {
             : $t({defaultMessage: "This feature is available on Zulip Cloud Plus."});
     };
     const access_config = createMemo(() =>
-        get_realm_permission_config(state.settings_data, "can_access_all_users_group"),
+        get_group_permission_setting_config("can_access_all_users_group", "realm", state),
     );
     return (
         <RealmSubsection
