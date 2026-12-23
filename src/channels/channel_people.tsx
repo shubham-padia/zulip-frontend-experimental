@@ -7,6 +7,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, onSettled} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {avatar_url_by_id} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
@@ -51,7 +52,7 @@ export function ChannelPeople(props: {
                         {(user_id) => (
                             <img
                                 class="channel-people-picture"
-                                src={state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`}
+                                src={avatar_url_by_id(user_id, state.users)}
                                 alt=""
                             />
                         )}

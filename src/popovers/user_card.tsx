@@ -13,6 +13,7 @@ import {PresenceDot} from "../controls/presence_dot.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {BotIcon, MessageSquareIcon} from "../icons.tsx";
+import {user_avatar_url} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import {presence_status} from "../state/presence.ts";
 import type {User} from "../state/types.ts";
@@ -85,11 +86,7 @@ function DeletedUserCard(props: {
         >
             <div class="user-card-header">
                 <span class="user-card-avatar-container">
-                    <img
-                        class="user-card-avatar"
-                        src={props.user.avatar_url ?? `/avatar/${props.user.user_id}`}
-                        alt=""
-                    />
+                    <img class="user-card-avatar" src={user_avatar_url(props.user)} alt="" />
                 </span>
                 <div class="user-card-header-text">
                     <div class="user-card-name">

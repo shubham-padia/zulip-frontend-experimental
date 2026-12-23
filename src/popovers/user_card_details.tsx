@@ -13,6 +13,7 @@ import {ExternalAccountIcon} from "../external_accounts/external_account_icon.ts
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {ClockIcon, DismissIcon, MailIcon} from "../icons.tsx";
+import {user_avatar_url} from "../people.ts";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {User} from "../state/types.ts";
@@ -288,7 +289,7 @@ export function UserCardDetails(props: {
                             >
                                 <img
                                     class="user-card-user-chip-avatar"
-                                    src={owner().avatar_url ?? `/avatar/${owner().user_id}`}
+                                    src={user_avatar_url(owner())}
                                     alt=""
                                 />
                                 <span dir="auto" class="user-card-user-chip-name">

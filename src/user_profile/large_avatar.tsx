@@ -6,6 +6,7 @@
 import type {JSX} from "@solidjs/web";
 import {createEffect, createMemo, createSignal} from "solid-js";
 
+import {user_avatar_url} from "../people.ts";
 import type {User} from "../state/types.ts";
 
 const GRAVATAR_ORIGIN = "https://secure.gravatar.com";
@@ -26,7 +27,7 @@ export function medium_avatar_url(
 }
 
 export function LargeAvatar(props: {user: User; class: JSX.ClassValue}): JSX.Element {
-    const small_url = (): string => props.user.avatar_url ?? `/avatar/${props.user.user_id}`;
+    const small_url = (): string => user_avatar_url(props.user);
     const medium_url = createMemo(() => medium_avatar_url(props.user));
     const [loaded_url, set_loaded_url] = createSignal<string>();
     createEffect(medium_url, (url) => {
