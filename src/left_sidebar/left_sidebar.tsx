@@ -17,47 +17,33 @@ import {
 } from "solid-js";
 
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
-import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {can_create_channels} from "../channels/channel_permissions.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {ChannelIcon, SearchIcon} from "../icons.tsx";
+import {SearchIcon} from "../icons.tsx";
 import {is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
-import {
-    SidebarPopoverButton,
-    open_sidebar_popover_at_pointer,
-} from "../popovers/sidebar_popover_buttons.tsx";
 import {is_resolved} from "../resolved_topic.ts";
 import {
     history_entry_shows_all_topics,
     set_history_entry_shows_all_topics,
 } from "../routing/history_entry.ts";
-import {open_channel_topic_list, open_narrow} from "../routing/open_view.ts";
+import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {topics_with_local_echoes} from "../state/local_echoes.ts";
-import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {Channel} from "../state/types.ts";
-import type {CountDisplay} from "../state/unread_counts.ts";
-import {
-    channel_count_display,
-    is_same_count_display,
-    section_count_display,
-    shared_unread_counts,
-    topic_unread_count,
-} from "../state/unread_counts.ts";
+import {shared_unread_counts} from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
-import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
+import {draw_rows_near} from "../views/lazy_rows.tsx";
 
-import {channel_click_narrow} from "./channel_click.ts";
-import type {ChannelSection} from "./channel_sort.ts";
+import {ChannelListContext} from "./channel_list_context.ts";
+import type {ChannelListContextValue} from "./channel_list_context.ts";
+import {ChannelSectionView} from "./channel_section.tsx";
 import {
     folder_id_of,
     name_matches_search_term,
@@ -77,15 +63,14 @@ import {
 } from "./left_sidebar_menu_buttons.tsx";
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
 import {get_sidebar_views, primary_condensed_views} from "./navigation_views.ts";
-import {NewTopicButton, NewTopicRow} from "./new_topic_button.tsx";
 import {use_new_unread_highlight} from "./new_unread_highlight.ts";
+import {open_clicked_channel} from "./open_clicked_channel.ts";
 import {create_row_cursor} from "./row_cursor.ts";
 import {sidebar_narrow, sidebar_narrow_view} from "./sidebar_narrow.ts";
-import {CountMarks, UnreadCount} from "./sidebar_row_parts.tsx";
-import {SidebarSection} from "./sidebar_section.tsx";
+import {UnreadCount} from "./sidebar_row_parts.tsx";
 import {use_stuck_headings} from "./stuck_headings.ts";
 import type {TopicMenuHook} from "./topic_list.tsx";
-import {TopicList, sidebar_topic_menu} from "./topic_list.tsx";
+import {sidebar_topic_menu} from "./topic_list.tsx";
 import type {TopicList as TopicListData, TopicStateFilter} from "./topic_list_data.ts";
 import {
     get_topic_list,
@@ -95,6 +80,7 @@ import {
     topic_matches_search_term,
 } from "./topic_list_data.ts";
 import {ViewsSection} from "./views_section.tsx";
+import {ZoomedChannel} from "./zoomed_channel.tsx";
 import {ZoomedDms} from "./zoomed_dms.tsx";
 import {ZoomedTopicsHeader} from "./zoomed_topics.tsx";
 
@@ -144,7 +130,7 @@ export function LeftSidebar(props: {
     let topic_filter_input: HTMLInputElement | undefined;
     let filter_input: HTMLInputElement | undefined;
 
-    const {counts, mentions} = shared_unread_counts(state);
+    const {counts} = shared_unread_counts(state);
     const current = createMemo(() => sidebar_narrow(props.narrow, state), {
         equals: (a, b) => a?.channel_id === b?.channel_id && a?.topic === b?.topic,
     });
@@ -185,9 +171,6 @@ export function LeftSidebar(props: {
         }
         return sidebar_narrow_view(narrow, state.current_user_id);
     });
-    // As in Zulip, the channel is highlighted unless a topic is.
-    const is_channel_view = (channel_id: number): boolean =>
-        current_channel_id() === channel_id && current_topic() === undefined;
     const active_dm_key = createMemo(() => active_conversation_key(props.narrow, state));
 
     const is_topic_muted = (channel_id: number, topic: string): boolean =>
@@ -223,11 +206,6 @@ export function LeftSidebar(props: {
         const channel = channel_id === undefined ? undefined : state.channels[channel_id];
         return channel === undefined ? undefined : channel_topic_list(channel);
     });
-
-    const can_post_in = (channel: Channel): boolean =>
-        !state.is_spectator && can_post_messages_in_channel(state, channel);
-    const channel_feed_hash = (channel: Channel): string =>
-        narrow_to_hash({kind: "channel", channel_id: channel.stream_id}, url_context);
 
     // Zooms in to a channel's topics, going to the channel first if
     // it is not the current one.
@@ -423,22 +401,12 @@ export function LeftSidebar(props: {
         search_term() === "" && all_views().some((view) => !view.is_pinned);
     const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));
 
-    const channels_count = (channels: readonly Channel[]): CountDisplay =>
-        section_count_display(
-            counts(),
-            mentions(),
-            channels.map((channel) => channel.stream_id),
-            state.user_settings.web_stream_unreads_count_display_policy,
-        );
-
     const has_matches = (): boolean =>
         views().length > 0 ||
         show_dm_section() ||
         sections().length > 0 ||
         offers_topic_search(search_term());
 
-    // Opens what a click on the channel leads to, as the user's
-    // web_channel_default_view says.
     async function open_channel(channel_id: number): Promise<void> {
         // A channel in a collapsed section is there to click on only
         // while it is the current one; its section opens, as Zulip's
@@ -454,282 +422,25 @@ export function LeftSidebar(props: {
             collapsed_sections.toggle(section.id);
         }
         set_search_text("");
-        const target = (): Narrow | "list_of_topics" | "fetch_topics" => {
-            const channel = state.channels[channel_id];
-            const topics = state.topics[channel_id] ?? [];
-            return channel_click_narrow({
-                channel_id,
-                default_view: state.user_settings.web_channel_default_view,
-                current_narrow: props.narrow,
-                is_empty_topic_only: is_empty_topic_only_channel(channel, state.realm),
-                topics:
-                    topics.length === 0
-                        ? undefined
-                        : get_topic_list(topics, {
-                              active_topic: undefined,
-                              unread_count: (topic) =>
-                                  topic_unread_count(counts(), channel_id, topic),
-                              visibility_policy: (topic) =>
-                                  get_visibility_policy(state, channel_id, topic),
-                              channel_is_muted: channel?.is_muted ?? false,
-                              topics_with_unread_mentions: topics_with_unread_mentions(
-                                  state,
-                                  channel_id,
-                              ),
-                              zoomed: false,
-                              search_term: "",
-                              empty_topic_display_name: state.realm.realm_empty_topic_display_name,
-                          }).items,
-            });
-        };
-        let narrow = target();
-        if (narrow === "list_of_topics") {
-            open_channel_topic_list(state, channel_id);
-            return;
-        }
-        if (narrow === "fetch_topics") {
-            try {
-                await actions.refresh_topics(channel_id);
-                narrow = target();
-            } catch {
-                // The channel feed still shows the channel.
-                narrow = {kind: "channel", channel_id};
-            }
-            if (narrow === "fetch_topics" || narrow === "list_of_topics") {
-                narrow = {kind: "channel", channel_id};
-            }
-        }
-        open_narrow(state, narrow);
+        await open_clicked_channel(channel_id, {state, actions}, () => props.narrow);
     }
 
-    // A zoomed-in channel's row shows all its topics, and no button to
-    // search them.
-    function ChannelRow(row_props: {channel: Channel; zoomed?: boolean}): JSX.Element {
-        const channel = (): Channel => row_props.channel;
-        // From a topic, a click on its channel leads to all of it.
-        const click_hint = (): {text: string; key: string} | undefined => {
-            const place = narrow_place(props.narrow);
-            if (place.topic === undefined || place.channel_id !== channel().stream_id) {
-                return undefined;
-            }
-            return state.user_settings.web_channel_default_view === "list_of_topics"
-                ? {text: $t({defaultMessage: "Go to list of topics"}), key: "Y"}
-                : {text: $t({defaultMessage: "Go to channel feed"}), key: "S"};
-        };
-        // Each row recomputes on any unread change, but updates its
-        // count and classes only when its own display changes.
-        const display = createMemo(
-            (): CountDisplay =>
-                channel_count_display(
-                    counts(),
-                    mentions(),
-                    channel().stream_id,
-                    state.user_settings.web_stream_unreads_count_display_policy,
-                ),
-            {equals: is_same_count_display},
-        );
-        const shown_topics = createMemo((): TopicListData | undefined => {
-            if (row_props.zoomed === true || channel().stream_id === current_channel_id()) {
+    const channel_list: ChannelListContextValue = {
+        narrow: () => props.narrow,
+        current_channel_id,
+        // As in Zulip, the channel is highlighted unless a topic is.
+        is_channel_view: (channel_id) =>
+            current_channel_id() === channel_id && current_topic() === undefined,
+        shown_topics(channel, zoomed) {
+            if (zoomed || channel.stream_id === current_channel_id()) {
                 return topic_list();
             }
-            return is_topic_search() ? channel_topic_list(channel()) : undefined;
-        });
-        return (
-            <li
-                class={[
-                    "left-sidebar-item",
-                    "channel-item",
-                    {
-                        "is-active": is_channel_view(channel().stream_id),
-                        "is-muted": channel().is_muted,
-                        "has-unread": display().count > 0,
-                    },
-                ]}
-                style={{"--color-sidebar-channel": vivid_channel_color(channel().color)}}
-            >
-                <a
-                    class="left-sidebar-row channel-row text-selectable-link"
-                    draggable="false"
-                    data-channel-id={channel().stream_id}
-                    href={narrow_to_hash(
-                        {kind: "channel", channel_id: channel().stream_id},
-                        url_context,
-                    )}
-                    aria-current={is_channel_view(channel().stream_id) ? "page" : undefined}
-                    onClick={(event) => {
-                        // A modified click opens the link's channel
-                        // feed, in a new tab or window.
-                        if (event.metaKey || event.ctrlKey || event.shiftKey) {
-                            return;
-                        }
-                        event.preventDefault();
-                        void open_channel(channel().stream_id);
-                    }}
-                    onContextMenu={(event) => {
-                        open_sidebar_popover_at_pointer(
-                            {kind: "channel", channel_id: channel().stream_id},
-                            event,
-                        );
-                    }}
-                >
-                    <ChannelIcon class="channel-icon" channel={channel()} />
-                    <span
-                        dir="auto"
-                        class="row-name"
-                        data-tooltip={click_hint()?.text ?? channel().name}
-                        data-tooltip-hotkey={click_hint()?.key}
-                        data-tooltip-slow=""
-                        data-tooltip-truncated={click_hint() === undefined ? "" : undefined}
-                    >
-                        {channel().name}
-                    </span>
-                    <CountMarks display={display()} />
-                </a>
-                <Show when={row_props.zoomed !== true}>
-                    <button
-                        type="button"
-                        class="channel-search-topics-button"
-                        aria-label={$t({defaultMessage: "Search topics"})}
-                        data-tooltip={$t({defaultMessage: "Search topics"})}
-                        onClick={() => {
-                            zoom_in(channel().stream_id);
-                        }}
-                    >
-                        <SearchIcon class="channel-search-topics-icon" />
-                    </button>
-                </Show>
-                <Show when={can_post_in(channel())}>
-                    <NewTopicButton
-                        channel={channel()}
-                        narrow={props.narrow}
-                        channel_hash={channel_feed_hash(channel())}
-                    />
-                </Show>
-                <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
-                <Show when={shown_topics()}>
-                    {(list) => (
-                        <TopicList
-                            channel={channel()}
-                            list={list()}
-                            on_show_all={
-                                row_props.zoomed === true
-                                    ? undefined
-                                    : () => {
-                                          zoom_in(channel().stream_id);
-                                      }
-                            }
-                            topic_menu={props.topic_menu ?? sidebar_topic_menu}
-                        />
-                    )}
-                </Show>
-            </li>
-        );
-    }
-
-    // The current channel's row is looked up in the document, to mark it
-    // and to scroll to it.
-    function ChannelRows(rows_props: {channels: readonly Channel[]}): JSX.Element {
-        return (
-            <LazyRows
-                each={rows_props.channels}
-                row_key={(channel) => channel.stream_id}
-                always_draw={(channel) => channel.stream_id === current_channel_id()}
-                as="li"
-            >
-                {(channel) => <ChannelRow channel={channel()} />}
-            </LazyRows>
-        );
-    }
-
-    function ChannelSectionView(section_props: {
-        section: ChannelSection;
-        action?: JSX.Element;
-    }): JSX.Element {
-        const section = (): ChannelSection => section_props.section;
-        const hidden_channels = (): Channel[] => [
-            ...section().muted_channels,
-            ...section().inactive_channels,
-        ];
-        // Pinned sections show their muted channels; others keep
-        // muted and inactive channels behind a toggle, except while
-        // filtering.
-        const hides_channels = (): boolean =>
-            section().id !== "pinned" && search_term() === "" && hidden_channels().length > 0;
-        const showing_hidden = (): boolean =>
-            !hides_channels() || collapsed_sections.shows_hidden_channels(section().id);
-        const toggle_label = (): string => {
-            const muted = section().muted_channels.length;
-            const inactive = section().inactive_channels.length;
-            if (muted > 0 && inactive > 0) {
-                return $t({defaultMessage: "{count} inactive or muted"}, {count: muted + inactive});
-            }
-            if (muted > 0) {
-                return $t({defaultMessage: "{count} muted"}, {count: muted});
-            }
-            return $t({defaultMessage: "{count} inactive"}, {count: inactive});
-        };
-        // The rows of the hidden channels would show their mentions.
-        const hidden_channels_count = (): CountDisplay => ({
-            ...channels_count(hidden_channels()),
-            is_muted: true,
-            mention: "none",
-        });
-        const current_hidden_channel = (): Channel | undefined =>
-            showing_hidden()
-                ? undefined
-                : hidden_channels().find((channel) => channel.stream_id === current_channel_id());
-        const current_channel = (): Channel | undefined =>
-            [...section().channels, ...hidden_channels()].find(
-                (channel) => channel.stream_id === current_channel_id(),
-            );
-        return (
-            <SidebarSection
-                title={section().title}
-                kind="folder"
-                class="left-sidebar-channel-section"
-                count={channels_count([...section().channels, ...hidden_channels()])}
-                collapsed={is_collapsed(section().id)}
-                on_toggle={() => {
-                    collapsed_sections.toggle(section().id);
-                }}
-                action={section_props.action}
-                pinned_rows={
-                    <Show when={current_channel()}>
-                        {(channel) => (
-                            <ul class="left-sidebar-list">
-                                <ChannelRow channel={channel()} />
-                            </ul>
-                        )}
-                    </Show>
-                }
-            >
-                <ul class="left-sidebar-list">
-                    <ChannelRows channels={section().channels} />
-                    <Show when={hides_channels()}>
-                        <li class="left-sidebar-item">
-                            <button
-                                type="button"
-                                class="left-sidebar-row left-sidebar-more-row left-sidebar-hidden-channels-toggle"
-                                aria-expanded={showing_hidden() ? "true" : "false"}
-                                onClick={() => {
-                                    collapsed_sections.toggle_hidden_channels(section().id);
-                                }}
-                            >
-                                <span class="row-name">{toggle_label()}</span>
-                                <Show when={!showing_hidden()}>
-                                    <CountMarks display={hidden_channels_count()} />
-                                </Show>
-                            </button>
-                        </li>
-                    </Show>
-                    <ChannelRows channels={showing_hidden() ? hidden_channels() : []} />
-                    <Show when={current_hidden_channel()}>
-                        {(channel) => <ChannelRow channel={channel()} />}
-                    </Show>
-                </ul>
-            </SidebarSection>
-        );
-    }
+            return is_topic_search() ? channel_topic_list(channel) : undefined;
+        },
+        topic_menu: () => props.topic_menu ?? sidebar_topic_menu,
+        open_channel,
+        zoom_in,
+    };
 
     // The rows and headings that show, in order. As in Zulip, the link
     // to browse channels is not one of them. The rows around the given
@@ -942,304 +653,308 @@ export function LeftSidebar(props: {
     });
 
     return (
-        <div
-            class={["left-sidebar", {"left-sidebar-topics-zoomed": zoomed_channel() !== undefined}]}
-        >
-            <div class="left-sidebar-top" hidden={dms_zoomed() || zoomed_channel() !== undefined}>
-                <label class="left-sidebar-filter">
-                    <SearchIcon class="left-sidebar-filter-icon" />
-                    <input
-                        ref={(element) => {
-                            filter_input = element;
-                        }}
-                        type="text"
-                        class="left-sidebar-filter-input"
-                        placeholder={$t({defaultMessage: "Filter left sidebar"})}
-                        aria-label={$t({defaultMessage: "Filter left sidebar"})}
-                        data-tooltip={$t({defaultMessage: "Filter left sidebar"})}
-                        data-tooltip-hotkey="Q"
-                        autocomplete="off"
-                        value={search_text()}
-                        onInput={(event) => {
-                            set_search_text(event.currentTarget.value);
-                        }}
-                        onFocus={() => {
-                            cursor.reset(search_term() !== "");
-                        }}
-                        onBlur={cursor.clear}
-                        onKeyDown={(event) => {
-                            // As in Zulip, Esc clears the filter and
-                            // leaves it.
-                            if (!cursor.handle_key(event) && event.key === "Escape") {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                set_search_text("");
-                                event.currentTarget.blur();
-                            }
-                        }}
-                    />
-                    <Show when={search_text() !== ""}>
-                        <FilterClearButton
-                            on_clear={() => {
-                                set_search_text("");
-                                filter_input?.focus();
-                            }}
-                        />
-                    </Show>
-                </label>
-                <Show when={!state.is_spectator}>
-                    <AddChannelsButton />
-                    <LeftSidebarMenuButton set_all_collapsed={collapsed_sections.set_all} />
-                </Show>
-            </div>
-            {/* As in Zulip, the direct messages' heading, with their
-                unread count, stays while the sidebar shows a channel's
-                topics. */}
-            <Show when={zoomed_channel() !== undefined && !state.is_spectator}>
-                <div class="left-sidebar-zoomed-dms">
-                    <DmSection narrow={props.narrow} collapsed={true} on_toggle={zoom_out_to_dms} />
-                </div>
-            </Show>
-            <Show when={zoomed_channel() !== undefined}>
-                <ZoomedTopicsHeader
-                    search_text={topic_search_text()}
-                    on_search_input={set_topic_search_text}
-                    state_filter={topic_state_filter()}
-                    on_state_filter={set_topic_state_filter}
-                    allow_resolved_filters={(state.topics[zoomed_channel_id() ?? -1] ?? []).some(
-                        (summary) => is_resolved(summary.topic),
-                    )}
-                    on_back={zoom_out}
-                    cursor={topic_cursor}
-                    input_ref={(element) => {
-                        topic_filter_input = element;
-                    }}
-                />
-            </Show>
+        <ChannelListContext value={channel_list}>
             <div
-                ref={(element) => {
-                    scroll_element = element;
-                }}
-                class="left-sidebar-scroll"
-                data-lazy-scroller=""
-                hidden={dms_zoomed()}
-                // As in Zulip, a drag does not pick up a row's link.
-                onDragStart={(event) => {
-                    event.preventDefault();
-                }}
-                onKeyDown={(event) => {
-                    move_focus_with_arrow_key(event, {
-                        rows: shown_rows(
-                            event.target instanceof Element ? event.target : undefined,
-                        ),
-                        row_beside: (element) =>
-                            element
-                                .closest(".left-sidebar-item, .left-sidebar-section-header")
-                                ?.querySelector<HTMLElement>(
-                                    ".left-sidebar-row, .left-sidebar-section-toggle",
-                                ),
-                    });
-                }}
+                class={[
+                    "left-sidebar",
+                    {"left-sidebar-topics-zoomed": zoomed_channel() !== undefined},
+                ]}
             >
                 <div
-                    ref={(element) => {
-                        glide_element = element;
-                    }}
-                    class="left-sidebar-glide"
-                    aria-hidden="true"
-                />
+                    class="left-sidebar-top"
+                    hidden={dms_zoomed() || zoomed_channel() !== undefined}
+                >
+                    <label class="left-sidebar-filter">
+                        <SearchIcon class="left-sidebar-filter-icon" />
+                        <input
+                            ref={(element) => {
+                                filter_input = element;
+                            }}
+                            type="text"
+                            class="left-sidebar-filter-input"
+                            placeholder={$t({defaultMessage: "Filter left sidebar"})}
+                            aria-label={$t({defaultMessage: "Filter left sidebar"})}
+                            data-tooltip={$t({defaultMessage: "Filter left sidebar"})}
+                            data-tooltip-hotkey="Q"
+                            autocomplete="off"
+                            value={search_text()}
+                            onInput={(event) => {
+                                set_search_text(event.currentTarget.value);
+                            }}
+                            onFocus={() => {
+                                cursor.reset(search_term() !== "");
+                            }}
+                            onBlur={cursor.clear}
+                            onKeyDown={(event) => {
+                                // As in Zulip, Esc clears the filter and
+                                // leaves it.
+                                if (!cursor.handle_key(event) && event.key === "Escape") {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    set_search_text("");
+                                    event.currentTarget.blur();
+                                }
+                            }}
+                        />
+                        <Show when={search_text() !== ""}>
+                            <FilterClearButton
+                                on_clear={() => {
+                                    set_search_text("");
+                                    filter_input?.focus();
+                                }}
+                            />
+                        </Show>
+                    </label>
+                    <Show when={!state.is_spectator}>
+                        <AddChannelsButton />
+                        <LeftSidebarMenuButton set_all_collapsed={collapsed_sections.set_all} />
+                    </Show>
+                </div>
+                {/* As in Zulip, the direct messages' heading, with their
+                unread count, stays while the sidebar shows a channel's
+                topics. */}
+                <Show when={zoomed_channel() !== undefined && !state.is_spectator}>
+                    <div class="left-sidebar-zoomed-dms">
+                        <DmSection
+                            narrow={props.narrow}
+                            collapsed={true}
+                            on_toggle={zoom_out_to_dms}
+                        />
+                    </div>
+                </Show>
+                <Show when={zoomed_channel() !== undefined}>
+                    <ZoomedTopicsHeader
+                        search_text={topic_search_text()}
+                        on_search_input={set_topic_search_text}
+                        state_filter={topic_state_filter()}
+                        on_state_filter={set_topic_state_filter}
+                        allow_resolved_filters={(
+                            state.topics[zoomed_channel_id() ?? -1] ?? []
+                        ).some((summary) => is_resolved(summary.topic))}
+                        on_back={zoom_out}
+                        cursor={topic_cursor}
+                        input_ref={(element) => {
+                            topic_filter_input = element;
+                        }}
+                    />
+                </Show>
                 <div
                     ref={(element) => {
-                        content_element = element;
+                        scroll_element = element;
                     }}
-                    class={[
-                        "left-sidebar-content",
-                        {"left-sidebar-content-with-dms": show_dm_section()},
-                    ]}
+                    class="left-sidebar-scroll"
+                    data-lazy-scroller=""
+                    hidden={dms_zoomed()}
+                    // As in Zulip, a drag does not pick up a row's link.
+                    onDragStart={(event) => {
+                        event.preventDefault();
+                    }}
+                    onKeyDown={(event) => {
+                        move_focus_with_arrow_key(event, {
+                            rows: shown_rows(
+                                event.target instanceof Element ? event.target : undefined,
+                            ),
+                            row_beside: (element) =>
+                                element
+                                    .closest(".left-sidebar-item, .left-sidebar-section-header")
+                                    ?.querySelector<HTMLElement>(
+                                        ".left-sidebar-row, .left-sidebar-section-toggle",
+                                    ),
+                        });
+                    }}
                 >
-                    <Show
-                        when={zoomed_channel()}
-                        fallback={
-                            <>
-                                <Show when={offers_topic_search(search_term())}>
-                                    <button
-                                        ref={(element) => {
-                                            topic_search_offer = element;
-                                        }}
-                                        type="button"
-                                        class="left-sidebar-row left-sidebar-topic-search-offer"
-                                        onClick={search_all_topics}
-                                    >
-                                        <SearchIcon class="view-icon" />
-                                        <span class="row-name">
-                                            {$t(
-                                                {
-                                                    defaultMessage:
-                                                        "Search all topics for ‘{query}’",
-                                                },
-                                                {query: search_term()},
-                                            )}
-                                        </span>
-                                    </button>
-                                </Show>
-                                <Show when={views().length > 0 || has_more_views()}>
-                                    <ViewsSection
-                                        views={views()}
-                                        condensed_views={condensed_views()}
-                                        has_more_views={has_more_views()}
-                                        current_view={current_view()}
-                                        collapsed={is_collapsed("views")}
-                                        on_toggle={() => {
-                                            collapsed_sections.toggle("views");
-                                        }}
-                                    />
-                                </Show>
-                                <Show when={show_dm_section()}>
-                                    <DmSection
-                                        narrow={props.narrow}
-                                        collapsed={is_collapsed("dms")}
-                                        on_toggle={toggle_dm_section}
-                                        pinned_rows={
-                                            <Show
-                                                when={dm_list().items.find(
-                                                    (item) => item.is_active,
-                                                )}
-                                            >
-                                                {(item) => (
-                                                    <ul class="left-sidebar-list">
-                                                        <DmRow item={item()} />
-                                                    </ul>
-                                                )}
-                                            </Show>
-                                        }
-                                    >
-                                        <ul class="left-sidebar-list">
-                                            <For each={dm_list().items} keyed={(item) => item.key}>
-                                                {(item) => <DmRow item={item()} />}
-                                            </For>
-                                            <Show when={dm_list().has_more}>
-                                                <li class="left-sidebar-item">
-                                                    <button
-                                                        ref={(element) => {
-                                                            more_dms_button = element;
-                                                        }}
-                                                        type="button"
-                                                        class="left-sidebar-row left-sidebar-more-row left-sidebar-more-dms"
-                                                        onClick={zoom_in_dms}
-                                                    >
-                                                        <span class="row-name">
-                                                            {$t({
-                                                                defaultMessage:
-                                                                    "More conversations",
-                                                            })}
-                                                        </span>
-                                                        <UnreadCount
-                                                            count={dm_list().more_unread_count}
-                                                        />
-                                                    </button>
-                                                </li>
-                                            </Show>
-                                        </ul>
-                                    </DmSection>
-                                </Show>
-                                <Show when={sections().length > 0}>
-                                    <hr class="left-sidebar-separator" />
-                                </Show>
-                                <For each={sections()} keyed={(section) => section.id}>
-                                    {(section, index) => (
-                                        <ChannelSectionView
-                                            section={section()}
-                                            // As in Zulip, beside the last channels
-                                            // heading, and each folder's.
-                                            action={
-                                                <Show when={!state.is_spectator}>
-                                                    <Show
-                                                        when={
-                                                            index() === sections().length - 1 ||
-                                                            (folder_id_of(section()) !==
-                                                                undefined &&
-                                                                can_create_channels(state))
-                                                        }
-                                                    >
-                                                        <BrowseChannelsButton
-                                                            folder_id={folder_id_of(section())}
-                                                        />
-                                                    </Show>
-                                                    <Show when={folder_id_of(section())}>
-                                                        {(folder_id) => (
-                                                            <FolderMenuButton
-                                                                folder_id={folder_id()}
-                                                            />
-                                                        )}
-                                                    </Show>
-                                                </Show>
-                                            }
-                                        />
-                                    )}
-                                </For>
-                                <Show when={search_term() === ""}>
-                                    <Show
-                                        when={state.is_spectator}
-                                        fallback={<BrowseChannelsLink />}
-                                    >
+                    <div
+                        ref={(element) => {
+                            glide_element = element;
+                        }}
+                        class="left-sidebar-glide"
+                        aria-hidden="true"
+                    />
+                    <div
+                        ref={(element) => {
+                            content_element = element;
+                        }}
+                        class={[
+                            "left-sidebar-content",
+                            {"left-sidebar-content-with-dms": show_dm_section()},
+                        ]}
+                    >
+                        <Show
+                            when={zoomed_channel()}
+                            fallback={
+                                <>
+                                    <Show when={offers_topic_search(search_term())}>
                                         <button
+                                            ref={(element) => {
+                                                topic_search_offer = element;
+                                            }}
                                             type="button"
-                                            class="left-sidebar-row left-sidebar-more-row left-sidebar-log-in"
-                                            onClick={actions.log_in}
+                                            class="left-sidebar-row left-sidebar-topic-search-offer"
+                                            onClick={search_all_topics}
                                         >
-                                            {$t({defaultMessage: "Log in to browse more"})}
+                                            <SearchIcon class="view-icon" />
+                                            <span class="row-name">
+                                                {$t(
+                                                    {
+                                                        defaultMessage:
+                                                            "Search all topics for ‘{query}’",
+                                                    },
+                                                    {query: search_term()},
+                                                )}
+                                            </span>
                                         </button>
                                     </Show>
-                                </Show>
-                                <Show when={!has_matches()}>
-                                    <p class="left-sidebar-empty">
-                                        {$t({defaultMessage: "No matches."})}
-                                    </p>
-                                </Show>
-                            </>
-                        }
-                    >
-                        {(channel) => (
-                            <>
-                                <ul class="left-sidebar-list">
-                                    <ChannelRow channel={channel()} zoomed />
-                                </ul>
-                                <Show
-                                    when={
+                                    <Show when={views().length > 0 || has_more_views()}>
+                                        <ViewsSection
+                                            views={views()}
+                                            condensed_views={condensed_views()}
+                                            has_more_views={has_more_views()}
+                                            current_view={current_view()}
+                                            collapsed={is_collapsed("views")}
+                                            on_toggle={() => {
+                                                collapsed_sections.toggle("views");
+                                            }}
+                                        />
+                                    </Show>
+                                    <Show when={show_dm_section()}>
+                                        <DmSection
+                                            narrow={props.narrow}
+                                            collapsed={is_collapsed("dms")}
+                                            on_toggle={toggle_dm_section}
+                                            pinned_rows={
+                                                <Show
+                                                    when={dm_list().items.find(
+                                                        (item) => item.is_active,
+                                                    )}
+                                                >
+                                                    {(item) => (
+                                                        <ul class="left-sidebar-list">
+                                                            <DmRow item={item()} />
+                                                        </ul>
+                                                    )}
+                                                </Show>
+                                            }
+                                        >
+                                            <ul class="left-sidebar-list">
+                                                <For
+                                                    each={dm_list().items}
+                                                    keyed={(item) => item.key}
+                                                >
+                                                    {(item) => <DmRow item={item()} />}
+                                                </For>
+                                                <Show when={dm_list().has_more}>
+                                                    <li class="left-sidebar-item">
+                                                        <button
+                                                            ref={(element) => {
+                                                                more_dms_button = element;
+                                                            }}
+                                                            type="button"
+                                                            class="left-sidebar-row left-sidebar-more-row left-sidebar-more-dms"
+                                                            onClick={zoom_in_dms}
+                                                        >
+                                                            <span class="row-name">
+                                                                {$t({
+                                                                    defaultMessage:
+                                                                        "More conversations",
+                                                                })}
+                                                            </span>
+                                                            <UnreadCount
+                                                                count={dm_list().more_unread_count}
+                                                            />
+                                                        </button>
+                                                    </li>
+                                                </Show>
+                                            </ul>
+                                        </DmSection>
+                                    </Show>
+                                    <Show when={sections().length > 0}>
+                                        <hr class="left-sidebar-separator" />
+                                    </Show>
+                                    <For each={sections()} keyed={(section) => section.id}>
+                                        {(section, index) => (
+                                            <ChannelSectionView
+                                                section={section()}
+                                                collapsed={is_collapsed(section().id)}
+                                                on_toggle={() => {
+                                                    collapsed_sections.toggle(section().id);
+                                                }}
+                                                shows_hidden_channels={collapsed_sections.shows_hidden_channels(
+                                                    section().id,
+                                                )}
+                                                on_toggle_hidden_channels={() => {
+                                                    collapsed_sections.toggle_hidden_channels(
+                                                        section().id,
+                                                    );
+                                                }}
+                                                is_searching={search_term() !== ""}
+                                                // As in Zulip, beside the last channels
+                                                // heading, and each folder's.
+                                                action={
+                                                    <Show when={!state.is_spectator}>
+                                                        <Show
+                                                            when={
+                                                                index() === sections().length - 1 ||
+                                                                (folder_id_of(section()) !==
+                                                                    undefined &&
+                                                                    can_create_channels(state))
+                                                            }
+                                                        >
+                                                            <BrowseChannelsButton
+                                                                folder_id={folder_id_of(section())}
+                                                            />
+                                                        </Show>
+                                                        <Show when={folder_id_of(section())}>
+                                                            {(folder_id) => (
+                                                                <FolderMenuButton
+                                                                    folder_id={folder_id()}
+                                                                />
+                                                            )}
+                                                        </Show>
+                                                    </Show>
+                                                }
+                                            />
+                                        )}
+                                    </For>
+                                    <Show when={search_term() === ""}>
+                                        <Show
+                                            when={state.is_spectator}
+                                            fallback={<BrowseChannelsLink />}
+                                        >
+                                            <button
+                                                type="button"
+                                                class="left-sidebar-row left-sidebar-more-row left-sidebar-log-in"
+                                                onClick={actions.log_in}
+                                            >
+                                                {$t({defaultMessage: "Log in to browse more"})}
+                                            </button>
+                                        </Show>
+                                    </Show>
+                                    <Show when={!has_matches()}>
+                                        <p class="left-sidebar-empty">
+                                            {$t({defaultMessage: "No matches."})}
+                                        </p>
+                                    </Show>
+                                </>
+                            }
+                        >
+                            {(channel) => (
+                                <ZoomedChannel
+                                    channel={channel()}
+                                    search_text={topic_search_text()}
+                                    has_no_matches={
                                         topic_list() === undefined &&
                                         (topic_search_text().trim() !== "" ||
                                             topic_state_filter() !== undefined)
                                     }
-                                >
-                                    <p class="left-sidebar-empty">
-                                        {$t({defaultMessage: "No topics match your filters."})}
-                                    </p>
-                                </Show>
-                                <Show
-                                    when={state.fetched_topics[channel().stream_id] === true}
-                                    fallback={
-                                        <p class="left-sidebar-loading-topics" role="status">
-                                            {$t({defaultMessage: "Loading…"})}
-                                        </p>
-                                    }
-                                >
-                                    <Show when={can_post_in(channel())}>
-                                        <NewTopicRow
-                                            channel={channel()}
-                                            narrow={props.narrow}
-                                            channel_hash={channel_feed_hash(channel())}
-                                            search_text={topic_search_text()}
-                                        />
-                                    </Show>
-                                </Show>
-                            </>
-                        )}
-                    </Show>
+                                />
+                            )}
+                        </Show>
+                    </div>
                 </div>
+                <Show when={dms_zoomed()}>
+                    <ZoomedDms narrow={props.narrow} on_back={zoom_out_dms} />
+                </Show>
             </div>
-            <Show when={dms_zoomed()}>
-                <ZoomedDms narrow={props.narrow} on_back={zoom_out_dms} />
-            </Show>
-        </div>
+        </ChannelListContext>
     );
 }
