@@ -7,7 +7,7 @@ test("An Inbox channel header opens the channel's menu", async ({page, othello})
     const topic = unique_topic("inbox-menu");
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Hello.");
     await page.goto("/#inbox");
-    await page.getByRole("textbox", {name: "Filter conversations"}).fill(topic);
+    await page.getByRole("textbox", {name: "Filter", exact: true}).fill(topic);
     await expect(page.locator(".inbox-row", {hasText: topic})).toHaveCount(1);
 
     const header = page.locator(".inbox-channel-group .inbox-group-header").filter({

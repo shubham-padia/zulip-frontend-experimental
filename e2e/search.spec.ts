@@ -16,7 +16,7 @@ test("a search picked from the suggestions shows highlighted results", async ({
 
     await page.goto("/#feed");
     await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
-    const search = page.getByRole("combobox", {name: "Search messages"});
+    const search = page.getByRole("combobox", {name: "Search"});
 
     await page.keyboard.press("/");
     await expect(search).toBeFocused();
@@ -104,7 +104,7 @@ test("the suggestions describe themselves and match names with spaces", async ({
 
     await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}`);
     await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
-    const search = page.getByRole("combobox", {name: "Search messages"});
+    const search = page.getByRole("combobox", {name: "Search"});
     const options = page.getByRole("listbox", {name: "Search suggestions"}).getByRole("option");
 
     // The search starts empty, with the current channel first.

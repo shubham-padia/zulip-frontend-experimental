@@ -625,7 +625,7 @@ export function InboxView(): JSX.Element {
                 <ViewSearch
                     value={search()}
                     placeholder={$t({defaultMessage: "Filter"})}
-                    label={$t({defaultMessage: "Filter conversations"})}
+                    label={$t({defaultMessage: "Filter"})}
                     on_input={change_search}
                 />
             </div>

@@ -96,7 +96,7 @@ describe("RemindersView", () => {
         expect(failed).toHaveLength(1);
         expect(failed[0]?.closest("[data-reminder-id='18']")).not.toBeNull();
         expect(failed[0]?.getAttribute("aria-label")).toBe(
-            "This reminder could not be sent at the scheduled time.",
+            "This message could not be sent at the scheduled time.",
         );
     });
 

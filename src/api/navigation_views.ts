@@ -1,5 +1,5 @@
 // The current user's navigation views: whether each built-in view of
-// the left sidebar is pinned, or hidden in its "More views" menu. See
+// the left sidebar is pinned, or hidden in its "Other views" menu. See
 // https://zulip.com/api/get-navigation-views,
 // https://zulip.com/api/add-navigation-view,
 // https://zulip.com/api/edit-navigation-view and

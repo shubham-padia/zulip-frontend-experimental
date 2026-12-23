@@ -70,7 +70,7 @@ export function ZoomedTopicsHeader(props: {
                 }}
             >
                 <ArrowLeftIcon class="left-sidebar-topics-back-icon" />
-                <span>{$t({defaultMessage: "Back to channels"})}</span>
+                <span>{$t({defaultMessage: "Back"})}</span>
             </button>
             {/* Not a label, whose clicks would also press the pill's
                 button. A click on the field's padding focuses the text. */}

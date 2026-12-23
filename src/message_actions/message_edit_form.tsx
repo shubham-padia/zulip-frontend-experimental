@@ -442,7 +442,7 @@ export function MessageEditForm(props: {
             class="message-edit-form"
             aria-label={
                 read_only()
-                    ? $t({defaultMessage: "Original message"})
+                    ? $t({defaultMessage: "View original message"})
                     : $t({defaultMessage: "Edit message"})
             }
             onSubmit={(event) => {
@@ -551,7 +551,7 @@ export function MessageEditForm(props: {
                     disabled={saving()}
                     aria-label={
                         read_only()
-                            ? $t({defaultMessage: "Original message"})
+                            ? $t({defaultMessage: "View original message"})
                             : $t({defaultMessage: "Message"})
                     }
                     aria-busy={original() === undefined && error() === undefined ? "true" : "false"}

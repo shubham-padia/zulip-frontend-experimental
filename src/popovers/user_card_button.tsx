@@ -19,7 +19,7 @@ export function UserCardButton(props: {user_id: number}): JSX.Element {
             }}
             type="button"
             class="sidebar-popover-trigger"
-            aria-label={$t({defaultMessage: "User card"})}
+            aria-label={$t({defaultMessage: "View user card"})}
             aria-haspopup="dialog"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {

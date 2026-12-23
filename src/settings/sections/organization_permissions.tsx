@@ -368,11 +368,6 @@ function ChannelPermissions(): JSX.Element {
     );
     const plan_is_not_limited = use_realm_setting("zulip_plan_is_not_limited", z.boolean(), true);
     const waiting_period = use_realm_setting("realm_waiting_period_threshold", z.number(), 0);
-    const empty_topic_name = use_realm_setting(
-        "realm_empty_topic_display_name",
-        z.string(),
-        "general chat",
-    );
     const web_public_config = createMemo(() =>
         get_realm_permission_config(state.settings_data, "can_create_web_public_channel_group"),
     );
@@ -380,9 +375,9 @@ function ChannelPermissions(): JSX.Element {
         $t(
             {
                 defaultMessage:
-                    "Who can configure the per-channel <i>{empty_topic_name}</i> topic configuration <i>(also requires being a channel administrator)</i>",
+                    "Who can configure the per-channel <i>general chat</i> topic configuration <i>(also requires being a channel administrator)</i>",
             },
-            {empty_topic_name: empty_topic_name(), i: italic_tag},
+            {i: italic_tag},
         );
 
     const group_field = (

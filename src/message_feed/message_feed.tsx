@@ -1452,7 +1452,7 @@ function NarrowFeed(props: {
                                 void load();
                             }}
                         >
-                            {$t({defaultMessage: "Try again"})}
+                            {$t({defaultMessage: "Retry"})}
                         </button>
                     </div>
                 </Show>

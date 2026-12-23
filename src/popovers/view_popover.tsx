@@ -105,7 +105,7 @@ function item_label(item: ViewMenuItem, view: SidebarMenuView): JSX.Element {
         case "pin_view":
             return $t({defaultMessage: "Pin to views"});
         case "unpin_view":
-            return $t({defaultMessage: "Move to more views"});
+            return $t({defaultMessage: "Move to other views"});
     }
     return $t({defaultMessage: "Delete all drafts"});
 }

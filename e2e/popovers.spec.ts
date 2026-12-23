@@ -31,7 +31,7 @@ test("the user card opens from a message and from the user list", async ({page, 
         `.buddy-list-item:has([data-user-id="${String(othello.user_id)}"])`,
     );
     await row.hover();
-    await row.getByRole("button", {name: "User card"}).click();
+    await row.getByRole("button", {name: "View user card"}).click();
     await card.getByRole("menuitem", {name: "Mute this user"}).click();
     await card.getByRole("button", {name: "Confirm"}).click();
     await expect(card).toBeHidden();

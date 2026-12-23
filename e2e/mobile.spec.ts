@@ -127,7 +127,7 @@ test("leaving a search gives the navbar back", async ({page, me, othello}) => {
     await page.goto(`/#narrow/channel/${await get_channel_id(me, CHANNEL)}`);
     const navbar = page.getByRole("banner");
     await navbar.getByRole("button", {name: "Search", exact: true}).tap();
-    const input = page.getByRole("combobox", {name: "Search messages"});
+    const input = page.getByRole("combobox", {name: "Search"});
     await input.fill(topic);
     await input.press("Enter");
     await expect(page).toHaveURL(/#narrow\/.*search/);
@@ -140,7 +140,7 @@ test("leaving a search gives the navbar back", async ({page, me, othello}) => {
 
 test("the filter of Recent conversations has room to type", async ({page}) => {
     await page.goto("/#recent");
-    const filter = page.getByRole("textbox", {name: "Filter conversations"});
+    const filter = page.getByRole("textbox", {name: "Filter topics"});
     await expect(filter).toBeVisible();
     const box = await filter.boundingBox();
     expect(box?.width).toBeGreaterThan(200);

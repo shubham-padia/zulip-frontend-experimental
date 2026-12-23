@@ -65,6 +65,7 @@
     "Organization URL": "Organization URL",
     "Save": "Save",
     "Settings": "Settings",
+    "Something went wrong. Please wait a few seconds and try again.": "Noe gikk galt. Vennligst vent noen sekunder og prøv på nytt.",
     "Undo": "Undo",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} overgår maksimum lovlig filstørrelse for vedlegg ({variable} MB)."
 }

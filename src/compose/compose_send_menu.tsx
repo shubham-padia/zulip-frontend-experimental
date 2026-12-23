@@ -242,7 +242,7 @@ export function EnterSendsMenu(props: {
             >
                 <span class="compose-send-hint-label">
                     {$t(
-                        {defaultMessage: "{shortcut} to send"},
+                        {defaultMessage: "Press {shortcut} to send"},
                         {shortcut: props.enter_sends ? "Enter" : modifier_enter()},
                     )}
                 </span>

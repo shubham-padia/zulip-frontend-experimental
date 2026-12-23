@@ -68,7 +68,7 @@ describe("the More views menu", () => {
         state.navigation_views = unpinned("narrow/is/mentioned", "drafts");
         const app = render_layer(state);
         const menu = open_more_views(false)!;
-        expect(menu.getAttribute("aria-label")).toBe("More views");
+        expect(menu.getAttribute("aria-label")).toBe("Other views");
         expect(views(menu)).toEqual([
             ["Mentions", "#narrow/is/mentioned"],
             ["Drafts", "#drafts"],

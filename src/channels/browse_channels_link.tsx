@@ -77,13 +77,13 @@ export function BrowseChannelsLink(): JSX.Element {
                 class="left-sidebar-row left-sidebar-more-row browse-channels-link"
                 href={channels_tab_hash("available")}
             >
-                {$t(
-                    {
-                        defaultMessage:
-                            "{count, plural, one {Browse # more channel} other {Browse # more channels}}",
-                    },
-                    {count: available_count()},
-                )}
+                {/* Zulip translates the two as texts of their own. */}
+                {available_count() === 1
+                    ? $t({defaultMessage: "Browse 1 more channel"})
+                    : $t(
+                          {defaultMessage: "Browse {count} more channels"},
+                          {count: available_count()},
+                      )}
             </a>
         </Show>
     );

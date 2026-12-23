@@ -137,7 +137,7 @@ function assigned_permissions<Setting extends string>(
     );
 }
 
-function realm_setting_labels(state: AppState): Record<string, string> {
+function realm_setting_labels(): Record<string, string> {
     return {
         ...Object.fromEntries(
             Object.entries(realm_group_setting_labels).map(([name, label]) => [name, label()]),
@@ -145,10 +145,9 @@ function realm_setting_labels(state: AppState): Record<string, string> {
         can_set_topics_policy_group: $t(
             {
                 defaultMessage:
-                    "Who can configure the per-channel <i>{empty_topic_name}</i> topic configuration <i>(also requires being a channel administrator)</i>",
+                    "Who can configure the per-channel <i>general chat</i> topic configuration <i>(also requires being a channel administrator)</i>",
             },
             {
-                empty_topic_name: state.realm.realm_empty_topic_display_name,
                 i: (chunks: string[]) => chunks.join(""),
             },
         ),
@@ -169,7 +168,7 @@ export function get_assigned_realm_permissions(
     state: AppState,
     group: UserGroup,
 ): {title: string; permissions: AssignedPermission[]}[] {
-    const labels = realm_setting_labels(state);
+    const labels = realm_setting_labels();
     return realm_group_setting_sections
         .map((section) => ({
             title: section.title(),

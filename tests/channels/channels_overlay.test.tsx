@@ -339,14 +339,14 @@ describe("ChannelsOverlay", () => {
         flush();
         expect(button(container, 11).textContent).toBe("Subscribe");
         expect(container.querySelector("[role='alert']")?.textContent).toBe(
-            "Could not subscribe to Scotland: Unable to access channel (Scotland).",
+            "Error subscribing: Unable to access channel (Scotland).",
         );
         button(container, 9).click();
         await next_task();
         flush();
         expect(button(container, 9).textContent).toBe("Unsubscribe");
         expect(container.querySelector("[role='alert']")?.textContent).toBe(
-            "Could not unsubscribe from Denmark: Could not reach the Zulip server.",
+            "Error unsubscribing: Could not reach the Zulip server.",
         );
     });
 

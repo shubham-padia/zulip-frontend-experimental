@@ -30,7 +30,7 @@ export type PopoverRequest = {anchor: PopoverAnchor; placement: PopoverPlacement
     | {kind: "buddy_list_menu"}
     | {kind: "view"; view: SidebarMenuView}
     // The views that are not in the left sidebar's views section:
-    // the unpinned ones, from its "More views" row, or with the
+    // the unpinned ones, from its "Other views" row, or with the
     // section collapsed, those not among its icons.
     | {kind: "more_views"; condensed: boolean; in_home_view: boolean}
     | {kind: "playground_links"; links: PlaygroundLink[]}
