@@ -75,7 +75,7 @@
            messages inside the card. */
         display: flow-root;
         position: relative;
-        padding-bottom: 8px;
+        padding-bottom: 0;
         background-color: var(--color-background-sheet);
     }
 
@@ -90,10 +90,15 @@
         border-end-start-radius: var(--border-radius-message-feed-card);
         border-end-end-radius: var(--border-radius-message-feed-card);
         box-shadow: 0 2px 3px -1px hsl(225deg 57% 15% / 10%);
-    }
 
-    &.recipient-block-continues > .recipient-block-messages {
-        padding-bottom: 0;
+        /* The room below the last message is its own, so that its color
+           reaches the card's edge. */
+        > .message-row:last-child {
+            --message-row-padding-bottom: 8px;
+
+            border-end-start-radius: var(--border-radius-message-feed-card);
+            border-end-end-radius: var(--border-radius-message-feed-card);
+        }
     }
 }
 
