@@ -288,6 +288,8 @@ describe("AccountAndPrivacySection", () => {
         await vi.dynamicImportSettled();
         flush();
         const strength = container.querySelector(":scope dialog [role=meter]")!;
+        type(dialog_input(container, 1), "");
+        expect(strength.getAttribute("aria-valuenow")).toBe("0");
         type(dialog_input(container, 1), "abc");
         expect(strength.getAttribute("aria-valuenow")).toBe("10");
         await submit(container);

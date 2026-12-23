@@ -244,17 +244,10 @@ export function ChangePasswordDialog(props: {on_close: () => void}): JSX.Element
                 props.on_close();
             }}
         >
-            <label class="settings-dialog-label" for={old_id}>
-                {$t({defaultMessage: "Old password"})}
-            </label>
-            <div class="account-password-row">
-                <SettingsPasswordInput
-                    id={old_id}
-                    value={old_password()}
-                    on_input={set_old_password}
-                    autocomplete="current-password"
-                    autofocus={true}
-                />
+            <div class="account-password-label">
+                <label class="settings-dialog-label" for={old_id}>
+                    {$t({defaultMessage: "Old password"})}
+                </label>
                 <a
                     class="account-forgot-password"
                     href="/accounts/password/reset/"
@@ -263,6 +256,15 @@ export function ChangePasswordDialog(props: {on_close: () => void}): JSX.Element
                 >
                     {$t({defaultMessage: "Forgot it?"})}
                 </a>
+            </div>
+            <div class="account-password-row">
+                <SettingsPasswordInput
+                    id={old_id}
+                    value={old_password()}
+                    on_input={set_old_password}
+                    autocomplete="current-password"
+                    autofocus={true}
+                />
             </div>
             <label class="settings-dialog-label" for={new_id}>
                 {$t({defaultMessage: "New password"})}
@@ -276,7 +278,17 @@ export function ChangePasswordDialog(props: {on_close: () => void}): JSX.Element
                 />
             </div>
             <Show when={rate_password()}>
-                {(rate) => <PasswordStrengthBar quality={rate()(new_password())} />}
+                {(rate) => (
+                    <PasswordStrengthBar
+                        quality={
+                            // Even the weakest password shows a bit of
+                            // the bar, and none at all shows nothing.
+                            new_password() === ""
+                                ? {percent: 0, acceptable: false}
+                                : rate()(new_password())
+                        }
+                    />
+                )}
             </Show>
         </SettingsDialog>
     );
