@@ -39,28 +39,6 @@
 
 .read-receipts-error {
     margin: 2px 8px 10px;
-    padding: 8px 10px;
-    font-size: calc(var(--scaled-px) * 14);
-    line-height: var(--base-line-height-unitless);
-    color: var(--color-danger);
-    background-color: color-mix(in srgb, var(--color-danger) 8%, transparent);
-    border-radius: var(--border-radius-popover-menu-item);
-}
-
-.read-receipts-error-title,
-.read-receipts-error-detail {
-    margin: 0;
-}
-
-.read-receipts-error-detail {
-    color: var(--color-text-muted);
-}
-
-.read-receipts-loading {
-    display: grid;
-    flex: 1;
-    place-items: center;
-    color: var(--color-text-muted);
 }
 
 .read-receipts-list {

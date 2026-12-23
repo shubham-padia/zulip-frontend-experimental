@@ -9,7 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
-import {Spinner} from "../controls/spinner.tsx";
+import {LoadError, LoadingIndicator} from "../controls/load_status.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {Dialog, DialogBody} from "../layout/dialog.tsx";
@@ -145,37 +145,28 @@ function ReadReceiptsContent(props: {
                         </p>
                     </Match>
                     <Match when={!enabled()}>
-                        <p class="read-receipts-error" role="alert">
-                            {$t({
+                        <LoadError
+                            class="read-receipts-error"
+                            message={$t({
                                 defaultMessage: "Read receipts are disabled for this organization.",
                             })}
-                        </p>
+                        />
                     </Match>
                     <Match when={true}>
                         <Show when={receipts().error}>
                             {(error) => (
-                                <div class="read-receipts-error" role="alert">
-                                    <p class="read-receipts-error-title">
-                                        {$t({defaultMessage: "Failed to load read receipts."})}
-                                    </p>
-                                    <Show when={error().detail}>
-                                        {(detail) => (
-                                            <p class="read-receipts-error-detail">{detail()}</p>
-                                        )}
-                                    </Show>
-                                </div>
+                                <LoadError
+                                    class="read-receipts-error"
+                                    message={$t({defaultMessage: "Failed to load read receipts."})}
+                                    detail={error().detail}
+                                />
                             )}
                         </Show>
                         <Show
                             when={receipts().user_ids !== undefined}
                             fallback={
                                 <Show when={receipts().error === undefined}>
-                                    <div class="read-receipts-loading" role="status">
-                                        <Spinner />
-                                        <span class="visually-hidden">
-                                            {$t({defaultMessage: "Loading…"})}
-                                        </span>
-                                    </div>
+                                    <LoadingIndicator />
                                 </Show>
                             }
                         >
