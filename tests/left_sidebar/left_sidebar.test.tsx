@@ -1107,7 +1107,10 @@ it("links channels to their narrows", () => {
 it("shows each channel's privacy icon in its color", () => {
     const {container} = render_sidebar({kind: "combined_feed"});
     const icons = channel_rows(container).map(
-        (row) => row.querySelector(".channel-icon")?.classList[1],
+        (row) =>
+            /zulip-icon-\w+/.exec(
+                row.querySelector(".channel-icon")?.getAttribute("class") ?? "",
+            )?.[0],
     );
     expect(icons).toEqual([
         "zulip-icon-hashtag",
