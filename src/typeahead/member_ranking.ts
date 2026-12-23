@@ -85,10 +85,9 @@ export function compare_added_members(a: MemberItem, b: MemberItem, for_channel:
     if (a.type === "user" && b.type === "user") {
         return a.user.full_name.localeCompare(b.user.full_name);
     }
-    if (a.type === "user_group" && b.type === "user_group") {
-        return a.group.name < b.group.name ? -1 : 1;
-    }
-    return 0;
+    return a.type === "user_group" && b.type === "user_group" && a.group.name < b.group.name
+        ? -1
+        : 1;
 }
 
 // The people and groups to suggest for what is typed. As in Zulip's
