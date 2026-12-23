@@ -104,7 +104,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                         href={new_channel_hash}
                     >
                         <PlusIcon class="channels-overlay-create-icon" />
-                        {$t({defaultMessage: "New channel"})}
+                        {$t({defaultMessage: "Create channel"})}
                     </ButtonLink>
                 </Show>
             }
