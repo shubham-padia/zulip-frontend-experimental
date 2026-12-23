@@ -2,36 +2,37 @@
     position: relative;
 }
 
-/* The closed compose box: one field, with the buttons that start other
-   messages inside it. */
+/* The closed compose box: a field, with the buttons that start other
+   messages in a row under its text. */
 .compose-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    padding: 7px;
+    gap: 2px;
+    padding: 5px;
     background-color: var(--color-background-sheet);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-sheet);
-    box-shadow: 0 6px 18px
-        light-dark(hsl(0deg 0% 0% / 8%), hsl(0deg 0% 0% / 25%));
+    box-shadow: var(--box-shadow-control);
     transition: border-color 150ms;
 
     &:has(> .compose-reply-button:hover:not(:disabled)) {
-        border-color: var(--color-border-input-focus);
+        border-color: var(--color-text-faint);
     }
 }
 
 .compose-reply-button {
     display: flex;
-    flex: 1 1 0;
+    flex: 1 0 100%;
     align-items: center;
     box-sizing: border-box;
     min-width: 0;
-    height: calc(var(--scaled-px) * 36);
+    height: calc(var(--scaled-px) * 34);
     margin: 0;
-    padding: 0 12px;
+    /* The text starts where the senders' pictures do. */
+    padding: 0 6px;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 14);
+    font-size: calc(var(--scaled-px) * 15);
     color: var(--color-text-muted);
     text-align: start;
     background: none;
@@ -57,21 +58,24 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    height: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 28);
     margin: 0;
-    padding: 0 13px;
+    padding: 0 6px;
     font: inherit;
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     white-space: nowrap;
-    color: var(--color-text-default);
+    color: var(--color-text-muted);
     background: none;
     border: 0;
-    border-radius: 9px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
-    transition: background-color 150ms;
+    transition:
+        background-color 150ms,
+        color 150ms;
 
     &:hover {
+        color: var(--color-text-default);
         background-color: var(--color-background-quiet-hover);
     }
 
@@ -111,6 +115,14 @@
 /* On narrow screens, a plus button stands for the two new
    conversation buttons, as in the prototype and Zulip. */
 @media (width < 849px) {
+    .compose-bar {
+        flex-wrap: nowrap;
+    }
+
+    .compose-reply-button {
+        flex: 1 1 0;
+    }
+
     .compose-bar-button {
         display: none;
     }
@@ -125,12 +137,12 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    padding: 8px;
+    padding: 5px;
     color: var(--color-text-default);
-    background-color: var(--color-background-panel);
-    border: 1px solid var(--color-line);
+    background-color: var(--color-background-sheet);
+    border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-sheet);
-    box-shadow: var(--box-shadow-panel);
+    box-shadow: var(--box-shadow-control);
     animation: compose-box-enter var(--duration-dialog) var(--easing-frosted);
     transition:
         border-color 150ms,
@@ -138,8 +150,7 @@
 
     /* The box is the message's field, so it shows the field's focus. */
     &:has(.compose-textarea:focus, .compose-preview:focus-visible) {
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus), var(--box-shadow-panel);
+        border-color: var(--color-text-faint);
     }
 }
 
@@ -157,13 +168,13 @@
 }
 
 .compose-recipient-row {
+    /* Its icon starts near the text below. */
+    margin-inline-start: -4px;
     display: flex;
     align-items: flex-start;
     gap: 6px;
-    padding: 0 0 6px;
     min-width: 0;
     line-height: 1;
-    border-bottom: 1px solid var(--color-line);
 }
 
 .compose-recipient-chevron {
@@ -246,12 +257,12 @@
     box-sizing: border-box;
     min-width: 0;
     /* 9px + 9px of padding around three lines of text. */
-    min-height: calc(var(--line-height-px) * 3 + 18px);
+    min-height: calc(var(--message-line-height-px) * 3 + 18px);
     max-height: 38vh;
     margin: 0;
-    padding: 9px 12px;
+    padding: 9px 5px;
     font: inherit;
-    line-height: var(--base-line-height-unitless);
+    line-height: var(--message-line-height-unitless);
     color: var(--color-text-default);
     background: transparent;
     border: none;
@@ -330,26 +341,25 @@
     justify-content: center;
     gap: 6px;
     box-sizing: border-box;
-    height: calc(var(--scaled-px) * 34);
+    height: calc(var(--scaled-px) * 28);
     margin-block: 0;
     margin-inline: 8px 0;
-    padding: 0 13px;
+    padding: 0 10px;
     font: inherit;
     font-size: calc(var(--scaled-px) * 13);
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
-    color: var(--color-on-accent);
-    background-color: var(--color-accent);
+    color: var(--color-on-action);
+    background-color: var(--color-action);
     border: 0;
     border-radius: var(--border-radius-button);
-    box-shadow: var(--box-shadow-send-button);
     cursor: pointer;
     transition:
         background-color 150ms,
         transform 100ms;
 
     &:hover {
-        background-color: var(--color-accent-hover);
+        background-color: var(--color-action-hover);
 
         .compose-send-icon {
             transform: translate(2px, -2px);
@@ -358,6 +368,16 @@
 
     &:active {
         transform: scale(0.98);
+    }
+
+    /* With nothing to send yet, it waits for a message. */
+    .compose-box:has(.compose-textarea:placeholder-shown) & {
+        color: var(--color-text-muted);
+        background-color: transparent;
+
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
     }
 
     /* On narrow screens, only the icon shows; the label stays for
@@ -481,8 +501,8 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: calc(var(--scaled-px) * 26);
-    height: calc(var(--scaled-px) * 26);
+    width: calc(var(--scaled-px) * 28);
+    height: calc(var(--scaled-px) * 28);
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
@@ -544,7 +564,7 @@
     min-width: 0;
     min-height: min(var(--message-text-height), 38vh);
     max-height: 38vh;
-    padding: 9px 12px;
+    padding: 9px 5px;
     overflow-y: auto;
     border-radius: 9px;
     outline: 0;
