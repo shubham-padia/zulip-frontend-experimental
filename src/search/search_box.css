@@ -38,6 +38,12 @@
     border-radius: var(--border-radius-field);
 
     &:hover {
+        /* The lighter field asks for lighter text. */
+        color: color-mix(
+            in srgb,
+            var(--color-text-muted) 60%,
+            var(--color-text-default)
+        );
         background-image: linear-gradient(
             var(--color-background-quiet-hover),
             var(--color-background-quiet-hover)

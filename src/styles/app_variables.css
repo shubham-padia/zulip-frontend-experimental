@@ -171,7 +171,7 @@
         hsl(217deg 66% 41%)
     );
     --color-on-action: hsl(0deg 0% 100%);
-    --color-danger: light-dark(hsl(350deg 69% 51%), hsl(350deg 90% 68%));
+    --color-danger: light-dark(hsl(350deg 69% 49%), hsl(350deg 90% 70%));
 
     /* Text. */
     --color-text-message-default: var(--color-text-default);
