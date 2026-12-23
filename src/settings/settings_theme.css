@@ -169,7 +169,7 @@
     );
     --color-text-segmented-control-selected: light-dark(
         hsl(264deg 95% 34%),
-        hsl(254deg 100% 82%)
+        hsl(254deg 100% 88%)
     );
     --color-text-settings-icon-button: light-dark(
         hsl(255deg 54% 50%),
@@ -249,7 +249,7 @@
         hsl(0deg 0% 100% / 2%)
     );
     --color-text-settings-field-disabled: light-dark(
-        hsl(240deg 5% 50%),
+        hsl(240deg 5% 44%),
         hsl(240deg 5% 60%)
     );
     --settings-field-radius: 6px;
