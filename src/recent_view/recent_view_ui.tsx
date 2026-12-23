@@ -12,6 +12,7 @@ import {vivid_channel_color} from "../channel_color.ts";
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {create_clock} from "../clock.ts";
 import {Button} from "../controls/button.tsx";
+import {FilterField} from "../controls/filter_field.tsx";
 import {relative_time_string} from "../dates.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
@@ -41,12 +42,7 @@ import {
     TopicsFilterDropdown,
     VisibilityPolicyButton,
 } from "../views/view_menu.tsx";
-import {
-    MarkAsReadCount,
-    TopicMenuButton,
-    UnreadMentionMarker,
-    ViewSearch,
-} from "../views/view_parts.tsx";
+import {MarkAsReadCount, TopicMenuButton, UnreadMentionMarker} from "../views/view_parts.tsx";
 import {create_kept_value, use_view_position} from "../views/view_position.ts";
 import {use_view_arrow_focus, use_view_tab_focus} from "../views/view_tab_focus.ts";
 import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
@@ -719,7 +715,7 @@ export function RecentView(): JSX.Element {
                             }}
                         />
                     </Show>
-                    <ViewSearch
+                    <FilterField
                         value={search()}
                         placeholder={$t({defaultMessage: "Filter topics (t)"})}
                         label={$t({defaultMessage: "Filter conversations"})}

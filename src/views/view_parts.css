@@ -29,51 +29,6 @@
     margin-bottom: 12px;
 }
 
-.view-search {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-    max-width: calc(var(--scaled-px) * 360);
-    height: calc(var(--scaled-px) * 34);
-    box-sizing: border-box;
-    padding-block: 0;
-    padding-inline: 10px 6px;
-    color: var(--color-text-muted);
-    background-color: var(--color-background-input);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-field);
-    transition: box-shadow 200ms;
-
-    &:focus-within {
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus);
-    }
-}
-
-.view-search-icon {
-    flex: none;
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
-}
-
-.view-search-input {
-    flex: 1;
-    min-width: 0;
-    padding: 0;
-    font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
-    color: var(--color-text-default);
-    background: none;
-    border: 0;
-    outline: 0;
-
-    &::placeholder {
-        color: var(--color-text-muted);
-    }
-}
-
 /* Unread counts are plain numbers, as in the left sidebar. A click
    marks the conversation as read. */
 .view-unread-count {

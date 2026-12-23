@@ -288,7 +288,7 @@ describe("AppHotkeys", () => {
         const main = document.createElement("main");
         main.className = "app-main-column";
         const search = document.createElement("input");
-        search.className = "view-search-input";
+        search.className = "filter-field-input";
         main.append(search);
         document.body.append(main);
         press("I", {shiftKey: true});
@@ -302,7 +302,7 @@ describe("AppHotkeys", () => {
         const main = document.createElement("main");
         main.className = "app-main-column";
         const search = document.createElement("input");
-        search.className = "view-search-input";
+        search.className = "filter-field-input";
         main.append(search);
         document.body.append(main);
         press("t");

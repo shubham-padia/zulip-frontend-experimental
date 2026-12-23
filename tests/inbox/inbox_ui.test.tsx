@@ -335,14 +335,14 @@ describe("InboxView", () => {
 
     it("searches conversations", () => {
         const {container} = render_inbox();
-        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        const search = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         input(search, "den lun");
         expect(texts(container, ".inbox-row-name")).toEqual(["lunch"]);
         input(search, "nothing");
         expect(container.querySelector(".empty-state")!.textContent).toBe(
             "No conversations match your filters.",
         );
-        container.querySelector<HTMLButtonElement>(".view-search-clear")!.click();
+        container.querySelector<HTMLButtonElement>(".filter-field-clear")!.click();
         flush();
         expect(search.value).toBe("");
         expect(texts(container, ".inbox-row-name")).toHaveLength(3);
@@ -429,7 +429,7 @@ describe("InboxView", () => {
 
     it("moves with the arrow keys", () => {
         const {container} = render_inbox();
-        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        const search = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         search.focus();
         press(search, "ArrowDown");
         expect(document.activeElement!.textContent).toContain("Direct messages");
@@ -450,7 +450,7 @@ describe("InboxView", () => {
     it("sets the compose box's reply target from the focused row", () => {
         const {container, state, dispose} = render_inbox();
         const target = view_reply_target(state);
-        press(container.querySelector(".view-search-input")!, "ArrowDown");
+        press(container.querySelector(".filter-field-input")!, "ArrowDown");
         // The direct messages header has no conversation.
         expect(target.current()).toBeUndefined();
         press(document.activeElement!, "ArrowDown");
@@ -467,7 +467,7 @@ describe("InboxView", () => {
         // Focus leaving the view keeps it, for the reply button.
         document.body.focus();
         expect(target.current()).toEqual({kind: "channel", channel_id: 12});
-        container.querySelector<HTMLElement>(".view-search-input")!.focus();
+        container.querySelector<HTMLElement>(".filter-field-input")!.focus();
         expect(target.current()).toBeUndefined();
         container.querySelector<HTMLElement>(":scope [data-topic='castle'] a")!.focus();
         dispose();

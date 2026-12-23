@@ -5,9 +5,8 @@ import "./view_parts.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect} from "solid-js";
 
-import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {CloseIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
+import {MoreVerticalIcon} from "../icons.tsx";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
 
 // An unread count as a plain number, which marks the conversation
@@ -108,46 +107,5 @@ export function TopicMenuButton(props: {channel_id: number; topic: string}): JSX
         >
             <MoreVerticalIcon class="app-icon" />
         </button>
-    );
-}
-
-export function ViewSearch(props: {
-    value: string;
-    placeholder: string;
-    label: string;
-    on_input: (value: string) => void;
-}): JSX.Element {
-    let input: HTMLInputElement | undefined;
-    return (
-        <div class="view-search">
-            <SearchIcon class="view-search-icon" />
-            <input
-                ref={(element) => {
-                    input = element;
-                }}
-                type="text"
-                class="view-search-input"
-                data-nav-tool=""
-                value={props.value}
-                placeholder={props.placeholder}
-                aria-label={props.label}
-                autocomplete="off"
-                onInput={(event) => {
-                    props.on_input(event.currentTarget.value);
-                }}
-            />
-            <Show when={props.value !== ""}>
-                <IconButton
-                    class="view-search-clear"
-                    label={$t({defaultMessage: "Clear filter"})}
-                    icon={CloseIcon}
-                    size="small"
-                    onClick={() => {
-                        props.on_input("");
-                        input?.focus();
-                    }}
-                />
-            </Show>
-        </div>
     );
 }

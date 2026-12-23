@@ -13,9 +13,9 @@ import {error_text} from "../api/error_text.ts";
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
-import {IconButton} from "../controls/icon_button.tsx";
+import {FilterField} from "../controls/filter_field.tsx";
 import {$t} from "../i18n.ts";
-import {ChannelIcon, CloseIcon, SearchIcon} from "../icons.tsx";
+import {ChannelIcon, CloseIcon} from "../icons.tsx";
 import {CardButton} from "../popovers/card_button.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo, User} from "../state/types.ts";
@@ -72,31 +72,13 @@ function NoticeView(props: {notice: Notice | undefined}): JSX.Element {
 
 function ListFilter(props: {value: string; on_input: (value: string) => void}): JSX.Element {
     return (
-        <div class="user-profile-filter">
-            <SearchIcon class="user-profile-filter-icon" />
-            <input
-                type="text"
-                class="field-input user-profile-filter-input"
-                placeholder={$t({defaultMessage: "Filter"})}
-                aria-label={$t({defaultMessage: "Filter"})}
-                autocomplete="off"
-                value={props.value}
-                onInput={(event) => {
-                    props.on_input(event.currentTarget.value);
-                }}
-            />
-            <Show when={props.value !== ""}>
-                <IconButton
-                    class="user-profile-filter-clear"
-                    label={$t({defaultMessage: "Clear filter"})}
-                    icon={CloseIcon}
-                    size="small"
-                    onClick={() => {
-                        props.on_input("");
-                    }}
-                />
-            </Show>
-        </div>
+        <FilterField
+            class="user-profile-filter"
+            value={props.value}
+            placeholder={$t({defaultMessage: "Filter"})}
+            label={$t({defaultMessage: "Filter"})}
+            on_input={props.on_input}
+        />
     );
 }
 

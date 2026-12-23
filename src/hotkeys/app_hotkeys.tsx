@@ -183,7 +183,7 @@ export function AppHotkeys(props: {
                     // as Recent's "Filter topics (t)" says.
                     const view = key === "T" ? "recent" : "inbox";
                     const search = document.querySelector<HTMLInputElement>(
-                        ".app-main-column .view-search-input",
+                        ".app-main-column .filter-field-input",
                     );
                     if (props.view === view && search !== null) {
                         search.focus();

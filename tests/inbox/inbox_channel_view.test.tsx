@@ -115,7 +115,7 @@ describe("InboxChannelView", () => {
     it("keeps each channel's filter and search", async () => {
         const {container, state} = render_view(9);
         await settle();
-        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        const search = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         input(search, "zzz");
         expect(container.querySelector(".empty-state")?.textContent).toBe(
             "No topics match your filters.",
@@ -127,8 +127,8 @@ describe("InboxChannelView", () => {
         localStorage.setItem(INBOX_CHANNEL_FILTERS_KEY, JSON.stringify({9: "all_topics"}));
         const again = render_view(9, {state}).container;
         await settle();
-        expect(again.querySelector<HTMLInputElement>(".view-search-input")?.value).toBe("cas");
-        input(again.querySelector<HTMLInputElement>(".view-search-input")!, "");
+        expect(again.querySelector<HTMLInputElement>(".filter-field-input")?.value).toBe("cas");
+        input(again.querySelector<HTMLInputElement>(".filter-field-input")!, "");
         expect(texts(again, ".inbox-row-name")).toEqual(["lunch", "plays", "castle"]);
 
         // Picking a filter saves it for the channel.
@@ -150,7 +150,7 @@ describe("InboxChannelView", () => {
         row.focus();
         row.dispatchEvent(new KeyboardEvent("keydown", {key: "y", bubbles: true}));
         flush();
-        expect(document.activeElement).toBe(container.querySelector(".view-search-input"));
+        expect(document.activeElement).toBe(container.querySelector(".filter-field-input"));
         expect(window.location.hash).toBe("");
         row.dispatchEvent(new KeyboardEvent("keydown", {key: "M", shiftKey: true, bubbles: true}));
         await vi.waitFor(() => {

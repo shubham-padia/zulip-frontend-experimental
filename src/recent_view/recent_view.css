@@ -413,7 +413,7 @@
 @container recent-view (width < 30.9333em) {
     /* 464px at 15px/1em */
     /* The filter gets a line of its own too, as in Zulip. */
-    .recent-view .view-search {
+    .recent-view .filter-field {
         flex-basis: 100%;
         max-width: none;
     }
