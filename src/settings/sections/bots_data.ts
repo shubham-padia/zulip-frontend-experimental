@@ -35,6 +35,10 @@ export function bot_type_label(bot_type: number | null): string {
     }
 }
 
+export function bot_owner(state: BotsState, bot: User): User | undefined {
+    return bot.bot_owner_id === null ? undefined : state.users[bot.bot_owner_id];
+}
+
 // The bots of the "Your bots" tab, which the current user owns, or of
 // "All bots", with system bots such as Notification Bot, which no one
 // can manage.
