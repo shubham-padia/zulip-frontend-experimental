@@ -8,6 +8,7 @@
 import * as z from "zod/mini";
 
 import {is_transient_error, wait_to_retry} from "../state/retry.ts";
+import {parse_json} from "../util.ts";
 
 import type {Account} from "./client.ts";
 import {ApiError, track_session} from "./client.ts";
@@ -31,14 +32,6 @@ type TusResponse = {
     text: string;
     header: (name: string) => string | null;
 };
-
-function parse_json(text: string): unknown {
-    try {
-        return JSON.parse(text);
-    } catch {
-        return undefined;
-    }
-}
 
 function abort_error(): DOMException {
     return new DOMException("The upload was canceled.", "AbortError");
