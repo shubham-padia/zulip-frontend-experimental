@@ -447,32 +447,32 @@ export function UserGroupsTab(props: {user: User}): JSX.Element {
                         class="user-profile-list"
                         aria-label={$t({defaultMessage: "Group membership"})}
                     >
-                        <For each={shown()}>
+                        <For each={shown()} keyed={(row) => row.group.id}>
                             {(row) => (
-                                <li class="user-profile-row" data-group-id={row.group.id}>
+                                <li class="user-profile-row" data-group-id={row().group.id}>
                                     <CardButton
                                         class="user-profile-row-link"
-                                        card={{kind: "user_group", group_id: row.group.id}}
+                                        card={{kind: "user_group", group_id: row().group.id}}
                                     >
                                         <span dir="auto" class="user-profile-row-name">
-                                            {row.group.name}
+                                            {row().group.name}
                                         </span>
                                     </CardButton>
-                                    <Show when={row.can_remove}>
+                                    <Show when={row().can_remove}>
                                         <RemoveButton
                                             label={$t({defaultMessage: "Remove"})}
                                             title={
-                                                row.is_direct_member
+                                                row().is_direct_member
                                                     ? undefined
                                                     : subgroup_title(
-                                                          row.group.name,
-                                                          row.via_subgroups,
+                                                          row().group.name,
+                                                          row().via_subgroups,
                                                       )
                                             }
-                                            disabled={!row.is_direct_member}
-                                            pending={removals.is_pending(row.group.id)}
+                                            disabled={!row().is_direct_member}
+                                            pending={removals.is_pending(row().group.id)}
                                             on_click={() => {
-                                                void remove(row.group.id);
+                                                void remove(row().group.id);
                                             }}
                                         />
                                     </Show>

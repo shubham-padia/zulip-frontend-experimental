@@ -506,9 +506,13 @@ describe("User groups tab", () => {
         await next_task();
         flush();
         expect(app.actions.calls).toContainEqual(["set_user_group_member", 32, 8, true]);
+        const other_row = document.querySelector("[data-group-id='30']");
         app.update((draft) => {
             draft.user_groups[32]!.members.push(8);
         });
+        // The rows of the other groups stay as they are.
+        expect(other_row).not.toBeNull();
+        expect(document.querySelector("[data-group-id='30']")).toBe(other_row);
         expect([...select.options].map((option) => option.textContent)).toEqual([
             "Select a group",
             "leadership",
