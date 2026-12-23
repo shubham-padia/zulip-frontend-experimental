@@ -24,8 +24,10 @@
     border-radius: var(--border-radius-avatar-small);
     box-shadow: 0 0 0 2px var(--color-background-behind-cards);
     object-fit: cover;
+    /* Behind pictures with see-through parts. */
+    background-color: var(--color-background-sheet);
 
     & + & {
-        margin-inline-start: calc(var(--scaled-px) * -6);
+        margin-inline-start: calc(var(--scaled-px) * -4);
     }
 }
