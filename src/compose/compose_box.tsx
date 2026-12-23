@@ -1,15 +1,6 @@
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    flush,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, flush, onSettled, untrack} from "solid-js";
 
 import {ComposeDraftsLink, use_compose_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {stop_tab_at_ends} from "../focus_trap.ts";
@@ -24,7 +15,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
-import type {ChannelInfo, MessageRecipient} from "../state/types.ts";
+import type {ChannelInfo} from "../state/types.ts";
 
 import {create_compose_banners} from "./compose_banners.tsx";
 import type {ComposeBarTool} from "./compose_bar.tsx";
@@ -33,6 +24,7 @@ import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
 import {use_compose_click_away} from "./compose_click_away.ts";
 import {run_compose_command} from "./compose_commands.ts";
+import {create_compose_errors} from "./compose_errors.ts";
 import {use_field_focus} from "./compose_field_focus.ts";
 import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
 import {insert_block, insert_inline} from "./compose_format.ts";
@@ -61,14 +53,7 @@ import {
 } from "./compose_textarea.ts";
 import {use_textarea_height} from "./compose_textarea_height.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
-import type {ComposeError, ComposeField} from "./compose_validate.ts";
-import {
-    content_to_send,
-    dm_permission_error,
-    dm_recipient_error,
-    topic_to_send,
-    validate_compose,
-} from "./compose_validate.ts";
+import {content_to_send, topic_to_send} from "./compose_validate.ts";
 import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
 import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
@@ -105,8 +90,6 @@ export function ComposeBox(props: {
     const {state, actions, account} = use_app();
     track_shift_key();
     const compose = compose_controller(state);
-    const recipient_hint_id = createUniqueId();
-    const content_hint_id = createUniqueId();
 
     let textarea: HTMLTextAreaElement | undefined;
     let send_button: HTMLButtonElement | undefined;
@@ -140,37 +123,11 @@ export function ComposeBox(props: {
         return current.topic;
     };
 
-    const [error, set_error] = createSignal<ComposeError | undefined>(undefined);
-    const field_error = (...fields: ComposeField[]): string | undefined => {
-        const current = error();
-        return current !== undefined && fields.includes(current.field)
-            ? current.message
-            : undefined;
-    };
-    // As in the web app, invalid direct message recipients show their
-    // error at once, not only on sending, and disable the message
-    // field until they change.
-    const dm_error = createMemo((): string | undefined => {
-        const current = recipient();
-        return current.kind === "dm" ? dm_recipient_error(current.user_ids, state) : undefined;
-    });
     // An error from someone else's change, such as deactivating the
     // recipient, may come while the user types. Disabling the field
     // then would drop its focus, and the next letters would be
     // hotkeys, so the field is only read-only until the user leaves it.
     const [content_focused, set_content_focused] = createSignal(false);
-    const dm_permission = (): string | undefined => {
-        const current = recipient();
-        return current.kind === "dm" ? dm_permission_error(current.user_ids, state) : undefined;
-    };
-    // An error with a banner shows there, rather than under its
-    // field.
-    const hint = (...fields: ComposeField[]): string | undefined =>
-        error()?.banner === undefined ? field_error(...fields) : undefined;
-    const hint_id = (field: ComposeField): string =>
-        field === "content" ? content_hint_id : recipient_hint_id;
-    const recipient_error = (): string | undefined => hint("channel", "dm", "topic") ?? dm_error();
-    const [shaking, set_shaking] = createSignal(false);
     const [topic_focused, set_topic_focused] = createSignal(false);
 
     const focus_field = use_field_focus({
@@ -209,6 +166,15 @@ export function ComposeBox(props: {
         },
     });
 
+    const errors = create_compose_errors({
+        recipient,
+        topic,
+        content,
+        is_uploading: uploads.is_uploading,
+        get_compose_element: () => compose_element,
+        focus_field,
+    });
+
     const update_typing = use_compose_typing(recipient);
 
     // Where a message starts, if not from a focused row.
@@ -217,7 +183,7 @@ export function ComposeBox(props: {
     // Returns whether the box opened.
     function start(options: ComposeStartOptions, narrow = place()): boolean {
         preview.hide();
-        set_error(undefined);
+        errors.clear();
         const field = compose.start(options, narrow);
         if (field === undefined) {
             return false;
@@ -267,7 +233,7 @@ export function ComposeBox(props: {
     );
 
     function close(): void {
-        set_error(undefined);
+        errors.clear();
         scheduling.forget();
         preview.hide();
         set_widget_dialog(undefined);
@@ -290,7 +256,7 @@ export function ComposeBox(props: {
     createEffect(
         () => props.narrow,
         (narrow) => {
-            set_error(undefined);
+            errors.clear();
             // Untracked: the box follows a new narrow only.
             const field = untrack(() => compose.on_narrow(narrow, props.at_message));
             // As compose_actions.start and cancel, which end preview
@@ -346,8 +312,8 @@ export function ComposeBox(props: {
                 return true;
             }
             // As in Zulip, a first Esc clears an error.
-            if (error() !== undefined) {
-                set_error(undefined);
+            if (errors.error() !== undefined) {
+                errors.clear();
                 return true;
             }
             close();
@@ -427,64 +393,6 @@ export function ComposeBox(props: {
         on_files: uploads.upload_dropped,
     });
 
-    function shake(): void {
-        // Restart the animation when the field is still shaking from
-        // an earlier failed send.
-        set_shaking(false);
-        flush();
-        compose_element?.getBoundingClientRect();
-        set_shaking(true);
-    }
-
-    // Why the message can't be sent now, if it can't.
-    // wildcard_acknowledged: the user confirmed the warning about a
-    // wildcard mention in a large channel.
-    function find_error(wildcard_acknowledged: boolean): ComposeError | undefined {
-        const current = recipient();
-        const channel_id = current.kind === "channel" ? current.channel_id : undefined;
-        return validate_compose({
-            kind: current.kind,
-            channel_id,
-            channel: channel_id === undefined ? undefined : state.channels[channel_id],
-            unsubscribed_channel:
-                channel_id === undefined ? undefined : state.unsubscribed_channels[channel_id],
-            topic: topic(),
-            user_ids: current.kind === "dm" ? current.user_ids : [],
-            users: state.users,
-            dm_permission_error: dm_permission(),
-            content: content(),
-            state,
-            upload_in_progress: uploads.is_uploading(),
-            mention_state: state,
-            wildcard_acknowledged,
-        });
-    }
-
-    // Where the message goes, once the box passes Zulip's checks,
-    // or undefined after showing what is wrong.
-    function validated_recipient(wildcard_acknowledged = false): MessageRecipient | undefined {
-        const invalid = find_error(wildcard_acknowledged);
-        if (invalid !== undefined) {
-            set_error(invalid);
-            if (invalid.banner?.kind === "wildcard_warning") {
-                return undefined;
-            }
-            if (invalid.field !== "content") {
-                shake();
-            }
-            focus_field(invalid.field);
-            return undefined;
-        }
-        const current = recipient();
-        if (current.kind === "dm") {
-            return {kind: "dm", user_ids: current.user_ids};
-        }
-        if (current.channel_id === undefined) {
-            return undefined;
-        }
-        return {kind: "channel", channel_id: current.channel_id, topic: topic_to_send(topic())};
-    }
-
     // Empties the box without keeping what was in it as a draft.
     function clear_sent(): void {
         const draft_id = compose.start_sending();
@@ -509,7 +417,7 @@ export function ComposeBox(props: {
             return false;
         }
         clear_sent();
-        set_error(undefined);
+        errors.clear();
         focus_message();
         return true;
     }
@@ -520,7 +428,7 @@ export function ComposeBox(props: {
             return;
         }
         const typed = content();
-        const to = validated_recipient(wildcard_acknowledged);
+        const to = errors.validated_recipient(wildcard_acknowledged);
         if (to === undefined) {
             return;
         }
@@ -537,7 +445,7 @@ export function ComposeBox(props: {
         banners.on_sending();
         preview.hide();
         update_typing(undefined);
-        set_error(undefined);
+        errors.clear();
         focus_message();
         try {
             await actions.send_message(to, message_content, {
@@ -568,10 +476,10 @@ export function ComposeBox(props: {
         start,
         focus_message: () => textarea?.focus(),
         run_command,
-        validated_recipient,
+        validated_recipient: errors.validated_recipient,
         get_content: () => content_to_send(content()),
         clear_error() {
-            set_error(undefined);
+            errors.clear();
         },
         clear_sent() {
             clear_sent();
@@ -611,7 +519,7 @@ export function ComposeBox(props: {
         scheduling.forget();
         preview.hide();
         update_typing(undefined);
-        set_error(undefined);
+        errors.clear();
         focus_message();
     }
 
@@ -623,17 +531,8 @@ export function ComposeBox(props: {
     const length_level = (): ReturnType<typeof message_length_status>["level"] =>
         message_length_status(content(), state.realm.max_message_length).level;
 
-    // Why Send looks disabled, which its tooltip says instead of the
-    // key that sends, as the web app's
-    // validate_and_update_send_button_status. A click still shows the
-    // error.
-    const send_disabled_reason = createMemo((): string | undefined => {
-        // The user can only confirm a wildcard mention once sending
-        // has shown the warning about it.
-        const wildcard_warning_shown = error()?.banner?.kind === "wildcard_warning";
-        return find_error(!wildcard_warning_shown)?.message;
-    });
-    const send_tooltip = (): string => send_disabled_reason() ?? $t({defaultMessage: "Send"});
+    const send_tooltip = (): string =>
+        errors.send_disabled_reason() ?? $t({defaultMessage: "Send"});
 
     function close_widget_dialog(): void {
         set_widget_dialog(undefined);
@@ -690,20 +589,13 @@ export function ComposeBox(props: {
         compose_element?.querySelector<HTMLElement>(".compose-emoji-button")?.click();
     }
 
-    function clear_error(...fields: ComposeField[]): void {
-        const current = error();
-        if (current !== undefined && fields.includes(current.field)) {
-            set_error(undefined);
-        }
-    }
-
     // Mentions, emoji and other suggestions for the message, as the
     // web app's compose typeahead. It takes keys before the box.
     const typeahead = create_compose_typeahead({
         get_textarea: () => textarea,
         set_content(value) {
             compose.set_content(value);
-            clear_error("content");
+            errors.clear("content");
         },
         get_context() {
             const current = recipient();
@@ -732,10 +624,10 @@ export function ComposeBox(props: {
         narrow: () => props.narrow,
         recipient: banner_recipient,
         content,
-        error,
-        error_id: hint_id,
+        error: errors.error,
+        error_id: errors.hint_id,
         clear_error() {
-            set_error(undefined);
+            errors.clear();
         },
         is_scheduling: () => scheduling.to_confirm() !== undefined,
         confirm_wildcard() {
@@ -751,7 +643,7 @@ export function ComposeBox(props: {
 
     function set_recipient(new_recipient: ComposeRecipient): void {
         compose.set_recipient(new_recipient);
-        clear_error("channel", "dm", "topic");
+        errors.clear("channel", "dm", "topic");
     }
 
     return (
@@ -840,14 +732,12 @@ export function ComposeBox(props: {
                         target={target}
                         has_banners={banners.are_shown()}
                         has_savable_content={has_savable_content(content())}
-                        hint_id={recipient_hint_id}
-                        error={recipient_error()}
-                        is_dm_permission_error={recipient_error() === dm_permission()}
-                        field_error={field_error}
-                        is_shaking={shaking()}
-                        on_shake_end={() => {
-                            set_shaking(false);
-                        }}
+                        hint_id={errors.hint_id("channel")}
+                        error={errors.recipient_error()}
+                        is_dm_permission_error={errors.is_dm_permission_error()}
+                        field_error={errors.field_error}
+                        is_shaking={errors.is_shaking()}
+                        on_shake_end={errors.stop_shaking}
                         refs={{
                             channel(element) {
                                 channel_button = element;
@@ -872,7 +762,8 @@ export function ComposeBox(props: {
                             class={[
                                 "compose-content-field",
                                 {
-                                    "compose-missing-field": field_error("content") !== undefined,
+                                    "compose-missing-field":
+                                        errors.field_error("content") !== undefined,
                                     "compose-approaching-limit": length_level() === "approaching",
                                     "compose-over-limit": length_level() === "over",
                                 },
@@ -885,8 +776,8 @@ export function ComposeBox(props: {
                                     textarea = element;
                                 }}
                                 hidden={preview.is_shown()}
-                                disabled={dm_error() !== undefined && !content_focused()}
-                                readonly={dm_error() !== undefined}
+                                disabled={errors.dm_error() !== undefined && !content_focused()}
+                                readonly={errors.dm_error() !== undefined}
                                 class="compose-textarea"
                                 dir={text_direction(content())}
                                 rows={1}
@@ -902,16 +793,16 @@ export function ComposeBox(props: {
                                 )}
                                 aria-label={$t({defaultMessage: "Message"})}
                                 aria-invalid={
-                                    field_error("content") === undefined ? undefined : "true"
+                                    errors.field_error("content") === undefined ? undefined : "true"
                                 }
                                 aria-describedby={
-                                    field_error("content") === undefined
+                                    errors.field_error("content") === undefined
                                         ? undefined
-                                        : content_hint_id
+                                        : errors.hint_id("content")
                                 }
                                 onInput={(event) => {
                                     compose.set_content(event.currentTarget.value);
-                                    clear_error("content");
+                                    errors.clear("content");
                                     update_typing(event.currentTarget.value);
                                     typeahead.on_input();
                                     banners.on_input();
@@ -959,9 +850,13 @@ export function ComposeBox(props: {
                             />
                         </div>
                     </div>
-                    <Show when={hint("content")}>
+                    <Show when={errors.hint("content")}>
                         {(message) => (
-                            <p id={content_hint_id} class="compose-field-hint" role="alert">
+                            <p
+                                id={errors.hint_id("content")}
+                                class="compose-field-hint"
+                                role="alert"
+                            >
                                 {message()}
                             </p>
                         )}
@@ -978,12 +873,12 @@ export function ComposeBox(props: {
                                 "compose-send-button",
                                 {
                                     "compose-send-button-disabled":
-                                        send_disabled_reason() !== undefined,
+                                        errors.send_disabled_reason() !== undefined,
                                 },
                             ]}
                             data-tooltip={send_tooltip()}
                             data-tooltip-hotkey={
-                                send_disabled_reason() !== undefined
+                                errors.send_disabled_reason() !== undefined
                                     ? undefined
                                     : state.user_settings.enter_sends
                                       ? "Enter"
@@ -1006,7 +901,7 @@ export function ComposeBox(props: {
                                 schedule_for: scheduling.earlier_time(),
                                 // A mention of everyone in a large channel
                                 // is confirmed after choosing the time.
-                                can_schedule: () => validated_recipient(true) !== undefined,
+                                can_schedule: () => errors.validated_recipient(true) !== undefined,
                                 on_schedule(choice) {
                                     void scheduling.schedule(choice);
                                 },
@@ -1019,7 +914,7 @@ export function ComposeBox(props: {
                         <ComposeToolbar
                             // As in Zulip, invalid recipients also
                             // turn off the buttons that edit the text.
-                            preview_mode={preview.is_shown() || dm_error() !== undefined}
+                            preview_mode={preview.is_shown() || errors.dm_error() !== undefined}
                             is_mac={is_mac}
                             on_format={tools.format}
                             on_emoji={on_emoji_button}
@@ -1046,11 +941,11 @@ export function ComposeBox(props: {
                                 preview={preview}
                             />
                             <UploadFilesButton
-                                disabled={preview.is_shown() || dm_error() !== undefined}
+                                disabled={preview.is_shown() || errors.dm_error() !== undefined}
                                 on_files={uploads.upload_files}
                             />
                             <ComposeCallButtons
-                                disabled={preview.is_shown() || dm_error() !== undefined}
+                                disabled={preview.is_shown() || errors.dm_error() !== undefined}
                                 recipient={recipient}
                                 insert_block={tools.insert_block}
                                 on_error={uploads.add_error}
