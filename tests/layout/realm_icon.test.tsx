@@ -57,7 +57,6 @@ describe("Navbar", () => {
             () => (
                 <Navbar
                     narrow={undefined}
-                    history_depth={0}
                     loads_appearance_controls={false}
                     left_sidebar_open={false}
                     left_sidebar_id="left"
