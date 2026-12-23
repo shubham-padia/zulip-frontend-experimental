@@ -20,12 +20,12 @@ import {Button} from "./controls/button.tsx";
 import {$t, set_language} from "./i18n.ts";
 import {CircleAlertIcon} from "./icons.tsx";
 import {AppLayout} from "./layout/app_layout.tsx";
+import {leave_for_page, reload_page} from "./leave_page.ts";
 import {LoadingScreen} from "./loading_screen.tsx";
 import {LoginPage} from "./login/login_page.tsx";
 import {load_first_narrow} from "./message_feed/first_narrow.ts";
 import {open_welcome_conversation} from "./onboarding/welcome_conversation.ts";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
-import {reload_page} from "./state/app_update.ts";
 import {take_early_register} from "./state/early_register.ts";
 import {is_transient_error, wait_to_retry} from "./state/retry.ts";
 import {type Session, start_session} from "./state/session.ts";
@@ -125,7 +125,7 @@ function SessionView(props: {
                         if (reason === "realm_deactivated" && realm_url !== undefined) {
                             // As the web app, which reloads to the
                             // server's notice of the deactivation.
-                            window.location.assign(new URL(DEACTIVATED_PAGE_PATH, realm_url).href);
+                            leave_for_page(new URL(DEACTIVATED_PAGE_PATH, realm_url).href);
                             return;
                         }
                         if (reason === "log_in") {
@@ -168,13 +168,13 @@ function SessionView(props: {
                 return;
             }
             if (error instanceof ApiError && error.code === "REALM_DEACTIVATED") {
-                window.location.assign(DEACTIVATED_PAGE_PATH);
+                leave_for_page(DEACTIVATED_PAGE_PATH);
                 return;
             }
             if (error instanceof ApiError && error.http_status === 404) {
                 // There is no organization at this address. The server
                 // has a page that says so, or a landing page.
-                window.location.assign(SERVER_PAGE_PATH);
+                leave_for_page(SERVER_PAGE_PATH);
                 return;
             }
             const retries_itself = is_transient_error(error);

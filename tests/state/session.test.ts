@@ -10,11 +10,12 @@ import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import type {Draft} from "../../src/compose/compose_drafts.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {draft_sync_delay_ms} from "../../src/drafts/draft_sync.ts";
+import {leave_for_page, reload_page} from "../../src/leave_page.ts";
 import {close_login_prompt, login_prompt, open_login_prompt} from "../../src/login/login_prompt.ts";
 import {message_edits} from "../../src/message_actions/message_edits.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {read_user_setting} from "../../src/settings/settings_data.ts";
-import {is_app_outdated, leave_for_page, reload_page} from "../../src/state/app_update.ts";
+import {is_app_outdated} from "../../src/state/app_update.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import {start_session} from "../../src/state/session.ts";
 import {take_open_draft_id} from "../../src/storage/open_draft_storage.ts";
@@ -30,9 +31,8 @@ import {
 
 vi.mock(import("../../src/state/app_update.ts"), () => ({
     is_app_outdated: vi.fn<() => Promise<boolean>>(),
-    reload_page: vi.fn(),
-    leave_for_page: vi.fn(),
 }));
+vi.mock("../../src/leave_page.ts", () => ({leave_for_page: vi.fn(), reload_page: vi.fn()}));
 
 const account = {csrf_token: "test-csrf-token"};
 

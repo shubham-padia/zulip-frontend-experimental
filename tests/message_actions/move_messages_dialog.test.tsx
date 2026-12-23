@@ -126,7 +126,6 @@ function pick_channel(app: Rendered, name: string): void {
 beforeEach(() => {
     stub_popover_api();
     Element.prototype.scrollIntoView = vi.fn();
-    vi.stubGlobal("location", {...window.location, replace: vi.fn(), assign: vi.fn()});
 });
 
 afterEach(() => {

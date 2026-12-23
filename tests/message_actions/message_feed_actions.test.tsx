@@ -784,9 +784,7 @@ describe("moving", () => {
     });
 
     it("follows the selected message to its new topic", async () => {
-        const replace = vi.fn();
-        const assign = vi.fn();
-        vi.stubGlobal("location", {...window.location, replace, assign});
+        const entries = window.history.length;
         const app = await render_feed();
         row(app, 2).click();
         flush();
@@ -796,18 +794,22 @@ describe("moving", () => {
         };
         // Another message moving leaves the view.
         notify_messages_moved([{...move, message_ids: [1], propagate_mode: "change_later"}]);
-        expect(assign).not.toHaveBeenCalled();
+        expect(window.location.hash).toBe("");
         // A split keeps the old topic in the history.
         notify_messages_moved([{...move, message_ids: [2], propagate_mode: "change_later"}]);
-        expect(assign).toHaveBeenCalledWith("#narrow/channel/10-Verona/topic/dinner");
+        expect(window.location.hash).toBe("#narrow/channel/10-Verona/topic/dinner");
+        expect(window.history).toHaveLength(entries + 1);
         const dinner = {kind: "topic", channel_id: 10, topic: "dinner"} as const;
         expect(take_opening_place(app.state, dinner, undefined)?.message_id).toBe(2);
+        window.location.hash = "";
         notify_messages_moved([{...move, message_ids: [1, 2], propagate_mode: "change_all"}]);
-        expect(replace).toHaveBeenCalledWith("#narrow/channel/10-Verona/topic/dinner");
+        expect(window.location.hash).toBe("#narrow/channel/10-Verona/topic/dinner");
+        expect(window.history).toHaveLength(entries + 2);
         app.dispose();
         // A closed feed no longer follows.
+        window.location.hash = "";
         notify_messages_moved([{...move, message_ids: [1, 2], propagate_mode: "change_all"}]);
-        expect(replace).toHaveBeenCalledTimes(1);
+        expect(window.location.hash).toBe("");
     });
 
     it("opens the new topic at the message the old view had selected", async () => {

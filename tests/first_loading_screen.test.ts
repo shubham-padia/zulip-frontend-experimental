@@ -6,6 +6,9 @@ import path from "node:path";
 import {afterEach, expect, it, vi} from "vitest";
 
 import {keep_view_on_reload, show_loading_error} from "../src/first_loading_screen.ts";
+import {reload_page} from "../src/leave_page.ts";
+
+vi.mock("../src/leave_page.ts", () => ({leave_for_page: vi.fn(), reload_page: vi.fn()}));
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -19,15 +22,13 @@ function show_page(): void {
 
 it("reloads the page in place from its links", () => {
     show_page();
-    const reload = vi.fn();
-    vi.stubGlobal("location", {...window.location, reload});
     keep_view_on_reload();
     const links = document.querySelectorAll<HTMLElement>(".app-status a");
     expect(links).toHaveLength(2);
     for (const link of links) {
         link.click();
     }
-    expect(reload).toHaveBeenCalledTimes(2);
+    expect(reload_page).toHaveBeenCalledTimes(2);
 });
 
 it("shows that the app did not load, unless it had started", () => {

@@ -12,6 +12,7 @@ import * as z from "zod/mini";
 
 import {has_mac_keyboard} from "../../compose/compose_textarea.ts";
 import {$t} from "../../i18n.ts";
+import {reload_page} from "../../leave_page.ts";
 import {use_app} from "../../state/app_context.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
 import {UserPicture} from "../../user_picture/user_picture.tsx";
@@ -77,7 +78,7 @@ function GeneralSubsection(props: {source: SettingsSource}): JSX.Element {
                                         type="button"
                                         class="text-link preferences-reload-link"
                                         onClick={() => {
-                                            window.location.reload();
+                                            reload_page();
                                         }}
                                     >
                                         {chunks}

@@ -56,7 +56,6 @@ async function render_topic(): Promise<TopicFeed> {
         ...app,
         open_dinner,
         async rename() {
-            vi.stubGlobal("location", {...window.location, replace: vi.fn(), assign: vi.fn()});
             notify_messages_moved([
                 {
                     from: {stream_id: 9, topic: "lunch"},

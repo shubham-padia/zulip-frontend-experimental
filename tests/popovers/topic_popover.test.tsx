@@ -59,6 +59,7 @@ afterEach(() => {
     rendered?.dispose();
     rendered = undefined;
     anchor?.remove();
+    window.location.hash = "";
     vi.unstubAllGlobals();
     document.body.replaceChildren();
 });
@@ -398,10 +399,7 @@ describe("TopicPopover actions", () => {
     });
 
     it("says so in the view of a topic known to be empty", () => {
-        vi.stubGlobal("location", {
-            ...window.location,
-            hash: "#narrow/channel/9-Denmark/topic/lunch",
-        });
+        window.location.hash = "#narrow/channel/9-Denmark/topic/lunch";
         const state = make_state();
         state.narrows["topic:9:lunch"] = {
             message_ids: [],
