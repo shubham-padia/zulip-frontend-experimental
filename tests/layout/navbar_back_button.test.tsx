@@ -14,9 +14,9 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-function button(narrow: Narrow, history_depth: number): HTMLAnchorElement | null {
+function button(narrow: Narrow, steps: number): HTMLAnchorElement | null {
     rendered = render_with_app(() => (
-        <NavbarBackButton narrow={narrow} history_depth={history_depth} />
+        <NavbarBackButton narrow={narrow} steps_to_view_before={steps} />
     ));
     return rendered.container.querySelector<HTMLAnchorElement>(".navbar-back-button");
 }
@@ -43,36 +43,36 @@ describe("up_hash", () => {
 
 describe("NavbarBackButton", () => {
     it("goes up on the first page of a visit", () => {
-        const back = vi.spyOn(window.history, "back");
+        const go = vi.spyOn(window.history, "go");
         const link = button({kind: "topic", channel_id: 9, topic: "lunch"}, 0)!;
         expect(link.getAttribute("aria-label")).toBe("Back");
         expect(link.getAttribute("href")).toBe("#narrow/channel/9-Denmark");
         const click = new MouseEvent("click", {bubbles: true, cancelable: true});
         link.dispatchEvent(click);
         expect(click.defaultPrevented).toBe(false);
-        expect(back).not.toHaveBeenCalled();
+        expect(go).not.toHaveBeenCalled();
     });
 
     it("goes back where the user came from in the app", () => {
-        const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
+        const go = vi.spyOn(window.history, "go").mockImplementation(() => undefined);
         const link = button({kind: "channel", channel_id: 9}, 2)!;
         const click = new MouseEvent("click", {bubbles: true, cancelable: true});
         link.dispatchEvent(click);
         expect(click.defaultPrevented).toBe(true);
-        expect(back).toHaveBeenCalledOnce();
+        expect(go).toHaveBeenCalledExactlyOnceWith(-2);
     });
 
     it("hides in the home view, unless there is somewhere to go back to", () => {
         const state = make_app_state();
         state.user_settings.web_home_view = "all_messages";
         rendered = render_with_app(
-            () => <NavbarBackButton narrow={{kind: "combined_feed"}} history_depth={0} />,
+            () => <NavbarBackButton narrow={{kind: "combined_feed"}} steps_to_view_before={0} />,
             {state},
         );
         expect(rendered.container.querySelector(".navbar-back-button")).toBeNull();
         rendered.dispose();
         rendered = render_with_app(
-            () => <NavbarBackButton narrow={{kind: "combined_feed"}} history_depth={1} />,
+            () => <NavbarBackButton narrow={{kind: "combined_feed"}} steps_to_view_before={1} />,
             {state},
         );
         expect(rendered.container.querySelector(".navbar-back-button")?.getAttribute("href")).toBe(
