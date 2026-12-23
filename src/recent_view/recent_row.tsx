@@ -19,7 +19,7 @@ import {toggle_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, VisibilityPolicy} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {get_visibility_policy, is_policy_visible_in_home} from "../state/user_topics.ts";
 import {topic_display_name} from "../topics.ts";
 import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
@@ -176,7 +176,9 @@ function TopicCells(props: {conversation: RecentTopic}): JSX.Element {
                 <UnreadMentionMarker show={has_mention()} />
                 <MarkAsReadCount
                     count={unread_count()}
-                    muted={policy() === "muted" || channel()?.is_muted === true}
+                    muted={
+                        !is_policy_visible_in_home(state, props.conversation.channel_id, policy())
+                    }
                     on_mark_as_read={() => {
                         void report_failure(state, actions.mark_narrow_as_read(narrow()));
                     }}
