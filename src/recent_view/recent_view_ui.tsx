@@ -228,7 +228,8 @@ export function RecentView(): JSX.Element {
     const position = use_view_position({state, name: () => "recent", search, view: () => view});
     // After going back to the row that the user was on, if any.
     use_first_row_focus({
-        ready: () => !is_loading(),
+        // As the web app, before the whole history has loaded.
+        ready: () => rows().length > 0 || !is_loading(),
         is_composing: () => compose_controller(state).is_open(),
         view: () => view,
     });
