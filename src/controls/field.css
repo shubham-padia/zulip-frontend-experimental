@@ -143,6 +143,60 @@
         }
     }
 
+    /* For what changes at once. */
+    .field-switch {
+        --switch-knob: calc(var(--scaled-px) * 18);
+
+        box-sizing: border-box;
+        flex: none;
+        width: calc(var(--scaled-px) * 38);
+        height: calc(var(--scaled-px) * 22);
+        margin: 0;
+        padding: calc(var(--scaled-px) * 2);
+        border: 0;
+        border-radius: calc(var(--scaled-px) * 11);
+        background-color: light-dark(hsl(223deg 21% 76%), hsl(224deg 18% 35%));
+        appearance: none;
+        cursor: pointer;
+        transition: background-color 140ms;
+
+        &::before {
+            content: "";
+            display: block;
+            width: var(--switch-knob);
+            height: var(--switch-knob);
+            border-radius: 50%;
+            background-color: hsl(0deg 0% 100%);
+            box-shadow: 0 1px 2px hsl(226deg 58% 15% / 30%);
+            transition: transform 140ms ease-out;
+        }
+
+        &:checked {
+            background-color: var(--color-action);
+
+            &::before {
+                transform: translateX(calc(var(--scaled-px) * 16));
+            }
+        }
+
+        &:checked:dir(rtl)::before {
+            transform: translateX(calc(var(--scaled-px) * -16));
+        }
+
+        &:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        @media (forced-colors: active) {
+            border: 1px solid;
+
+            &::before {
+                background-color: ButtonText;
+            }
+        }
+    }
+
     textarea.field-input {
         padding-block: 7px;
         resize: vertical;

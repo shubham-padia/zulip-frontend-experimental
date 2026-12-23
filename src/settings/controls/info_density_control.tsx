@@ -8,6 +8,7 @@ import type {JSX} from "@solidjs/web";
 import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
+import {SettingsField} from "../settings_controls.tsx";
 import type {InformationDensitySetting} from "../user_settings_fields.ts";
 import {information_density_values, line_height_display_value} from "../user_settings_fields.ts";
 
@@ -98,15 +99,15 @@ export function InfoDensityControl(props: {
     const value = (): number => density_value(props.binding, props.setting);
     const is_font_size = (): boolean => props.setting === "web_font_size_px";
     return (
-        <div class="info-density-control">
-            <div class="info-density-title">
-                <span class="settings-field-label">
-                    {is_font_size()
-                        ? $t({defaultMessage: "Font size"})
-                        : $t({defaultMessage: "Line spacing"})}
-                </span>
-                {props.binding.reset_button([props.setting])}
-            </div>
+        <SettingsField
+            class="info-density-control"
+            label={
+                is_font_size()
+                    ? $t({defaultMessage: "Font size"})
+                    : $t({defaultMessage: "Line spacing"})
+            }
+            label_extra={props.binding.reset_button([props.setting])}
+        >
             <div
                 class={[
                     "info-density-buttons",
@@ -135,6 +136,6 @@ export function InfoDensityControl(props: {
                     class="info-density-button"
                 />
             </div>
-        </div>
+        </SettingsField>
     );
 }

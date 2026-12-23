@@ -17,15 +17,14 @@
 .settings-page {
     position: relative;
     display: grid;
-    grid-template-columns: calc(var(--scaled-px) * 256) minmax(0, 1fr);
+    grid-template-columns: calc(var(--scaled-px) * 236) minmax(0, 1fr);
     /* With small text, the tables still need room for their icons and
        checkboxes. */
-    width: min(max(860px, var(--base-font-size-px) * 64), 100vw - 40px);
-    height: min(var(--scaled-px) * 792, calc(100vh - 40px));
+    width: min(max(860px, var(--scaled-px) * 960), 100vw - 40px);
+    height: min(var(--scaled-px) * 780, calc(100vh - 40px));
     overflow: hidden;
     box-sizing: border-box;
-    border: 1px solid var(--color-border-popover-menu);
-    border-radius: 8px;
+    border-radius: 14px;
     background-color: var(--color-background-dialog);
     box-shadow: var(--box-shadow-popover-menu);
 }
@@ -33,10 +32,19 @@
 .settings-nav-column {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 14px;
     min-height: 0;
-    padding: 12px 10px 10px;
+    padding: 18px 10px 10px;
     border-inline-end: 1px solid var(--color-line);
+}
+
+.settings-nav-title {
+    margin: 0;
+    padding-inline: 10px;
+    font-size: calc(var(--scaled-px) * 17);
+    font-weight: 600;
+    letter-spacing: -0.014em;
+    line-height: 1.4118;
 }
 
 .settings-tabs {
@@ -65,12 +73,12 @@
 
 .settings-nav-row {
     display: flex;
-    gap: 10px;
+    gap: 9px;
     align-items: center;
     margin-bottom: 1px;
-    min-height: calc(var(--scaled-px) * 32);
+    min-height: calc(var(--scaled-px) * 34);
     box-sizing: border-box;
-    padding: 4px 10px;
+    padding: 4px 8px;
     border-radius: var(--border-radius-row);
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 14);
@@ -101,8 +109,9 @@
 
 .settings-nav-row-current,
 .settings-nav-row-current:hover {
-    background-color: var(--color-background-quiet-selected);
-    color: var(--color-text-default);
+    background-color: light-dark(hsl(217deg 100% 95%), hsl(217deg 45% 27%));
+    color: light-dark(hsl(217deg 72% 40%), hsl(217deg 90% 86%));
+    font-weight: 600;
 }
 
 .settings-nav-icon {
@@ -112,7 +121,7 @@
 }
 
 .settings-nav-row-current > .settings-nav-icon {
-    color: var(--color-accent-text);
+    color: inherit;
 }
 
 .settings-nav-label {
@@ -156,6 +165,7 @@
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+    background-color: var(--color-background-behind-cards);
 }
 
 .settings-header {
@@ -163,11 +173,8 @@
     flex-shrink: 0;
     gap: 8px;
     align-items: center;
-    height: calc(var(--scaled-px) * 54);
-    padding-block: 0;
-    padding-inline: calc(var(--scaled-px) * 32) 10px;
-    box-sizing: border-box;
-    border-bottom: 1px solid var(--color-line);
+    padding-block: 14px 8px;
+    padding-inline: 28px 14px;
 }
 
 .settings-header-title {
@@ -175,23 +182,18 @@
     min-width: 0;
     margin: 0;
     overflow: hidden;
-    font-size: calc(var(--scaled-px) * 18);
+    font-size: calc(var(--scaled-px) * 17);
     font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.25;
+    letter-spacing: -0.014em;
+    line-height: 1.4118;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.settings-header-section {
-    color: var(--color-text-muted);
-    font-weight: 400;
 }
 
 .settings-content {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 24px 32px 40px;
+    padding: 8px 28px 32px;
     overflow-y: auto;
     outline: none;
 }
@@ -204,7 +206,7 @@
 /* A tablet keeps the list, with less room around both. */
 @container app (width < 62em) {
     .settings-page {
-        grid-template-columns: calc(var(--scaled-px) * 240) minmax(0, 1fr);
+        grid-template-columns: calc(var(--scaled-px) * 220) minmax(0, 1fr);
     }
 
     .settings-header {
@@ -212,7 +214,7 @@
     }
 
     .settings-content {
-        padding: 20px 24px 32px;
+        padding: 8px 24px 32px;
     }
 }
 
@@ -227,7 +229,7 @@
     }
 
     .settings-content {
-        padding: 20px 16px 32px;
+        padding: 8px 16px 32px;
     }
 
     /* The header stays on top, for its close button. */
@@ -237,10 +239,10 @@
 
     .settings-page-nav-only .settings-content-column {
         order: -1;
+        background: none;
     }
 
     .settings-page-nav-only .settings-content,
-    .settings-page-nav-only .settings-header-section,
     .settings-page-section-only .settings-nav-column {
         display: none;
     }

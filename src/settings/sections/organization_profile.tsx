@@ -162,16 +162,19 @@ function ProfileSettings(): JSX.Element {
                     }}
                 />
             </div>
-            <ButtonLink
-                variant="tinted"
-                class="realm-preview-link"
-                href={`${state.realm.realm_url}/login/?preview=true`}
-                target="_blank"
-                rel="noopener noreferrer"
-            >
-                <ExternalLinkIcon class="realm-preview-icon" />
-                {$t({defaultMessage: "Preview organization profile"})}
-            </ButtonLink>
+            <div>
+                {" "}
+                <ButtonLink
+                    variant="secondary"
+                    class="realm-preview-link"
+                    href={`${state.realm.realm_url}/login/?preview=true`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <ExternalLinkIcon class="realm-preview-icon" />
+                    {$t({defaultMessage: "Preview organization profile"})}
+                </ButtonLink>
+            </div>
         </RealmSubsection>
     );
 }
