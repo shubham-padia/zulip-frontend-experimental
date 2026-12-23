@@ -2,7 +2,7 @@
 // SortableJS lists.
 
 import type {JSX} from "@solidjs/web";
-import {createSignal} from "solid-js";
+import {createEffect, createSignal} from "solid-js";
 
 import {$t} from "../i18n.ts";
 
@@ -14,6 +14,28 @@ export function move_id(ids: readonly number[], moved: number, target_index: num
     const rest = ids.filter((id) => id !== moved);
     const index = Math.max(0, Math.min(target_index, rest.length));
     return [...rest.slice(0, index), moved, ...rest.slice(index)];
+}
+
+// The browser takes the focus from an element that moves in the page,
+// as a row may that its handle moves with the keyboard. Returns what
+// gives the focus back to such a handle once the order has changed.
+export function create_moved_handle_focus(
+    ids: () => readonly unknown[],
+): (handle: HTMLButtonElement) => void {
+    let moved_handle: HTMLButtonElement | undefined;
+    createEffect(
+        () => ids().join(","),
+        () => {
+            // Unless the user has gone elsewhere meanwhile.
+            if (document.activeElement === document.body) {
+                moved_handle?.focus();
+            }
+            moved_handle = undefined;
+        },
+    );
+    return (handle) => {
+        moved_handle = handle;
+    };
 }
 
 // Drag-and-drop reordering of a list's rows. A row is dragged by its
@@ -33,6 +55,8 @@ export function create_row_reorder(options: {
     const [preview, set_preview] = createSignal<number[] | undefined>(undefined);
     const [dragged, set_dragged] = createSignal<number | undefined>(undefined);
     const order = (): readonly number[] => preview() ?? options.ids();
+
+    const keep_focus = create_moved_handle_focus(options.ids);
 
     const finish = (): void => {
         const moved = preview();
@@ -96,12 +120,13 @@ export function create_row_reorder(options: {
                             set_dragged(undefined);
                         }
                     }}
-                    on_move={(step) => {
+                    on_move={(step, handle) => {
                         const ids = options.ids();
                         const target = ids.indexOf(props.id) + step;
                         if (target < 0 || target >= ids.length) {
                             return;
                         }
+                        keep_focus(handle);
                         options.on_reorder(move_id(ids, props.id, target));
                     }}
                 />
