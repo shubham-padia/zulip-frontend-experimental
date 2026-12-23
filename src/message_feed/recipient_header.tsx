@@ -11,7 +11,7 @@ import {ChannelIcon, ChevronRightIcon, navigation_icons} from "../icons.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
+import {PopoverButton} from "../popovers/popover_button.tsx";
 import {RESOLVED_TOPIC_PREFIX, is_resolved} from "../resolved_topic.ts";
 import {highlighted_topic_parts} from "../search/search_highlight.ts";
 import {use_app} from "../state/app_context.ts";
@@ -77,30 +77,20 @@ function HighlightedTopic(props: {match_topic: string}): JSX.Element {
 // channel's menu, as the channel's name in Zulip's navbar does. The
 // name beside it is a link to the channel.
 function ChannelMenuTile(props: {channel: ChannelInfo}): JSX.Element {
-    let button: HTMLButtonElement | undefined;
     return (
-        <button
-            ref={(element) => {
-                button = element;
+        <PopoverButton
+            popover={{
+                kind: "channel",
+                channel_id: props.channel.stream_id,
+                context: "navbar",
+                placement: "bottom-start",
             }}
-            type="button"
             class="recipient-header-channel-icon recipient-header-channel-menu"
-            aria-label={$t({defaultMessage: "Channel actions"})}
-            data-tooltip={$t({defaultMessage: "Channel actions"})}
-            aria-haspopup="menu"
-            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
-            onClick={(event) => {
-                toggle_popover({
-                    kind: "channel",
-                    channel_id: props.channel.stream_id,
-                    context: "navbar",
-                    anchor: event.currentTarget,
-                    placement: "bottom-start",
-                });
-            }}
+            label={$t({defaultMessage: "Channel actions"})}
+            tooltip={$t({defaultMessage: "Channel actions"})}
         >
             <ChannelIcon class="app-icon" channel={props.channel} />
-        </button>
+        </PopoverButton>
     );
 }
 

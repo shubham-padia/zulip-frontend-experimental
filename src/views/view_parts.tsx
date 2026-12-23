@@ -8,7 +8,7 @@ import {Show, createEffect} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon} from "../icons.tsx";
-import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
+import {PopoverButton} from "../popovers/popover_button.tsx";
 
 // An unread count as a plain number, which marks the conversation
 // as read when clicked, as in the web app. A live change pops the
@@ -83,30 +83,20 @@ export function UnreadMentionMarker(props: {show: boolean}): JSX.Element {
 // Recent conversations, which opens the topic's menu, as the web
 // app's .inbox-topic-menu and .recent_view_focusable topic menu.
 export function TopicMenuButton(props: {channel_id: number; topic: string}): JSX.Element {
-    let button: HTMLButtonElement | undefined;
     return (
-        <button
-            ref={(element) => {
-                button = element;
+        <PopoverButton
+            popover={{
+                kind: "topic",
+                channel_id: props.channel_id,
+                topic: props.topic,
+                placement: "bottom-end",
             }}
-            type="button"
             class="icon-button icon-button-bar visibility-policy-button view-topic-menu-button"
-            data-nav-col=""
-            aria-label={$t({defaultMessage: "Topic actions"})}
-            data-tooltip={$t({defaultMessage: "Topic actions"})}
-            aria-haspopup="menu"
-            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
-            onClick={(event) => {
-                toggle_popover({
-                    kind: "topic",
-                    channel_id: props.channel_id,
-                    topic: props.topic,
-                    anchor: event.currentTarget,
-                    placement: "bottom-end",
-                });
-            }}
+            is_nav_column
+            label={$t({defaultMessage: "Topic actions"})}
+            tooltip={$t({defaultMessage: "Topic actions"})}
         >
             <MoreVerticalIcon class="icon-button-icon" />
-        </button>
+        </PopoverButton>
     );
 }
