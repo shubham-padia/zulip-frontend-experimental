@@ -206,7 +206,7 @@ span.settings-icon-button {
             background-color: var(--color-background-quiet-hover);
         }
 
-        &:has(.row-move-handle, .profile-field-move-handle) {
+        &:has(.row-move-handle) {
             padding-inline-start: 36px;
         }
 
@@ -288,7 +288,7 @@ span.settings-icon-button {
     }
 
     /* The handle that moves a row comes before all of its text. */
-    .settings-table-row :is(.row-move-handle, .profile-field-move-handle) {
+    .settings-table-row .row-move-handle {
         position: absolute;
         inset-block: 0;
         inset-inline-start: 4px;
