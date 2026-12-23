@@ -2,7 +2,7 @@ import type {Page} from "@playwright/test";
 import * as z from "zod/mini";
 
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {add_reaction, get_channel_id, send_channel_message} from "./zulip_api.ts";
+import {add_reaction, send_channel_message} from "./zulip_api.ts";
 
 test.use({user_email: "desdemona@zulip.com"});
 
@@ -45,8 +45,7 @@ test("the dark theme follows the system color scheme", async ({page}) => {
 test.describe("at 480px wide", () => {
     test.use({viewport: {width: 480, height: 800}});
 
-    test("nothing overflows, and the sidebar opens and closes", async ({page, me}) => {
-        const channel_id = await get_channel_id(me, CHANNEL);
+    test("nothing overflows, and the sidebar opens and closes", async ({page}) => {
         await page.goto("/#feed");
         await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
         const has_horizontal_overflow = async (): Promise<boolean> =>
@@ -55,6 +54,7 @@ test.describe("at 480px wide", () => {
             );
         expect(await has_horizontal_overflow()).toBe(false);
 
+        await page.goto("/#inbox");
         const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
         const toggle = page.getByRole("button", {name: "Channels and topics"});
         await expect(sidebar).toBeHidden();
@@ -65,22 +65,19 @@ test.describe("at 480px wide", () => {
         await expect(sidebar).toBeInViewport({ratio: 1});
         expect(await has_horizontal_overflow()).toBe(false);
 
-        // Going to a channel closes the overlay.
-        await sidebar
-            .locator(".channel-row")
-            .filter({has: page.locator(".row-name").getByText(CHANNEL, {exact: true})})
-            .click();
-        await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-`));
+        // Going to a channel closes it, and going back opens it again.
+        await sidebar.locator(".channel-row").first().click();
+        await expect(page).toHaveURL(/#narrow\/channel\//);
+        await expect(sidebar).toBeHidden();
+        expect(await has_horizontal_overflow()).toBe(false);
+        await page.goBack();
+        await expect(sidebar).toBeVisible();
+
+        // Escape closes it too.
+        await page.keyboard.press("Escape");
         await expect(sidebar).toBeHidden();
         await expect(toggle).toHaveAttribute("aria-expanded", "false");
         await expect(toggle).toBeFocused();
-        expect(await has_horizontal_overflow()).toBe(false);
-
-        // So does Escape.
-        await toggle.click();
-        await expect(sidebar).toBeVisible();
-        await page.keyboard.press("Escape");
-        await expect(sidebar).toBeHidden();
     });
 });
 

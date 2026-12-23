@@ -167,8 +167,8 @@ test.describe("on a phone", () => {
         const topic = unique_topic("move phone");
         await send_channel_message(othello, {channel: CHANNEL, topic}, "Where does this go?");
         await open_topic(page, me, topic);
-        const header = page.locator(".message-feed .recipient-header").first();
-        await header.getByRole("button", {name: "Topic actions"}).click();
+        // The topic's name in the bar opens its menu.
+        await page.locator(".phone-bar-title-button").click();
         await page
             .getByRole("menu", {name: topic})
             .getByRole("menuitem", {name: "Move topic"})

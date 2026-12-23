@@ -1,0 +1,117 @@
+/* The bar at the top of a phone's screen, on the frame. */
+
+.phone-bar-channel-icon {
+    display: flex;
+    flex: none;
+
+    .app-icon {
+        width: 1em;
+        height: 1em;
+    }
+}
+
+.phone-bar {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-width: 0;
+    /* Clear of a phone's notch and rounded corners. */
+    padding-block-start: env(safe-area-inset-top);
+    padding-inline: calc(var(--safe-area-inline-start) + 4px)
+        calc(var(--safe-area-inline-end) + 4px);
+
+    .navbar-icon-button {
+        width: 44px;
+        height: 44px;
+
+        .app-icon {
+            width: calc(var(--scaled-px) * 20);
+            height: calc(var(--scaled-px) * 20);
+        }
+    }
+}
+
+.phone-bar-main {
+    padding-inline-start: calc(var(--safe-area-inline-start) + 18px);
+}
+
+.phone-bar-title,
+.phone-bar-large-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-default);
+    font-weight: 600;
+}
+
+.phone-bar-title {
+    margin-inline-start: 4px;
+    font-size: calc(var(--scaled-px) * 17);
+    line-height: calc(22 / 17);
+    letter-spacing: -0.014em;
+}
+
+.phone-bar-large-title {
+    font-size: calc(var(--scaled-px) * 26);
+    line-height: calc(34 / 26);
+    letter-spacing: -0.024em;
+}
+
+.phone-bar-title-button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    overflow: hidden;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+
+    &:focus-visible {
+        outline-offset: -2px;
+    }
+}
+
+.phone-bar-name-line,
+.phone-bar-channel {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.phone-bar-name,
+.phone-bar-channel-name {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.phone-bar-name-empty {
+    font-style: italic;
+}
+
+.phone-bar-channel {
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 400;
+    line-height: calc(18 / 13);
+    letter-spacing: 0;
+}
+
+/* Over the whole bar. */
+.phone-bar .search-box-expanded .search-box-field {
+    inset: calc(env(safe-area-inset-top) + 6px) 6px 6px;
+    height: auto;
+}

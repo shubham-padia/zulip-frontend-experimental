@@ -42,6 +42,10 @@ import {RemindersView} from "../reminders/reminders_view.tsx";
 import {media_preview_size_em} from "../rendered_markdown/thumbnail.ts";
 import {RightSidebar} from "../right_sidebar/right_sidebar.tsx";
 import {create_history_depth} from "../routing/history_depth.ts";
+import {
+    history_entry_shows_channels_list,
+    set_history_entry_shows_channels_list,
+} from "../routing/history_entry.ts";
 import {follow_moved_links} from "../routing/moved_links.ts";
 import {create_narrow_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
@@ -55,7 +59,7 @@ import type {HiddenSidebars} from "../storage/sidebar_storage.ts";
 import {load_hidden_sidebars, save_hidden_sidebars} from "../storage/sidebar_storage.ts";
 import {TooltipLayer} from "../tooltips/tooltip_layer.tsx";
 import type {ViewKind} from "../views/view_title.tsx";
-import {ViewTitle, view_document_title} from "../views/view_title.tsx";
+import {ViewTitle, view_document_title, view_name} from "../views/view_title.tsx";
 
 import {color_scheme_css} from "./color_scheme.ts";
 import {use_unread_favicon} from "./favicon.ts";
@@ -65,8 +69,12 @@ import {
     user_font_size_px,
 } from "./information_density.ts";
 import {create_media_query} from "./media_query.ts";
-import {NarrowTitle, narrow_document_title} from "./narrow_title.tsx";
+import {NarrowTitle, narrow_document_title, narrow_name} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
+import {up_hash} from "./navbar_back_button.tsx";
+import {PhoneBar} from "./phone_bar.tsx";
+import type {PhoneTab} from "./phone_tabs.tsx";
+import {PhoneTabs} from "./phone_tabs.tsx";
 import {SheetTitle} from "./sheet_title.tsx";
 
 const OVERLAY_WAIT_MS = 1000;
@@ -226,6 +234,11 @@ export function AppLayout(): JSX.Element {
     // the button opens it as an overlay.
     const left_sidebar_is_column = create_media_query(() => min_width_query(768, font_size_px()));
     const right_sidebar_is_column = create_media_query(() => min_width_query(1200, font_size_px()));
+    // A phone has a bar and tabs of its own instead of the navbar, and
+    // the left sidebar's content is a screen under one of the tabs.
+    // The unit tests' jsdom, without matchMedia, has the navbar.
+    const is_phone = (): boolean =>
+        typeof window.matchMedia === "function" && !left_sidebar_is_column();
     const [hidden_sidebars, set_hidden_sidebars] =
         createSignal<HiddenSidebars>(load_hidden_sidebars());
     const toggle_hidden_sidebar = (sidebar: keyof HiddenSidebars): void => {
@@ -245,12 +258,57 @@ export function AppLayout(): JSX.Element {
         route();
         left_sidebar_is_column();
         right_sidebar_is_column();
-        return undefined;
+        // Going back from a conversation that was opened from the list
+        // of channels returns to the list.
+        return is_phone() && history_entry_shows_channels_list() ? "left" : undefined;
     });
+    createEffect(
+        () => is_phone() && open_overlay() === "left",
+        (shows_list) => {
+            set_history_entry_shows_channels_list(shows_list);
+        },
+    );
+    const current_tab = createMemo((): PhoneTab | undefined => {
+        if (open_overlay() === "left") {
+            return "channels";
+        }
+        const current_view = view();
+        if (current_view === "inbox" || current_view === "recent") {
+            return current_view;
+        }
+        return narrow()?.kind === "mentions" ? "mentions" : undefined;
+    });
+    // The large title of a phone's main screens: those with a tab, and
+    // the home view.
+    const phone_title = (): string | undefined => {
+        switch (current_tab()) {
+            case "inbox":
+                return $t({defaultMessage: "Inbox"});
+            case "recent":
+                return $t({defaultMessage: "Recent"});
+            case "channels":
+                return $t({defaultMessage: "Channels"});
+            case "mentions":
+                return $t({defaultMessage: "Mentions"});
+            default: {
+                const current = narrow();
+                return current?.kind === "combined_feed" && up_hash(current, state) === undefined
+                    ? narrow_name(current, state)
+                    : undefined;
+            }
+        }
+    };
+    const phone_view_name = (): string | undefined => {
+        const current_view = view();
+        return current_view === undefined
+            ? $t({defaultMessage: "Invalid URL"})
+            : view_name(current_view);
+    };
+    let start_message: (() => void) | undefined;
     let left_sidebar_element: HTMLElement | undefined;
     let main_element: HTMLElement | undefined;
     let left_toggle_button: HTMLButtonElement | undefined;
-    let right_toggle_button: HTMLButtonElement | undefined;
+    let right_toggle_button: HTMLElement | undefined;
     let user_filter_input: HTMLInputElement | undefined;
     const toggle_overlay = (overlay: OpenOverlay): void => {
         set_open_overlay((open) => (open === overlay ? undefined : overlay));
@@ -336,6 +394,7 @@ export function AppLayout(): JSX.Element {
                 "app-layout",
                 {
                     "app-layout-fluid": state.user_settings.fluid_layout_width,
+                    "app-layout-phone-main": is_phone() && phone_title() !== undefined,
                     "app-layout-without-user-list": !show_user_list(),
                     "app-layout-left-sidebar-hidden": hidden_sidebars().left,
                     "app-layout-right-sidebar-hidden": hidden_sidebars().right,
@@ -344,45 +403,81 @@ export function AppLayout(): JSX.Element {
         >
             <SkipLink target={() => main_element} />
             <NavbarAlerts />
-            <Navbar
-                narrow={narrow()}
-                history_depth={history_depth()}
-                loads_appearance_controls={overlays_wanted()}
-                left_sidebar_open={
-                    left_sidebar_is_column() ? !hidden_sidebars().left : open_overlay() === "left"
-                }
-                left_sidebar_id={left_sidebar_id}
-                left_toggle_button_ref={(element) => {
-                    left_toggle_button = element;
-                }}
-                on_toggle_left_sidebar={() => {
-                    if (left_sidebar_is_column()) {
-                        toggle_hidden_sidebar("left");
-                    } else {
-                        toggle_overlay("left");
-                    }
-                }}
-                right_sidebar={
-                    show_user_list()
-                        ? {
-                              open: right_sidebar_is_column()
-                                  ? !hidden_sidebars().right
-                                  : open_overlay() === "right",
-                              id: right_sidebar_id,
-                              toggle_button_ref(element) {
-                                  right_toggle_button = element;
-                              },
-                              on_toggle() {
-                                  if (right_sidebar_is_column()) {
-                                      toggle_hidden_sidebar("right");
-                                  } else {
-                                      toggle_overlay("right");
+            <Show
+                when={is_phone()}
+                fallback={
+                    <Navbar
+                        narrow={narrow()}
+                        loads_appearance_controls={overlays_wanted()}
+                        left_sidebar_open={
+                            left_sidebar_is_column()
+                                ? !hidden_sidebars().left
+                                : open_overlay() === "left"
+                        }
+                        left_sidebar_id={left_sidebar_id}
+                        left_toggle_button_ref={(element) => {
+                            left_toggle_button = element;
+                        }}
+                        on_toggle_left_sidebar={() => {
+                            if (left_sidebar_is_column()) {
+                                toggle_hidden_sidebar("left");
+                            } else {
+                                toggle_overlay("left");
+                            }
+                        }}
+                        right_sidebar={
+                            show_user_list()
+                                ? {
+                                      open: right_sidebar_is_column()
+                                          ? !hidden_sidebars().right
+                                          : open_overlay() === "right",
+                                      id: right_sidebar_id,
+                                      toggle_button_ref(element) {
+                                          right_toggle_button = element;
+                                      },
+                                      on_toggle() {
+                                          if (right_sidebar_is_column()) {
+                                              toggle_hidden_sidebar("right");
+                                          } else {
+                                              toggle_overlay("right");
+                                          }
+                                      },
                                   }
-                              },
-                          }
-                        : undefined
+                                : undefined
+                        }
+                    />
                 }
-            />
+            >
+                <PhoneBar
+                    title={phone_title()}
+                    narrow={narrow() ?? channel_topics_narrow()}
+                    view_name={phone_view_name()}
+                    search_narrow={narrow()}
+                    history_depth={history_depth()}
+                    can_start_message={
+                        has_compose_box() && !state.is_spectator && open_overlay() !== "right"
+                    }
+                    on_new_message={() => {
+                        set_open_overlay(undefined);
+                        flush();
+                        start_message?.();
+                    }}
+                    user_list={
+                        show_user_list()
+                            ? {
+                                  open: open_overlay() === "right",
+                                  id: right_sidebar_id,
+                                  button_ref(element) {
+                                      right_toggle_button = element;
+                                  },
+                                  on_toggle() {
+                                      toggle_overlay("right");
+                                  },
+                              }
+                            : undefined
+                    }
+                />
+            </Show>
             <AppHotkeys narrow={narrow()} view={view()} />
             <TooltipLayer />
             <div class="app-body">
@@ -404,10 +499,21 @@ export function AppLayout(): JSX.Element {
                     tabindex="-1"
                     class={[
                         "app-left-column",
-                        "frame-colors",
+                        is_phone() ? "page-colors" : "frame-colors",
                         {"app-left-column-open": open_overlay() === "left"},
                     ]}
                     aria-label={$t({defaultMessage: "Channels and topics"})}
+                    onClick={(event) => {
+                        // The row of the view under the list leads
+                        // back to it.
+                        if (
+                            is_phone() &&
+                            event.target instanceof Element &&
+                            event.target.closest("a")?.hash === window.location.hash
+                        ) {
+                            set_open_overlay(undefined);
+                        }
+                    }}
                 >
                     <LeftSidebar narrow={narrow() ?? channel_topics_narrow()} hash={view_hash()} />
                 </nav>
@@ -505,6 +611,9 @@ export function AppLayout(): JSX.Element {
                                     narrow={narrow()}
                                     start_narrow={channel_topics_narrow()}
                                     at_message={anchor_message_id() !== undefined}
+                                    new_message_ref={(start) => {
+                                        start_message = start;
+                                    }}
                                     on_emoji_button={emoji_picker.open}
                                 />
                                 {emoji_picker.view()}
@@ -530,6 +639,23 @@ export function AppLayout(): JSX.Element {
                     </Show>
                 </div>
             </div>
+            <Show when={is_phone()}>
+                <PhoneTabs
+                    current={current_tab()}
+                    shown={phone_title() !== undefined && open_overlay() !== "right"}
+                    sidebar_id={left_sidebar_id}
+                    loads_appearance_controls={overlays_wanted()}
+                    channels_button_ref={(element) => {
+                        left_toggle_button = element;
+                    }}
+                    on_channels={() => {
+                        set_open_overlay("left");
+                    }}
+                    on_view={() => {
+                        set_open_overlay(undefined);
+                    }}
+                />
+            </Show>
             <DraftSavedNotice />
             <Show when={overlays_wanted()}>
                 <OverlayLayer settings={settings} view={view()} />

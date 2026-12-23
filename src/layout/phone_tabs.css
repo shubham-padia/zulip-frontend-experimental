@@ -1,0 +1,82 @@
+/* The tabs at the bottom of a phone's main screens, on the frame. */
+.phone-tabs {
+    display: flex;
+    box-sizing: border-box;
+    padding-block: 6px env(safe-area-inset-bottom);
+    padding-inline: calc(var(--safe-area-inline-start) + 6px)
+        calc(var(--safe-area-inline-end) + 6px);
+    background-color: var(--color-background-frame);
+}
+
+/* Not display: none, for the menus' popovers, which their hotkeys
+   open. */
+.phone-tabs-hidden,
+.phone-tabs-hidden-menus {
+    position: absolute;
+    inset-block-end: 0;
+    visibility: hidden;
+}
+
+.phone-tabs .navbar-menu {
+    visibility: visible;
+}
+
+.phone-tab,
+.phone-tabs .personal-menu-button {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: auto;
+    min-width: 0;
+    height: calc(var(--scaled-px) * 48);
+    padding: 0;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 11);
+    font-weight: 500;
+    line-height: calc(14 / 11);
+    text-decoration: none;
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+}
+
+.phone-tab-current {
+    color: var(--color-text-default);
+}
+
+.phone-tab-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: calc(var(--scaled-px) * 40);
+    height: calc(var(--scaled-px) * 24);
+
+    .app-icon {
+        width: calc(var(--scaled-px) * 21);
+        height: calc(var(--scaled-px) * 21);
+    }
+}
+
+.phone-tabs .personal-avatar-navbar {
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
+}
+
+.phone-tab-count {
+    position: absolute;
+    inset-block-start: -3px;
+    inset-inline-start: calc(var(--scaled-px) * 32);
+    color: var(--color-mention-text);
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.phone-tabs-menus {
+    display: flex;
+    align-items: center;
+}

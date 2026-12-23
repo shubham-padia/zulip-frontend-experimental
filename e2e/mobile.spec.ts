@@ -86,9 +86,12 @@ test("a tap shows a message's controls, and a long press opens its menu", async 
     await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
 });
 
-test("opens a navbar menu as a sheet, which a tap outside closes", async ({page}) => {
+test("the You tab opens help as a sheet, which a tap outside closes", async ({page}) => {
     await page.goto("/#inbox");
-    await page.getByRole("button", {name: "Help menu"}).tap();
+    await page.getByRole("button", {name: "Personal menu"}).tap();
+    const you = page.getByRole("menu", {name: "Personal menu"});
+    await expect(you.getByRole("menuitem", {name: "Settings"})).toBeVisible();
+    await you.getByRole("menuitem", {name: "Help"}).tap();
     const menu = page.locator(".navbar-menu:popover-open");
     await expect(menu).toBeVisible();
     await expect_sheet(page, menu);
@@ -99,7 +102,7 @@ test("opens a navbar menu as a sheet, which a tap outside closes", async ({page}
     await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
 });
 
-test("the navbar's back button goes back, or up from a first page", async ({page, me, othello}) => {
+test("the bar's back button goes back, or up from a first page", async ({page, me, othello}) => {
     const topic = unique_topic("back");
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Back.");
     const channel_id = await get_channel_id(me, CHANNEL);
@@ -121,7 +124,7 @@ test("the navbar's back button goes back, or up from a first page", async ({page
     await expect(back).toBeVisible();
 });
 
-test("leaving a search gives the navbar back", async ({page, me, othello}) => {
+test("leaving a search gives the bar back", async ({page, me, othello}) => {
     const topic = unique_topic("leave search");
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Find me.");
     await page.goto(`/#narrow/channel/${await get_channel_id(me, CHANNEL)}`);
@@ -135,7 +138,46 @@ test("leaving a search gives the navbar back", async ({page, me, othello}) => {
 
     await page.goBack();
     await expect(input).toBeHidden();
-    await expect(navbar.getByRole("button", {name: "Channels and topics"})).toBeVisible();
+    await expect(navbar.getByRole("button", {name: "More actions"})).toBeVisible();
+});
+
+test("the tabs lead to the main views, and back leads to the list of channels", async ({page}) => {
+    await page.goto("/#inbox");
+    const tabs = page.getByRole("navigation", {name: "Main views"});
+    const heading = page.getByRole("banner").getByRole("heading", {level: 1});
+    await expect(heading).toHaveText("Inbox");
+    await tabs.getByRole("link", {name: "Mentions"}).tap();
+    await expect(page).toHaveURL(/#narrow\/is\/mentioned$/);
+    await expect(heading).toHaveText("Mentions");
+
+    const channels = tabs.getByRole("button", {name: "Channels and topics"});
+    await channels.tap();
+    await expect(heading).toHaveText("Channels");
+    const sidebar = page.locator(".left-sidebar");
+    await expect(sidebar).toBeVisible();
+    // The tab of the view under the list closes the list.
+    await tabs.getByRole("link", {name: "Mentions"}).tap();
+    await expect(sidebar).toBeHidden();
+
+    await channels.tap();
+    await sidebar.locator(".channel-row").first().tap();
+    await expect(sidebar).toBeHidden();
+    await expect(tabs).toBeHidden();
+    await page.getByRole("link", {name: "Back", exact: true}).tap();
+    await expect(sidebar).toBeVisible();
+    await expect(heading).toHaveText("Channels");
+});
+
+test("the bar starts a new message, and shows the user list", async ({page}) => {
+    await page.goto("/#inbox");
+    const bar = page.getByRole("banner");
+    await bar.getByRole("button", {name: "Users"}).tap();
+    await expect(page.getByRole("complementary", {name: "Users"})).toBeVisible();
+    await bar.getByRole("button", {name: "Back"}).tap();
+    await expect(page.getByRole("complementary", {name: "Users"})).toBeHidden();
+
+    await bar.getByRole("button", {name: "New message"}).tap();
+    await expect(page.locator(".compose-box")).toBeVisible();
 });
 
 test("the filter of Recent conversations has room to type", async ({page}) => {
@@ -230,6 +272,7 @@ test("a channel's menu button shows without hovering, beside its unread count", 
     const topic = unique_topic("touch menu");
     await open_topic(page, me, topic);
     await send_channel_message(othello, {channel: CHANNEL, topic: unique_topic("unread")}, "New.");
+    await page.goto("/#inbox");
     await page.locator(".left-sidebar-toggle-button").tap();
     const channel = page.locator(".left-sidebar .channel-item", {
         has: page.locator(".channel-row", {hasText: CHANNEL}),
@@ -246,7 +289,7 @@ test("a channel's menu button shows without hovering, beside its unread count", 
 });
 
 test("the sidebar's rows are tall enough to tap, and Channels fills the screen", async ({page}) => {
-    await page.goto("/#feed");
+    await page.goto("/#inbox");
     await page.locator(".left-sidebar-toggle-button").tap();
     const row = page.locator(".left-sidebar .channel-row").first();
     await expect(row).toBeVisible();
