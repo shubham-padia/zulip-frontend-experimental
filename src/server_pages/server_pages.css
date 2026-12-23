@@ -495,8 +495,8 @@ body:is(
         font-size: calc(var(--base-font-size-px) - 0.5px);
         font-weight: 600;
         line-height: var(--base-line-height-unitless);
-        color: var(--color-on-accent);
-        background-color: var(--color-accent);
+        color: var(--color-on-action);
+        background-color: var(--color-action);
         border: 1px solid transparent;
         border-radius: var(--border-radius-button);
         box-shadow: var(--box-shadow-send-button);
@@ -506,7 +506,7 @@ body:is(
             border-color 150ms;
 
         &:hover {
-            background-color: var(--color-accent-hover);
+            background-color: var(--color-action-hover);
         }
 
         &:focus-visible {
@@ -515,10 +515,6 @@ body:is(
         }
 
         &:disabled {
-            color: light-dark(
-                var(--color-on-accent),
-                var(--color-text-default)
-            );
             box-shadow: none;
             opacity: 0.45;
         }
