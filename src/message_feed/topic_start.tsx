@@ -53,8 +53,12 @@ export function TopicStart(props: {narrow: Narrow}): JSX.Element {
             {(start) => (
                 <div class="topic-start">
                     <ChannelColorIcon icon_class="topic-start-icon" channel={start().channel} />
-                    <h2 class="topic-start-name" dir="auto">
-                        <TopicLabel topic={start().topic} />
+                    <h2 class="topic-start-name">
+                        {/* The topic's direction does not move it away
+                            from the icon. */}
+                        <span dir="auto">
+                            <TopicLabel topic={start().topic} />
+                        </span>
                     </h2>
                     <p class="topic-start-text">
                         {$t_parts<JSX.Element>(
