@@ -1,6 +1,7 @@
 // Where a narrow opens, as zulip/zulip's web/src/narrow_state.ts
 // get_first_unread_info, message_view.ts and filter.ts (Apache-2.0).
 
+import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_anchor_date} from "../state/date_anchor.ts";
 import {
@@ -27,6 +28,13 @@ type UnreadState = Pick<
     | "unread_mention_ids"
 >;
 
+// Of the "is:" terms, without the negated ones.
+function is_operands(terms: readonly NarrowCanonicalTerm[]): string[] {
+    return terms
+        .filter((term) => term.operator === "is" && !term.negated)
+        .map((term) => String(term.operand));
+}
+
 // Whether the narrow opens at its first unread message rather than
 // at its newest one, as Zulip's
 // Filter.allow_use_first_unread_when_narrowing.
@@ -38,10 +46,8 @@ function opens_at_first_unread(narrow: Narrow): boolean {
         case "filter":
             return (
                 narrow_can_mark_messages_read(narrow, false) ||
-                (narrow.terms.some((term) => term.operator === "is") &&
-                    narrow.terms.every(
-                        (term) => !(term.operator === "is" && term.operand === "starred"),
-                    ))
+                (is_operands(narrow.terms).length > 0 &&
+                    !is_operands(narrow.terms).includes("starred"))
             );
     }
     return true;

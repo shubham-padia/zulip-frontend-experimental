@@ -104,6 +104,7 @@ describe("first_unread_message_id", () => {
             first_unread_message_id(state, filter(id_term("sender", 8), term("has", "link"))),
         ).toBeUndefined();
         expect(first_unread_message_id(state, filter(is("dm"), is("starred")))).toBeUndefined();
+        expect(first_unread_message_id(state, filter(is("resolved", true)))).toBeUndefined();
     });
 
     it("opens filters with an is: term at their first unread message", () => {
