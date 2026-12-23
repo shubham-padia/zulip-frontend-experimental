@@ -1310,7 +1310,6 @@
     "Save draft and start a new message": "Зберегти чернетку та почати нове повідомлення",
     "Saved": "Збережено",
     "Saved as draft": "Збережено як чернетку",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Збережено. <z-link>Перезавантажте</z-link>, щоб зміни набули чинності.",
     "Saving": "Збереження",
     "Saving…": "Збереження…",
     "Schedule for {deliver_at}": "Запланувати на {deliver_at}",

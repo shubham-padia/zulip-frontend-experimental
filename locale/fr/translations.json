@@ -1422,7 +1422,6 @@
     "Save draft and start a new message": "Enregistrer le brouillon et commencer un nouveau message",
     "Saved": "Enregistré",
     "Saved as draft": "Enregistré comme brouillon",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Enregistré. Veuillez <z-link>recharger</z-link> afin que les modifications soient prises en compte.",
     "Saving": "Enregistrement en cours",
     "Saving…": "Enregistrement en cours…",
     "Schedule for {deliver_at}": "Programmer pour {deliver_at}",

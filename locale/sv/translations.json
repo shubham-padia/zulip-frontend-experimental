@@ -1373,7 +1373,6 @@
     "Save draft and start a new message": "Spara utkast och starta ett nytt meddelande",
     "Saved": "Sparad",
     "Saved as draft": "Spara utkast",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Sparat. <z-link>Läs in sidan igen</z-link> för att ändringen ska börja gälla.",
     "Saving": "Sparar",
     "Saving…": "Sparar…",
     "Schedule for {deliver_at}": "Schema för {deliver_at}",

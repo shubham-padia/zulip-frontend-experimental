@@ -1422,7 +1422,6 @@
     "Save draft and start a new message": "Entwurf speichern und neue Nachricht beginnen",
     "Saved": "Gespeichert",
     "Saved as draft": "Als Entwurf gespeichert",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Gespeichert. Bitte <z-link>lade die Seite neu</z-link> um die Änderungen zu aktivieren.",
     "Saving": "Wird gespeichert",
     "Saving…": "Wird gespeichert…",
     "Schedule for {deliver_at}": "Planen für {deliver_at}",

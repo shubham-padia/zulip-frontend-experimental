@@ -896,7 +896,6 @@
     "Save draft and start a new message": "حفظ المسودة و بداية رسالة جديدة",
     "Saved": "حُفظ",
     "Saved as draft": "تم الحفظ كمسودة",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "تم الحفظ. رجاءً <z-link>أعد التحميل</z-link> حتى يدخل التغيير حيز التنفيذ.",
     "Saving": "حفظ",
     "Saving…": "حفظ…",
     "Schedule for {deliver_at}": "جدولة ل {deliver_at}",

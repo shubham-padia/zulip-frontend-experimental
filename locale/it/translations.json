@@ -1422,7 +1422,6 @@
     "Save draft and start a new message": "Salva la bozza e inizia un nuovo messaggio",
     "Saved": "Salvato",
     "Saved as draft": "Salvato come bozza",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Salvato. Si prega di <z-link>ricaricare</z-link> per rendere effettive le modifche.",
     "Saving": "Salvataggio",
     "Saving…": "Salvataggio…",
     "Schedule for {deliver_at}": "Schedula per {deliver_at}",

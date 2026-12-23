@@ -1219,7 +1219,6 @@
     "Save draft and start a new message": "Shrani osnutek in začni novo sporočilo",
     "Saved": "Shranjeno",
     "Saved as draft": "Shranjeno kot osnutek",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Shranjeno. Prosimo, <z-link>ponovno naložite</z-link>, da bo sprememba začela veljati.",
     "Saving": "Shranjevanje",
     "Saving…": "Shranjevanje…",
     "Schedule for {deliver_at}": "Načrtuj za {deliver_at}",

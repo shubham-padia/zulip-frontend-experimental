@@ -1259,7 +1259,6 @@
     "Save draft and start a new message": "下書きを保存して新しいメッセージを作成",
     "Saved": "保存済",
     "Saved as draft": "下書きとして保存",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "保存しました。変更を適用するには、<z-link>再読み込み</z-link>してください。",
     "Saving": "保存中",
     "Saving…": "保存中…",
     "Schedule for {deliver_at}": "{deliver_at} で予約",

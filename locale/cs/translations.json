@@ -1297,7 +1297,6 @@
     "Save draft and start a new message": "Uložit návrh a začít novou zprávu",
     "Saved": "Uloženo",
     "Saved as draft": "Uloženo jako návrh",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Uloženo. Aby se tyto změny projevily, <z-link>obnovte prosím stránku</z-link>.",
     "Saving": "Ukládání",
     "Saving…": "Ukládání…",
     "Schedule for {deliver_at}": "Zařadit na {deliver_at}",

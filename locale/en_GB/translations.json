@@ -1082,7 +1082,6 @@
     "Save draft and start a new message": "Save draft and start a new message",
     "Saved": "Saved",
     "Saved as draft": "Saved as draft",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Saved. Please <z-link>reload</z-link> for the change to take effect.",
     "Saving": "Saving",
     "Saving…": "Saving…",
     "Schedule for {deliver_at}": "Schedule for {deliver_at}",

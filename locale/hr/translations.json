@@ -1422,7 +1422,6 @@
     "Save draft and start a new message": "Spremi skicu i započni novu poruku",
     "Saved": "Spremljeno",
     "Saved as draft": "Spremljeno kao skica",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Spremljeno. <z-link>Ponovno učitaj</z-link> stranicu da bi promjena stupila na snagu.",
     "Saving": "Spremanje",
     "Saving…": "Spremanje…",
     "Schedule for {deliver_at}": "Zakaži za {deliver_at}",

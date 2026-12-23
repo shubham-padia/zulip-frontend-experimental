@@ -1418,7 +1418,6 @@
     "Save draft and start a new message": "Tallenna luonnos ja aloita uusi viesti",
     "Saved": "Tallennettu",
     "Saved as draft": "Tallennettu luonnoksena",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Tallennettu. <z-link>Lataa uudelleen</z-link> jotta muutokset tulevat näkyviin.",
     "Saving": "Tallentaa",
     "Saving…": "Tallentaa…",
     "Schedule for {deliver_at}": "Aikataulutettu {deliver_at}",

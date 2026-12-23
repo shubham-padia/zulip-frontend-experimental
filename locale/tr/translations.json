@@ -855,7 +855,6 @@
     "Save changes": "Değişiklikleri kaydet",
     "Saved": "Kaydedildi",
     "Saved as draft": "Taslak olarak kaydet",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Kaydedildi. Değişikliğin yürürlüğe girmesi için <z-link> tekrar yükle</z-link>.",
     "Saving": "Kaydediliyor",
     "Saving…": "Kaydediliyor…",
     "Schedule for {deliver_at}": "{deliver_at} için zamanlandı",

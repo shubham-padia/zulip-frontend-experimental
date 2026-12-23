@@ -1431,7 +1431,6 @@
     "Save draft and start a new message": "儲存草稿並開始新訊息",
     "Saved": "已儲存",
     "Saved as draft": "已儲存為草稿",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "已儲存。請 <z-link>重新載入</z-link> 以使變更生效。",
     "Saving": "儲存中",
     "Saving…": "儲存中…",
     "Schedule for {deliver_at}": "排程於 {deliver_at}",

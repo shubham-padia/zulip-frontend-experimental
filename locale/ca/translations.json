@@ -1422,7 +1422,6 @@
     "Save draft and start a new message": "Desa l'esborrany i comença un missatge nou",
     "Saved": "S'ha desat",
     "Saved as draft": "Desat com a esborrany",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "S'ha desat. <z-link>Torneu a carregar</z-link> la pàgina perquè el canvi tingui efecte.",
     "Saving": "S'està desant",
     "Saving…": "S'està desant…",
     "Schedule for {deliver_at}": "Programa per a {deliver_at}",

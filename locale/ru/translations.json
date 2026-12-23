@@ -1422,7 +1422,6 @@
     "Save draft and start a new message": "Сохранить черновик и начать новое сообщение",
     "Saved": "Сохранено",
     "Saved as draft": "Сохранено в черновики",
-    "Saved. Please <z-link>reload</z-link> for the change to take effect.": "Сохранено. Пожалуйста <z-link>перезагрузите</z-link>, чтобы изменения вступили в силу.",
     "Saving": "Сохранение",
     "Saving…": "Сохранение…",
     "Schedule for {deliver_at}": "Запланировать отправку на {deliver_at}",
