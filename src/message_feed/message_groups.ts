@@ -7,6 +7,7 @@
 // The feed draws only the blocks near the screen, so a long
 // conversation is cut into several blocks, which look like one.
 
+import {is_same_day} from "../dates.ts";
 import type {Message} from "../state/types.ts";
 import {same_stream_and_topic} from "../util.ts";
 
@@ -75,8 +76,8 @@ function local_date(message: Message): Date {
     return new Date(message.timestamp * 1000);
 }
 
-export function same_day(a: Message, b: Message): boolean {
-    return local_date(a).toDateString() === local_date(b).toDateString();
+function same_day(a: Message, b: Message): boolean {
+    return is_same_day(local_date(a), local_date(b));
 }
 
 function same_year(a: Message, b: Message): boolean {

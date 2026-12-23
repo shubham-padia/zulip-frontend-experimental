@@ -15,6 +15,7 @@ import {Portal} from "@solidjs/web";
 import {For, Show, createSignal, onSettled, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
+import {format_iso_date, two_digits} from "../dates.ts";
 import {$t} from "../i18n.ts";
 import {ClockIcon} from "../icons.tsx";
 import {Popover} from "../popovers/popover.tsx";
@@ -25,20 +26,11 @@ import {
 
 import type {ComposeTool} from "./compose_tool.ts";
 
-function two_digits(value: number): string {
-    return String(value).padStart(2, "0");
-}
-
 // As the web app's get_current_time_to_hour.
 export function current_time_to_hour(now: Date): Date {
     const time = new Date(now);
     time.setMinutes(0, 0, 0);
     return time;
-}
-
-// The date field's value of a moment, in local time.
-export function date_field_value(time: Date): string {
-    return `${String(time.getFullYear()).padStart(4, "0")}-${two_digits(time.getMonth() + 1)}-${two_digits(time.getDate())}`;
 }
 
 // The local moment of a date field's value and an hour and minute,
@@ -70,7 +62,7 @@ export function format_iso_with_offset(time: Date): string {
     const clock = [time.getHours(), time.getMinutes(), time.getSeconds()]
         .map((part) => two_digits(part))
         .join(":");
-    return `${date_field_value(time)}T${clock}${zone}`;
+    return `${format_iso_date(time)}T${clock}${zone}`;
 }
 
 // The syntax that the button inserts, with a space after it, as the
@@ -90,7 +82,7 @@ function TimePickerForm(props: {
 }): JSX.Element {
     // Only the start: the user's choice takes over from it.
     const initial = untrack(() => props.initial);
-    const [date, set_date] = createSignal(date_field_value(initial));
+    const [date, set_date] = createSignal(format_iso_date(initial));
     const [hours, set_hours] = createSignal(initial.getHours());
     const [minutes, set_minutes] = createSignal(initial.getMinutes());
     const chosen = (): Date | undefined => parse_fields(date(), hours(), minutes());

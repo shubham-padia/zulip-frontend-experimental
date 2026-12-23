@@ -12,7 +12,7 @@ import type {Draft} from "../compose/compose_drafts.ts";
 import {Button} from "../controls/button.tsx";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {ConversationIcon} from "../conversation_icon.tsx";
-import {calendar_days_between} from "../dates.ts";
+import {is_same_day} from "../dates.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CheckIcon, ChevronRightIcon} from "../icons.tsx";
 import {
@@ -35,7 +35,7 @@ import type {DraftEntry} from "./drafts_data.ts";
 // day.
 function draft_time(updated_at: number, twenty_four_hour_time: boolean): string {
     const seconds = updated_at / 1000;
-    if (calendar_days_between(new Date(updated_at), new Date()) === 0) {
+    if (is_same_day(new Date(updated_at), new Date())) {
         return format_message_time(seconds, twenty_four_hour_time);
     }
     return format_recipient_date(seconds, new Date(), false).text;
