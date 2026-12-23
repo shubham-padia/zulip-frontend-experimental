@@ -51,7 +51,7 @@
     align-items: center;
     gap: 14px;
     height: calc(var(--scaled-px) * 56);
-    padding-inline: 20px 16px;
+    padding-inline: 20px;
     cursor: text;
 }
 
@@ -137,7 +137,7 @@
     display: flex;
     flex: none;
     gap: 6px;
-    padding: 0 16px 12px;
+    padding: 0 20px 12px;
     overflow-x: auto;
     scrollbar-width: none;
     border-bottom: 1px solid var(--color-line-strong);
@@ -245,6 +245,28 @@
 
     .search-suggestion {
         font-size: calc(var(--scaled-px) * 14);
+    }
+
+    /* One filter and what it finds, in two columns down the list. */
+    .search-suggestion:has(> .search-suggestion-description:nth-child(2)) {
+        display: grid;
+        grid-template-columns:
+            minmax(calc(var(--scaled-px) * 124), max-content)
+            minmax(0, 1fr);
+        justify-items: start;
+
+        > :first-child {
+            display: inline-flex;
+            align-items: center;
+            box-sizing: border-box;
+            height: calc(var(--scaled-px) * 24);
+            padding-inline: 8px;
+            font-size: calc(var(--scaled-px) * 13);
+            font-weight: 500;
+            background-color: var(--color-background-quiet-hover);
+            border: 0;
+            border-radius: 6px;
+        }
     }
 }
 
@@ -364,9 +386,5 @@
         width: calc(100vw - 16px);
         max-height: calc(100dvh - 16px - env(safe-area-inset-top));
         margin-block: calc(env(safe-area-inset-top) + 8px) auto;
-    }
-
-    .search-window-field {
-        padding-inline: 16px 12px;
     }
 }
