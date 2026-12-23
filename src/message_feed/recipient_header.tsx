@@ -222,6 +222,7 @@ function ChannelHeader(
                 fallback={
                     <>
                         <a
+                            dir="auto"
                             class={[
                                 "recipient-header-topic text-selectable-link",
                                 {"recipient-header-topic-empty": props.message.topic === ""},
