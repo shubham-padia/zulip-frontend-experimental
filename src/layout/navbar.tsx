@@ -74,7 +74,7 @@ export function Navbar(props: {
 }): JSX.Element {
     const {state, actions} = use_app();
     return (
-        <header class="app-navbar">
+        <header class="app-navbar frame-colors">
             <div class="app-navbar-inner">
                 <div class="app-navbar-left">
                     <SidebarToggleButton

@@ -29,7 +29,6 @@
         var(--color-popup-banner-intent) 9%,
         var(--color-background-popover-menu)
     );
-    backdrop-filter: var(--backdrop-filter-glass);
     border: 1px solid
         color-mix(in srgb, var(--color-popup-banner-intent) 28%, transparent);
     border-radius: var(--border-radius-popover-menu);

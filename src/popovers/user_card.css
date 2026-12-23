@@ -3,8 +3,8 @@
 :root {
     /* As the profile's user chips. */
     --color-background-user-card-chip: light-dark(
-        hsl(222deg 47% 11% / 5%),
-        hsl(222deg 40% 94% / 8%)
+        hsl(0deg 0% 0% / 5%),
+        hsl(0deg 0% 100% / 8%)
     );
 }
 
