@@ -51,7 +51,10 @@ function open_conversation_menu(narrow: Narrow, anchor: HTMLElement): void {
 
 // The conversation's name, which opens the menu of a topic or a
 // channel, over the name of the topic's channel.
-function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
+function ConversationTitle(props: {
+    narrow: Narrow;
+    button_ref: (element: HTMLButtonElement) => void;
+}): JSX.Element {
     const {state} = use_app();
     const channel = createMemo((): ChannelInfo | undefined =>
         props.narrow.kind === "topic" || props.narrow.kind === "channel"
@@ -78,6 +81,9 @@ function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
             >
                 {(channel) => (
                     <button
+                        ref={(element) => {
+                            props.button_ref(element);
+                        }}
                         type="button"
                         class="phone-bar-title-button"
                         aria-haspopup="menu"
@@ -145,6 +151,7 @@ export function PhoneBar(props: {
         | undefined;
 }): JSX.Element {
     const {state, actions} = use_app();
+    let title_button: HTMLButtonElement | undefined;
     return (
         <header class={["phone-bar frame-colors", {"phone-bar-main": props.title !== undefined}]}>
             <Switch
@@ -162,7 +169,14 @@ export function PhoneBar(props: {
                                 </h1>
                             }
                         >
-                            {(narrow) => <ConversationTitle narrow={narrow()} />}
+                            {(narrow) => (
+                                <ConversationTitle
+                                    narrow={narrow()}
+                                    button_ref={(element) => {
+                                        title_button = element;
+                                    }}
+                                />
+                            )}
                         </Show>
                     </>
                 }
@@ -250,12 +264,8 @@ export function PhoneBar(props: {
                                         : $t({defaultMessage: "Channel actions"})
                                 }
                                 on_click={() => {
-                                    const title =
-                                        document.querySelector<HTMLElement>(
-                                            ".phone-bar-title-button",
-                                        );
-                                    if (title !== null) {
-                                        open_conversation_menu(narrow(), title);
+                                    if (title_button !== undefined) {
+                                        open_conversation_menu(narrow(), title_button);
                                     }
                                 }}
                             />
