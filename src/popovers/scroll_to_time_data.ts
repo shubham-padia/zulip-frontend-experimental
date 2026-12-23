@@ -4,7 +4,7 @@
 // find_date_anchor_message_id (Apache-2.0). Days are calendar days
 // in the browser's time zone, as the feed's dates are.
 
-import {DAY_MS} from "../dates.ts";
+import {calendar_days_between, format_iso_date} from "../dates.ts";
 import {intl} from "../i18n.ts";
 
 // At most this many dates are suggested.
@@ -28,13 +28,7 @@ type DateGroup = {
 };
 
 function date_key(timestamp: number): string {
-    const date = new Date(timestamp * 1000);
-    return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-}
-
-function local_midnight(timestamp: number): number {
-    const date = new Date(timestamp * 1000);
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    return format_iso_date(new Date(timestamp * 1000));
 }
 
 // "February 12" for the current year, "February 12, 2025" for older
@@ -59,10 +53,9 @@ function date_groups(messages: readonly TimedMessage[]): DateGroup[] {
             const preceding_quiet_days =
                 current === undefined
                     ? 0
-                    : Math.round(
-                          (local_midnight(message.timestamp) -
-                              local_midnight(current.first.timestamp)) /
-                              DAY_MS,
+                    : calendar_days_between(
+                          new Date(current.first.timestamp * 1000),
+                          new Date(message.timestamp * 1000),
                       );
             current = {date_key: key, first: message, preceding_quiet_days, message_count: 0};
             groups.push(current);
