@@ -10,7 +10,7 @@ import {MoreVerticalIcon, UserCogIcon, UserPlusIcon, UserXIcon} from "../../icon
 import {Popover, PopoverMenuItem} from "../../popovers/popover.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
-import {open_user_profile} from "../../user_profile/user_profile_request.ts";
+import {show_user_profile} from "../../user_profile/user_profile_request.ts";
 
 export function UserRowMenu(props: {
     user: User;
@@ -55,7 +55,7 @@ export function UserRowMenu(props: {
                                     window.location.hash = "#settings/profile";
                                     return;
                                 }
-                                open_user_profile(props.user.user_id, "manage");
+                                show_user_profile(props.user.user_id, "manage");
                             }}
                         />
                         <Show

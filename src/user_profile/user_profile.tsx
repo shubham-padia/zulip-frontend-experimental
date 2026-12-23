@@ -291,7 +291,7 @@ function UserProfileDialog(props: {
 }
 
 // Shows the profile while the location is a #user URL, or when
-// open_user_profile opened it over another overlay. It is always
+// show_user_profile opened it over another overlay. It is always
 // mounted, to remember the view behind the profile.
 export function UserProfileOverlay(): JSX.Element {
     const hash = create_location_hash();

@@ -50,7 +50,11 @@ import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {create_sidebar_topics} from "./sidebar_topics.ts";
 import {create_sidebar_views} from "./sidebar_views.ts";
 import {use_stuck_headings} from "./stuck_headings.ts";
-import {make_topic_search, offers_topic_search, parse_topic_search} from "./topic_list_data.ts";
+import {
+    make_topic_search,
+    parse_topic_search,
+    should_show_topic_search_hint,
+} from "./topic_list_data.ts";
 import {ViewsSection} from "./views_section.tsx";
 import {ZoomedChannel} from "./zoomed_channel.tsx";
 import {ZoomedDms} from "./zoomed_dms.tsx";
@@ -257,7 +261,7 @@ export function LeftSidebar(props: {
         (is_phone_screen() ? phone_views() : views()).length > 0 ||
         show_dm_section() ||
         sections().length > 0 ||
-        offers_topic_search(search_term());
+        should_show_topic_search_hint(search_term());
 
     async function open_channel(channel_id: number): Promise<void> {
         // A channel in a collapsed section is there to click on only
@@ -511,7 +515,7 @@ export function LeftSidebar(props: {
                             when={zoomed_channel()}
                             fallback={
                                 <>
-                                    <Show when={offers_topic_search(search_term())}>
+                                    <Show when={should_show_topic_search_hint(search_term())}>
                                         <button
                                             ref={(element) => {
                                                 topic_search_offer = element;

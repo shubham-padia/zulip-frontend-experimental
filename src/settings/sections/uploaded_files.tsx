@@ -35,10 +35,10 @@ import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts"
 import type {Attachment} from "./uploaded_files_data.ts";
 import {
     bytes_to_size,
-    compare_mentioned_in,
     current_attachments,
     mib_to_bytes,
     percentage_used_space,
+    sort_mentioned_in,
 } from "./uploaded_files_data.ts";
 
 type Loaded =
@@ -148,7 +148,7 @@ export function UploadedFilesSection(): JSX.Element {
         return sort.sort(matching, {
             name: (a, b) => compare_text(a.name, b.name),
             create_time: (a, b) => compare_numbers(a.create_time, b.create_time),
-            mentioned_in: compare_mentioned_in,
+            mentioned_in: sort_mentioned_in,
             size: (a, b) => compare_numbers(a.size, b.size),
         });
     });

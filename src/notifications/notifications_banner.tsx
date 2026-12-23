@@ -13,10 +13,9 @@ import {
 
 import type {NotificationApi} from "./desktop_notifications.ts";
 
-// As the web app's should_show_desktop_notifications_banner: ask
-// where the browser can show notifications, the user has not
+// Ask where the browser can show notifications, the user has not
 // answered its prompt yet, and has not said never to ask.
-function should_ask(api: NotificationApi | undefined): boolean {
+function should_show_desktop_notifications_banner(api: NotificationApi | undefined): boolean {
     return (
         api !== undefined && api.permission() === "default" && !load_dont_ask_for_notifications()
     );
@@ -25,7 +24,7 @@ function should_ask(api: NotificationApi | undefined): boolean {
 // The web app's banner asking for permission to show desktop
 // notifications, at the top of the main column.
 export function NotificationsBanner(props: {api: NotificationApi | undefined}): JSX.Element {
-    const [shown, set_shown] = createSignal(should_ask(props.api));
+    const [shown, set_shown] = createSignal(should_show_desktop_notifications_banner(props.api));
     const [requesting, set_requesting] = createSignal(false);
 
     async function enable(api: NotificationApi): Promise<void> {

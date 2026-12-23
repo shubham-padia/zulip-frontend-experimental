@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {build_emoji_data} from "../../src/emoji/emoji_data.ts";
 import {
-    get_next_emoji_position,
+    get_next_emoji_coordinates,
     get_picker_catalog,
     get_picker_sections,
     get_visible_section,
@@ -54,61 +54,61 @@ describe("get_picker_sections", () => {
     });
 });
 
-describe("get_next_emoji_position", () => {
+describe("get_next_emoji_coordinates", () => {
     const sizes = [10, 16, 3];
 
     it("moves within a section", () => {
-        expect(get_next_emoji_position(sizes, {section: 0, index: 0}, 1)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 0, index: 0}, 1)).toEqual({
             section: 0,
             index: 1,
         });
-        expect(get_next_emoji_position(sizes, {section: 0, index: 1}, 8)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 0, index: 1}, 8)).toEqual({
             section: 0,
             index: 9,
         });
-        expect(get_next_emoji_position(sizes, {section: 1, index: 9}, -8)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 1, index: 9}, -8)).toEqual({
             section: 1,
             index: 1,
         });
     });
 
     it("moves into the next section, keeping the column by rows", () => {
-        expect(get_next_emoji_position(sizes, {section: 0, index: 9}, 1)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 0, index: 9}, 1)).toEqual({
             section: 1,
             index: 0,
         });
-        expect(get_next_emoji_position(sizes, {section: 0, index: 3}, 8)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 0, index: 3}, 8)).toEqual({
             section: 1,
             index: 3,
         });
-        expect(get_next_emoji_position(sizes, {section: 1, index: 15}, 8)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 1, index: 15}, 8)).toEqual({
             section: 2,
             index: 2,
         });
     });
 
     it("moves into the previous section's last row", () => {
-        expect(get_next_emoji_position(sizes, {section: 1, index: 0}, -1)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 1, index: 0}, -1)).toEqual({
             section: 0,
             index: 9,
         });
-        expect(get_next_emoji_position(sizes, {section: 1, index: 1}, -8)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 1, index: 1}, -8)).toEqual({
             section: 0,
             index: 9,
         });
-        expect(get_next_emoji_position(sizes, {section: 1, index: 4}, -8)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 1, index: 4}, -8)).toEqual({
             section: 0,
             index: 4,
         });
-        expect(get_next_emoji_position(sizes, {section: 2, index: 2}, -8)).toEqual({
+        expect(get_next_emoji_coordinates(sizes, {section: 2, index: 2}, -8)).toEqual({
             section: 1,
             index: 10,
         });
     });
 
     it("stops at the ends", () => {
-        expect(get_next_emoji_position(sizes, {section: 0, index: 0}, -1)).toBeUndefined();
-        expect(get_next_emoji_position(sizes, {section: 2, index: 2}, 1)).toBeUndefined();
+        expect(get_next_emoji_coordinates(sizes, {section: 0, index: 0}, -1)).toBeUndefined();
+        expect(get_next_emoji_coordinates(sizes, {section: 2, index: 2}, 1)).toBeUndefined();
     });
 });
 

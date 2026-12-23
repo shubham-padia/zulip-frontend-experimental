@@ -85,10 +85,10 @@ export function get_picker_sections(
 export type EmojiPosition = {section: number; index: number};
 
 // Where an arrow key moves the focus from position, by move_by emoji
-// (1 or 6, either way), as the web app's get_next_emoji_coordinates:
-// past a section's end into the next section, keeping the column
-// when moving by rows. Undefined where there is no emoji to move to.
-export function get_next_emoji_position(
+// (1 or 6, either way): past a section's end into the next section,
+// keeping the column when moving by rows. Undefined where there is no
+// emoji to move to.
+export function get_next_emoji_coordinates(
     section_sizes: readonly number[],
     position: EmojiPosition,
     move_by: number,

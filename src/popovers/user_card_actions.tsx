@@ -34,7 +34,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, Message, User} from "../state/types.ts";
 import {reactivation_text} from "../user_profile/user_profile_data.ts";
-import {open_user_profile, opens_profile_as_modal} from "../user_profile/user_profile_request.ts";
+import {opens_profile_as_modal, show_user_profile} from "../user_profile/user_profile_request.ts";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {has_user_status} from "../user_status/status_emoji.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
@@ -96,7 +96,7 @@ export function UserCardActions(props: {
         over_overlay ? undefined : user_profile_hash(props.user.user_id);
     function show_profile_over_overlay(): void {
         if (over_overlay) {
-            open_user_profile(props.user.user_id);
+            show_user_profile(props.user.user_id);
         }
     }
 
@@ -320,7 +320,7 @@ export function UserCardActions(props: {
                                     : $t({defaultMessage: "Manage this user"})
                             }
                             on_click={() => {
-                                open_user_profile(props.user.user_id, "manage");
+                                show_user_profile(props.user.user_id, "manage");
                             }}
                         />
                         <Show when={!props.user.is_active}>

@@ -3,10 +3,10 @@ import {describe, expect, it} from "vitest";
 import type {Attachment} from "../../../src/settings/sections/uploaded_files_data.ts";
 import {
     bytes_to_size,
-    compare_mentioned_in,
     current_attachments,
     mib_to_bytes,
     percentage_used_space,
+    sort_mentioned_in,
 } from "../../../src/settings/sections/uploaded_files_data.ts";
 
 const file = {id: 1, name: "a.png", path_id: "2/ab/a.png", size: 100, create_time: 1_700_000_000};
@@ -97,7 +97,7 @@ describe("sizes", () => {
     });
 });
 
-describe("compare_mentioned_in", () => {
+describe("sort_mentioned_in", () => {
     const with_ids = (message_ids: number[]): Attachment => ({
         id: 1,
         name: "",
@@ -108,9 +108,9 @@ describe("compare_mentioned_in", () => {
     });
 
     it("sorts by the first message, unused files last", () => {
-        expect(compare_mentioned_in(with_ids([3]), with_ids([5]))).toBeLessThan(0);
-        expect(compare_mentioned_in(with_ids([]), with_ids([5]))).toBe(1);
-        expect(compare_mentioned_in(with_ids([5]), with_ids([]))).toBe(-1);
-        expect(compare_mentioned_in(with_ids([]), with_ids([]))).toBe(0);
+        expect(sort_mentioned_in(with_ids([3]), with_ids([5]))).toBeLessThan(0);
+        expect(sort_mentioned_in(with_ids([]), with_ids([5]))).toBe(1);
+        expect(sort_mentioned_in(with_ids([5]), with_ids([]))).toBe(-1);
+        expect(sort_mentioned_in(with_ids([]), with_ids([]))).toBe(0);
     });
 });
