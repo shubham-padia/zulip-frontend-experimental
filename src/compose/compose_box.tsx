@@ -143,9 +143,9 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
         return $t(
             {defaultMessage: "Message {recipient_names}"},
             {
-                recipient_names: intl.formatList(
-                    get_recipient_names(user_ids, state, {show_muted_names: true}),
-                ),
+                recipient_names: get_recipient_names(user_ids, state, {
+                    show_muted_names: true,
+                }).join(", "),
             },
         );
     }
