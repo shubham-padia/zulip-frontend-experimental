@@ -206,6 +206,23 @@ export const server_user_schema = z.object({
 });
 export type ServerUser = z.infer<typeof server_user_schema>;
 
+// What a group setting may be set to, and its value in a new
+// organization, channel or group.
+export const group_permission_setting_config_schema = z.object({
+    require_system_group: z.boolean(),
+    allow_internet_group: z.boolean(),
+    allow_nobody_group: z.boolean(),
+    allow_everyone_group: z.boolean(),
+    default_group_name: z.string(),
+    allowed_system_groups: z.array(z.string()),
+});
+export type GroupPermissionSettingConfig = z.infer<typeof group_permission_setting_config_schema>;
+
+const group_permission_setting_configs_schema = z.record(
+    z.string(),
+    group_permission_setting_config_schema,
+);
+
 export const group_setting_value_schema = z.union([
     z.number(),
     z.object({direct_members: z.array(z.number()), direct_subgroups: z.array(z.number())}),
@@ -470,6 +487,11 @@ export const register_response_schema = z.object({
     realm_mandatory_topics: z.optional(z.boolean()),
     realm_empty_topic_display_name: z.string(),
     realm_enable_guest_user_indicator: z.boolean(),
+    server_supported_permission_settings: z.object({
+        realm: group_permission_setting_configs_schema,
+        stream: group_permission_setting_configs_schema,
+        group: group_permission_setting_configs_schema,
+    }),
     realm_waiting_period_threshold: z.number(),
     // From feature level 348.
     realm_enable_guest_user_dm_warning: z.optional(z.boolean()),

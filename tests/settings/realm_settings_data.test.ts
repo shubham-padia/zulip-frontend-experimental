@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import {parse_register_response} from "../../src/api/register.ts";
-import type {PermissionSettingConfig} from "../../src/settings/realm_settings_data.ts";
+import type {GroupPermissionSettingConfig} from "../../src/api/register.ts";
 import {
     MAX_CUSTOM_TIME_LIMIT,
     announcement_channel_options,
@@ -10,7 +10,6 @@ import {
     digest_weekday_options,
     empty_group_setting_placeholder,
     get_group_setting_suggestions,
-    get_realm_permission_config,
     group_member_count,
     is_valid_absolute_url,
     jitsi_server_input,
@@ -50,33 +49,19 @@ function dev_state(): AppState {
     return build_initial_state(parse_register_response(register_payload));
 }
 
-function config(fields: Partial<PermissionSettingConfig> = {}): PermissionSettingConfig {
+function config(fields: Partial<GroupPermissionSettingConfig> = {}): GroupPermissionSettingConfig {
     return {
         require_system_group: false,
         allow_internet_group: false,
         allow_nobody_group: true,
         allow_everyone_group: false,
         allowed_system_groups: [],
+        default_group_name: "role:nobody",
         ...fields,
     };
 }
 
 describe("group setting configuration", () => {
-    it("reads the server's rules for a setting", () => {
-        const state = dev_state();
-        expect(
-            get_realm_permission_config(state.settings_data, "can_access_all_users_group"),
-        ).toEqual({
-            allow_nobody_group: false,
-            allow_everyone_group: true,
-            require_system_group: true,
-            allow_internet_group: false,
-            allowed_system_groups: ["role:everyone", "role:members"],
-        });
-        expect(get_realm_permission_config(state.settings_data, "no_such_group")).toBeUndefined();
-        expect(get_realm_permission_config({}, "can_create_groups")).toBeUndefined();
-    });
-
     it("names system groups as dropdowns do", () => {
         expect(
             [

@@ -17,7 +17,7 @@ import {
     can_resolve_topics,
 } from "../state/message_permissions.ts";
 import {narrow_key} from "../state/narrow_key.ts";
-import {has_group_permission} from "../state/permissions.ts";
+import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 
@@ -119,7 +119,10 @@ function can_summarize_topics(state: AppState): boolean {
         "realm_can_summarize_topics_group",
         group_setting_value_schema,
     );
-    return group !== undefined && has_group_permission(state, group, true);
+    return (
+        group !== undefined &&
+        user_has_permission_for_group_setting(group, "can_summarize_topics_group", "realm", state)
+    );
 }
 
 // The items about reading the topic, and its link.

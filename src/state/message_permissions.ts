@@ -12,9 +12,9 @@ import {
 import {get_channel_info, is_subscribed_to} from "./channel_info.ts";
 import {
     can_administer_channel,
-    has_group_permission,
     is_organization_admin,
     is_organization_moderator,
+    user_has_permission_for_group_setting,
 } from "./permissions.ts";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "./topics_policy.ts";
 import type {AppState, ChannelInfo, Message} from "./types.ts";
@@ -67,12 +67,18 @@ export function can_move_messages_within_channel(
 ): boolean {
     return (
         can_administer_channel(state, channel) ||
-        has_group_permission(
-            state,
+        user_has_permission_for_group_setting(
             state.realm.realm_can_move_messages_between_topics_group,
-            true,
+            "can_move_messages_between_topics_group",
+            "realm",
+            state,
         ) ||
-        has_group_permission(state, channel.can_move_messages_within_channel_group, true)
+        user_has_permission_for_group_setting(
+            channel.can_move_messages_within_channel_group,
+            "can_move_messages_within_channel_group",
+            "stream",
+            state,
+        )
     );
 }
 
@@ -80,8 +86,18 @@ export function can_move_messages_within_channel(
 function can_move_messages_out_of_channel(state: PermissionState, channel: ChannelInfo): boolean {
     return (
         can_administer_channel(state, channel) ||
-        has_group_permission(state, state.realm.realm_can_move_messages_between_channels_group) ||
-        has_group_permission(state, channel.can_move_messages_out_of_channel_group, true)
+        user_has_permission_for_group_setting(
+            state.realm.realm_can_move_messages_between_channels_group,
+            "can_move_messages_between_channels_group",
+            "realm",
+            state,
+        ) ||
+        user_has_permission_for_group_setting(
+            channel.can_move_messages_out_of_channel_group,
+            "can_move_messages_out_of_channel_group",
+            "stream",
+            state,
+        )
     );
 }
 
@@ -93,8 +109,18 @@ export function can_resolve_topics(state: PermissionState, channel: ChannelInfo)
         return can_move_messages_within_channel(state, channel);
     }
     return (
-        has_group_permission(state, realm_group, true) ||
-        has_group_permission(state, channel.can_resolve_topics_group, true)
+        user_has_permission_for_group_setting(
+            realm_group,
+            "can_resolve_topics_group",
+            "realm",
+            state,
+        ) ||
+        user_has_permission_for_group_setting(
+            channel.can_resolve_topics_group,
+            "can_resolve_topics_group",
+            "stream",
+            state,
+        )
     );
 }
 
@@ -218,7 +244,14 @@ export function can_post_messages_in_channel(
     state: PermissionState,
     channel: ChannelInfo,
 ): boolean {
-    if (!has_group_permission(state, channel.can_send_message_group, true)) {
+    if (
+        !user_has_permission_for_group_setting(
+            channel.can_send_message_group,
+            "can_send_message_group",
+            "stream",
+            state,
+        )
+    ) {
         return false;
     }
     if (channel.is_web_public || is_subscribed(state, channel)) {
@@ -300,14 +333,26 @@ export function can_delete_message(state: PermissionState, message: Message): bo
     if (is_in_archived_channel(state, message)) {
         return false;
     }
-    if (has_group_permission(state, state.realm.realm_can_delete_any_message_group)) {
+    if (
+        user_has_permission_for_group_setting(
+            state.realm.realm_can_delete_any_message_group,
+            "can_delete_any_message_group",
+            "realm",
+            state,
+        )
+    ) {
         return true;
     }
     const channel =
         message.type === "stream" ? get_channel_info(state, message.stream_id) : undefined;
     if (
         channel !== undefined &&
-        has_group_permission(state, channel.can_delete_any_message_group, true)
+        user_has_permission_for_group_setting(
+            channel.can_delete_any_message_group,
+            "can_delete_any_message_group",
+            "stream",
+            state,
+        )
     ) {
         return true;
     }
@@ -315,9 +360,19 @@ export function can_delete_message(state: PermissionState, message: Message): bo
         return false;
     }
     if (
-        !has_group_permission(state, state.realm.realm_can_delete_own_message_group, true) &&
+        !user_has_permission_for_group_setting(
+            state.realm.realm_can_delete_own_message_group,
+            "can_delete_own_message_group",
+            "realm",
+            state,
+        ) &&
         (channel === undefined ||
-            !has_group_permission(state, channel.can_delete_own_message_group, true))
+            !user_has_permission_for_group_setting(
+                channel.can_delete_own_message_group,
+                "can_delete_own_message_group",
+                "stream",
+                state,
+            ))
     ) {
         return false;
     }

@@ -17,6 +17,8 @@ import type {
 } from "../../src/state/types.ts";
 import {count_unread_topics} from "../../src/state/unread.ts";
 
+import register_payload from "./dev_server/register.json";
+
 export function make_user(fields: Partial<User> & {user_id: number}): User {
     return {
         full_name: `User ${fields.user_id}`,
@@ -172,6 +174,8 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             realm_url: "http://localhost:9991",
             realm_default_external_accounts: {github: "https://github.com/%(username)s"},
             zulip_feature_level: 527,
+            server_supported_permission_settings:
+                register_payload.server_supported_permission_settings,
             max_message_length: 10_000,
             max_topic_length: 60,
             max_file_upload_size_mib: 25,

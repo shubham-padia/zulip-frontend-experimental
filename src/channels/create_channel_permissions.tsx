@@ -6,14 +6,13 @@
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal} from "solid-js";
-import * as z from "zod/mini";
 
 import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 import {ChevronRightIcon} from "../icons.tsx";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
-import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
 import {is_organization_owner} from "../state/permissions.ts";
 import type {AppState, ChannelTopicsPolicy, GroupSettingValue} from "../state/types.ts";
 import {get_user_group_from_name} from "../state/user_groups.ts";
@@ -29,7 +28,6 @@ import {
 import type {ChannelGroupSettingName, RetentionChoice} from "./channel_settings_data.ts";
 import {
     can_set_message_retention,
-    channel_permission_config,
     channel_topics_policy_feature_level,
 } from "./channel_settings_data.ts";
 
@@ -143,18 +141,11 @@ const realm_limited_settings: ReadonlySet<ChannelGroupSettingName> = new Set([
     "can_delete_own_message_group",
 ]);
 
-const defaults_schema = z.object({
-    stream: z.record(z.string(), z.object({default_group_name: z.string()})),
-});
-
 // Each channel group setting the server supports that the user may
 // set, at its default, as the web app's
 // create_stream_group_setting_widget: a system group, or for
 // "channel_creator", the creator alone.
 export function default_channel_group_settings(state: AppState): NewChannelGroupSettings {
-    const supported =
-        read_setting(state.settings_data, "server_supported_permission_settings", defaults_schema)
-            ?.stream ?? {};
     const may_set_delete_policy = can_set_realm_limited_setting(
         state,
         undefined,
@@ -166,7 +157,11 @@ export function default_channel_group_settings(state: AppState): NewChannelGroup
             if (realm_limited_settings.has(name) && !may_set_delete_policy) {
                 continue;
             }
-            const default_group_name = supported[name]?.default_group_name;
+            const default_group_name = get_group_permission_setting_config(
+                name,
+                "stream",
+                state,
+            )?.default_group_name;
             if (default_group_name === "channel_creator") {
                 settings[name] = {direct_members: [state.current_user_id], direct_subgroups: []};
                 continue;
@@ -216,16 +211,20 @@ function NewChannelGroupSettingField(props: {
                 </label>
                 <Show when={props.field.help_url}>{(url) => <HelpLink url={url()} />}</Show>
             </div>
-            <GroupSettingPicker
-                id={id()}
-                label={props.field.label()}
-                value={props.value}
-                config={channel_permission_config(state, props.field.name)}
-                disabled={props.disabled_reason !== undefined}
-                placeholder={$t({defaultMessage: "Add roles, groups or users"})}
-                on_change={props.on_change}
-                on_text_change={props.on_text_change}
-            />
+            <Show when={get_group_permission_setting_config(props.field.name, "stream", state)}>
+                {(config) => (
+                    <GroupSettingPicker
+                        id={id()}
+                        label={props.field.label()}
+                        value={props.value}
+                        config={config()}
+                        disabled={props.disabled_reason !== undefined}
+                        placeholder={$t({defaultMessage: "Add roles, groups or users"})}
+                        on_change={props.on_change}
+                        on_text_change={props.on_text_change}
+                    />
+                )}
+            </Show>
         </div>
     );
 }

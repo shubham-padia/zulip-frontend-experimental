@@ -3,7 +3,6 @@ import {describe, expect, it} from "vitest";
 import {
     can_set_message_retention,
     channel_announcement_roles,
-    channel_permission_config,
     channel_privacy,
     channel_privacy_options,
     global_notification_value,
@@ -153,29 +152,6 @@ describe("message retention", () => {
             60,
         );
         expect(realm_message_retention_days(state_with({}))).toBe(-1);
-    });
-});
-
-describe("channel_permission_config", () => {
-    it("reads the server's configuration of a channel setting", () => {
-        const config = {
-            require_system_group: false,
-            allow_internet_group: false,
-            allow_nobody_group: true,
-            allow_everyone_group: true,
-            allowed_system_groups: [],
-        };
-        const state = state_with({
-            server_supported_permission_settings: {
-                realm: {},
-                stream: {can_send_message_group: config},
-            },
-        });
-        expect(channel_permission_config(state, "can_send_message_group")).toEqual(config);
-        expect(channel_permission_config(state_with({}), "can_subscribe_group")).toEqual({
-            ...config,
-            allow_everyone_group: false,
-        });
     });
 });
 

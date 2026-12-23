@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import type {GroupPermissionSettingConfig} from "../../src/api/register.ts";
 import {remember_channel_settings_tab} from "../../src/channels/channel_settings_pane.tsx";
 import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
 import {request_folder_filter} from "../../src/channels/channels_route.ts";
@@ -594,7 +595,14 @@ describe("ChannelsOverlay", () => {
                         principals: [11, 12],
                         announce: false,
                         is_default_stream: false,
-                        group_settings: {},
+                        group_settings: {
+                            can_administer_channel_group: {
+                                direct_members: [11],
+                                direct_subgroups: [],
+                            },
+                            can_create_topic_group: 15,
+                            can_send_message_group: 15,
+                        },
                     },
                 ],
             ]);
@@ -699,17 +707,17 @@ describe("ChannelsOverlay", () => {
                 name: "role:everyone",
                 is_system_group: true,
             });
-            state.settings_data = {
-                server_supported_permission_settings: {
-                    stream: {
-                        can_create_topic_group: {
-                            require_system_group: false,
-                            allow_internet_group: false,
-                            allow_nobody_group: true,
-                            allow_everyone_group: true,
-                            allowed_system_groups: [],
-                            default_group_name: "role:everyone",
-                        },
+            state.realm.server_supported_permission_settings = {
+                realm: {},
+                group: {},
+                stream: {
+                    can_create_topic_group: {
+                        require_system_group: false,
+                        allow_internet_group: false,
+                        allow_nobody_group: true,
+                        allow_everyone_group: true,
+                        allowed_system_groups: [],
+                        default_group_name: "role:everyone",
                     },
                 },
             };
@@ -903,7 +911,7 @@ describe("ChannelsOverlay", () => {
                 name: "role:administrators",
                 is_system_group: true,
             });
-            const config = (default_group_name: string): Record<string, unknown> => ({
+            const config = (default_group_name: string): GroupPermissionSettingConfig => ({
                 require_system_group: false,
                 allow_internet_group: false,
                 allow_nobody_group: true,
@@ -911,14 +919,14 @@ describe("ChannelsOverlay", () => {
                 allowed_system_groups: [],
                 default_group_name,
             });
-            state.settings_data = {
-                server_supported_permission_settings: {
-                    stream: {
-                        can_send_message_group: config("role:everyone"),
-                        can_administer_channel_group: config("channel_creator"),
-                        // Only administrators may set who deletes messages.
-                        can_delete_any_message_group: config("role:administrators"),
-                    },
+            state.realm.server_supported_permission_settings = {
+                realm: {},
+                group: {},
+                stream: {
+                    can_send_message_group: config("role:everyone"),
+                    can_administer_channel_group: config("channel_creator"),
+                    // Only administrators may set who deletes messages.
+                    can_delete_any_message_group: config("role:administrators"),
                 },
             };
             const {container, actions} = await render_overlay("#channels/new", {state});
@@ -975,16 +983,18 @@ describe("ChannelsOverlay", () => {
                     zulip_plan_is_not_limited: true,
                     realm_can_set_topics_policy_group: 14,
                     realm_message_retention_days: 30,
-                    server_supported_permission_settings: {
-                        stream: {
-                            can_send_message_group: {
-                                require_system_group: false,
-                                allow_internet_group: false,
-                                allow_nobody_group: true,
-                                allow_everyone_group: true,
-                                allowed_system_groups: [],
-                                default_group_name: "role:everyone",
-                            },
+                };
+                state.realm.server_supported_permission_settings = {
+                    realm: {},
+                    group: {},
+                    stream: {
+                        can_send_message_group: {
+                            require_system_group: false,
+                            allow_internet_group: false,
+                            allow_nobody_group: true,
+                            allow_everyone_group: true,
+                            allowed_system_groups: [],
+                            default_group_name: "role:everyone",
                         },
                     },
                 };

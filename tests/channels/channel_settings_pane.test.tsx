@@ -110,9 +110,6 @@ function admin_state(fields: Partial<AppState> = {}): AppState {
         settings_data: {
             realm_push_notifications_enabled: true,
             user_settings: {enable_stream_desktop_notifications: true},
-            server_supported_permission_settings: {
-                stream: {can_send_message_group: {allow_everyone_group: true}},
-            },
         },
         ...fields,
     });

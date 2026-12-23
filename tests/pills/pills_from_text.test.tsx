@@ -105,6 +105,7 @@ it("adds pasted people and groups to who has a permission", () => {
                     allow_internet_group: false,
                     allow_nobody_group: true,
                     allowed_system_groups: [],
+                    default_group_name: "role:everyone",
                     require_system_group: false,
                 }}
             />

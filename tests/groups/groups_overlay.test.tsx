@@ -901,8 +901,16 @@ describe("GroupsOverlay", () => {
             // Only owners may change it, and Iago is an administrator.
             state.settings_data["realm_can_create_groups"] = 25;
             state.settings_data["realm_can_create_public_channel_group"] = 25;
-            state.settings_data["server_supported_permission_settings"] = {
-                realm: {can_create_public_channel_group: {allow_nobody_group: false}},
+            const configs = state.realm.server_supported_permission_settings;
+            state.realm.server_supported_permission_settings = {
+                ...configs,
+                realm: {
+                    ...configs.realm,
+                    can_create_public_channel_group: {
+                        ...configs.realm["can_create_public_channel_group"]!,
+                        allow_nobody_group: false,
+                    },
+                },
             };
             const fetch_mock = stub_fetch_sequence([success()]);
             const {container, update} = await render_overlay("#groups/25/leadership/permissions", {

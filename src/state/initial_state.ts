@@ -423,6 +423,7 @@ export function build_initial_state(response: RegisterResponse): AppState {
                     : "allow_empty_topic"),
             realm_empty_topic_display_name: response.realm_empty_topic_display_name,
             realm_enable_guest_user_indicator: response.realm_enable_guest_user_indicator,
+            server_supported_permission_settings: response.server_supported_permission_settings,
             realm_waiting_period_threshold: response.realm_waiting_period_threshold,
             realm_enable_guest_user_dm_warning:
                 response.realm_enable_guest_user_dm_warning ?? false,

@@ -7,6 +7,7 @@ import type {NewChannel, SubscriptionProperty} from "../api/channels.ts";
 import type {Invitation} from "../api/invites.ts";
 import type {DetachedUpload, MessageHistoryEntry, MessageLocation} from "../api/messages.ts";
 import type {NavigationView} from "../api/navigation_views.ts";
+import type {RegisterResponse} from "../api/register.ts";
 import type {Submessage} from "../api/server_message.ts";
 import type {PageParams} from "../api/server_page.ts";
 import type {TypingRecipient} from "../api/typing.ts";
@@ -387,6 +388,9 @@ export type Realm = {
     // How to show the empty topic, such as "general chat". Topics
     // in the state are "" for it.
     realm_empty_topic_display_name: string;
+    // What each group setting of the organization, of a channel and of
+    // a group may be set to, by the setting's name.
+    server_supported_permission_settings: RegisterResponse["server_supported_permission_settings"];
     // Whether to mark guests with "(guest)" after their names.
     realm_enable_guest_user_indicator: boolean;
     // How many days after joining members become full members; with

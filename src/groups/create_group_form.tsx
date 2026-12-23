@@ -18,6 +18,7 @@ import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {load_subscribers_of_channels} from "../settings/group_pills.ts";
 import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
+import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 import {get_user_group_from_name} from "../state/user_groups.ts";
 
@@ -27,7 +28,7 @@ import {CreateGroupMembers, chosen_member_ids} from "./create_group_members.tsx"
 import {EditGroupDialog, max_user_group_name_length} from "./edit_group_dialog.tsx";
 import type {GroupPermissionValues} from "./group_permission_fields.tsx";
 import {GroupPermissionFields} from "./group_permission_fields.tsx";
-import {can_manage_user_group, group_setting_configs} from "./group_permissions.ts";
+import {can_manage_user_group} from "./group_permissions.ts";
 import {group_edit_hash, groups_tab_hash} from "./groups_route.ts";
 
 type Step = "settings" | "members";
@@ -42,7 +43,10 @@ export function CreateGroupForm(): JSX.Element {
     const [name, set_name] = createSignal("");
     const [description, set_description] = createSignal("");
     const default_value = (setting: GroupPermissionSetting): GroupSettingValue =>
-        default_setting_value(state, group_setting_configs[setting].default_group_name);
+        default_setting_value(
+            state,
+            get_group_permission_setting_config(setting, "group", state)?.default_group_name,
+        );
     const [permissions, set_permissions] = create_form_value<GroupPermissionValues>(() => ({
         can_manage_group: default_value("can_manage_group"),
         can_mention_group: default_value("can_mention_group"),
