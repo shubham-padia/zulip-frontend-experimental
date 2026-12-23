@@ -3,19 +3,22 @@
 // away after a few seconds, or when a new note replaces it.
 
 import type {JSX} from "@solidjs/web";
-import {Portal} from "@solidjs/web";
 import {Show} from "solid-js";
+
+import {ToastRegion} from "../controls/toast.tsx";
 
 import type {MessageActions} from "./message_actions.ts";
 
 export function MessageNotice(props: {message_actions: MessageActions}): JSX.Element {
     return (
-        <Portal>
-            <div class="message-notice-region" role="status" aria-live="polite">
-                <Show when={props.message_actions.notice()} keyed>
-                    {(notice) => <div class="message-notice">{notice.text}</div>}
-                </Show>
-            </div>
-        </Portal>
+        <ToastRegion>
+            <Show when={props.message_actions.notice()} keyed>
+                {(notice) => (
+                    <div class="toast message-notice">
+                        <span class="toast-text">{notice.text}</span>
+                    </div>
+                )}
+            </Show>
+        </ToastRegion>
     );
 }

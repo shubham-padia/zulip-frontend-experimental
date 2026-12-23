@@ -383,34 +383,6 @@
 }
 
 /* Notices, at the bottom center of the screen. */
-.message-notice-region {
-    position: fixed;
-    bottom: calc(var(--scaled-px) * 22);
-    left: 50%;
-    z-index: 60;
-    max-width: calc(100vw - 32px);
-    transform: translateX(-50%);
-    pointer-events: none;
-}
-
-.message-notice {
-    padding: 10px 14px;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-notice);
-    background-color: var(--color-background-notice);
-    backdrop-filter: blur(12px);
-    border-radius: 8px;
-    box-shadow: var(--box-shadow-notice);
-    animation: message-notice-enter var(--duration-dialog) var(--easing-frosted);
-}
-
-@keyframes message-notice-enter {
-    from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.97);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .message-control,
     .message-add-reaction {
@@ -418,8 +390,7 @@
     }
 
     .message-control-star-pop,
-    .message-menu,
-    .message-notice {
+    .message-menu {
         animation: none;
     }
 }
