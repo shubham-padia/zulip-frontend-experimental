@@ -10,23 +10,14 @@
 import "./settings_dropdown.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    For,
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    flush,
-    onCleanup,
-} from "solid-js";
+import {For, Show, createEffect, createMemo, createSignal, createUniqueId, flush} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {ChannelIcon} from "../../icons.tsx";
-import {aligned_left} from "../../layout/page_direction.ts";
 import type {ChannelInfo} from "../../state/types.ts";
 import {SelectChevronIcon} from "../settings_controls.tsx";
 
+import {LIST_MAX_HEIGHT_PX, create_dropdown_placement} from "./settings_dropdown_placement.ts";
 import {SettingsIconButton} from "./settings_icon_button.tsx";
 
 export type SettingsDropdownOption<T extends number | string> = {
@@ -59,14 +50,10 @@ export type SettingsDropdownOptionAction = {
 };
 
 // As the web app: the list shows a filter for more options than this,
-// at most this many pixels of options, and renders them in batches
-// as it scrolls, so that hundreds of options open quickly.
+// and renders them in batches as it scrolls, so that hundreds of
+// options open quickly.
 export const MIN_OPTIONS_TO_SHOW_SEARCH = 3;
-const LIST_MAX_HEIGHT_PX = 210;
-// The filter and its padding, which the list needs room for too.
-const SEARCH_HEIGHT_PX = 50;
 const RENDER_BATCH = 100;
-const WINDOW_EDGE_PX = 8;
 
 // The options whose name or an alias holds the filter, ignoring
 // case, in their order, as the web app's dropdown filter.
@@ -83,31 +70,6 @@ export function filter_dropdown_options<T extends number | string>(
             option.name.toLowerCase().includes(value) ||
             (option.aliases?.some((alias) => alias.toLowerCase().includes(value)) ?? false),
     );
-}
-
-// Where the list goes, as the web app's dropdown: over the button,
-// downwards, when the full list fits below the button's top;
-// otherwise above the button if there is more room there.
-export function place_dropdown_list(
-    button: {left: number; top: number; bottom: number},
-    window_height: number,
-    with_search: boolean,
-): {top: number | undefined; bottom: number | undefined; list_height: number} {
-    const search_height = with_search ? SEARCH_HEIGHT_PX : 0;
-    const top_space = button.top - search_height - WINDOW_EDGE_PX;
-    const bottom_space = window_height - button.top - search_height - WINDOW_EDGE_PX;
-    if (bottom_space > LIST_MAX_HEIGHT_PX || bottom_space >= top_space) {
-        return {
-            top: button.top,
-            bottom: undefined,
-            list_height: Math.min(LIST_MAX_HEIGHT_PX, bottom_space),
-        };
-    }
-    return {
-        top: undefined,
-        bottom: window_height - button.top,
-        list_height: Math.min(LIST_MAX_HEIGHT_PX, top_space),
-    };
 }
 
 function DisabledOptionIcon(props: {class: string}): JSX.Element {
@@ -211,6 +173,60 @@ function OptionActions(props: {
     );
 }
 
+function DropdownOption<T extends number | string>(props: {
+    id: string;
+    option: SettingsDropdownOption<T>;
+    // Whether the arrow keys are on it.
+    is_active: boolean;
+    // Whether it is the current value.
+    is_selected: boolean;
+    on_choose: () => void;
+    on_close: () => void;
+}): JSX.Element {
+    return (
+        <li
+            id={props.id}
+            class={[
+                "settings-dropdown-option",
+                {
+                    "settings-dropdown-option-active": props.is_active,
+                },
+            ]}
+            role="option"
+            aria-selected={props.is_selected ? "true" : "false"}
+            // Keep the focus in the filter.
+            onMouseDown={(event) => {
+                event.preventDefault();
+            }}
+            onClick={() => {
+                props.on_choose();
+            }}
+        >
+            <span class="settings-dropdown-option-content">
+                <OptionLabel option={props.option} in_list={true} />
+                <Show when={props.option.description}>
+                    {(description) => (
+                        <span class="settings-dropdown-description">{description()}</span>
+                    )}
+                </Show>
+            </span>
+            <Show when={props.option.actions}>
+                {(option_actions) => (
+                    <OptionActions
+                        actions={option_actions()}
+                        on_close={() => {
+                            props.on_close();
+                        }}
+                    />
+                )}
+            </Show>
+            <Show when={props.is_selected}>
+                <SelectedCheckIcon class="settings-dropdown-check" />
+            </Show>
+        </li>
+    );
+}
+
 export function SettingsDropdown<T extends number | string>(props: {
     id?: string;
     // For a dropdown without a <label for> its id.
@@ -237,7 +253,6 @@ export function SettingsDropdown<T extends number | string>(props: {
     let popover: HTMLDivElement | undefined;
     let search: HTMLInputElement | undefined;
     let listbox: HTMLUListElement | undefined;
-    let stop_listening: (() => void) | undefined;
 
     // Read once per change, since callers may build the options in
     // the prop's expression.
@@ -250,21 +265,15 @@ export function SettingsDropdown<T extends number | string>(props: {
     const active_descendant = (): string | undefined =>
         filtered().length > 0 ? option_id(active()) : undefined;
 
-    function place(): void {
-        if (button === undefined || popover === undefined) {
-            return;
-        }
-        const rect = button.getBoundingClientRect();
-        const position = place_dropdown_list(rect, window.innerHeight, show_search());
-        const left = aligned_left(rect, popover.offsetWidth, "start", WINDOW_EDGE_PX);
-        popover.style.setProperty("left", `${left}px`);
-        popover.style.setProperty("top", position.top === undefined ? "auto" : `${position.top}px`);
-        popover.style.setProperty(
-            "bottom",
-            position.bottom === undefined ? "auto" : `${position.bottom}px`,
-        );
-        popover.style.setProperty("--settings-dropdown-list-height", `${position.list_height}px`);
-    }
+    // The list goes over the button, and stays there as the page moves.
+    const placement = create_dropdown_placement({
+        get_button: () => button,
+        get_popover: () => popover,
+        has_search: show_search,
+        on_leave() {
+            close(false);
+        },
+    });
 
     function show(initial_query = ""): void {
         if (props.disabled === true || open() || popover === undefined) {
@@ -280,48 +289,17 @@ export function SettingsDropdown<T extends number | string>(props: {
         set_open(true);
         // Renders the options, so that the list is placed at its size.
         flush();
-        place();
+        placement.place();
         (show_search() ? search : listbox)?.focus({preventScroll: true});
-        listen_outside(popover);
-    }
-
-    function listen_outside(element: HTMLElement): void {
-        const on_pointerdown = (event: PointerEvent): void => {
-            const target = event.target;
-            if (
-                target instanceof Node &&
-                (element.contains(target) || button?.contains(target) === true)
-            ) {
-                return;
-            }
-            close(false);
-        };
-        const on_layout_change = (event: Event): void => {
-            if (event.target instanceof Node && element.contains(event.target)) {
-                return;
-            }
-            if (button?.isConnected !== true) {
-                close(false);
-                return;
-            }
-            place();
-        };
-        document.addEventListener("pointerdown", on_pointerdown, {capture: true});
-        window.addEventListener("scroll", on_layout_change, {capture: true});
-        window.addEventListener("resize", on_layout_change);
-        stop_listening = () => {
-            document.removeEventListener("pointerdown", on_pointerdown, true);
-            window.removeEventListener("scroll", on_layout_change, true);
-            window.removeEventListener("resize", on_layout_change);
-        };
+        placement.listen();
     }
 
     function close(focus_button: boolean): void {
         if (!open()) {
             return;
         }
-        stop_listening?.();
-        stop_listening = undefined;
+        placement.stop();
+        placement.stop();
         set_open(false);
         if (popover?.isConnected === true) {
             popover.hidePopover();
@@ -352,10 +330,6 @@ export function SettingsDropdown<T extends number | string>(props: {
         }
         set_active(next);
     }
-
-    onCleanup(() => {
-        stop_listening?.();
-    });
 
     // Keeps the active option in view.
     createEffect(
@@ -523,51 +497,18 @@ export function SettingsDropdown<T extends number | string>(props: {
                         <Show when={open()}>
                             <For each={rendered()}>
                                 {(option, index) => (
-                                    <li
+                                    <DropdownOption
                                         id={option_id(index())}
-                                        class={[
-                                            "settings-dropdown-option",
-                                            {
-                                                "settings-dropdown-option-active":
-                                                    active() === index(),
-                                            },
-                                        ]}
-                                        role="option"
-                                        aria-selected={
-                                            option.value === props.value ? "true" : "false"
-                                        }
-                                        // Keep the focus in the filter.
-                                        onMouseDown={(event) => {
-                                            event.preventDefault();
-                                        }}
-                                        onClick={() => {
+                                        option={option}
+                                        is_active={active() === index()}
+                                        is_selected={option.value === props.value}
+                                        on_choose={() => {
                                             choose(option);
                                         }}
-                                    >
-                                        <span class="settings-dropdown-option-content">
-                                            <OptionLabel option={option} in_list={true} />
-                                            <Show when={option.description}>
-                                                {(description) => (
-                                                    <span class="settings-dropdown-description">
-                                                        {description()}
-                                                    </span>
-                                                )}
-                                            </Show>
-                                        </span>
-                                        <Show when={option.actions}>
-                                            {(option_actions) => (
-                                                <OptionActions
-                                                    actions={option_actions()}
-                                                    on_close={() => {
-                                                        close(true);
-                                                    }}
-                                                />
-                                            )}
-                                        </Show>
-                                        <Show when={option.value === props.value}>
-                                            <SelectedCheckIcon class="settings-dropdown-check" />
-                                        </Show>
-                                    </li>
+                                        on_close={() => {
+                                            close(true);
+                                        }}
+                                    />
                                 )}
                             </For>
                         </Show>
