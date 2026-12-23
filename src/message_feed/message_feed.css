@@ -72,42 +72,10 @@
     }
 }
 
-.message-feed-status {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 72px 24px;
-    text-align: center;
-    color: var(--color-text-empty-list-message);
-
-    & p {
-        margin: 0;
-    }
-}
-
 .message-feed-empty-inline-icon {
     width: 1.1em;
     height: 1.1em;
     vertical-align: -0.2em;
-}
-
-.message-feed-retry {
-    height: calc(var(--scaled-px) * 34);
-    padding: 0 13px;
-    font: inherit;
-    font-weight: 600;
-    color: var(--color-text-message-default);
-    background: var(--color-background-control);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition: border-color 150ms;
-
-    &:hover {
-        border-color: var(--color-message-reaction-border-hover);
-    }
 }
 
 .message-feed-loading-older {
