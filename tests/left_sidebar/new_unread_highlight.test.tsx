@@ -4,7 +4,8 @@ import {COLLAPSED_SECTIONS_KEY} from "../../src/left_sidebar/collapsed_sections.
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

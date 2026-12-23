@@ -4,7 +4,9 @@ import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {open_welcome_conversation} from "../../src/onboarding/welcome_conversation.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_fake_actions, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
+import {make_fake_actions} from "../fixtures/fake_actions.ts";
 
 beforeEach(() => {
     window.location.hash = "";

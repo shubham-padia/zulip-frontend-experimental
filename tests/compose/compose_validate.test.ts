@@ -11,15 +11,10 @@ import {
     validate_compose,
 } from "../../src/compose/compose_validate.ts";
 import type {AppState, Realm} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_empty_narrow,
-    make_user,
-    make_user_group,
-    nobody_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user_group, system_group_ids} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 function realm(fields: Partial<Realm> = {}): Realm {
     return {...make_app_state().realm, ...fields};
@@ -197,7 +192,7 @@ describe("validate_compose", () => {
         const announcements = make_channel({
             stream_id: 9,
             name: "Denmark",
-            can_send_message_group: nobody_group,
+            can_send_message_group: system_group_ids.nobody,
         });
         const state = make_app_state({channels: {9: announcements}});
         const message = {...recipient, channel: announcements, content: "", state};

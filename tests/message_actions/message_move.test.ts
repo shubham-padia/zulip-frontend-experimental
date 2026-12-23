@@ -13,7 +13,9 @@ import {
 } from "../../src/message_actions/message_move.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState, ChannelMessage} from "../../src/state/types.ts";
-import {make_app_state, make_channel_info, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 
 afterEach(forget_propagate_modes);
 

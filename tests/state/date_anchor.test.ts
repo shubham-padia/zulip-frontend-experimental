@@ -2,7 +2,8 @@ import {describe, expect, it} from "vitest";
 
 import type {Narrow} from "../../src/narrow_url.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "../../src/state/date_anchor.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";
 
 const dated: Narrow = {

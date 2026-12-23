@@ -14,7 +14,7 @@ import {
     sort_slash_commands,
     sort_streams,
 } from "../../src/typeahead/typeahead_helper.ts";
-import {make_channel, make_channel_info} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 
 const realm = {realm_empty_topic_display_name: "general chat"};
 

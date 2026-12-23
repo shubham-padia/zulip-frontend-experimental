@@ -2,7 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {expect, it, vi} from "vitest";
 
 import {ChannelPeople} from "../../src/channels/channel_people.tsx";
-import {make_channel_info} from "../fixtures/app_state.ts";
+import {make_channel_info} from "../fixtures/example_channel.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 it("loads the people once the user may see who is in the channel", () => {

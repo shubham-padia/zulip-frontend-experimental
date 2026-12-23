@@ -9,7 +9,8 @@ import {
     selection_from_setting_value,
     setting_value_from_selection,
 } from "../../src/groups/browse_groups.ts";
-import {make_app_state, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
 
 function groups_state(): ReturnType<typeof make_app_state> {
     return make_app_state({

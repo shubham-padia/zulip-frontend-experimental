@@ -3,7 +3,9 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {ChannelPickerOption} from "../../src/compose/channel_picker.tsx";
 import {ChannelPicker, get_channel_picker_options} from "../../src/compose/channel_picker.tsx";
-import {make_app_state, make_channel, nobody_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {system_group_ids} from "../fixtures/example_group.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -203,7 +205,7 @@ describe("ChannelPicker", () => {
         const state = many_channels_state();
         // Where no one may send direct messages, the option comes
         // last.
-        state.realm.realm_direct_message_permission_group = nobody_group;
+        state.realm.realm_direct_message_permission_group = system_group_ids.nobody;
         const app = render_with_app(
             () => (
                 <ChannelPicker

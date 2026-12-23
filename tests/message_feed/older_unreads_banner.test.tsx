@@ -3,7 +3,9 @@ import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {make_app_state, make_channel, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {set_visibility} from "../fixtures/fake_intersection.ts";
 import {install_fake_layout} from "../fixtures/fake_layout.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";

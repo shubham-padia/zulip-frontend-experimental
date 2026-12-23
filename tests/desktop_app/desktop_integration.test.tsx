@@ -2,7 +2,8 @@ import {flush} from "solid-js";
 import {afterEach, expect, it, vi} from "vitest";
 
 import {use_desktop_integration} from "../../src/desktop_app/desktop_integration.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import {requests_of, stub_fetch_sequence, success} from "../fixtures/server_payloads.ts";

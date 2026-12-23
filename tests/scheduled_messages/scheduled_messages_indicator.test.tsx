@@ -2,7 +2,8 @@ import {afterEach, describe, expect, it} from "vitest";
 
 import type {Narrow} from "../../src/narrow_url.ts";
 import {ScheduledMessagesIndicator} from "../../src/scheduled_messages/scheduled_messages_indicator.tsx";
-import {make_app_state, make_scheduled_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_scheduled_message} from "../fixtures/example_message.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

@@ -2,7 +2,8 @@ import {flush} from "solid-js";
 import {afterEach, expect, it} from "vitest";
 
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
-import {make_app_state, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
 import {render_content} from "../fixtures/render_content.tsx";
 
 afterEach(() => {

@@ -16,7 +16,9 @@ import {
     UPGRADE_NAG_STORAGE_KEY,
     load_upgrade_nag_dismissal_time,
 } from "../../src/storage/upgrade_nag_storage.ts";
-import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {
     json_response,
     request_params,

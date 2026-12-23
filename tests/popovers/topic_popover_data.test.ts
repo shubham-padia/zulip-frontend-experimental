@@ -3,12 +3,10 @@ import {describe, expect, it} from "vitest";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {topic_popover_data} from "../../src/popovers/topic_popover_data.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel_message,
-    make_user,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // Iago (11) is an administrator, Hamlet (8) a member.
 function make_state(current_user_id: number): AppState {

@@ -16,13 +16,10 @@ import {
 } from "../../src/channels/channel_permissions.ts";
 import {can_administer_channel} from "../../src/state/permissions.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_user,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // The current user, Iago (11), is a member: in group 14 but not in
 // the administrators' group 11.

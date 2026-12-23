@@ -18,8 +18,9 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
 import type {ViewKind} from "../../src/views/view_title.tsx";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

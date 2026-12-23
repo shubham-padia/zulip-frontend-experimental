@@ -3,7 +3,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {AuthMethodsSection} from "../../../src/settings/sections/auth_methods.tsx";
 import type {AppState} from "../../../src/state/types.ts";
-import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_user} from "../../fixtures/example_user.ts";
 import {request_params, stub_fetch_routes, success_response} from "../../fixtures/fetch.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";

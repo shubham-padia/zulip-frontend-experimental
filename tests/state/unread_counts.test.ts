@@ -21,7 +21,8 @@ import {
     tab_title_unread_prefix,
     topic_unread_count,
 } from "../../src/state/unread_counts.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 
 function unread(...message_ids: number[]): Record<number, true> {
     return Object.fromEntries(message_ids.map((message_id) => [message_id, true]));

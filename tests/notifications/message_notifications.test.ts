@@ -11,13 +11,10 @@ import {
     should_send_desktop_notification,
 } from "../../src/notifications/message_notifications.ts";
 import type {AppState, UserSettings} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_message,
-    make_direct_message,
-    make_user,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // Iago (11) is the current user; King Hamlet (8) sends.
 function state_with(

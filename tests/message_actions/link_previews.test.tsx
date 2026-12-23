@@ -4,7 +4,8 @@ import {
     can_toggle_link_previews,
     has_link_preview,
 } from "../../src/message_actions/link_previews.ts";
-import {make_app_state, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {
     clean_up_feed_environment,
     control,

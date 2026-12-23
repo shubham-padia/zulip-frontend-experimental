@@ -10,7 +10,9 @@ import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts"
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {MessagesMoved} from "../../src/state/message_moves.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, nobody_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {system_group_ids} from "../fixtures/example_group.ts";
 
 afterEach(() => {
     localStorage.clear();
@@ -431,7 +433,7 @@ describe("on_narrow", () => {
 
     it("closes in a direct message conversation where the user may not write", () => {
         const state = make_app_state();
-        state.realm.realm_direct_message_permission_group = nobody_group;
+        state.realm.realm_direct_message_permission_group = system_group_ids.nobody;
         const {compose, snapshot} = setup(state);
         expect(compose.on_narrow(hamlet)).toBeUndefined();
         expect(snapshot().open).toBe(false);

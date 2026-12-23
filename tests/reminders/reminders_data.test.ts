@@ -6,7 +6,8 @@ import {
     reminders_supported,
     sorted_reminders,
 } from "../../src/reminders/reminders_data.ts";
-import {make_app_state, make_reminder} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_reminder} from "../fixtures/example_message.ts";
 
 describe("reminders_data", () => {
     it("lists reminders by their time, then by id", () => {

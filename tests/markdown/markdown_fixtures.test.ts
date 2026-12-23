@@ -11,8 +11,11 @@ import {beforeAll, describe, expect, it} from "vitest";
 import {render_local_echo} from "../../src/markdown/local_echo.ts";
 import {load_tex_renderer} from "../../src/markdown/tex_renderer.ts";
 import type {AppState, UserGroup} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {make_realm_emoji} from "../fixtures/emoji_data.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import markdown_emoji_data from "../fixtures/markdown_emoji_data.json";
 import markdown_test_cases from "../fixtures/markdown_test_cases.json";
 

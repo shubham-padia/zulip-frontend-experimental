@@ -7,7 +7,8 @@ import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import {MessageContent} from "../../src/widgets/message_content.tsx";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {type RenderedApp, render_with_app} from "../fixtures/render_with_app.tsx";
 
 afterEach(() => {

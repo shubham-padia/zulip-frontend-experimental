@@ -5,7 +5,9 @@ import type {GroupItem, PersonItem} from "../../src/typeahead/people_ranking.ts"
 import {PersonTypeaheadItem} from "../../src/typeahead/person_typeahead_item.tsx";
 import type {TypeaheadNavigation} from "../../src/typeahead/typeahead_list.tsx";
 import {TypeaheadList, create_typeahead_navigation} from "../../src/typeahead/typeahead_list.tsx";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 const scroll_into_view = vi.fn();

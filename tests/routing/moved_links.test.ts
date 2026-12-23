@@ -9,12 +9,8 @@ import {create_narrow_route} from "../../src/routing/narrow_route.ts";
 import {notify_messages_moved} from "../../src/state/message_moves.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel_message,
-    make_direct_message,
-    make_empty_narrow,
-} from "../fixtures/app_state.ts";
+import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 const lunch = "#narrow/channel/9-Denmark/topic/lunch";
 const dinner = "#narrow/channel/9-Denmark/topic/dinner";

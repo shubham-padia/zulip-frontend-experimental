@@ -1,7 +1,8 @@
 import {expect, it} from "vitest";
 
 import {browse_channels} from "../../src/channels/browse_channels.ts";
-import {make_app_state, make_channel, make_channel_info} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 
 const state = make_app_state({
     channels: {

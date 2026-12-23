@@ -7,12 +7,10 @@ import {MAX_ROWS_IN_POPOVER, group_popover_rows} from "../../src/popovers/user_g
 import {RenderedContent} from "../../src/rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel_message,
-    make_user,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";

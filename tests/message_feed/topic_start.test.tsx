@@ -2,7 +2,7 @@ import {expect, it} from "vitest";
 
 import {TopicStart} from "../../src/message_feed/topic_start.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {make_channel_message} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

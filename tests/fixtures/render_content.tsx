@@ -6,7 +6,8 @@ import {RenderedContent} from "../../src/rendered_markdown/rendered_content.tsx"
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppActions, AppState, ChannelMessage} from "../../src/state/types.ts";
 
-import {make_app_state, make_channel_message} from "./app_state.ts";
+import {make_app_state} from "./app_state.ts";
+import {make_channel_message} from "./example_message.ts";
 import {type RenderedApp, render_with_app} from "./render_with_app.tsx";
 
 function FirstMessage(): JSX.Element {

@@ -8,7 +8,8 @@ import {
 } from "../../src/message_feed/reaction_groups.ts";
 import type {ReactionGroup} from "../../src/message_feed/reaction_groups.ts";
 import type {AppState, Reaction} from "../../src/state/types.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 const thumbs_up = {emoji_name: "+1", emoji_code: "1f44d", reaction_type: "unicode_emoji"} as const;
 const tada = {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"} as const;

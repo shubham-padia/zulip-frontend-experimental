@@ -8,7 +8,8 @@ import {
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 
 // Channels Denmark (9) and Verona (10), and pinned Zion (12), which
 // the sidebar shows first. Topics are newest first.

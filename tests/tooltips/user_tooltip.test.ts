@@ -1,7 +1,8 @@
 import {describe, expect, it} from "vitest";
 
 import {get_user_tooltip_data} from "../../src/tooltips/user_tooltip.tsx";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // Iago (11) is the current user.
 const state = make_app_state({

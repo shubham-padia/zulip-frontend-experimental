@@ -2,12 +2,9 @@ import {describe, expect, it} from "vitest";
 
 import {get_frequently_used_emojis} from "../../src/emoji/emoji_frequency.ts";
 import type {Reaction} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_message,
-    make_direct_message,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 function reaction(
     emoji_code: string,

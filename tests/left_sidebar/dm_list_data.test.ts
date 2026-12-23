@@ -2,7 +2,8 @@ import {expect, it} from "vitest";
 
 import {get_dm_list} from "../../src/left_sidebar/dm_list_data.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // Iago (11) is the current user. Users 20 to 39 exist too.
 function make_state(fields: Partial<AppState> = {}): AppState {

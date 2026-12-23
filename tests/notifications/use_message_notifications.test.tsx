@@ -6,8 +6,10 @@ import type {Narrow} from "../../src/narrow_url.ts";
 import {use_message_notifications} from "../../src/notifications/use_message_notifications.ts";
 import {AppContext} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_direct_message, make_fake_actions} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {make_fake_connection} from "../fixtures/connection.ts";
+import {make_direct_message} from "../fixtures/example_message.ts";
+import {make_fake_actions} from "../fixtures/fake_actions.ts";
 import {type FakeNotificationApi, make_fake_notification_api} from "../fixtures/notifications.ts";
 import {test_account} from "../fixtures/render_with_app.tsx";
 

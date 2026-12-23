@@ -5,7 +5,9 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import {RenderedContent} from "../../src/rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel_info, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 import {render_content} from "../fixtures/render_content.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

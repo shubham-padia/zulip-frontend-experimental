@@ -9,7 +9,8 @@ import {
 import type {NarrowCanonicalTerm} from "../src/narrow_terms.ts";
 import type {Narrow} from "../src/narrow_url.ts";
 
-import {make_app_state, make_channel_message, make_direct_message} from "./fixtures/app_state.ts";
+import {make_app_state} from "./fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "./fixtures/example_message.ts";
 
 const state = make_app_state({muted_user_ids: {8: true, 12: true}});
 

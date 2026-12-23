@@ -2,7 +2,9 @@ import {expect, it} from "vitest";
 
 import {items_from_text} from "../../src/pills/pill_text.ts";
 import type {NamedItem} from "../../src/pills/pill_text.ts";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 const items: NamedItem[] = [
     {

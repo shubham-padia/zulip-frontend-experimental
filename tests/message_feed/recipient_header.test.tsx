@@ -14,14 +14,11 @@ import {RecipientHeader} from "../../src/message_feed/recipient_header.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import type {AppActions, AppState, Message} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel_message,
-    make_direct_message,
-    make_fake_actions,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {press_esc_in_dialog} from "../fixtures/dialog.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_fake_actions} from "../fixtures/fake_actions.ts";
 import {make_narrow_messages} from "../fixtures/feed_state.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";

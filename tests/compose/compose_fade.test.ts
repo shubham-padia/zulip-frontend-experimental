@@ -3,7 +3,8 @@ import {describe, expect, it} from "vitest";
 import {unfaded_recipient} from "../../src/compose/compose_fade.ts";
 import type {ComposeRecipient} from "../../src/compose/compose_recipient.ts";
 import type {ComposeSnapshot} from "../../src/compose/compose_state.ts";
-import {make_app_state, make_channel} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
 
 const state = make_app_state();
 

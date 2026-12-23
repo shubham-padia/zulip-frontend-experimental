@@ -11,8 +11,9 @@ import {reload_page} from "../src/state/app_update.ts";
 import {type Session, type SessionOptions, start_session} from "../src/state/session.ts";
 import {API_KEY_STORAGE_KEY} from "../src/storage/stored_api_key.ts";
 
-import {make_app_state, make_fake_actions} from "./fixtures/app_state.ts";
+import {make_app_state} from "./fixtures/app_state.ts";
 import {make_fake_connection} from "./fixtures/connection.ts";
+import {make_fake_actions} from "./fixtures/fake_actions.ts";
 import {
     csrf_page_response,
     dev_list_users_payload,

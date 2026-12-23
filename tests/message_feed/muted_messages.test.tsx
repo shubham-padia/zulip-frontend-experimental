@@ -8,7 +8,8 @@ import {create_revealed_messages} from "../../src/message_feed/muted_messages.ts
 import type {Narrow} from "../../src/narrow_url.ts";
 import {use_app} from "../../src/state/app_context.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {install_fake_layout} from "../fixtures/fake_layout.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";

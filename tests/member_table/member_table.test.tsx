@@ -2,7 +2,9 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, describe, expect, it} from "vitest";
 
 import {MemberTable} from "../../src/member_table/member_table.tsx";
-import {make_app_state, make_user, make_user_group} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

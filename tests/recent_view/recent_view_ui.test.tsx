@@ -9,13 +9,10 @@ import {RECENT_VIEW_FILTERS_KEY, RecentView} from "../../src/recent_view/recent_
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_message,
-    make_direct_message,
-    make_user,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";

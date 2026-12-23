@@ -7,7 +7,8 @@ import {
     outline_message,
 } from "../../src/state/message_outlines.ts";
 import type {MessageOutline} from "../../src/state/message_outlines.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 it("follows new, moved and deleted messages, and keeps the other groups", () => {
     const [state, set_state] = createStore(

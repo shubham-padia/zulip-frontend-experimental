@@ -2,7 +2,8 @@ import {createStore, flush, untrack} from "solid-js";
 import {expect, it} from "vitest";
 
 import {plain_users, with_plain_users} from "../../src/state/plain_state.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 it("follows the users, and keeps those that did not change", () => {
     const [state, set_state] = createStore(

@@ -7,14 +7,10 @@ import {apply_events} from "../../src/state/events.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {is_message_being_edited} from "../../src/state/typing.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_channel_message,
-    make_direct_message,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {
     server_private_message,
     server_stream_message,

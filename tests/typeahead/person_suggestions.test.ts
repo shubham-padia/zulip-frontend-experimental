@@ -14,14 +14,10 @@ import {
     query_matches_group_name,
     query_matches_person,
 } from "../../src/typeahead/person_suggestions.ts";
-import {
-    make_app_state,
-    make_channel_message,
-    make_direct_message,
-    make_empty_narrow,
-    make_user,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state, make_empty_narrow} from "../fixtures/app_state.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 function empty_recency(): Recency {
     return {

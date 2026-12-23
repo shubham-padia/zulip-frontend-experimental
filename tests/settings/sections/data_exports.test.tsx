@@ -3,7 +3,8 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {DataExportsSection} from "../../../src/settings/sections/data_exports.tsx";
 import type {AppState} from "../../../src/state/types.ts";
-import {make_app_state, make_user} from "../../fixtures/app_state.ts";
+import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_user} from "../../fixtures/example_user.ts";
 import {
     json_response,
     request_params,

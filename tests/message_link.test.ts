@@ -3,7 +3,8 @@ import {describe, expect, it} from "vitest";
 import {message_hash, message_url} from "../src/message_link.ts";
 import {make_narrow_url_context} from "../src/state/narrow_url_context.ts";
 
-import {make_app_state, make_channel_message, make_direct_message} from "./fixtures/app_state.ts";
+import {make_app_state} from "./fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "./fixtures/example_message.ts";
 
 describe("message links", () => {
     const context = make_narrow_url_context(make_app_state());

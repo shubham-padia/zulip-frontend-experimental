@@ -12,13 +12,10 @@ import type {AppState, WebChannelDefaultView} from "../../src/state/types.ts";
 import {add_unread, count_unread_topics, remove_unread} from "../../src/state/unread.ts";
 import {set_user_status} from "../../src/state/user_status.ts";
 import {save} from "../../src/storage/local_storage.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {text_with_emoji} from "../fixtures/emoji_text.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
 import {hover_tooltip} from "../fixtures/hover.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 

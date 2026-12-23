@@ -5,7 +5,7 @@ import {describe, expect, it} from "vitest";
 import type {CopyContext} from "../../src/message_feed/copy_messages.ts";
 import {copy_handler, get_plain_text_for_copy_div} from "../../src/message_feed/copy_messages.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_channel_message} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 
 // As zulip/zulip's web/tests/copy_messages.test.cjs and
 // web/e2e-tests/copy-messages.test.ts (Apache-2.0).

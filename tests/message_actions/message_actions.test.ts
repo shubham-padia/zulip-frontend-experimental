@@ -12,7 +12,9 @@ import {
 import type {MessageActions} from "../../src/message_actions/message_actions.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppActions, AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_fake_actions} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_fake_actions} from "../fixtures/fake_actions.ts";
 import {make_feed_state} from "../fixtures/feed_state.ts";
 
 const combined_feed: Narrow = {kind: "combined_feed"};

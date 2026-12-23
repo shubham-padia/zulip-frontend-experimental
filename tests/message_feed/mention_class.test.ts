@@ -4,7 +4,7 @@ import {expect, it} from "vitest";
 
 import {mention_class} from "../../src/message_feed/mention_class.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 const me = 11;
 const subscribed = (channel_id: number): boolean => channel_id === 9;

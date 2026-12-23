@@ -3,7 +3,8 @@ import {describe, expect, it} from "vitest";
 import {excludes_muted_topics, visible_message_ids} from "../../src/message_feed/muted_topics.ts";
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 function filter(...terms: NarrowCanonicalTerm[]): Narrow {
     return {kind: "filter", terms};

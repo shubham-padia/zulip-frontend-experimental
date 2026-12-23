@@ -10,7 +10,8 @@ import {
     create_message_notifier,
 } from "../../src/notifications/message_notifier.ts";
 import type {AppState, Message} from "../../src/state/types.ts";
-import {make_app_state, make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {type FakeNotificationApi, make_fake_notification_api} from "../fixtures/notifications.ts";
 
 // Iago (11) is the current user; King Hamlet (8) sends, unread.

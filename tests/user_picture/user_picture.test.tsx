@@ -3,7 +3,8 @@ import {afterEach, expect, it, vi} from "vitest";
 
 import {name_initials} from "../../src/user_picture/initials.ts";
 import {UserPicture} from "../../src/user_picture/user_picture.tsx";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 afterEach(() => {

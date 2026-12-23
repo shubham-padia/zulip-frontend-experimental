@@ -5,7 +5,8 @@ import {server_event_schema} from "../../src/api/server_events.ts";
 import {apply_events} from "../../src/state/events.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {create_typing_expiry, narrow_typists} from "../../src/state/typing.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 const hamlet = {user_id: 8, email: "hamlet@zulip.com"};
 const iago = {user_id: 11, email: "iago@zulip.com"};

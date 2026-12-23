@@ -13,7 +13,9 @@ import {
     show_voice_call_button,
 } from "../../src/compose/compose_call.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // From the register example in zerver/openapi/zulip.yaml.
 const available_providers = {

@@ -16,12 +16,10 @@ import {
 } from "../../src/message_edit_history/message_edit_notice.tsx";
 import {use_app} from "../../src/state/app_context.ts";
 import type {AppState, Message} from "../../src/state/types.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_message,
-    make_user,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 afterEach(() => {

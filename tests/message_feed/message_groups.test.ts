@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {group_messages, same_recipient} from "../../src/message_feed/message_groups.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_channel_message, make_direct_message} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 // Seconds since the epoch for a local time, so tests pass in any
 // time zone.

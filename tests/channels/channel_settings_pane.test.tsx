@@ -4,14 +4,11 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {ChannelsOverlay} from "../../src/channels/channels_overlay.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {find_by_name} from "../fixtures/accessible_name.ts";
-import {
-    make_app_state,
-    make_channel,
-    make_channel_info,
-    make_user,
-    make_user_group,
-} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
 import {stub_dialog_api} from "../fixtures/dialog.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
+import {make_user_group} from "../fixtures/example_group.ts";
+import {make_user} from "../fixtures/example_user.ts";
 import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";

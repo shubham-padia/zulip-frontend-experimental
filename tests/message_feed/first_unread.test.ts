@@ -5,7 +5,9 @@ import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread, set_unread_mention} from "../../src/state/unread.ts";
-import {make_app_state, make_channel, make_channel_message} from "../fixtures/app_state.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel} from "../fixtures/example_channel.ts";
+import {make_channel_message} from "../fixtures/example_message.ts";
 
 const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 const denmark: Narrow = {kind: "channel", channel_id: 9};
