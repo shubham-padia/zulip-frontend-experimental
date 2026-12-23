@@ -13,8 +13,7 @@
     flex: 1 1 auto;
     min-height: 0;
     scrollbar-width: thin;
-    scrollbar-color: light-dark(hsl(0deg 0% 0% / 20%), hsl(0deg 0% 100% / 20%))
-        transparent;
+    scrollbar-color: var(--color-scrollbar-thumb) transparent;
     overscroll-behavior: contain;
     flex-direction: column;
 

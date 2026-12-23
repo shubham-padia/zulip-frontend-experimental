@@ -100,8 +100,7 @@
     scroll-padding-top: calc(2 * var(--left-sidebar-stuck-heading-height));
     overflow: hidden auto;
     scrollbar-width: thin;
-    scrollbar-color: light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 100% / 18%))
-        transparent;
+    scrollbar-color: var(--color-scrollbar-thumb) transparent;
 }
 
 /* Once the sidebar scrolls, its rows fade out below the filter. */

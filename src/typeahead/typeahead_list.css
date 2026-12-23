@@ -58,8 +58,7 @@
     max-height: min(var(--scaled-px) * 320, 45vh);
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 100% / 18%))
-        transparent;
+    scrollbar-color: var(--color-scrollbar-thumb) transparent;
 }
 
 .typeahead-item {
