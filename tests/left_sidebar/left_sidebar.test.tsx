@@ -968,9 +968,22 @@ it("starts a new topic in a channel from its row", () => {
     ]);
 });
 
-it("starts a new topic from a view without a compose box in the channel", () => {
+it("starts a new topic in place in a view with a compose box", () => {
     window.location.hash = "#inbox";
-    const {container} = render_sidebar(undefined, make_state(), "#inbox");
+    const {container, state} = render_sidebar(undefined, make_state(), "#inbox");
+    const requests: unknown[] = [];
+    compose_controller(state).handle_requests((request) => {
+        requests.push(request);
+    });
+    container.querySelector<HTMLButtonElement>(".channel-new-topic-button")!.click();
+    expect(window.location.hash).toBe("#inbox");
+    expect(requests).toHaveLength(1);
+    window.location.hash = "";
+});
+
+it("starts a new topic from a view without a compose box in the channel", () => {
+    window.location.hash = "#scheduled";
+    const {container} = render_sidebar(undefined, make_state(), "#scheduled");
     container
         .querySelector('.channel-row[href^="#narrow/channel/9-"]')!
         .parentElement!.querySelector<HTMLButtonElement>(".channel-new-topic-button")!

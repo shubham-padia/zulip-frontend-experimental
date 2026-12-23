@@ -6,8 +6,6 @@ import "./dm_section_actions.css";
 
 import type {JSX} from "@solidjs/web";
 
-import type {ComposeRequest} from "../compose/compose_state.ts";
-import {compose_controller} from "../compose/compose_state.ts";
 import {IconButton, IconButtonLink} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {AllMessagesIcon, PlusIcon} from "../icons.tsx";
@@ -16,35 +14,26 @@ import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState} from "../state/types.ts";
 
+import {start_message, use_close_sidebar} from "./start_message.ts";
+
 // The narrow of all direct messages, is:dm.
 export const dm_feed_hash = "#narrow/is/dm";
 
-// Starts a new direct message in the view of the narrow, which is
-// undefined in a view such as Inbox.
 export function start_direct_message(state: AppState, narrow: Narrow | undefined): void {
-    const request: ComposeRequest = {
-        kind: "start",
-        options: {
+    start_message(
+        state,
+        {
             message_type: "dm",
             trigger: "new_direct_message",
             keep_composebox_empty: true,
         },
-    };
-    const controller = compose_controller(state);
-    // A view with a compose box, such as Inbox, composes in place. A
-    // view without one, such as Scheduled messages, composes in the
-    // direct message feed.
-    if (controller.request(request)) {
-        return;
-    }
-    if (narrow === undefined) {
-        window.location.hash = dm_feed_hash;
-    }
-    controller.request_when_shown(request);
+        {narrow, fallback_hash: dm_feed_hash},
+    );
 }
 
 export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Element {
     const {state} = use_app();
+    const close_sidebar = use_close_sidebar();
     const feed_label = (): string => $t({defaultMessage: "Direct message feed"});
     const new_label = (): string => $t({defaultMessage: "Start a new DM"});
     return (
@@ -65,6 +54,7 @@ export function DmSectionActions(props: {narrow: Narrow | undefined}): JSX.Eleme
                 label={new_label()}
                 data-tooltip-hotkey="X"
                 onClick={() => {
+                    close_sidebar();
                     start_direct_message(state, props.narrow);
                 }}
             />

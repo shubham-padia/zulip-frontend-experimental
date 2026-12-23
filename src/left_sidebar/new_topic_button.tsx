@@ -8,7 +8,6 @@ import "./new_topic_button.css";
 
 import type {JSX} from "@solidjs/web";
 
-import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {PlusIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -17,7 +16,9 @@ import {
     can_create_new_topics_in_channel,
     is_empty_topic_only_channel,
 } from "../state/topics_policy.ts";
-import type {AppState, Channel} from "../state/types.ts";
+import type {Channel} from "../state/types.ts";
+
+import {start_message, use_close_sidebar} from "./start_message.ts";
 
 type NewTopicButtonProps = {
     channel: Channel;
@@ -27,26 +28,30 @@ type NewTopicButtonProps = {
     channel_hash: string;
 };
 
-function start_new_topic(state: AppState, props: NewTopicButtonProps, topic: string): void {
-    if (props.narrow === undefined) {
-        window.location.hash = props.channel_hash;
-    }
-    compose_controller(state).request_when_shown({
-        kind: "start",
-        options: {
-            message_type: "channel",
-            trigger: "new_topic_button",
-            channel_id: props.channel.stream_id,
-            topic,
-            keep_composebox_empty: true,
-        },
-    });
+function use_start_topic(props: NewTopicButtonProps): (topic: string) => void {
+    const {state} = use_app();
+    const close_sidebar = use_close_sidebar();
+    return (topic) => {
+        close_sidebar();
+        start_message(
+            state,
+            {
+                message_type: "channel",
+                trigger: "new_topic_button",
+                channel_id: props.channel.stream_id,
+                topic,
+                keep_composebox_empty: true,
+            },
+            {narrow: props.narrow, fallback_hash: props.channel_hash},
+        );
+    };
 }
 
 // At the end of the channel's row, while the row is hovered or has
 // focus.
 export function NewTopicButton(props: NewTopicButtonProps): JSX.Element {
     const {state} = use_app();
+    const start_topic = use_start_topic(props);
     // As in the web app, a channel where the user cannot start a
     // topic offers a new message instead.
     const label = (): string =>
@@ -61,7 +66,7 @@ export function NewTopicButton(props: NewTopicButtonProps): JSX.Element {
             aria-label={label()}
             data-tooltip={label()}
             onClick={() => {
-                start_new_topic(state, props, "");
+                start_topic("");
             }}
         >
             <PlusIcon class="icon-button-icon" />
@@ -73,6 +78,7 @@ export function NewTopicButton(props: NewTopicButtonProps): JSX.Element {
 // starts with what the user looked for in the list.
 export function NewTopicRow(props: NewTopicButtonProps & {search_text: string}): JSX.Element {
     const {state} = use_app();
+    const start_topic = use_start_topic(props);
     return (
         <button
             type="button"
@@ -81,7 +87,7 @@ export function NewTopicRow(props: NewTopicButtonProps & {search_text: string}):
                 const topic = [...props.search_text.trim()]
                     .slice(0, state.realm.max_topic_length)
                     .join("");
-                start_new_topic(state, props, topic);
+                start_topic(topic);
             }}
         >
             <PlusIcon class="left-sidebar-new-topic-icon" />

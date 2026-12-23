@@ -25,6 +25,7 @@ import {start_direct_message} from "../left_sidebar/dm_section_actions.tsx";
 import {LeftSidebar} from "../left_sidebar/left_sidebar.tsx";
 import {PhoneChannels} from "../left_sidebar/phone_channels.tsx";
 import {create_phone_list} from "../left_sidebar/phone_list.ts";
+import {CloseSidebarContext} from "../left_sidebar/start_message.ts";
 import {MessageFeed} from "../message_feed/message_feed.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {NavbarAlerts} from "../navbar_alerts/navbar_alerts.tsx";
@@ -360,22 +361,24 @@ export function AppLayout(): JSX.Element {
                         }
                     }}
                 >
-                    <Show
-                        when={is_phone()}
-                        fallback={
-                            <LeftSidebar
+                    <CloseSidebarContext value={sidebars.close_overlay}>
+                        <Show
+                            when={is_phone()}
+                            fallback={
+                                <LeftSidebar
+                                    narrow={narrow() ?? channel_topics_narrow()}
+                                    hash={view_hash()}
+                                />
+                            }
+                        >
+                            <PhoneChannels
                                 narrow={narrow() ?? channel_topics_narrow()}
                                 hash={view_hash()}
+                                list={phone_list()}
+                                on_list={set_phone_list}
                             />
-                        }
-                    >
-                        <PhoneChannels
-                            narrow={narrow() ?? channel_topics_narrow()}
-                            hash={view_hash()}
-                            list={phone_list()}
-                            on_list={set_phone_list}
-                        />
-                    </Show>
+                        </Show>
+                    </CloseSidebarContext>
                 </nav>
                 <Show when={is_phone() && !state.is_spectator}>
                     <PhoneYou
