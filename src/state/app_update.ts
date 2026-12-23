@@ -49,6 +49,12 @@ export async function is_app_outdated(signal: AbortSignal): Promise<boolean> {
     return [...scripts, ...stylesheet_urls(page)].some((url) => !running.has(url));
 }
 
+/* v8 ignore start -- @preserve jsdom cannot leave a page */
 export function reload_page(): void {
     window.location.reload();
 }
+
+export function leave_for_page(path: string): void {
+    window.location.assign(path);
+}
+/* v8 ignore stop -- @preserve */

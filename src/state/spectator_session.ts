@@ -49,10 +49,12 @@ export function start_spectator_session(options: {
             });
         },
         signal,
-        // Only sending a message uses it, which takes an account.
+        // Only sending a message uses these, which takes an account.
+        /* v8 ignore start -- @preserve never called */
         queue_id: () => "",
         restart_events: () => undefined,
         max_message_id: () => response.max_message_id,
+        /* v8 ignore stop -- @preserve */
         on_log_out: options.on_log_in,
         on_log_in: options.on_log_in,
     });
@@ -64,6 +66,7 @@ export function start_spectator_session(options: {
                 server_generation: response.server_generation,
                 signal,
                 // Terms of service are for accounts.
+                /* v8 ignore next -- @preserve never called */
                 open_page: () => undefined,
                 on_page_params(page_params) {
                     set_state((draft) => {
