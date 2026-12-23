@@ -64,7 +64,25 @@ const default_filters: SavedFilters = {
 };
 
 const kept_search = create_kept_value("");
-const kept_sort = create_kept_value<RecentViewSort>({column: "time", descending: true});
+
+// As the web app's headers, each column keeps the direction it was
+// last sorted in. All start ascending but the time.
+type ColumnSort = {
+    column: RecentViewSort["column"];
+    directions: Record<RecentViewSort["column"], "ascending" | "descending">;
+};
+
+const default_sort: ColumnSort = {
+    column: "time",
+    directions: {
+        channel: "ascending",
+        conversation: "ascending",
+        unread: "ascending",
+        time: "descending",
+    },
+};
+
+const kept_sort = create_kept_value(default_sort);
 
 type ToggleFilter = "include_dms" | "unread" | "participated";
 
@@ -80,11 +98,15 @@ export function RecentView(): JSX.Element {
     // As in the web app, the search and the sort stay while the user is
     // in other views.
     const [search, set_search] = createSignal(untrack(() => kept_search.get(state)));
-    const [sort, set_sort_signal] = createSignal(untrack(() => kept_sort.get(state)));
-    function set_sort(value: RecentViewSort): void {
+    const [column_sort, set_column_sort_signal] = createSignal(untrack(() => kept_sort.get(state)));
+    function set_column_sort(value: ColumnSort): void {
         kept_sort.set(state, value);
-        set_sort_signal(value);
+        set_column_sort_signal(value);
     }
+    const sort = createMemo((): RecentViewSort => {
+        const {column, directions} = column_sort();
+        return {column, descending: directions[column] === "descending"};
+    });
     // The time that relative times count from, updated each minute.
     const {now} = create_clock(60_000);
     const show_folder_filter = createMemo(() => user_has_folders(state));
@@ -110,10 +132,16 @@ export function RecentView(): JSX.Element {
         filtered().some((conversation) => conversation_unread_count(conversation, state) > 0),
     );
     createEffect(
-        () => sort().column === "unread" && !has_visible_unreads(),
-        (fall_back) => {
-            if (fall_back) {
-                set_sort({column: "time", descending: true});
+        () => {
+            const {column, directions} = column_sort();
+            return column === "unread" && !has_visible_unreads() ? directions : undefined;
+        },
+        (directions) => {
+            if (directions !== undefined) {
+                set_column_sort({
+                    column: "time",
+                    directions: {...directions, unread: "ascending", time: "descending"},
+                });
             }
         },
     );
@@ -128,14 +156,17 @@ export function RecentView(): JSX.Element {
     }
 
     function toggle_sort(column: RecentViewSort["column"]): void {
-        const current = sort();
-        set_sort(
-            current.column === column
-                ? {column, descending: !current.descending}
-                : // As the web app, the unread sort starts ascending;
-                  // the other columns start with the newest or largest.
-                  {column, descending: column !== "unread"},
-        );
+        const {column: current, directions} = column_sort();
+        set_column_sort({
+            column,
+            directions:
+                current === column
+                    ? {
+                          ...directions,
+                          [column]: sort().descending ? "ascending" : "descending",
+                      }
+                    : directions,
+        });
     }
 
     // A view that failed to load is not known to be empty.
