@@ -10,17 +10,7 @@ import {emoji_code_to_text} from "./emoji.ts";
 // As hash_parser.is_same_server_message_link: a link to a message
 // on this server, such as "#narrow/channel/9-Denmark/near/5".
 function is_message_link(href: string): boolean {
-    const hash_index = href.indexOf("#");
-    if (hash_index === -1) {
-        return false;
-    }
-    const sections = href.slice(hash_index + 1).split("/");
-    return (
-        sections[0] === "narrow" &&
-        (sections[1] === "channel" || sections[1] === "dm") &&
-        sections.at(-2) === "near" &&
-        /^\d+$/.test(sections.at(-1) ?? "")
-    );
+    return /^\/?#narrow\/(?:channel|dm)\/(?:.*\/)?near\/\d+\/?$/.test(href);
 }
 
 // As ui_util.is_user_said_paragraph: the "@Hamlet said:" line
