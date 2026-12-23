@@ -1,5 +1,13 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {get_channel_id, get_message_flags, send_channel_message} from "./zulip_api.ts";
+import {
+    archive_channel,
+    create_private_channel,
+    dev_login,
+    get_channel_id,
+    get_message_flags,
+    remove_subscriber,
+    send_channel_message,
+} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com", viewport: {width: 1440, height: 900}});
 
@@ -58,6 +66,30 @@ test("the channel menu goes to the channel's feed and settings", async ({page, m
     await expect(page).toHaveURL(
         new RegExp(`#channels/${String(channel_id)}/${CHANNEL}/(general|personal)$`),
     );
+});
+
+test("the menu of a channel goes when the user loses the channel", async ({page, me}) => {
+    const iago = await dev_login("iago@zulip.com");
+    const name = unique_topic("lost");
+    await page.goto("/#inbox");
+    const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
+    await expect(sidebar.locator(".channel-item", {hasText: CHANNEL})).toBeVisible();
+    const channel_id = await create_private_channel(iago, name, [me]);
+    try {
+        const channel_item = sidebar.locator(".channel-item", {hasText: name});
+        await channel_item.locator(".channel-row").click();
+        await channel_item.hover();
+        await channel_item.getByRole("button", {name: "Channel actions"}).click();
+        const channel_menu = page.getByRole("menu", {name});
+        await expect(channel_menu).toBeVisible();
+
+        await remove_subscriber(iago, name, me);
+        await expect(channel_menu).toBeHidden();
+        await expect(channel_item).toHaveCount(0);
+        await expect(page.getByText("This channel doesn't exist")).toBeVisible();
+    } finally {
+        await archive_channel(iago, channel_id);
+    }
 });
 
 test("a menu goes with its row as the sidebar scrolls", async ({page, me, othello}) => {
