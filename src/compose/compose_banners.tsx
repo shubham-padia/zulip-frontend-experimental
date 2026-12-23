@@ -6,59 +6,32 @@
 // Frosted look.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal} from "solid-js";
+import {For, Show, createEffect, createSignal} from "solid-js";
 
-import {Button} from "../controls/button.tsx";
-import {report_failure} from "../hotkeys/report_failure.ts";
-import {$t} from "../i18n.ts";
-import {is_conversation_view} from "../message_feed/read_policy.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import type {TopicRef} from "../popovers/topic_actions.ts";
-import {toggle_topic_resolved} from "../popovers/topic_actions.ts";
-import {unresolve_name} from "../resolved_topic.ts";
-import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
-import {can_resolve_topics} from "../state/message_permissions.ts";
-import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
-import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {SentMessage} from "../state/types.ts";
-import {topic_key} from "../topics.ts";
 
+import {ComposeBannerActions} from "./compose_banner_actions.tsx";
+import {create_banner_list} from "./compose_banner_list.ts";
 import {ComposeBannerRow} from "./compose_banner_row.tsx";
 import type {ComposeBanner} from "./compose_banner_text.tsx";
 import {banner_kind, banner_text, banner_type} from "./compose_banner_text.tsx";
 import "./compose_banners.css";
-import {create_compose_fade} from "./compose_fade.ts";
 import type {SentNotice} from "./compose_notifications.ts";
 import {
-    fading_notices,
-    get_muted_narrow,
-    jump_to_conversation_notice,
     notice_after_send,
     sent_message_conversation,
     should_jump_to_sent_message,
-    visibility_policy_notice,
 } from "./compose_notifications.ts";
 import {paste_context} from "./compose_paste.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {compose_controller} from "./compose_state.ts";
-import type {ComposeError, ComposeErrorBanner} from "./compose_validate.ts";
-import type {ComposeWarning} from "./compose_warnings.ts";
-import {channels_needing_subscribers, compose_warnings, warning_key} from "./compose_warnings.ts";
+import type {ComposeError} from "./compose_validate.ts";
 import {create_long_paste_banner} from "./long_paste_banner.tsx";
-import {SubscribeThemButton} from "./mention_warnings.tsx";
 import {create_sent_toast} from "./sent_toast.tsx";
-
-// The errors that come with a banner of their own; Zulip shows
-// the others next to a field. A missing subscription and a missing
-// channel show as warnings while composing, before any send.
-const error_banner_kinds = new Set<ComposeErrorBanner["kind"]>([
-    "topic_missing",
-    "wildcard_not_allowed",
-    "wildcard_warning",
-]);
 
 // Banners that the user cannot close: they go away once the
 // problem does, as in Zulip.
@@ -102,7 +75,7 @@ export function create_compose_banners(options: {
     upload_file: (file: File) => void;
     get_textarea: () => HTMLTextAreaElement | undefined;
 }): ComposeBanners {
-    const {state, actions} = use_app();
+    const {state} = use_app();
     const compose = compose_controller(state);
     const [dismissed, set_dismissed] = createSignal<ReadonlySet<string>>(new Set());
     const [notice, set_notice] = createSignal<SentNotice | undefined>(undefined);
@@ -134,29 +107,6 @@ export function create_compose_banners(options: {
         sent_toast.clear();
     });
 
-    const warnings = createMemo(() =>
-        options.open() ? compose_warnings(options.recipient(), options.content(), state) : [],
-    );
-
-    // Fetches the subscribers that the warnings need.
-    createEffect(
-        () =>
-            options.open()
-                ? channels_needing_subscribers(options.recipient(), options.content(), state)
-                : [],
-        (channel_ids) => {
-            for (const channel_id of channel_ids) {
-                void (async () => {
-                    try {
-                        await actions.load_channel_subscribers(channel_id);
-                    } catch {
-                        // The warnings then assume the worst.
-                    }
-                })();
-            }
-        },
-    );
-
     createEffect(
         () => {
             const recipient = options.recipient();
@@ -183,117 +133,15 @@ export function create_compose_banners(options: {
         );
     }
 
-    // A notice goes away once it no longer applies: the user
-    // unmuted the topic, or dismissed the one-time notice.
-    const current_notice = (): SentNotice | undefined => {
-        const sent_notice = notice();
-        if (sent_notice === undefined) {
-            return undefined;
-        }
-        if (sent_notice.kind === "unmute") {
-            const muted_narrow = get_muted_narrow(sent_notice.channel_id, sent_notice.topic, state);
-            return muted_narrow === undefined ? undefined : {...sent_notice, muted_narrow};
-        }
-        return state.one_time_notices[visibility_policy_notice] === true ? sent_notice : undefined;
-    };
-
-    // Whether sending the last message moved the app to this view, for
-    // a user who was not told yet how to go back.
-    const jumped_here = (): boolean => {
-        const conversation = compose.jumped_to();
-        const narrow = options.narrow();
-        return (
-            state.one_time_notices[jump_to_conversation_notice] === true &&
-            conversation !== undefined &&
-            narrow !== undefined &&
-            narrow_key(conversation) === narrow_key(narrow)
-        );
-    };
-
-    // As compose_validate.warn_if_in_search_view: a search may leave
-    // out newer messages of the conversation the user replies to.
-    const replying_to_partial_conversation = (): boolean => {
-        const narrow = options.narrow();
-        return (
-            options.open() &&
-            compose.is_reply() &&
-            narrow !== undefined &&
-            !contains_no_partial_conversations(narrow)
-        );
-    };
-
-    // The view whose messages fade, for a user who was not told yet
-    // why they do.
-    const compose_fade = create_compose_fade(state);
-    const unexplained_fading = createMemo((): keyof typeof fading_notices | undefined => {
-        const narrow = options.narrow();
-        if (narrow === undefined) {
-            return undefined;
-        }
-        const view = is_conversation_view(narrow) ? "conversation" : "interleaved";
-        return state.one_time_notices[fading_notices[view]] === true &&
-            state.narrows[narrow_key(narrow)]?.message_ids.some((id) =>
-                compose_fade.is_faded(id),
-            ) === true
-            ? view
-            : undefined;
-    });
-
-    const banners = createMemo((): ComposeBanner[] => {
-        const list: ComposeBanner[] = [];
-        const error_banner = options.error()?.banner;
-        if (error_banner !== undefined && error_banner_kinds.has(error_banner.kind)) {
-            list.push({key: `error:${error_banner.kind}`, source: "error", banner: error_banner});
-        }
-        const errors_shown = list.some((banner) => banner_type(banner) === "error");
-        for (const warning of warnings()) {
-            const key = warning_key(warning);
-            const is_error =
-                warning.kind === "not_subscribed" || warning.kind === "channel_does_not_exist";
-            // As Zulip, an error hides the warnings, and a failed send
-            // shows its error again.
-            if (
-                (errors_shown && !is_error) ||
-                (dismissed().has(key) && error_banner?.kind !== warning.kind)
-            ) {
-                continue;
-            }
-            list.push({key, source: "warning", warning});
-        }
-        const sent_notice = current_notice();
-        if (sent_notice !== undefined && !dismissed().has(`notice:${sent_notice.kind}`)) {
-            list.push({key: `notice:${sent_notice.kind}`, source: "notice", notice: sent_notice});
-        }
-        if (jumped_here() && !dismissed().has("jumped_to_conversation")) {
-            list.push({key: "jumped_to_conversation", source: "jumped_to_conversation"});
-        }
-        const fading_view = unexplained_fading();
-        if (fading_view !== undefined && !dismissed().has("messages_faded")) {
-            list.push({key: "messages_faded", source: "messages_faded", view: fading_view});
-        }
-        if (replying_to_partial_conversation() && !dismissed().has("partial_conversation")) {
-            list.push({key: "partial_conversation", source: "partial_conversation"});
-        }
-        const moved_from = compose.moved_from();
-        if (moved_from !== undefined) {
-            // Each move shows its banner, also after the user closed
-            // that of an earlier one.
-            const key = `topic_moved:${moved_from.channel_id}:${moved_from.topic}`;
-            if (!dismissed().has(key)) {
-                list.push({key, source: "topic_moved", from: moved_from});
-            }
-        }
-        const paste = long_paste.current();
-        if (paste !== undefined) {
-            list.push({key: "long_paste", source: "long_paste", long_paste: paste});
-        }
-        return list;
-    });
-    const banner_by_key = createMemo(
-        () => new Map(banners().map((banner) => [banner.key, banner])),
-    );
-    const banner_keys = createMemo(() => banners().map((banner) => banner.key), {
-        equals: (a, b) => a.length === b.length && a.every((key, index) => key === b[index]),
+    const list = create_banner_list({
+        open: options.open,
+        narrow: options.narrow,
+        recipient: options.recipient,
+        content: options.content,
+        error: options.error,
+        notice,
+        dismissed,
+        long_paste: long_paste.current,
     });
 
     // Whether the banner shows the error of the last send.
@@ -313,163 +161,21 @@ export function create_compose_banners(options: {
         options.get_textarea()?.focus();
     }
 
-    async function run(action: () => Promise<void>): Promise<void> {
-        await report_failure(state, action());
-    }
-
     function render_text(banner: ComposeBanner): JSX.Element {
         return banner.source === "long_paste"
             ? long_paste.text(banner.long_paste)
             : banner_text(banner, channel_name, state);
     }
 
-    // Never shows the one-time notice again.
-    function render_got_it(key: string, one_time_notice: string): JSX.Element {
-        return (
-            <Button
-                variant="secondary"
-                size="small"
-                onClick={() => {
-                    dismiss(key);
-                    void run(async () => actions.mark_one_time_notice_as_read(one_time_notice));
-                    options.get_textarea()?.focus();
-                }}
-            >
-                {$t({defaultMessage: "Got it"})}
-            </Button>
-        );
-    }
-
-    function render_actions(banner: ComposeBanner): JSX.Element {
-        switch (banner.source) {
-            case "error":
-                return (
-                    <Show when={banner.banner.kind === "wildcard_warning"}>
-                        <Button variant="primary" size="small" onClick={options.confirm_wildcard}>
-                            {options.is_scheduling()
-                                ? $t({defaultMessage: "Yes, schedule"})
-                                : $t({defaultMessage: "Yes, send"})}
-                        </Button>
-                    </Show>
-                );
-            case "warning":
-                return render_warning_actions(banner.warning);
-            case "notice": {
-                const sent_notice = banner.notice;
-                if (sent_notice.kind === "unmute") {
-                    return (
-                        <Button
-                            variant="secondary"
-                            size="small"
-                            onClick={() => {
-                                void run(async () =>
-                                    actions.set_topic_visibility_policy(
-                                        sent_notice.channel_id,
-                                        sent_notice.topic,
-                                        "unmuted",
-                                    ),
-                                );
-                            }}
-                        >
-                            {$t({defaultMessage: "Unmute topic"})}
-                        </Button>
-                    );
-                }
-                return render_got_it(banner.key, visibility_policy_notice);
-            }
-            case "jumped_to_conversation":
-                return render_got_it(banner.key, jump_to_conversation_notice);
-            case "messages_faded":
-                return render_got_it(banner.key, fading_notices[banner.view]);
-            case "partial_conversation":
-                return (
-                    <Button variant="secondary" size="small" onClick={options.go_to_conversation}>
-                        {$t({defaultMessage: "Go to conversation"})}
-                    </Button>
-                );
-            case "topic_moved":
-                return undefined;
-            // "long_paste"
-            default:
-                return long_paste.actions(banner.long_paste);
-        }
-    }
-
-    function can_resolve_in(channel_id: number): boolean {
-        const channel = state.channels[channel_id];
-        return channel !== undefined && can_resolve_topics(state, channel);
-    }
-
-    // The box follows the topic to its new name, from the server's
-    // event. A topic with no messages only has its name to change, in
-    // the box and in the view, if it is open.
-    async function unresolve_topic(topic: TopicRef): Promise<void> {
-        const {channel_id} = topic;
-        const message_id = await actions.get_topic_message_id(channel_id, topic.topic);
-        if (message_id === undefined) {
-            const narrow = options.narrow();
-            const new_topic = unresolve_name(topic.topic);
-            compose.set_recipient({kind: "channel", channel_id, topic: new_topic});
-            if (
-                narrow?.kind === "topic" &&
-                topic_key(narrow.channel_id, narrow.topic) === topic_key(channel_id, topic.topic)
-            ) {
-                open_narrow(state, {kind: "topic", channel_id, topic: new_topic});
-            }
-            return;
-        }
-        await toggle_topic_resolved(state, actions, topic, message_id);
-    }
-
-    function render_warning_actions(warning: ComposeWarning): JSX.Element {
-        switch (warning.kind) {
-            case "not_subscribed":
-                return (
-                    <Show when={warning.can_subscribe}>
-                        <Button
-                            variant="secondary"
-                            size="small"
-                            onClick={() => {
-                                void run(async () =>
-                                    actions.subscribe_to_channel(warning.channel_id),
-                                );
-                            }}
-                        >
-                            {$t({defaultMessage: "Subscribe"})}
-                        </Button>
-                    </Show>
-                );
-            case "recipient_not_subscribed":
-                return <SubscribeThemButton warning={warning} />;
-            case "topic_resolved":
-                return (
-                    <Show when={can_resolve_in(warning.channel_id)}>
-                        <Button
-                            variant="secondary"
-                            size="small"
-                            onClick={() => {
-                                void run(async () => unresolve_topic(warning));
-                            }}
-                        >
-                            {$t({defaultMessage: "Unresolve topic"})}
-                        </Button>
-                    </Show>
-                );
-            default:
-                return undefined;
-        }
-    }
-
     return {
-        are_shown: () => banner_keys().length > 0,
+        are_shown: () => list.keys().length > 0,
         view: () => (
             <>
-                <Show when={banner_keys().length > 0}>
+                <Show when={list.keys().length > 0}>
                     <div class="compose-banners">
-                        <For each={banner_keys()}>
+                        <For each={list.keys()}>
                             {(key) => {
-                                const banner = (): ComposeBanner | undefined =>
-                                    banner_by_key().get(key);
+                                const banner = (): ComposeBanner | undefined => list.get(key);
                                 return (
                                     <Show when={banner()}>
                                         {(current) => (
@@ -490,7 +196,24 @@ export function create_compose_banners(options: {
                                                     close(current());
                                                 }}
                                                 text={render_text(current())}
-                                                actions={render_actions(current())}
+                                                actions={
+                                                    <ComposeBannerActions
+                                                        banner={current()}
+                                                        narrow={options.narrow()}
+                                                        long_paste={long_paste}
+                                                        is_scheduling={options.is_scheduling()}
+                                                        on_confirm_wildcard={
+                                                            options.confirm_wildcard
+                                                        }
+                                                        on_go_to_conversation={
+                                                            options.go_to_conversation
+                                                        }
+                                                        on_got_it={() => {
+                                                            dismiss(current().key);
+                                                            options.get_textarea()?.focus();
+                                                        }}
+                                                    />
+                                                }
                                             />
                                         )}
                                     </Show>
