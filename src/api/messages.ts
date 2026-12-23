@@ -156,21 +156,6 @@ export async function render_message(
     return response.rendered;
 }
 
-export async function add_read_flag(
-    account: Account,
-    message_ids: number[],
-    signal?: AbortSignal,
-): Promise<void> {
-    await api_request({
-        account,
-        method: "POST",
-        path: "/messages/flags",
-        params: {messages: message_ids, op: "add", flag: "read"},
-        schema: z.object({}),
-        ...(signal !== undefined && {signal}),
-    });
-}
-
 export async function update_reaction(options: {
     account: Account;
     op: "add" | "remove";
