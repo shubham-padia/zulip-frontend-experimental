@@ -10,9 +10,7 @@ import {$t} from "../i18n.ts";
 import {InboxIcon, RecentIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import {use_app} from "../state/app_context.ts";
-import {$t_jsx} from "../t_jsx.tsx";
-
-import {highlight} from "./onboarding_text.tsx";
+import {$t_jsx, bold} from "../t_jsx.tsx";
 
 export function ViewIntroDialog(props: {
     view: "inbox" | "recent";
@@ -46,21 +44,21 @@ export function ViewIntroDialog(props: {
                               defaultMessage:
                                   "You’ll see a list of <z-highlight>conversations</z-highlight> where you have <z-highlight>unread messages</z-highlight>, organized by channel.",
                           },
-                          {"z-highlight": highlight},
+                          {"z-highlight": bold},
                       )
                     : $t_jsx(
                           {
                               defaultMessage:
                                   "You’ll see a list of <z-highlight>ongoing conversations</z-highlight>.",
                           },
-                          {"z-highlight": highlight},
+                          {"z-highlight": bold},
                       )}{" "}
                 {$t_jsx(
                     {
                         defaultMessage:
                             "Each conversation is <z-highlight>labeled with a topic</z-highlight> by the person who started it.",
                     },
-                    {"z-highlight": highlight},
+                    {"z-highlight": bold},
                 )}
             </p>
             <p>
@@ -75,7 +73,7 @@ export function ViewIntroDialog(props: {
                             defaultMessage:
                                 "Use the <z-highlight>back</z-highlight> button in your browser or desktop app.",
                         },
-                        {"z-highlight": highlight},
+                        {"z-highlight": bold},
                     )}
                 </li>
                 <li>
@@ -89,7 +87,7 @@ export function ViewIntroDialog(props: {
                                   "z-icon-inbox": () => (
                                       <InboxIcon class="onboarding-dialog-icon" />
                                   ),
-                                  "z-highlight": highlight,
+                                  "z-highlight": bold,
                               },
                           )
                         : $t_jsx(
@@ -101,7 +99,7 @@ export function ViewIntroDialog(props: {
                                   "z-icon-recent": () => (
                                       <RecentIcon class="onboarding-dialog-icon" />
                                   ),
-                                  "z-highlight": highlight,
+                                  "z-highlight": bold,
                               },
                           )}
                 </li>
