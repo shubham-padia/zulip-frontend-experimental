@@ -2,7 +2,7 @@ import type {ServerResponse} from "node:http";
 
 import {type Connect, type Plugin, build} from "vite";
 
-import {css_target} from "./css_target.ts";
+import {css_minifier_options, css_target} from "./css_target.ts";
 
 const stylesheet = "src/server_pages/server_pages.css";
 
@@ -90,6 +90,7 @@ export function server_pages(): Plugin {
                     configFile: false,
                     root,
                     logLevel: "warn",
+                    css: {lightningcss: css_minifier_options},
                     build: {
                         outDir: out_dir,
                         emptyOutDir: false,

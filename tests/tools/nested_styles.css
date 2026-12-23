@@ -1,0 +1,7 @@
+.outer {
+    color: light-dark(var(--color-text), var(--color-text-muted));
+
+    & .inner {
+        margin: 0;
+    }
+}
