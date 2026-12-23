@@ -20,6 +20,7 @@ import {asked_to_log_in} from "../login/login_prompt.ts";
 import type {FeedSelection} from "../message_feed/message_selection.ts";
 import type {RevealedMessages} from "../message_feed/muted_messages.tsx";
 import {message_url} from "../message_link.ts";
+import {is_conversation_view} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {format_send_at_time} from "../scheduled_messages/scheduled_messages_data.ts";
 import {can_mark_as_unread, is_content_editable} from "../state/message_permissions.ts";
@@ -189,7 +190,7 @@ export function unread_confirmation(
     state: Pick<AppState, "narrows" | "unread_message_ids">,
     message_id: number,
 ): {count: string | undefined} | undefined {
-    if (narrow.kind === "topic" || narrow.kind === "dm") {
+    if (is_conversation_view(narrow)) {
         return undefined;
     }
     const loaded = state.narrows[narrow_key(narrow)];

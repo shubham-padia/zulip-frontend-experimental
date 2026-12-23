@@ -3,7 +3,7 @@
 import type {Accessor} from "solid-js";
 import {createMemo} from "solid-js";
 
-import {is_conversation_view} from "../message_feed/read_policy.ts";
+import {is_conversation_view} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
