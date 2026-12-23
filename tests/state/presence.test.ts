@@ -1,7 +1,8 @@
 import {describe, expect, it} from "vitest";
 
-import {presence_status, set_presences} from "../../src/state/presence.ts";
+import {last_active_timestamp, presence_status, set_presences} from "../../src/state/presence.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_user} from "../fixtures/example_user.ts";
 
 // The fixture's offline threshold is 140 seconds.
 describe("presence_status", () => {
@@ -52,5 +53,32 @@ describe("set_presences", () => {
         });
         expect(presence_status(state, 8)).toBe("offline");
         expect(presence_status(state, 12)).toBe("active");
+    });
+});
+
+// As Zulip's presence tests of last_active_date.
+describe("last_active_timestamp", () => {
+    const state = make_app_state({
+        users: {
+            13: make_user({user_id: 13, date_joined: "1970-01-01T00:12:30Z"}),
+            14: make_user({user_id: 14, date_joined: ""}),
+        },
+        presences: {
+            8: {active_timestamp: 900, idle_timestamp: 950, server_timestamp: 1000},
+            12: {active_timestamp: 700, idle_timestamp: 950, server_timestamp: 1000},
+            13: {active_timestamp: 700, idle_timestamp: 800, server_timestamp: 1000},
+            14: {active_timestamp: undefined, idle_timestamp: 800, server_timestamp: 1000},
+        },
+    });
+
+    it("is the last activity, and for idle users when they were last idle", () => {
+        expect(last_active_timestamp(state, 8)).toBe(900);
+        expect(last_active_timestamp(state, 12)).toBe(950);
+    });
+
+    it("counts offline users from when they joined, but not from an idle client", () => {
+        expect(last_active_timestamp(state, 13)).toBe(750);
+        expect(last_active_timestamp(state, 14)).toBeUndefined();
+        expect(last_active_timestamp(state, 99)).toBeUndefined();
     });
 });
