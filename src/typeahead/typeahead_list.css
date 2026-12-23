@@ -10,7 +10,7 @@
     min-width: min(var(--scaled-px) * 240, 100%);
     max-width: min(var(--scaled-px) * 320, calc(100vw - 16px));
     padding: 6px;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.35;
     color: var(--color-text-default);
     background-color: var(--color-background-popover-menu);
@@ -118,7 +118,7 @@
 .typeahead-item-secondary {
     overflow: hidden;
     min-width: 0;
-    font-size: calc(var(--scaled-px) * 12.5);
+    font-size: calc(var(--scaled-px) * 13);
     text-overflow: ellipsis;
     color: var(--color-text-muted);
 
@@ -164,7 +164,7 @@
     flex: none;
     margin-inline-start: auto;
     padding-inline-start: 12px;
-    font-size: calc(var(--scaled-px) * 12.5);
+    font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
 }
 
