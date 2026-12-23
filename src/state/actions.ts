@@ -63,7 +63,7 @@ export function create_actions(context: ActionContext): DataActions {
     const echo = create_echo(context, refresh_narrow_in_background);
     const {with_echo} = echo;
 
-    const actions: DataActions = {
+    return {
         ...create_people_actions(context),
         note_events: message_store.note_events,
         ...topics,
@@ -321,5 +321,4 @@ export function create_actions(context: ActionContext): DataActions {
             context.on_log_in();
         },
     };
-    return actions;
 }
