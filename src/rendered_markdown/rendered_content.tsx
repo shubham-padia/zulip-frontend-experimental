@@ -21,7 +21,7 @@ import {
     update_playground_buttons,
 } from "./code_blocks.ts";
 import {content_context} from "./content_context.ts";
-import {log_in_icon} from "./dom_icons.ts";
+import {image_off_icon, log_in_icon} from "./dom_icons.ts";
 import {move_mention_popover, open_mention_popover} from "./mention_popovers.ts";
 import {
     IMAGE_WRAPPER_SELECTOR,
@@ -79,12 +79,26 @@ export function RenderedContent(props: {
             const url = await actions.get_upload_url(path);
             if (is_current() && element.dataset[key] === path) {
                 element.setAttribute(attribute, url);
-                element.classList.remove("upload-media-loading");
+                element.classList.remove("upload-media-loading", "upload-media-failed");
             }
         } catch {
-            element.classList.replace("upload-media-loading", "upload-media-failed");
-            offer_login_for_image(element);
+            element.classList.remove("upload-media-loading");
+            show_media_failure(element);
         }
+    }
+
+    // An image that fails shows an icon where it would be, instead of
+    // the browser's own for a broken one.
+    function show_media_failure(element: Element): void {
+        if (element.classList.contains("upload-media-failed")) {
+            return;
+        }
+        element.classList.add("upload-media-failed");
+        const wrapper = element.closest(IMAGE_WRAPPER_SELECTOR);
+        if (wrapper !== null && element.nextElementSibling === null) {
+            element.after(image_off_icon());
+        }
+        offer_login_for_image(element);
     }
 
     // As message_list_view.ts: the server may refuse an image to
@@ -230,7 +244,7 @@ export function RenderedContent(props: {
         }
         for (const img of div.querySelectorAll("img")) {
             img.addEventListener("error", () => {
-                offer_login_for_image(img);
+                show_media_failure(img);
             });
         }
         return div;
