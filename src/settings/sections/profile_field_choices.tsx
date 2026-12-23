@@ -5,10 +5,9 @@
 import "./profile_field_form.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show} from "solid-js";
+import {For, Show, createMemo} from "solid-js";
 
-import {RowMoveHandle} from "../../controls/row_move_handle.tsx";
-import {create_moved_handle_focus} from "../../controls/row_reorder.tsx";
+import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {$t} from "../../i18n.ts";
 import {EditIcon, TrashIcon} from "../../icons.tsx";
 import {strcmp} from "../../util.ts";
@@ -36,70 +35,52 @@ export function with_empty_row(choices: readonly EditorChoice[]): EditorChoice[]
     ];
 }
 
-export function move_item<T>(items: readonly T[], from: number, to: number): T[] {
-    const result = [...items];
-    const [item] = result.splice(from, 1);
-    if (item !== undefined) {
-        result.splice(Math.max(0, Math.min(to, result.length)), 0, item);
-    }
-    return result;
-}
-
 function ChoicesEditor(props: {
     choices: readonly EditorChoice[];
     on_change: (choices: EditorChoice[]) => void;
 }): JSX.Element {
-    let dragged: number | undefined;
-    const keep_focus = create_moved_handle_focus(() => props.choices.map((choice) => choice.value));
-    const update = (index: number, changes: Partial<EditorChoice>): void => {
+    // The empty row stays last.
+    const filled = (): readonly EditorChoice[] => props.choices.slice(0, -1);
+    const reorder = create_row_reorder({
+        ids: () => filled().map((choice) => choice.value),
+        on_reorder(values) {
+            props.on_change(with_empty_row(choices_in_order(values)));
+            return true;
+        },
+    });
+    const choices_in_order = (values: readonly string[]): EditorChoice[] =>
+        values.flatMap((value) => props.choices.find((choice) => choice.value === value) ?? []);
+    const rows = createMemo(() => [
+        ...choices_in_order(reorder.order()),
+        ...props.choices.slice(-1),
+    ]);
+    const update = (value: string, changes: Partial<EditorChoice>): void => {
         props.on_change(
             with_empty_row(
-                props.choices.map((choice, i) => (i === index ? {...choice, ...changes} : choice)),
+                props.choices.map((choice) =>
+                    choice.value === value ? {...choice, ...changes} : choice,
+                ),
             ),
         );
     };
-    const move = (from: number, to: number): void => {
-        // The empty row stays last.
-        const last_filled = props.choices.length - 2;
-        if (to < 0 || to > last_filled || from > last_filled) {
-            return;
-        }
-        props.on_change(with_empty_row(move_item(props.choices, from, to)));
-    };
     return (
         <div class="profile-field-choices">
-            <For each={props.choices} keyed={(choice) => choice.value}>
+            <For each={rows()} keyed={(choice) => choice.value}>
                 {(choice, index) => {
-                    const is_empty_row = (): boolean => index() === props.choices.length - 1;
+                    const is_empty_row = (): boolean => index() === rows().length - 1;
                     return (
                         <div
                             class="profile-field-choice"
-                            draggable={is_empty_row() ? "false" : "true"}
-                            onDragStart={() => {
-                                dragged = index();
-                            }}
-                            onDragOver={(event) => {
-                                event.preventDefault();
-                            }}
-                            onDrop={(event) => {
-                                event.preventDefault();
-                                if (dragged !== undefined) {
-                                    move(dragged, index());
-                                }
-                                dragged = undefined;
-                            }}
+                            {...(is_empty_row()
+                                ? {}
+                                : {
+                                      ...reorder.row_props(choice().value),
+                                      ...reorder.drag_props(choice().value),
+                                  })}
                         >
-                            <RowMoveHandle
-                                class={[
-                                    "profile-field-move-handle",
-                                    {"profile-field-move-handle-hidden": is_empty_row()},
-                                ]}
+                            <reorder.Handle
+                                id={choice().value}
                                 label={$t({defaultMessage: "Move choice"})}
-                                tabindex={is_empty_row() ? -1 : 0}
-                                on_move={(step, handle) => {
-                                    keep_focus(handle);
-                                    move(index(), index() + step);
-                                }}
                             />
                             <SettingsTextInput
                                 value={choice().text}
@@ -107,7 +88,7 @@ function ChoicesEditor(props: {
                                 label={$t({defaultMessage: "Choice"})}
                                 disabled={choice().existing && !choice().unlocked}
                                 on_input={(text) => {
-                                    update(index(), {text});
+                                    update(choice().value, {text});
                                 }}
                             />
                             <Show when={choice().existing && !choice().unlocked}>
@@ -119,7 +100,7 @@ function ChoicesEditor(props: {
                                             "Making changes to this choice will modify the profiles of the users who've selected it.",
                                     })}
                                     on_click={() => {
-                                        update(index(), {unlocked: true});
+                                        update(choice().value, {unlocked: true});
                                     }}
                                 />
                             </Show>
@@ -131,7 +112,9 @@ function ChoicesEditor(props: {
                                     on_click={() => {
                                         props.on_change(
                                             with_empty_row(
-                                                props.choices.filter((_, i) => i !== index()),
+                                                props.choices.filter(
+                                                    (other) => other.value !== choice().value,
+                                                ),
                                             ),
                                         );
                                     }}
@@ -145,9 +128,9 @@ function ChoicesEditor(props: {
                 variant="neutral"
                 size="compact"
                 on_click={() => {
-                    const filled = props.choices.filter((choice) => choice.text !== "");
+                    const named = props.choices.filter((choice) => choice.text !== "");
                     props.on_change(
-                        with_empty_row(filled.toSorted((a, b) => strcmp(a.text, b.text))),
+                        with_empty_row(named.toSorted((a, b) => strcmp(a.text, b.text))),
                     );
                 }}
             >
