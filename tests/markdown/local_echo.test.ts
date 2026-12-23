@@ -307,7 +307,7 @@ describe("render_local_echo", () => {
 
     it("leaves every message to the server with a linkifier it cannot read", () => {
         const state = make_state({
-            realm_linkifiers: [{id: 1, pattern: "(?i)abc", url_template: "/"}],
+            realm_linkifiers: [{id: 1, pattern: "a(?i)bc", url_template: "/"}],
         });
         expect(render("hello", state)).toBeUndefined();
     });

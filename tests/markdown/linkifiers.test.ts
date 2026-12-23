@@ -57,5 +57,19 @@ it("reads the escapes of re2", () => {
     // Only without Unicode mode, which this syntax rules out.
     expect(check(String.raw`a}\_`, "a}_")).toBe("a}_");
     expect(linkifier_regex(String.raw`a}\pL`)).toBeUndefined();
-    expect(linkifier_regex("(?i)abc")).toBeUndefined();
+    expect(linkifier_regex("a(?i)bc")).toBeUndefined();
+});
+
+it("reads the flags that a pattern starts with", () => {
+    const linkifiers = [
+        {id: 1, pattern: "(?i)bug-(?P<id>[0-9]+)", url_template: "https://example.com/{id}"},
+    ];
+    expect(get_topic_links("BUG-7 and Bug-8, debug-9", linkifiers)).toEqual([
+        {url: "https://example.com/7", text: "BUG-7"},
+        {url: "https://example.com/8", text: "Bug-8"},
+    ]);
+    // Flags that JavaScript lacks.
+    expect(
+        get_topic_links("foo", [{id: 1, pattern: "(?L)foo", url_template: "https://example.com"}]),
+    ).toEqual([]);
 });
