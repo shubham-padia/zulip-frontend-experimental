@@ -219,11 +219,11 @@
     --color-text-segmented-control-selected: var(--color-text-default);
     --color-background-segmented-control: light-dark(
         hsl(0deg 0% 0% / 6%),
-        hsl(0deg 0% 100% / 7%)
+        hsl(220deg 60% 85% / 8%)
     );
     --color-background-segmented-control-selected: light-dark(
         hsl(0deg 0% 100%),
-        hsl(0deg 0% 100% / 14%)
+        hsl(221deg 26% 34%)
     );
     --box-shadow-segmented-control-selected: 0 1px 2px
         light-dark(hsl(0deg 0% 0% / 16%), hsl(0deg 0% 0% / 40%));
@@ -273,7 +273,7 @@
         light-dark(hsl(222deg 47% 11% / 26%), hsl(0deg 0% 0% / 60%));
     --color-background-chip: light-dark(
         hsl(0deg 0% 0% / 5%),
-        hsl(0deg 0% 100% / 8%)
+        hsl(220deg 60% 85% / 10%)
     );
     --color-background-hover-popover-menu: var(--color-background-quiet-hover);
     --color-background-dialog: light-dark(
@@ -297,7 +297,7 @@
     /* Toasts: a dark bar at the bottom. */
     --color-background-toast: light-dark(
         hsl(225deg 7% 14%),
-        hsl(221deg 11% 24%)
+        hsl(222deg 24% 25%)
     );
     --color-border-toast: light-dark(transparent, hsl(0deg 0% 100% / 10%));
     --color-text-toast: hsl(0deg 0% 100%);
@@ -308,7 +308,7 @@
     /* Tooltips: a dark label. */
     --color-background-tooltip: light-dark(
         hsl(225deg 7% 12%),
-        hsl(221deg 11% 24%)
+        hsl(222deg 24% 25%)
     );
     --color-text-tooltip: hsl(0deg 0% 100%);
     --color-text-tooltip-hotkey: hsl(0deg 0% 100% / 75%);
@@ -324,7 +324,7 @@
     /* A collapsed section's unread count sits on a faint pill. */
     --color-background-section-count: light-dark(
         hsl(0deg 0% 0% / 8%),
-        hsl(0deg 0% 100% / 10%)
+        hsl(220deg 60% 85% / 12%)
     );
     /* Presence dots. */
     --color-presence-active: light-dark(
@@ -577,7 +577,10 @@
         hsl(221deg 20% 19%)
     );
     --color-border-field: transparent;
-    --color-background-input: light-dark(hsl(0deg 0% 100%), hsl(224deg 23% 9%));
+    --color-background-input: light-dark(
+        hsl(0deg 0% 100%),
+        hsl(225deg 32% 11%)
+    );
     --color-background-keyboard-hint: light-dark(
         hsl(0deg 0% 0% / 3%),
         hsl(0deg 0% 100% / 6%)
