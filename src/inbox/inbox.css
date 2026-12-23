@@ -159,7 +159,7 @@
     width: calc(var(--scaled-px) * 15);
     height: calc(var(--scaled-px) * 15);
     color: var(--color-text-muted);
-    transition: transform 250ms var(--easing-frosted);
+    transition: transform var(--duration-dialog) var(--easing-frosted);
 
     [aria-expanded="false"] > & {
         transform: rotate(calc(-90deg * var(--inline-direction)));
@@ -213,8 +213,8 @@
     grid-template-rows: 1fr;
     /* stylelint-disable-next-line plugin/no-low-performance-animation-properties -- Animating the rows' track is the one way to fold content of unknown height, and folds are rare. */
     transition:
-        grid-template-rows 250ms var(--easing-frosted),
-        opacity 250ms var(--easing-frosted);
+        grid-template-rows var(--duration-dialog) var(--easing-frosted),
+        opacity var(--duration-dialog) var(--easing-frosted);
 
     @media (prefers-reduced-motion: reduce) {
         transition: none;
@@ -234,7 +234,7 @@
        gone for find in page and for tests too. */
     .inbox-fold-collapsed > & {
         visibility: hidden;
-        transition: visibility 0s 250ms;
+        transition: visibility 0s var(--duration-dialog);
 
         @media (prefers-reduced-motion: reduce) {
             transition: none;

@@ -378,7 +378,7 @@
         border: 3px solid transparent;
         border-radius: 4px;
         background: var(--color-background-image-thumbnail);
-        transition: background 0.3s ease;
+        transition: background 150ms;
 
         &:hover {
             background: var(--color-background-image-thumbnail-hover);
