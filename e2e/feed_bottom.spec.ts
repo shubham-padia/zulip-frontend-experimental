@@ -96,3 +96,41 @@ test("the button to the next conversation is beside the last message", async ({
         .toBeGreaterThanOrEqual(0);
     expect((await feed_edges(page)).below).toBeLessThan(16);
 });
+
+test("turning a phone keeps the selected message", async ({page, me, othello}) => {
+    const topic = unique_topic("turning");
+    for (let index = 0; index < 24; index += 1) {
+        await send_channel_message(othello, {channel: CHANNEL, topic}, `Message ${index}.`);
+    }
+    const selected = page.locator(".message-row-selected");
+    const landscape = {width: 844, height: 390};
+    const portrait = {width: 390, height: 844};
+    // Lets the feed settle, which could still select another message.
+    const turn = async (size: {width: number; height: number}): Promise<void> => {
+        await page.setViewportSize(size);
+        await page.waitForTimeout(700);
+    };
+    await page.setViewportSize(landscape);
+    await open_topic(page, me, topic);
+    await page.keyboard.press("Escape");
+    await expect(async () => {
+        await page.keyboard.press("End");
+        await expect(selected).toContainText("Message 23.", {timeout: 500});
+    }).toPass();
+    for (const size of [portrait, landscape, portrait]) {
+        await turn(size);
+        await expect(selected).toContainText("Message 23.");
+        await expect(selected).toBeInViewport();
+    }
+
+    // Also one further up, which the user scrolled to.
+    for (let index = 0; index < 14; index += 1) {
+        await page.keyboard.press("k");
+    }
+    await expect(selected).toContainText("Message 9.");
+    for (const size of [landscape, portrait]) {
+        await turn(size);
+        await expect(selected).toContainText("Message 9.");
+        await expect(selected).toBeInViewport();
+    }
+});

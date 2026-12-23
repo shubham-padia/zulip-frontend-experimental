@@ -49,9 +49,10 @@ export type FeedNavigationOptions = {
     load_end: (direction: 1 | -1) => Promise<void>;
     // Scrolls the list to its end or its start.
     scroll_to_end: (direction: 1 | -1) => void;
-    // Whether the feed is about to scroll to what was added at its end,
-    // so that where it is now does not say what the user looks at.
-    is_following_end: () => boolean;
+    // Whether the feed still scrolls to its place, such as to what was
+    // added at its end or after it changed size, so that where it is
+    // now does not say what the user looks at.
+    is_place_settling: () => boolean;
     // Marks messages as read, where the narrow allows it. The message
     // that the selection left, if any, is one that the user has seen.
     mark_as_read: (message_ids: number[], left_message_id?: number) => Promise<void>;
@@ -355,7 +356,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
     }
     function keep_selection_in_view(frames_left: number): void {
         scroll_frame = undefined;
-        if (options.is_following_end()) {
+        if (options.is_place_settling()) {
             on_scroll();
             return;
         }

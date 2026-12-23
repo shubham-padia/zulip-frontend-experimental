@@ -25,6 +25,7 @@ import {
 } from "../hotkeys/next_unread_navigation.ts";
 import {$t} from "../i18n.ts";
 import {CircleAlertIcon} from "../icons.tsx";
+import {is_touch_screen} from "../layout/media_query.ts";
 import {ConversationName, NarrowTitle} from "../layout/narrow_title.tsx";
 import {SheetTitle} from "../layout/sheet_title.tsx";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
@@ -494,6 +495,8 @@ function NarrowFeed(props: {
     // keep_at_bottom has yet to handle.
     let rest_offset = 0;
     let end_settles_until = 0;
+    // Waits to show the selected message after the feed changed size.
+    let resize_frame: number | undefined;
     let scrolled_to_start = false;
     let auto_loaded_before: number | undefined;
 
@@ -785,7 +788,12 @@ function NarrowFeed(props: {
         process_visible() {
             read_tracker.refresh();
         },
-        is_following_end: () => bottom_frame !== undefined,
+        is_place_settling: () =>
+            positioning ||
+            bottom_frame !== undefined ||
+            resize_frame !== undefined ||
+            has_unmeasured_size() ||
+            performance.now() < end_settles_until,
         has_end: (direction) =>
             direction === 1 ? is_newest_loaded() : narrow_messages()?.found_oldest === true,
         async load_end(direction) {
@@ -1009,6 +1017,18 @@ function NarrowFeed(props: {
         set_stuck_key(block?.continued === true ? block.key : undefined);
     }
 
+    // Whether the feed changed size with the window, which the list does
+    // not know yet, nor so where it ends.
+    function has_unmeasured_size(): boolean {
+        const viewport = root?.querySelector(".message-feed-list");
+        return (
+            list !== undefined &&
+            viewport !== null &&
+            viewport !== undefined &&
+            Math.abs(viewport.clientHeight - list.viewportSize) > 1
+        );
+    }
+
     // The list also calls this while an effect scrolls it, so it runs
     // untracked.
     function on_scroll(offset: number): void {
@@ -1035,8 +1055,16 @@ function NarrowFeed(props: {
             if (bottom_frame === undefined || performance.now() < user_move_until) {
                 const is_at_end =
                     offset >= list.scrollSize - list.viewportSize - AT_BOTTOM_TOLERANCE_PX;
-                if (is_at_end || performance.now() >= end_settles_until) {
-                    set_at_bottom(is_at_end);
+                if (!is_at_end) {
+                    if (
+                        at_bottom &&
+                        performance.now() >= end_settles_until &&
+                        !has_unmeasured_size()
+                    ) {
+                        set_at_bottom(false);
+                    }
+                } else {
+                    set_at_bottom(true);
                 }
             }
             const above_bottom = !at_bottom || !is_newest_loaded();
@@ -1194,43 +1222,55 @@ function NarrowFeed(props: {
         }),
     );
 
-    // As the web app's resize_handler, a feed that got another width
-    // with the window shows the selected message again if it left the
-    // view. The list measures its blocks before the next frame.
+    // As the web app's resize_handler, a feed that changed size with the
+    // window shows the selected message again if it left the view, but
+    // not for the keyboard of a touch screen, which leaves the width.
+    // The list measures its blocks before the next frame.
     onSettled(() => {
         if (root === undefined) {
             return undefined;
         }
         let width: number | undefined;
-        let frame: number | undefined;
         const show_selected = (): void => {
-            frame = undefined;
+            resize_frame = undefined;
             const message_id = selection.current_id();
-            if (message_id === undefined || at_bottom || positioning || list === undefined) {
+            if (message_id === undefined || positioning || list === undefined) {
                 return;
             }
             const row = root?.querySelector<HTMLElement>(
                 `[data-message-id="${CSS.escape(String(message_id))}"]`,
             );
-            const top = message_offset(message_id);
+            // A feed at the bottom may still have to scroll there again.
+            const left_to_scroll = at_bottom
+                ? list.scrollSize - list.viewportSize - list.scrollOffset
+                : 0;
+            const offset = message_offset(message_id);
+            const top = offset === undefined ? undefined : offset - left_to_scroll;
+            // Not too close to an edge either, where the next scroll
+            // would select another message.
+            const header_height = recipient_header_height_px(state, props.narrow);
+            const margin = (list.viewportSize - header_height) / 10;
             const is_in_view =
-                top !== undefined && top + (row?.offsetHeight ?? 0) > 0 && top < list.viewportSize;
+                top !== undefined &&
+                top + (row?.offsetHeight ?? 0) >= header_height + margin &&
+                top <= list.viewportSize - (at_bottom ? 1 : margin);
             if (!is_in_view) {
+                set_at_bottom(false);
                 scroll_to_message(message_id, undefined);
             }
         };
         const observer = new ResizeObserver(([entry]) => {
             const new_width = entry?.contentRect.width;
-            if (width !== undefined && new_width !== width) {
-                frame ??= requestAnimationFrame(show_selected);
+            if (width !== undefined && (new_width !== width || !is_touch_screen())) {
+                resize_frame ??= requestAnimationFrame(show_selected);
             }
             width = new_width;
         });
         observer.observe(root);
         return () => {
             observer.disconnect();
-            if (frame !== undefined) {
-                cancelAnimationFrame(frame);
+            if (resize_frame !== undefined) {
+                cancelAnimationFrame(resize_frame);
             }
         };
     });

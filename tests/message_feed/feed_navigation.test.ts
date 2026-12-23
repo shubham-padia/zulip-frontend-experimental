@@ -136,7 +136,7 @@ function make_feed(
         scroll_to_end(direction) {
             scroll_to(direction === 1 ? max_offset : 0);
         },
-        is_following_end: () => false,
+        is_place_settling: () => false,
         ...mocks,
         ...options,
     };
@@ -443,13 +443,13 @@ describe("scrolling", () => {
     });
 
     it("waits while the feed follows its end", () => {
-        let is_following_end = true;
-        const feed = make_feed({is_following_end: () => is_following_end});
+        let is_place_settling = true;
+        const feed = make_feed({is_place_settling: () => is_place_settling});
         feed.scroll_to(1000);
         feed.navigation.on_scroll();
         vi.advanceTimersToNextFrame();
         expect(feed.selection.current_id()).toBe(1);
-        is_following_end = false;
+        is_place_settling = false;
         vi.advanceTimersToNextFrame();
         expect(feed.selection.current_id()).toBe(11);
     });
