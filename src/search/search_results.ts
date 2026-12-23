@@ -5,7 +5,7 @@ import type {NarrowTermContext} from "../narrow_terms.ts";
 import {convert_suggestion_to_term, parse_search_string} from "../narrow_terms.ts";
 import {MAX_ITEMS} from "../typeahead/people_ranking.ts";
 
-import type {TypedText} from "./search_pill.tsx";
+import type {TypedText} from "./suggestion_descriptions.ts";
 
 export type SearchGroupKind =
     // The current view, to search in it.
