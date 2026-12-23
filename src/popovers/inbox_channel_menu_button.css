@@ -27,7 +27,11 @@
     &:focus-visible,
     &[aria-expanded="true"] {
         color: var(--color-text-default);
-        background-color: var(--color-background-hover-glass);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:focus-visible {
