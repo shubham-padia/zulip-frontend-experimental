@@ -15,7 +15,7 @@
     margin: 0;
     padding: 0 6px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 3.5px);
+    font-size: calc(var(--scaled-px) * 11.5);
     white-space: nowrap;
     color: var(--color-text-muted);
     background: none;
@@ -62,7 +62,7 @@
     width: max-content;
     max-width: min(var(--scaled-px) * 320, 90vw);
     padding: 5px;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     line-height: 1.35;
     color: var(--color-text-default);
     background-color: var(--color-background-popover-menu);
@@ -113,14 +113,14 @@
 }
 
 .compose-send-menu-minor {
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     color: var(--color-text-muted);
 }
 
 .compose-send-menu-header {
     display: block;
     padding: 4px 9px 2px;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
     color: var(--color-text-muted);
 }

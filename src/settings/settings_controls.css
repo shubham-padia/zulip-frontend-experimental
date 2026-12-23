@@ -113,13 +113,13 @@
 
 .settings-subsection-title {
     margin: 0;
-    font-size: calc(var(--base-font-size-px) + 2px);
+    font-size: calc(var(--scaled-px) * 17);
     font-weight: 600;
     line-height: 1.4118;
 }
 
 .settings-save-status {
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4286;
 }
 
@@ -162,7 +162,7 @@
    as inline content, also when a long label wraps. */
 .settings-field-label-row {
     margin-bottom: 6px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4286;
 }
 
@@ -172,7 +172,7 @@
 }
 
 .settings-field-label {
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 500;
     line-height: 1.4286;
 }
@@ -180,7 +180,7 @@
 .settings-field-description {
     margin: -2px 0 6px;
     color: var(--color-text-settings-muted);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
 }
 
@@ -231,7 +231,7 @@
 .settings-field-error {
     margin: 4px 0 0;
     color: var(--color-text-settings-failed);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 /* Holds the chevron over the select, which cannot draw it in the
@@ -411,7 +411,7 @@
     flex-basis: 100%;
     margin: 0;
     color: var(--color-text-settings-muted);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
 }
 
@@ -435,7 +435,7 @@
     padding: 0 7px;
     border-radius: 6px;
     color: var(--color-text-settings-muted);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     cursor: pointer;
 }
 
@@ -515,7 +515,7 @@
     border-radius: 6px;
     background-color: var(--color-background-settings-banner-info);
     color: var(--color-text-settings-banner-info);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4286;
 }
 
@@ -564,6 +564,6 @@
     margin: 0;
     padding: 24px 0;
     color: var(--color-text-settings-muted);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     text-align: center;
 }

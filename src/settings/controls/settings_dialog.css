@@ -15,7 +15,7 @@
 .settings-dialog-label {
     display: block;
     margin: 4px 0 6px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 500;
     line-height: 1.4286;
 }
@@ -24,5 +24,5 @@
 .settings-overlay .dialog-footer .action-button {
     min-height: calc(var(--scaled-px) * 28);
     padding: 0 10px;
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
 }

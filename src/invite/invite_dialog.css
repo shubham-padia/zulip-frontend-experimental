@@ -77,7 +77,7 @@
 .invite-hint {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
 
     &:empty {
         display: none;
@@ -88,7 +88,7 @@
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     cursor: pointer;
 
     & input {
@@ -123,7 +123,7 @@
     padding: 10px 12px;
     border: 1px solid transparent;
     border-radius: var(--border-radius-row);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .invite-banner-success {

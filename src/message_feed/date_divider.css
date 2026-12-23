@@ -27,10 +27,10 @@
     margin: 0 6px;
     padding: 0 6px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 3.5px);
+    font-size: calc(var(--scaled-px) * 11.5);
     font-weight: 600;
     /* 17px at the default font size. */
-    line-height: calc(var(--base-font-size-px) + 2px);
+    line-height: calc(var(--scaled-px) * 17);
     letter-spacing: 0.02em;
     white-space: nowrap;
     color: var(--color-text-muted);

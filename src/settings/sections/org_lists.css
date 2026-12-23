@@ -10,7 +10,7 @@
 .org-list-dialog-label {
     display: block;
     margin: 16px 0 6px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
     line-height: 1.4286;
 }
@@ -52,7 +52,7 @@
     direction: ltr;
     unicode-bidi: isolate;
     font-family: var(--font-family-mono);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     line-height: 1.6154;
 }
 
@@ -148,7 +148,7 @@
 .org-list-monospace-input.settings-text-input {
     direction: ltr;
     font-family: var(--font-family-mono);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 /* A channel's name with its privacy icon. */

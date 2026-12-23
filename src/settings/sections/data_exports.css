@@ -3,7 +3,7 @@
     gap: 6px;
     align-items: center;
     margin: 0 0 12px;
-    font-size: calc(var(--base-font-size-px) + 2px);
+    font-size: calc(var(--scaled-px) * 17);
     font-weight: 600;
     line-height: 1.4118;
 }

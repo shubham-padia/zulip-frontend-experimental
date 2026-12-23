@@ -31,7 +31,7 @@
     margin: 0;
     padding: 0 12px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
     text-align: start;
     background: none;
@@ -61,7 +61,7 @@
     margin: 0;
     padding: 0 13px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     white-space: nowrap;
     color: var(--color-text-default);
@@ -299,7 +299,7 @@
 
 .compose-field-hint {
     margin: 5px 2px 0;
-    font-size: calc(var(--base-font-size-px) - 3px);
+    font-size: calc(var(--scaled-px) * 12);
     line-height: 1.25;
     color: var(--color-compose-missing-field-border);
 
@@ -329,7 +329,7 @@
     margin-inline: 8px 0;
     padding: 0 13px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
     white-space: nowrap;
     color: var(--color-on-accent);
@@ -582,7 +582,7 @@
     padding-block: 2px;
     padding-inline: 10px 4px;
     overflow: hidden;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
     border-radius: 8px;
 }

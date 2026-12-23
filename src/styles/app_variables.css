@@ -8,23 +8,22 @@
 :root {
     color-scheme: light dark;
 
-    /* Typography. 15px with a 140% line height, as in Frosted. Sizes
-       elsewhere are steps from --base-font-size-px, so that the font
-       size and line spacing settings, which information_density.ts
-       sets these from, scale the whole app. */
+    /* Typography. 15px with a 140% line height, as in Frosted.
+       information_density.ts sets these from the font size and line
+       spacing settings. */
     --base-font-size-px: 15px;
     --base-line-height-unitless: 1.4;
     --line-height-px: calc(
         var(--base-font-size-px) * var(--base-line-height-unitless)
     );
-    /* 1px at the default font size. The sizes of icons, controls,
-       pictures and rows are multiples of it, so that they grow and
-       shrink with the text, as with Zulip's em. */
+    /* 1px at the default font size. The sizes of text, icons,
+       controls, pictures and rows are multiples of it, so that they
+       grow and shrink together, as with Zulip's em. */
     --scaled-px: calc(var(--base-font-size-px) / 15);
     --font-family-mono:
         "Source Code Pro", ui-monospace, sfmono-regular, menlo, consolas,
         monospace;
-    --font-size-sidebar-heading: calc(var(--base-font-size-px) - 2.5px);
+    --font-size-sidebar-heading: calc(var(--scaled-px) * 12.5);
     --font-weight-sidebar-heading: 600;
     --letter-spacing-sidebar-heading: 0.01em;
 

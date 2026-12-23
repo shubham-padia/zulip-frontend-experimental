@@ -9,7 +9,7 @@
 
 .compose-widget-hint {
     margin: -4px 0 8px;
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     color: var(--color-text-muted);
 }
 

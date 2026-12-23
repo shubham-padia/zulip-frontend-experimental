@@ -89,7 +89,7 @@
 
 .profile-avatar-source {
     margin-top: -10px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .profile-details {
@@ -144,7 +144,7 @@
 
 .profile-preview-name {
     margin: 0;
-    font-size: calc(var(--base-font-size-px) + 2px);
+    font-size: calc(var(--scaled-px) * 17);
     font-weight: 600;
 }
 

@@ -171,7 +171,7 @@
 .groups-overlay-permission-text {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
 }
 
 .group-settings-name {
@@ -181,7 +181,7 @@
     gap: 8px;
     min-width: 0;
     margin: 0;
-    font-size: calc(var(--base-font-size-px) + 1px);
+    font-size: calc(var(--scaled-px) * 16);
     font-weight: 600;
     letter-spacing: -0.01em;
 }
@@ -251,7 +251,7 @@
     border-radius: 99px;
     background: var(--color-background-segmented-control);
     color: var(--color-text-muted);
-    font-size: calc(var(--base-font-size-px) - 3px);
+    font-size: calc(var(--scaled-px) * 12);
     font-weight: 500;
     vertical-align: 1px;
 }
@@ -309,7 +309,7 @@
     padding: 10px 12px;
     border-radius: var(--border-radius-row);
     background: var(--color-background-group-banner);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
 }
 
 .group-settings-field {
@@ -344,7 +344,7 @@
 .group-membership-status {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
 }
 
 .group-settings-hint a {
@@ -353,7 +353,7 @@
 
 .group-settings-subtitle {
     margin: 0;
-    font-size: calc(var(--base-font-size-px) - 0.5px);
+    font-size: calc(var(--scaled-px) * 14.5);
     font-weight: 600;
 
     & a {
@@ -429,7 +429,7 @@
 
 /* Larger than the headings of the areas, channels and groups in it. */
 .group-assigned-permissions > .group-settings-subtitle {
-    font-size: calc(var(--base-font-size-px) + 2px);
+    font-size: calc(var(--scaled-px) * 17);
 }
 
 .group-assigned-permission-list {
@@ -451,7 +451,7 @@
 
 .group-assigned-permission-owner {
     margin: 0;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
 
     & a {
@@ -478,7 +478,7 @@
     background: none;
     color: var(--color-accent-text);
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     cursor: pointer;
 
     &:hover {
@@ -489,7 +489,7 @@
 .create-group-back {
     margin-inline-end: auto;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     font-weight: 600;
     cursor: pointer;
 }

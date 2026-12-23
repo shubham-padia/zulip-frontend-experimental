@@ -21,7 +21,7 @@
     max-width: min(var(--scaled-px) * 640, 100%);
     padding-block: 7px;
     padding-inline: 14px 8px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.35;
     color: var(--color-text-default);
     background-color: color-mix(

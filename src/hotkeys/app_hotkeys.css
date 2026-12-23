@@ -16,7 +16,7 @@
     align-items: baseline;
     gap: 8px;
     padding: 10px 14px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-toast);
     background-color: var(--color-background-toast);
     backdrop-filter: blur(12px);

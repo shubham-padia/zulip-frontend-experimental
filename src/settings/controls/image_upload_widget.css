@@ -49,7 +49,7 @@
     background-color: transparent;
     color: transparent;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     text-align: center;
 }
@@ -147,6 +147,6 @@
     max-width: max(var(--image-upload-width), var(--scaled-px) * 160);
     margin: 8px 0 0;
     color: var(--color-text-settings-failed);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
 }

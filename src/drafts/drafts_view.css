@@ -74,7 +74,7 @@
     gap: 6px;
     height: calc(var(--scaled-px) * 34);
     padding: 0 12px;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     color: var(--color-text-message-default);
     background-color: var(--color-background-control);
@@ -132,7 +132,7 @@
 /* As the prototype's view labels. */
 .drafts-group-heading {
     margin: 16px 4px 6px;
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     font-weight: 600;
     color: var(--color-text-muted);
     overflow-wrap: anywhere;
@@ -238,7 +238,7 @@
     max-width: calc(100vw - 32px);
     box-sizing: border-box;
     padding: 10px 14px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-toast);
     background-color: var(--color-background-toast);
     border: 1px solid var(--color-border-toast);

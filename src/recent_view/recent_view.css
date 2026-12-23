@@ -9,7 +9,7 @@
     height: calc(var(--scaled-px) * 34);
     padding: 0 12px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     color: var(--color-text-message-default);
     background-color: var(--color-background-control);
@@ -96,8 +96,7 @@
     /* A .recent-row: its avatars or text, padding and border. */
     --lazy-row-height: max(
         47px,
-        (var(--base-font-size-px) - 1px) * var(--base-line-height-unitless) +
-            19px
+        (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 19px
     );
 
     margin-inline: calc(-1 * var(--view-page-padding-inline));
@@ -119,7 +118,7 @@
     top: 0;
     z-index: 2;
     padding: 8px var(--view-page-padding-inline);
-    font-size: calc(var(--base-font-size-px) - 3px);
+    font-size: calc(var(--scaled-px) * 12);
     font-weight: 650;
     color: var(--color-text-muted);
     background-color: color-mix(
@@ -187,7 +186,7 @@
 .recent-row {
     position: relative;
     padding: 9px var(--view-page-padding-inline);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: var(--base-line-height-unitless);
     border-bottom: 1px solid var(--color-line);
     transition: background-color 150ms;
@@ -252,7 +251,7 @@
    the topics stand out. */
 .recent-channel-link {
     flex: 0 1 auto;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     color: var(--color-text-muted);
     transition: color 150ms;
 
@@ -340,14 +339,14 @@
 .recent-avatar-others {
     display: grid;
     place-items: center;
-    font-size: max(10px, calc(var(--base-font-size-px) - 5px));
+    font-size: calc(var(--scaled-px) * 10);
     font-weight: 650;
     color: var(--color-text-muted);
     background-color: var(--color-background-field);
 }
 
 .recent-cell-time {
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     white-space: nowrap;
     color: var(--color-text-muted);
 }
@@ -369,7 +368,7 @@
     align-items: center;
     gap: 6px 12px;
     padding: 16px;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     color: var(--color-text-muted);
 
     &:empty {
@@ -420,8 +419,7 @@
 
     .recent-table {
         --lazy-row-height: calc(
-            (var(--base-font-size-px) - 1px) *
-                var(--base-line-height-unitless) + 55px
+            (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 55px
         );
     }
 

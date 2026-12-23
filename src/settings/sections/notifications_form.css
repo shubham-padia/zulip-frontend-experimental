@@ -36,7 +36,7 @@
     padding: 6px 12px;
     border-bottom-color: var(--color-border-settings-table);
     color: var(--color-text-settings-muted);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
     line-height: 1.3;
 }
@@ -68,7 +68,7 @@
     box-sizing: border-box;
     height: calc(var(--scaled-px) * 40);
     padding: 6px 12px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4;
 }
 
@@ -209,7 +209,7 @@
     }
 
     .notification-table th {
-        font-size: max(10px, calc(var(--base-font-size-px) - 4px));
+        font-size: calc(var(--scaled-px) * 11);
     }
 
     .notification-table .notification-table-label {
@@ -228,7 +228,7 @@
 
 .notification-table-customize-select .settings-dropdown-button {
     height: calc(var(--scaled-px) * 32);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .notifications-dialog-text {
@@ -319,7 +319,7 @@
 }
 
 .notifications-custom-period-label {
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .notifications-custom-period .notifications-custom-period-input {

@@ -3,7 +3,7 @@
 .keyboard-shortcuts-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 
     & + & {
         margin-top: 14px;
@@ -52,7 +52,7 @@
 }
 
 .keyboard-shortcuts-or {
-    font-size: calc(var(--base-font-size-px) - 3px);
+    font-size: calc(var(--scaled-px) * 12);
     color: var(--color-text-muted);
 }
 
@@ -61,7 +61,7 @@
     min-width: 1em;
     padding: 3px 5px;
     font-family: inherit;
-    font-size: max(10px, calc(var(--base-font-size-px) - 4px));
+    font-size: calc(var(--scaled-px) * 11);
     font-weight: 500;
     line-height: 1;
     text-align: center;

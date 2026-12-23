@@ -14,7 +14,7 @@
     --message-controls-raised-top: calc(var(--scaled-px) * -28);
     /* Room on the right for the time. */
     padding-block: var(--message-row-padding-top) 5px;
-    padding-inline: 16px calc(24px + (var(--base-font-size-px) - 3px) * 4.9);
+    padding-inline: 16px calc(24px + (var(--scaled-px) * 12) * 4.9);
     border-radius: var(--border-radius-message);
     transition: background-color 180ms;
 
@@ -205,7 +205,7 @@
 }
 
 .message-edited-notice {
-    font-size: calc(var(--base-font-size-px) - 4px);
+    font-size: calc(var(--scaled-px) * 11);
     color: var(--color-text-muted);
     user-select: none;
     white-space: nowrap;
@@ -218,7 +218,7 @@
     top: var(--message-row-padding-top);
     /* Ends where the date in the header above does. */
     inset-inline-end: 8px;
-    font-size: max(11px, calc(var(--base-font-size-px) - 3px));
+    font-size: calc(var(--scaled-px) * 12);
     line-height: var(--line-height-px);
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
@@ -274,13 +274,13 @@
     }
 
     .message-sender {
-        padding-inline-end: calc(4px + (var(--base-font-size-px) - 3px) * 4.9);
+        padding-inline-end: calc(4px + (var(--scaled-px) * 12) * 4.9);
     }
 
     /* A star is beside the time. */
     .message-row:has(.message-control-starred) .message-sender {
         padding-inline-end: calc(
-            4px + (var(--base-font-size-px) - 3px) * 4.9 + var(--scaled-px) * 32
+            4px + (var(--scaled-px) * 12) * 4.9 + var(--scaled-px) * 32
         );
     }
 
@@ -327,7 +327,7 @@
     margin: 0;
     padding: 0 9px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
     color: var(--color-danger);
     background-color: color-mix(in srgb, var(--color-danger) 9%, transparent);

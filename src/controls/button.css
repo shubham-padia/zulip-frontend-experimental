@@ -16,7 +16,7 @@
         margin: 0;
         padding: 0 13px;
         font: inherit;
-        font-size: calc(var(--base-font-size-px) - 2px);
+        font-size: calc(var(--scaled-px) * 13);
         font-weight: 600;
         text-decoration: none;
         white-space: nowrap;
@@ -51,7 +51,7 @@
     .action-button-small {
         min-height: calc(var(--scaled-px) * 28);
         padding: 0 10px;
-        font-size: calc(var(--base-font-size-px) - 2.5px);
+        font-size: calc(var(--scaled-px) * 12.5);
     }
 
     .action-button-primary {

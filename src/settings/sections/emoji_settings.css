@@ -77,12 +77,12 @@
 .emoji-upload-file-name {
     overflow: hidden;
     color: var(--color-text-settings-muted);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .emoji-upload-error {
     color: var(--color-text-settings-failed);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
 }

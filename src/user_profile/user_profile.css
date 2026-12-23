@@ -103,7 +103,7 @@
 
 .user-profile-name {
     min-width: 0;
-    font-size: calc(var(--base-font-size-px) + 3px);
+    font-size: calc(var(--scaled-px) * 18);
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: -0.01em;
@@ -153,7 +153,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 10px;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     color: var(--color-text-muted);
 }
 
@@ -162,7 +162,7 @@
     border-radius: 999px;
     background: var(--color-background-user-profile-chip);
     color: var(--color-text-default);
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     font-weight: 600;
 }
 
@@ -174,7 +174,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     color: var(--color-text-sidebar-row);
     overflow-wrap: anywhere;
 }
@@ -207,7 +207,7 @@
 
 .user-profile-field-name {
     color: var(--color-text-muted);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     font-weight: 500;
     line-height: var(--line-height-px);
     overflow-wrap: anywhere;
@@ -256,7 +256,7 @@
     border: none;
     color: var(--color-text-default);
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     cursor: pointer;
     transition: background-color 150ms;
 
@@ -308,7 +308,7 @@
 .user-profile-list-heading,
 .user-profile-add-heading {
     margin: 0;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
 }
 
@@ -460,7 +460,7 @@
     margin: 0;
     padding: 8px 12px;
     border-radius: var(--border-radius-row);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
 }
 
 .user-profile-notice-success {
@@ -542,7 +542,7 @@
 
 .user-profile-manage-danger-title {
     margin: 0;
-    font-size: calc(var(--base-font-size-px) - 0.5px);
+    font-size: calc(var(--scaled-px) * 14.5);
     font-weight: 600;
 }
 
@@ -568,7 +568,7 @@
 .user-profile-manage .settings-input-suffix {
     box-sizing: border-box;
     height: calc(var(--scaled-px) * 34);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
 }
 
 .user-profile-manage-bot-buttons {
@@ -589,7 +589,7 @@
 .user-profile-saved {
     margin-inline-end: auto;
     color: var(--color-user-profile-success);
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     font-weight: 600;
 }
 
@@ -604,7 +604,7 @@
 .user-profile-error-title {
     margin: 0;
     padding-inline-end: calc(var(--scaled-px) * 40);
-    font-size: calc(var(--base-font-size-px) + 3px);
+    font-size: calc(var(--scaled-px) * 18);
     font-weight: 600;
     letter-spacing: -0.01em;
 }

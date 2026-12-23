@@ -20,7 +20,7 @@
     margin: 0;
     padding-block-end: 4px;
     padding-inline: calc(var(--scaled-px) * 30) 10px;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-style: italic;
     color: var(--color-text-muted);
 }
@@ -30,7 +30,7 @@
     overflow-y: auto;
     padding-block-end: 4px;
     padding-inline: calc(var(--scaled-px) * 30) 10px;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     overflow-wrap: anywhere;
 }
 

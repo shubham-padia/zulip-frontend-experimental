@@ -7,7 +7,7 @@
     gap: 6px;
     margin: 0 0 6px;
     padding: 0 4px;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
 }
 

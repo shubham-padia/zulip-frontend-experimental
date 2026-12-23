@@ -80,7 +80,7 @@
     border: 1px solid var(--color-border-settings-banner-success);
     border-radius: 6px;
     background-color: var(--color-background-settings-banner-success);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .channel-folder-banner-failed {

@@ -85,7 +85,7 @@
     z-index: 2;
     transform: translateX(-50%);
     padding: 3px 12px;
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     color: var(--color-text-muted);
     background-color: var(--color-background-popover-menu);
     backdrop-filter: blur(10px);

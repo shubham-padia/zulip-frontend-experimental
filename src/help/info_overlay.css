@@ -91,7 +91,7 @@
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 
     & th {
         padding: 8px 4px 4px;

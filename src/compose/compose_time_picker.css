@@ -47,12 +47,12 @@
 }
 
 .compose-time-picker-preview-zone {
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     color: var(--color-text-muted);
 }
 
 .compose-time-picker-label {
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     font-weight: 600;
     color: var(--color-text-muted);
 }

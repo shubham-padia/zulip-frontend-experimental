@@ -87,7 +87,7 @@
 }
 
 .personal-menu-name {
-    font-size: calc(var(--base-font-size-px) + 1px);
+    font-size: calc(var(--scaled-px) * 16);
     font-weight: 700;
     line-height: 1.3;
     overflow-wrap: anywhere;
@@ -95,7 +95,7 @@
 }
 
 .personal-menu-role {
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
 }
 

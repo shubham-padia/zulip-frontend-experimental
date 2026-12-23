@@ -243,7 +243,7 @@
 
 .settings-dropdown-description {
     color: var(--color-text-settings-muted);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3077;
 }
 

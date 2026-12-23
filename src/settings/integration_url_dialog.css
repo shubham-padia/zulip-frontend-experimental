@@ -106,7 +106,7 @@
     margin: 0;
     padding: 8px 10px;
     font-family: var(--font-family-mono);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     overflow-wrap: anywhere;
     background-color: var(--color-background-hover-popover-menu);
     border-radius: 9px;

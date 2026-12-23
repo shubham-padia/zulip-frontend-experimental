@@ -15,7 +15,7 @@
     /* A table cell that a popover is drawn in may set these. */
     text-align: start;
     white-space: normal;
-    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-size: calc(var(--scaled-px) * 13.5);
     line-height: 1.35;
     color: var(--color-text-default);
     background-color: var(--color-background-popover-menu);
@@ -108,7 +108,7 @@
        items. */
     & kbd {
         font: inherit;
-        font-size: max(11px, calc(var(--base-font-size-px) - 3px));
+        font-size: calc(var(--scaled-px) * 12);
         line-height: 1;
         color: var(--color-text-muted);
     }
@@ -139,7 +139,7 @@
     gap: 8px;
     min-width: 0;
     padding: 4px 10px 6px;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
     color: var(--color-text-muted);
     overflow-wrap: anywhere;

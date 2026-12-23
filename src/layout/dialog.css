@@ -59,7 +59,7 @@
         min-width: 0;
         margin: 0;
         overflow-wrap: anywhere;
-        font-size: calc(var(--base-font-size-px) + 3px);
+        font-size: calc(var(--scaled-px) * 18);
         font-weight: 600;
         letter-spacing: -0.01em;
     }
@@ -80,7 +80,7 @@
     .dialog-error {
         flex: none;
         margin: 6px 20px 0;
-        font-size: calc(var(--base-font-size-px) - 2px);
+        font-size: calc(var(--scaled-px) * 13);
         color: var(--color-danger);
 
         & a {
@@ -92,7 +92,7 @@
         min-height: 0;
         padding: 2px 20px 18px;
         overflow-y: auto;
-        font-size: calc(var(--base-font-size-px) - 1px);
+        font-size: calc(var(--scaled-px) * 14);
 
         .dialog-form > & {
             padding-bottom: 4px;

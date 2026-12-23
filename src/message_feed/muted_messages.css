@@ -39,7 +39,7 @@
 }
 
 .muted-message-notice {
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     font-style: italic;
     font-weight: 500;
     color: var(--color-text-muted);
@@ -50,12 +50,12 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: max(22px, calc(var(--base-font-size-px) + 7px));
+    height: calc(var(--scaled-px) * 22);
     margin: 0;
     padding-block: 0;
     padding-inline: 7px 9px;
     font: inherit;
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     font-weight: 600;
     color: var(--color-text-muted);
     background-color: var(--color-message-reaction-background);

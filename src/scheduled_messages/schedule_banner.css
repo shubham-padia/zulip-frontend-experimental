@@ -8,7 +8,7 @@
     margin: 0 0 6px;
     padding-block: 3px;
     padding-inline: 10px 4px;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-default);
     background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
     border-radius: 8px;

@@ -8,7 +8,7 @@
 
 .trailing-bookend-label {
     margin: 6px 0;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
     text-align: center;
 }
@@ -32,7 +32,7 @@
 .trailing-bookend-banner-label {
     flex: 1 1 18em;
     margin: 0;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4;
     color: var(--color-text-default);
 }

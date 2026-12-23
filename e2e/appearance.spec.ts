@@ -1,4 +1,5 @@
 import type {Page} from "@playwright/test";
+import * as z from "zod/mini";
 
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {add_reaction, get_channel_id, send_channel_message} from "./zulip_api.ts";
@@ -123,6 +124,27 @@ test.describe("with reduced motion", () => {
         expect(animations).toEqual([]);
     });
 });
+
+for (const [setting_px, time_px] of [
+    [12, 8.8],
+    [20, 15.2],
+]) {
+    test(`times keep their share of the text's size at ${setting_px}px`, async ({page}) => {
+        await page.route("**/json/register", async (route) => {
+            const response = await route.fetch();
+            const register = z
+                .looseObject({user_settings: z.looseObject({})})
+                .parse(await response.json());
+            register.user_settings["web_font_size_px"] = setting_px;
+            await route.fulfill({response, json: register});
+        });
+        await page.goto("/#feed");
+        await expect(page.locator(".message-feed .message-time").first()).toHaveCSS(
+            "font-size",
+            `${time_px}px`,
+        );
+    });
+}
 
 test("prints black on white in the dark theme", async ({page, me}) => {
     const topic = unique_topic("print");

@@ -37,7 +37,7 @@
     padding: 2px 4px;
     box-sizing: border-box;
     font: inherit;
-    font-size: max(11px, calc(var(--base-font-size-px) - 2px));
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
     text-align: center;
@@ -91,7 +91,7 @@ button.view-unread-count {
 
 .view-unread-mention {
     flex: none;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 650;
     color: var(--color-unread-count);
 }

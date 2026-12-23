@@ -56,14 +56,14 @@
 .account-email-status {
     margin: 6px 0 0;
     color: var(--color-text-settings-muted);
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .account-two-factor {
     display: flex;
     gap: 12px;
     align-items: center;
-    font-size: calc(var(--base-font-size-px) - 1px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .account-add-email-text {
@@ -128,7 +128,7 @@
 .account-dialog-small {
     margin: 0 0 8px;
     color: var(--color-text-settings-muted);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
 }
 

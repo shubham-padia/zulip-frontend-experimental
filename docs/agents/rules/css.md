@@ -9,13 +9,15 @@ Adapted from zulip/zulip `.claude/rules/css.md` (Apache-2.0).
 
 - Use `em` units instead of `px` for values that must scale with the
   user's font size and line height settings.
-- Write font sizes, and widths that hold text, from
-  `--base-font-size-px`, which is 15px at the default setting:
-  `calc(var(--base-font-size-px) - 2px)`. A plain `px` size ignores
-  the setting.
-- Write the sizes of icons, buttons, fields, avatars and rows as
-  `calc(var(--scaled-px) * 26)`. `--scaled-px` is 1px at the default
-  setting. The space around and between things stays in `px`.
+- Write font sizes, and the sizes of icons, buttons, fields, avatars
+  and rows, as `calc(var(--scaled-px) * 13)`. `--scaled-px` is 1px at
+  the default setting. A plain `px` size ignores the setting, and a
+  fixed step from the text's size, or a minimum in `px`, makes small
+  text too small beside the rest, or too big. The space around and
+  between things stays in `px`.
+- `--base-font-size-px` is the size of the text itself, 15px at the
+  default setting. Only the navbar and the server's own pages, whose
+  text does not follow `--scaled-px` or the setting, step from it.
 - For layouts that depend on the window's width, use
   `@container app (width < 51.2em)` instead of `@media`, so that
   larger text gets more room. The `em` there is the app's font size.

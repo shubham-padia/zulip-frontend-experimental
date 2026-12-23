@@ -10,7 +10,7 @@
     align-items: center;
     gap: 6px;
     margin: 0;
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
 }
 

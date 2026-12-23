@@ -13,7 +13,7 @@
     padding-block: 0;
     padding-inline: calc(var(--scaled-px) * 24 + var(--avatar-size) + 11px)
         calc(var(--scaled-px) * 24);
-    font-size: calc(var(--base-font-size-px) - 2.5px);
+    font-size: calc(var(--scaled-px) * 12.5);
     color: var(--color-text-muted);
     opacity: 0;
     /* Frosted grows the line's height; a cheap slide up gives the

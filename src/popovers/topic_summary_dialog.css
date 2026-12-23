@@ -2,5 +2,5 @@
     align-self: center;
     margin-inline-end: auto;
     color: var(--color-text-muted);
-    font-size: calc(var(--base-font-size-px) - 2px);
+    font-size: calc(var(--scaled-px) * 13);
 }
