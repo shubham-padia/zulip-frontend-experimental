@@ -221,7 +221,7 @@ export function PhoneBar(props: {
             class={[
                 "phone-bar frame-colors",
                 {
-                    "phone-bar-main": props.title !== undefined,
+                    "phone-bar-main": props.title !== undefined && props.user_list?.open !== true,
                     "phone-bar-with-search": shows_search(),
                     "phone-bar-only-title": props.is_only_title,
                 },
