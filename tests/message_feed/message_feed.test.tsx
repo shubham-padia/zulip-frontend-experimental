@@ -157,6 +157,47 @@ it("draws only the part of a long topic near the screen", async () => {
     vi.restoreAllMocks();
 });
 
+it("keeps the messages that would forget what the user did in them", async () => {
+    lay_out_items();
+    const state = long_topic_state();
+    for (const [message_id, content] of [
+        [1, '<div class="spoiler-block"><div class="spoiler-header"></div></div>'],
+        [9, '<audio src="/user_uploads/2/ab/song.mp3"></audio>'],
+    ] as const) {
+        state.messages[message_id]!.content = content;
+    }
+    const app = render_with_app(() => <MessageFeed narrow={channel_feed} />, {state});
+    await settle();
+    await next_frame();
+    const list = app.container.querySelector(".message-feed-list")!;
+    async function scroll_to(offset: number): Promise<number[]> {
+        list.scrollTop = offset;
+        list.dispatchEvent(new Event("scroll"));
+        await settle();
+        return [...list.querySelectorAll<HTMLElement>(".message-row")].map((row) =>
+            Number(row.dataset["messageId"]),
+        );
+    }
+    const row = (message_id: number): Element =>
+        list.querySelector(`[data-message-id="${CSS.escape(message_id)}"]`)!;
+
+    await scroll_to(0);
+    // Clicking the rest of a message is no such use.
+    row(1).querySelector<HTMLElement>(".message-body")!.click();
+    expect(await scroll_to(2 * VIEWPORT_HEIGHT)).not.toContain(1);
+
+    await scroll_to(0);
+    row(1).querySelector<HTMLElement>(".spoiler-header")!.click();
+    expect(await scroll_to(2 * VIEWPORT_HEIGHT)).toContain(1);
+
+    row(9).querySelector("audio")!.dispatchEvent(new Event("play"));
+    const drawn = await scroll_to(0);
+    expect(drawn).toContain(9);
+    expect(drawn).not.toContain(20);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
 it("sticks the recipient header to the top through a long topic", async () => {
     lay_out_items();
     const app = render_with_app(() => <MessageFeed narrow={channel_feed} />, {
