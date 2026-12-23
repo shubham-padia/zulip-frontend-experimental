@@ -418,7 +418,8 @@ export function success(fields: Record<string, unknown> = {}): [number, unknown]
 
 export type RecordedRequest = {method: string; path: string; params: Record<string, string>};
 
-// The method, path and decoded parameters of each request.
+// The method, path and decoded parameters of each request. A file
+// shows as its name.
 export function requests_of(fetch_mock: FetchMock): RecordedRequest[] {
     return fetch_mock.mock.calls.map(([input, init]) => {
         if (typeof input !== "string") {
@@ -426,11 +427,16 @@ export function requests_of(fetch_mock: FetchMock): RecordedRequest[] {
         }
         const url = new URL(input, "http://zulip.test");
         const body = init?.body;
-        const params = body instanceof URLSearchParams ? body : url.searchParams;
+        const params =
+            body instanceof URLSearchParams || body instanceof FormData ? body : url.searchParams;
         return {
             method: init?.method ?? "GET",
             path: url.pathname.replace(/^\/json/, ""),
-            params: Object.fromEntries(params),
+            params: Object.fromEntries(
+                params
+                    .entries()
+                    .map(([name, value]) => [name, typeof value === "string" ? value : value.name]),
+            ),
         };
     });
 }
