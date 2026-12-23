@@ -54,6 +54,15 @@ describe("topics filters", () => {
         expect(topic_passes_filter(state, "unmuted_topics", 10, "other")).toBe(false);
         expect(topic_passes_filter(state, "unmuted_topics", 10, "unmuted")).toBe(true);
         expect(topic_passes_filter(state, "unmuted_topics", 10, "followed")).toBe(true);
+        // A muted channel stays muted when it is archived.
+        const archived = make_app_state({
+            channels: {},
+            archived_channels: {...state.channels},
+            user_topics: state.user_topics,
+        });
+        expect(topic_passes_filter(archived, "unmuted_topics", 9, "other")).toBe(true);
+        expect(topic_passes_filter(archived, "unmuted_topics", 10, "other")).toBe(false);
+        expect(topic_passes_filter(archived, "unmuted_topics", 10, "unmuted")).toBe(true);
     });
 
     it("shows everything in all topics", () => {
