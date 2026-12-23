@@ -44,7 +44,7 @@
         }
 
         &:active:not(:disabled, [aria-disabled="true"]) {
-            transform: scale(0.97);
+            transform: scale(0.98);
         }
     }
 
@@ -71,12 +71,18 @@
         color: var(--color-text-default);
         background-color: var(--color-background-control);
         border-color: var(--color-line-strong);
+        box-shadow: var(--box-shadow-control);
 
+        /* The tints are translucent, so they go over its surface. */
         &:hover:not(:disabled, [aria-disabled="true"]) {
-            border-color: color-mix(
-                in srgb,
-                var(--color-accent) 45%,
-                transparent
+            background-image: linear-gradient(
+                var(--color-background-quiet-hover) 0 0
+            );
+        }
+
+        &:active:not(:disabled, [aria-disabled="true"]) {
+            background-image: linear-gradient(
+                var(--color-background-quiet-pressed) 0 0
             );
         }
     }
@@ -129,6 +135,12 @@
     .action-button-danger {
         color: var(--color-on-accent);
         background-color: var(--color-danger);
+
+        &:hover:not(:disabled, [aria-disabled="true"]) {
+            background-image: linear-gradient(
+                var(--color-background-quiet-pressed) 0 0
+            );
+        }
     }
 
     /* The accent is light in the dark theme, so its dark text would not

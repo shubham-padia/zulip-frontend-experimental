@@ -31,7 +31,11 @@
 
         &:hover:not(:disabled) {
             color: var(--color-text-default);
-            background-color: var(--color-background-hover-popover-menu);
+            background-color: var(--color-background-quiet-hover);
+        }
+
+        &:active:not(:disabled) {
+            background-color: var(--color-background-quiet-pressed);
         }
     }
 
