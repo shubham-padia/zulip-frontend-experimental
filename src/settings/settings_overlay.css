@@ -259,4 +259,11 @@
     .settings-page-nav-only .settings-header {
         padding-inline-start: 18px;
     }
+
+    /* No section is open beside the list. */
+    .settings-page-nav-only .settings-nav-row-current {
+        background: none;
+        color: var(--color-text-muted);
+        font-weight: 500;
+    }
 }
