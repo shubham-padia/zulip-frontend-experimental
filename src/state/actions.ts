@@ -11,7 +11,6 @@ import {
     unsubscribe_from_channel,
     update_subscription_property,
 } from "../api/channels.ts";
-import {ApiError} from "../api/client.ts";
 import {create_invite_link, send_invites} from "../api/invites.ts";
 import {
     get_message_location,
@@ -21,7 +20,6 @@ import {
     get_read_receipts,
     render_message,
     send_submessage,
-    update_reaction,
 } from "../api/messages.ts";
 import * as navigation_views_api from "../api/navigation_views.ts";
 import {mark_onboarding_step_as_read} from "../api/onboarding_steps.ts";
@@ -48,7 +46,6 @@ import type {ActionContext, DataActions} from "./action_types.ts";
 import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {create_echo} from "./echo_changes.ts";
-import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {create_message_edit} from "./message_edit.ts";
 import {create_message_fetch} from "./message_fetch.ts";
@@ -57,12 +54,12 @@ import {create_message_send} from "./message_send.ts";
 import {create_message_store} from "./message_store.ts";
 import {narrow_terms} from "./narrow_filter.ts";
 import {create_people_actions} from "./people_actions.ts";
-import {send_reaction_request} from "./reaction_request.ts";
+import {create_reactions} from "./reactions.ts";
 import {create_recent_view_fetch} from "./recent_view_fetch.ts";
 import {retry_in_background} from "./retry.ts";
 import {apply_spectator_setting} from "./spectator_settings.ts";
 import {create_topic_fetch} from "./topic_fetch.ts";
-import type {AppState, MessageRecipient, Reaction, UserSettings} from "./types.ts";
+import type {AppState, MessageRecipient, UserSettings} from "./types.ts";
 import {create_unread_ops} from "./unread_ops.ts";
 import {
     channel_default_view_code,
@@ -76,14 +73,8 @@ function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"
         : {type: "private", user_ids: to.user_ids};
 }
 
-function same_reaction(a: Omit<Reaction, "user_id">, b: Omit<Reaction, "user_id">): boolean {
-    return a.reaction_type === b.reaction_type && a.emoji_code === b.emoji_code;
-}
-
 export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
-
-    const pending_reactions = new Set<string>();
 
     // The requests for channels' subscribers under way, by channel
     // id, for whoever asks meanwhile to wait for too.
@@ -219,6 +210,7 @@ export function create_actions(context: ActionContext): DataActions {
         ...create_message_send(context),
         ...create_message_flags(context, echo, unread_ops),
         ...create_message_edit(context, echo, message_fetch),
+        ...create_reactions(context),
 
         carry_over(new_state) {
             message_fetch.keep_shown_narrow(new_state);
@@ -404,52 +396,6 @@ export function create_actions(context: ActionContext): DataActions {
 
         async create_invite_link(invitation) {
             return await create_invite_link(account, invitation, signal);
-        },
-
-        async toggle_reaction(message_id, reaction) {
-            const message = state.messages[message_id];
-            const request_id = [message_id, reaction.reaction_type, reaction.emoji_code].join(",");
-            if (
-                message === undefined ||
-                message.is_local_echo ||
-                pending_reactions.has(request_id)
-            ) {
-                return;
-            }
-            const user_id = state.current_user_id;
-            const has_reacted = message.reactions.some(
-                (existing) => existing.user_id === user_id && same_reaction(existing, reaction),
-            );
-            const op = has_reacted ? "remove" : "add";
-            const apply = (event_op: "add" | "remove"): void => {
-                update((draft) => {
-                    apply_events(draft, [
-                        {id: -1, type: "reaction", op: event_op, message_id, user_id, ...reaction},
-                    ]);
-                });
-            };
-            pending_reactions.add(request_id);
-            apply(op);
-            try {
-                await send_reaction_request(async () => {
-                    await update_reaction({account, op, message_id, ...reaction, signal});
-                }, signal);
-            } catch (error) {
-                // The server already had what the user wanted, or
-                // the client stopped, which leaves nothing to undo.
-                const already_done =
-                    signal.aborted ||
-                    (error instanceof ApiError &&
-                        ["REACTION_ALREADY_EXISTS", "REACTION_DOES_NOT_EXIST"].includes(
-                            error.code,
-                        ));
-                if (!already_done) {
-                    apply(op === "add" ? "remove" : "add");
-                    throw error;
-                }
-            } finally {
-                pending_reactions.delete(request_id);
-            }
         },
 
         async get_raw_content(message_id) {
