@@ -9,16 +9,12 @@ import {Match, Show, Switch, createSignal, omit} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {
-    BellIcon,
     BellLineIcon,
-    BellOffIcon,
     BellOffLineIcon,
-    BellRingIcon,
     BellRingLineIcon,
     ChevronDownIcon,
     FolderChevronIcon,
     FolderSearchIcon,
-    FollowIcon,
     FollowLineIcon,
 } from "../icons.tsx";
 import {Popover} from "../popovers/popover.tsx";
@@ -194,24 +190,24 @@ export function VisibilityPolicyButton(props: {
         const unmute: PopoverChoice<VisibilityPolicy | undefined> = {
             value: "unmuted",
             label: $t({defaultMessage: "Unmute"}),
-            icon: <BellRingIcon class="popover-menu-item-icon" />,
+            icon: <VisibilityPolicyIcon policy="unmuted" class="popover-menu-item-icon" />,
         };
         return [
             {
                 value: "followed",
                 label: $t({defaultMessage: "Follow"}),
-                icon: <FollowIcon class="popover-menu-item-icon" />,
+                icon: <VisibilityPolicyIcon policy="followed" class="popover-menu-item-icon" />,
             },
             ...(props.channel?.is_muted === true ? [unmute] : []),
             {
                 value: undefined,
                 label: $t({defaultMessage: "Default"}),
-                icon: <BellIcon class="popover-menu-item-icon" />,
+                icon: <VisibilityPolicyIcon policy={undefined} class="popover-menu-item-icon" />,
             },
             {
                 value: "muted",
                 label: $t({defaultMessage: "Mute"}),
-                icon: <BellOffIcon class="popover-menu-item-icon" />,
+                icon: <VisibilityPolicyIcon policy="muted" class="popover-menu-item-icon" />,
             },
         ];
     };
