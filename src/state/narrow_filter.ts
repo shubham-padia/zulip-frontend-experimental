@@ -6,8 +6,9 @@ import * as z from "zod/mini";
 
 import type {NarrowTerm} from "../api/messages.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
+import {sorted_other_user_ids} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_from_terms, narrow_to_terms, sorted_other_user_ids} from "../narrow_url.ts";
+import {narrow_from_terms, narrow_to_terms} from "../narrow_url.ts";
 import {is_resolved} from "../resolved_topic.ts";
 import {same_ids} from "../util.ts";
 

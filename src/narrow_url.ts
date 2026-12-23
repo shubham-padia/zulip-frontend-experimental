@@ -4,7 +4,11 @@
 // web/src/internal_url.ts and web/src/hash_util.ts (Apache-2.0).
 
 import type {NarrowCanonicalTerm} from "./narrow_terms.ts";
-import {canonicalize_operator, convert_suggestion_to_term} from "./narrow_terms.ts";
+import {
+    canonicalize_operator,
+    convert_suggestion_to_term,
+    sorted_other_user_ids,
+} from "./narrow_terms.ts";
 
 export type Narrow =
     | {kind: "combined_feed"}
@@ -255,11 +259,6 @@ function decode_channel(slug: string, context: NarrowUrlContext): number | undef
     return context.channel_id_by_name(slug) ?? context.channel_id_by_old_name(slug) ?? id_from_slug;
 }
 
-export function sorted_other_user_ids(user_ids: number[], current_user_id: number): number[] {
-    const others = user_ids.filter((user_id) => user_id !== current_user_id);
-    return (others.length > 0 ? others : [current_user_id]).toSorted((a, b) => a - b);
-}
-
 // Stands in for a user or channel that a link fails to identify, as
 // the web app's UNKNOWN_USER_ID. The view then says that they do not
 // exist.
@@ -276,7 +275,7 @@ function decode_user_ids(slug: string, context: NarrowUrlContext): number[] {
         const id = Number(member);
         return /^\d+$/.test(member) && Number.isSafeInteger(id) ? id : UNKNOWN_ID;
     });
-    return sorted_other_user_ids([...new Set(user_ids)], context.current_user_id);
+    return sorted_other_user_ids(user_ids, context.current_user_id);
 }
 
 function decode_term(

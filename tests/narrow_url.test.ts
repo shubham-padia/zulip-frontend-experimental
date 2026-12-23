@@ -11,7 +11,6 @@ import {
     parse_narrow_hash,
     parse_narrow_location,
     parse_narrow_terms,
-    sorted_other_user_ids,
 } from "../src/narrow_url.ts";
 import type {NarrowUrlContext} from "../src/narrow_url.ts";
 
@@ -407,12 +406,5 @@ describe("channel topic list hashes", () => {
         expect(() => parse_channel_topic_list_hash("#topics/channel/9", broken)).toThrow(
             "broken lookup",
         );
-    });
-});
-
-describe("sorted_other_user_ids", () => {
-    it("drops the current user unless they are the only participant", () => {
-        expect(sorted_other_user_ids([12, 11, 8], 11)).toEqual([8, 12]);
-        expect(sorted_other_user_ids([11], 11)).toEqual([11]);
     });
 });
