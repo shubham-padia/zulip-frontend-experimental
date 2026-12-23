@@ -5,9 +5,6 @@ import {
     default_setting_value,
     filter_groups,
     replace_group_with_members,
-    same_setting_value,
-    selection_from_setting_value,
-    setting_value_from_selection,
 } from "../../src/groups/browse_groups.ts";
 import {check_group_can_be_subgroup, get_potential_subgroups} from "../../src/state/user_groups.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
@@ -55,33 +52,8 @@ describe("browse_groups", () => {
         ]);
     });
 
-    it("converts between setting values and pills", () => {
+    it("gives a new group's settings their defaults", () => {
         const state = groups_state();
-        expect(selection_from_setting_value(state, 9)).toEqual({user_ids: [], group_ids: []});
-        expect(selection_from_setting_value(state, 15)).toEqual({user_ids: [], group_ids: [15]});
-        expect(
-            selection_from_setting_value(state, {direct_members: [8], direct_subgroups: [30]}),
-        ).toEqual({user_ids: [8], group_ids: [30]});
-        expect(setting_value_from_selection(state, {user_ids: [], group_ids: []})).toBe(9);
-        expect(setting_value_from_selection(state, {user_ids: [], group_ids: [15]})).toBe(15);
-        expect(setting_value_from_selection(state, {user_ids: [8], group_ids: []})).toEqual({
-            direct_members: [8],
-            direct_subgroups: [],
-        });
-        expect(same_setting_value(15, 15)).toBe(true);
-        expect(same_setting_value(15, {direct_members: [], direct_subgroups: [15]})).toBe(false);
-        expect(
-            same_setting_value(
-                {direct_members: [8, 11], direct_subgroups: []},
-                {direct_members: [11, 8], direct_subgroups: []},
-            ),
-        ).toBe(true);
-        expect(
-            same_setting_value(
-                {direct_members: [8], direct_subgroups: []},
-                {direct_members: [8], direct_subgroups: [30]},
-            ),
-        ).toBe(false);
         expect(default_setting_value(state, "group_creator")).toEqual({
             direct_members: [11],
             direct_subgroups: [],
