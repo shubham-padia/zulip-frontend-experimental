@@ -632,12 +632,22 @@ describe("notices after sending", () => {
         expect(scroll_to_end).toHaveBeenCalledOnce();
         expect(toast()).toBeNull();
 
-        // Scrolling there by hand does as well.
+        // Scrolling there by hand does as well, even with the pointer
+        // on it.
         await send_text();
-        expect(toast()).not.toBeNull();
+        toast()!.dispatchEvent(new Event("pointerenter"));
         set_above_end(false);
         flush();
         expect(toast()).toBeNull();
+
+        // The next one goes away by itself.
+        set_above_end(true);
+        await send_text();
+        expect(toast()).not.toBeNull();
+        await vi.advanceTimersByTimeAsync(5000);
+        flush();
+        expect(toast()).toBeNull();
+        set_above_end(false);
 
         // A message in view needs no notice.
         await send_text();
