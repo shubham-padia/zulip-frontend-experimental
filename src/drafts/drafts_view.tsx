@@ -655,7 +655,6 @@ export function DraftsView(props: {
                 </div>
             </Show>
             <ToastRegion>
-                {" "}
                 <Show when={deleted_count() > 0}>
                     <div class="toast drafts-toast">
                         <span class="toast-text drafts-toast-message">
