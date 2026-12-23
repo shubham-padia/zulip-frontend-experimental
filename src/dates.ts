@@ -8,6 +8,21 @@ function start_of_day(date: Date): number {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
+export function is_same_day(a: Date, b: Date): boolean {
+    return start_of_day(a) === start_of_day(b);
+}
+
+export function two_digits(value: number): string {
+    return String(value).padStart(2, "0");
+}
+
+// A date such as "2026-12-31", as in the value of a date field and in
+// the search operator date:.
+export function format_iso_date(date: Date): string {
+    const year = String(date.getFullYear()).padStart(4, "0");
+    return `${year}-${two_digits(date.getMonth() + 1)}-${two_digits(date.getDate())}`;
+}
+
 // How many calendar days `earlier` is before `later`: 0 for the
 // same day, 1 for the day before, and so on.
 export function calendar_days_between(earlier: Date, later: Date): number {

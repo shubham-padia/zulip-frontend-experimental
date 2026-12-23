@@ -1,8 +1,8 @@
 import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {format_iso_date} from "../../src/dates.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
-import {format_date_operand} from "../../src/search/date_suggestions.ts";
 import {SearchBox} from "../../src/search/search_box.tsx";
 import {term_without_user} from "../../src/search/search_pill.tsx";
 import {split_matches} from "../../src/search/search_results.ts";
@@ -210,7 +210,7 @@ describe("SearchBox", () => {
     });
 
     it("names a date pill for a default date, as the web app", () => {
-        const today = format_date_operand(new Date());
+        const today = format_iso_date(new Date());
         const container = render_box({
             kind: "filter",
             terms: [
