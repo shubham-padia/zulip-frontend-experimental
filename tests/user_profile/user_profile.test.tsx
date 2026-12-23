@@ -5,7 +5,7 @@ import {ApiError} from "../../src/api/client.ts";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {UserProfileOverlay} from "../../src/user_profile/user_profile.tsx";
-import {open_user_profile} from "../../src/user_profile/user_profile_request.ts";
+import {show_user_profile} from "../../src/user_profile/user_profile_request.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
@@ -290,10 +290,10 @@ describe("UserProfileOverlay", () => {
         );
     });
 
-    it("opens at a tab from open_user_profile", async () => {
+    it("opens at a tab from show_user_profile", async () => {
         const app = await render_profile("#feed");
         app.update(() => {
-            open_user_profile(8, "groups");
+            show_user_profile(8, "groups");
         });
         await next_task();
         flush();

@@ -8,7 +8,7 @@ import {$t} from "../../i18n.ts";
 import {DownloadIcon, LinkIcon, UserCogIcon, UserPlusIcon, UserXIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import type {User} from "../../state/types.ts";
-import {open_user_profile} from "../../user_profile/user_profile_request.ts";
+import {show_user_profile} from "../../user_profile/user_profile_request.ts";
 import {role_name} from "../../user_roles.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
@@ -73,7 +73,7 @@ function BotActions(props: {
                     }
                     disabled={props.bot.is_system_bot}
                     on_click={() => {
-                        open_user_profile(props.bot.user_id, "manage");
+                        show_user_profile(props.bot.user_id, "manage");
                     }}
                 />
                 <Switch>

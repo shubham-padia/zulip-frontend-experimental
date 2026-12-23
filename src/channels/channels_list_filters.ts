@@ -13,7 +13,7 @@ import {find_channel, get_unsorted_subs} from "../state/channel_info.ts";
 import type {ChannelFolder} from "../state/types.ts";
 
 import type {ArchivedFilter} from "./browse_channels.ts";
-import {in_archived_filter} from "./browse_channels.ts";
+import {archived_status_filter_includes_channel} from "./browse_channels.ts";
 import type {FolderFilter} from "./channels_route.ts";
 import {clear_folder_filter_request, folder_filter_request} from "./channels_route.ts";
 
@@ -56,7 +56,10 @@ export function create_channel_list_filters(
     createEffect(open_channel_id, (channel_id) => {
         untrack(() => {
             const channel = channel_id === undefined ? undefined : find_channel(state, channel_id);
-            if (channel !== undefined && !in_archived_filter(channel, archived())) {
+            if (
+                channel !== undefined &&
+                !archived_status_filter_includes_channel(channel, archived())
+            ) {
                 set_archived(channel.is_archived ? "archived" : "non_archived");
             }
         });

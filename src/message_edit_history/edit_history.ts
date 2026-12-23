@@ -9,11 +9,11 @@ import {format_message_time, format_recipient_date} from "../message_feed/time_f
 import {find_channel} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_final_topic_display_name} from "../topics.ts";
-import {is_poll_edited} from "../widgets/widget_data.ts";
+import {is_widget_edited} from "../widgets/widget_data.ts";
 
 // A change to a poll counts as an edit, but has no time or history.
 export function is_edited(message: Message): boolean {
-    return message.last_edit_timestamp !== undefined || is_poll_edited(message);
+    return message.last_edit_timestamp !== undefined || is_widget_edited(message);
 }
 
 export function is_moved(message: Message): boolean {
@@ -104,7 +104,7 @@ export function edit_notice_tooltip(
                 },
             ),
         );
-    } else if (is_poll_edited(message)) {
+    } else if (is_widget_edited(message)) {
         lines.push($t({defaultMessage: "This poll has been edited."}));
     }
     if (message.last_moved_timestamp !== undefined) {

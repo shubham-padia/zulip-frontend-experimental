@@ -429,10 +429,10 @@ function make_people_getter(
 
 const MAX_GROUP_PEOPLE = 15;
 
-// With a dm: or dm-including: pill last, the people to add to it,
-// as the web app's get_group_suggestions: by how recently the
-// conversation they would make had messages, then as for a DM.
-function group_suggestions(
+// With a dm: or dm-including: pill last, the people to add to it: by
+// how recently the conversation they would make had messages, then as
+// for a DM.
+function get_group_suggestions(
     state: SearchSuggestionState,
     get_recency: () => Recency,
     operator: "dm" | "dm-including",
@@ -722,8 +722,8 @@ function build_filterers(options: SearchSuggestionOptions, last: SearchTermSugge
     return [
         // Before the people for a new pill: with a DM pill already
         // there, the user likely wants a group conversation.
-        group_suggestions(state, options.get_recency, "dm"),
-        group_suggestions(state, options.get_recency, "dm-including"),
+        get_group_suggestions(state, options.get_recency, "dm"),
+        get_group_suggestions(state, options.get_recency, "dm-including"),
         channels_filter_suggestions(state),
         operator_suggestions,
         is_filter_suggestions(state),
