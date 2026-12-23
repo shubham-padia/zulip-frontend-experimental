@@ -106,6 +106,11 @@
     color: var(--color-danger);
 }
 
+.popover-menu-item[aria-disabled="true"] {
+    cursor: default;
+    opacity: 0.5;
+}
+
 .popover-menu-item-label {
     min-width: 0;
     overflow: hidden;
