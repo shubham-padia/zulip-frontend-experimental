@@ -1,26 +1,22 @@
-/* The selected message has a soft accent wash. A message that mentions
-   the user keeps its own tint, so a ring marks it. */
+/* The selected message looks as if pointed at, and stands out more
+   while keys move the selection. A message that mentions the user keeps
+   its own tint, so a ring marks it. */
 .message-row.message-row-selected {
     &:not(.message-row-direct-mention, .message-row-group-mention) {
-        background-color: color-mix(
-            in oklch,
-            var(--color-accent) 7%,
-            transparent
-        );
+        background-color: var(--color-background-message-hover);
+
+        .message-feed-selects-with-keys & {
+            background-color: color-mix(
+                in oklch,
+                var(--color-accent) 9%,
+                transparent
+            );
+        }
     }
 
-    &:is(.message-row-direct-mention, .message-row-group-mention) {
+    .message-feed-selects-with-keys
+        &:is(.message-row-direct-mention, .message-row-group-mention) {
         box-shadow: inset 0 0 0 1px
             color-mix(in oklch, var(--color-accent) 30%, transparent);
-    }
-}
-
-/* As on hover, the selected message shows its time even when it
-   does not start a sender run. On a phone that time would cover the
-   message above, and on a touch screen a star may have its place. */
-@media (width >= 768px) and (hover: hover) {
-    .message-row.message-row-selected:not(.message-row-includes-sender)
-        .message-time {
-        opacity: 1;
     }
 }

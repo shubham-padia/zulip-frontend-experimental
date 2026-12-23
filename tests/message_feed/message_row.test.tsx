@@ -181,7 +181,9 @@ it("leaves out the sender on later messages of a run", () => {
     const row = app.container.querySelector(".message-row")!;
     expect(row.classList.contains("message-row-includes-sender")).toBe(false);
     expect(row.querySelector(".message-avatar")).toBeNull();
-    expect(row.querySelector(".message-time")).not.toBeNull();
+    const time = row.querySelector(":scope .message-left-column .message-time")!;
+    expect(time.textContent).toMatch(/^\d{1,2}:\d{2}$/);
+    expect(time.getAttribute("aria-label")).toMatch(/^\d{1,2}:\d{2}\s[AP]M$/);
     app.dispose();
 });
 
@@ -351,17 +353,18 @@ describe("status_message_content", () => {
 });
 
 it("shows a /me message as a status after the sender's name", () => {
-    const app = render_row(
-        make_channel_message({
-            id: 1,
-            content: "<p>/me waves</p>",
-            is_me_message: true,
-            last_edit_timestamp: 1_764_500_100,
-        }),
-    );
+    const message = make_channel_message({
+        id: 1,
+        content: "<p>/me waves</p>",
+        is_me_message: true,
+        last_edit_timestamp: 1_764_500_100,
+    });
+    const app = render_row(message);
     const row = app.container.querySelector(".message-row")!;
     expect(row.classList.contains("message-row-status")).toBe(true);
-    expect(row.querySelector(".message-sender")!.textContent).toBe("King Hamletwaves(edited)");
+    expect(row.querySelector(".message-sender")!.textContent).toBe(
+        `King Hamletwaves${format_message_time(message.timestamp, false)}(edited)`,
+    );
     expect(row.querySelector(".message-body")!.textContent).toBe("");
     app.dispose();
 });

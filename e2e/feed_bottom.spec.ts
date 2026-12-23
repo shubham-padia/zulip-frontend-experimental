@@ -56,9 +56,10 @@ test("the newest message stays next to the compose box", async ({page, me, othel
             `Reply ${index}.\n\nSecond line.\n\nThird line.`,
         );
     }
-    await expect(feed.getByText("Reply 7.")).toBeAttached();
-    await page.keyboard.press("End");
-    await expect(feed.getByText("Reply 7.")).toBeInViewport();
+    await expect(async () => {
+        await page.keyboard.press("End");
+        await expect(feed.getByText("Reply 7.")).toBeInViewport({timeout: 500});
+    }).toPass();
     await expect.poll(below).toBeLessThan(10);
     await expect(feed.getByText("The first message.")).not.toBeInViewport();
 });
@@ -88,9 +89,9 @@ test("the button to the next conversation is beside the last message", async ({
     await expect(button).toBeVisible();
     await expect
         .poll(async () => {
-            const row_box = (await row.boundingBox())!;
+            const text_box = (await row.locator(".message-body p").boundingBox())!;
             const button_box = (await button.boundingBox())!;
-            return button_box.x - row_box.x - row_box.width;
+            return button_box.x - text_box.x - text_box.width;
         })
         .toBeGreaterThanOrEqual(0);
     expect((await feed_edges(page)).below).toBeLessThan(10);

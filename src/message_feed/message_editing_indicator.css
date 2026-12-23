@@ -8,7 +8,7 @@
     align-items: center;
     gap: 3px;
     /* As tall as the notice's line, so the dots sit at its middle. */
-    height: var(--line-height-px);
+    height: var(--message-line-height-px);
 }
 
 .message-editing-indicator-dot {

@@ -44,6 +44,14 @@
     --line-height-px: calc(
         var(--base-font-size-px) * var(--base-line-height-unitless)
     );
+    /* Messages have a little more air than the rest of the app: 22px
+       from line to line at the default settings. */
+    --message-line-height-unitless: calc(
+        var(--base-line-height-unitless) * 22 / 21
+    );
+    --message-line-height-px: calc(
+        var(--base-font-size-px) * var(--message-line-height-unitless)
+    );
     /* 1px at the default font size. The sizes of text, icons,
        controls, pictures and rows are multiples of it, so that they
        grow and shrink together, as with Zulip's em. */
@@ -77,14 +85,32 @@
     /* The frame beside and below the sheet. */
     --sheet-margin: 5px;
     --main-column-max-width: calc(var(--base-font-size-px) * 61.4667);
-    --avatar-size: calc(var(--scaled-px) * 34);
-    /* As tall as a header with a row of 26px icon buttons. */
-    --recipient-header-min-height: calc(var(--scaled-px) * 26 + 2 * 7px + 2px);
+    --avatar-size: calc(var(--scaled-px) * 36);
+    /* From the sheet's edge to a message's picture, and from there
+       to its text, which names of conversations line up with. */
+    --message-row-padding-inline: 24px;
+    --message-row-column-gap: 12px;
+    --message-text-inline-start: calc(
+        var(--message-row-padding-inline) + var(--avatar-size) +
+            var(--message-row-column-gap)
+    );
+    /* Longer lines are hard to read. */
+    --message-text-max-width: calc(var(--scaled-px) * 760);
+
+    @media (width < 768px) {
+        --message-row-padding-inline: 16px;
+    }
+
+    /* opening_place.ts knows this height too. */
+    --recipient-header-min-height: calc(var(--scaled-px) * 40);
 
     /* Corner radii. */
     --border-radius-sheet: 8px;
     --border-radius-row: 6px;
     --border-radius-message: 6px;
+    /* Pictures of people. */
+    --border-radius-avatar: calc(var(--scaled-px) * 8);
+    --border-radius-avatar-small: 27%;
     --border-radius-field: 6px;
     --border-radius-button: 6px;
     --border-radius-popover-menu: 8px;
@@ -326,15 +352,20 @@
         hsl(225deg 29% 97%),
         hsl(220deg 19% 15%)
     );
-    --color-unread-marker: var(--color-accent);
-    /* Mentions of the current user tint the whole message. */
-    --color-background-direct-mention: light-dark(
-        hsl(210deg 94% 42% / 5%),
-        hsl(208deg 100% 66% / 7%)
+    --color-unread-marker: light-dark(
+        hsl(216deg 70% 47%),
+        hsl(208deg 100% 66%)
     );
-    --color-background-group-mention: light-dark(
-        hsl(183deg 60% 45% / 6%),
-        hsl(183deg 52% 50% / 8%)
+    /* Mentions of the current user tint the whole message, in a color
+       that nothing else has. */
+    --color-background-direct-mention: light-dark(
+        hsl(45deg 100% 94%),
+        hsl(43deg 19% 14%)
+    );
+    --color-background-group-mention: var(--color-background-direct-mention);
+    --color-background-mention-hover: light-dark(
+        hsl(45deg 100% 89%),
+        hsl(43deg 21% 17%)
     );
     --color-text-empty-list-message: var(--color-text-muted);
     /* Rows of Inbox and Recent conversations, under the pointer. */
@@ -348,14 +379,21 @@
     --color-background-recipient-header: var(--color-background-sheet);
     --color-text-recipient-header: var(--color-text-default);
     --color-date: var(--color-text-muted);
+    --color-new-messages-line: light-dark(
+        hsl(343deg 69% 49%),
+        hsl(346deg 81% 69%)
+    );
+    --color-text-new-messages: light-dark(
+        hsl(343deg 72% 45%),
+        hsl(348deg 100% 78%)
+    );
     --color-border-date-divider: var(--color-line);
 
     /* Message actions: the floating pill of controls, the star,
        notices and the dialog's scrim. */
     --color-background-message-controls: var(--color-background-popover-menu);
-    --box-shadow-message-controls:
-        0 0 0 1px var(--color-line-strong),
-        0 2px 6px light-dark(hsl(0deg 0% 0% / 14%), hsl(0deg 0% 0% / 40%));
+    --box-shadow-message-controls: 0 2px 6px
+        light-dark(hsl(0deg 0% 0% / 14%), hsl(0deg 0% 0% / 40%));
     --color-star: light-dark(hsl(39deg 89% 52%), hsl(42deg 95% 60%));
     --color-background-notice: light-dark(
         hsl(225deg 7% 14%),
@@ -370,33 +408,36 @@
     );
 
     /* Reactions. */
-    --color-message-reaction-border: var(--color-line-strong);
-    --color-message-reaction-border-hover: light-dark(
-        hsl(210deg 94% 42% / 45%),
-        hsl(208deg 100% 66% / 45%)
-    );
+    --color-message-reaction-border: transparent;
+    --color-message-reaction-border-hover: transparent;
     --color-message-reaction-border-reacted: light-dark(
-        hsl(210deg 94% 42% / 60%),
-        hsl(208deg 100% 66% / 60%)
+        hsl(216deg 70% 47%),
+        hsl(214deg 77% 60%)
     );
     --color-message-reaction-background: light-dark(
-        hsl(0deg 0% 0% / 2.5%),
-        hsl(0deg 0% 100% / 4%)
+        hsl(220deg 25% 95%),
+        hsl(221deg 20% 19%)
     );
     --color-message-reaction-background-hover: light-dark(
-        hsl(210deg 94% 42% / 6%),
-        hsl(208deg 100% 66% / 8%)
+        hsl(215deg 30% 91%),
+        hsl(222deg 20% 25%)
     );
     --color-message-reaction-background-reacted: light-dark(
-        hsl(210deg 94% 42% / 11%),
-        hsl(208deg 100% 66% / 16%)
+        hsl(219deg 100% 95%),
+        hsl(218deg 48% 24%)
     );
     --color-message-reaction-background-reacted-hover: light-dark(
-        hsl(210deg 94% 42% / 17%),
-        hsl(208deg 100% 66% / 23%)
+        hsl(220deg 100% 91%),
+        hsl(218deg 48% 30%)
     );
-    --color-message-reaction-text: var(--color-text-message-default);
-    --color-message-reaction-text-reacted: var(--color-accent-text);
+    --color-message-reaction-text: light-dark(
+        hsl(223deg 11% 33%),
+        hsl(222deg 14% 72%)
+    );
+    --color-message-reaction-text-reacted: light-dark(
+        hsl(216deg 71% 40%),
+        hsl(213deg 100% 82%)
+    );
 
     /* Compose. */
     --color-compose-missing-field-border: var(--color-danger);
@@ -423,10 +464,7 @@
     --color-text-message-blockquote-border: var(--color-line-strong);
     --color-text-other-mention: var(--color-accent-text);
     --color-text-self-direct-mention: var(--color-mention-text);
-    --color-text-self-group-mention: light-dark(
-        hsl(183deg 52% 26%),
-        hsl(184deg 52% 63%)
-    );
+    --color-text-self-group-mention: var(--color-text-self-direct-mention);
     --color-background-text-direct-mention: light-dark(
         hsl(210deg 94% 42% / 9%),
         hsl(208deg 100% 66% / 15%)

@@ -8,17 +8,13 @@
     justify-content: flex-end;
     gap: 18px;
     min-height: 0;
-    padding: 22px 24px;
+    padding: 22px var(--message-row-padding-inline);
     overflow: hidden;
-
-    @media (width < 768px) {
-        padding-inline: 18px;
-    }
 }
 
 .message-feed-loading-message {
     display: flex;
-    gap: 11px;
+    gap: var(--message-row-column-gap);
 }
 
 .message-feed-loading-avatar {
@@ -26,7 +22,7 @@
     width: var(--avatar-size);
     height: var(--avatar-size);
     background-color: var(--color-line);
-    border-radius: 50%;
+    border-radius: var(--border-radius-avatar);
 }
 
 .message-feed-loading-lines {
