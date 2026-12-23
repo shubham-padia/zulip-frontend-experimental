@@ -31,3 +31,12 @@
         margin-inline-start: calc(var(--scaled-px) * -4);
     }
 }
+
+/* On a phone, on a line of its own under the buttons. */
+@container app (width < 38.4em) {
+    .channel-people {
+        flex-basis: 100%;
+        margin-block: 4px 0;
+        margin-inline-start: 0;
+    }
+}

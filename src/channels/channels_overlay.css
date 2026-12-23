@@ -674,3 +674,9 @@
         }
     }
 }
+
+/* The first thing on a phone's screen gets the focus as it opens, and
+   shows it once a key is pressed. */
+:root:not(.keyboard-used) .channels-overlay-back:focus-visible {
+    outline: 0;
+}
