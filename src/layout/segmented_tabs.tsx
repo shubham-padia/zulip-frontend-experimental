@@ -6,7 +6,7 @@
 import "./segmented_tabs.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show} from "solid-js";
+import {For, Show, createEffect} from "solid-js";
 
 import {reading_order_key} from "./page_direction.ts";
 
@@ -95,8 +95,31 @@ export function SegmentedLinks<K extends string>(props: {
     class?: string;
     on_click?: (key: K) => void;
 }): JSX.Element {
+    let nav: HTMLElement | undefined;
+    // On a phone, the tabs can be wider than the screen.
+    createEffect(
+        () => props.value,
+        () => {
+            // A dialog that holds the tabs may only be opening now.
+            const frame = requestAnimationFrame(() => {
+                nav?.querySelector("[aria-current]")?.scrollIntoView?.({
+                    block: "nearest",
+                    inline: "center",
+                });
+            });
+            return () => {
+                cancelAnimationFrame(frame);
+            };
+        },
+    );
     return (
-        <nav class={["segmented-tabs", props.class]} aria-label={props.label}>
+        <nav
+            ref={(element) => {
+                nav = element;
+            }}
+            class={["segmented-tabs", props.class]}
+            aria-label={props.label}
+        >
             <For each={props.tabs} keyed={(tab) => tab.key}>
                 {(tab) => (
                     <Show
