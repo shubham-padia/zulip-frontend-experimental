@@ -6,16 +6,7 @@
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    onSettled,
-    untrack,
-} from "solid-js";
-import * as z from "zod/mini";
+import {Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
 import {error_text} from "../api/error_text.ts";
@@ -25,36 +16,20 @@ import {$t} from "../i18n.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
 import {channel_ids_of_pills, load_subscribers_of_channels} from "../settings/group_pills.ts";
-import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
-import {SettingsCheckbox} from "../settings/settings_controls.tsx";
-import {read_setting} from "../settings/settings_data.ts";
 import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
 import {use_app} from "../state/app_context.ts";
-import {is_organization_admin} from "../state/permissions.ts";
-import type {AppState, ChannelInfo} from "../state/types.ts";
+import type {ChannelInfo} from "../state/types.ts";
 
-import {ChannelFolderField, channel_folders_feature_level} from "./channel_folder_field.tsx";
 import {find_channel_by_name} from "./channel_name_conflict.tsx";
 import {ChannelNameField} from "./channel_name_field.tsx";
-import type {ChannelPrivacy} from "./channel_permissions.ts";
-import {creatable_channel_privacies} from "./channel_permissions.ts";
-import {ChannelPrivacyField} from "./channel_privacy_field.tsx";
-import {history_needs_topics_reason, retention_days_error} from "./channel_setting_fields.tsx";
-import {
-    channel_code_language_feature_level,
-    channel_default_push_feature_level,
-    everyone_can_create_topics,
-    retention_request_value,
-} from "./channel_settings_data.ts";
+import {retention_days_error} from "./channel_setting_fields.tsx";
+import {retention_request_value} from "./channel_settings_data.ts";
 import {channels_tab_hash} from "./channels_route.ts";
-import {
-    CreateChannelPermissions,
-    default_channel_permissions,
-} from "./create_channel_permissions.tsx";
 import type {ChosenSubscribers} from "./create_channel_subscribers.tsx";
 import {CreateChannelSubscribers, chosen_subscriber_ids} from "./create_channel_subscribers.tsx";
-import {DefaultPushNotificationsField} from "./default_push_notifications_field.tsx";
 import {EditChannelDialog} from "./edit_channel_dialog.tsx";
+import {create_new_channel_settings} from "./new_channel_settings.ts";
+import {NewChannelSettingsFields} from "./new_channel_settings_fields.tsx";
 import {open_channel_once_created} from "./open_created_channel.ts";
 
 type Step = "settings" | "subscribers";
@@ -74,87 +49,17 @@ function is_refused_for_name(error: unknown, name: string): boolean {
     );
 }
 
-// Where the server announces new channels, as the web app's
-// get_new_stream_announcements_stream: "none" if the organization
-// has no such channel, or "unknown" for one the user cannot see.
-function announcements_channel(state: AppState): ChannelInfo | "none" | "unknown" {
-    const channel_id =
-        read_setting(state.settings_data, "realm_new_stream_announcements_stream_id", z.number()) ??
-        -1;
-    if (channel_id === -1) {
-        return "none";
-    }
-    return state.channels[channel_id] ?? state.unsubscribed_channels[channel_id] ?? "unknown";
-}
-
 export function CreateChannelForm(props: {
     // The folder to start with, from the URL.
     folder_id: number | undefined;
     initial_name: string;
 }): JSX.Element {
     const {state, actions} = use_app();
-    const description_id = createUniqueId();
-    const folder_field_id = createUniqueId();
-    const code_language_id = createUniqueId();
-    const privacies = createMemo(() => creatable_channel_privacies(state));
-    const [name, set_name] = createSignal(untrack(() => props.initial_name));
-    const [description, set_description] = createSignal("");
-    const [chosen_privacy, set_chosen_privacy] = createSignal<ChannelPrivacy>();
-    // Public by default, as in the web app, if the user may create it.
-    const privacy = (): ChannelPrivacy | undefined => {
-        const chosen = chosen_privacy();
-        if (chosen !== undefined && privacies().includes(chosen)) {
-            return chosen;
-        }
-        return privacies().includes("public") ? "public" : privacies()[0];
-    };
-    // As in the web app, only a private channel may hide its history
-    // from new subscribers.
-    const [history_public, set_history_public] = createSignal(true);
-    const is_history_public = (): boolean => privacy() !== "private" || history_public();
-    // Checked at first, as in the web app; a private channel is
-    // never announced.
-    const [announce_chosen, set_announce_chosen] = createSignal(true);
-    const announcements = createMemo(() => announcements_channel(state));
-    const known_announcements = (): ChannelInfo | undefined => {
-        const channel = announcements();
-        return typeof channel === "string" ? undefined : channel;
-    };
-    const announce = (): boolean => {
-        const channel = announcements();
-        if (channel === "none" || privacy() === "private") {
-            return false;
-        }
-        // As the web app, a channel the user cannot see to choose
-        // is announced in anyway.
-        return channel === "unknown" || announce_chosen();
-    };
-    // As in the web app, administrators may make it one of the channels
-    // that new users start in, unless it is private.
-    const [default_chosen, set_default_chosen] = createSignal(false);
-    const is_default = (): boolean => privacy() !== "private" && default_chosen();
-    const has_folders = (): boolean =>
-        state.realm.zulip_feature_level >= channel_folders_feature_level;
-    const [folder_id, set_folder_id] = create_form_value<number | null>(() => {
-        const requested = props.folder_id;
-        return requested !== undefined && state.channel_folders[requested]?.is_archived === false
-            ? requested
-            : null;
+    const settings = create_new_channel_settings({
+        name: untrack(() => props.initial_name),
+        folder_id: () => props.folder_id,
     });
-    const has_default_push = (): boolean =>
-        state.realm.zulip_feature_level >= channel_default_push_feature_level;
-    const [default_push, set_default_push] = createSignal(false);
-    const has_code_language = (): boolean =>
-        state.realm.zulip_feature_level >= channel_code_language_feature_level;
-    const [code_language, set_code_language] = createSignal("");
-    const [permissions, set_permissions] = create_form_value(() =>
-        default_channel_permissions(state),
-    );
-    // The setting is missing on servers that do not have it.
-    const history_needs_topics_permission = (): boolean => {
-        const value = permissions().group_settings["can_create_topic_group"];
-        return value !== undefined && !everyone_can_create_topics(state, value);
-    };
+    const {name, privacy, permissions} = settings;
     const texts = create_picker_texts();
     const [step, set_step] = createSignal<Step>("settings");
     // The creator to start with, as in the web app.
@@ -276,37 +181,17 @@ export function CreateChannelForm(props: {
     }
 
     async function create(): Promise<void> {
-        const trimmed = name().trim();
-        const chosen = privacy();
-        const folder = folder_id();
-        const {group_settings, topics_policy, retention_choice, retention_days} = permissions();
-        const retention = retention_request_value(retention_choice, retention_days);
-        if (chosen === undefined) {
+        const request = settings.request();
+        if (request === undefined) {
             return;
         }
-        set_creating_name(trimmed);
+        set_creating_name(request.name);
         try {
-            await actions.create_channel({
-                name: trimmed,
-                description: description().trim(),
-                invite_only: chosen === "private",
-                is_web_public: chosen === "web_public",
-                history_public_to_subscribers: is_history_public(),
-                principals: subscriber_ids(),
-                announce: announce(),
-                is_default_stream: is_default(),
-                ...(folder !== null && {folder_id: folder}),
-                ...(code_language() !== "" && {default_code_block_language: code_language()}),
-                ...(default_push() && {default_push_notifications: true}),
-                ...(topics_policy !== "inherit" && {topics_policy}),
-                ...(retention !== undefined &&
-                    retention !== "realm_default" && {message_retention_days: retention}),
-                group_settings,
-            });
+            await actions.create_channel({...request, principals: subscriber_ids()});
         } catch (error) {
             set_creating_name(undefined);
-            if (is_refused_for_name(error, trimmed)) {
-                set_hidden_channel_name(trimmed);
+            if (is_refused_for_name(error, request.name)) {
+                set_hidden_channel_name(request.name);
                 set_step("settings");
                 return;
             }
@@ -334,106 +219,15 @@ export function CreateChannelForm(props: {
                         conflicting_channel={conflicting_channel()}
                         is_hidden_channel={is_hidden_channel()}
                         on_input={(value) => {
-                            set_name(value);
+                            settings.set_name(value);
                             set_show_empty_error(false);
                         }}
                         on_rename={set_renaming}
                     />
-                    <div class="create-channel-field">
-                        <label class="create-channel-label" for={description_id}>
-                            {$t({defaultMessage: "Channel description"})}
-                        </label>
-                        <input
-                            id={description_id}
-                            class="field-input"
-                            type="text"
-                            autocomplete="off"
-                            maxlength={state.realm.max_stream_description_length}
-                            onInput={(event) => {
-                                set_description(event.currentTarget.value);
-                            }}
-                        />
-                    </div>
-                    <ChannelPrivacyField
-                        privacies={privacies()}
-                        value={privacy()}
-                        on_change={(value) => {
-                            set_chosen_privacy(value);
-                            if (value !== "private") {
-                                set_history_public(true);
-                            }
-                        }}
-                    />
-                    <Show when={known_announcements()}>
-                        {(channel) => (
-                            <SettingsCheckbox
-                                label={$t(
-                                    {defaultMessage: "Announce new channel in #{channel_name}"},
-                                    {channel_name: channel().name},
-                                )}
-                                help_url="/help/configure-automated-notices#new-channel-announcements"
-                                checked={announce()}
-                                disabled={privacy() === "private"}
-                                on_change={set_announce_chosen}
-                            />
-                        )}
-                    </Show>
-                    <Show when={privacy() === "private"}>
-                        <SettingsCheckbox
-                            label={$t({
-                                defaultMessage:
-                                    "Subscribers can view messages sent before they joined",
-                            })}
-                            help_url="/help/channel-permissions#private-channels"
-                            checked={history_public()}
-                            disabled={history_needs_topics_permission()}
-                            disabled_reason={history_needs_topics_reason()}
-                            on_change={set_history_public}
-                        />
-                    </Show>
-                    <Show when={is_organization_admin(state)}>
-                        <SettingsCheckbox
-                            label={$t({defaultMessage: "Default channel for new users"})}
-                            help_url="/help/set-default-channels-for-new-users"
-                            checked={is_default()}
-                            disabled={privacy() === "private"}
-                            disabled_reason={$t({
-                                defaultMessage:
-                                    "Private channels cannot be default channels for new users.",
-                            })}
-                            on_change={set_default_chosen}
-                        />
-                    </Show>
-                    <Show when={has_default_push() && is_organization_admin(state)}>
-                        <DefaultPushNotificationsField
-                            checked={default_push()}
-                            on_change={set_default_push}
-                        />
-                    </Show>
-                    <Show when={has_folders()}>
-                        <ChannelFolderField
-                            id={folder_field_id}
-                            folder_id={folder_id()}
-                            saved_folder_id={null}
-                            on_change={set_folder_id}
-                        />
-                    </Show>
-                    <Show when={has_code_language()}>
-                        <CodeLanguageField
-                            id={code_language_id}
-                            value={code_language()}
-                            on_change={set_code_language}
-                        />
-                    </Show>
-                    <CreateChannelPermissions
-                        permissions={permissions()}
-                        on_text_change={(name, has_text) => {
-                            texts.on_text_change(name)(has_text);
-                        }}
-                        is_private={privacy() === "private"}
-                        history_public={is_history_public()}
-                        on_change={(changes) => {
-                            set_permissions({...permissions(), ...changes});
+                    <NewChannelSettingsFields
+                        settings={settings}
+                        on_text_change={texts.on_text_change}
+                        on_permissions_change={() => {
                             set_request_error(undefined);
                         }}
                     />
