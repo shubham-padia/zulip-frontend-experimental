@@ -43,6 +43,7 @@ test("saves a draft on close, syncs it, restores it and deletes it", async ({pag
     await expect(textarea).toBeFocused();
     await textarea.press("Escape");
 
+    await page.getByRole("button", {name: "More views"}).click();
     await page
         .getByRole("link", {name: /^Drafts/u})
         .first()

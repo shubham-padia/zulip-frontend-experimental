@@ -285,6 +285,17 @@ export function view_hotkey(view: BuiltInView): string[] {
     }
 }
 
+// The views that the sidebar always lists. The other pinned ones wait
+// behind "More views".
+const leading_views = new Set<BuiltInView>(["inbox", "recent", "combined_feed", "mentions"]);
+
+// The views that "More views" shows and "Fewer views" hides, or none if
+// it would hide only one, whose place it would take.
+export function foldable_views(views: SidebarView[]): SidebarView[] {
+    const foldable = views.filter((view) => !leading_views.has(view.id));
+    return foldable.length > 1 ? foldable : [];
+}
+
 // The views that the collapsed views section shows as icons beside
 // its title, as the web app's get_built_in_primary_condensed_views:
 // the first five, the prioritized ones first. Unpinned views are in

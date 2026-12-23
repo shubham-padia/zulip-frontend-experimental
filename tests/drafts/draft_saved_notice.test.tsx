@@ -70,6 +70,19 @@ it("says Saved as draft beside the number of drafts, for a moment", () => {
     expect(rendered.container.querySelector(".draft-saved-notice")).toBeNull();
 });
 
+it("points at the row of the less used views while it hides the drafts", () => {
+    const rendered = mount(new DOMRect(200, 100, 20, 16));
+    const fold_toggle = document.createElement("button");
+    fold_toggle.className = "views-fold-toggle";
+    fold_toggle.setAttribute("aria-expanded", "false");
+    fold_toggle.getBoundingClientRect = () => new DOMRect(10, 200, 240, 30);
+    rendered.container.querySelector(":scope [data-view]")!.replaceWith(fold_toggle);
+    save_draft(rendered);
+    const notice = rendered.container.querySelector<HTMLElement>(".draft-saved-notice");
+    expect(notice?.style.left).toBe("258px");
+    expect(notice?.style.top).toBe("215px");
+});
+
 it("says nothing while the left sidebar is hidden", () => {
     const rendered = mount(new DOMRect(0, 0, 0, 0));
     save_draft(rendered);

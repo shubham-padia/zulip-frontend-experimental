@@ -61,6 +61,9 @@ test("the left sidebar views' menus change settings, mark read and delete drafts
     await expect(dialog).toBeHidden();
     await expect(inbox_count).toHaveText("");
 
+    // The less used views wait behind a row.
+    await sidebar.getByRole("button", {name: "More views"}).click();
+
     // The starred messages' menu shows and hides their count.
     const starred_row = sidebar.locator(".view-item[data-view='starred']");
     await starred_row.hover();

@@ -1,0 +1,61 @@
+/* The views need no heading while they are open: they are the first rows
+   of the sidebar. Screen readers still find it, and it shows for the
+   keyboard. */
+.views-section:not(.left-sidebar-section-collapsed)
+    > .left-sidebar-section-header:not(:focus-within, :has([data-row-cursor])) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.views-fold-item {
+    position: relative;
+}
+
+.views-fold-icon {
+    transition: transform 260ms var(--easing-frosted);
+
+    [aria-expanded="true"] > & {
+        transform: rotate(180deg);
+    }
+}
+
+/* In the place of the other rows' menu buttons. */
+.views-collapse-button {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 2px;
+    display: grid;
+    place-items: center;
+    width: calc(var(--scaled-px) * 24);
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-popover-menu-item);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: opacity 120ms;
+
+    &:hover {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    @media (hover: hover) {
+        .views-fold-item:not(:hover, :focus-within) > & {
+            opacity: 0;
+        }
+    }
+}
+
+.views-collapse-icon {
+    width: calc(var(--scaled-px) * 15);
+    height: calc(var(--scaled-px) * 15);
+}

@@ -5,11 +5,13 @@ import {compose_drafts} from "../../src/compose/compose_drafts.ts";
 import type {ComposeRequest} from "../../src/compose/compose_state.ts";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {LeftSidebar} from "../../src/left_sidebar/left_sidebar.tsx";
+import {SHOWS_MORE_VIEWS_KEY} from "../../src/left_sidebar/views_section.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
 import type {AppState, WebChannelDefaultView} from "../../src/state/types.ts";
 import {add_unread, count_unread_topics, remove_unread} from "../../src/state/unread.ts";
 import {set_user_status} from "../../src/state/user_status.ts";
+import {save} from "../../src/storage/local_storage.ts";
 import {
     make_app_state,
     make_channel,
@@ -25,6 +27,11 @@ let dispose: (() => void) | undefined;
 beforeAll(() => {
     // jsdom does not lay out, so it has no scrollIntoView.
     Element.prototype.scrollIntoView = vi.fn();
+});
+
+// Most tests look at every view.
+beforeEach(() => {
+    save(SHOWS_MORE_VIEWS_KEY, true);
 });
 
 afterEach(() => {
@@ -361,6 +368,72 @@ it("shows the main views' icons while the views are collapsed", () => {
     // As in Zulip, the current view's row stays.
     set_narrow({kind: "mentions"});
     expect(shown_rows()).toEqual(["Mentions"]);
+});
+
+describe("the less used views", () => {
+    const shown_names = (container: HTMLElement): string[] =>
+        view_rows(container).map((row) => row_text(row).name);
+    const fold_toggle = (container: HTMLElement): HTMLElement | null =>
+        container.querySelector(".views-fold-toggle");
+    const leading_names = ["Inbox", "Recent conversations", "Combined feed", "Mentions"];
+    const less_used_names = ["Reactions", "Starred messages", "Drafts"];
+
+    beforeEach(() => {
+        localStorage.removeItem(SHOWS_MORE_VIEWS_KEY);
+    });
+
+    it("wait behind a row, which stays open across reloads", () => {
+        const {container} = render_sidebar(undefined);
+        expect(shown_names(container)).toEqual(leading_names);
+        expect(fold_toggle(container)!.textContent).toBe("More views");
+        expect(fold_toggle(container)!.getAttribute("aria-expanded")).toBe("false");
+        fold_toggle(container)!.click();
+        flush();
+        expect(shown_names(container)).toEqual([...leading_names, ...less_used_names]);
+        expect(fold_toggle(container)!.textContent).toBe("Fewer views");
+
+        dispose?.();
+        const reloaded = render_sidebar(undefined).container;
+        expect(shown_names(reloaded)).toEqual([...leading_names, ...less_used_names]);
+        fold_toggle(reloaded)!.click();
+        flush();
+        expect(shown_names(reloaded)).toEqual(leading_names);
+    });
+
+    it("show while they are open, and in a search", () => {
+        const {container, set_narrow} = render_sidebar({kind: "starred"});
+        expect(shown_names(container)).toEqual([...leading_names, "Starred messages"]);
+        set_narrow(undefined);
+        expect(shown_names(container)).toEqual(leading_names);
+        filter(container, "draft");
+        expect(shown_names(container)).toEqual(["Drafts"]);
+        expect(fold_toggle(container)).toBeNull();
+    });
+
+    it("need no row to show a single one", () => {
+        const {container, set_state} = render_sidebar(undefined);
+        set_state((draft) => {
+            unpin(draft, "drafts");
+        });
+        // The unpinned views come with the others.
+        expect(shown_names(container)).not.toContain("Other views");
+        set_state((draft) => {
+            unpin(draft, "narrow/is/starred");
+        });
+        expect(fold_toggle(container)).toBeNull();
+        expect(shown_names(container)).toEqual([...leading_names, "Reactions", "Other views"]);
+    });
+
+    it("have the button that collapses the section beside their row", () => {
+        const {container} = render_sidebar(undefined);
+        const button = container.querySelector<HTMLElement>(".views-collapse-button")!;
+        expect(button.getAttribute("aria-label")).toBe("Collapse views");
+        button.click();
+        flush();
+        const heading = section_toggle(container, "Views");
+        expect(heading.getAttribute("aria-expanded")).toBe("false");
+        expect(document.activeElement).toBe(heading);
+    });
 });
 
 it("hides the starred count unless the user shows it", () => {

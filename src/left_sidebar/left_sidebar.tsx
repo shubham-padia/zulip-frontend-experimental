@@ -635,6 +635,7 @@ export function LeftSidebar(props: {
                                             views={views()}
                                             condensed_views={condensed_views()}
                                             has_more_views={has_more_views()}
+                                            is_searching={search_term() !== ""}
                                             current_view={current_view()}
                                             collapsed={is_collapsed("views")}
                                             on_toggle={() => {

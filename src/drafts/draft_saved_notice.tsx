@@ -19,10 +19,13 @@ export const draft_saved_notice_ms = 3000;
 const gap_px = 8;
 
 // The left sidebar's number of drafts, or its Drafts row while there
-// is no number yet. Undefined while the sidebar is hidden, or past
-// the edge of the screen, as on a phone.
+// is no number yet, or the row that shows it with the less used views.
+// Undefined while the sidebar is hidden, or past the edge of the screen,
+// as on a phone.
 function anchor_element(): Element | undefined {
-    const row = document.querySelector(".left-sidebar [data-view='drafts'] .view-row");
+    const row = document.querySelector(
+        ".left-sidebar :is([data-view='drafts'] .view-row, .views-fold-toggle[aria-expanded='false'])",
+    );
     if (row === null) {
         return undefined;
     }
