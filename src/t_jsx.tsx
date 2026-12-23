@@ -6,19 +6,14 @@
 // A string or number takes the place of an {argument}.
 
 import type {JSX} from "@solidjs/web";
-import {IntlMessageFormat} from "intl-messageformat";
 
-import {intl} from "./i18n.ts";
+import {$t_parts} from "./i18n.ts";
 
 export function $t_jsx(
     descriptor: {defaultMessage: string; description?: string},
     values: Record<string, string | number | ((chunks: JSX.Element[]) => JSX.Element)>,
 ): JSX.Element {
-    // As $t, the catalogs are keyed by the English message itself.
-    const translated = intl.messages[descriptor.defaultMessage];
-    const message = typeof translated === "string" ? translated : descriptor.defaultMessage;
-    const formatted = new IntlMessageFormat(message, intl.locale).format<JSX.Element>(values);
-    return <>{formatted}</>;
+    return <>{$t_parts<JSX.Element>(descriptor, values)}</>;
 }
 
 // The tag function that most messages use.
