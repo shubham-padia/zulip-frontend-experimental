@@ -97,12 +97,7 @@ export function create_search_options(input: {
     const is_plain_text = (): boolean =>
         pills().length === 0 && text().trim() !== "" && !typed().has_operator;
     const current_view = createMemo(
-        () =>
-            new Set(
-                current_narrow_lines(input.narrow(), state.current_user_id).map((line) =>
-                    line.join(" "),
-                ),
-            ),
+        () => new Set(current_narrow_lines(input.narrow(), context).map((line) => line.join(" "))),
     );
     const [expanded, set_expanded] = createSignal((): ReadonlySet<SearchGroupKind> => {
         text();

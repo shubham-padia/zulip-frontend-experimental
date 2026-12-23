@@ -891,6 +891,14 @@ describe("get_search_suggestions, as in Zulip's tests", () => {
         expect(suggest_topics("hello channel:foobar")).toEqual([]);
         expect(suggest_topics("hello channel:")).toEqual(["hello channel:6", "hello channel:5"]);
     });
+
+    it("suggests no view of a channel the client does not know", () => {
+        const channels = {1: "office"};
+        const in_channel = (channel_id: number): string[] =>
+            make_suggest({channels, narrow: {kind: "topic", channel_id, topic: "lunch"}})("");
+        expect(in_channel(1)).toContain("channel:1 topic:lunch");
+        expect(in_channel(404)).toEqual(make_suggest({channels})(""));
+    });
 });
 
 describe("date suggestions", () => {
