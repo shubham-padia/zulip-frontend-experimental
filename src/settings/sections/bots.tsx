@@ -6,6 +6,7 @@
 // from the user list, live from realm_user events. The tab is in the
 // hash, as "#settings/bots/all-bots".
 
+import "./people_table.css";
 import "./personal_lists.css";
 import "./bots.css";
 
@@ -224,12 +225,11 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                         {
                             label: $t({defaultMessage: "Name"}),
                             sort: sort.column("full_name"),
-                            class: "settings-bots-name-column",
-                        },
-                        {
-                            label: $t({defaultMessage: "Email"}),
-                            sort: sort.column("email"),
-                            class: "settings-bots-email-column",
+                            second_sort: {
+                                label: $t({defaultMessage: "Email"}),
+                                sort: sort.column("email"),
+                            },
+                            class: "person-cell",
                         },
                         {label: $t({defaultMessage: "Role"}), sort: sort.column("role")},
                         {
