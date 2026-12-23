@@ -1,5 +1,5 @@
-// The buttons below the field of a message being edited, with how much
-// text and time is left.
+// The buttons of a message being edited, after how much text and time
+// is left.
 
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
@@ -26,27 +26,6 @@ export function MessageEditButtons(props: {
     const {state} = use_app();
     return (
         <div class="message-edit-buttons">
-            <Button
-                ref={props.save_button_ref}
-                type="submit"
-                variant="primary"
-                size="small"
-                class="message-edit-save"
-                disabled={!props.can_save}
-                data-tooltip={props.save_blocker}
-            >
-                {props.saving ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
-            </Button>
-            <Button
-                variant="secondary"
-                size="small"
-                class="message-edit-cancel"
-                onClick={() => {
-                    props.on_cancel();
-                }}
-            >
-                {$t({defaultMessage: "Cancel"})}
-            </Button>
             <ComposeLimitIndicator
                 content={props.content}
                 max_message_length={state.realm.max_message_length}
@@ -74,6 +53,27 @@ export function MessageEditButtons(props: {
                     },
                 )}
             </span>
+            <Button
+                variant="secondary"
+                size="small"
+                class="message-edit-cancel"
+                onClick={() => {
+                    props.on_cancel();
+                }}
+            >
+                {$t({defaultMessage: "Cancel"})}
+            </Button>
+            <Button
+                ref={props.save_button_ref}
+                type="submit"
+                variant="primary"
+                size="small"
+                class="message-edit-save"
+                disabled={!props.can_save}
+                data-tooltip={props.save_blocker}
+            >
+                {props.saving ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
+            </Button>
         </div>
     );
 }

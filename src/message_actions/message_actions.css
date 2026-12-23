@@ -233,58 +233,6 @@
 }
 
 /* Editing in place. */
-.message-edit-form {
-    margin: 2px 0;
-}
-
-.message-edit-textarea {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    min-height: calc(var(--scaled-px) * 64);
-    max-height: 50vh;
-    padding: 8px 10px;
-    font: inherit;
-    color: var(--color-text-default);
-    background-color: var(--color-background-input);
-    border: 1px solid var(--color-border-input-focus);
-    border-radius: var(--border-radius-button);
-    outline: 0;
-    box-shadow: var(--box-shadow-input-focus);
-    resize: vertical;
-
-    &[readonly] {
-        border-color: var(--color-line-strong);
-        box-shadow: none;
-    }
-}
-
-.message-edit-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-top: 6px;
-}
-
-.message-edit-hint {
-    margin-inline-start: auto;
-    font-size: calc(var(--scaled-px) * 12);
-    white-space: nowrap;
-    color: var(--color-text-muted);
-
-    /* The keys of a keyboard, which a phone doesn't have. */
-    @media (hover: none) {
-        display: none;
-    }
-}
-
-.message-edit-error {
-    margin: 6px 0 0;
-    font-size: calc(var(--scaled-px) * 13);
-    color: var(--color-danger);
-}
-
 /* The move dialog. */
 .message-move-dialog {
     /* An amber note, as the web app's warning banners. */
