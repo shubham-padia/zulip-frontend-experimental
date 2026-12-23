@@ -190,7 +190,8 @@ export function SaveDiscardButtons(props: {
                         <SettingsButton
                             variant="brand"
                             size="compact"
-                            disabled={saving() || props.save_disabled === true}
+                            disabled={props.save_disabled === true}
+                            busy={saving()}
                             on_click={() => {
                                 if (props.confirm_save === undefined) {
                                     void save();
