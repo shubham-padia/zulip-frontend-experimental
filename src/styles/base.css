@@ -83,6 +83,19 @@ body {
     white-space: nowrap;
 }
 
+/* The label of a button that is only its icon on narrow screens. */
+@media (width < 600px) {
+    .visually-hidden-narrow {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 /* What logical properties don't cover in a right-to-left language:
    the sign of a move or turn along the line, transform-origin, and
    the edges of a screen with a notch, which stay where they are. */
