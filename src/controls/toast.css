@@ -2,15 +2,19 @@
    compose box, for what just happened and a way to undo or see it. */
 
 @layer shared {
-    .toast-region {
+    .toast-stack {
         position: fixed;
         /* The closed compose box, and a gap. */
         bottom: calc(var(--scaled-px) * 70 + env(safe-area-inset-bottom));
         inset-inline: 16px;
         z-index: 300;
         display: grid;
-        justify-items: center;
         pointer-events: none;
+    }
+
+    .toast-region {
+        display: grid;
+        justify-items: center;
     }
 
     .toast {
@@ -20,6 +24,7 @@
         box-sizing: border-box;
         max-width: min(100%, var(--scaled-px) * 560);
         min-height: calc(var(--scaled-px) * 40);
+        margin-block-start: 8px;
         padding: 8px 14px;
         font-size: calc(var(--scaled-px) * 14);
         line-height: 1.4;
