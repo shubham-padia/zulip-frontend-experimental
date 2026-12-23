@@ -214,7 +214,7 @@
 /* A label that wraps leaves room for its help link beside it, which
    would otherwise go on a line of its own. */
 .settings-checkbox-label:has(+ .help-link) {
-    max-width: calc(100% - 20px);
+    max-width: calc(100% - var(--scaled-px) * 14 - 8px);
 }
 
 .settings-checkbox-description {
