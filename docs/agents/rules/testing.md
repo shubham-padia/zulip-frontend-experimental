@@ -14,6 +14,10 @@ Adapted from zulip/zulip's testing docs and `.claude/rules/testing.md`
 - `*.test.ts` runs without a page, which is much faster. A test there
   that needs one starts with `// @vitest-environment jsdom`, and
   `*.test.tsx`, for components, always has one.
+- The suite must stay fast, or people stop running it. Each test file
+  runs in a context of its own, where `window.location` cannot be
+  replaced: mock `src/leave_page.ts` to see where the app went, and
+  read `window.location.hash` for links within the app.
 - Tests run offline. Build fixtures from the documented API
   (`zerver/openapi/zulip.yaml` examples), never a live server.
 - Mock time explicitly; tests must be deterministic.
