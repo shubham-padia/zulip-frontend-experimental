@@ -1,10 +1,12 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {NarrowCanonicalTerm} from "../../src/narrow_terms.ts";
+import {convert_suggestion_to_term, parse_search_string} from "../../src/narrow_terms.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {date_pill_name, try_match_operand_with_date} from "../../src/search/date_suggestions.ts";
 import {get_search_suggestions} from "../../src/search/search_suggestions.ts";
 import {make_narrow_url_context} from "../../src/state/narrow_url_context.ts";
+import type {User} from "../../src/state/types.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
@@ -549,6 +551,331 @@ describe("get_search_suggestions", () => {
 
     it("keeps valid terms typed before the last one", () => {
         expect(suggest("is:starred has:li")).toEqual(["is:starred has:link"]);
+    });
+});
+
+describe("get_search_suggestions, as in Zulip's tests", () => {
+    const me = make_user({user_id: 41, full_name: "Me Myself"});
+    const bob = make_user({user_id: 42, full_name: "Bob Roberts"});
+    const ted = make_user({user_id: 101, full_name: "Ted Smith"});
+    const alice = make_user({user_id: 102, full_name: "Alice Ignore"});
+    const jeff = make_user({user_id: 103, full_name: "Jeff Zoolipson"});
+
+    // An organization with these people and more, and channels as
+    // their ids and names.
+    function make_suggest(
+        options: {
+            channels?: Record<number, string>;
+            topics?: Record<number, string[]>;
+            more_users?: User[];
+            narrow?: Narrow;
+        } = {},
+    ): (text: string, pills?: string) => string[] {
+        const users = [me, bob, ted, alice, jeff, ...(options.more_users ?? [])];
+        const people_state = make_app_state({
+            current_user_id: me.user_id,
+            users: Object.fromEntries(users.map((user) => [user.user_id, user])),
+            channels: Object.fromEntries(
+                Object.entries(options.channels ?? {}).map(([id, name]) => [
+                    id,
+                    make_channel({stream_id: Number(id), name}),
+                ]),
+            ),
+            // Newest first.
+            topics: Object.fromEntries(
+                Object.entries(options.topics ?? {}).map(([id, topics]) => [
+                    id,
+                    topics.map((topic, i) => ({topic, max_message_id: 100 - i})),
+                ]),
+            ),
+        });
+        const people_context = make_narrow_url_context(people_state);
+        return (text, pills = "") =>
+            get_search_suggestions({
+                pill_terms: parse_search_string(pills).map((term) =>
+                    convert_suggestion_to_term(term, people_context)!,
+                ),
+                text,
+                narrow: options.narrow,
+                state: people_state,
+                context: people_context,
+                get_recency: () => build_recency(people_state),
+                load_channel_topics,
+            });
+    }
+
+    it.each([
+        ["sender:Ted Smith", ["sender:101"]],
+        ["mentions:Ted Smith", ["mentions:101"]],
+        ["dm:Ted Smith", ["dm:101"]],
+        ["dm-including:Ted Smith", ["dm-including:101"]],
+        ["dm:Ted Smith, Alice Ignore", ["dm:101,102"]],
+        ["dm:Ted Smith,Alice Ignore", ["dm:101,102"]],
+        ["dm-including:Ted Smith, Alice Ignore", ["dm-including:101,102"]],
+        ["dm-including:Ted Smith,Alice Ignore", ["dm-including:101,102"]],
+        ["Ted ", ["Ted", "dm:101", "sender:101", "dm-including:101", "mentions:101"]],
+        ["sender:ted sm", ["sender:101"]],
+        ["sender:nobody@tulip.com new", []],
+        ["dm:invalid@zulip.com,Smit", []],
+        ["-sender:te", ["-sender:101"]],
+        ["-dm:t", ["is:dm -dm:101"]],
+    ])("completes full names in %s", (text, expected) => {
+        expect(make_suggest()(text)).toEqual(expected);
+    });
+
+    it.each([
+        ["is:dm", ["is:dm", "dm:102", "dm:42", "dm:103", "dm:41", "dm:101"]],
+        ["is:pr", ["is:dm"]],
+        ["pm-with", ["pm-with", "dm:"]],
+        ["pm-with:t", ["dm:101"]],
+        ["from:101", ["sender:101"]],
+        ["from", ["from", "sender:", "sender:41"]],
+        ["-from", ["-from", "-sender:", "-sender:41"]],
+        ["is:unread from:ted", ["is:unread sender:101"]],
+        ["st", ["st", "channels:", "channel:", "is:starred"]],
+        ["sent", ["sent", "sender:41"]],
+        ["-sent", ["-sent", "-sender:41"]],
+    ])("knows the earlier and other names in %s", (text, expected) => {
+        expect(make_suggest()(text)).toEqual(expected);
+    });
+
+    it.each([
+        ["fred", ["fred"]],
+        ["has:attachment has:attachment", ["has:attachment"]],
+        ["is:dm near:3", ["is:dm near:3"]],
+        ["dm:101 near:3", ["dm:101 near:3"]],
+        ["is:alerted sender:101", ["is:alerted sender:101"]],
+        [
+            "is:starred has:link is:dm al",
+            [
+                "is:starred has:link is:dm al",
+                "is:starred has:link is:dm is:alerted",
+                "is:starred has:link is:dm dm:102",
+                "is:starred has:link is:dm sender:102",
+                "is:starred has:link is:dm dm-including:102",
+                "is:starred has:link is:dm mentions:102",
+            ],
+        ],
+        ["-h", ["-h", "-has:link", "-has:image", "-has:attachment", "-has:reaction"]],
+        ["ch", ["ch", "channels:", "channel:"]],
+    ])("goes on after the terms before in %s", (text, expected) => {
+        expect(make_suggest()(text)).toEqual(expected);
+    });
+
+    it("adds to a group conversation, but not the user themselves", () => {
+        const suggest_group = make_suggest({channels: {66: "misc"}});
+        expect(suggest_group("alice", "dm:42")).toEqual([
+            "dm:42 alice",
+            "dm:42,102",
+            "dm:42 sender:102",
+            "dm:42 dm-including:102",
+            "dm:42 mentions:102",
+        ]);
+        expect(suggest_group("alice", "pm-with:42")[1]).toBe("dm:42,102");
+        expect(suggest_group("my", "dm:101")).toEqual([
+            "dm:101 my",
+            "dm:101 sender:41",
+            "dm:101 dm-including:41",
+            "dm:101 mentions:41",
+        ]);
+        expect(suggest_group("Smit", "is:starred has:link dm:42")[1]).toBe(
+            "is:starred has:link dm:42,101",
+        );
+        // No direct message is in a channel.
+        expect(suggest_group("channel:66 has:link dm:42,Smit")).toEqual([]);
+    });
+
+    it("finds names with diacritics without typing them", () => {
+        const terry = make_user({user_id: 202, full_name: "Bob Térry"});
+        const suggest_terry = make_suggest({more_users: [terry]});
+        expect(suggest_terry("te")).toEqual([
+            "te",
+            "dm:202",
+            "dm:101",
+            "sender:202",
+            "sender:101",
+            "dm-including:202",
+            "dm-including:101",
+            "mentions:202",
+            "mentions:101",
+        ]);
+    });
+
+    it("matches the start of any word of a channel's name", () => {
+        const channels = {1: "project-design-planning", 2: "web_design", 3: "team/design"};
+        const suggest_design = make_suggest({channels});
+        const all = ["channel:1", "channel:3", "channel:2"];
+        expect(suggest_design("design")).toEqual(["design", ...all]);
+        expect(suggest_design("channel:DES")).toEqual(all);
+        expect(suggest_design("-channel:DES")).toEqual(all.map((term) => `-${term}`));
+        expect(suggest_design("channel:design-plan")).toEqual(["channel:1"]);
+        expect(suggest_design("channel:dés")).toEqual(all);
+        expect(suggest_design("esign")).toEqual(["esign"]);
+        // Names that start with the text go first.
+        expect(make_suggest({channels: {...channels, 4: "design reviews"}})("channel:des")).toEqual(
+            ["channel:4", ...all],
+        );
+    });
+
+    it("suggests more channels than the one typed in full", () => {
+        const suggest_core = make_suggest({channels: {1: "core", 2: "core team", 3: "dev-core"}});
+        const all = ["channel:1", "channel:2", "channel:3"];
+        expect(suggest_core("channel:core")).toEqual(all);
+        expect(suggest_core("channel:cor")).toEqual(all);
+        // A space at the end changes nothing.
+        expect(suggest_core("channel:core ")).toEqual(all);
+    });
+
+    it("reads a number as a channel's id and as the start of a name", () => {
+        const channels = {7: "Venice", 8: "7th floor", 9: "release-7"};
+        expect(make_suggest({channels})("channel:7")).toEqual(["channel:7", "channel:8"]);
+        expect(make_suggest({channels})("channel:7th")).toEqual(["channel:8"]);
+        expect(make_suggest({channels})("channel:7th fl")).toEqual(["channel:8", "fl"]);
+        // A name that goes on matches better than the id.
+        expect(
+            make_suggest({channels: {...channels, 10: "Venice beach"}})("channel:Venice"),
+        ).toEqual(["channel:7", "channel:10", "channel:8"]);
+        expect(
+            make_suggest({channels: {15: "lobby", 16: "15 test", 17: "release-15 test"}})(
+                "channel:15 test",
+            ),
+        ).toEqual(["channel:16", "channel:15 test"]);
+    });
+
+    it("reads words after a channel as its name, an operator or text", () => {
+        const suggest_words = make_suggest({
+            channels: {
+                1: "automated",
+                2: "automated testing",
+                3: "Q1 automated testing",
+                4: "deploy",
+                5: "deploy hooks",
+            },
+            topics: {1: ["release prep"]},
+        });
+        expect(suggest_words("channel:automated testing")).toEqual([
+            "channel:2",
+            "channel:1 testing",
+            "channel:3",
+        ]);
+        expect(suggest_words("channel:Q1 automated")).toEqual([
+            "channel:3",
+            "automated",
+            "channel:1",
+            "channel:2",
+        ]);
+        expect(suggest_words("channel:nonexistent foo")).toEqual(["foo"]);
+        expect(suggest_words("channel:automated nonexistent")).toEqual(["channel:1 nonexistent"]);
+        expect(suggest_words("channel:automated release")).toEqual([
+            "channel:1 release",
+            "channel:1 topic:release+prep",
+        ]);
+        expect(suggest_words("channel:automated se")).toEqual([
+            "channel:1 sender:",
+            "channel:1 sender:41",
+            "channel:1 se",
+        ]);
+        // The name of a channel is likelier than a new operator.
+        expect(suggest_words("channel:deploy h")).toEqual([
+            "channel:5",
+            "channel:4 has:link",
+            "channel:4 has:image",
+            "channel:4 has:attachment",
+            "channel:4 has:reaction",
+            "channel:4 h",
+        ]);
+        // No second channel, and none in direct messages.
+        expect(suggest_words("channel:automated testing", "channel:1")).toEqual([
+            "channel:1 testing",
+        ]);
+        expect(suggest_words("channel:automated testing", "is:dm")).toEqual([
+            "is:dm channel:1 testing",
+        ]);
+    });
+
+    it("takes quotes around a channel's name, closed or not", () => {
+        const suggest_help = make_suggest({channels: {1: "office", 2: "dev help"}});
+        expect(suggest_help('channel:"dev he"')).toEqual(["channel:2"]);
+        expect(suggest_help('channel:"dev h')).toEqual(["channel:2"]);
+    });
+
+    it("reads words after a topic as its name, an operator or text", () => {
+        const suggest_topics = make_suggest({
+            channels: {1: "releases"},
+            topics: {1: ["✔ release docs", "release hotfix", "release notes"]},
+        });
+        expect(suggest_topics("topic:release notes")).toEqual([
+            "channel:1 topic:release+notes",
+            "topic:release notes",
+        ]);
+        expect(suggest_topics("topic:release h")).toEqual([
+            "channel:1 topic:release+hotfix",
+            "topic:release has:link",
+            "topic:release has:image",
+            "topic:release has:attachment",
+            "topic:release has:reaction",
+            "topic:release h",
+        ]);
+        expect(suggest_topics("topic:release docs")).toEqual([
+            "channel:1 topic:✔+release+docs",
+            "topic:release docs",
+        ]);
+        expect(suggest_topics("topic:release notes", "is:dm")).toEqual([
+            "is:dm topic:release notes",
+        ]);
+    });
+
+    it("finds the best topic of another channel beside many of this one", () => {
+        const old_topics = Array.from({length: 10}, (_, i) => `old release notes ${10 - i}`);
+        const suggest_topics = make_suggest({
+            channels: {1: "core team", 2: "releases"},
+            topics: {1: old_topics, 2: ["release notes"]},
+            narrow: {kind: "channel", channel_id: 1},
+        });
+        expect(suggest_topics("topic:release notes")).toEqual([
+            "channel:2 topic:release+notes",
+            "topic:release notes",
+            ...old_topics.map((topic) => `channel:1 topic:${topic.replaceAll(" ", "+")}`),
+        ]);
+    });
+
+    it("lists the ten newest topics by name for no text", () => {
+        const topics = {
+            5: ["test", "✔ team work", "✔ ice cream", "ignore", "team"],
+            6: ["tower", "talks", "trap", "c", "b", "a", "REXX"],
+        };
+        const channels = {5: "office", 6: "devel"};
+        const suggest_topics = make_suggest({channels, topics});
+        expect(suggest_topics("topic:")).toEqual([
+            "topic:",
+            "channel:6 topic:b",
+            "channel:6 topic:c",
+            "channel:5 topic:✔+ice+cream",
+            "channel:5 topic:ignore",
+            "channel:6 topic:talks",
+            "channel:5 topic:team",
+            "channel:5 topic:✔+team+work",
+            "channel:5 topic:test",
+            "channel:6 topic:tower",
+            "channel:6 topic:trap",
+        ]);
+        expect(suggest_topics("channel:6 -topic:re")).toEqual([
+            "channel:6 -topic:re",
+            "channel:6 -topic:REXX",
+        ]);
+        expect(suggest_topics("topic:", "-channel:5 -channel:6")).toEqual([
+            "-channel:5 -channel:6 topic:",
+        ]);
+        for (const text of [
+            "topic:staplers channel:5",
+            "is:dm channel:6 topic:",
+            "topic:REXX channel:6 topic:",
+        ]) {
+            expect(suggest_topics(text)).toEqual([text]);
+        }
+        expect(suggest_topics("channel:foobar")).toEqual([]);
+        expect(suggest_topics("hello channel:foobar")).toEqual([]);
+        expect(suggest_topics("hello channel:")).toEqual(["hello channel:6", "hello channel:5"]);
     });
 });
 
