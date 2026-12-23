@@ -80,18 +80,18 @@ export function apply_peer_change(
     }
 }
 
-// Applies the fetched list of a channel's subscribers.
+// Applies the fetched list of a channel's subscribers, except where an
+// event changed one since.
 export function set_channel_subscribers(
     subscribers: ChannelSubscribers,
     user_ids: readonly number[],
 ): void {
-    for (const user_id of user_ids) {
-        subscribers.subscribed[user_id] ??= true;
-    }
-    for (const [user_id, is_subscribed] of Object.entries(subscribers.subscribed)) {
-        if (!is_subscribed) {
-            Reflect.deleteProperty(subscribers.subscribed, user_id);
-        }
-    }
+    const subscribed: Record<number, boolean> = {
+        ...Object.fromEntries(user_ids.map((user_id) => [user_id, true] as const)),
+        ...subscribers.subscribed,
+    };
+    subscribers.subscribed = Object.fromEntries(
+        Object.entries(subscribed).filter(([, is_subscribed]) => is_subscribed),
+    );
     subscribers.status = "loaded";
 }
