@@ -556,7 +556,7 @@ export function SettingsTextInput(props: {
     label?: string;
     class?: string;
     autocomplete?: string;
-    inputmode?: "numeric";
+    inputmode?: "numeric" | "text";
     autofocus?: boolean;
     required?: boolean;
 }): JSX.Element {
