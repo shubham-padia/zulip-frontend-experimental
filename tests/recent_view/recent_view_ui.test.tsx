@@ -205,6 +205,8 @@ describe("RecentView", () => {
         const chips = [...container.querySelectorAll<HTMLButtonElement>(".recent-filter-chip")];
         expect(chips.length).toBeGreaterThan(0);
         expect(chips.every((button) => button.disabled)).toBe(true);
+        // They have no notifications to configure.
+        expect(container.querySelector("[aria-label^='Notifications are based']")).toBeNull();
     });
 
     it("lists conversations, newest first", () => {

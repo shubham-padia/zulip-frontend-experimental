@@ -202,9 +202,9 @@ function TopicActions(props: {conversation: RecentTopic}): JSX.Element {
         get_topic_visibility_policy(state, props.conversation.channel_id, props.conversation.topic);
     return (
         <>
-            {/* As in the web app, an archived channel's topics have no
-                visibility button. */}
-            <Show when={channel()?.is_archived !== true}>
+            {/* As in the web app, neither a spectator nor an archived
+                channel's topics have a visibility button. */}
+            <Show when={!state.is_spectator && channel()?.is_archived !== true}>
                 <VisibilityPolicyButton
                     policy={policy()}
                     channel={channel()}
