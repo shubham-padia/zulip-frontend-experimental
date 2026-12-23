@@ -7,11 +7,10 @@ import "./phone_bar.css";
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
 import {$t} from "../i18n.ts";
 import {
     ArrowLeftIcon,
-    ChannelIcon,
     EditIcon,
     GearIcon,
     LogInIcon,
@@ -22,7 +21,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {SearchBox} from "../search/search_box.tsx";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, subscription_color} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 
@@ -67,14 +66,6 @@ function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
               : (channel()?.name ?? "");
     const topic_is_empty = (): boolean =>
         props.narrow.kind === "topic" && props.narrow.topic === "";
-    const channel_mark = (channel: ChannelInfo): JSX.Element => (
-        <span
-            class="phone-bar-channel-icon"
-            style={{color: vivid_channel_color(subscription_color(state, channel.stream_id))}}
-        >
-            <ChannelIcon class="app-icon" channel={channel} />
-        </span>
-    );
     return (
         <h1 class="phone-bar-title">
             <Show
@@ -96,7 +87,11 @@ function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
                     >
                         <span class="phone-bar-name-line">
                             <Show when={props.narrow.kind === "channel"}>
-                                {channel_mark(channel())}
+                                <ChannelColorIcon
+                                    class="phone-bar-channel-icon"
+                                    icon_class="app-icon"
+                                    channel={channel()}
+                                />
                             </Show>
                             <span
                                 dir="auto"
@@ -110,7 +105,11 @@ function ConversationTitle(props: {narrow: Narrow}): JSX.Element {
                         </span>
                         <Show when={props.narrow.kind === "topic"}>
                             <span class="phone-bar-channel">
-                                {channel_mark(channel())}
+                                <ChannelColorIcon
+                                    class="phone-bar-channel-icon"
+                                    icon_class="app-icon"
+                                    channel={channel()}
+                                />
                                 <span dir="auto" class="phone-bar-channel-name">
                                     {channel().name}
                                 </span>
