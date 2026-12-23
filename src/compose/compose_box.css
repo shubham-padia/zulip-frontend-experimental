@@ -308,6 +308,11 @@
     font-size: calc(var(--base-font-size-px) - 3px);
     line-height: 1.25;
     color: var(--color-compose-missing-field-border);
+
+    & a {
+        color: inherit;
+        text-decoration: underline;
+    }
 }
 
 .compose-send-icon {
