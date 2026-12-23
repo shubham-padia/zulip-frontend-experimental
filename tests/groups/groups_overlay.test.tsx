@@ -1075,7 +1075,18 @@ describe("GroupsOverlay", () => {
             )!,
             "othello",
         );
+        // Going back and on again keeps the members, and Enter creates.
+        container.querySelector<HTMLButtonElement>(".create-group-back")!.click();
+        flush();
+        expect(document.activeElement).toBe(
+            container.querySelector(":scope .create-group-form .field-input"),
+        );
         submit();
+        const members = container.querySelector<HTMLInputElement>(
+            ":scope .create-group-form .member-pill-input",
+        )!;
+        expect(document.activeElement).toBe(members);
+        members.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true}));
         await next_task();
         expect(actions.calls).toEqual([
             [

@@ -49,6 +49,8 @@ export function CreateGroupMembers(props: {
     chosen: ChosenMembers;
     on_change: (chosen: ChosenMembers) => void;
     on_text_change: (has_text: boolean) => void;
+    // For an Enter in the empty input.
+    on_submit: () => void;
     // While the group is created, so that the preview stays as sent.
     disabled: boolean;
 }): JSX.Element {
@@ -82,6 +84,7 @@ export function CreateGroupMembers(props: {
                         props.on_change({...props.chosen, selection});
                     }}
                     on_text_change={props.on_text_change}
+                    on_submit={props.on_submit}
                     groups={subgroup_candidates()}
                     allow_channels
                     allow_expand
