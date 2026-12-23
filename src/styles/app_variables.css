@@ -106,6 +106,12 @@
         color-mix(in srgb, currentcolor 12%, transparent),
         color-mix(in srgb, currentcolor 24%, transparent)
     );
+    /* A channel's icon on a tile of its color, which is too pale for it in
+       the light theme. For an element inside the one with the color. */
+    --color-tile-icon: light-dark(
+        color-mix(in srgb, currentcolor 76%, hsl(0deg 0% 0%)),
+        currentcolor
+    );
     /* Line icons on buttons, in the 24 units they are drawn in. */
     --button-icon-stroke-width: 1.8;
     /* opening_place.ts knows this height too. */

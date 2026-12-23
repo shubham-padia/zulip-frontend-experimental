@@ -82,6 +82,10 @@
         box-sizing: border-box;
         background-color: var(--color-background-title-tile);
         border-radius: var(--border-radius-title-tile);
+
+        > * {
+            color: var(--color-tile-icon);
+        }
     }
 
     .recipient-header-channel-menu {
