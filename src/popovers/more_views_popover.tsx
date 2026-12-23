@@ -64,11 +64,7 @@ export function MoreViewsPopover(props: {
             <Popover
                 anchor={props.anchor}
                 placement={props.placement}
-                label={
-                    props.condensed
-                        ? $t({defaultMessage: "Other views"})
-                        : $t({defaultMessage: "Other views"})
-                }
+                label={$t({defaultMessage: "Other views"})}
                 role="menu"
                 class="more-views-popover"
                 on_close={props.on_close}
