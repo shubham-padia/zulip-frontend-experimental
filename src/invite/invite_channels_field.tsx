@@ -2,11 +2,12 @@
 
 import type {JSX} from "@solidjs/web";
 import type {Accessor} from "solid-js";
-import {Show, createEffect, createSignal, createUniqueId} from "solid-js";
+import {Show, createSignal, createUniqueId} from "solid-js";
 
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
+import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
 
 import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
@@ -28,7 +29,7 @@ type InviteChannels = {
 };
 
 export function create_invite_channels(invite_as: Accessor<number>): InviteChannels {
-    const {state, actions} = use_app();
+    const {state} = use_app();
     const has_default_channels = (): boolean => state.realm.realm_default_streams.length > 0;
     const [use_default_channels, set_use_default_channels] = createSignal(true);
     // As in the web app, the picker starts with the default channels,
@@ -51,18 +52,8 @@ export function create_invite_channels(invite_as: Accessor<number>): InviteChann
         const ids_to_join = guest_note_channel_ids();
         return ids_to_join === undefined ? undefined : guest_visible_user_count(state, ids_to_join);
     };
-    createEffect(guest_note_channel_ids, (ids_to_join) => {
-        const channel_ids = ids_to_join ?? [];
-        for (const channel_id of channel_ids) {
-            void (async () => {
-                try {
-                    await actions.load_channel_subscribers(channel_id);
-                } catch {
-                    // The note counts the subscribers known.
-                }
-            })();
-        }
-    });
+    // The note counts the subscribers known.
+    use_channel_subscribers(() => guest_note_channel_ids() ?? []);
 
     function reset_for_role(role: number): void {
         // As in the web app, guests join only the channels listed.

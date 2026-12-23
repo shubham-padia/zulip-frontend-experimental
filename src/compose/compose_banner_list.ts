@@ -1,13 +1,14 @@
 // Which banners show above the compose box, in order.
 
 import type {Accessor} from "solid-js";
-import {createEffect, createMemo} from "solid-js";
+import {createMemo} from "solid-js";
 
 import {is_conversation_view} from "../message_feed/read_policy.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
+import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 
 import type {ComposeBanner} from "./compose_banner_text.tsx";
 import {banner_type} from "./compose_banner_text.tsx";
@@ -54,30 +55,18 @@ export function create_banner_list(options: {
     dismissed: () => ReadonlySet<string>;
     long_paste: () => LongPaste | undefined;
 }): BannerList {
-    const {state, actions} = use_app();
+    const {state} = use_app();
     const compose = compose_controller(state);
 
     const warnings = createMemo(() =>
         options.open() ? compose_warnings(options.recipient(), options.content(), state) : [],
     );
 
-    // Fetches the subscribers that the warnings need.
-    createEffect(
-        () =>
-            options.open()
-                ? channels_needing_subscribers(options.recipient(), options.content(), state)
-                : [],
-        (channel_ids) => {
-            for (const channel_id of channel_ids) {
-                void (async () => {
-                    try {
-                        await actions.load_channel_subscribers(channel_id);
-                    } catch {
-                        // The warnings then assume the worst.
-                    }
-                })();
-            }
-        },
+    // Those that the warnings need, which assume the worst without them.
+    use_channel_subscribers(() =>
+        options.open()
+            ? channels_needing_subscribers(options.recipient(), options.content(), state)
+            : [],
     );
 
     // A notice goes away once it no longer applies: the user
