@@ -71,20 +71,11 @@ export function SendMenuMainPage(props: {
         <>
             <For each={choices()}>
                 {(choice) => (
-                    <div
-                        class="popover-menu-item compose-send-menu-choice"
-                        role="menuitemradio"
-                        tabindex={-1}
-                        aria-checked={choice.enter_sends === props.enter_sends ? "true" : "false"}
-                        onClick={() => {
+                    <SendMenuItem
+                        class="compose-send-menu-choice"
+                        checked={choice.enter_sends === props.enter_sends}
+                        on_choose={() => {
                             props.on_choose_enter_sends(choice.enter_sends);
-                        }}
-                        onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                props.on_choose_enter_sends(choice.enter_sends);
-                            }
                         }}
                     >
                         <span class="compose-send-menu-radio" aria-hidden="true" />
@@ -92,7 +83,7 @@ export function SendMenuMainPage(props: {
                             <span class="compose-send-menu-major">{choice.send}</span>
                             <span class="compose-send-menu-minor">{choice.new_line}</span>
                         </span>
-                    </div>
+                    </SendMenuItem>
                 )}
             </For>
             <Show when={props.schedule}>
