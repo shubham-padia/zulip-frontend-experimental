@@ -109,7 +109,7 @@
     /* Line icons on buttons, in the 24 units they are drawn in. */
     --button-icon-stroke-width: 1.8;
     /* opening_place.ts knows this height too. */
-    --recipient-header-min-height: calc(var(--scaled-px) * 48);
+    --recipient-header-min-height: calc(var(--scaled-px) * 44);
 
     /* Corner radii. */
     --border-radius-sheet: 8px;
@@ -118,6 +118,7 @@
     /* Pictures of people. */
     --border-radius-avatar: calc(var(--scaled-px) * 8);
     --border-radius-avatar-small: 27%;
+    --border-radius-message-feed-card: 10px;
     --border-radius-title-tile: calc(var(--scaled-px) * 10);
     --border-radius-field: 6px;
     --border-radius-button: 6px;
@@ -222,7 +223,13 @@
     /* The sheet, with the messages and the user list. */
     --color-background-sheet: light-dark(
         hsl(0deg 0% 100%),
-        hsl(224deg 21% 14%)
+        hsl(223deg 26% 16%)
+    );
+    /* Behind the conversations of a feed of several, which are cards
+       on it. */
+    --color-background-behind-cards: light-dark(
+        hsl(223deg 41% 97%),
+        hsl(223deg 28% 12%)
     );
     --box-shadow-sheet:
         0 0 0 1px light-dark(transparent, hsl(0deg 0% 100% / 9%)),
@@ -333,12 +340,6 @@
        the messages under it. */
     --color-background-recipient-header: var(--color-background-sheet);
     --color-text-recipient-header: var(--color-text-default);
-    /* The one line between two conversations, so it is stronger than
-       the lines within them. */
-    --color-border-recipient-header: light-dark(
-        hsl(222deg 21% 88%),
-        hsl(222deg 17% 26%)
-    );
     --color-date: var(--color-text-muted);
     --color-new-messages-line: light-dark(
         hsl(343deg 69% 49%),

@@ -7,7 +7,7 @@
 
     /* What scrolls under the message box fades out over the room that
        the last message has below it. */
-    &::before {
+    .message-feed-list ~ &::before {
         content: "";
         position: absolute;
         inset: auto 0 0;
@@ -17,7 +17,16 @@
             transparent,
             var(--color-background-sheet)
         );
+
         pointer-events: none;
+    }
+
+    .message-feed-cards > .message-feed-list ~ &::before {
+        background-image: linear-gradient(
+            to bottom,
+            transparent,
+            var(--color-background-behind-cards)
+        );
     }
 }
 

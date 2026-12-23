@@ -8,6 +8,7 @@
     align-items: center;
     height: var(--sheet-title-height);
     box-sizing: border-box;
+    background-color: var(--color-background-sheet);
     border-block-end: 1px solid var(--color-line);
 
     /* A conversation: its name over its channel, with the people in it
@@ -18,8 +19,7 @@
         min-height: 0;
         padding-block: 0;
         padding-inline-end: var(--message-row-padding-inline);
-        border: 0;
-        backdrop-filter: none;
+        border-radius: 0;
     }
 
     > .recipient-header-channel:has(> .recipient-header-channel-name) {

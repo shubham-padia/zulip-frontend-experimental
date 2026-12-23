@@ -23,9 +23,11 @@
             "left body";
     }
 
-    /* A little lower under a header. */
-    &.message-row-includes-sender:first-child {
-        --message-row-padding-top: 14px;
+    /* Next to its conversation's header. */
+    .recipient-header
+        + .recipient-block-messages
+        > &.message-row-includes-sender:first-child {
+        --message-row-padding-top: 4px;
     }
 
     /* Room for the star. */
@@ -93,7 +95,10 @@
         position: absolute;
         top: 2px;
         bottom: 2px;
-        inset-inline-start: calc(var(--message-row-padding-inline) / 3);
+        inset-inline-start: var(
+            --message-unread-bar-inline-start,
+            calc(var(--message-row-padding-inline) / 3)
+        );
         width: calc(var(--scaled-px) * 3);
         background-color: var(--color-unread-marker);
         border-radius: 3px;

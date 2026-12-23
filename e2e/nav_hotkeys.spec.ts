@@ -125,14 +125,14 @@ test("the Scroll to popover opens the feed at the oldest message or a date", asy
     await expect(selected).toHaveCount(1);
 
     const oldest = await channel_message_at(me, {anchor: "oldest"});
-    // The date is above the day's first message.
+    // The date is in the header of the day's first message.
     const today = new Date().toISOString().slice(0, 10);
     const first_today = await channel_message_at(me, {anchor: "date", date: today});
     await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/near/${first_today.id}`);
     const date_button = feed
-        .getByRole("list", {name: "Messages"})
+        .locator(".recipient-block")
         .filter({has: page.locator(`[data-message-id="${first_today.id}"]`)})
-        .locator(".date-divider-button");
+        .locator(".recipient-header-date");
     await expect(date_button).toBeInViewport();
     const popover = page.getByRole("menu", {name: "Scroll to"});
     // Messages that other tests send to the channel can scroll the date
@@ -150,7 +150,7 @@ test("the Scroll to popover opens the feed at the oldest message or a date", asy
     // The day after the oldest message's day.
     const day = new Date((oldest.timestamp + 24 * 60 * 60) * 1000).toISOString().slice(0, 10);
     const expected = await channel_message_at(me, {anchor: "date", date: day});
-    await feed.locator(".date-divider-button").first().click();
+    await feed.locator(".recipient-header-date").first().click();
     await popover.getByRole("menuitem", {name: "Custom"}).click();
     const date_input = popover.getByLabel("Date");
     await expect(date_input).toBeFocused();
