@@ -20,6 +20,7 @@ import {can_move_message} from "../state/message_permissions.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 
 import type {MessageActions} from "./message_actions.ts";
+import {has_open_dialog} from "./message_actions.ts";
 import type {QuoteTarget} from "./quote_selection.ts";
 import {selected_quote_target} from "./quote_selection.ts";
 
@@ -77,9 +78,7 @@ function is_busy(message_actions: MessageActions): boolean {
     return (
         message_actions.menu() !== undefined ||
         message_actions.reaction_picker() !== undefined ||
-        message_actions.moving() !== undefined ||
-        message_actions.read_receipts() !== undefined ||
-        message_actions.reporting() !== undefined
+        has_open_dialog(message_actions)
     );
 }
 
