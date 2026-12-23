@@ -38,3 +38,10 @@
         grid-column: 1 / -1;
     }
 }
+
+/* Its text starts in line with the edges of the other buttons when it
+   wraps below them. */
+.notifications-banner-actions > .action-button-quiet {
+    padding-inline: 6px;
+    margin-inline-start: -6px;
+}
