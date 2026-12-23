@@ -225,59 +225,6 @@
     line-height: 1.3846;
 }
 
-/* A choice of two or three, in the look of the segmented tabs. */
-.settings-button-group {
-    display: grid;
-    gap: 2px;
-    width: calc(var(--scaled-px) * 325);
-    max-width: 100%;
-    padding: 3px;
-    box-sizing: border-box;
-    border-radius: var(--border-radius-button);
-    background-color: var(--color-background-segmented-control);
-}
-
-.settings-button-group-option {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: calc(var(--scaled-px) * 28);
-    padding: 0 7px;
-    border-radius: var(--border-radius-button);
-    color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 14);
-    font-weight: 500;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
-}
-
-.settings-button-group-option:hover {
-    color: var(--color-text-default);
-}
-
-.settings-button-group-option-selected {
-    background-color: var(--color-background-segmented-control-selected);
-    color: var(--color-text-segmented-control-selected);
-    box-shadow: var(--box-shadow-segmented-control-selected);
-}
-
-.settings-button-group-option:has(:focus-visible) {
-    outline: var(--focus-ring-outline);
-    outline-offset: -2px;
-}
-
-/* Visually hidden: the option label is the control. */
-.settings-button-group-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    opacity: 0;
-}
-
 .settings-radio-list {
     width: calc(var(--scaled-px) * 400);
     max-width: 100%;

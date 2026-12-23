@@ -647,55 +647,6 @@ export function SettingsTextarea(props: {
     );
 }
 
-// Options side by side, one selected, as Zulip's tab picker: such as
-// the theme picker.
-export function SettingsButtonGroup(props: {
-    label: string;
-    value: string;
-    // Options that show only an icon have a tooltip: their label, and
-    // the note below it.
-    options: readonly {value: string; label: string; note?: string; icon?: JSX.Element}[];
-    on_change: (value: string) => void;
-    disabled?: boolean;
-}): JSX.Element {
-    const name = createUniqueId();
-    return (
-        <div
-            class="settings-button-group"
-            role="radiogroup"
-            aria-label={props.label}
-            style={{"grid-template-columns": `repeat(${props.options.length}, minmax(0, 1fr))`}}
-        >
-            <For each={props.options}>
-                {(option) => (
-                    <label
-                        class={[
-                            "settings-button-group-option",
-                            {"settings-button-group-option-selected": option.value === props.value},
-                        ]}
-                        data-tooltip={option.icon === undefined ? undefined : option.label}
-                        data-tooltip-note={option.note}
-                    >
-                        <input
-                            type="radio"
-                            class="settings-button-group-input"
-                            name={name}
-                            value={option.value}
-                            checked={option.value === props.value}
-                            disabled={props.disabled}
-                            aria-label={option.label}
-                            onChange={() => {
-                                props.on_change(option.value);
-                            }}
-                        />
-                        {option.icon ?? option.label}
-                    </label>
-                )}
-            </For>
-        </div>
-    );
-}
-
 // Options in a bordered list, one selected, such as the emoji theme
 // picker. extra is drawn at a row's right.
 export function SettingsRadioList(props: {

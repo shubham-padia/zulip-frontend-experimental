@@ -83,8 +83,7 @@ describe("Preferences", () => {
         expect(select(container, "Time format").value).toBe("false");
         expect(language_button(container).textContent).toBe("English (United States)");
         expect(
-            container.querySelector<HTMLInputElement>(".settings-button-group-input:checked")
-                ?.value,
+            container.querySelector<HTMLInputElement>(".theme-picker-input:checked")?.value,
         ).toBe("1");
         expect(container.querySelector(".info-density-value")?.textContent).toBe("16");
         // Only for the organization's defaults.
@@ -152,9 +151,9 @@ describe("Preferences", () => {
     it("saves the theme, font size and line spacing", async () => {
         const sent = stub_settings_routes();
         const {container} = render_preferences();
-        const dark = [
-            ...container.querySelectorAll<HTMLInputElement>(".settings-button-group-input"),
-        ].find((input) => input.value === "2")!;
+        const dark = [...container.querySelectorAll<HTMLInputElement>(".theme-picker-input")].find(
+            (input) => input.value === "2",
+        )!;
         dark.click();
         button(container, "Increase font size").click();
         button(container, "Decrease line spacing").click();
