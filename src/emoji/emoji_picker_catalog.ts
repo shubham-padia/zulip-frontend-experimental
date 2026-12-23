@@ -8,7 +8,7 @@ import type {EmojiItem, EmojiSuggestion} from "./emoji_matching.ts";
 import {search_emojis} from "./emoji_matching.ts";
 
 // The picker's grid has this many emoji in a row.
-export const EMOJI_PICKER_COLUMNS = 6;
+export const EMOJI_PICKER_COLUMNS = 8;
 
 export type EmojiPickerSectionName = EmojiCategoryName | "Frequently used" | "Search results";
 
