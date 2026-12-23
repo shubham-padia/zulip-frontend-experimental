@@ -31,6 +31,8 @@ it("copies without the clipboard API", async () => {
     const set_data = vi.fn();
     const containers: (Element | null | undefined)[] = [];
     set_exec_command(() => {
+        // Browsers focus the field whose text is selected.
+        dialog.querySelector("input")!.focus();
         containers.push(document.activeElement?.parentElement);
         const event = new Event("copy", {bubbles: true, cancelable: true});
         Object.defineProperty(event, "clipboardData", {value: {setData: set_data}});
@@ -44,6 +46,15 @@ it("copies without the clipboard API", async () => {
     expect(containers).toEqual([dialog]);
     expect(dialog.children).toHaveLength(1);
     expect(document.activeElement).toBe(button);
+});
+
+it("uses the clipboard API where there is one", async () => {
+    const write_text = vi.fn(async () => {
+        await Promise.resolve();
+    });
+    vi.stubGlobal("navigator", {clipboard: {writeText: write_text}});
+    await copy_text("text");
+    expect(write_text).toHaveBeenCalledExactlyOnceWith("text");
 });
 
 it("reports that nothing was copied", async () => {
