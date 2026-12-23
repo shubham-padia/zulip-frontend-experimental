@@ -18,6 +18,7 @@ import {FilterField} from "../controls/filter_field.tsx";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t} from "../i18n.ts";
 import {CheckIcon, CircleAlertIcon, SearchIcon, navigation_icons} from "../icons.tsx";
+import {is_touch_screen} from "../layout/media_query.ts";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {use_app} from "../state/app_context.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
@@ -375,7 +376,11 @@ export function RecentView(): JSX.Element {
                     </Show>
                     <FilterField
                         value={search()}
-                        placeholder={$t({defaultMessage: "Filter topics (t)"})}
+                        placeholder={
+                            is_touch_screen()
+                                ? $t({defaultMessage: "Filter topics"})
+                                : $t({defaultMessage: "Filter topics (t)"})
+                        }
                         label={$t({defaultMessage: "Filter topics"})}
                         on_input={change_search}
                     />
