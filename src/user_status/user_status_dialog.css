@@ -74,8 +74,10 @@
     display: flex;
     gap: 6px;
     align-items: center;
+    min-height: calc(var(--scaled-px) * 20);
     font-size: calc(var(--scaled-px) * 15);
     font-weight: 600;
+    line-height: calc(20 / 15);
 
     & > bdi {
         min-width: 0;
@@ -86,7 +88,12 @@
 }
 
 .user-status-preview-status {
-    min-height: calc(var(--scaled-px) * 20);
+    /* The name alone stands beside the middle of the picture, which is
+       as high as both lines. */
+    &:empty {
+        display: none;
+    }
+
     overflow-wrap: anywhere;
     font-size: calc(var(--scaled-px) * 14);
     line-height: calc(var(--scaled-px) * 20);
