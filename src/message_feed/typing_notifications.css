@@ -11,7 +11,7 @@
     padding-block: 0;
     padding-inline: var(--message-text-inline-start)
         var(--message-row-padding-inline);
-    font-size: calc(var(--scaled-px) * 12.5);
+    font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-muted);
     opacity: 0;
     /* Frosted grows the line's height; a cheap slide up gives the

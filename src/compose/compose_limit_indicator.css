@@ -3,7 +3,7 @@
 .compose-limit-indicator {
     flex: none;
     padding: 0 4px;
-    font-size: calc(var(--scaled-px) * 11.5);
+    font-size: calc(var(--scaled-px) * 12);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     color: var(--color-text-muted);

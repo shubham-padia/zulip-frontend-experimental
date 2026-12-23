@@ -8,15 +8,13 @@
 }
 
 .view-page-content {
-    --view-page-padding-inline: 16px;
+    /* In line with the senders' pictures in a feed. */
+    --view-page-padding-inline: var(--message-row-padding-inline);
 
     box-sizing: border-box;
-    max-width: calc(var(--scaled-px) * 900);
     padding: 14px var(--view-page-padding-inline) 20px;
 
     @media (width < 768px) {
-        --view-page-padding-inline: 10px;
-
         padding-block: 12px;
     }
 }
@@ -40,7 +38,7 @@
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    text-align: center;
+    text-align: end;
     color: var(--color-unread-count);
     background: none;
     border: 0;
@@ -93,7 +91,7 @@ button.view-unread-count {
     flex: none;
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
-    color: var(--color-unread-count);
+    color: var(--color-mention-text);
 }
 
 /* As the web app's row action buttons, the ellipsis shows while its

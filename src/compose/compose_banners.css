@@ -38,7 +38,7 @@
     box-sizing: border-box;
     padding-block: 5px;
     padding-inline: 12px 5px;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4;
     color: var(--color-text-default);
     background-color: color-mix(

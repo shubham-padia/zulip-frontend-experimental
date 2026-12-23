@@ -55,7 +55,7 @@
     padding-block: 0;
     padding-inline: 7px 9px;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 12.5);
+    font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
     color: var(--color-text-muted);
     background-color: var(--color-message-reaction-background);
