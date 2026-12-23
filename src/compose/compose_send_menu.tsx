@@ -17,6 +17,7 @@ import {
 
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon} from "../icons.tsx";
+import {menu_focus_key, move_menu_focus} from "../popovers/menu_keys.ts";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {CustomTimeForm, ScheduleOptions} from "../scheduled_messages/schedule_options.tsx";
 import {send_later_options} from "../scheduled_messages/scheduled_messages_data.ts";
@@ -62,8 +63,7 @@ export function EnterSendsMenu(props: {
             : [...menu.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')];
 
     function focus_item(index: number): void {
-        const all = items();
-        all[(index + all.length) % all.length]?.focus();
+        items()[index]?.focus();
     }
 
     function open_menu(): void {
@@ -205,30 +205,20 @@ export function EnterSendsMenu(props: {
                             : $t({defaultMessage: "Schedule message"})
                     }
                     onKeyDown={(event) => {
-                        const index = items().findIndex((item) => item === document.activeElement);
                         // The custom time's fields take their own keys.
                         if (page() === "custom_time" && event.key !== "Escape") {
                             return;
                         }
-                        switch (event.key) {
-                            case "ArrowDown":
-                                focus_item(index + 1);
-                                break;
-                            case "ArrowUp":
-                                focus_item(index - 1);
-                                break;
-                            case "Escape":
-                                // Only the menu closes, not the compose box.
-                                event.stopPropagation();
-                                close_menu(true);
-                                break;
-                            case "Tab":
-                                close_menu(false);
-                                return;
-                            default:
-                                return;
+                        if (event.key === "Escape") {
+                            // Only the menu closes, not the compose box.
+                            event.preventDefault();
+                            event.stopPropagation();
+                            close_menu(true);
+                        } else if (event.key === "Tab") {
+                            close_menu(false);
+                        } else if (move_menu_focus(items(), menu_focus_key(event))) {
+                            event.preventDefault();
                         }
-                        event.preventDefault();
                     }}
                 >
                     <Switch>
