@@ -12,6 +12,7 @@ import {Show, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
+import {UserPicture} from "../../user_picture/user_picture.tsx";
 import {error_message} from "../settings_controls.tsx";
 
 import {ImageCropDialog, create_image_crop} from "./image_crop_dialog.tsx";
@@ -20,6 +21,8 @@ import {SUPPORTED_IMAGE_TYPES, image_file_error} from "./image_file.ts";
 
 export function ImageUploadWidget(props: {
     image_url: string;
+    // Whose picture it is, if it is one of a user.
+    user_id?: number;
     editable: boolean;
     upload_text: string;
     delete_text: string;
@@ -91,7 +94,18 @@ export function ImageUploadWidget(props: {
                     }
                 }}
             >
-                <img class="image-upload-image" src={props.image_url} alt="" />
+                <Show
+                    when={props.user_id}
+                    fallback={<img class="image-upload-image" src={props.image_url} alt="" />}
+                >
+                    {(user_id) => (
+                        <UserPicture
+                            class="image-upload-image"
+                            user_id={user_id()}
+                            url={props.image_url}
+                        />
+                    )}
+                </Show>
                 <Show
                     when={props.editable}
                     fallback={

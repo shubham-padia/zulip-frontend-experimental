@@ -522,6 +522,18 @@
     --color-text-muted: light-dark(hsl(223deg 11% 33%), hsl(222deg 14% 72%));
     --color-text-faint: light-dark(hsl(222deg 9% 43%), hsl(222deg 12% 60%));
     --color-text-sidebar-row: var(--color-text-default);
+    /* The initials of people without a picture. White on each has a
+       contrast of at least 4.5 to 1. */
+    --color-text-user-initials: hsl(0deg 0% 100%);
+    --color-user-initials-blue: hsl(228deg 64% 58%);
+    --color-user-initials-plum: hsl(329deg 35% 49%);
+    --color-user-initials-green: hsl(161deg 34% 37%);
+    --color-user-initials-violet: hsl(257deg 38% 55%);
+    --color-user-initials-brown: hsl(24deg 50% 43%);
+    --color-user-initials-teal: hsl(199deg 44% 42%);
+    --color-user-initials-slate: hsl(214deg 16% 43%);
+    --color-user-initials-red: hsl(6deg 34% 49%);
+
     /* Unread counts are plain numbers, with no fill behind them. */
     --color-unread-count: var(--color-text-default);
     --color-unread-count-muted: var(--color-text-muted);

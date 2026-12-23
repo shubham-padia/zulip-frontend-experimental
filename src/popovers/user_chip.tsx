@@ -5,12 +5,17 @@ import "./user_chip.css";
 
 import type {JSX} from "@solidjs/web";
 
-export function UserChipContent(props: {avatar_url: string; name: string}): JSX.Element {
+import {$t} from "../i18n.ts";
+import {use_app} from "../state/app_context.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
+
+export function UserChipContent(props: {user_id: number}): JSX.Element {
+    const {state} = use_app();
     return (
         <>
-            <img class="user-chip-avatar" src={props.avatar_url} alt="" />
+            <UserPicture class="user-chip-avatar" user_id={props.user_id} />
             <span dir="auto" class="user-chip-name">
-                {props.name}
+                {state.users[props.user_id]?.full_name ?? $t({defaultMessage: "Unknown user"})}
             </span>
         </>
     );

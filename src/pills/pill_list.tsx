@@ -14,10 +14,10 @@ import {Show, createUniqueId} from "solid-js";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
-import {avatar_url_by_id} from "../people.ts";
 import type {CardTarget} from "../popovers/popover_state.ts";
 import {toggle_card} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 function pill_elements(list: HTMLElement): HTMLElement[] {
@@ -143,7 +143,7 @@ export function UserPillImage(props: {user_id: number}): JSX.Element {
     const {state} = use_app();
     return (
         <>
-            <img class="pill-image" src={avatar_url_by_id(props.user_id, state.users)} alt="" />
+            <UserPicture class="pill-image" user_id={props.user_id} />
             <Show when={state.users[props.user_id]?.is_active === false}>
                 <DeactivatedIcon class="pill-deactivated-icon" />
             </Show>

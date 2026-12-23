@@ -8,11 +8,11 @@ import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t, intl} from "../i18n.ts";
 import {use_open_user_list} from "../layout/user_list_context.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {user_avatar_url} from "../people.ts";
 import {participants_text} from "../right_sidebar/buddy_list_texts.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, User} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {same_ids} from "../util.ts";
 
 import "./conversation_people.css";
@@ -42,9 +42,7 @@ export function recent_sender_ids(
 function SenderPictures(props: {senders: User[]}): JSX.Element {
     return (
         <For each={props.senders.slice(0, MAX_PICTURES)}>
-            {(user) => (
-                <img class="conversation-people-picture" src={user_avatar_url(user)} alt="" />
-            )}
+            {(user) => <UserPicture class="conversation-people-picture" user_id={user.user_id} />}
         </For>
     );
 }

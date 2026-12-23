@@ -8,7 +8,6 @@ import {For, Match, Show, Switch, createMemo} from "solid-js";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {$t} from "../i18n.ts";
-import {avatar_url_by_id} from "../people.ts";
 import {CardButton} from "../popovers/card_button.tsx";
 import {
     profile_field_types,
@@ -25,19 +24,12 @@ import {bot_type_text, date_joined_text, profile_role_text} from "./user_profile
 
 // Users, as chips that open their cards.
 function UserChips(props: {user_ids: number[]}): JSX.Element {
-    const {state} = use_app();
     return (
         <span class="user-profile-user-chips">
             <For each={props.user_ids}>
                 {(user_id) => (
                     <CardButton card={{kind: "user_card", user_id}} class="user-chip">
-                        <UserChipContent
-                            avatar_url={avatar_url_by_id(user_id, state.users)}
-                            name={
-                                state.users[user_id]?.full_name ??
-                                $t({defaultMessage: "Unknown user"})
-                            }
-                        />
+                        <UserChipContent user_id={user_id} />
                     </CardButton>
                 )}
             </For>

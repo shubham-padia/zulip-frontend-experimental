@@ -45,14 +45,14 @@ describe("read_receipt_users", () => {
     it("sorts by name, and names users the client does not know", () => {
         const state = make_app_state({
             users: {
-                3: make_user({user_id: 3, full_name: "zoe", avatar_url: "/z.png"}),
+                3: make_user({user_id: 3, full_name: "zoe"}),
                 4: make_user({user_id: 4, full_name: "Ángel", avatar_url: null}),
             },
         });
         expect(read_receipt_users([3, 4, 99], state)).toEqual([
-            {user_id: 4, full_name: "Ángel", avatar_url: "/avatar/4"},
-            {user_id: 99, full_name: "Unknown user", avatar_url: "/avatar/99"},
-            {user_id: 3, full_name: "zoe", avatar_url: "/z.png"},
+            {user_id: 4, full_name: "Ángel"},
+            {user_id: 99, full_name: "Unknown user"},
+            {user_id: 3, full_name: "zoe"},
         ]);
     });
 });

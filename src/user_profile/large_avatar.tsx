@@ -8,6 +8,8 @@ import {createEffect, createMemo, createSignal} from "solid-js";
 
 import {user_avatar_url} from "../people.ts";
 import type {User} from "../state/types.ts";
+import {picture_src} from "../user_picture/generated_pictures.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 
 const GRAVATAR_ORIGIN = "https://secure.gravatar.com";
 
@@ -35,13 +37,14 @@ export function LargeAvatar(props: {user: User; class: JSX.ClassValue}): JSX.Ele
         image.addEventListener("load", () => {
             set_loaded_url(url);
         });
-        image.src = url;
+        image.src = picture_src(url);
     });
     return (
-        <img
+        <UserPicture
             class={props.class}
-            src={loaded_url() === medium_url() ? medium_url() : small_url()}
-            alt=""
+            user_id={props.user.user_id}
+            url={small_url()}
+            large_url={loaded_url() === medium_url() ? medium_url() : undefined}
         />
     );
 }

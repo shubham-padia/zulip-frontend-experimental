@@ -16,6 +16,7 @@ import {CardButton} from "../popovers/card_button.tsx";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import type {MessageActions} from "./message_actions.ts";
 import {
@@ -205,10 +206,9 @@ function ReadReceiptsContent(props: {
                                                     }}
                                                     class="read-receipts-user"
                                                 >
-                                                    <img
+                                                    <UserPicture
                                                         class="read-receipts-avatar"
-                                                        src={user().avatar_url}
-                                                        alt=""
+                                                        user_id={user().user_id}
                                                     />
                                                     <span dir="auto" class="read-receipts-name">
                                                         {user().full_name}

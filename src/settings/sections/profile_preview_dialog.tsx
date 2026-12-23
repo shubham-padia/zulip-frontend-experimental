@@ -11,6 +11,7 @@ import {$t, intl} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {current_user_role} from "../../state/permissions.ts";
 import type {AppState} from "../../state/types.ts";
+import {UserPicture} from "../../user_picture/user_picture.tsx";
 import {role_name} from "../../user_roles.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
@@ -94,7 +95,11 @@ export function ProfilePreviewDialog(props: {on_close: () => void}): JSX.Element
         >
             <div class="profile-preview">
                 <div class="profile-preview-header">
-                    <img class="profile-preview-avatar" src={avatar_url()} alt="" />
+                    <UserPicture
+                        class="profile-preview-avatar"
+                        user_id={state.current_user_id}
+                        url={avatar_url()}
+                    />
                     <div>
                         <p class="profile-preview-name">{me()?.full_name}</p>
                         <p class="profile-preview-role">{role_name(current_user_role(state))}</p>

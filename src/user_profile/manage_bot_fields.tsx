@@ -8,7 +8,6 @@ import {For, Show, createMemo, createUniqueId} from "solid-js";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {DownloadIcon} from "../icons.tsx";
-import {user_avatar_url} from "../people.ts";
 import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
 import {SettingsCopyButton} from "../settings/controls/settings_copy_button.tsx";
 import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
@@ -127,7 +126,7 @@ export function ManageBotFields(props: {
                     file={props.draft.avatar()}
                     on_change={props.draft.set_avatar}
                     upload_label={$t({defaultMessage: "Change avatar"})}
-                    current_url={user_avatar_url(props.bot)}
+                    bot_user_id={props.bot.user_id}
                 />
             </SettingsField>
             <Show when={can_generate_integration_url(state, props.bot)}>

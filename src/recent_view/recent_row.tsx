@@ -15,7 +15,7 @@ import {format_exact_time} from "../message_feed/time_format.ts";
 import {is_user_muted} from "../muted_users.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_near_hash, narrow_permalink_hash, narrow_to_hash} from "../narrow_url.ts";
-import {get_recipient_names, user_avatar_url} from "../people.ts";
+import {get_recipient_names} from "../people.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
 import {subscribed_channel} from "../state/channel_info.ts";
@@ -24,6 +24,7 @@ import type {Channel, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy, is_topic_visible_in_home} from "../state/user_topics.ts";
 import {TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {MarkAsReadCount, TopicMenuButton, UnreadMentionMarker} from "../views/view_parts.tsx";
@@ -51,10 +52,10 @@ function ParticipantAvatars(props: {sender_ids: number[]}): JSX.Element {
                                     />
                                 }
                             >
-                                <img
+                                <UserPicture
                                     class="recent-avatar recent-avatar-user"
-                                    src={user_avatar_url(user())}
-                                    alt={user().full_name}
+                                    user_id={sender_id}
+                                    label={user().full_name}
                                     data-tooltip={user().full_name}
                                     loading="lazy"
                                     onClick={(event) => {

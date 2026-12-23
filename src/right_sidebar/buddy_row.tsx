@@ -8,7 +8,6 @@ import {PresenceDot} from "../controls/presence_dot.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
-import {user_avatar_url} from "../people.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {UserCardButton} from "../popovers/user_card_button.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -19,6 +18,7 @@ import type {UserListStyle} from "../state/types.ts";
 import type {TooltipController} from "../tooltips/tooltip.tsx";
 import {LONG_HOVER_DELAY_MS, create_tooltip} from "../tooltips/tooltip.tsx";
 import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
@@ -172,12 +172,7 @@ export function BuddyRow(props: {
                     }
                 >
                     <span class="buddy-avatar-container presence-holder">
-                        <img
-                            class="buddy-avatar"
-                            src={user_avatar_url(user())}
-                            alt=""
-                            loading="lazy"
-                        />
+                        <UserPicture class="buddy-avatar" user_id={props.user_id} loading="lazy" />
                         <PresenceDot status={is_deactivated() ? "deactivated" : status()} />
                     </span>
                 </Show>

@@ -20,6 +20,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Message, User} from "../state/types.ts";
 import {is_message_being_edited} from "../state/typing.ts";
 import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 import {MessageContent} from "../widgets/message_content.tsx";
 
@@ -31,6 +32,7 @@ import {HiddenMessageNotice, MutedSenderAvatar, RehideMessageButton} from "./mut
 import type {RevealedMessages} from "./muted_messages.tsx";
 import {SlowSendSpinner} from "./slow_send_spinner.tsx";
 import {format_exact_time, format_message_time, format_short_message_time} from "./time_format.ts";
+
 import "./message_row.css";
 
 // As Zulip's people.small_avatar_url: without an avatar URL, the
@@ -270,7 +272,7 @@ export function MessageRow(props: {
                         />
                     }
                 >
-                    <img
+                    <UserPicture
                         {...card_tooltip.anchor_props}
                         class={[
                             "message-avatar user-card-trigger",
@@ -278,8 +280,8 @@ export function MessageRow(props: {
                             {"message-avatar-deactivated": sender()?.is_active === false},
                         ]}
                         onClick={open_sender_card}
-                        src={avatar_url(props.message, sender())}
-                        alt=""
+                        user_id={props.message.sender_id}
+                        url={props.message.avatar_url ?? undefined}
                         loading="lazy"
                         width="36"
                         height="36"

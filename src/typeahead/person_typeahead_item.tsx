@@ -7,10 +7,10 @@ import {Match, Show, Switch} from "solid-js";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {BotIcon, UserGroupIcon} from "../icons.tsx";
-import {user_avatar_url} from "../people.ts";
 import {profile_field_types} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, User} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 import {get_status_emoji} from "../user_status/status_emoji.ts";
 
 import type {GroupItem, PersonItem} from "./people_ranking.ts";
@@ -60,10 +60,9 @@ export function PersonTypeaheadItem(props: {
                 {(user) => (
                     <TypeaheadItem
                         image={
-                            <img
+                            <UserPicture
                                 class="typeahead-item-image"
-                                src={user_avatar_url(user())}
-                                alt=""
+                                user_id={user().user_id}
                                 loading="lazy"
                             />
                         }

@@ -15,7 +15,6 @@ const NOTIFICATION_BOT_EMAIL = "notification-bot@zulip.com";
 export type ReadReceiptUser = {
     user_id: number;
     full_name: string;
-    avatar_url: string;
 };
 
 export function is_notification_bot_message(message: Message): boolean {
@@ -36,7 +35,6 @@ export function read_receipt_users(
             return {
                 user_id,
                 full_name: user?.full_name ?? $t({defaultMessage: "Unknown user"}),
-                avatar_url: user?.avatar_url ?? `/avatar/${user_id}`,
             };
         })
         .toSorted((a, b) => compare(a.full_name, b.full_name));
