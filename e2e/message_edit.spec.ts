@@ -197,16 +197,24 @@ test("several messages are edited at once, each in a field of the user's size", 
 
     await first.hover();
     const height = (await first.boundingBox())!.height;
-    // The feed may still be scrolling to the second message's buttons,
-    // so that the drag misses the corner.
+    // While the feed still scrolls to the second message's buttons, the
+    // pointer does not reach the field, and a drag selects text.
+    const corner = {x: 0, y: 0};
     await expect(async () => {
         const box = (await first.boundingBox())!;
-        await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
-        await page.mouse.down();
-        await page.mouse.move(box.x + box.width - 4, box.y + box.height + 60, {steps: 4});
-        await page.mouse.up();
-        expect((await first.boundingBox())!.height).toBeGreaterThan(height + 40);
+        corner.x = box.x + box.width - 4;
+        corner.y = box.y + box.height - 4;
+        const is_at_corner = await first.evaluate(
+            (field, {x, y}) => document.elementFromPoint(x, y) === field,
+            corner,
+        );
+        expect(is_at_corner).toBe(true);
     }).toPass({timeout: 10_000});
+    await page.mouse.move(corner.x, corner.y);
+    await page.mouse.down();
+    await page.mouse.move(corner.x, corner.y + 64, {steps: 4});
+    await page.mouse.up();
+    expect((await first.boundingBox())!.height).toBeGreaterThan(height + 40);
     await first.press("End");
     await first.pressSequentially(" again");
     // Typing keeps the user's size.
