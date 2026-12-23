@@ -210,11 +210,14 @@ test("the compose box is open again after signing in again", async ({
     await open_topic(page, me, topic);
     await write_reply(page, "Me");
     await context.clearCookies();
-    await page.evaluate(() => {
-        document.dispatchEvent(new Event("visibilitychange"));
-    });
     const login = page.getByRole("button", {name: "desdemona@zulip.com"});
-    await expect(login).toBeVisible();
+    // The app may find out by itself, and load the login page just now.
+    await expect(async () => {
+        await page.evaluate(() => {
+            document.dispatchEvent(new Event("visibilitychange"));
+        });
+        await expect(login).toBeVisible({timeout: 2000});
+    }).toPass({timeout: 10_000});
     await login.click();
     await expect(page.locator(".compose-textarea")).toHaveValue("Me");
     await send(page);
@@ -222,17 +225,16 @@ test("the compose box is open again after signing in again", async ({
 
     // Signed in anew in another tab, which ends this tab's session:
     // the message goes back to the box. If an event tells the app
-    // first, the box is open again before the message is sent.
+    // first, the box is open again before the message is sent. The page
+    // reloads for the new session, so reading it can fail once.
     await page.locator(".compose-textarea").fill("Still me");
     await context.addCookies(await dev_login_cookies("desdemona@zulip.com"));
     await send(page);
-    await expect
-        .poll(async () => {
-            const typed = await page.locator(".compose-textarea").inputValue();
-            const shown = await feed_text(page).allTextContents();
-            return [...shown, typed].filter((text) => text.trim() === "Still me").length;
-        })
-        .toBe(1);
+    await expect(async () => {
+        const typed = await page.locator(".compose-textarea").inputValue({timeout: 1000});
+        const shown = await feed_text(page).allTextContents();
+        expect([...shown, typed].filter((text) => text.trim() === "Still me")).toHaveLength(1);
+    }).toPass({timeout: 10_000});
     await page.locator(".compose-textarea").fill("");
 });
 
