@@ -4,23 +4,27 @@
 import "./settings_list_header.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show} from "solid-js";
+import {Show, useContext} from "solid-js";
 
 import {HelpLink} from "../../controls/help_link.tsx";
+import {SectionPageContext} from "../section_page.ts";
 
 export function SettingsListHeader(props: {
-    // Undefined where tabs beside the filters name the list.
+    // Undefined where tabs beside the filters name the list. Left out
+    // where the page has the same title.
     title: string | undefined;
     help_url?: string | undefined;
     // Filters and buttons, at the right.
     children?: JSX.Element;
 }): JSX.Element {
+    const page = useContext(SectionPageContext);
+    const title = (): string | undefined => (props.title === page?.title ? undefined : props.title);
     return (
         <div class="settings-list-header">
-            <Show when={props.title}>
-                {(title) => (
+            <Show when={title()}>
+                {(text) => (
                     <h2 class="settings-list-title">
-                        {title()}
+                        {text()}
                         <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
                     </h2>
                 )}

@@ -145,7 +145,7 @@ export function RealmSubsection(props: {
             title={props.title}
             {...(props.help_url !== undefined && {help_url: props.help_url})}
             status={
-                <Show when={props.can_edit}>
+                props.can_edit ? (
                     <SaveDiscardButtons
                         pending={props.pending}
                         save_disabled={invalid() !== false}
@@ -159,7 +159,7 @@ export function RealmSubsection(props: {
                             }
                         }}
                     />
-                </Show>
+                ) : undefined
             }
         >
             {props.children}

@@ -72,6 +72,29 @@ function name_input(container: HTMLElement): HTMLInputElement {
     return container.querySelector<HTMLInputElement>("#id_realm_name")!;
 }
 
+describe("section titles", () => {
+    it("leave out what repeats the page's title", () => {
+        const {app, go_to} = open();
+        const titles = (): string[] =>
+            [
+                ...app.container.querySelectorAll(
+                    ":scope :is(.settings-subsection-title, .settings-list-title)",
+                ),
+            ].map((title) => title.textContent);
+        const page_title = (): string =>
+            app.container.querySelector(".settings-header-title")!.textContent;
+        expect(page_title()).toBe("Organization profile");
+        expect(titles()).toContain("Organization logo");
+        expect(titles()).not.toContain("Organization profile");
+        // Its help link is beside the page's title.
+        expect(app.container.querySelector(":scope .settings-header .help-link")).not.toBeNull();
+        go_to("emoji-settings");
+        expect(page_title()).toBe("Custom emoji");
+        expect(titles()).toEqual([]);
+        expect(app.container.querySelector(":scope .settings-header .help-link")).toBeNull();
+    });
+});
+
 describe("unsaved changes", () => {
     it("stay when the user goes to another section and back", () => {
         const {app, go_to} = open();
@@ -80,7 +103,7 @@ describe("unsaved changes", () => {
         expect(has_button(app.container, "Save changes")).toBe(false);
         go_to("organization-profile");
         expect(name_input(app.container).value).toBe("Zulip Test");
-        button(subsection(app.container, "Organization profile"), "Discard").click();
+        button(app.container, "Discard").click();
         flush();
         expect(name_input(app.container).value).toBe("Zulip Dev");
     });

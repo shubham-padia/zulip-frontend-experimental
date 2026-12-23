@@ -9,6 +9,7 @@ import "./settings_overlay.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, onSettled} from "solid-js";
 
+import {HelpLink} from "../controls/help_link.tsx";
 import {IconButton, IconButtonLink} from "../controls/icon_button.tsx";
 import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_warning.tsx";
 import {trap_tab} from "../focus_trap.ts";
@@ -24,6 +25,8 @@ import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 
 import {can_see_section, section_lock_reason} from "./section_locks.ts";
+import type {SectionPage} from "./section_page.ts";
+import {SectionPageContext} from "./section_page.ts";
 import {settings_section_views} from "./section_views.tsx";
 import {KeptChangesContext, create_kept_changes} from "./settings_controls.tsx";
 import {SettingsIcon} from "./settings_icons.tsx";
@@ -94,6 +97,14 @@ export function SettingsOverlay(props: {
         min_width_query(768, user_font_size_px(state.settings_data)),
     );
     const is_narrow = (): boolean => !is_wide();
+    const section_page: SectionPage = {
+        get title() {
+            return current_section().label();
+        },
+        get icon() {
+            return current_section().icon;
+        },
+    };
     const current_section = createMemo(() =>
         can_see_section(state, props.route.section)
             ? props.route.section
@@ -357,6 +368,9 @@ export function SettingsOverlay(props: {
                                 ? tab_title(props.route.tab)
                                 : current_section().label()}
                         </h1>
+                        <Show when={!show_nav_only() && current_section().help_url}>
+                            {(url) => <HelpLink url={url()} />}
+                        </Show>
                         <IconButton
                             class="settings-close-button"
                             label={$t({defaultMessage: "Close"})}
@@ -378,9 +392,11 @@ export function SettingsOverlay(props: {
                             <DemoOrganizationWarning />
                         </Show>
                         <KeptChangesContext value={kept_changes}>
-                            <Show when={section_view()} keyed fallback={<SectionPlaceholder />}>
-                                {(view) => view()}
-                            </Show>
+                            <SectionPageContext value={section_page}>
+                                <Show when={section_view()} keyed fallback={<SectionPlaceholder />}>
+                                    {(view) => view()}
+                                </Show>
+                            </SectionPageContext>
                         </KeptChangesContext>
                     </div>
                 </div>

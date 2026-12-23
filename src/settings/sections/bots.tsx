@@ -203,7 +203,7 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
             <Show when={tab() === "your-bots" && botserver_bots(state).length > 0}>
                 <BotserverConfig run={run} />
             </Show>
-            <SettingsListHeader title={title()}>
+            <SettingsListHeader title={undefined}>
                 <SettingsSelect
                     class="settings-bots-status-select"
                     value={active() ? "active" : "deactivated"}

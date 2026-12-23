@@ -171,11 +171,11 @@ describe("PersonalBotsSection", () => {
         expect(bot_names(container)).toEqual(["Alpha hook", "Zed bot"]);
         expect(cell_texts(container, 4)).toEqual(["Iago", "Iago"]);
         expect(cell_texts(container, 5)).toEqual(["Outgoing webhook", "Generic bot"]);
-        expect(container.querySelector(".settings-list-title")!.textContent).toBe("Your bots");
+        expect(container.querySelector("table")!.getAttribute("aria-label")).toBe("Your bots");
 
         await choose_tab(container, "All bots");
         expect(window.location.hash).toBe("#settings/bots/all-bots");
-        expect(container.querySelector(".settings-list-title")!.textContent).toBe("All bots");
+        expect(container.querySelector("table")!.getAttribute("aria-label")).toBe("All bots");
         expect(bot_names(container)).toEqual(["Alpha hook", "Hamlet's bot", "Zed bot"]);
         // A member may not act on another user's bot.
         expect(
