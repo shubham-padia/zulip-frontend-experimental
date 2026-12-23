@@ -75,10 +75,17 @@ function in_key_owning_widget(target: EventTarget | null): boolean {
     return target instanceof Element && target.closest(key_owning_widget_selector) !== null;
 }
 
+// The full-screen overlays that are not <dialog> elements, such as
+// settings.
+const page_overlay_selector = "[role='dialog'][aria-modal='true']";
+
 // An open popover or modal dialog takes the keys, even while focus
 // is outside it; the browser closes it on Esc. Tooltips are popovers
 // only to show over modal dialogs, and take no keys.
 function popover_or_modal_open(): boolean {
+    if (document.querySelector(page_overlay_selector) !== null) {
+        return true;
+    }
     try {
         return document.querySelector(":popover-open:not([role='tooltip']), dialog:modal") !== null;
     } catch {
@@ -94,7 +101,7 @@ function in_overlay(overlay: Element | undefined, target: EventTarget | null): b
     if (overlay !== undefined && target === document.body) {
         // The page has the focus once the focused element is gone,
         // such as a row that left the overlay's list.
-        const dialogs = document.querySelectorAll("dialog[open]");
+        const dialogs = document.querySelectorAll(`dialog[open], ${page_overlay_selector}`);
         return dialogs.length === 1 && dialogs[0] === overlay;
     }
     if (overlay === undefined || !(target instanceof Element) || !overlay.contains(target)) {

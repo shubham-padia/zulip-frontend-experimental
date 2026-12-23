@@ -236,6 +236,37 @@ describe("create_hotkey_dispatcher", () => {
         expect(order).toEqual(["overlay", "app"]);
     });
 
+    it("keeps the app's keys from an open settings page that lost the focus", () => {
+        const dispatcher = make_dispatcher();
+        const page = document.createElement("div");
+        page.setAttribute("role", "dialog");
+        page.setAttribute("aria-modal", "true");
+        const order: string[] = [];
+        dispatcher.register({
+            keys: ["T", "Escape"],
+            priority: hotkey_priority.app,
+            run() {
+                order.push("app");
+                return true;
+            },
+        });
+        dispatcher.register({
+            keys: ["Escape"],
+            priority: hotkey_priority.fallback,
+            overlay: () => page,
+            run() {
+                order.push("overlay");
+                return true;
+            },
+        });
+        document.body.append(page);
+        press("t");
+        press("Escape");
+        page.remove();
+        press("t");
+        expect(order).toEqual(["overlay", "app"]);
+    });
+
     it("stops giving keys to a removed handler", () => {
         const dispatcher = make_dispatcher();
         const run = vi.fn(() => true);
