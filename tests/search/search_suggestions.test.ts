@@ -95,6 +95,10 @@ describe("get_search_suggestions", () => {
                 },
             })[0],
         ).toBe("is:starred");
+        expect(suggest("", {narrow: {kind: "combined_feed"}}).slice(0, 2)).toEqual([
+            "in:home",
+            "channels:",
+        ]);
     });
 
     it("completes operators and keywords", () => {

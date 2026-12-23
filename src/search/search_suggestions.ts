@@ -659,6 +659,9 @@ function current_narrow_lines(narrow: Narrow | undefined, current_user_id: numbe
     if (narrow === undefined) {
         return [];
     }
+    if (narrow.kind === "combined_feed") {
+        return [["in:home"]];
+    }
     const terms = narrow_to_terms(narrow, current_user_id);
     if (terms.length === 0) {
         return [];
