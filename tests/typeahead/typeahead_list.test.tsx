@@ -6,6 +6,7 @@ import {PersonTypeaheadItem} from "../../src/typeahead/person_typeahead_item.tsx
 import type {TypeaheadNavigation} from "../../src/typeahead/typeahead_list.tsx";
 import {TypeaheadList, create_typeahead_navigation} from "../../src/typeahead/typeahead_list.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -179,15 +180,12 @@ it("shows the user's pronouns before the email, as the web app", () => {
         {
             state: make_app_state({
                 custom_profile_fields: [
-                    {
+                    make_custom_profile_field({
                         id: 3,
                         type: 8,
                         order: 1,
                         name: "Pronouns",
-                        field_data: "",
-                        display_in_profile_summary: false,
-                        required: false,
-                    },
+                    }),
                 ],
             }),
         },

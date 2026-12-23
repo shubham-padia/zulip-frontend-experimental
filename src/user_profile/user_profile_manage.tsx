@@ -24,12 +24,11 @@ import {
 import {ApiKeyDialog} from "../settings/sections/bot_api_key_dialog.tsx";
 import {fetch_api_key} from "../settings/sections/bot_config.ts";
 import {is_valid_bot_short_name} from "../settings/sections/bots_data.ts";
-import {read_profile_fields} from "../settings/sections/profile_field_data.ts";
 import {ProfileFieldInput} from "../settings/sections/profile_field_input.tsx";
 import {SettingsField, SettingsTextInput} from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
-import type {User} from "../state/types.ts";
+import type {CustomProfileField, User} from "../state/types.ts";
 
 import {create_bot_draft} from "./bot_draft.ts";
 import {ChangeActiveDialog, ChangeActiveSection} from "./change_active.tsx";
@@ -47,7 +46,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
     const user = (): User => props.user;
     const [full_name, set_full_name] = create_form_value(() => user().full_name);
     const [role, set_role] = create_form_value(() => user().role);
-    const profile_fields = createMemo(() => read_profile_fields(state.settings_data));
+    const profile_fields = (): CustomProfileField[] => state.custom_profile_fields;
     const [edited_fields, set_edited_fields] = createSignal<Record<number, string>>({});
     const bot = create_bot_draft(user, () => user_changes(user(), full_name(), role()));
     // The bot's API key, for the open dialog to generate a URL.

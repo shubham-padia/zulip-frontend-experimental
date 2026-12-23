@@ -14,6 +14,7 @@ import {$t} from "../../i18n.ts";
 import {EditIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
+import type {CustomProfileField} from "../../state/types.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {
     delete_profile_field,
@@ -27,12 +28,10 @@ import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {count_users_with_field} from "./people_data.ts";
-import type {ProfileField} from "./profile_field_data.ts";
 import {
     MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS,
     can_display_in_profile_summary,
     field_type_name,
-    read_profile_fields,
     summary_full_reason,
 } from "./profile_field_data.ts";
 import {AddProfileFieldDialog, EditProfileFieldDialog} from "./profile_field_form.tsx";
@@ -46,7 +45,7 @@ function name_id(field_id: number): string {
 export function ProfileFieldsSection(): JSX.Element {
     const {state, account} = use_app();
     const is_admin = createMemo(() => is_organization_admin(state));
-    const fields = createMemo(() => read_profile_fields(state.settings_data));
+    const fields = (): CustomProfileField[] => state.custom_profile_fields;
     const [dialog, set_dialog] = createSignal<FieldDialog | undefined>(undefined);
     const save_status = create_save_status();
     const reorder = create_row_reorder({
@@ -60,10 +59,10 @@ export function ProfileFieldsSection(): JSX.Element {
     const summary_count = createMemo(
         () => fields().filter((field) => field.display_in_profile_summary).length,
     );
-    const summary_is_full_for = (field: ProfileField): boolean =>
+    const summary_is_full_for = (field: CustomProfileField): boolean =>
         !field.display_in_profile_summary &&
         summary_count() >= MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS;
-    const field_by_id = (id: number): ProfileField | undefined =>
+    const field_by_id = (id: number): CustomProfileField | undefined =>
         fields().find((field) => field.id === id);
     const rows = createMemo(() => reorder.order().flatMap((id) => field_by_id(id) ?? []));
 

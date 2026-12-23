@@ -13,6 +13,7 @@ import {
 } from "../../src/popovers/user_card_data.ts";
 import type {CustomProfileField} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
 import {make_system_group, system_group_ids} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
@@ -21,15 +22,7 @@ const now_seconds = 1_764_500_400;
 const now = new Date(now_seconds * 1000);
 
 function field(fields: Partial<CustomProfileField> & {id: number}): CustomProfileField {
-    return {
-        type: 1,
-        order: fields.id,
-        name: `Field ${fields.id}`,
-        field_data: "",
-        display_in_profile_summary: true,
-        required: false,
-        ...fields,
-    };
+    return make_custom_profile_field({display_in_profile_summary: true, ...fields});
 }
 
 describe("last_seen_status", () => {

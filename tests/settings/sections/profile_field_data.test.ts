@@ -15,7 +15,6 @@ import {
     pronouns_defaults,
     read_external_account_types,
     read_field_types,
-    read_profile_fields,
     summary_full_reason,
 } from "../../../src/settings/sections/profile_field_data.ts";
 
@@ -26,48 +25,6 @@ const field_types = {
 };
 
 describe("profile_field_data", () => {
-    it("reads the fields in their order, with defaults", () => {
-        const fields = read_profile_fields({
-            custom_profile_fields: [
-                {
-                    id: 2,
-                    type: profile_field_types.select,
-                    order: 2,
-                    name: "Editor",
-                    hint: "",
-                    field_data: "{}",
-                },
-                {
-                    id: 1,
-                    type: profile_field_types.short_text,
-                    order: 1,
-                    name: "Phone",
-                    hint: "Work",
-                    field_data: "",
-                    display_in_profile_summary: true,
-                    required: true,
-                    editable_by_user: false,
-                    use_for_user_matching: true,
-                },
-                {id: "bad"},
-            ],
-        });
-        expect(fields.map((field) => field.id)).toEqual([1, 2]);
-        expect(fields[0]).toMatchObject({
-            display_in_profile_summary: true,
-            required: true,
-            editable_by_user: false,
-            use_for_user_matching: true,
-        });
-        expect(fields[1]).toMatchObject({
-            display_in_profile_summary: false,
-            required: false,
-            editable_by_user: true,
-            use_for_user_matching: false,
-        });
-        expect(read_profile_fields({})).toEqual([]);
-    });
-
     it("reads and names the field types", () => {
         const data = {custom_profile_field_types: field_types};
         expect(read_field_types(data).map((type) => type.name)).toEqual([

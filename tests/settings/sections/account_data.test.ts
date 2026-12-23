@@ -9,7 +9,6 @@ import {
     can_edit_profile_field,
     email_not_configured,
     format_date_joined,
-    read_custom_profile_fields,
     read_profile_value,
     time_zone_options,
     utc_offset_string,
@@ -18,6 +17,7 @@ import {email_address_visibility_options} from "../../../src/settings/user_setti
 import {is_only_owner} from "../../../src/state/permissions.ts";
 import type {AppState} from "../../../src/state/types.ts";
 import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../../fixtures/custom_profile_field.ts";
 import {make_user} from "../../fixtures/example_user.ts";
 
 function state_with(role: number, settings_data: Record<string, unknown> = {}): AppState {
@@ -26,28 +26,13 @@ function state_with(role: number, settings_data: Record<string, unknown> = {}): 
     return state;
 }
 
-const field = {
-    id: 4,
-    name: "Favorite editor",
-    type: 3,
-    hint: "",
-    field_data: '{"0":{"text":"Vim","order":"2"},"1":{"text":"Emacs","order":"1"}}',
-    order: 2,
-    required: false,
-    editable_by_user: false,
-};
+const field = make_custom_profile_field({id: 4, editable_by_user: false});
 
 describe("custom profile fields", () => {
-    it("reads the fields in their order, and the user's values", () => {
+    it("reads the user's values", () => {
         const data = {
-            custom_profile_fields: [field, {...field, id: 1, name: "Phone", order: 1}],
             profile_data: {"4": {value: "1"}, "5": {bad: true}},
         };
-        expect(read_custom_profile_fields(data).map((f) => f.name)).toEqual([
-            "Phone",
-            "Favorite editor",
-        ]);
-        expect(read_custom_profile_fields({})).toEqual([]);
         expect(read_profile_value(data, 4)).toEqual({value: "1"});
         expect(read_profile_value(data, 5)).toBeUndefined();
         expect(read_profile_value({}, 4)).toBeUndefined();

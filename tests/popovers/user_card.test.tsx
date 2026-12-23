@@ -10,6 +10,7 @@ import type {CustomProfileField} from "../../src/state/types.ts";
 import {modal_request, set_modal_request} from "../../src/user_profile/user_profile_request.ts";
 import {user_status_overlay} from "../../src/user_status/user_status_dialog.tsx";
 import {make_app_state} from "../fixtures/app_state.ts";
+import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_channel_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
@@ -22,15 +23,7 @@ const now_seconds = 1_764_500_400;
 const now = new Date(now_seconds * 1000);
 
 function field(fields: Partial<CustomProfileField> & {id: number}): CustomProfileField {
-    return {
-        type: 1,
-        order: fields.id,
-        name: `Field ${fields.id}`,
-        field_data: "",
-        display_in_profile_summary: true,
-        required: false,
-        ...fields,
-    };
+    return make_custom_profile_field({display_in_profile_summary: true, ...fields});
 }
 
 let rendered: RenderedApp | undefined;

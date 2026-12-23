@@ -70,11 +70,16 @@ export type CustomProfileField = {
     type: number;
     order: number;
     name: string;
-    // For a list of options, a JSON object of the options by id.
+    hint: string;
+    // JSON: the options of a list of options, or an external
+    // account's subtype and URL pattern.
     field_data: string;
     // Whether the user card shows it.
     display_in_profile_summary: boolean;
     required: boolean;
+    editable_by_user: boolean;
+    // Whether typeaheads for people find a person by its value.
+    use_for_user_matching: boolean;
 };
 
 // A user's presence, as the server last sent it.

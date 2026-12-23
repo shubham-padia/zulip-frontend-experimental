@@ -323,12 +323,18 @@ export const custom_profile_field_schema = z.object({
     type: z.number(),
     order: z.number(),
     name: z.string(),
-    // For a list of options, a JSON object of the options by id.
+    hint: z.string(),
+    // JSON: the options of a list of options, or an external
+    // account's subtype and URL pattern.
     field_data: z.string(),
     // From feature level 146, below the client's minimum.
     display_in_profile_summary: z.optional(z.boolean()),
     // Added in feature level 244.
     required: z.optional(z.boolean()),
+    // Added in feature level 296.
+    editable_by_user: z.optional(z.boolean()),
+    // Added in feature level 397.
+    use_for_user_matching: z.optional(z.boolean()),
 });
 export type ServerCustomProfileField = z.infer<typeof custom_profile_field_schema>;
 

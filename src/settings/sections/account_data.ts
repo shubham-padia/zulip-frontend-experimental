@@ -11,36 +11,11 @@ import {
     is_organization_admin,
     is_organization_owner,
 } from "../../state/permissions.ts";
-import type {AppState} from "../../state/types.ts";
+import type {AppState, CustomProfileField} from "../../state/types.ts";
 import type {SettingsData} from "../settings_data.ts";
 import {read_setting} from "../settings_data.ts";
 
 import timezone_data from "./timezones.json";
-
-const custom_profile_field_schema = z.object({
-    id: z.number(),
-    name: z.string(),
-    type: z.number(),
-    hint: z.string(),
-    // JSON: a select field's choices, or an external account's
-    // subtype; "" for other fields.
-    field_data: z.string(),
-    order: z.number(),
-    // From feature level 244, below the client's minimum.
-    required: z.boolean(),
-    // From feature level 296, below the client's minimum.
-    editable_by_user: z.boolean(),
-});
-export type CustomProfileField = z.infer<typeof custom_profile_field_schema>;
-
-export function read_custom_profile_fields(data: SettingsData): CustomProfileField[] {
-    const fields = read_setting(
-        data,
-        "custom_profile_fields",
-        z.array(custom_profile_field_schema),
-    );
-    return (fields ?? []).toSorted((a, b) => a.order - b.order);
-}
 
 const profile_value_schema = z.object({
     value: z.string(),

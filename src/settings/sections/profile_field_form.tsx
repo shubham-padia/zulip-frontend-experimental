@@ -17,6 +17,7 @@ import {
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
+import type {CustomProfileField} from "../../state/types.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import type {ProfileFieldParams} from "../api/organization.ts";
 import {create_profile_field, update_profile_field} from "../api/organization.ts";
@@ -31,7 +32,6 @@ import {
 import {count_users_with_field} from "./people_data.ts";
 import type {EditorChoice} from "./profile_field_choices.tsx";
 import {ChoicesField, with_empty_row} from "./profile_field_choices.tsx";
-import type {ProfileField} from "./profile_field_data.ts";
 import {
     MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS,
     can_display_in_profile_summary,
@@ -40,7 +40,6 @@ import {
     pronouns_defaults,
     read_external_account_types,
     read_field_types,
-    read_profile_fields,
     summary_full_reason,
 } from "./profile_field_data.ts";
 
@@ -151,7 +150,7 @@ function FieldFlags(props: {
 }
 
 // The count of fields on the user card, without the one edited.
-function summary_count(fields: readonly ProfileField[], except_id?: number): number {
+function summary_count(fields: readonly CustomProfileField[], except_id?: number): number {
     return fields.filter((field) => field.display_in_profile_summary && field.id !== except_id)
         .length;
 }
@@ -161,7 +160,7 @@ export function AddProfileFieldDialog(props: {
     on_close: () => void;
 }): JSX.Element {
     const {state, account} = use_app();
-    const fields = createMemo(() => read_profile_fields(state.settings_data));
+    const fields = (): CustomProfileField[] => state.custom_profile_fields;
     const types = createMemo(() => read_field_types(state.settings_data));
     // Default accounts that no field uses yet.
     const external_accounts = createMemo(() => {
@@ -334,8 +333,8 @@ export function EditProfileFieldDialog(props: {
     on_close: () => void;
 }): JSX.Element {
     const {state, account} = use_app();
-    const fields = createMemo(() => read_profile_fields(state.settings_data));
-    const field = (): ProfileField | undefined =>
+    const fields = (): CustomProfileField[] => state.custom_profile_fields;
+    const field = (): CustomProfileField | undefined =>
         fields().find((candidate) => candidate.id === props.field_id);
     const server_choices = createMemo(() => {
         const current = field();

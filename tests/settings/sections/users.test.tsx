@@ -70,9 +70,6 @@ function people_state(fields: Partial<AppState> = {}): AppState {
                 {user_id: 12},
             ],
             realm_non_active_users: [{user_id: 10}],
-            custom_profile_fields: [
-                {id: 1, type: 1, order: 1, name: "Language", hint: "", field_data: ""},
-            ],
         },
         ...fields,
     });
