@@ -68,7 +68,12 @@
 }
 
 .recent-view .view-tools {
-    margin-inline: max(0px, (100% - var(--recent-table-width)) / 2);
+    /* In line with the table's text. */
+    margin-inline: max(
+        0px,
+        (100% - var(--recent-table-width)) / 2 +
+            var(--recent-row-padding-inline)
+    );
 }
 
 @container message-sheet (width >= 70em) {
@@ -78,7 +83,7 @@
     .recent-view .view-tools {
         position: absolute;
         inset-block-start: 0;
-        inset-inline-end: calc(50% - var(--scaled-px) * 462 + 14px);
+        inset-inline-end: calc(50% - var(--scaled-px) * 462 + 16px);
         flex-wrap: nowrap;
         justify-content: flex-end;
         width: calc(var(--scaled-px) * 700);
@@ -91,7 +96,7 @@
     }
 
     .sheet-title:has(+ .recent-view) .narrow-title {
-        --recent-title-inline-start: calc(50% - var(--scaled-px) * 462 + 14px);
+        --recent-title-inline-start: calc(50% - var(--scaled-px) * 462 + 16px);
 
         padding-inline: var(--recent-title-inline-start)
             calc(50% + var(--scaled-px) * 262);
