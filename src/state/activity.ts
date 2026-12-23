@@ -14,8 +14,9 @@ import type {AppState} from "./types.ts";
 
 const idle_timeout_ms = 5 * 60 * 1000;
 
-// What marks the user as active, as in activity.initialize.
-const activity_events = [
+// What marks the user as active, as in activity.initialize and
+// reload.ts.
+export const activity_events = [
     "focus",
     "keydown",
     "mousedown",
