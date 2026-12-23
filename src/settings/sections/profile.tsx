@@ -26,8 +26,8 @@ import {ImageUploadWidget} from "../controls/image_upload_widget.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsUserPillInput} from "../controls/settings_user_pill_input.tsx";
+import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
 import {
-    SaveStatusIndicator,
     SettingsButton,
     SettingsCheckbox,
     SettingsField,
@@ -35,7 +35,6 @@ import {
     SettingsSubsection,
     SettingsTextInput,
     SettingsTextarea,
-    create_save_status,
 } from "../settings_controls.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
 

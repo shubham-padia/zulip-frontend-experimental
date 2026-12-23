@@ -23,12 +23,8 @@ import {TopicLabel} from "../../topic_label.tsx";
 import {topic_display_name} from "../../topics.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
-import {
-    SaveStatusIndicator,
-    SettingsFilterInput,
-    SettingsSelect,
-    create_save_status,
-} from "../settings_controls.tsx";
+import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
+import {SettingsFilterInput, SettingsSelect} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 

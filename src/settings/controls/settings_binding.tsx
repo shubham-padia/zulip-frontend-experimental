@@ -17,13 +17,9 @@ import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {update_user_settings} from "../api/account.ts";
 import {update_realm_user_settings_defaults, update_users_settings} from "../api/user_settings.ts";
-import {
-    SaveDiscardButtons,
-    SaveStatusIndicator,
-    SettingsSelect,
-    create_pending_changes,
-    create_save_status,
-} from "../settings_controls.tsx";
+import {SaveDiscardButtons, create_pending_changes} from "../pending_changes.tsx";
+import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
+import {SettingsSelect} from "../settings_controls.tsx";
 import type {SettingValue, SettingsSource} from "../user_settings_fields.ts";
 import {read_source_setting, settings_object} from "../user_settings_fields.ts";
 

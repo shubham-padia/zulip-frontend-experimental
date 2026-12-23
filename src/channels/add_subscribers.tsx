@@ -14,11 +14,11 @@ import {
     subscriber_suggestions,
     user_ids_of_pills,
 } from "../settings/group_pills.ts";
+import {error_message} from "../settings/save_status.tsx";
 import {
     SettingsButton,
     SettingsCheckbox,
     SettingsSubsection,
-    error_message,
 } from "../settings/settings_controls.tsx";
 import {read_setting} from "../settings/settings_data.ts";
 import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";

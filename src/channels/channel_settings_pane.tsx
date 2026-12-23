@@ -22,12 +22,8 @@ import {narrow_to_hash} from "../narrow_url.ts";
 import {Popover, PopoverMenuItem} from "../popovers/popover.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {
-    KeptChangesContext,
-    SettingsBanner,
-    SettingsButton,
-    create_kept_changes,
-} from "../settings/settings_controls.tsx";
+import {KeptChangesContext, create_kept_changes} from "../settings/pending_changes.tsx";
+import {SettingsBanner, SettingsButton} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_subscribed_channel} from "../state/initial_state.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";

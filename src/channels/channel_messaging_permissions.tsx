@@ -8,12 +8,9 @@ import {update_channel} from "../api/channels.ts";
 import {channel_topics_policy_schema} from "../api/register.ts";
 import {$t} from "../i18n.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
-import type {PendingChanges} from "../settings/settings_controls.tsx";
-import {
-    SaveDiscardButtons,
-    SettingsBanner,
-    SettingsSubsection,
-} from "../settings/settings_controls.tsx";
+import type {PendingChanges} from "../settings/pending_changes.tsx";
+import {SaveDiscardButtons} from "../settings/pending_changes.tsx";
+import {SettingsBanner, SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo, ChannelTopicsPolicy} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";

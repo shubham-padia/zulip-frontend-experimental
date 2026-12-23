@@ -47,13 +47,13 @@ import {
 import {SettingsCopyButton} from "../controls/settings_copy_button.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
+import {error_message} from "../save_status.tsx";
 import {
     SettingsBanner,
     SettingsButton,
     SettingsField,
     SettingsSelect,
     SettingsTextInput,
-    error_message,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 

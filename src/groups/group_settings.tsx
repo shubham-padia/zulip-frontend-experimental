@@ -13,7 +13,7 @@ import {$t} from "../i18n.ts";
 import {EditIcon} from "../icons.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {KeptChangesContext, create_kept_changes} from "../settings/settings_controls.tsx";
+import {KeptChangesContext, create_kept_changes} from "../settings/pending_changes.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {UserGroup} from "../state/types.ts";
 import {is_user_in_group} from "../state/user_groups.ts";

@@ -14,7 +14,7 @@ import {Spinner} from "../../controls/spinner.tsx";
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
 import {UserPicture} from "../../user_picture/user_picture.tsx";
-import {error_message} from "../settings_controls.tsx";
+import {error_message} from "../save_status.tsx";
 
 import {ImageCropDialog, create_image_crop} from "./image_crop_dialog.tsx";
 import type {CropTarget} from "./image_crop_target.ts";

@@ -14,12 +14,8 @@ import {use_app} from "../../state/app_context.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {unmute_user} from "../api/personal_lists.ts";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {
-    SettingsBanner,
-    SettingsButton,
-    SettingsFilterInput,
-    error_message,
-} from "../settings_controls.tsx";
+import {error_message} from "../save_status.tsx";
+import {SettingsBanner, SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 

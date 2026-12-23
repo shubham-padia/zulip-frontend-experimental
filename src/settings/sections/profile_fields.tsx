@@ -24,7 +24,8 @@ import {
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {SaveStatusIndicator, SettingsButton, create_save_status} from "../settings_controls.tsx";
+import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
+import {SettingsButton} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {read_user_details} from "./people_data.ts";

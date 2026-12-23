@@ -16,6 +16,8 @@ import {is_organization_admin, is_organization_owner} from "../../state/permissi
 import type {GroupSettingValue} from "../../state/types.ts";
 import {update_realm} from "../api/realm.ts";
 import {GroupSettingPicker} from "../controls/group_setting_picker.tsx";
+import type {PendingChanges} from "../pending_changes.tsx";
+import {SaveDiscardButtons} from "../pending_changes.tsx";
 import type {TimeLimitInput} from "../realm_settings_data.ts";
 import {
     empty_group_setting_placeholder,
@@ -23,9 +25,8 @@ import {
     group_setting_value_schema,
     normalize_group_setting_value,
 } from "../realm_settings_data.ts";
-import type {PendingChanges, SelectOption} from "../settings_controls.tsx";
+import type {SelectOption} from "../settings_controls.tsx";
 import {
-    SaveDiscardButtons,
     SettingsBanner,
     SettingsField,
     SettingsSelect,

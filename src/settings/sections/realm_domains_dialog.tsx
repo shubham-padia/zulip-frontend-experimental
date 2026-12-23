@@ -11,7 +11,8 @@ import {focus_submit} from "../../layout/dialog.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {add_realm_domain, remove_realm_domain, update_realm_domain} from "../api/realm.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
-import {SettingsButton, SettingsTextInput, error_message} from "../settings_controls.tsx";
+import {error_message} from "../save_status.tsx";
+import {SettingsButton, SettingsTextInput} from "../settings_controls.tsx";
 import {read_setting, realm_domains_schema} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";
 

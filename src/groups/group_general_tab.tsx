@@ -9,11 +9,8 @@ import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {$t} from "../i18n.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
-import {
-    SaveDiscardButtons,
-    SettingsSubsection,
-    create_pending_changes,
-} from "../settings/settings_controls.tsx";
+import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
+import {SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
 

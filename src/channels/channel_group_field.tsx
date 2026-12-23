@@ -8,8 +8,8 @@ import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 import {GroupSettingPicker} from "../settings/controls/group_setting_picker.tsx";
 import type {PickerTexts} from "../settings/controls/picker_texts.ts";
+import type {PendingChanges} from "../settings/pending_changes.tsx";
 import {normalize_group_setting_value} from "../settings/realm_settings_data.ts";
-import type {PendingChanges} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo, GroupSettingValue} from "../state/types.ts";
 

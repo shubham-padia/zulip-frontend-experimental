@@ -9,6 +9,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../../i18n.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
+import {create_pending_changes} from "../pending_changes.tsx";
 import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
 import type {JitsiServerInput} from "../realm_settings_data.ts";
 import {
@@ -17,12 +18,7 @@ import {
     named_id_options,
     named_options_schema,
 } from "../realm_settings_data.ts";
-import {
-    SettingsField,
-    SettingsSelect,
-    SettingsTextInput,
-    create_pending_changes,
-} from "../settings_controls.tsx";
+import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings_controls.tsx";
 
 import {
     GroupSettingField,

@@ -12,14 +12,10 @@ import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE} from "../settings/api/bots
 import {SettingsCopyButton} from "../settings/controls/settings_copy_button.tsx";
 import {SettingsDropdown} from "../settings/controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
+import {error_message} from "../settings/save_status.tsx";
 import {AvatarPicker, bot_zuliprc, download_zuliprc} from "../settings/sections/bot_dialogs.tsx";
 import {bot_type_label, can_generate_integration_url} from "../settings/sections/bots_data.ts";
-import {
-    SettingsField,
-    SettingsSelect,
-    SettingsTextInput,
-    error_message,
-} from "../settings/settings_controls.tsx";
+import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {User} from "../state/types.ts";

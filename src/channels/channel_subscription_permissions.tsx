@@ -8,9 +8,9 @@ import {update_channel} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import type {PendingChanges} from "../settings/settings_controls.tsx";
+import type {PendingChanges} from "../settings/pending_changes.tsx";
+import {SaveDiscardButtons} from "../settings/pending_changes.tsx";
 import {
-    SaveDiscardButtons,
     SettingsBanner,
     SettingsButton,
     SettingsCheckbox,

@@ -33,16 +33,14 @@ import {read_channels, set_channel_folder} from "../api/channels.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SaveStatusIndicator, create_save_status, error_message} from "../save_status.tsx";
 import {
-    SaveStatusIndicator,
     SettingsButton,
     SettingsEmptyState,
     SettingsFilterInput,
     SettingsSelect,
     SettingsTextInput,
     SettingsTextarea,
-    create_save_status,
-    error_message,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
 import {SettingsTable} from "../settings_table.tsx";

@@ -7,7 +7,7 @@
 
 import type {JSX} from "@solidjs/web";
 
-import {create_pending_changes} from "../settings/settings_controls.tsx";
+import {create_pending_changes} from "../settings/pending_changes.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
