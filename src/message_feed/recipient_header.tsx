@@ -43,6 +43,7 @@ import {VisibilityPolicyButton} from "../views/view_menu.tsx";
 import {direct_message_recipients} from "./direct_message_recipients.ts";
 import {InlineTopicEdit} from "./inline_topic_edit.tsx";
 import {open_next_feed_at_shown_message} from "./opening_place.ts";
+import {RecipientHeaderButton} from "./recipient_header_button.tsx";
 import {ScrollToDateButton} from "./scroll_to_date_button.tsx";
 import type {TopicEdit, TopicEdits} from "./topic_edits.ts";
 import {create_topic_edits} from "./topic_edits.ts";
@@ -340,44 +341,34 @@ function TopicControls(props: {
                 )}
             </For>
             <Show when={message_actions !== undefined && is_topic_editable(state, props.message)}>
-                <button
-                    type="button"
-                    class="recipient-header-control recipient-header-edit-topic"
-                    aria-label={$t({defaultMessage: "Edit topic"})}
-                    data-tooltip={$t({defaultMessage: "Edit topic"})}
-                    onClick={() => {
+                <RecipientHeaderButton
+                    class="recipient-header-edit-topic"
+                    label={$t({defaultMessage: "Edit topic"})}
+                    icon={EditIcon}
+                    on_click={() => {
                         props.on_edit();
                     }}
-                >
-                    <EditIcon class="recipient-header-control-icon" />
-                </button>
+                />
             </Show>
             <Show when={may_resolve()}>
-                <button
-                    type="button"
+                <RecipientHeaderButton
                     class={[
-                        "recipient-header-control",
                         "recipient-header-resolve",
                         {"recipient-header-control-on": resolved()},
                     ]}
-                    aria-label={resolve_label()}
-                    data-tooltip={resolve_label()}
-                    aria-pressed={resolved() ? "true" : "false"}
+                    label={resolve_label()}
+                    icon={CheckIcon}
+                    pressed={resolved()}
                     disabled={is_resolving(topic())}
-                    onClick={toggle_resolved}
-                >
-                    <CheckIcon class="recipient-header-control-icon" />
-                </button>
+                    on_click={toggle_resolved}
+                />
             </Show>
-            <button
-                type="button"
-                class="recipient-header-control recipient-header-copy-link"
-                aria-label={$t({defaultMessage: "Copy link to topic"})}
-                data-tooltip={$t({defaultMessage: "Copy link to topic"})}
-                onClick={copy_link}
-            >
-                <LinkIcon class="recipient-header-control-icon" />
-            </button>
+            <RecipientHeaderButton
+                class="recipient-header-copy-link"
+                label={$t({defaultMessage: "Copy link to topic"})}
+                icon={LinkIcon}
+                on_click={copy_link}
+            />
             <Show when={!state.is_spectator && subscription()}>
                 {(current) => (
                     <VisibilityPolicyButton
@@ -404,17 +395,15 @@ function TopicControls(props: {
                 the user is not subscribed to, keep the topic menu,
                 without the visibility policy. */}
             <Show when={is_known_channel()}>
-                <button
+                <RecipientHeaderButton
                     ref={(element) => {
                         menu_button = element;
                     }}
-                    type="button"
-                    class="recipient-header-control recipient-header-topic-menu"
-                    aria-label={$t({defaultMessage: "Topic actions"})}
-                    data-tooltip={$t({defaultMessage: "Topic actions"})}
-                    aria-haspopup="menu"
-                    aria-expanded={is_popover_open_from(menu_button) ? "true" : "false"}
-                    onClick={(event) => {
+                    class="recipient-header-topic-menu"
+                    label={$t({defaultMessage: "Topic actions"})}
+                    icon={MoreVerticalIcon}
+                    menu_open={is_popover_open_from(menu_button)}
+                    on_click={(event) => {
                         toggle_popover({
                             kind: "topic",
                             channel_id: props.message.stream_id,
@@ -423,9 +412,7 @@ function TopicControls(props: {
                             placement: "bottom-start",
                         });
                     }}
-                >
-                    <MoreVerticalIcon class="recipient-header-control-icon" />
-                </button>
+                />
             </Show>
         </span>
     );

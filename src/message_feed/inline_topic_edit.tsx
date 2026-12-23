@@ -22,6 +22,7 @@ import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {MessageMove} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 
+import {RecipientHeaderButton} from "./recipient_header_button.tsx";
 import type {TopicEdit} from "./topic_edits.ts";
 
 // A question before the rename goes on.
@@ -173,37 +174,33 @@ export function InlineTopicEdit(props: {
                 on_pick={() => undefined}
                 on_enter={try_save}
             />
-            <button
+            <RecipientHeaderButton
                 type="submit"
-                class="recipient-header-control topic-edit-save"
-                aria-label={$t({defaultMessage: "Save"})}
-                data-tooltip={
+                class="topic-edit-save"
+                label={$t({defaultMessage: "Save"})}
+                tooltip={
                     blocker() === "new_topic_not_allowed"
                         ? $t({
                               defaultMessage:
                                   "You are not allowed to start new topics in this channel. Choose an existing topic from the typeahead.",
                           })
-                        : $t({defaultMessage: "Save"})
+                        : undefined
                 }
+                icon={CheckIcon}
                 disabled={
                     edit.saving() ||
                     blocker() === "new_topic_not_allowed" ||
                     blocker() === "empty_topic"
                 }
-            >
-                <CheckIcon class="recipient-header-control-icon" />
-            </button>
-            <button
-                type="button"
-                class="recipient-header-control topic-edit-cancel"
-                aria-label={$t({defaultMessage: "Cancel"})}
-                data-tooltip={$t({defaultMessage: "Cancel"})}
-                onClick={() => {
+            />
+            <RecipientHeaderButton
+                class="topic-edit-cancel"
+                label={$t({defaultMessage: "Cancel"})}
+                icon={CloseIcon}
+                on_click={() => {
                     props.on_done();
                 }}
-            >
-                <CloseIcon class="recipient-header-control-icon" />
-            </button>
+            />
             <Show when={edit.main_input() === input ? edit.question() : undefined} keyed>
                 {(value) =>
                     value.kind === "merge" ? (
