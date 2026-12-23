@@ -79,7 +79,7 @@ export function ScheduleOptions(props: {
                 )}
             </For>
             <PopoverMenuSeparator />
-            <SendMenuItem send_later_option="custom" on_choose={props.on_custom_time}>
+            <SendMenuItem send_later_option="custom" keep_open on_choose={props.on_custom_time}>
                 {$t({defaultMessage: "Custom time"})}
             </SendMenuItem>
         </>

@@ -84,35 +84,7 @@
 }
 
 .compose-send-menu-list {
-    position: absolute;
-    inset-inline-end: 0;
-    bottom: calc(100% + 6px);
-    z-index: 10;
-    box-sizing: border-box;
-    width: max-content;
     max-width: min(var(--scaled-px) * 320, 90vw);
-    padding: 5px;
-    font-size: calc(var(--scaled-px) * 14);
-    line-height: 1.35;
-    color: var(--color-text-default);
-    background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.7);
-    border: 1px solid var(--color-border-popover-menu);
-    border-radius: var(--border-radius-popover-menu);
-    box-shadow: var(--box-shadow-popover-menu);
-    animation: compose-send-menu-enter var(--duration-menu)
-        var(--easing-frosted);
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
-}
-
-@keyframes compose-send-menu-enter {
-    from {
-        opacity: 0;
-        transform: translateY(4px);
-    }
 }
 
 .compose-send-menu-choice {
@@ -181,4 +153,11 @@
     padding-inline-start: 12px;
     color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
+}
+
+/* As wide as the icons below it. */
+.popover-sheet .compose-send-menu-radio {
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    margin-inline: calc(var(--scaled-px) * 1);
 }

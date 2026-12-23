@@ -1,5 +1,4 @@
-// An item of the send menu. The menu is not a popover, so Enter and
-// Space on an item must not reach the compose box around it.
+// An item of the send menu, which may be one of several choices.
 
 import type {JSX} from "@solidjs/web";
 
@@ -9,30 +8,26 @@ export function SendMenuItem(props: {
     class?: string;
     // Names the item that schedules at a certain time.
     send_later_option?: string;
+    // Leaves the menu open when chosen.
+    keep_open?: boolean;
     on_choose: () => void;
     children: JSX.Element;
 }): JSX.Element {
     return (
-        <div
+        <button
+            type="button"
             class={["popover-menu-item", props.class]}
             role={props.checked === undefined ? "menuitem" : "menuitemradio"}
-            tabindex={-1}
             aria-checked={
                 props.checked === undefined ? undefined : props.checked ? "true" : "false"
             }
             data-send-later-option={props.send_later_option}
+            data-keep-open={props.keep_open === true ? "" : undefined}
             onClick={() => {
                 props.on_choose();
             }}
-            onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    props.on_choose();
-                }
-            }}
         >
             {props.children}
-        </div>
+        </button>
     );
 }
