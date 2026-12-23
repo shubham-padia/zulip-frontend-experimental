@@ -1,0 +1,32 @@
+/* The current user's picture and status. */
+.personal-avatar {
+    position: relative;
+    display: block;
+    flex: none;
+}
+
+.personal-avatar-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+.personal-status {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--color-text-default);
+}
+
+.personal-status-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.personal-status-placeholder {
+    color: var(--color-text-muted);
+}

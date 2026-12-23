@@ -8,8 +8,6 @@ import "./personal_menu.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
-import {PresenceDot} from "../controls/presence_dot.tsx";
-import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {
     DismissIcon,
@@ -22,45 +20,16 @@ import {
     UserGroupIcon,
     UserIcon,
 } from "../icons.tsx";
-import {narrow_to_hash} from "../narrow_url.ts";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
-import {last_seen_status} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {current_user_role} from "../state/permissions.ts";
-import {presence_status} from "../state/presence.ts";
-import {UserPicture} from "../user_picture/user_picture.tsx";
 import {user_profile_hash} from "../user_profile/user_profile_route.ts";
 import {role_name} from "../user_roles.ts";
-import {cleared_status} from "../user_status/user_status_data.ts";
 import {UserStatusDialog, user_status_overlay} from "../user_status/user_status_dialog.tsx";
-import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 import {AppearanceControls} from "./deferred_appearance_controls.tsx";
 import {NavbarMenu, NavbarMenuButton, NavbarMenuLink} from "./navbar_menu.tsx";
-
-// The user's avatar, with a presence dot.
-function PersonalAvatar(props: {
-    class: string;
-    // Whether the dot's tooltip says what it means.
-    explains_presence?: boolean;
-}): JSX.Element {
-    const {state} = use_app();
-    const status = createMemo(() => presence_status(state, state.current_user_id));
-    return (
-        <span class={["personal-avatar presence-holder", props.class]}>
-            <UserPicture class="personal-avatar-image" user_id={state.current_user_id} />
-            <PresenceDot
-                status={status()}
-                tooltip={
-                    props.explains_presence === true
-                        ? last_seen_status(state, state.current_user_id, new Date())
-                        : undefined
-                }
-            />
-        </span>
-    );
-}
+import {PersonalAvatar, PersonalStatus, use_personal_account} from "./personal_account.tsx";
 
 export function PersonalMenu(props: {
     // Whether to load the controls the menu shares with the settings.
@@ -72,21 +41,9 @@ export function PersonalMenu(props: {
     children?: JSX.Element;
 }): JSX.Element {
     const {state, actions} = use_app();
-    const url_context = make_narrow_url_context(state);
+    const account = use_personal_account();
     const user = createMemo(() => state.users[state.current_user_id]);
-    const invisible = (): boolean => !state.user_settings.presence_enabled;
     const status_overlay = user_status_overlay(state);
-    const status_text = (): string | undefined => state.user_status_texts[state.current_user_id];
-    const has_status = (): boolean =>
-        status_text() !== undefined || state.user_status_emoji[state.current_user_id] !== undefined;
-
-    const toggle_invisible = async (): Promise<void> => {
-        await report_failure(state, actions.set_presence_enabled(invisible()));
-    };
-
-    const clear_status = async (): Promise<void> => {
-        await report_failure(state, actions.update_user_status(cleared_status));
-    };
 
     return (
         <>
@@ -113,21 +70,9 @@ export function PersonalMenu(props: {
                     </div>
                 }
             >
-                <Show when={has_status()}>
+                <Show when={account.has_status()}>
                     <div class="personal-menu-status" role="none">
-                        <span class="personal-menu-status-content">
-                            <UserStatusEmoji user_id={state.current_user_id} />
-                            <Show
-                                when={status_text()}
-                                fallback={
-                                    <i class="personal-menu-status-placeholder">
-                                        {$t({defaultMessage: "No status text"})}
-                                    </i>
-                                }
-                            >
-                                {(text) => <span class="personal-menu-status-text">{text()}</span>}
-                            </Show>
-                        </span>
+                        <PersonalStatus />
                         <button
                             type="button"
                             class="popover-menu-item navbar-menu-item personal-menu-clear-status"
@@ -135,7 +80,7 @@ export function PersonalMenu(props: {
                             aria-label={$t({defaultMessage: "Clear status"})}
                             data-tooltip={$t({defaultMessage: "Clear your status"})}
                             onClick={() => {
-                                void clear_status();
+                                void account.clear_status();
                             }}
                         >
                             <DismissIcon class="popover-menu-item-icon" />
@@ -145,7 +90,7 @@ export function PersonalMenu(props: {
                 <NavbarMenuButton
                     icon={<SmileIcon class="popover-menu-item-icon" />}
                     label={
-                        has_status()
+                        account.has_status()
                             ? $t({defaultMessage: "Edit status"})
                             : $t({defaultMessage: "Set status"})
                     }
@@ -156,19 +101,19 @@ export function PersonalMenu(props: {
                 />
                 <NavbarMenuButton
                     icon={
-                        invisible() ? (
+                        account.invisible() ? (
                             <EyeIcon class="popover-menu-item-icon" />
                         ) : (
                             <EyeOffIcon class="popover-menu-item-icon" />
                         )
                     }
                     label={
-                        invisible()
+                        account.invisible()
                             ? $t({defaultMessage: "Turn off invisible mode"})
                             : $t({defaultMessage: "Go invisible"})
                     }
                     on_click={() => {
-                        void toggle_invisible();
+                        void account.toggle_invisible();
                     }}
                 />
                 <PopoverMenuSeparator />
@@ -178,27 +123,12 @@ export function PersonalMenu(props: {
                     label={$t({defaultMessage: "View your profile"})}
                 />
                 <NavbarMenuLink
-                    href={narrow_to_hash(
-                        {kind: "dm", user_ids: [state.current_user_id]},
-                        url_context,
-                    )}
+                    href={account.own_messages_hash()}
                     icon={<UserGroupIcon class="popover-menu-item-icon" />}
                     label={$t({defaultMessage: "View messages with yourself"})}
                 />
                 <NavbarMenuLink
-                    href={narrow_to_hash(
-                        {
-                            kind: "filter",
-                            terms: [
-                                {
-                                    operator: "sender",
-                                    operand: state.current_user_id,
-                                    negated: false,
-                                },
-                            ],
-                        },
-                        url_context,
-                    )}
+                    href={account.sent_messages_hash()}
                     icon={<MessageSquareIcon class="popover-menu-item-icon" />}
                     label={$t({defaultMessage: "View messages sent"})}
                 />

@@ -20,20 +20,6 @@
     }
 }
 
-.personal-avatar {
-    position: relative;
-    display: block;
-    flex: none;
-}
-
-.personal-avatar-image {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: inherit;
-}
-
 .personal-avatar-navbar {
     width: calc(var(--scaled-px) * 26);
     height: calc(var(--scaled-px) * 26);
@@ -82,24 +68,6 @@
     gap: 6px;
     padding-block: 2px;
     padding-inline: 10px 0;
-}
-
-.personal-menu-status-content {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    color: var(--color-text-default);
-}
-
-.personal-menu-status-text {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.personal-menu-status-placeholder {
-    color: var(--color-text-muted);
 }
 
 .navbar-menu-item.personal-menu-clear-status {
