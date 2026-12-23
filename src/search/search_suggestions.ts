@@ -145,10 +145,13 @@ const descriptions: Record<string, string> = {
     "has:reaction": "messages with reactions",
 };
 
+// Excluding one channel, such as with "-channel:", leaves the others to
+// choose from, so negated terms rule out nothing, as in the web app.
 function matches_pattern(terms: readonly NarrowCanonicalTerm[], patterns: TermPattern[]): boolean {
     return patterns.some((pattern) =>
         terms.some(
             (term) =>
+                !term.negated &&
                 term.operator === pattern.operator &&
                 (pattern.operand === undefined || String(term.operand) === pattern.operand),
         ),
