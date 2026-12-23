@@ -75,13 +75,14 @@ import {dm_conversation_user_ids, note_dm_conversation} from "./dm_conversations
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {add_local_echo, remove_local_echo} from "./local_echoes.ts";
-import {catch_up, move_places} from "./message_changes.ts";
+import {move_places} from "./message_changes.ts";
 import type {TopicPlace} from "./message_moves.ts";
 import {notify_messages_moved} from "./message_moves.ts";
 import {can_rename_topics_of_any_age} from "./message_permissions.ts";
+import type {FetchedMessages} from "./message_store.ts";
+import {create_message_store} from "./message_store.ts";
 import {
     add_to_narrows,
-    convert_fetched_message,
     echo_edit,
     end_pending_edit,
     forget_search_matches,
@@ -89,7 +90,6 @@ import {
     insert_sorted,
     narrows_missing_messages,
     refresh_narrows,
-    remove_from_narrows,
 } from "./messages.ts";
 import {echo_move, whole_topic_move} from "./move_echo.ts";
 import {
@@ -120,7 +120,6 @@ import {
     counts_as_unread_mention,
     mention_kinds_of_message,
     remove_unread,
-    set_unread_channel,
     set_unread_mention,
     unread_entry,
     unread_place,
@@ -179,9 +178,6 @@ const recent_view_initial_history_seconds = 180 * 24 * 60 * 60;
 const recent_view_load_more_size = 25_000;
 // As the web app's catch_up_backfill_delay, not to reach rate limits.
 const recent_view_batch_delay_ms = 150;
-
-// A response, with the events that came while it was on its way.
-type FetchedMessages = GetMessagesResponse & {events: readonly ServerEvent[]};
 
 // As the web app's wait for the event of a sent message.
 const SENT_EVENT_TIMEOUT_MS = 5000;
@@ -746,118 +742,6 @@ export function create_actions(context: ActionContext): DataActions {
         }
     }
 
-    // The events that have come since each fetch in flight started.
-    const events_during_fetches = new Set<ServerEvent[]>();
-
-    // Fetches messages for the store, with the events that came
-    // meanwhile: the server may have answered before those changes,
-    // and they found no message to change.
-    async function fetch_messages(
-        options: Omit<Parameters<typeof get_messages>[0], "account" | "signal">,
-    ): Promise<FetchedMessages> {
-        const events: ServerEvent[] = [];
-        events_during_fetches.add(events);
-        try {
-            return {...(await get_messages({account, ...options, signal})), events};
-        } finally {
-            events_during_fetches.delete(events);
-        }
-    }
-
-    // The server sends no edits and moves of messages in a channel
-    // while the user isn't subscribed to it. These were loaded then,
-    // in a channel the user has subscribed to since.
-    const missed_changes_ids = new Set<number>();
-
-    function note_new_subscriptions(events: readonly ServerEvent[]): void {
-        const channel_ids = new Set(
-            events
-                .filter((event) => event.type === "subscription")
-                .filter((event) => event.op === "add")
-                .flatMap((event) => event.subscriptions)
-                .map(({stream_id}) => stream_id)
-                .filter((stream_id) => state.channels[stream_id] === undefined),
-        );
-        if (channel_ids.size === 0) {
-            return;
-        }
-        for (const message of Object.values(state.messages)) {
-            if (message.type === "stream" && channel_ids.has(message.stream_id)) {
-                missed_changes_ids.add(message.id);
-            }
-        }
-    }
-
-    function may_have_missed_changes(draft: AppState, message: Message): boolean {
-        return (
-            // Spectators get no events at all.
-            draft.is_spectator ||
-            missed_changes_ids.has(message.id) ||
-            (message.type === "stream" && draft.channels[message.stream_id] === undefined)
-        );
-    }
-
-    function store_messages(draft: AppState, response: FetchedMessages): number[] {
-        const ids: number[] = [];
-        const caught_up_ids: number[] = [];
-        for (const fetched of response.messages) {
-            const stored = draft.messages[fetched.id];
-            const is_stale = stored !== undefined && stale_message_ids.delete(fetched.id);
-            const missed_changes = stored !== undefined && may_have_missed_changes(draft, stored);
-            // A stored message is already kept current by events.
-            if (stored !== undefined && !is_stale && !missed_changes) {
-                ids.push(fetched.id);
-                continue;
-            }
-            const message = convert_fetched_message(fetched);
-            if (!catch_up(message, response.events)) {
-                continue;
-            }
-            if (stored !== undefined && missed_changes && !is_stale) {
-                missed_changes_ids.delete(fetched.id);
-                caught_up_ids.push(fetched.id);
-                // The user's own flags do come with events, and may
-                // have changed here first.
-                const {is_read, is_starred, is_collapsed, hide_link_previews} = stored;
-                Object.assign(stored, message, {
-                    is_read,
-                    is_starred,
-                    is_collapsed,
-                    hide_link_previews,
-                });
-                if (
-                    message.type === "stream" &&
-                    draft.unread_channel_messages[message.id] !== undefined
-                ) {
-                    set_unread_channel(draft, message.id, message);
-                }
-            } else if (stored !== undefined) {
-                // Assign the leaves, so that readers of unchanged ones
-                // do not run again.
-                Object.assign(stored, message);
-            } else {
-                draft.messages[fetched.id] = message;
-                // As the web app's unread.process_loaded_messages:
-                // register's unread data has a limit, and misses
-                // older unread messages.
-                if (!message.is_read && draft.unread_message_ids[message.id] === undefined) {
-                    const place = unread_place_of(message, draft.current_user_id);
-                    add_unread(draft, message.id, place);
-                    set_unread_mention(
-                        draft,
-                        message.id,
-                        counts_as_unread_mention(draft, place, mention_kinds_of_message(message)),
-                    );
-                }
-            }
-            ids.push(fetched.id);
-        }
-        if (caught_up_ids.length > 0) {
-            refresh_narrows(draft, caught_up_ids);
-        }
-        return ids;
-    }
-
     // Stores messages fetched for a narrow. The events that came
     // meanwhile may have moved some of them out of it, or others,
     // which the client never fetched, into it.
@@ -1189,9 +1073,6 @@ export function create_actions(context: ActionContext): DataActions {
     let shown:
         | {key: string; narrow: Narrow; anchor_message_id: number | undefined; count: number}
         | undefined;
-    // Loaded messages that may have changed since, as their events
-    // were lost.
-    const stale_message_ids = new Set<number>();
 
     async function load_narrow(narrow: Narrow, anchor_message_id?: number): Promise<void> {
         const load_key = `${narrow_key(narrow)} ${anchor_message_id ?? ""}`;
@@ -1313,8 +1194,7 @@ export function create_actions(context: ActionContext): DataActions {
     // its messages, so that the user can go on reading while
     // refresh_shown_narrow fetches it again.
     function keep_shown_narrow(new_state: AppState): void {
-        stale_message_ids.clear();
-        missed_changes_ids.clear();
+        message_store.start_over();
         topics.forget_requests();
         const key = shown?.key;
         const loaded = key === undefined ? undefined : state.narrows[key];
@@ -1327,7 +1207,7 @@ export function create_actions(context: ActionContext): DataActions {
             if (message !== undefined) {
                 new_state.messages[id] = message;
                 if (!message.is_local_echo) {
-                    stale_message_ids.add(id);
+                    message_store.mark_stale(id);
                 }
             }
         }
@@ -1408,15 +1288,6 @@ export function create_actions(context: ActionContext): DataActions {
                 }
             }
         }
-    }
-
-    // Messages that were not fetched again may have been deleted.
-    function forget_stale_messages(draft: AppState): void {
-        for (const id of stale_message_ids) {
-            Reflect.deleteProperty(draft.messages, id);
-        }
-        remove_from_narrows(draft, stale_message_ids);
-        stale_message_ids.clear();
     }
 
     async function load_older(narrow: Narrow): Promise<void> {
@@ -1711,9 +1582,12 @@ export function create_actions(context: ActionContext): DataActions {
         return Number.parseFloat((latest + 0.01).toFixed(3));
     }
     const topics = create_topic_fetch(context);
+    const message_store = create_message_store(context);
+    const {fetch_messages, store_messages, forget_stale_messages} = message_store;
 
     const actions: DataActions = {
         ...create_people_actions(context),
+        note_events: message_store.note_events,
         ...topics,
         load_narrow,
         load_older,
@@ -1798,13 +1672,6 @@ export function create_actions(context: ActionContext): DataActions {
                     messages: event.messages.filter((id) => !newer_changes.has(id)),
                 };
             });
-        },
-
-        note_events(events) {
-            note_new_subscriptions(events);
-            for (const during_fetch of events_during_fetches) {
-                during_fetch.push(...events);
-            }
         },
 
         note_delivered,
