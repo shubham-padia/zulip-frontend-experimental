@@ -494,6 +494,7 @@ function NarrowFeed(props: {
     // Where the feed was scrolled to before what was added below, which
     // keep_at_bottom has yet to handle.
     let rest_offset = 0;
+    let last_offset = 0;
     let end_settles_until = 0;
     // Waits to show the selected message after the feed changed size.
     let resize_frame: number | undefined;
@@ -1063,7 +1064,11 @@ function NarrowFeed(props: {
                     ) {
                         set_at_bottom(false);
                     }
-                } else {
+                } else if (offset > last_offset || performance.now() >= user_move_until) {
+                    // Not after the user moved up, when the list only
+                    // seems to end here, as it got shorter while it
+                    // measured what is drawn now. It then goes back to
+                    // where the user moved.
                     set_at_bottom(true);
                 }
             }
@@ -1074,6 +1079,7 @@ function NarrowFeed(props: {
                 scroll_button.update(above_bottom);
             }
         }
+        last_offset = offset;
         void load_older_near_top(can_load_older());
         void load_newer_near_bottom(can_load_newer());
     }
