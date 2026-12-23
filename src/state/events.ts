@@ -196,6 +196,20 @@ export function apply_move(
     }
 }
 
+function note_move_of_unloaded_messages(draft: AppState, event: UpdateMessageEvent): void {
+    const places = move_places(event);
+    if (
+        places !== undefined &&
+        event.message_ids.some((message_id) => draft.messages[message_id] === undefined)
+    ) {
+        draft.moves_of_unloaded_messages.push({
+            message_ids: [...event.message_ids],
+            channel_id: places.to.stream_id,
+            topic: places.to.topic,
+        });
+    }
+}
+
 function apply_update_message(
     draft: AppState,
     event: UpdateMessageEvent,
@@ -221,6 +235,7 @@ function apply_update_message(
         refresh_narrows(draft, [message.id]);
     }
     if (event.subject !== undefined || event.new_stream_id !== undefined) {
+        note_move_of_unloaded_messages(draft, event);
         apply_move(draft, event, effects);
     } else if (event.rendered_content !== undefined) {
         // An edit can change whether the message matches a search.

@@ -93,6 +93,22 @@ describe("topic_links_from", () => {
         ]);
     });
 
+    it("follows a linked message that moved before it was loaded", () => {
+        const state = make_state();
+        Reflect.deleteProperty(state.messages, 5);
+        state.moves_of_unloaded_messages = [
+            {message_ids: [4, 5], channel_id: 10, topic: "first"},
+            {message_ids: [5], channel_id: 10, topic: "second"},
+            {message_ids: [4], channel_id: 10, topic: "third"},
+        ];
+        expect(topic_links_from(state, 9, "lunch")[1]).toEqual({
+            channel_id: 10,
+            topic: "second",
+            message_id: 5,
+            kind: "message",
+        });
+    });
+
     it("follows a message's edited content", () => {
         const state = make_state();
         state.messages[1]!.content = "<p>No links now.</p>";

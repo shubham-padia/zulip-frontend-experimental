@@ -654,6 +654,32 @@ describe("update_message events", () => {
     });
 });
 
+describe("moves of messages that are not loaded", () => {
+    it("notes where they went", () => {
+        const state = make_app_state({messages: {5: make_channel_message({id: 5})}});
+        const move = (message_ids: number[]): void => {
+            apply(state, {
+                type: "update_message",
+                message_id: message_ids[0]!,
+                message_ids,
+                flags: [],
+                edit_timestamp: 1,
+                rendering_only: false,
+                stream_id: 9,
+                orig_subject: "lunch",
+                subject: "dinner",
+                propagate_mode: "change_later",
+            });
+        };
+        move([5]);
+        expect(state.moves_of_unloaded_messages).toEqual([]);
+        move([5, 6]);
+        expect(state.moves_of_unloaded_messages).toEqual([
+            {message_ids: [5, 6], channel_id: 9, topic: "dinner"},
+        ]);
+    });
+});
+
 describe("delete_message events", () => {
     it("removes messages from the state, narrows and unreads", () => {
         const state = make_app_state({

@@ -249,6 +249,7 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
         },
         fetched_topics: {},
         topics_of_deleted_messages: {},
+        moves_of_unloaded_messages: [],
         messages: {},
         narrows: {},
         held_from_id: null,
