@@ -22,7 +22,11 @@ import {can_create_channels} from "./channel_permissions.ts";
 import {ChannelSettingsPane} from "./channel_settings_pane.tsx";
 import {ChannelList} from "./channels_list.tsx";
 import type {ChannelsRoute} from "./channels_route.ts";
-import {channels_tab_hash, new_channel_hash, parse_channels_hash} from "./channels_route.ts";
+import {
+    channels_settings_section_url,
+    new_channel_hash,
+    parse_channels_hash,
+} from "./channels_route.ts";
 import {CreateChannelForm} from "./create_channel_form.tsx";
 import {OverlayBackLink} from "./overlay_back_link.tsx";
 
@@ -124,7 +128,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                     <Show when={open_channel_id()}>
                         {(channel_id) => (
                             <OverlayBackLink
-                                href={channels_tab_hash(
+                                href={channels_settings_section_url(
                                     is_subscribed(state, channel_id()) ? "subscribed" : "all",
                                 )}
                                 label={$t({defaultMessage: "Back"})}
@@ -184,7 +188,7 @@ export function ChannelsOverlay(): JSX.Element {
         },
         (is_redirected) => {
             if (is_redirected) {
-                window.location.replace(channels_tab_hash("subscribed"));
+                window.location.replace(channels_settings_section_url("subscribed"));
             }
         },
     );

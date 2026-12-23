@@ -5,7 +5,7 @@ import {dynamic} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
-import {channel_settings_hash} from "../channels/channels_route.ts";
+import {channels_settings_edit_url} from "../channels/channels_route.ts";
 import {$t, intl} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
 import {ResolvedTopicIcon, SearchIcon, navigation_icons} from "../icons.tsx";
@@ -190,7 +190,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                         fallback={
                             <Show when={props.topic === undefined && is_organization_admin(state)}>
                                 <DescriptionLine>
-                                    <a href={channel_settings_hash(channel(), "general")}>
+                                    <a href={channels_settings_edit_url(channel(), "general")}>
                                         {$t({defaultMessage: "Add a description"})}
                                     </a>
                                 </DescriptionLine>

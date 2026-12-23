@@ -12,7 +12,7 @@ import {is_current_user_guest} from "../state/permissions.ts";
 import type {ChannelSort} from "./browse_channels.ts";
 import {SortByNameIcon, TrafficIcon} from "./channels_overlay_icons.tsx";
 import type {ChannelsTab} from "./channels_route.ts";
-import {channels_tab_hash} from "./channels_route.ts";
+import {channels_settings_section_url} from "./channels_route.ts";
 
 // As the web app's stream_sorter_toggle: icon buttons that sort the
 // list by name, subscribers or weekly traffic.
@@ -78,18 +78,18 @@ export function ChannelsTabs(props: {tab: ChannelsTab}): JSX.Element {
                 {
                     key: "subscribed",
                     label: $t({defaultMessage: "Subscribed"}),
-                    href: channels_tab_hash("subscribed"),
+                    href: channels_settings_section_url("subscribed"),
                 },
                 {
                     key: "available",
                     label: $t({defaultMessage: "Available"}),
-                    href: channels_tab_hash("available"),
+                    href: channels_settings_section_url("available"),
                     ...own_only(),
                 },
                 {
                     key: "all",
                     label: $t({defaultMessage: "All"}),
-                    href: channels_tab_hash("all"),
+                    href: channels_settings_section_url("all"),
                     ...own_only(),
                 },
             ]}

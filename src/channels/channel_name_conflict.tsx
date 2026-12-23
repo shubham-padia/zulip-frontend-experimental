@@ -13,7 +13,7 @@ import type {ChannelInfo} from "../state/types.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 
 import {can_change_permissions_requiring_metadata_access} from "./channel_permissions.ts";
-import {channel_settings_hash} from "./channels_route.ts";
+import {channels_settings_edit_url} from "./channels_route.ts";
 
 // As the web app's channel_name_conflict_error.hbs, with a link to the
 // channel that has the name.
@@ -27,7 +27,7 @@ export function ChannelNameConflict(props: {
     const link = (chunks: JSX.Element[]): JSX.Element => (
         <a
             class="text-link channel-name-conflict-link"
-            href={channel_settings_hash(props.channel, "general")}
+            href={channels_settings_edit_url(props.channel, "general")}
             onClick={() => {
                 props.on_follow?.();
             }}

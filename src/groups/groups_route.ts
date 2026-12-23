@@ -54,7 +54,7 @@ export function groups_tab_hash(tab: GroupsTab): string {
 export const new_group_hash = "#groups/new";
 
 // As the web app's group_edit_url.
-export function group_edit_hash(
+export function group_edit_url(
     group: {id: number; name: string},
     settings_tab: GroupSettingsTab = "general",
 ): string {

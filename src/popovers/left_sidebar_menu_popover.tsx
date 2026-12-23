@@ -9,7 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {
-    channels_tab_hash,
+    channels_settings_section_url,
     new_channel_hash,
     request_folder_filter,
 } from "../channels/channels_route.ts";
@@ -147,7 +147,7 @@ export function ChannelFolderPopover(
             <PopoverMenuItem
                 icon={<HashtagIcon class="popover-menu-item-icon" />}
                 label={$t({defaultMessage: "View channels"})}
-                href={channels_tab_hash(is_guest() ? "subscribed" : "all")}
+                href={channels_settings_section_url(is_guest() ? "subscribed" : "all")}
                 on_click={() => {
                     request_folder_filter(props.folder_id);
                 }}
@@ -183,7 +183,7 @@ export function AddChannelsPopover(props: PopoverFrame): JSX.Element {
             <PopoverMenuItem
                 icon={<HashtagIcon class="popover-menu-item-icon" />}
                 label={$t({defaultMessage: "Browse channels"})}
-                href={channels_tab_hash("available")}
+                href={channels_settings_section_url("available")}
             />
             <PopoverMenuItem
                 icon={<PlusIcon class="popover-menu-item-icon" />}
