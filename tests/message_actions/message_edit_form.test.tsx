@@ -2,6 +2,9 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {ComposeBox} from "../../src/compose/compose_box.tsx";
+import {quote_messages} from "../../src/compose/compose_reply.ts";
+import {compose_controller} from "../../src/compose/compose_state.ts";
 import {plain_text_local_echo} from "../../src/markdown/local_echo.ts";
 import {
     edit_limit_tooltip,
@@ -45,7 +48,15 @@ async function open_editor(
 ): Promise<{app: RenderedApp; field: HTMLTextAreaElement}> {
     const state = make_state();
     change_state?.(state);
-    const app = render_with_app(() => <MessageFeed narrow={narrow} />, {state});
+    const app = render_with_app(
+        () => (
+            <>
+                <MessageFeed narrow={narrow} />
+                <ComposeBox narrow={narrow} />
+            </>
+        ),
+        {state},
+    );
     await settle();
     control(app, 2, "edit").click();
     await settle();
@@ -65,6 +76,40 @@ function options(): string[] {
         (option) => option.textContent ?? "",
     );
 }
+
+describe("quoting while editing", () => {
+    it("quotes into the field that the user wrote in last, until its form closes", async () => {
+        const {app, field} = await open_editor();
+        const compose = compose_controller(app.state);
+        const quote = async (): Promise<void> => {
+            await quote_messages({
+                messages: [app.state.messages[1]!],
+                state: app.state,
+                compose,
+                async get_raw_contents() {
+                    await Promise.resolve();
+                    return new Map([[1, "Quoted"]]);
+                },
+            });
+            flush();
+        };
+        field.focus();
+        type(field, "As they said");
+        field.blur();
+        // Alt+P toggles its preview then too.
+        press("p", {altKey: true, code: "KeyP"});
+        expect(field.hidden).toBe(true);
+        await quote();
+        expect(field.hidden).toBe(false);
+        expect(field.value).toMatch(/^As they said\n\n@_\*\*.*\n```quote\nQuoted\n```\n\n$/);
+        expect(compose.is_open()).toBe(false);
+
+        field.focus();
+        press("Escape", {}, field);
+        expect(compose.last_editor()).toBeUndefined();
+        app.dispose();
+    });
+});
 
 describe("the edit form's warnings", () => {
     function banner_texts(app: RenderedApp): (string | undefined)[] {

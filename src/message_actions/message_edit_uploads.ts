@@ -8,13 +8,12 @@ import {createSignal, onCleanup, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {insert_block, insert_inline} from "../compose/compose_format.ts";
-import {apply_selection, textarea_selection} from "../compose/compose_textarea.ts";
 import {
-    replace_text,
-    upload_error,
-    upload_markdown,
-    upload_placeholder,
-} from "../compose/compose_upload.ts";
+    apply_selection,
+    replace_in_textarea,
+    textarea_selection,
+} from "../compose/compose_textarea.ts";
+import {upload_error, upload_markdown, upload_placeholder} from "../compose/compose_upload.ts";
 import {$t} from "../i18n.ts";
 import type {AppActions, AppState} from "../state/types.ts";
 
@@ -54,19 +53,8 @@ export function create_edit_uploads(options: {
         set_errors((current) => [...current, {id: error_id, message}]);
     }
 
-    // Replaces an upload's placeholder in the message, wherever the
-    // user moved it, without moving the focus.
     function replace_placeholder(placeholder: string, replacement: string): boolean {
-        const textarea = options.get_textarea();
-        if (textarea === undefined || !textarea.isConnected) {
-            return false;
-        }
-        const result = replace_text(textarea_selection(textarea), placeholder, replacement);
-        if (result === undefined) {
-            return false;
-        }
-        apply_selection(textarea, result, {focus: false});
-        return true;
+        return replace_in_textarea(options.get_textarea(), placeholder, replacement);
     }
 
     async function upload_file(file: File): Promise<void> {

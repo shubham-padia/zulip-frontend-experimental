@@ -9,7 +9,7 @@
 import "./message_edit_form.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createSignal, flush, onSettled, untrack} from "solid-js";
+import {For, Show, createSignal, flush, onCleanup, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
@@ -28,11 +28,14 @@ import {ComposeLimitIndicator} from "../compose/compose_limit_indicator.tsx";
 import {handle_list_indent_key, handle_newline_key} from "../compose/compose_lists.ts";
 import {paste_context, paste_handler} from "../compose/compose_paste.ts";
 import type {ComposeRecipient} from "../compose/compose_recipient.ts";
+import type {MessageEditor} from "../compose/compose_state.ts";
+import {compose_controller} from "../compose/compose_state.ts";
 import {
     apply_selection,
     handle_page_key,
     has_mac_keyboard,
     is_after_code_fence,
+    replace_in_textarea,
     text_direction,
     textarea_selection,
 } from "../compose/compose_textarea.ts";
@@ -317,6 +320,28 @@ export function MessageEditForm(props: {
         }
     }
 
+    // Quotes go into this message while its field is the last one that
+    // the user wrote in.
+    const compose = compose_controller(state);
+    const editor: MessageEditor = {
+        insert_block(text) {
+            if (preview.is_shown()) {
+                preview.hide();
+                flush();
+            }
+            insert_block_syntax(text, 2);
+        },
+        replace(text, replacement) {
+            replace_in_textarea(textarea, text, replacement);
+        },
+        toggle_preview: preview.toggle,
+    };
+    onCleanup(() => {
+        if (compose.last_editor() === editor) {
+            compose.set_last_editor(undefined);
+        }
+    });
+
     function cancel(): void {
         const message_actions = props.message_actions;
         message_actions.stop_edit(props.message_id);
@@ -564,6 +589,11 @@ export function MessageEditForm(props: {
                         }
                         edit_typing.on_input();
                         long_paste.on_input();
+                    }}
+                    onFocus={() => {
+                        if (!read_only()) {
+                            compose.set_last_editor(editor);
+                        }
                     }}
                     onBlur={() => {
                         typeahead.on_blur();
