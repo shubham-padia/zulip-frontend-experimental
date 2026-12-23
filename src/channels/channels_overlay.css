@@ -6,7 +6,7 @@
     box-sizing: border-box;
     width: min(var(--base-font-size-px) * 48, calc(100vw - 32px));
     max-width: none;
-    height: min(var(--scaled-px) * 680, calc(100vh - 80px));
+    height: min(var(--scaled-px) * 740, calc(100vh - 80px));
     max-height: none;
     padding: 0;
     overflow: hidden;
@@ -41,7 +41,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding-block: 16px 8px;
+    padding-block: 12px 4px;
     padding-inline: 20px;
 }
 
@@ -50,6 +50,8 @@
     /* A long button goes below it. */
     min-width: max-content;
     margin: 0;
+    /* As tall as the close button and the others beside it. */
+    padding-block: calc(var(--scaled-px) * 5);
     font-size: calc(var(--scaled-px) * 17);
     font-weight: 600;
     letter-spacing: -0.014em;
@@ -375,7 +377,7 @@
     flex-direction: column;
     gap: 18px;
     min-height: 0;
-    padding: 18px 20px;
+    padding: 18px 20px 24px;
     overflow-y: auto;
 }
 
@@ -641,6 +643,16 @@
     }
 }
 
+@media (hover: none) {
+    .channels-overlay-title {
+        padding-block: calc(var(--scaled-px) * 10);
+    }
+
+    .channels-overlay-header {
+        padding-block-start: 7px;
+    }
+}
+
 /* Above the end of what the overlay shows there. */
 .channels-overlay-close {
     position: absolute;
@@ -662,6 +674,13 @@
         padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
         border: 0;
         border-radius: 0;
+    }
+
+    .channels-overlay-header,
+    .channels-overlay-toolbar,
+    .create-channel-fields,
+    .create-channel-actions {
+        padding-inline: 16px;
     }
 }
 
