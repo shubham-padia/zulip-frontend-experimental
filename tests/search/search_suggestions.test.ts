@@ -209,6 +209,12 @@ describe("get_search_suggestions", () => {
         expect(suggest("lunch")).toEqual(["lunch", "channel:9 topic:lunch"]);
     });
 
+    it("goes on suggesting after a negated term", () => {
+        expect(suggest("-channel:Denmark -channel:")).toContain("-channel:9 -channel:10");
+        expect(suggest("-sender:8 sender:ven")).toEqual(["-sender:8 sender:12"]);
+        expect(suggest("-is:starred is:st")).toEqual(["-is:starred is:starred"]);
+    });
+
     it("lists channels in the server's order, by name", () => {
         const with_channels = make_app_state({
             channels: {
