@@ -2,9 +2,9 @@
 
 .message-widget {
     max-width: 36em;
-    margin: 4px 0;
+    margin: 8px 0 4px;
     padding: 14px;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-border-content-card);
     border-radius: var(--border-radius-content-card);
     background: var(--color-background-content-card);
     box-shadow: var(--box-shadow-content-card);
@@ -22,7 +22,8 @@
     align-items: center;
     gap: 4px;
     min-height: 2em;
-    margin-bottom: 6px;
+    /* The title is as far from the top as from the side. */
+    margin-block: -6px 6px;
 }
 
 .widget-title {
@@ -238,7 +239,6 @@
     justify-content: space-between;
     min-height: calc(var(--scaled-px) * 32);
     margin-top: 6px;
-    padding-inline: 2px;
     font-size: calc(var(--scaled-px) * 13);
     color: var(--color-text-faint);
 }
