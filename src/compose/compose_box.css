@@ -172,7 +172,13 @@
     height: calc(var(--scaled-px) * 14);
     /* Centered on the topic field, not on the field and its hint. */
     margin-top: 9px;
+    /* The topic's own padding is room enough after it. */
+    margin-inline-end: -4px;
     color: var(--color-text-muted);
+
+    ~ .topic-input-field .topic-input {
+        padding-inline-start: 7px;
+    }
 }
 
 /* As Zulip's low-attention-recipient-row: while the box replies to
