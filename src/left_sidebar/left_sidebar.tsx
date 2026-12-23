@@ -18,11 +18,6 @@ import {is_dm_feed} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {is_resolved} from "../resolved_topic.ts";
-import {
-    history_entry_shows_all_topics,
-    set_history_entry_shows_all_topics,
-} from "../routing/history_entry.ts";
-import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {topics_with_local_echoes} from "../state/local_echoes.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -41,11 +36,11 @@ import {
     sort_channel_sections,
     title_matches_search_term,
 } from "./channel_sort.ts";
+import {create_channel_zoom} from "./channel_zoom.ts";
 import {create_collapsed_sections} from "./collapsed_sections.ts";
 import {use_current_row_glide} from "./current_row_glide.ts";
 import {active_conversation_key, get_dm_list} from "./dm_list_data.ts";
-import {DmRow} from "./dm_row.tsx";
-import {DmSection} from "./dm_section.tsx";
+import {DmListSection, DmSection} from "./dm_section.tsx";
 import {FilterClearButton} from "./filter_clear_button.tsx";
 import "./left_sidebar.css";
 import {
@@ -59,11 +54,10 @@ import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {open_clicked_channel} from "./open_clicked_channel.ts";
 import {create_row_cursor} from "./row_cursor.ts";
 import {sidebar_narrow, sidebar_narrow_view} from "./sidebar_narrow.ts";
-import {UnreadCount} from "./sidebar_row_parts.tsx";
 import {use_stuck_headings} from "./stuck_headings.ts";
 import type {TopicMenuHook} from "./topic_list.tsx";
 import {sidebar_topic_menu} from "./topic_list.tsx";
-import type {TopicList as TopicListData, TopicStateFilter} from "./topic_list_data.ts";
+import type {TopicList as TopicListData} from "./topic_list_data.ts";
 import {
     get_topic_list,
     make_topic_search,
@@ -112,13 +106,6 @@ export function LeftSidebar(props: {
     // sidebar into all the conversations, with their own filter, in
     // place of everything else.
     const [dms_zoomed, set_dms_zoomed] = createSignal(false);
-    // The channel whose topics the sidebar is zoomed in to, as Zulip's
-    // "Show all topics", and the zoomed-in list's filter.
-    const [zoomed_channel_id, set_zoomed_channel_id] = createSignal<number | undefined>(undefined);
-    const [topic_search_text, set_topic_search_text] = createSignal("");
-    const [topic_state_filter, set_topic_state_filter] = createSignal<TopicStateFilter | undefined>(
-        undefined,
-    );
     let topic_filter_input: HTMLInputElement | undefined;
     let filter_input: HTMLInputElement | undefined;
 
@@ -128,29 +115,25 @@ export function LeftSidebar(props: {
     });
     const current_channel_id = createMemo(() => current()?.channel_id);
     const current_topic = createMemo(() => current()?.topic);
-    const zoomed_channel = createMemo((): Channel | undefined => {
-        const channel_id = zoomed_channel_id();
-        return channel_id === undefined ? undefined : state.channels[channel_id];
-    });
-    // As in Zulip, going to another channel, or out of the channels,
-    // zooms out; going to another topic of the channel does not. Going
-    // back to where the sidebar was zoomed in zooms in again.
-    createEffect(
-        () => ({channel_id: current_channel_id(), narrow: props.narrow}),
-        ({channel_id}) => {
-            if (channel_id !== undefined && channel_id === untrack(zoomed_channel_id)) {
-                set_history_entry_shows_all_topics(true);
-                return;
-            }
-            const zooms_in = channel_id !== undefined && history_entry_shows_all_topics();
-            if (zooms_in) {
-                set_dms_zoomed(false);
-                set_topic_search_text("");
-                set_topic_state_filter(undefined);
-            }
-            set_zoomed_channel_id(zooms_in ? channel_id : undefined);
+    const zoom = create_channel_zoom({
+        narrow: () => props.narrow,
+        current_channel_id,
+        on_return() {
+            set_dms_zoomed(false);
         },
-    );
+        focus_filter: () => topic_filter_input?.focus(),
+        focus_channel(channel_id) {
+            scroll_element
+                ?.querySelector<HTMLElement>(
+                    `.channel-row[data-channel-id="${CSS.escape(String(channel_id))}"]`,
+                )
+                ?.focus();
+        },
+        place_glide() {
+            place_glide(true);
+        },
+    });
+    const zoomed_channel = zoom.channel;
     const current_view = createMemo((): BuiltInView | undefined => {
         const narrow = props.narrow;
         if (narrow === undefined) {
@@ -187,8 +170,8 @@ export function LeftSidebar(props: {
             topics_with_unread_mentions: topics_with_unread_mentions(state, channel.stream_id),
             zoomed: zoomed !== undefined,
             search_term:
-                zoomed === undefined ? sidebar_topic_term(channel) : topic_search_text().trim(),
-            topic_state_filter: zoomed === undefined ? undefined : topic_state_filter(),
+                zoomed === undefined ? sidebar_topic_term(channel) : zoom.search_text().trim(),
+            topic_state_filter: zoomed === undefined ? undefined : zoom.state_filter(),
             empty_topic_display_name: state.realm.realm_empty_topic_display_name,
         });
         return list.items.length > 0 || list.has_more ? list : undefined;
@@ -199,57 +182,6 @@ export function LeftSidebar(props: {
         return channel === undefined ? undefined : channel_topic_list(channel);
     });
 
-    // Zooms in to a channel's topics, going to the channel first if
-    // it is not the current one.
-    function zoom_in(channel_id: number): void {
-        if (channel_id !== current_channel_id()) {
-            open_narrow(state, {kind: "channel", channel_id});
-        }
-        set_topic_search_text("");
-        set_topic_state_filter(undefined);
-        set_zoomed_channel_id(channel_id);
-        set_history_entry_shows_all_topics(true);
-        // As in Zulip, the topic filter takes focus.
-        requestAnimationFrame(() => {
-            topic_filter_input?.focus();
-            place_glide(true);
-        });
-    }
-    function zoom_out(): void {
-        const channel_id = zoomed_channel_id();
-        // What had the focus in the zoomed-in sidebar goes away, so the
-        // focus moves to the channel in the list.
-        const moves_focus =
-            document.activeElement?.closest(".left-sidebar-topics-zoomed") instanceof Element;
-        set_zoomed_channel_id(undefined);
-        set_history_entry_shows_all_topics(false);
-        set_topic_search_text("");
-        set_topic_state_filter(undefined);
-        if (moves_focus && channel_id !== undefined) {
-            flush();
-            scroll_element
-                ?.querySelector<HTMLElement>(
-                    `.channel-row[data-channel-id="${CSS.escape(String(channel_id))}"]`,
-                )
-                ?.focus();
-        }
-        requestAnimationFrame(() => {
-            place_glide(true);
-        });
-    }
-    // Esc, when nothing before it in Zulip's order takes it, goes back
-    // to the channels.
-    use_hotkeys({
-        keys: ["Escape"],
-        priority: hotkey_priority.app,
-        run() {
-            if (zoomed_channel() === undefined) {
-                return false;
-            }
-            zoom_out();
-            return true;
-        },
-    });
     // As Zulip's query_streams: Q filters the left sidebar, or, zoomed
     // in, the channel's topics. AppLayout shows a hidden sidebar
     // first; one still off screen is left alone.
@@ -336,7 +268,7 @@ export function LeftSidebar(props: {
     // Zoomed in to a channel's topics, the heading goes back to the
     // direct messages, above the channels.
     function zoom_out_to_dms(): void {
-        zoom_out();
+        zoom.zoom_out();
         if (is_collapsed("dms")) {
             collapsed_sections.toggle("dms");
         }
@@ -431,7 +363,7 @@ export function LeftSidebar(props: {
         },
         topic_menu: () => props.topic_menu ?? sidebar_topic_menu,
         open_channel,
-        zoom_in,
+        zoom_in: zoom.zoom_in,
     };
 
     // The rows and headings that show, in order. As in Zulip, the link
@@ -518,7 +450,7 @@ export function LeftSidebar(props: {
     );
     let scroll_before_topic_search = 0;
     createEffect(
-        () => [topic_search_text().trim(), topic_state_filter()] as const,
+        () => [zoom.search_text().trim(), zoom.state_filter()] as const,
         ([term, state_filter], previous) => {
             const previous_term = previous?.[0] ?? "";
             if (scroll_element !== undefined && term !== previous_term) {
@@ -618,14 +550,14 @@ export function LeftSidebar(props: {
                 </Show>
                 <Show when={zoomed_channel() !== undefined}>
                     <ZoomedTopicsHeader
-                        search_text={topic_search_text()}
-                        on_search_input={set_topic_search_text}
-                        state_filter={topic_state_filter()}
-                        on_state_filter={set_topic_state_filter}
+                        search_text={zoom.search_text()}
+                        on_search_input={zoom.set_search_text}
+                        state_filter={zoom.state_filter()}
+                        on_state_filter={zoom.set_state_filter}
                         allow_resolved_filters={(
-                            state.topics[zoomed_channel_id() ?? -1] ?? []
+                            state.topics[zoomed_channel()?.stream_id ?? -1] ?? []
                         ).some((summary) => is_resolved(summary.topic))}
-                        on_back={zoom_out}
+                        on_back={zoom.zoom_out}
                         cursor={topic_cursor}
                         input_ref={(element) => {
                             topic_filter_input = element;
@@ -711,55 +643,16 @@ export function LeftSidebar(props: {
                                         />
                                     </Show>
                                     <Show when={show_dm_section()}>
-                                        <DmSection
+                                        <DmListSection
                                             narrow={props.narrow}
                                             collapsed={is_collapsed("dms")}
                                             on_toggle={toggle_dm_section}
-                                            pinned_rows={
-                                                <Show
-                                                    when={dm_list().items.find(
-                                                        (item) => item.is_active,
-                                                    )}
-                                                >
-                                                    {(item) => (
-                                                        <ul class="left-sidebar-list">
-                                                            <DmRow item={item()} />
-                                                        </ul>
-                                                    )}
-                                                </Show>
-                                            }
-                                        >
-                                            <ul class="left-sidebar-list">
-                                                <For
-                                                    each={dm_list().items}
-                                                    keyed={(item) => item.key}
-                                                >
-                                                    {(item) => <DmRow item={item()} />}
-                                                </For>
-                                                <Show when={dm_list().has_more}>
-                                                    <li class="left-sidebar-item">
-                                                        <button
-                                                            ref={(element) => {
-                                                                more_dms_button = element;
-                                                            }}
-                                                            type="button"
-                                                            class="left-sidebar-row left-sidebar-more-row left-sidebar-more-dms"
-                                                            onClick={zoom_in_dms}
-                                                        >
-                                                            <span class="row-name">
-                                                                {$t({
-                                                                    defaultMessage:
-                                                                        "More conversations",
-                                                                })}
-                                                            </span>
-                                                            <UnreadCount
-                                                                count={dm_list().more_unread_count}
-                                                            />
-                                                        </button>
-                                                    </li>
-                                                </Show>
-                                            </ul>
-                                        </DmSection>
+                                            list={dm_list()}
+                                            on_show_all={zoom_in_dms}
+                                            more_button_ref={(element) => {
+                                                more_dms_button = element;
+                                            }}
+                                        />
                                     </Show>
                                     <Show when={sections().length > 0}>
                                         <hr class="left-sidebar-separator" />
@@ -834,11 +727,11 @@ export function LeftSidebar(props: {
                             {(channel) => (
                                 <ZoomedChannel
                                     channel={channel()}
-                                    search_text={topic_search_text()}
+                                    search_text={zoom.search_text()}
                                     has_no_matches={
                                         topic_list() === undefined &&
-                                        (topic_search_text().trim() !== "" ||
-                                            topic_state_filter() !== undefined)
+                                        (zoom.search_text().trim() !== "" ||
+                                            zoom.state_filter() !== undefined)
                                     }
                                 />
                             )}

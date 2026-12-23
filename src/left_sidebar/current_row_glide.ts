@@ -16,6 +16,7 @@ function reveal(element: Element, container: Element): void {
         element.scrollIntoView({block: "nearest"});
     }
 }
+
 // Where the row is in the scrolled list, once the sections, which
 // slide in as the app opens, are in place.
 function row_offset(row: HTMLElement, container: HTMLElement): number {
@@ -27,6 +28,7 @@ function row_offset(row: HTMLElement, container: HTMLElement): number {
     }
     return top;
 }
+
 export function use_current_row_glide(options: {
     view: () => {narrow: Narrow | undefined; hash: string};
     get_scroller: () => HTMLElement | undefined;
