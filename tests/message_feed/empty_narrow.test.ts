@@ -441,6 +441,15 @@ describe("searches", () => {
         });
     });
 
+    it("falls back for a filter without terms, or with unusual ones", () => {
+        expect(banner(filter())).toEqual({
+            title: "There are no messages here.",
+            description: "Why not [start the conversation](compose:channel)?",
+        });
+        expect(title(filter(term("is", "alerted")))).toMatch(/^No search results from/);
+        expect(title(filter(term("is", "unread"), term("has", "link")))).toBe("No search results.");
+    });
+
     it("explains impossible searches", () => {
         expect(
             banner(

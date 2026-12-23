@@ -322,6 +322,7 @@ function decode_term(
     // checked as in the search bar.
     return convert_suggestion_to_term(
         {operator, operand: decode_hash_component(raw_operand), negated},
+        /* v8 ignore next -- @preserve only the operators above name people */
         {...context, user_id_by_email_or_name: () => undefined},
     );
 }

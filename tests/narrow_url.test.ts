@@ -409,3 +409,8 @@ describe("channel topic list hashes", () => {
         );
     });
 });
+
+it("has no terms for a narrow that ends at once", () => {
+    expect(parse_narrow_terms("#narrow/", context)).toBeUndefined();
+    expect(parse_narrow_terms("#narrow", context)).toBeUndefined();
+});

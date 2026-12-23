@@ -177,9 +177,19 @@ describe("parse_lightbox_media", () => {
         );
     });
 
+    it("shows the preview of a player that it does not know", () => {
+        const media = parse_lightbox_media(
+            first_media(
+                '<div class="message-media-preview-image"><a class="media-anchor-element" data-id="x" href="https://video.example.com/1"><img src="/external_content/1"></a></div>',
+            ),
+        );
+        expect(media).toMatchObject({kind: "image", full_src: "/external_content/1"});
+    });
+
     it("ignores images outside previews", () => {
         const img = document.createElement("img");
         expect(parse_lightbox_media(img)).toBeUndefined();
+        expect(collect_lightbox_media(img)).toEqual({media: [], index: 0});
     });
 });
 

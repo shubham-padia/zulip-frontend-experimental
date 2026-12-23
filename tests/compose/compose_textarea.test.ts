@@ -6,6 +6,7 @@ import {
     apply_selection,
     changed_range,
     has_mac_keyboard,
+    replace_in_textarea,
     text_direction,
     textarea_selection,
 } from "../../src/compose/compose_textarea.ts";
@@ -79,6 +80,21 @@ describe("apply_selection", () => {
         apply_selection(field, {text: "same", start: 1, end: 3});
         expect(textarea_selection(field)).toEqual({text: "same", start: 1, end: 3});
         expect(inputs).toEqual([]);
+    });
+});
+
+describe("replace_in_textarea", () => {
+    it("replaces the first copy of a text, wherever the cursor is", () => {
+        const textarea = document.createElement("textarea");
+        textarea.value = "[x] and [x]";
+        // The box closed meanwhile.
+        expect(replace_in_textarea(textarea, "[x]", "y")).toBe(false);
+        expect(replace_in_textarea(undefined, "[x]", "y")).toBe(false);
+        document.body.append(textarea);
+        expect(replace_in_textarea(textarea, "[x]", "y")).toBe(true);
+        expect(textarea.value).toBe("y and [x]");
+        expect(document.activeElement).toBe(document.body);
+        expect(replace_in_textarea(textarea, "[z]", "y")).toBe(false);
     });
 });
 

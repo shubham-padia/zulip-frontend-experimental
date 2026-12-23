@@ -70,6 +70,11 @@ describe("wait_to_retry", () => {
         }
     });
 
+    it("does not wait once it is aborted", async () => {
+        await wait_to_retry(new TypeError("offline"), 20, AbortSignal.abort());
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
     it("waits as long as a rate limit asks", async () => {
         const changes = new EventTarget();
         const error = new ApiError({
