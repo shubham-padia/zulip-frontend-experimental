@@ -403,31 +403,31 @@ export function DataExportsSection(): JSX.Element {
                             has_rows={export_rows().length > 0}
                             empty_message={$t({defaultMessage: "There are no exports."})}
                         >
-                            <For each={export_rows()}>
+                            <For each={export_rows()} keyed={(realm_export) => realm_export.id}>
                                 {(realm_export) => (
                                     <tr class="settings-table-row">
                                         <td class="settings-table-cell">
-                                            {user_name(realm_export.acting_user_id)}
+                                            {user_name(realm_export().acting_user_id)}
                                         </td>
                                         <td class="settings-table-cell settings-table-cell-wrap">
                                             {export_type_description(
-                                                normalize_export_type(realm_export.export_type),
+                                                normalize_export_type(realm_export().export_type),
                                             )}
                                         </td>
                                         <td class="settings-table-cell settings-table-cell-wrap">
-                                            {relative_time_string(realm_export.export_time, now)}
+                                            {relative_time_string(realm_export().export_time, now)}
                                         </td>
                                         <td class="settings-table-cell settings-table-cell-wrap">
-                                            <ExportStatus realm_export={realm_export} now={now} />
+                                            <ExportStatus realm_export={realm_export()} now={now} />
                                         </td>
                                         <td class="settings-table-cell settings-actions-column">
-                                            <Show when={realm_export.export_url !== null}>
+                                            <Show when={realm_export().export_url !== null}>
                                                 <SettingsIconButton
                                                     icon={TrashIcon}
                                                     intent="danger"
                                                     label={$t({defaultMessage: "Delete"})}
                                                     on_click={() => {
-                                                        set_delete_id(realm_export.id);
+                                                        set_delete_id(realm_export().id);
                                                     }}
                                                 />
                                             </Show>
