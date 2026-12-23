@@ -7,7 +7,7 @@
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal, createUniqueId, untrack} from "solid-js";
+import {Show, createMemo, createSignal, createUniqueId, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
@@ -32,6 +32,7 @@ import {
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
+import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 import {topic_display_name} from "../topics.ts";
 
@@ -260,18 +261,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
     }
     // Who loses track of the conversation when it goes to another
     // channel.
-    createEffect(channel_id, (id) => {
-        if (id === from.stream_id) {
-            return;
-        }
-        void (async () => {
-            try {
-                await actions.load_channel_subscribers(id);
-            } catch {
-                // The dialog then does without the warning.
-            }
-        })();
-    });
+    use_channel_subscribers(() => (channel_id() === from.stream_id ? [] : [channel_id()]));
     const unsubscribed_ids = createMemo((): number[] => {
         const mode = propagate_mode();
         return mode === undefined

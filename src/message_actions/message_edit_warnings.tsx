@@ -5,7 +5,7 @@
 // channel. What the message had before the edit is not warned about.
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, flush} from "solid-js";
+import {For, Show, createMemo, createSignal, flush} from "solid-js";
 
 import {ComposeBannerRow} from "../compose/compose_banner_row.tsx";
 import type {WildcardBanner} from "../compose/compose_validate.ts";
@@ -26,6 +26,7 @@ import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 import type {Message} from "../state/types.ts";
+import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 
 export type EditWarnings = {
     view: () => JSX.Element;
@@ -42,7 +43,7 @@ export function create_edit_warnings(options: {
     // Saves the message, as the user confirmed a wildcard mention.
     save: () => void;
 }): EditWarnings {
-    const {state, actions} = use_app();
+    const {state} = use_app();
     const [dismissed, set_dismissed] = createSignal<ReadonlySet<string>>(new Set());
     const [wildcard, set_wildcard] = createSignal<WildcardBanner | undefined>(undefined);
     let wildcard_acknowledged = false;
@@ -84,26 +85,13 @@ export function create_edit_warnings(options: {
         equals: (a, b) => a.length === b.length && a.every((key, index) => key === b[index]),
     });
 
-    // Fetches the subscribers that the warnings need.
-    createEffect(
-        () => {
-            const to = recipient();
-            return to === undefined || !is_changed()
-                ? []
-                : channels_needing_subscribers(to, options.content(), state);
-        },
-        (channel_ids) => {
-            for (const channel_id of channel_ids) {
-                void (async () => {
-                    try {
-                        await actions.load_channel_subscribers(channel_id);
-                    } catch {
-                        // The warnings then assume the worst.
-                    }
-                })();
-            }
-        },
-    );
+    // Those that the warnings need, which assume the worst without them.
+    use_channel_subscribers(() => {
+        const to = recipient();
+        return to === undefined || !is_changed()
+            ? []
+            : channels_needing_subscribers(to, options.content(), state);
+    });
 
     function channel_name(channel_id: number): string {
         return (
