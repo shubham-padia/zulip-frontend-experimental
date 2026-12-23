@@ -5,6 +5,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {download_file} from "../links.ts";
 import {
     close_icon,
     download_icon,
@@ -26,7 +27,6 @@ export function LightboxHeader(props: {
     sender: string | undefined;
     pan_zoom: PanZoom;
     on_open: () => void;
-    on_download: (upload_path: string) => void;
     on_close: () => void;
 }): JSX.Element {
     return (
@@ -90,14 +90,14 @@ export function LightboxHeader(props: {
                     icon={external_link_icon}
                     on_click={props.on_open}
                 />
-                <Show when={props.media.upload_path}>
-                    {(path) => (
+                <Show when={props.media.download_url}>
+                    {(url) => (
                         <LightboxButton
                             class="lightbox-button lightbox-download"
                             label={$t({defaultMessage: "Download"})}
                             icon={download_icon}
                             on_click={() => {
-                                props.on_download(path());
+                                download_file(url(), file_name(props.media.url));
                             }}
                         />
                     )}

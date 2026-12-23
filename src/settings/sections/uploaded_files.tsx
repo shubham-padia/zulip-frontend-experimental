@@ -14,7 +14,7 @@ import {error_text} from "../../api/error_text.ts";
 import {ButtonLink} from "../../controls/button.tsx";
 import {$t} from "../../i18n.ts";
 import {DownloadIcon, TrashIcon} from "../../icons.tsx";
-import {download_file, open_in_new_tab} from "../../links.ts";
+import {download_file, upload_download_url} from "../../links.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
@@ -110,11 +110,10 @@ function DeleteAttachmentDialog(props: {
 }
 
 export function UploadedFilesSection(): JSX.Element {
-    const {state, actions, account} = use_app();
+    const {state, account} = use_app();
     const [loaded, set_loaded] = createSignal<Loaded>({kind: "loading"});
     const [filter, set_filter] = createSignal("");
     const [deleting, set_deleting] = createSignal<Attachment | undefined>(undefined);
-    const [failure, set_failure] = createSignal<string | undefined>(undefined);
     const sort = create_table_sort<"name" | "create_time" | "mentioned_in" | "size">(
         "create_time",
         "descending",
@@ -153,24 +152,6 @@ export function UploadedFilesSection(): JSX.Element {
         });
     });
 
-    // Files under /user_uploads/ need the API key, so they open from
-    // an object URL of the fetched file.
-    const open_file = async (attachment: Attachment, download: boolean): Promise<void> => {
-        set_failure(undefined);
-        try {
-            const url = await actions.get_upload_url(`/user_uploads/${attachment.path_id}`);
-            if (download) {
-                download_file(url, attachment.name);
-            } else {
-                open_in_new_tab(url);
-            }
-        } catch {
-            set_failure(
-                $t({defaultMessage: "Could not fetch {file_name}."}, {file_name: attachment.name}),
-            );
-        }
-    };
-
     return (
         <div class="settings-personal-list">
             <Show when={current()}>
@@ -183,9 +164,6 @@ export function UploadedFilesSection(): JSX.Element {
                     label={$t({defaultMessage: "Filter uploads"})}
                 />
             </SettingsListHeader>
-            <Show when={failure()}>
-                {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
-            </Show>
             <Switch>
                 <Match when={loaded().kind === "loading"}>
                     <p class="settings-personal-list-loading">{$t({defaultMessage: "Loading…"})}</p>
@@ -244,10 +222,8 @@ export function UploadedFilesSection(): JSX.Element {
                                                 class="settings-personal-list-link"
                                                 href={`/user_uploads/${attachment().path_id}`}
                                                 data-tooltip={$t({defaultMessage: "View file"})}
-                                                onClick={(event) => {
-                                                    event.preventDefault();
-                                                    void open_file(attachment(), false);
-                                                }}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
                                             >
                                                 {attachment().name}
                                             </a>
@@ -281,7 +257,13 @@ export function UploadedFilesSection(): JSX.Element {
                                                     label={$t({defaultMessage: "Download"})}
                                                     icon={DownloadIcon}
                                                     on_click={() => {
-                                                        void open_file(attachment(), true);
+                                                        const {path_id, name} = attachment();
+                                                        download_file(
+                                                            upload_download_url(
+                                                                `/user_uploads/${path_id}`,
+                                                            ),
+                                                            name,
+                                                        );
                                                     }}
                                                 />
                                                 <SettingsIconButton

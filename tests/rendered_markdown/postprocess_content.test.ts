@@ -44,14 +44,23 @@ const context: PostprocessContext = {
     },
 };
 
+// The uploaded files that the content's images, videos and audio load.
+function media_upload_paths(root: ParentNode): string[] {
+    return ["img", "video", "audio"]
+        .flatMap((tag) => [...root.querySelectorAll(tag)])
+        .flatMap((element) => [element.getAttribute("src"), element.getAttribute("poster")])
+        .filter((url) => url !== null)
+        .filter((url) => url.startsWith("/user_uploads/"));
+}
+
 function process(
     html: string,
     fields: Partial<PostprocessContext> = {},
 ): {root: HTMLElement; upload_paths: string[]} {
-    const {fragment, upload_media} = postprocess_content(html, {...context, ...fields});
+    const {fragment} = postprocess_content(html, {...context, ...fields});
     const root = document.createElement("div");
     root.append(fragment);
-    return {root, upload_paths: upload_media.map(({path}) => path)};
+    return {root, upload_paths: media_upload_paths(root)};
 }
 
 describe("emoji_code_to_text", () => {
@@ -142,7 +151,7 @@ describe("postprocess_content", () => {
         );
     });
 
-    it("prepares image previews of uploads for blob URLs", () => {
+    it("prepares image previews of uploads", () => {
         const {root, upload_paths} = process(
             '<div class="message_inline_image"><a href="/user_uploads/2/ab/xyz/photo.png" title="photo.png"><img data-original-dimensions="1000x500" src="/user_uploads/thumbnail/2/ab/xyz/photo.png/840x560.webp"></a></div>',
         );
@@ -153,7 +162,6 @@ describe("postprocess_content", () => {
         expect(preview.querySelector("a")!.hasAttribute("title")).toBe(false);
         expect(preview.querySelector("img")!.getAttribute("alt")).toBe("");
         const img = preview.querySelector("img")!;
-        expect(img.hasAttribute("src")).toBe(false);
         expect(img.getAttribute("loading")).toBe("lazy");
         expect(img.getAttribute("width")).toBe("1000");
         expect(img.getAttribute("height")).toBe("500");
@@ -250,7 +258,7 @@ describe("postprocess_content", () => {
             animated_paths: (string | undefined)[];
             stills: number;
         } => {
-            const {fragment, upload_media} = postprocess_content(html, {
+            const {fragment, hover_animated_images} = postprocess_content(html, {
                 ...context,
                 image_previews: {
                     formats: {preferred: "300x200.jpg", animated: "300x200-anim.gif"},
@@ -260,8 +268,8 @@ describe("postprocess_content", () => {
                 },
             });
             return {
-                paths: upload_media.map(({path}) => path),
-                animated_paths: upload_media.map(({animated_path}) => animated_path),
+                paths: media_upload_paths(fragment),
+                animated_paths: hover_animated_images.map(({animated_src}) => animated_src),
                 stills: fragment.querySelectorAll(".message-media-animated-still").length,
             };
         };
@@ -270,24 +278,24 @@ describe("postprocess_content", () => {
         const dog = "/user_uploads/thumbnail/2/ab/dog.png/300x200.jpg";
         expect(previews("always")).toEqual({
             paths: [animated, dog],
-            animated_paths: [undefined, undefined],
+            animated_paths: [],
             stills: 0,
         });
         expect(previews("on_hover")).toEqual({
             paths: [still, dog],
-            animated_paths: [animated, undefined],
+            animated_paths: [animated],
             stills: 1,
         });
         // Without hovering, "on_hover" plays them.
         expect(previews("on_hover", true)).toEqual({
             paths: [animated, dog],
-            animated_paths: [undefined, undefined],
+            animated_paths: [],
             stills: 0,
         });
         // Only the image viewer plays them.
         expect(previews("never")).toEqual({
             paths: [still, dog],
-            animated_paths: [undefined, undefined],
+            animated_paths: [],
             stills: 1,
         });
     });
@@ -324,7 +332,6 @@ describe("postprocess_content", () => {
         const audio = uploaded!.querySelector("audio")!;
         expect(audio.classList.contains("media-audio-element")).toBe(true);
         expect(audio.hasAttribute("controls")).toBe(true);
-        expect(audio.hasAttribute("src")).toBe(false);
         const download = uploaded!.querySelector("a.media-audio-download")!;
         expect(download.getAttribute("href")).toBe("/user_uploads/2/ab/song.mp3");
         expect(download.getAttribute("aria-label")).toBe("Download");

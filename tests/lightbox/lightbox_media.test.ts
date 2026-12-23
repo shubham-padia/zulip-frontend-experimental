@@ -58,15 +58,15 @@ describe("full_image_size", () => {
 });
 
 describe("parse_lightbox_media", () => {
-    it("reads an uploaded image, to load its original with credentials", () => {
+    it("reads an uploaded image, to load its original", () => {
         const img = first_media(
-            '<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.png" title="photo.png"><img src="blob:thumb"></a></div>',
+            '<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.png" title="photo.png"><img src="/user_uploads/thumbnail/2/ab/photo.png/840x560.webp"></a></div>',
         );
         expect(parse_lightbox_media(img)).toMatchObject({
             kind: "image",
-            preview_src: "blob:thumb",
-            upload_path: "/user_uploads/2/ab/photo.png",
-            source_url: undefined,
+            preview_src: "/user_uploads/thumbnail/2/ab/photo.png/840x560.webp",
+            full_src: "/user_uploads/2/ab/photo.png",
+            download_url: "/user_uploads/download/2/ab/photo.png",
             title: "photo.png",
             url: "/user_uploads/2/ab/photo.png",
         });
@@ -74,30 +74,32 @@ describe("parse_lightbox_media", () => {
 
     it("shows the transcoded copy of an image browsers cannot show", () => {
         const img = first_media(
-            '<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.heic"><img data-transcoded-image="full.webp" data-upload_src="/user_uploads/thumbnail/2/ab/photo.heic/840x560.webp"></a></div>',
+            '<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.heic"><img data-transcoded-image="full.webp" src="/user_uploads/thumbnail/2/ab/photo.heic/840x560.webp"></a></div>',
         );
         expect(parse_lightbox_media(img)).toMatchObject({
-            preview_src: undefined,
-            upload_path: "/user_uploads/thumbnail/2/ab/photo.heic/full.webp",
+            full_src: "/user_uploads/thumbnail/2/ab/photo.heic/full.webp",
+            // As Zulip, the original file.
+            url: "/user_uploads/2/ab/photo.heic",
+            download_url: "/user_uploads/download/2/ab/photo.heic",
             title: "/user_uploads/2/ab/photo.heic",
         });
     });
 
     it("shows an original HEIC image where the browser can", () => {
         const user_agent = vi.spyOn(navigator, "userAgent", "get");
-        const upload_path_in = (version: string): string | undefined => {
+        const full_src_in = (version: string): string | undefined => {
             user_agent.mockReturnValue(
                 `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) ${version} Safari/605.1.15`,
             );
             const img = first_media(
-                '<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.heic"><img data-original-content-type="image/heic" data-transcoded-image="full.webp" data-upload_src="/user_uploads/thumbnail/2/ab/photo.heic/840x560.webp"></a></div>',
+                '<div class="message-media-preview-image"><a class="media-anchor-element" href="/user_uploads/2/ab/photo.heic"><img data-original-content-type="image/heic" data-transcoded-image="full.webp" src="/user_uploads/thumbnail/2/ab/photo.heic/840x560.webp"></a></div>',
             );
-            return parse_lightbox_media(img)?.upload_path;
+            return parse_lightbox_media(img)?.full_src;
         };
-        expect(upload_path_in("Version/17.4")).toBe("/user_uploads/2/ab/photo.heic");
+        expect(full_src_in("Version/17.4")).toBe("/user_uploads/2/ab/photo.heic");
         const transcoded = "/user_uploads/thumbnail/2/ab/photo.heic/full.webp";
-        expect(upload_path_in("Version/16.6")).toBe(transcoded);
-        expect(upload_path_in("Chrome/140.0.0.0")).toBe(transcoded);
+        expect(full_src_in("Version/16.6")).toBe(transcoded);
+        expect(full_src_in("Chrome/140.0.0.0")).toBe(transcoded);
         user_agent.mockRestore();
     });
 
@@ -107,13 +109,13 @@ describe("parse_lightbox_media", () => {
         );
         expect(parse_lightbox_media(img)).toMatchObject({
             kind: "image",
-            upload_path: undefined,
-            source_url: "/external_content/abc/def",
+            full_src: "/external_content/abc/def",
+            download_url: undefined,
         });
         const fullsize = first_media(
             '<div class="message-media-preview-image"><a class="media-anchor-element" href="https://example.com/cat.png"><img src="/external_content/small" data-src-fullsize="/external_content/full"></a></div>',
         );
-        expect(parse_lightbox_media(fullsize)?.source_url).toBe("/external_content/full");
+        expect(parse_lightbox_media(fullsize)?.full_src).toBe("/external_content/full");
     });
 
     it("skips the loading placeholder as a preview", () => {
@@ -125,12 +127,12 @@ describe("parse_lightbox_media", () => {
 
     it("reads uploaded and linked videos", () => {
         const video = first_media(
-            '<div class="message-media-preview-video"><a href="/user_uploads/2/ab/clip.mp4"><video poster="blob:poster"></video></a></div>',
+            '<div class="message-media-preview-video"><a href="/user_uploads/2/ab/clip.mp4"><video poster="/user_uploads/2/ab/clip.png"></video></a></div>',
         );
         expect(parse_lightbox_media(video)).toMatchObject({
             kind: "video",
-            preview_src: "blob:poster",
-            upload_path: "/user_uploads/2/ab/clip.mp4",
+            preview_src: "/user_uploads/2/ab/clip.png",
+            full_src: "/user_uploads/2/ab/clip.mp4",
         });
         document.body.replaceChildren();
         const linked = first_media(
@@ -138,7 +140,7 @@ describe("parse_lightbox_media", () => {
         );
         expect(parse_lightbox_media(linked)).toMatchObject({
             preview_src: undefined,
-            source_url: "https://example.com/clip.mp4",
+            full_src: "https://example.com/clip.mp4",
         });
     });
 
@@ -192,12 +194,12 @@ describe("clicked_lightbox_media", () => {
 describe("collect_lightbox_media", () => {
     it("lists images in the text with previews of links", () => {
         const root = content(
-            '<p><span class="message-media-inline-image"><a href="/user_uploads/2/a/1.png"><img src="blob:1"></a></span></p><div class="message-media-preview-image"><a href="/user_uploads/2/a/2.png"><img src="blob:2"></a></div>',
+            '<p><span class="message-media-inline-image"><a href="/user_uploads/2/a/1.png"><img src="/user_uploads/thumbnail/2/a/1.png/840x560.webp"></a></span></p><div class="message-media-preview-image"><a href="/user_uploads/2/a/2.png"><img src="/user_uploads/thumbnail/2/a/2.png/840x560.webp"></a></div>',
         );
         const img = root.querySelector("img")!;
         expect(clicked_lightbox_media(img)).toBe(img);
         const {media, index} = collect_lightbox_media(img);
-        expect(media.map((item) => item.upload_path)).toEqual([
+        expect(media.map((item) => item.full_src)).toEqual([
             "/user_uploads/2/a/1.png",
             "/user_uploads/2/a/2.png",
         ]);
@@ -208,7 +210,7 @@ describe("collect_lightbox_media", () => {
         const feed = document.createElement("div");
         feed.className = "message-feed";
         feed.innerHTML =
-            '<div class="rendered-markdown"><div class="message-media-preview-image"><a href="/user_uploads/2/a/1.png"><img src="blob:1"></a></div></div><div class="rendered-markdown"><p><img class="emoji" src="/e.png"></p><div class="message-media-preview-image"><a href="/user_uploads/2/a/2.png"><img src="blob:2"></a></div><div class="message-media-preview-video video-format-unsupported"><a href="/user_uploads/2/a/3.mov"><video></video></a></div></div>';
+            '<div class="rendered-markdown"><div class="message-media-preview-image"><a href="/user_uploads/2/a/1.png"><img src="/user_uploads/thumbnail/2/a/1.png/840x560.webp"></a></div></div><div class="rendered-markdown"><p><img class="emoji" src="/e.png"></p><div class="message-media-preview-image"><a href="/user_uploads/2/a/2.png"><img src="/user_uploads/thumbnail/2/a/2.png/840x560.webp"></a></div><div class="message-media-preview-video video-format-unsupported"><a href="/user_uploads/2/a/3.mov"><video></video></a></div></div>';
         document.body.append(feed);
         const [, second] = feed.querySelectorAll<HTMLImageElement>("img:not(.emoji)");
         const {media, index} = collect_lightbox_media(second!);
@@ -221,7 +223,7 @@ describe("collect_lightbox_media", () => {
 
     it("lists one message's media outside the feed, such as in a preview", () => {
         const root = content(
-            '<div class="message-media-preview-image"><a href="/user_uploads/2/a/1.png"><img src="blob:1"></a></div>',
+            '<div class="message-media-preview-image"><a href="/user_uploads/2/a/1.png"><img src="/user_uploads/thumbnail/2/a/1.png/840x560.webp"></a></div>',
         );
         const {media, index} = collect_lightbox_media(root.querySelector("img")!);
         expect(media).toHaveLength(1);
@@ -231,7 +233,8 @@ describe("collect_lightbox_media", () => {
     it("shows a lone image that is in no content", () => {
         const preview = document.createElement("div");
         preview.className = "message-media-preview-image";
-        preview.innerHTML = '<a href="/user_uploads/2/a/1.png"><img src="blob:1"></a>';
+        preview.innerHTML =
+            '<a href="/user_uploads/2/a/1.png"><img src="/user_uploads/thumbnail/2/a/1.png/840x560.webp"></a>';
         const {media} = collect_lightbox_media(preview.querySelector("img")!);
         expect(media).toHaveLength(1);
     });

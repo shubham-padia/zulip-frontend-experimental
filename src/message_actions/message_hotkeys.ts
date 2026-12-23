@@ -185,7 +185,7 @@ export function use_message_hotkeys(
                     condense.toggle_collapse(message);
                     break;
                 case "show_lightbox":
-                    return show_lightbox_near_message(message_id, state, actions);
+                    return show_lightbox_near_message(message_id, state);
             }
             return true;
         },

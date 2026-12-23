@@ -37,8 +37,8 @@ function LoadingMedia(): JSX.Element {
 
 export function LightboxMediaView(props: {
     media: LightboxMedia;
-    // Undefined while the full size loads.
-    full_src: string | undefined;
+    // The full-size image, once it has loaded.
+    loaded_src: string | undefined;
     pan_zoom: PanZoom;
 }): JSX.Element {
     return (
@@ -60,7 +60,7 @@ export function LightboxMediaView(props: {
                     }}
                 >
                     <Show
-                        when={props.full_src ?? props.media.preview_src}
+                        when={props.loaded_src ?? props.media.preview_src}
                         fallback={<LoadingMedia />}
                     >
                         {(src) => (
@@ -79,9 +79,7 @@ export function LightboxMediaView(props: {
                 </div>
             </Match>
             <Match when={props.media.kind === "video"}>
-                <Show when={props.full_src} fallback={<LoadingMedia />}>
-                    {(src) => <video class="lightbox-video" src={src()} controls autoplay />}
-                </Show>
+                <video class="lightbox-video" src={props.media.full_src} controls autoplay />
             </Match>
             <Match when={props.media.embed_url}>
                 {(url) => (

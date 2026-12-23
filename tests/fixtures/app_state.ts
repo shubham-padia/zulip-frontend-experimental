@@ -552,11 +552,6 @@ export function make_fake_actions(): AppActions & {
             await Promise.resolve();
             return true;
         },
-        async get_upload_url(path: string) {
-            calls.push(["get_upload_url", path]);
-            await Promise.resolve();
-            return `/temporary${path}`;
-        },
         log_out() {
             calls.push(["log_out"]);
         },

@@ -2,7 +2,9 @@
 // from processed message content. Adapted from zulip/zulip's
 // web/src/lightbox.ts (Apache-2.0).
 
+import {upload_download_url} from "../links.ts";
 import {IMAGE_WRAPPER_SELECTOR, upload_path} from "../rendered_markdown/postprocess_content.ts";
+import {with_thumbnail_name} from "../rendered_markdown/thumbnail.ts";
 
 export type LightboxMedia = {
     kind: "image" | "video" | "embed";
@@ -12,10 +14,10 @@ export type LightboxMedia = {
     // For a video with no preview image: the message's own video,
     // whose first frame the list of media shows instead.
     preview_video_src: string | undefined;
-    // The full-size file: under /user_uploads/, which needs
-    // credentials, or at a URL that does not.
-    upload_path: string | undefined;
-    source_url: string | undefined;
+    // The full-size image or video.
+    full_src: string;
+    // For an uploaded file: where the server serves it for saving.
+    download_url: string | undefined;
     // For a YouTube, Vimeo or other video player: the page to embed.
     embed_url: string | undefined;
     // Where the preview links to, which "Open original" opens.
@@ -93,11 +95,12 @@ export function parse_lightbox_media(
     const link = element.closest("a");
     const url = link?.getAttribute("href") ?? element.getAttribute("src") ?? "";
     const title = link?.getAttribute("title") ?? link?.getAttribute("aria-label") ?? url;
+    const path = upload_path(url);
     const media = {
         preview_src: undefined,
         preview_video_src: undefined,
-        upload_path: undefined,
-        source_url: undefined,
+        full_src: url,
+        download_url: path === undefined ? undefined : upload_download_url(path),
         embed_url: undefined,
         url,
         title,
@@ -105,13 +108,11 @@ export function parse_lightbox_media(
     };
 
     if (element instanceof HTMLVideoElement) {
-        const path = upload_path(url);
         return {
             ...media,
             kind: "video",
             preview_src: element.getAttribute("poster") ?? undefined,
             preview_video_src: element.getAttribute("src") ?? undefined,
-            ...(path === undefined ? {source_url: url} : {upload_path: path}),
         };
     }
 
@@ -126,7 +127,7 @@ export function parse_lightbox_media(
 
     // An uploaded image that most browsers cannot show, such as HEIC,
     // has a transcoded copy beside its thumbnails.
-    const thumbnail_path = element.dataset["upload_src"];
+    const thumbnail_path = upload_path(preview_src ?? "");
     const transcoded = element.dataset["transcodedImage"];
     const shows_original =
         element.dataset["originalContentType"] === "image/heic" &&
@@ -136,12 +137,11 @@ export function parse_lightbox_media(
             ...media,
             kind: "image",
             preview_src,
-            upload_path: `${thumbnail_path.slice(0, thumbnail_path.lastIndexOf("/"))}/${transcoded}`,
+            full_src: with_thumbnail_name(thumbnail_path, transcoded),
         };
     }
-    const path = upload_path(url);
     if (path !== undefined) {
-        return {...media, kind: "image", preview_src, upload_path: path};
+        return {...media, kind: "image", preview_src};
     }
     // Other images show through the server's image proxy, as the
     // preview does, rather than from their own site.
@@ -149,7 +149,7 @@ export function parse_lightbox_media(
         ...media,
         kind: "image",
         preview_src,
-        source_url: element.dataset["srcFullsize"] ?? preview_src ?? url,
+        full_src: element.dataset["srcFullsize"] ?? preview_src ?? url,
     };
 }
 
