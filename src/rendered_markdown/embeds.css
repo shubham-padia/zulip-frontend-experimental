@@ -10,7 +10,7 @@
         margin: 8px 0 var(--markdown-interelement-space-px);
         overflow: hidden;
         background-color: var(--color-background-content-card);
-        border: 1px solid var(--color-line);
+        border: 1px solid var(--color-border-content-card);
         border-radius: var(--border-radius-content-card);
         box-shadow: var(--box-shadow-content-card);
 
