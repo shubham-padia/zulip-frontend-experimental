@@ -173,7 +173,7 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
             {(channel) => (
                 <>
                     <ChannelColorIcon
-                        class="narrow-title-icon narrow-title-channel-icon"
+                        class="narrow-title-icon"
                         icon_class="app-icon"
                         channel={channel()}
                     />

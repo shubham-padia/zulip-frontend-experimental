@@ -158,7 +158,7 @@ export function DefaultChannelsSettings(): JSX.Element {
     };
 
     return (
-        <div class="default-channels-settings">
+        <div>
             <SettingsListIntro>
                 {$t({
                     defaultMessage:

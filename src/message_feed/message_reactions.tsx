@@ -158,7 +158,7 @@ export function MessageReactions(props: {message: Message}): JSX.Element {
                             <span dir="auto" class="message-reaction-count">
                                 <For each={vote_list()}>
                                     {(vote, index) => (
-                                        <span class="message-reaction-vote">
+                                        <span>
                                             {vote}
                                             {index() < vote_list().length - 1 ? ", " : ""}
                                         </span>

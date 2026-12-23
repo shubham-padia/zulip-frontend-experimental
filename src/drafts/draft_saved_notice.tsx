@@ -72,7 +72,7 @@ export function DraftSavedNotice(): JSX.Element {
         };
     });
     return (
-        <div class="draft-saved-notice-region" role="status" aria-live="polite">
+        <div role="status" aria-live="polite">
             <Show when={position()}>
                 {(current) => (
                     <div

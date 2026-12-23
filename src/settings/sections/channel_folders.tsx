@@ -442,7 +442,7 @@ export function ChannelFoldersSection(): JSX.Element {
     );
 
     return (
-        <div class="channel-folder-settings">
+        <div>
             <Show
                 when={all_folders() !== undefined}
                 fallback={

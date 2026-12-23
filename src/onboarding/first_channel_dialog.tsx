@@ -18,7 +18,6 @@ export function FirstChannelDialog(props: {
 }): JSX.Element {
     return (
         <FormDialog
-            class="first-channel-dialog"
             title={$t({defaultMessage: "Channel created!"})}
             submit_label={$t({defaultMessage: "Continue"})}
             hide_cancel
