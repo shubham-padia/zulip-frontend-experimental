@@ -4,11 +4,12 @@
 import "./channel_people.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, onSettled} from "solid-js";
+import {For, Show, createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
+import {use_channel_subscribers} from "../state/use_channel_subscribers.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
 const MAX_PICTURES = 4;
@@ -18,19 +19,9 @@ export function ChannelPeople(props: {
     list_url: string | undefined;
     on_open: () => void;
 }): JSX.Element {
-    const {state, actions} = use_app();
-    onSettled(() => {
-        if (props.list_url === undefined) {
-            return;
-        }
-        void (async () => {
-            try {
-                await actions.load_channel_subscribers(props.channel.stream_id);
-            } catch {
-                // The number is enough without the pictures.
-            }
-        })();
-    });
+    const {state} = use_app();
+    // The number is enough without the pictures.
+    use_channel_subscribers(() => (props.list_url === undefined ? [] : [props.channel.stream_id]));
     const shown_ids = createMemo((): number[] => {
         const ids: number[] = [];
         const subscribed = state.channel_subscribers[props.channel.stream_id]?.subscribed ?? {};
