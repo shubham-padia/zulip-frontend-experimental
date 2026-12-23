@@ -2,6 +2,10 @@
     max-width: calc(var(--base-font-size-px) * 18.6667);
     padding: 8px 10px 6px;
     white-space: normal;
+
+    .popover-sheet & {
+        max-width: none;
+    }
 }
 
 .popover-confirm-question {
