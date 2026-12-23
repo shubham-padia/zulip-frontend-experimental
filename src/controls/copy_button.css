@@ -24,7 +24,7 @@
         color: var(--color-text-copied);
         white-space: nowrap;
         background-color: var(--color-background-copied);
-        border-radius: 7px;
+        border-radius: var(--border-radius-button);
         pointer-events: none;
         animation: copy-button-copied-in 150ms var(--easing-frosted);
     }

@@ -13,7 +13,7 @@
     overflow: hidden;
     background-color: var(--color-background-input);
     border: 1px solid var(--color-line-strong);
-    border-radius: 12px;
+    border-radius: 8px;
 
     /* The whole card shows that its message has the focus. */
     &:has(> .scheduled-message-body:focus-visible) {
@@ -138,7 +138,7 @@
     display: block;
     padding: 10px 16px 12px;
     color: var(--color-text-default);
-    border-radius: 0 0 11px 11px;
+    border-radius: 0 0 6px 6px;
     cursor: pointer;
 
     &:focus-visible {

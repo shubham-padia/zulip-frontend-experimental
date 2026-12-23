@@ -10,7 +10,7 @@
     height: calc(var(--scaled-px) * 24);
     margin-block: 14px 0;
     margin-inline: 0 2px;
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     color: var(--color-text-muted);
     transition:
         background-color 150ms,

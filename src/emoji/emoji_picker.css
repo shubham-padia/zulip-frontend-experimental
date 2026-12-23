@@ -58,7 +58,7 @@
     padding: 0 10px;
     background: var(--color-background-input);
     border: 1px solid var(--color-line-strong);
-    border-radius: 8px;
+    border-radius: var(--border-radius-button);
     transition:
         border-color 150ms,
         box-shadow 150ms;
@@ -112,7 +112,7 @@
     color: var(--color-text-muted);
     background: none;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
     transition:
         background-color 150ms,
@@ -184,7 +184,7 @@
     font-size: calc(var(--scaled-px) * 21);
     background: none;
     border: 0;
-    border-radius: 9px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
     transition:
         transform 150ms var(--easing-frosted),

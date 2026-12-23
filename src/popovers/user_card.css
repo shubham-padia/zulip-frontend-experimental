@@ -31,7 +31,7 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 16px;
+    border-radius: 8px;
 }
 
 /* As the profile's guest avatar. */
@@ -210,7 +210,7 @@
     color: var(--color-text-default);
     background: var(--color-background-user-card-chip);
     border: none;
-    border-radius: 8px;
+    border-radius: var(--border-radius-button);
     cursor: pointer;
     transition: background-color 150ms;
 
@@ -225,7 +225,7 @@
     width: calc(var(--scaled-px) * 20);
     height: calc(var(--scaled-px) * 20);
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: var(--border-radius-button);
 }
 
 .user-card-user-chip-name {

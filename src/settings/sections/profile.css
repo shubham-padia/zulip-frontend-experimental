@@ -117,7 +117,7 @@
 .profile-preview-avatar {
     width: calc(var(--scaled-px) * 80);
     height: calc(var(--scaled-px) * 80);
-    border-radius: 8px;
+    border-radius: var(--border-radius-button);
     object-fit: cover;
 }
 

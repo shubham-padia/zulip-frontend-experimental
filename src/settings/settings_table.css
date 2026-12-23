@@ -10,7 +10,7 @@
     );
     overflow: auto;
     border: 1px solid var(--color-line);
-    border-radius: 10px;
+    border-radius: var(--border-radius-button);
 }
 
 .settings-table {

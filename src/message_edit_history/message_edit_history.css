@@ -169,7 +169,7 @@
     line-height: 1.35;
     color: hsl(0deg 0% 100%);
     background-color: light-dark(hsl(225deg 7% 14%), hsl(228deg 30% 26% / 95%));
-    border-radius: 7px;
+    border-radius: var(--border-radius-button);
     pointer-events: none;
     opacity: 0;
     transform: translateY(3px);
