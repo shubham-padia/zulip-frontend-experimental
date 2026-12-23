@@ -143,6 +143,8 @@ export function make_app_state(fields: Partial<AppState> = {}): AppState {
             enable_sounds: true,
             enable_stream_desktop_notifications: false,
             enable_stream_audible_notifications: false,
+            enable_stream_push_notifications: false,
+            enable_stream_email_notifications: false,
             wildcard_mentions_notify: true,
             enable_followed_topic_desktop_notifications: true,
             enable_followed_topic_audible_notifications: true,

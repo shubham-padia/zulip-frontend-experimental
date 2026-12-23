@@ -620,6 +620,8 @@ export const register_response_schema = z.object({
         enable_sounds: z.boolean(),
         enable_stream_desktop_notifications: z.boolean(),
         enable_stream_audible_notifications: z.boolean(),
+        enable_stream_push_notifications: z.boolean(),
+        enable_stream_email_notifications: z.boolean(),
         wildcard_mentions_notify: z.boolean(),
         // From feature level 189, below the client's minimum.
         enable_followed_topic_desktop_notifications: z.boolean(),
