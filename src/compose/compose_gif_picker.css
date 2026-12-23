@@ -1,5 +1,5 @@
-/* The GIF picker, a centered overlay as the web app's, in the
-   Frosted popover look. */
+/* The GIF picker, a centered overlay as the web app's, in the look
+   of the dialogs. */
 
 .gif-picker {
     box-sizing: border-box;
@@ -14,10 +14,9 @@
     max-height: calc(100dvh - 32px);
     padding: 10px;
     color: var(--color-text-default);
-    background-color: var(--color-background-popover-menu);
-    backdrop-filter: blur(18px) saturate(1.6);
+    background-color: var(--color-background-dialog);
     border: 1px solid var(--color-border-popover-menu);
-    border-radius: 16px;
+    border-radius: var(--border-radius-sheet);
     box-shadow: var(--box-shadow-popover-menu);
 
     &:not([open]) {
@@ -25,7 +24,7 @@
     }
 
     &::backdrop {
-        background-color: var(--color-background-scrim);
+        background-color: var(--color-background-dialog-scrim);
     }
 
     &[open] {
@@ -47,38 +46,11 @@
 }
 
 .gif-picker-search {
-    position: relative;
     flex: none;
     margin-bottom: 8px;
-}
 
-.gif-picker-search-icon {
-    position: absolute;
-    top: 50%;
-    inset-inline-start: 10px;
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
-    color: var(--color-text-muted);
-    transform: translateY(-50%);
-    pointer-events: none;
-}
-
-.gif-picker-search-input {
-    box-sizing: border-box;
-    width: 100%;
-    height: calc(var(--scaled-px) * 34);
-    padding-block: 0;
-    padding-inline: calc(var(--scaled-px) * 32) 10px;
-    font: inherit;
-    color: var(--color-text-default);
-    background-color: var(--color-background-input);
-    border: 1px solid var(--color-line-strong);
-    border-radius: 9px;
-
-    &:focus-visible {
-        border-color: var(--color-border-input-focus);
-        outline: 0;
-        box-shadow: var(--box-shadow-input-focus);
+    .filter-field {
+        max-width: none;
     }
 }
 
@@ -86,7 +58,7 @@
     flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
-    border-radius: 9px;
+    border-radius: 7px;
 }
 
 .gif-picker-grid {
