@@ -15,9 +15,10 @@ import {$t} from "../i18n.ts";
 import {SettingsDialog, focus_text_end} from "../settings/controls/settings_dialog.tsx";
 import {SettingsField, SettingsFieldError} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
+import {find_channel_by_name} from "../state/find_by_name.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
-import {ChannelNameConflict, find_channel_by_name} from "./channel_name_conflict.tsx";
+import {ChannelNameConflict} from "./channel_name_conflict.tsx";
 
 type EditChannelField = "name" | "description";
 
