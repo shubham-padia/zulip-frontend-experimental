@@ -951,7 +951,7 @@ describe("AppLayout with a conversation beside the Inbox", () => {
         set_main_width(860);
         expect(container.querySelector(".stub-message-feed")).toBe(feed);
         expect(container.querySelector(".stub-inbox")).toBe(list);
-        expect(region_names(container)).toEqual(["Inbox", "Conversation"]);
+        expect(region_names(container)).toEqual(["Inbox", "#Denmark > lunch"]);
 
         // A phone's back button returns to the list.
         set_main_width(400);
@@ -961,6 +961,31 @@ describe("AppLayout with a conversation beside the Inbox", () => {
         expect(container.querySelector(".stub-message-feed")).toBeNull();
         expect(container.querySelector(".list-behind-conversation")).toBeNull();
         expect(window.location.hash).toBe("#inbox");
+    });
+
+    it("tells screen readers what opened, and lets Tab go on from there", async () => {
+        const {container} = await render_at("#inbox");
+        flush();
+        const focused: unknown[] = [];
+        container.addEventListener("focusin", (event) => {
+            focused.push(event.target);
+        });
+        open_lunch();
+        await Promise.resolve();
+        const pane = container.querySelector('[role="region"][aria-label="#Denmark > lunch"]');
+        expect(container.querySelector(".live-announcer")!.textContent).toBe("#Denmark > lunch");
+        expect(focused).toEqual([pane]);
+        // The keyboard shortcuts need the focus on the page.
+        expect(document.activeElement).toBe(document.body);
+
+        // The focus stays in a message that is being written.
+        const field = document.createElement("textarea");
+        container.append(field);
+        field.focus();
+        open_beside_inbox("#narrow/channel/9-Denmark/topic/dinner");
+        flush();
+        await Promise.resolve();
+        expect(document.activeElement).toBe(field);
     });
 
     it("closes the conversation when the user goes to the Inbox, or leaves it", async () => {
