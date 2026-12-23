@@ -79,7 +79,10 @@
     &.recipient-header-dm {
         gap: 0;
 
-        > :first-child {
+        /* Takes the icon out to the pictures; the icon's own margins
+           center it there. */
+        &::before {
+            content: "";
             margin-inline-start: var(--recipient-header-icon-inline-start);
         }
     }
