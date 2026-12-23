@@ -83,8 +83,12 @@
     max-width: 100%;
 
     .member-pill-input {
-        flex-basis: calc(var(--scaled-px) * 40);
-        min-width: calc(var(--scaled-px) * 40);
+        flex-basis: calc(var(--scaled-px) * 16);
+        min-width: calc(var(--scaled-px) * 16);
+
+        &:focus {
+            min-width: calc(var(--scaled-px) * 60);
+        }
     }
 
     .typeahead-menu {
