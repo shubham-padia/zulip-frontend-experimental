@@ -6,6 +6,9 @@ import {createSignal} from "solid-js";
 
 const [unsubscribed_created_channel_id, set_unsubscribed_created_channel_id] = createSignal<
     number | undefined
->(undefined);
+>(undefined, {
+    // The banner forgets it when it goes.
+    ownedWrite: true,
+});
 
 export {unsubscribed_created_channel_id, set_unsubscribed_created_channel_id};

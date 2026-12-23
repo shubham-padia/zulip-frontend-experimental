@@ -202,6 +202,11 @@
     border-radius: var(--border-radius-row);
     transition: background-color 150ms;
 
+    /* As tall as a finger needs. */
+    @media (hover: none) {
+        padding-block: 7px;
+    }
+
     &:hover {
         color: var(--color-text-default);
         background-color: var(--color-background-quiet-hover);
@@ -319,7 +324,7 @@
     align-items: flex-start;
 }
 
-/* The "with status" style's second line, as the web app's
+/* A second line in all styles but the compact one, as the web app's
    .status-text, in the size of Frosted's secondary text. */
 .buddy-status-text {
     display: block;

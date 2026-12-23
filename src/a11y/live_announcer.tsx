@@ -15,7 +15,10 @@ const KEPT_ANNOUNCEMENTS = 5;
 type Announcement = {id: number; text: string};
 
 let next_id = 0;
-const [announcements, set_announcements] = createSignal<Announcement[]>([]);
+const [announcements, set_announcements] = createSignal<Announcement[]>([], {
+    // The region clears them when it goes.
+    ownedWrite: true,
+});
 
 export function announce(text: string): void {
     next_id += 1;

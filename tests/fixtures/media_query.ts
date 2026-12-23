@@ -15,7 +15,10 @@ function matches(query: string): boolean {
     if (query === "(prefers-reduced-motion: reduce)") {
         return true;
     }
-    if (query === "(prefers-color-scheme: dark)") {
+    if (
+        query === "(prefers-color-scheme: dark)" ||
+        query === "(hover: none) and (pointer: coarse)"
+    ) {
         return false;
     }
     const match = /^\(width >= ([\d.]+)px\)$/.exec(query);

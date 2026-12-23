@@ -131,6 +131,11 @@ test.describe("on a phone", () => {
         await page.goto("/#recent");
         const title = page.getByRole("banner").getByRole("heading", {level: 1});
         await expect(title).toHaveText("Recent conversations");
+        // It fits on a common phone, and not on the smallest.
+        expect(await title.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+            false,
+        );
+        await page.setViewportSize({width: 320, height: 640});
         const recent = await title.evaluate((element) => ({
             clipped: element.scrollWidth > element.clientWidth,
             text_overflow: getComputedStyle(element).textOverflow,
@@ -138,6 +143,7 @@ test.describe("on a phone", () => {
         }));
         // Text in a flex container gets no ellipsis.
         expect(recent).toEqual({clipped: true, text_overflow: "ellipsis", display: "block"});
+        await page.setViewportSize({width: 375, height: 760});
 
         await open_topic(page, me, "a topic name long enough to fill a phone's navbar");
         const channel = title.locator(".narrow-title-channel-name");

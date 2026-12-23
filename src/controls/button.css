@@ -123,6 +123,13 @@
         background: none;
         border-color: color-mix(in srgb, var(--color-danger) 45%, transparent);
 
+        /* A faded red would still draw the eye. */
+        &:disabled,
+        &[aria-disabled="true"] {
+            color: var(--color-text-default);
+            border-color: var(--color-line-strong);
+        }
+
         &:hover:not(:disabled, [aria-disabled="true"]) {
             background-color: color-mix(
                 in srgb,

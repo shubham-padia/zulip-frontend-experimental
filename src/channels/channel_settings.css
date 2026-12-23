@@ -16,9 +16,18 @@
     gap: 8px;
     padding: 16px 24px 12px;
 
-    /* The name takes a line of its own before it is cut short. */
+    /* The name takes a line of its own before it is cut short, with the
+       buttons in line with it below. */
     @container app (width < 32em) {
         flex-wrap: wrap;
+
+        & > :nth-last-child(2) {
+            margin-inline-end: auto;
+        }
+
+        .channel-settings-title-buttons {
+            margin-inline-start: 0;
+        }
     }
 }
 
@@ -100,6 +109,12 @@
     margin: 0 24px;
     /* Larger text can need more than a phone's width. */
     overflow-x: auto;
+}
+
+@container app (width < 62em) {
+    .channel-settings-tabs .segmented-tab {
+        padding-inline: 8px;
+    }
 }
 
 @container app (width < 30em) {

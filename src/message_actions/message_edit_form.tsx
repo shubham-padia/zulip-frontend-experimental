@@ -195,7 +195,7 @@ export function MessageEditForm(props: {
         },
     });
     // As in the compose box, uploads end with the form.
-    onCleanup(uploads.abort);
+    onCleanup(uploads.cancel_requests);
     // As Zulip, a long paste can become a file here too.
     const long_paste = create_long_paste_banner({
         get_textarea: () => textarea,
@@ -491,7 +491,7 @@ export function MessageEditForm(props: {
                 fallback={
                     <div class="message-edit-buttons">
                         <Button
-                            variant="quiet"
+                            variant="secondary"
                             size="small"
                             class="message-edit-close"
                             onClick={cancel}

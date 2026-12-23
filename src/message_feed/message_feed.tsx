@@ -17,6 +17,7 @@ import {create_selection_announcer} from "../a11y/selection_announcer.ts";
 import {error_text} from "../api/error_text.ts";
 import {create_compose_fade} from "../compose/compose_fade.ts";
 import {compose_controller} from "../compose/compose_state.ts";
+import {Button} from "../controls/button.tsx";
 import {deferred_component} from "../deferred_component.tsx";
 import {has_next_unread_topic, next_unread_direct_message} from "../hotkeys/next_unread.ts";
 import {
@@ -24,6 +25,7 @@ import {
     go_to_next_unread_topic,
 } from "../hotkeys/next_unread_navigation.ts";
 import {$t} from "../i18n.ts";
+import {CircleAlertIcon} from "../icons.tsx";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
 import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
 import {use_message_click} from "../message_actions/message_click.ts";
@@ -47,6 +49,7 @@ import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo, Message, SearchMatch} from "../state/types.ts";
 import {same_ids} from "../util.ts";
+import {EmptyState} from "../views/empty_state.tsx";
 
 import {message_condense} from "./condense.ts";
 import {copy_context, install_copy_handler} from "./copy_messages.ts";
@@ -1511,16 +1514,20 @@ function NarrowFeed(props: {
                 </Show>
                 <Show when={state_view() === "error"}>
                     <div class="message-feed-status" role="alert">
-                        <p>{$t({defaultMessage: "Messages could not be loaded."})}</p>
-                        <button
-                            type="button"
-                            class="message-feed-retry"
-                            onClick={() => {
-                                void load();
-                            }}
+                        <EmptyState
+                            icon={<CircleAlertIcon class="app-icon" />}
+                            title={$t({defaultMessage: "Messages could not be loaded."})}
                         >
-                            {$t({defaultMessage: "Retry"})}
-                        </button>
+                            <Button
+                                variant="secondary"
+                                class="message-feed-retry"
+                                onClick={() => {
+                                    void load();
+                                }}
+                            >
+                                {$t({defaultMessage: "Retry"})}
+                            </Button>
+                        </EmptyState>
                     </div>
                 </Show>
                 <Show when={state_view() === "empty"}>

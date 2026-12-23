@@ -416,8 +416,8 @@ describe("UsersSection", () => {
                 ...rendered.container.querySelectorAll(":scope .settings-table-sort-button"),
             ].map((button) => button.textContent);
         };
+        expect(sort_buttons(people_state())).toEqual(["Name↑", "Role"]);
         const state = people_state();
-        expect(sort_buttons(state)).toEqual(["Name↑", "Role"]);
         state.users[10]!.delivery_email = "old@zulip.com";
         expect(sort_buttons(state)).toEqual(["Name↑", "Email", "Role"]);
     });

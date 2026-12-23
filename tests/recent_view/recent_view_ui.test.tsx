@@ -272,13 +272,20 @@ describe("RecentView", () => {
         expect(actions.calls).toEqual([["load_recent_view_history"]]);
         expect(container.textContent).toContain("Loading…");
         expect(container.textContent).not.toContain("No conversations.");
+        // The shape of some rows stands in for the first ones.
+        expect(container.querySelector(".loading-placeholder")).not.toBeNull();
 
         // Nor does a view that failed to load say that it is empty.
         update((draft) => {
             draft.recent_view_history.status = "failed";
         });
-        expect(container.textContent).toContain("Could not load conversations.");
+        expect(container.querySelector(".loading-placeholder")).toBeNull();
+        expect(container.querySelector(".empty-state")!.textContent).toContain(
+            "Could not load conversations.",
+        );
         expect(container.textContent).not.toContain("No conversations");
+        click(container.querySelector(":scope .empty-state button"));
+        expect(actions.calls.at(-1)).toEqual(["load_more_recent_view_history"]);
     });
 
     it("loads more history, and says when loading fails", () => {
@@ -378,9 +385,12 @@ describe("RecentView", () => {
         expect(headers[3]!.getAttribute("aria-sort")).toBe("ascending");
         expect(names(container)).toEqual(["lunch", "Othello"]);
         click(headers[1]!.querySelector("button"));
-        expect(headers[1]!.getAttribute("aria-sort")).toBe("descending");
+        expect(headers[1]!.getAttribute("aria-sort")).toBe("ascending");
         expect(headers[3]!.hasAttribute("aria-sort")).toBe(false);
-        expect(names(container)).toEqual(["lunch", "Othello"]);
+        expect(names(container)).toEqual(["Othello", "lunch"]);
+        // As in the web app, each column keeps its direction.
+        click(headers[3]!.querySelector("button"));
+        expect(headers[3]!.getAttribute("aria-sort")).toBe("ascending");
     });
 
     it("sorts by unread count while a listed conversation is unread", () => {

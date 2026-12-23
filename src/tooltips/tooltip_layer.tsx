@@ -20,6 +20,7 @@
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal, onCleanup, onSettled} from "solid-js";
 
+import {is_touch_screen} from "../layout/media_query.ts";
 import {watch_long_press} from "../long_press.ts";
 
 import {
@@ -174,6 +175,8 @@ export function TooltipLayer(): JSX.Element {
         const anchor = tooltip_anchor(event.target);
         if (
             anchor !== undefined &&
+            // There, a tooltip would only cover what a tap opened.
+            !is_touch_screen() &&
             event.target instanceof Element &&
             event.target.matches(":focus-visible")
         ) {

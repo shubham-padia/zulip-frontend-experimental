@@ -28,14 +28,17 @@ export function create_image_crop(): {
     close: () => void;
 } {
     const [image, set_image] = createSignal<CroppableImage | undefined>(undefined);
-    const close = (): void => {
+    const release = (): void => {
         const current = untrack(image);
         if (current !== undefined) {
             URL.revokeObjectURL(current.url);
-            set_image(undefined);
         }
     };
-    onCleanup(close);
+    const close = (): void => {
+        release();
+        set_image(undefined);
+    };
+    onCleanup(release);
     return {
         image,
         async open(file) {

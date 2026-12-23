@@ -53,6 +53,9 @@ export type Uploads = {
     replace: (text: string, replacement: string) => boolean;
     // As Zulip's compose_upload_cancel, when the box closes.
     abort: () => void;
+    // The same for a form that is going away, which shows no uploads
+    // any more.
+    cancel_requests: () => void;
     // A message without the placeholders of the current uploads.
     without_placeholders: (message_content: string) => string;
     // The uploads with their progress, and the errors.
@@ -163,6 +166,12 @@ export function create_uploads(options: {
         }
     }
 
+    function cancel_requests(): void {
+        for (const upload of untrack(uploads)) {
+            upload.controller.abort();
+        }
+    }
+
     return {
         is_uploading: () => uploads().some((upload) => !upload.done),
         upload_files,
@@ -176,10 +185,9 @@ export function create_uploads(options: {
             upload_files([...transfer.files]);
         },
         replace,
+        cancel_requests,
         abort() {
-            for (const upload of untrack(uploads)) {
-                upload.controller.abort();
-            }
+            cancel_requests();
             set_uploads([]);
             set_errors([]);
         },

@@ -13,10 +13,11 @@ import {folder_filter_name, folder_filter_tooltip} from "../channels/folder_filt
 import {create_clock} from "../clock.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
+import type {ButtonSize} from "../controls/button.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t} from "../i18n.ts";
-import {CheckIcon, SearchIcon, navigation_icons} from "../icons.tsx";
+import {CheckIcon, CircleAlertIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {use_app} from "../state/app_context.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
@@ -29,6 +30,7 @@ import {create_kept_value, use_first_row_focus, use_view_position} from "../view
 import {use_view_arrow_focus, use_view_tab_focus} from "../views/view_tab_focus.ts";
 import {go_to_focused_channel_topics, topics_filter_schema} from "../views/views_util.ts";
 
+import {RecentLoading} from "./recent_loading.tsx";
 import {RecentRow} from "./recent_row.tsx";
 import {SortButton, SortHeader} from "./recent_sort.tsx";
 import type {RecentViewFilters, RecentViewSort} from "./recent_view_data.ts";
@@ -64,7 +66,25 @@ const default_filters: SavedFilters = {
 };
 
 const kept_search = create_kept_value("");
-const kept_sort = create_kept_value<RecentViewSort>({column: "time", descending: true});
+
+// As the web app's headers, each column keeps the direction it was
+// last sorted in. All start ascending but the time.
+type ColumnSort = {
+    column: RecentViewSort["column"];
+    directions: Record<RecentViewSort["column"], "ascending" | "descending">;
+};
+
+const default_sort: ColumnSort = {
+    column: "time",
+    directions: {
+        channel: "ascending",
+        conversation: "ascending",
+        unread: "ascending",
+        time: "descending",
+    },
+};
+
+const kept_sort = create_kept_value(default_sort);
 
 // A button above the list that turns one filter on or off.
 function FilterChip(props: {
@@ -102,11 +122,15 @@ export function RecentView(): JSX.Element {
     // As in the web app, the search and the sort stay while the user is
     // in other views.
     const [search, set_search] = createSignal(untrack(() => kept_search.get(state)));
-    const [sort, set_sort_signal] = createSignal(untrack(() => kept_sort.get(state)));
-    function set_sort(value: RecentViewSort): void {
+    const [column_sort, set_column_sort_signal] = createSignal(untrack(() => kept_sort.get(state)));
+    function set_column_sort(value: ColumnSort): void {
         kept_sort.set(state, value);
-        set_sort_signal(value);
+        set_column_sort_signal(value);
     }
+    const sort = createMemo((): RecentViewSort => {
+        const {column, directions} = column_sort();
+        return {column, descending: directions[column] === "descending"};
+    });
     // The time that relative times count from, updated each minute.
     const {now} = create_clock(60_000);
     const show_folder_filter = createMemo(() => user_has_folders(state));
@@ -132,10 +156,16 @@ export function RecentView(): JSX.Element {
         filtered().some((conversation) => conversation_unread_count(conversation, state) > 0),
     );
     createEffect(
-        () => sort().column === "unread" && !has_visible_unreads(),
-        (fall_back) => {
-            if (fall_back) {
-                set_sort({column: "time", descending: true});
+        () => {
+            const {column, directions} = column_sort();
+            return column === "unread" && !has_visible_unreads() ? directions : undefined;
+        },
+        (directions) => {
+            if (directions !== undefined) {
+                set_column_sort({
+                    column: "time",
+                    directions: {...directions, unread: "ascending", time: "descending"},
+                });
             }
         },
     );
@@ -150,14 +180,17 @@ export function RecentView(): JSX.Element {
     }
 
     function toggle_sort(column: RecentViewSort["column"]): void {
-        const current = sort();
-        set_sort(
-            current.column === column
-                ? {column, descending: !current.descending}
-                : // As the web app, the unread sort starts ascending;
-                  // the other columns start with the newest or largest.
-                  {column, descending: column !== "unread"},
-        );
+        const {column: current, directions} = column_sort();
+        set_column_sort({
+            column,
+            directions:
+                current === column
+                    ? {
+                          ...directions,
+                          [column]: sort().descending ? "ascending" : "descending",
+                      }
+                    : directions,
+        });
     }
 
     // A view that failed to load is not known to be empty.
@@ -268,6 +301,18 @@ export function RecentView(): JSX.Element {
         return id === undefined ? undefined : state.messages[id]?.timestamp;
     };
 
+    const retry_button = (size: ButtonSize): JSX.Element => (
+        <Button
+            variant="secondary"
+            size={size}
+            onClick={() => {
+                void load_history(actions.load_more_recent_view_history);
+            }}
+        >
+            {$t({defaultMessage: "Retry"})}
+        </Button>
+    );
+
     return (
         <div
             ref={(element) => {
@@ -376,24 +421,40 @@ export function RecentView(): JSX.Element {
                         />
                     </Show>
                 </Show>
+                <Show when={rows().length === 0 && is_loading()}>
+                    <RecentLoading />
+                </Show>
                 <div class="recent-load-more" aria-live="polite">
                     <Switch>
                         <Match when={is_loading()}>
-                            <p class="recent-load-more-text">{$t({defaultMessage: "Loading…"})}</p>
+                            <p
+                                class={[
+                                    "recent-load-more-text",
+                                    {"visually-hidden": rows().length === 0},
+                                ]}
+                            >
+                                {$t({defaultMessage: "Loading…"})}
+                            </p>
                         </Match>
                         <Match when={state.recent_view_history.status === "failed"}>
-                            <p class="recent-load-more-text">
-                                {$t({defaultMessage: "Could not load conversations."})}
-                            </p>
-                            <Button
-                                variant="secondary"
-                                size="small"
-                                onClick={() => {
-                                    void load_history(actions.load_more_recent_view_history);
-                                }}
+                            <Show
+                                when={rows().length > 0}
+                                fallback={
+                                    <EmptyState
+                                        icon={<CircleAlertIcon class="app-icon" />}
+                                        title={$t({
+                                            defaultMessage: "Could not load conversations.",
+                                        })}
+                                    >
+                                        {retry_button("normal")}
+                                    </EmptyState>
+                                }
                             >
-                                {$t({defaultMessage: "Retry"})}
-                            </Button>
+                                <p class="recent-load-more-text">
+                                    {$t({defaultMessage: "Could not load conversations."})}
+                                </p>
+                                {retry_button("small")}
+                            </Show>
                         </Match>
                         <Match
                             when={
