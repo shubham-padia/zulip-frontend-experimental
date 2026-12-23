@@ -80,13 +80,20 @@ function conversations_with_unread_mentions(state: DmListState): Set<string> {
 }
 
 // active_key is the current conversation's dm_conversation_key(), if
-// any; it is always shown, first if it has no messages yet.
+// any; it is always shown, first if it has no messages yet, unless it
+// is with someone the client does not know, as from a mistyped URL.
 export function get_dm_list(
     state: DmListState,
     options: {active_key: string | undefined; show_all: boolean; search_term: string},
 ): DmList {
     const keys = dm_conversations_with_local_echoes(state);
-    if (options.active_key !== undefined && !keys.includes(options.active_key)) {
+    if (
+        options.active_key !== undefined &&
+        !keys.includes(options.active_key) &&
+        dm_conversation_user_ids(options.active_key, state.current_user_id).every(
+            (user_id) => state.users[user_id] !== undefined,
+        )
+    ) {
         keys.unshift(options.active_key);
     }
     const mentioned = conversations_with_unread_mentions(state);

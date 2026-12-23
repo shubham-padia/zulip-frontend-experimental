@@ -98,6 +98,9 @@ it("puts a current conversation with no messages first", () => {
         ["12", true],
         ["8", false],
     ]);
+    // Not one with someone who does not exist, as from a mistyped URL.
+    const unknown = get_dm_list(state, {...no_options, active_key: "999"});
+    expect(unknown.items.map((item) => item.key)).toEqual(["8"]);
 });
 
 it("hides read conversations with deactivated users", () => {
