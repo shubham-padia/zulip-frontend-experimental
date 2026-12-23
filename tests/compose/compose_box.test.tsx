@@ -535,6 +535,40 @@ describe("sending", () => {
 });
 
 describe("validation", () => {
+    it("shows Send as disabled, and says why, for each reason it can't be sent", () => {
+        const state = make_app_state();
+        state.channels[9]!.subscriber_count = 40;
+        state.realm.realm_can_mention_many_users_group = {
+            direct_members: [11],
+            direct_subgroups: [],
+        };
+        const {container, app} = mount({kind: "topic", channel_id: 9, topic: "lunch"}, {state});
+        const send_button = container.querySelector<HTMLElement>(".compose-send-button")!;
+        const reason = (): string | undefined =>
+            send_button.classList.contains("compose-send-button-disabled")
+                ? send_button.dataset["tooltip"]
+                : undefined;
+        type(textarea(container), "@**all** lunch is here");
+        expect(reason()).toBeUndefined();
+        // Once sending has shown the warning about the mention.
+        press_enter(textarea(container), {ctrlKey: true});
+        expect(reason()).toBe("Please acknowledge the warning to send the message.");
+        type(textarea(container), "Lunch is here");
+        expect(reason()).toBeUndefined();
+        // Live, as another client or an administrator changes it.
+        app.update((draft) => {
+            draft.channels[9]!.can_send_message_group = nobody_group;
+        });
+        expect(reason()).toBe("You do not have permission to post in this channel.");
+        app.update((draft) => {
+            draft.realm.realm_topics_policy = "disable_empty_topic";
+        });
+        type(topic_input(container), "");
+        expect(reason()).toBe(
+            "Sending messages to the general chat topic is not allowed in this channel.",
+        );
+    });
+
     it("warns before a wildcard mention notifies a large channel", () => {
         const state = make_app_state();
         state.channels[9]!.subscriber_count = 40;
