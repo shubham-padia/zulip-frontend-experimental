@@ -248,7 +248,10 @@ function summary_count(fields: readonly ProfileField[], except_id?: number): num
         .length;
 }
 
-export function AddProfileFieldDialog(props: {on_close: () => void}): JSX.Element {
+export function AddProfileFieldDialog(props: {
+    on_saved: () => void;
+    on_close: () => void;
+}): JSX.Element {
     const {state, account} = use_app();
     const fields = createMemo(() => read_profile_fields(state.settings_data));
     const types = createMemo(() => read_field_types(state.settings_data));
@@ -337,6 +340,7 @@ export function AddProfileFieldDialog(props: {on_close: () => void}): JSX.Elemen
                             : {subtype: subtype()};
                 }
                 await create_profile_field(account, params);
+                props.on_saved();
             }}
             on_close={props.on_close}
         >
@@ -456,6 +460,7 @@ function users_with_values(
 }
 
 export function EditProfileFieldDialog(props: {
+    on_saved: () => void;
     field_id: number;
     on_close: () => void;
 }): JSX.Element {
@@ -589,6 +594,7 @@ export function EditProfileFieldDialog(props: {
                         });
                     }
                     await update_profile_field(account, props.field_id, params);
+                    props.on_saved();
                 }}
                 on_close={props.on_close}
             >

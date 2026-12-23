@@ -187,6 +187,7 @@ describe("ProfileFieldsSection", () => {
             "/json/realm/profile_fields/2",
             expect.objectContaining({method: "DELETE"}),
         );
+        expect(rendered.container.querySelector("[role=status]")!.textContent).toBe("Saved");
     });
 
     it("adds a list of options", async () => {

@@ -55,6 +55,8 @@ const SAVED_SHOWN_MS = 1000;
 export function create_save_status(): {
     status: () => SaveStatus;
     run: (save: () => Promise<unknown>) => Promise<boolean>;
+    // For a change that was saved elsewhere, such as in a dialog.
+    show_saved: () => void;
 } {
     const [status, set_status] = createSignal<SaveStatus>({kind: "idle"});
     let generation = 0;
@@ -62,8 +64,16 @@ export function create_save_status(): {
     onCleanup(() => {
         clearTimeout(saved_timer);
     });
+    function show_saved(): void {
+        clearTimeout(saved_timer);
+        set_status({kind: "saved"});
+        saved_timer = setTimeout(() => {
+            set_status({kind: "idle"});
+        }, SAVED_SHOWN_MS);
+    }
     return {
         status,
+        show_saved,
         async run(save) {
             clearTimeout(saved_timer);
             generation += 1;
@@ -72,10 +82,7 @@ export function create_save_status(): {
             try {
                 await save();
                 if (current === generation) {
-                    set_status({kind: "saved"});
-                    saved_timer = setTimeout(() => {
-                        set_status({kind: "idle"});
-                    }, SAVED_SHOWN_MS);
+                    show_saved();
                 }
                 return true;
             } catch (error) {
