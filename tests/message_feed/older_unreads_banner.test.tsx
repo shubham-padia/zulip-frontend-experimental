@@ -29,7 +29,8 @@ const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 
 // Messages 5 to 7 are loaded, and the last two known to be unread.
 async function open(options: {
-    first_unread_id: number | undefined;
+    // Undefined where there is none, or null where the request fails.
+    first_unread_id: number | undefined | null;
     narrow?: Narrow;
     anchor_message_id?: number;
     old_unreads_missing?: boolean;
@@ -51,7 +52,18 @@ async function open(options: {
     }
     const app = render_with_app(
         () => <MessageFeed narrow={narrow} anchor_message_id={options.anchor_message_id} />,
-        {state, actions: {find_message_id: vi.fn().mockResolvedValue(options.first_unread_id)}},
+        {
+            state,
+            actions: {
+                async find_message_id() {
+                    await Promise.resolve();
+                    if (options.first_unread_id === null) {
+                        throw new Error("offline");
+                    }
+                    return options.first_unread_id;
+                },
+            },
+        },
     );
     await new Promise((resolve) => setTimeout(resolve, 0));
     flush();
@@ -90,8 +102,8 @@ it("offers the older unread messages, and marks nothing as read before them", as
     app.dispose();
 });
 
-it("offers nothing when the conversation opened at its first unread message", async () => {
-    for (const first_unread_id of [6, undefined]) {
+it("offers nothing when the conversation opened at its first unread message, or offline", async () => {
+    for (const first_unread_id of [6, undefined, null]) {
         const app = await open({first_unread_id});
         expect(banner(app)).toBeNull();
         await see_all_rows(app);
