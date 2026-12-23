@@ -43,10 +43,7 @@ export function has_content_access(state: PermissionState, channel: ChannelInfo)
     if (is_current_user_guest(state)) {
         return false;
     }
-    if (has_content_access_via_group_permissions(state, channel)) {
-        return true;
-    }
-    return !channel.invite_only;
+    return !channel.invite_only || has_content_access_via_group_permissions(state, channel);
 }
 
 // Whether the user may subscribe to the channel, or unsubscribe from
