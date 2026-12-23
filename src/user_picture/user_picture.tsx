@@ -32,7 +32,9 @@ type UserPictureProps = {
 
 export function UserPicture(props: UserPictureProps): JSX.Element {
     const {state} = use_app();
-    const url = (): string => props.url ?? avatar_url_by_id(props.user_id, state.users);
+    // A memo, which keeps its value for a picture that loads after its
+    // row is gone, when the props can't be read any more.
+    const url = createMemo(() => props.url ?? avatar_url_by_id(props.user_id, state.users));
     const [found, set_found] = createSignal<{url: string; kind: PictureKind}>();
     const kind = (): PictureKind | undefined => {
         const last = found();
