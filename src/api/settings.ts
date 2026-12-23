@@ -6,6 +6,25 @@ import * as z from "zod/mini";
 import type {Account} from "./client.ts";
 import {api_request} from "./client.ts";
 
+// Settles once the settings changed so far are saved or refused.
+const last_requests = new WeakMap<Account, Promise<unknown>>();
+
+// The user can change a setting again before it is saved. The requests
+// go out one after another, as the server would otherwise keep
+// whichever it handles last.
+export async function send_settings_in_order(
+    account: Account,
+    send: () => Promise<void>,
+): Promise<void> {
+    const previous = last_requests.get(account);
+    const request = (async () => {
+        await Promise.allSettled([previous]);
+        await send();
+    })();
+    last_requests.set(account, request);
+    await request;
+}
+
 export async function update_settings(
     account: Account,
     settings: {
@@ -21,12 +40,15 @@ export async function update_settings(
     },
     signal?: AbortSignal,
 ): Promise<void> {
-    await api_request({
-        account,
-        method: "PATCH",
-        path: "/settings",
-        params: settings,
-        schema: z.object({}),
-        ...(signal !== undefined && {signal}),
+    await send_settings_in_order(account, async () => {
+        signal?.throwIfAborted();
+        await api_request({
+            account,
+            method: "PATCH",
+            path: "/settings",
+            params: settings,
+            schema: z.object({}),
+            ...(signal !== undefined && {signal}),
+        });
     });
 }

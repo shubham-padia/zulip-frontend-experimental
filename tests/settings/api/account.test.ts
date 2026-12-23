@@ -1,5 +1,6 @@
 import {afterEach, expect, it, vi} from "vitest";
 
+import {update_settings} from "../../../src/api/settings.ts";
 import {
     clear_profile_field,
     deactivate_own_user,
@@ -71,4 +72,31 @@ it("fails to replace the API key when the server sends a page", async () => {
     await expect(regenerate_api_key("iago@zulip.com", "old")).rejects.toMatchObject({
         http_status: 502,
     });
+});
+
+it("saves a setting after an earlier change from a menu", async () => {
+    const answers: ((response: Response) => void)[] = [];
+    const fetch_mock = vi.fn<typeof fetch>().mockImplementation(
+        async () =>
+            new Promise((resolve) => {
+                answers.push(resolve);
+            }),
+    );
+    vi.stubGlobal("fetch", fetch_mock);
+    const from_menu = update_settings(account, {starred_message_counts: false});
+    const from_settings = update_user_settings(account, {starred_message_counts: true});
+    await vi.waitFor(() => {
+        expect(answers).toHaveLength(1);
+    });
+    answers[0]!(Response.json({result: "success", msg: ""}));
+    await from_menu;
+    await vi.waitFor(() => {
+        expect(answers).toHaveLength(2);
+    });
+    answers[1]!(Response.json({result: "success", msg: ""}));
+    await from_settings;
+    expect(requests_of(fetch_mock).map(({params}) => params)).toEqual([
+        {starred_message_counts: "false"},
+        {starred_message_counts: "true"},
+    ]);
 });
