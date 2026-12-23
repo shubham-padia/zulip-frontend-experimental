@@ -7,6 +7,7 @@ import "./browse_channels_link.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
+import {IconButtonLink} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {PlusIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -35,7 +36,9 @@ export function BrowseChannelsButton(props: {folder_id?: number | undefined}): J
             : new_channel_in_folder_hash(props.folder_id);
     };
     return (
-        <a
+        <IconButtonLink
+            icon={PlusIcon}
+            size="small"
             class={[
                 "browse-channels-button",
                 {
@@ -43,11 +46,8 @@ export function BrowseChannelsButton(props: {folder_id?: number | undefined}): J
                 },
             ]}
             href={href()}
-            aria-label={label()}
-            data-tooltip={label()}
-        >
-            <PlusIcon class="browse-channels-button-icon" />
-        </a>
+            label={label()}
+        />
     );
 }
 

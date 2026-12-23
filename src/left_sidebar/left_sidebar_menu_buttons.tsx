@@ -6,10 +6,12 @@
 import "./left_sidebar_menu_buttons.css";
 
 import type {JSX} from "@solidjs/web";
+import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
 import {can_create_channels} from "../channels/channel_permissions.ts";
 import {channels_tab_hash} from "../channels/channels_route.ts";
+import {IconButton, IconButtonLink} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon, PlusIcon} from "../icons.tsx";
 import type {PopoverRequest} from "../popovers/popover_state.ts";
@@ -25,17 +27,19 @@ function MenuButton(props: {
     target: MenuTarget;
     class: string;
     label: string;
-    icon?: JSX.Element;
+    icon?: Component<{class: string}>;
 }): JSX.Element {
     let button: HTMLButtonElement | undefined;
     return (
-        <button
+        <IconButton
             ref={(element) => {
                 button = element;
             }}
-            type="button"
+            icon={props.icon ?? MoreVerticalIcon}
+            size="small"
             class={["left-sidebar-menu-button", props.class]}
-            aria-label={props.label}
+            label={props.label}
+            tooltip={false}
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {
@@ -46,9 +50,7 @@ function MenuButton(props: {
                 };
                 toggle_popover(request);
             }}
-        >
-            {props.icon ?? <MoreVerticalIcon class="left-sidebar-menu-button-icon" />}
-        </button>
+        />
     );
 }
 
@@ -80,26 +82,24 @@ export function FolderMenuButton(props: {folder_id: number}): JSX.Element {
 // create them, a link to browse them.
 export function AddChannelsButton(): JSX.Element {
     const {state} = use_app();
-    const icon = <PlusIcon class="left-sidebar-menu-button-icon" />;
     return (
         <Show
             when={can_create_channels(state)}
             fallback={
-                <a
+                <IconButtonLink
+                    icon={PlusIcon}
+                    size="small"
                     class="left-sidebar-menu-button left-sidebar-add-channels-button"
                     href={channels_tab_hash("all")}
-                    aria-label={$t({defaultMessage: "Browse channels"})}
-                    data-tooltip={$t({defaultMessage: "Browse channels"})}
-                >
-                    {icon}
-                </a>
+                    label={$t({defaultMessage: "Browse channels"})}
+                />
             }
         >
             <MenuButton
                 target={{kind: "add_channels"}}
                 class="left-sidebar-add-channels-button"
                 label={$t({defaultMessage: "Browse or create channels"})}
-                icon={icon}
+                icon={PlusIcon}
             />
         </Show>
     );

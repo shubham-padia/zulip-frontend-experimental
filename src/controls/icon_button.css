@@ -57,11 +57,12 @@
     .icon-button-bar {
         width: calc(var(--scaled-px) * 26);
         height: calc(var(--scaled-px) * 26);
+    }
 
-        &[aria-expanded="true"] {
-            color: var(--color-text-default);
-            background-color: var(--color-background-quiet-hover);
-        }
+    /* While its menu is open. */
+    :is(.icon-button-small, .icon-button-bar)[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
     }
 
     .icon-button-large {
