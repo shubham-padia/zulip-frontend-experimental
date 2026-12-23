@@ -249,6 +249,10 @@
         visibility: visible;
     }
 
+    .app-right-column {
+        border-radius: 16px 0 0;
+    }
+
     /* The tabs are below the sheet, and the bar at the top has the
        button for a new message. */
     .app-layout-phone-main {
@@ -284,5 +288,6 @@
     .app-right-column {
         width: 100vw;
         border-inline-start: 0;
+        border-radius: 16px 16px 0 0;
     }
 }
