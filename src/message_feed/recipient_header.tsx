@@ -132,7 +132,7 @@ function ChannelHeader(
     const message_actions = use_message_actions();
     // Outside a feed, the header keeps its own.
     const topic_edits = untrack(
-        () => props.topic_edits ?? create_topic_edits((message_id) => message_id),
+        () => props.topic_edits ?? create_topic_edits(state, (message_id) => message_id),
     );
     // Archived channels too, which Zulip still names and marks.
     const channel = createMemo(() => find_channel(state, props.message.stream_id));
@@ -307,6 +307,7 @@ function ChannelHeader(
                         }}
                         on_error={(text) => {
                             message_actions?.show_notice(text);
+                            topic_edits.keep_refused(edit);
                         }}
                     />
                 )}

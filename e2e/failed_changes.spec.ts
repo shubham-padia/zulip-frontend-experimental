@@ -65,9 +65,12 @@ test("a topic that could not be renamed gets its name back", async ({page, me, o
     await expect(name).toHaveText(`${topic} renamed`);
 
     refuse();
+    await expect(page.locator(".message-notice")).toHaveText("Simulated failure.");
+    // With the refused name in the field, to correct it or try again.
+    await expect(input).toHaveValue(`${topic} renamed`);
+    await feed.getByRole("button", {name: "Cancel"}).click();
     await expect(name).toHaveText(topic);
     await expect(feed.locator(".message-body")).toHaveText("Name me.");
-    await expect(page.locator(".message-notice")).toHaveText("Simulated failure.");
 });
 
 test("a message that could not be deleted comes back", async ({page, me, othello}) => {

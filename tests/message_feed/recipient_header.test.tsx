@@ -587,6 +587,34 @@ describe("renaming a topic in place", () => {
         expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
     });
 
+    // The new name shows, and the field closes, before the answer.
+    it("keeps a name that the server refuses, in every feed", async () => {
+        const state = make_app_state();
+        const move_messages: AppActions["move_messages"] = async (_id, _move, options) => {
+            options?.on_echo?.();
+            await Promise.resolve();
+            throw new ApiError({msg: "Not now", code: "BAD_REQUEST", http_status: 400});
+        };
+        const {header, message_actions} = render_in_feed(lunch(), {
+            state,
+            actions: {move_messages},
+        });
+        const input = start_edit(header);
+        type_topic(input, "dinner");
+        press(input, "Enter");
+        expect(header.querySelector(".recipient-header-topic-edit")).toBeNull();
+        await settle();
+        expect(message_actions.notice()?.text).toBe("Not now");
+        expect(header.querySelector<HTMLInputElement>(".topic-input")!.value).toBe("dinner");
+
+        const {header: other_header} = render_in_feed(lunch(), {state});
+        expect(other_header.querySelector<HTMLInputElement>(".topic-input")!.value).toBe("dinner");
+        other_header.querySelector<HTMLButtonElement>(".topic-edit-cancel")!.click();
+        flush();
+        expect(header.querySelector(".topic-input")).toBeNull();
+        expect(other_header.querySelector(".topic-input")).toBeNull();
+    });
+
     it("saves from the check button, and cancels from the X", async () => {
         const {header, actions} = render_in_feed(lunch());
         type_topic(start_edit(header), "dinner");
