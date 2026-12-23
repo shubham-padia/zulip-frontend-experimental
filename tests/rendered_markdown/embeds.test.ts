@@ -54,3 +54,13 @@ it("shows YouTube previews as image previews that link to the video", () => {
         "https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg",
     );
 });
+
+it("names the site of a link preview", () => {
+    const root = process(
+        '<div class="message_embed"><div class="data-container"><div class="message_embed_title"><a href="https://www.example.com/a">Example</a></div></div></div>',
+    );
+    const container = root.querySelector<HTMLElement>(".data-container")!;
+    expect(container.dataset["site"]).toBe("example.com");
+    // It is no text that copying would include.
+    expect(container.textContent).toBe("Example");
+});
