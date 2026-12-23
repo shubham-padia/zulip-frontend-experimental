@@ -13,13 +13,12 @@
     gap: 5px;
     min-width: 0;
     max-width: 100%;
-    height: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 23);
     margin: 5px 0 0;
-    padding-block: 0;
-    padding-inline: 7px 9px;
+    padding: 0 8px;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 12.5);
-    font-weight: 600;
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 500;
     color: var(--color-message-reaction-text);
     background-color: var(--color-message-reaction-background);
     border: 1px solid var(--color-message-reaction-border);

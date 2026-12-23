@@ -4,9 +4,9 @@
 
 .message-controls {
     position: absolute;
-    /* Left of the time, on the message's first line. */
+    /* On the message's first line, for its star. */
     top: calc(var(--message-row-padding-top) - 3px);
-    inset-inline-end: calc(14px + (var(--scaled-px) * 12) * 4.9);
+    inset-inline-end: 20px;
     /* Over the message above, and under the stuck header. */
     z-index: 0;
     display: flex;
@@ -17,23 +17,6 @@
     border: 0 solid var(--color-line);
     border-radius: var(--border-radius-button);
     pointer-events: none;
-
-    /* A message without a sender's line keeps its time hidden, so a
-       star can have that place. */
-    .message-row:not(.message-row-includes-sender) > & {
-        inset-inline-end: 11px;
-    }
-
-    @media (width < 768px) {
-        .message-row:not(.message-row-includes-sender):is(
-                :hover,
-                :focus-within,
-                .message-row-touch-controls
-            )
-            > & {
-            inset-inline-end: calc(20px + (var(--scaled-px) * 12) * 4.9);
-        }
-    }
 
     .message-row:is(
             :focus-within,
@@ -155,7 +138,7 @@
 
 @media (width < 768px) {
     .message-controls {
-        inset-inline-end: calc(12px + (var(--scaled-px) * 12) * 4.9);
+        inset-inline-end: 12px;
     }
 }
 

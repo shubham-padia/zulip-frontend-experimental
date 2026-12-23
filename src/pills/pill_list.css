@@ -48,7 +48,7 @@
         flex: none;
         width: calc(var(--scaled-px) * 20);
         height: calc(var(--scaled-px) * 20);
-        border-radius: 50%;
+        border-radius: var(--border-radius-avatar-small);
         object-fit: cover;
     }
 

@@ -227,7 +227,7 @@
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
     object-fit: cover;
-    border-radius: 50%;
+    border-radius: var(--border-radius-avatar-small);
 }
 
 .search-pill-deactivated-user {

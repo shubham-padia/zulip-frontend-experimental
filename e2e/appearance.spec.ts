@@ -139,7 +139,7 @@ for (const [setting_px, time_px] of [
             await route.fulfill({response, json: register});
         });
         await page.goto("/#feed");
-        await expect(page.locator(".message-feed .message-time").first()).toHaveCSS(
+        await expect(page.locator(".message-feed .message-sender .message-time").first()).toHaveCSS(
             "font-size",
             `${time_px}px`,
         );

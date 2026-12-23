@@ -2,7 +2,8 @@
 .message-slow-send-spinner {
     position: absolute;
     top: calc(
-        var(--message-row-padding-top) + (var(--line-height-px) - 12px) / 2
+        var(--message-row-padding-top) +
+            (var(--message-line-height-px) - 12px) / 2
     );
     inset-inline-end: 14px;
     box-sizing: border-box;
