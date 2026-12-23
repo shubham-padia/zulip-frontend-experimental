@@ -839,24 +839,30 @@ body:is(
         }
     }
 
-    /* Signing up: the organization's icon, then the title, what the
-       organization is, and the form. */
-    .register-page.split-view > .inline-block {
+    /* Logging in and signing up: the organization's icon, then the
+       title, what the organization is, and the form. */
+    :is(.login-page, .register-page).split-view > .inline-block {
         display: flex;
         flex-direction: column;
         width: var(--sign-in-width);
     }
 
-    .register-page.split-view
-        :is(.register-page-container, .register-form, .left-side, .org-header) {
+    :is(.login-page, .register-page).split-view
+        :is(
+            .login-page-container,
+            .register-page-container,
+            .register-form,
+            .left-side,
+            .org-header
+        ) {
         display: contents;
     }
 
-    .register-page.split-view .get-started {
+    :is(.login-page, .register-page).split-view .get-started {
         margin-bottom: 12px;
     }
 
-    .register-page.split-view .avatar {
+    :is(.login-page, .register-page).split-view .avatar {
         order: -1;
         width: 68px;
         height: 68px;
@@ -865,22 +871,22 @@ body:is(
         box-shadow: 0 12px 32px -8px hsl(230deg 78% 9% / 55%);
     }
 
-    .register-page.split-view .left-side {
+    :is(.login-page, .register-page).split-view .left-side {
         overflow-wrap: anywhere;
     }
 
-    .register-page.split-view .info-box {
+    :is(.login-page, .register-page).split-view .info-box {
         text-align: center;
     }
 
-    .register-page.split-view .description {
+    :is(.login-page, .register-page).split-view .description {
         margin: 12px 0 28px;
         text-align: center;
         text-wrap: balance;
         color: var(--color-text-muted);
     }
 
-    .register-page.split-view .right-side {
+    :is(.login-page, .register-page).split-view .right-side {
         box-sizing: border-box;
         width: 100%;
         max-width: none;
@@ -889,11 +895,21 @@ body:is(
         border: 0;
 
         & .form-inline,
-        & .full-width {
+        & .full-width,
+        & .login-form,
+        & .login-form :is(.input-box, input, button),
+        & .alert {
+            box-sizing: border-box;
             width: 100%;
+            max-width: none;
         }
     }
 
+    .login-form .alert-error {
+        margin: 6px 0 18px;
+    }
+
+    .contact-admin,
     .invite-required {
         margin-top: 12px;
         font-weight: 400;
