@@ -3,14 +3,3 @@
     font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-muted);
 }
-
-.card-list-hint-key {
-    padding: 1px 5px;
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 12);
-    font-weight: 600;
-    color: var(--color-text-default);
-    background-color: var(--color-background-quiet-hover);
-    border: 1px solid var(--color-line-strong);
-    border-radius: 5px;
-}
