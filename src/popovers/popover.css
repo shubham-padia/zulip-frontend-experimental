@@ -113,6 +113,13 @@
     }
 }
 
+/* A touch screen seldom has the keys. */
+@media (hover: none) {
+    .popover-menu-hotkey {
+        display: none;
+    }
+}
+
 .popover-menu-separator {
     height: 1px;
     margin: 5px 6px;
