@@ -21,6 +21,7 @@ import {BoundCheckbox, BoundSelect} from "../controls/bound_fields.tsx";
 import {PreferenceIcon} from "../controls/preference_icons.tsx";
 import {create_settings_binding} from "../controls/settings_binding.tsx";
 import type {SettingsBinding} from "../controls/settings_binding.tsx";
+import {parse_time_limit} from "../realm_settings_data.ts";
 import {
     SettingsBanner,
     SettingsButton,
@@ -37,7 +38,6 @@ import {
     desktop_icon_count_display_options,
     email_notifications_batching_period_options,
     is_offered_batching_period,
-    parse_batching_period_minutes,
     realm_name_in_email_notifications_policy_options,
     resolved_topic_notice_auto_read_policy_options,
 } from "../user_settings_fields.ts";
@@ -358,11 +358,10 @@ function EmailBatchingField(props: {binding: SettingsBinding}): JSX.Element {
                         disabled={props.binding.read_only()}
                         on_input={() => undefined}
                         on_change={(text) => {
-                            const new_seconds = parse_batching_period_minutes(text);
-                            if (new_seconds === undefined) {
-                                return;
+                            const new_seconds = parse_time_limit(text);
+                            if (new_seconds > 0) {
+                                void props.binding.set(name, new_seconds);
                             }
-                            void props.binding.set(name, new_seconds);
                         }}
                     />
                 </div>

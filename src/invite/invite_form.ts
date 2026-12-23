@@ -16,7 +16,7 @@ import {
     ROLE_MODERATOR,
     ROLE_OWNER,
 } from "../user_roles.ts";
-import {is_numeric_string, strcmp} from "../util.ts";
+import {check_time_input, strcmp} from "../util.ts";
 
 type InviteState = GroupPermissionState &
     Pick<AppState, "channels" | "unsubscribed_channels" | "archived_channels">;
@@ -162,7 +162,7 @@ const minutes_per_unit: Record<CustomTimeUnit, number> = {
 };
 
 // Minutes until the invitation expires, null for never, or undefined
-// for a custom time that is not a positive whole number.
+// for a custom time that is not a positive number.
 export function expiry_minutes(
     choice: ExpiryChoice,
     custom: {value: string; unit: CustomTimeUnit},
@@ -173,10 +173,7 @@ export function expiry_minutes(
     if (choice !== "custom") {
         return Number(choice);
     }
-    if (!is_numeric_string(custom.value.trim())) {
-        return undefined;
-    }
-    const value = Number.parseInt(custom.value, 10);
+    const value = check_time_input(custom.value);
     return value > 0 ? value * minutes_per_unit[custom.unit] : undefined;
 }
 
