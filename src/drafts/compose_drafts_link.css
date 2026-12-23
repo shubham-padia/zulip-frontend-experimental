@@ -1,19 +1,8 @@
-/* As the prototype's compose box, whose side column beside the
-   message field holds the link to the drafts. */
-.compose-main {
-    display: flex;
-    gap: 8px;
-    align-items: stretch;
-}
-
 .compose-side {
-    display: flex;
     flex: none;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 6px;
-    padding-top: 6px;
+    order: 1;
+    /* Centered on the 32px fields. */
+    margin-block-start: 2px;
 }
 
 /* As in Zulip, the send menu holds the link where the message needs the
@@ -25,7 +14,10 @@
 }
 
 .compose-drafts-link {
-    padding: 4px 6px;
+    display: flex;
+    align-items: center;
+    height: calc(var(--scaled-px) * 28);
+    padding: 0 6px;
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 500;
     color: var(--color-text-muted);
