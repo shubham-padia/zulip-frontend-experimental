@@ -26,6 +26,12 @@
     }
 }
 
+@media (hover: none) {
+    .member-pill-field {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
+}
+
 /* Text that could not become a pill, after the focus styles so that
    it wins over them. */
 .member-pill-field.member-pill-field-invalid {
