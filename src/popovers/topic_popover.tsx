@@ -5,7 +5,7 @@
 // topic's row in the left sidebar and from its recipient headers.
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Show, Switch, createMemo, createSignal, untrack} from "solid-js";
+import {For, Match, Show, Switch, createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
@@ -31,6 +31,7 @@ import type {Narrow} from "../narrow_url.ts";
 import {narrow_permalink_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, newest_known_message_id} from "../state/channel_info.ts";
+import {topic_in_list} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {VisibilityPolicy} from "../state/types.ts";
 import {TopicLabel} from "../topic_label.tsx";
@@ -147,6 +148,16 @@ export function TopicPopover(props: {
         channel_id: props.channel_id,
         topic: props.topic,
     }));
+    // Items such as resolving act on the topic's messages, so the menu
+    // goes when they are moved away or deleted, as the topic's row does.
+    createEffect(
+        () => topic_in_list(state, props.channel_id, props.topic),
+        (is_listed, was_listed) => {
+            if (was_listed === true && !is_listed) {
+                props.on_close("outside");
+            }
+        },
+    );
     // The popover closes before the view changes.
     const narrow_on_screen = untrack(() => current_narrow(state));
     const data = createMemo(() =>

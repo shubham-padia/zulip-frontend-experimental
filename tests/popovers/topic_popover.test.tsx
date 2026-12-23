@@ -419,4 +419,24 @@ describe("TopicPopover actions", () => {
         );
         expect(popover()?.querySelectorAll(".topic-visibility-option")).toHaveLength(3);
     });
+
+    it("closes once the topic's messages are moved away", () => {
+        const state = make_state();
+        state.topics[9] = [
+            {topic: "lunch", max_message_id: 30},
+            {topic: "dinner", max_message_id: 20},
+        ];
+        const app = open_topic({state});
+        app.update((draft) => {
+            draft.topics[9] = [
+                {topic: "✔ lunch", max_message_id: 30},
+                {topic: "lunch", max_message_id: 10},
+            ];
+        });
+        expect(popover()).not.toBeNull();
+        app.update((draft) => {
+            draft.topics[9] = [{topic: "✔ lunch", max_message_id: 30}];
+        });
+        expect(popover()).toBeNull();
+    });
 });
