@@ -127,33 +127,6 @@
     min-width: 0;
 }
 
-.notification-table-icon-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: calc(var(--scaled-px) * 22);
-    height: calc(var(--scaled-px) * 22);
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--color-text-settings-muted);
-    cursor: pointer;
-}
-
-.notification-table-icon-button:hover {
-    background-color: var(--color-background-settings-close-hover);
-    color: var(--color-text-settings);
-}
-
-.notification-table-icon-button:focus-visible {
-    outline: 2px solid var(--color-border-settings-field-focus);
-}
-
-.notification-table-unmute {
-    color: var(--color-accent-settings);
-}
-
 /* As the web app, the reset button shows when the row is pointed
    at or focused. */
 .notification-table-reset {
@@ -170,11 +143,6 @@
     .notification-table-reset {
         opacity: 1;
     }
-}
-
-.notification-table-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
 }
 
 .notification-table .notification-table-customize-select {
@@ -268,47 +236,8 @@
     font-weight: 500;
 }
 
-.notifications-settings-banner-close {
-    display: inline-flex;
-    padding: 2px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--color-text-settings-banner-warning-close);
-    cursor: pointer;
-}
-
-.notifications-settings-banner-close-icon {
-    width: calc(var(--scaled-px) * 18);
-    height: calc(var(--scaled-px) * 18);
-}
-
 .notifications-test-button {
     margin-bottom: 16px;
-}
-
-.notifications-play-sound {
-    display: inline-flex;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--color-text-settings-muted);
-    cursor: pointer;
-}
-
-.notifications-play-sound:disabled {
-    cursor: default;
-    opacity: 0.5;
-}
-
-.notifications-play-sound:hover:not(:disabled) {
-    color: var(--color-text-settings);
-}
-
-.notifications-play-sound-icon {
-    width: calc(var(--scaled-px) * 24);
-    height: calc(var(--scaled-px) * 24);
 }
 
 .notifications-custom-period {
@@ -337,8 +266,4 @@
         hsl(39deg 89% 50%)
     );
     --color-text-settings-banner-warning-button: hsl(0deg 0% 0% / 88%);
-    --color-text-settings-banner-warning-close: light-dark(
-        hsl(34deg 89% 25% / 70%),
-        hsl(40deg 94% 56% / 70%)
-    );
 }

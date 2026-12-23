@@ -11,6 +11,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 import type * as z from "zod/mini";
 
+import {IconButton} from "../../controls/icon_button.tsx";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
@@ -202,19 +203,17 @@ function ResetUsersButton(props: {
     };
     return (
         <>
-            <button
-                type="button"
-                class="settings-icon-button settings-reset-users-button"
-                aria-label={$t({defaultMessage: "Reset users to default"})}
-                data-tooltip={$t({defaultMessage: "Reset users to default"})}
+            <IconButton
+                class="settings-reset-users-button"
+                label={$t({defaultMessage: "Reset users to default"})}
+                icon={(icon) => <PreferenceIcon name="reset" class={icon.class} />}
+                size="small"
                 onClick={(event) => {
                     event.preventDefault();
                     set_users_to_reset("everyone");
                     set_open(true);
                 }}
-            >
-                <PreferenceIcon name="reset" class="settings-reset-users-icon" />
-            </button>
+            />
             <Show when={open()}>
                 <SettingsDialog
                     title={$t({defaultMessage: "Reset user configurations?"})}

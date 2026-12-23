@@ -4,6 +4,8 @@
 import type {JSX} from "@solidjs/web";
 import {createUniqueId} from "solid-js";
 
+import {IconButton} from "../../controls/icon_button.tsx";
+
 export function SettingsIconButton(props: {
     // For screen readers, and the tooltip.
     label: string;
@@ -25,18 +27,17 @@ export function SettingsIconButton(props: {
         // Browsers send no hover events to a disabled button, so the
         // tooltip is on an element around it.
         <span class="settings-icon-button-wrapper" data-tooltip={props.tooltip ?? props.label}>
-            <button
+            <IconButton
                 id={id}
-                type="button"
                 class={[
                     "settings-icon-button",
-                    {
-                        "settings-icon-button-danger": props.intent === "danger",
-                        "settings-icon-button-success": props.intent === "success",
-                    },
+                    {"settings-icon-button-danger": props.intent === "danger"},
                     props.class,
                 ]}
-                aria-label={props.label}
+                label={props.label}
+                tooltip={false}
+                icon={props.icon}
+                tone={props.intent === "danger" ? "danger" : "muted"}
                 aria-labelledby={
                     props.subject_id === undefined ? undefined : `${id} ${props.subject_id}`
                 }
@@ -45,9 +46,7 @@ export function SettingsIconButton(props: {
                 onClick={() => {
                     props.on_click();
                 }}
-            >
-                {props.icon({class: "settings-icon-button-icon"})}
-            </button>
+            />
         </span>
     );
 }

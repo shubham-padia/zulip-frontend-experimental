@@ -10,6 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo, createSignal, createUniqueId} from "solid-js";
 
 import {ButtonLink} from "../../controls/button.tsx";
+import {IconButton} from "../../controls/icon_button.tsx";
 import {$t} from "../../i18n.ts";
 import {EditIcon} from "../../icons.tsx";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
@@ -107,17 +108,14 @@ function AccountSubsection(props: {
                             disabled={true}
                         />
                         <Show when={can_change_email(state)}>
-                            <button
-                                type="button"
+                            <IconButton
                                 class="account-email-edit"
-                                aria-label={$t({defaultMessage: "Change your email"})}
-                                data-tooltip={$t({defaultMessage: "Change your email"})}
+                                label={$t({defaultMessage: "Change your email"})}
+                                icon={EditIcon}
                                 onClick={() => {
                                     props.open_dialog("email");
                                 }}
-                            >
-                                <EditIcon class="account-email-edit-icon" />
-                            </button>
+                            />
                         </Show>
                     </div>
                     <Show when={props.email_sent_to}>
