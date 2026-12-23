@@ -23,7 +23,7 @@ import {OverlayBackLink} from "../channels/overlay_back_link.tsx";
 import {Button, ButtonLink} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {CloseIcon, PlusIcon} from "../icons.tsx";
+import {CheckIcon, CloseIcon, PlusIcon} from "../icons.tsx";
 import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
@@ -187,9 +187,12 @@ function GroupRow(props: {
                         void toggle();
                     }}
                 >
-                    {is_member()
-                        ? $t({defaultMessage: "Leave group"})
-                        : $t({defaultMessage: "Join group"})}
+                    <Show when={is_member()} fallback={$t({defaultMessage: "Join group"})}>
+                        <CheckIcon class="channels-overlay-subscribe-check" />
+                        <span class="channels-overlay-subscribe-label">
+                            {$t({defaultMessage: "Leave group"})}
+                        </span>
+                    </Show>
                 </Button>
             </Show>
         </li>

@@ -5,7 +5,7 @@ import {Show, createEffect, onSettled} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t, intl} from "../i18n.ts";
-import {UsersIcon} from "../icons.tsx";
+import {CheckIcon, UsersIcon} from "../icons.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo} from "../state/types.ts";
@@ -146,6 +146,11 @@ export function ChannelRow(props: {
                 variant={props.is_subscribed ? "quiet" : "tinted"}
                 size="small"
                 class="channels-overlay-subscribe"
+                aria-label={
+                    props.is_subscribed
+                        ? $t({defaultMessage: "Unsubscribe"})
+                        : $t({defaultMessage: "Subscribe"})
+                }
                 disabled={props.is_pending || !can_toggle()}
                 aria-busy={props.is_pending ? "true" : undefined}
                 data-tooltip={
@@ -160,9 +165,12 @@ export function ChannelRow(props: {
                     props.on_toggle();
                 }}
             >
-                {props.is_subscribed
-                    ? $t({defaultMessage: "Unsubscribe"})
-                    : $t({defaultMessage: "Subscribe"})}
+                <Show when={props.is_subscribed} fallback={$t({defaultMessage: "Subscribe"})}>
+                    <CheckIcon class="channels-overlay-subscribe-check" />
+                    <span class="channels-overlay-subscribe-label">
+                        {$t({defaultMessage: "Unsubscribe"})}
+                    </span>
+                </Show>
             </Button>
         </li>
     );
