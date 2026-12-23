@@ -137,11 +137,11 @@ describe("OrganizationBotsSection", () => {
         expect(container.querySelectorAll(":scope tbody tr")).toHaveLength(1);
         expect(container.textContent).toContain("Old Bot");
         rendered.update((draft) => {
-            draft.users[32]!.is_active = true;
+            draft.users[32]!.is_bot = false;
         });
         expect(container.textContent).toContain("No bots match your current filter.");
         rendered.update((draft) => {
-            draft.users[32]!.is_active = false;
+            draft.users[32]!.is_bot = true;
         });
         status.value = "active";
         status.dispatchEvent(new Event("change", {bubbles: true}));
@@ -234,6 +234,27 @@ describe("OrganizationBotsSection", () => {
             "/json/bots/30",
             expect.objectContaining({method: "DELETE"}),
         );
+    });
+
+    it("keeps a deactivated bot listed until another list is chosen", () => {
+        rendered = render_with_app(() => <OrganizationBotsSection />, {state: bots_state()});
+        const container = rendered.container;
+        rendered.update((draft) => {
+            draft.users[30]!.is_active = false;
+        });
+        const commit_bot = row(container, "Commit Bot");
+        expect(commit_bot.querySelector("[aria-label='Reactivate bot']")).not.toBeNull();
+
+        const status = container.querySelector<HTMLSelectElement>(
+            "select[aria-label='Filter by status']",
+        )!;
+        for (const value of ["deactivated", "active"]) {
+            status.value = value;
+            status.dispatchEvent(new Event("change", {bubbles: true}));
+            flush();
+        }
+        expect(container.textContent).not.toContain("Commit Bot");
+        expect(container.textContent).toContain("Hook Bot");
     });
 
     it("downloads a zuliprc with the bot's API key", async () => {

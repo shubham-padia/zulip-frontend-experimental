@@ -63,6 +63,7 @@ import {read_setting} from "../settings_data.ts";
 import {section_tab_of_hash} from "../settings_sections.ts";
 import {SettingsTable} from "../settings_table.tsx";
 
+import {create_kept_listing} from "./kept_listing.ts";
 import {
     compare_emails,
     format_last_active,
@@ -112,6 +113,11 @@ function UserList(props: {
             return user.is_active && is_stub === (props.kind === "imported");
         }),
     );
+    const listed_users = create_kept_listing({
+        listed: users,
+        active: () => props.kind !== "deactivated",
+        table: () => props.kind,
+    });
     const role_options = createMemo(() => {
         const all = users();
         return [
@@ -153,7 +159,7 @@ function UserList(props: {
     };
     const rows = createMemo(() => {
         const role = role_filter();
-        const filtered = users().filter(
+        const filtered = listed_users().filter(
             (user) =>
                 (role === "" || user.role === Number(role)) && user_matches_text(user, text()),
         );
@@ -249,7 +255,15 @@ function UserList(props: {
             >
                 <LazyRows as="tr" each={rows()} row_key={(user) => user.user_id}>
                     {(user) => (
-                        <tr class="settings-table-row">
+                        <tr
+                            class={[
+                                "settings-table-row",
+                                {
+                                    "users-row-changed":
+                                        user().is_active === (props.kind === "deactivated"),
+                                },
+                            ]}
+                        >
                             <td class="settings-table-cell people-name-column">
                                 <SettingsUserPill user_id={user().user_id} />
                             </td>
