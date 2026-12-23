@@ -758,6 +758,14 @@ function NarrowFeed(props: {
     const announce_selection = create_selection_announcer(state, selection.current_id);
     // The selected message stands out more while keys move it.
     const [selects_with_keys, set_selects_with_keys] = createSignal(false);
+    let pointer = {x: 0, y: 0};
+    // Scrolling under a pointer that rests may send this event too.
+    function note_pointer_move({clientX: x, clientY: y}: PointerEvent): void {
+        if (x !== pointer.x || y !== pointer.y) {
+            pointer = {x, y};
+            set_selects_with_keys(false);
+        }
+    }
     const navigation = create_feed_navigation({
         selection,
         message_ids,
@@ -1549,6 +1557,7 @@ function NarrowFeed(props: {
                     },
                 ]}
                 data-narrow-kind={props.narrow.kind}
+                onPointerMove={note_pointer_move}
             >
                 <SheetTitle>
                     <Show when={title_message()} fallback={<NarrowTitle narrow={props.narrow} />}>

@@ -247,3 +247,43 @@ test("the selected message stays above the compose box when it opens", async ({
         })
         .toBe(true);
 });
+
+test("one message at a time shows its buttons", async ({page, me}) => {
+    const topic = unique_topic("one toolbar");
+    const ids = await Array.fromAsync(["First.", "Second.", "Third."], async (content) =>
+        send_channel_message(me, {channel: CHANNEL, topic}, content),
+    );
+    await open_topic(page, me, topic);
+    const feed = page.locator(".message-feed");
+    // Those that show, by whether their last button does.
+    const showing = async (): Promise<(string | null)[]> =>
+        feed
+            .locator(".message-row")
+            .evaluateAll((rows) =>
+                rows
+                    .filter(
+                        (row) =>
+                            getComputedStyle(row.querySelector(".message-control:last-child")!)
+                                .opacity !== "0",
+                    )
+                    .map((row) => row.getAttribute("data-message-id")),
+            );
+
+    const selected = feed.locator(".message-row-selected");
+    await expect(selected).toHaveCount(1);
+    // One of them changes the selection.
+    await page.keyboard.press("j");
+    await page.keyboard.press("k");
+    const selected_id = await selected.getAttribute("data-message-id");
+    await expect.poll(showing).toEqual([selected_id]);
+
+    const other_id = String(ids.find((id) => String(id) !== selected_id));
+    await feed.locator(`[data-message-id="${other_id}"]`).hover();
+    await expect.poll(showing).toEqual([other_id]);
+
+    // A key takes them back, although the pointer has not moved.
+    await page.keyboard.press("k");
+    await expect
+        .poll(async () => showing())
+        .toEqual([await selected.getAttribute("data-message-id")]);
+});
