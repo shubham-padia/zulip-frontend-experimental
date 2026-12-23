@@ -23,7 +23,7 @@ import type {TopicsFilter} from "../views/views_util.ts";
 import {topic_passes_filter} from "../views/views_util.ts";
 
 export type InboxDirectMessageRow = {
-    // As direct_message_key(): the other participants, sorted and
+    // As pm_lookup_key_from_user_ids(): the other participants, sorted and
     // joined with ",", or the current user's own id.
     key: string;
     user_ids: number[];

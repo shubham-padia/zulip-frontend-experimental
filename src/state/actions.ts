@@ -63,6 +63,7 @@ import {plain_text_local_echo, render_local_echo} from "../markdown/local_echo.t
 import {narrow_place} from "../narrow_place.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {user_ids_string_to_ids_array} from "../people.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
 import {save_spectator_setting} from "../storage/spectator_settings_storage.ts";
 import {sha256_hash, sorted_ids} from "../util.ts";
@@ -72,7 +73,7 @@ import {set_channel_subscribers} from "./channel_subscribers.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
 import type {DeleteEcho} from "./delete_echo.ts";
 import {echo_delete} from "./delete_echo.ts";
-import {dm_conversation_user_ids, note_dm_conversation} from "./dm_conversations.ts";
+import {note_dm_conversation} from "./dm_conversations.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {add_local_echo, remove_local_echo} from "./local_echoes.ts";
@@ -786,7 +787,7 @@ export function create_actions(context: ActionContext): DataActions {
     }
 
     async function find_dm_conversation(key: string): Promise<void> {
-        const user_ids = dm_conversation_user_ids(key, state.current_user_id);
+        const user_ids = user_ids_string_to_ids_array(key);
         const message_id = await newest_message_id({kind: "dm", user_ids});
         if (message_id !== undefined) {
             update((draft) => {

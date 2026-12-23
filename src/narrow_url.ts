@@ -4,11 +4,8 @@
 // web/src/internal_url.ts and web/src/hash_util.ts (Apache-2.0).
 
 import type {NarrowCanonicalTerm} from "./narrow_terms.ts";
-import {
-    canonicalize_operator,
-    convert_suggestion_to_term,
-    sorted_other_user_ids,
-} from "./narrow_terms.ts";
+import {canonicalize_operator, convert_suggestion_to_term} from "./narrow_terms.ts";
+import {sorted_other_user_ids} from "./people.ts";
 import {is_numeric_string} from "./util.ts";
 
 export type Narrow =

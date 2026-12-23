@@ -8,8 +8,8 @@ import {Show, createEffect, createMemo} from "solid-js";
 import {$t} from "../i18n.ts";
 import {ChevronRightIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
+import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
-import {dm_conversation_key} from "../state/dm_conversations.ts";
 import type {AppState} from "../state/types.ts";
 import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 
@@ -26,7 +26,7 @@ function is_known_conversation(
     state: Pick<AppState, "topics" | "recent_dm_conversations" | "current_user_id">,
 ): boolean {
     if (recipient.kind === "dm") {
-        const key = dm_conversation_key(recipient.user_ids, state.current_user_id);
+        const key = pm_lookup_key_from_user_ids(recipient.user_ids, state.current_user_id);
         return state.recent_dm_conversations[key] !== undefined;
     }
     if (recipient.channel_id === undefined) {

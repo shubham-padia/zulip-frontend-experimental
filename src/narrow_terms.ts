@@ -5,7 +5,8 @@
 // https://zulip.com/help/search-for-messages and
 // https://zulip.com/api/construct-narrow.
 
-import {is_numeric_string, robust_url_decode, sorted_ids} from "./util.ts";
+import {sorted_other_user_ids} from "./people.ts";
+import {is_numeric_string, robust_url_decode} from "./util.ts";
 
 export type NarrowCanonicalTerm =
     | {operator: "channel"; operand: number; negated: boolean}
@@ -210,16 +211,6 @@ function resolve_user_id(text: string, context: NarrowTermContext): number | und
     return user_id !== undefined && context.user_full_name(user_id) !== undefined
         ? user_id
         : undefined;
-}
-
-// The participants other than the current user, or just the current
-// user for a conversation with themselves.
-export function sorted_other_user_ids(
-    user_ids: readonly number[],
-    current_user_id: number,
-): number[] {
-    const others = user_ids.filter((user_id) => user_id !== current_user_id);
-    return sorted_ids(others.length > 0 ? others : [current_user_id]);
 }
 
 function message_id_operand(operand: string): number | undefined {

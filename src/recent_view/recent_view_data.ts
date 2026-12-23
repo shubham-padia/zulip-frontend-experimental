@@ -6,13 +6,17 @@ import {createMemo} from "solid-js";
 
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
-import {build_people_matcher, get_display_full_name, get_recipient_names} from "../people.ts";
+import {
+    build_people_matcher,
+    get_display_full_name,
+    get_recipient_names,
+    pm_lookup_key_from_user_ids,
+} from "../people.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {subscribed_channel} from "../state/channel_info.ts";
 import type {MessageOutline} from "../state/message_outlines.ts";
 import {message_outline_groups, outline_message} from "../state/message_outlines.ts";
 import type {AppState} from "../state/types.ts";
-import {direct_message_key} from "../state/unread.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
 import {query_matches_string_in_any_order} from "../typeahead/typeahead.ts";
 import {array_compare, name_key, strcmp} from "../util.ts";
@@ -65,7 +69,7 @@ export type RecentViewSort = {
 function conversation_key(message: MessageOutline, current_user_id: number): string {
     return message.type === "stream"
         ? topic_key(message.stream_id, message.topic)
-        : `dm:${direct_message_key(message.recipient_ids, current_user_id)}`;
+        : `dm:${pm_lookup_key_from_user_ids(message.recipient_ids, current_user_id)}`;
 }
 
 // What some of the loaded messages say of their conversations: each
@@ -103,7 +107,10 @@ function conversation_parts(
                         : {
                               ...base,
                               kind: "dm",
-                              user_ids: direct_message_key(message.recipient_ids, current_user_id)
+                              user_ids: pm_lookup_key_from_user_ids(
+                                  message.recipient_ids,
+                                  current_user_id,
+                              )
                                   .split(",")
                                   .map(Number),
                           },
