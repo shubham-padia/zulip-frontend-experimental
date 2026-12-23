@@ -18,7 +18,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 2px 10px;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .message-report-recipient {

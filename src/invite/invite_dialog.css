@@ -77,7 +77,7 @@
 .invite-hint {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
 
     &:empty {
         display: none;

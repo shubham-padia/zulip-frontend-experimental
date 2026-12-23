@@ -50,7 +50,7 @@
     .action-button-small {
         min-height: calc(var(--scaled-px) * 28);
         padding: 0 10px;
-        font-size: calc(var(--scaled-px) * 12.5);
+        font-size: calc(var(--scaled-px) * 13);
     }
 
     .action-button-primary {

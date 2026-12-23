@@ -15,7 +15,7 @@
     /* A table cell that a popover is drawn in may set these. */
     text-align: start;
     white-space: normal;
-    font-size: calc(var(--scaled-px) * 13.5);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.35;
     color: var(--color-text-default);
     background-color: var(--color-background-popover-menu);
