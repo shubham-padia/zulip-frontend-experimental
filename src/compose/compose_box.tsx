@@ -1,9 +1,7 @@
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
 import {
-    Match,
     Show,
-    Switch,
     createEffect,
     createMemo,
     createSignal,
@@ -13,25 +11,21 @@ import {
     untrack,
 } from "solid-js";
 
-import {IconButton} from "../controls/icon_button.tsx";
 import {ComposeDraftsLink, use_compose_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {stop_tab_at_ends} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {CloseIcon, SendIcon} from "../icons.tsx";
+import {SendIcon} from "../icons.tsx";
 import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
-import {narrow_key} from "../state/narrow_key.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {ChannelInfo, MessageRecipient} from "../state/types.ts";
-import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 
-import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
 import {ComposeBar} from "./compose_bar.tsx";
 import {ComposeCallButtons} from "./compose_call_buttons.tsx";
@@ -49,6 +43,7 @@ import {paste_context, paste_handler, track_shift_key} from "./compose_paste.ts"
 import {compose_placeholder} from "./compose_placeholder.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {same_recipient_exactly} from "./compose_recipient.ts";
+import {ComposeRecipientRow} from "./compose_recipient_row.tsx";
 import {create_compose_replies} from "./compose_replies.ts";
 import {create_compose_scheduling} from "./compose_scheduling.tsx";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
@@ -57,7 +52,6 @@ import {ComposeSizeButton} from "./compose_size_button.tsx";
 import type {ComposeFocus, ComposeStartOptions} from "./compose_state.ts";
 import {compose_controller, has_savable_content} from "./compose_state.ts";
 import {use_compose_target} from "./compose_target.ts";
-import {ComposeTargetButton} from "./compose_target_button.tsx";
 import {
     apply_selection,
     handle_page_key,
@@ -79,14 +73,11 @@ import type {ComposeWidgetKind} from "./compose_widget_dialog.tsx";
 import {ComposeWidgetDialog} from "./compose_widget_dialog.tsx";
 import {create_compose_typeahead} from "./create_compose_typeahead.tsx";
 import {UploadFilesButton, create_uploads} from "./create_uploads.tsx";
-import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {should_enter_send} from "./enter_sends.ts";
 import {create_message_preview} from "./message_preview.tsx";
 import {PreviewButton} from "./preview_button.tsx";
-import {RecipientError} from "./recipient_error.tsx";
 import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {create_textarea_tools} from "./textarea_tools.ts";
-import {TopicInput} from "./topic_input.tsx";
 
 // What the emoji button gets: the button, to place a picker by, and
 // a function that inserts an emoji's :name: syntax.
@@ -325,9 +316,6 @@ export function ComposeBox(props: {
         }),
     );
 
-    // As the web app's close button tooltip, which says whether
-    // closing saves a draft.
-    const close_tooltip = create_tooltip({placement: "top", delay_ms: LONG_HOVER_DELAY_MS});
     function close(): void {
         set_error(undefined);
         scheduling.forget();
@@ -803,36 +791,6 @@ export function ComposeBox(props: {
         clear_error("channel", "dm", "topic");
     }
 
-    // The people who sent the view's loaded messages, as the web
-    // app's narrow participants, for the topic field to offer.
-    const participant_ids = (): number[] => {
-        const ids = new Set<number>();
-        const message_ids =
-            props.narrow === undefined
-                ? []
-                : (state.narrows[narrow_key(props.narrow)]?.message_ids ?? []);
-        for (const message_id of message_ids) {
-            const sender_id = state.messages[message_id]?.sender_id;
-            if (sender_id !== undefined && state.users[sender_id]?.is_bot !== true) {
-                ids.add(sender_id);
-            }
-        }
-        return [...ids];
-    };
-
-    // As the web app's recipient dropdown: a channel moves on to the
-    // topic; direct messages move on to the recipients while there
-    // are none, else to the message.
-    function choose_direct_message(): void {
-        const current = recipient();
-        if (current.kind === "dm") {
-            focus_field(current.user_ids.length === 0 ? "dm" : "content");
-            return;
-        }
-        set_recipient({kind: "dm", user_ids: []});
-        focus_field("dm");
-    }
-
     return (
         <section
             ref={(element) => {
@@ -901,137 +859,39 @@ export function ComposeBox(props: {
                     }}
                 >
                     {banners.view()}
-                    <div
-                        class={[
-                            "compose-recipient-row",
-                            {
-                                "compose-recipient-row-quiet":
-                                    target.is_here() && recipient_error() === undefined,
-                            },
-                        ]}
-                    >
-                        {/* First, and shown last, so that Tab goes from
-                            the recipient to the message, as in Zulip. */}
-                        <IconButton
-                            {...close_tooltip.anchor_props}
-                            class="compose-close-button"
-                            label={$t({defaultMessage: "Cancel compose"})}
-                            tooltip={false}
-                            icon={CloseIcon}
-                            onClick={close}
-                        >
-                            <close_tooltip.Tooltip>
-                                {() => (
-                                    <>
-                                        {has_savable_content(content())
-                                            ? $t({
-                                                  defaultMessage: "Cancel compose and save draft",
-                                              })
-                                            : $t({defaultMessage: "Cancel compose"})}
-                                        <TooltipHotkeys keys={["Esc"]} />
-                                    </>
-                                )}
-                            </close_tooltip.Tooltip>
-                        </IconButton>
-                        <ChannelPicker
-                            channel_id={channel()?.stream_id}
-                            is_dm={recipient().kind === "dm"}
-                            on_select={(channel_id) => {
-                                set_recipient({kind: "channel", channel_id, topic: topic()});
-                                focus_field("topic");
-                            }}
-                            on_select_dm={choose_direct_message}
-                            error_id={
-                                field_error("channel") === undefined ? undefined : recipient_hint_id
-                            }
-                            shaking={shaking() && field_error("channel") !== undefined}
-                            on_shake_end={() => {
-                                set_shaking(false);
-                            }}
-                            ref={(element) => {
+                    <ComposeRecipientRow
+                        recipient={recipient()}
+                        channel={channel()}
+                        topic={topic()}
+                        narrow={props.narrow}
+                        target={target}
+                        has_banners={banners.are_shown()}
+                        has_savable_content={has_savable_content(content())}
+                        hint_id={recipient_hint_id}
+                        error={recipient_error()}
+                        is_dm_permission_error={recipient_error() === dm_permission()}
+                        field_error={field_error}
+                        is_shaking={shaking()}
+                        on_shake_end={() => {
+                            set_shaking(false);
+                        }}
+                        refs={{
+                            channel(element) {
                                 channel_button = element;
-                            }}
-                        />
-                        <ComposeTargetButton
-                            target={target}
-                            narrow={props.narrow}
-                            recipient={recipient()}
-                            has_banners={banners.are_shown()}
-                        />
-                        <Switch>
-                            <Match when={recipient().kind === "channel"}>
-                                <TopicInput
-                                    channel_id={channel()?.stream_id}
-                                    value={topic()}
-                                    on_input={(value) => {
-                                        set_recipient({
-                                            kind: "channel",
-                                            channel_id: channel()?.stream_id,
-                                            topic: value,
-                                        });
-                                    }}
-                                    on_enter={() => {
-                                        textarea?.focus();
-                                    }}
-                                    on_focus_change={set_topic_focused}
-                                    participant_ids={participant_ids()}
-                                    on_select_person={(user_id) => {
-                                        set_recipient({kind: "dm", user_ids: [user_id]});
-                                        focus_field("content");
-                                    }}
-                                    error_id={
-                                        field_error("topic") === undefined
-                                            ? undefined
-                                            : recipient_hint_id
-                                    }
-                                    shaking={shaking() && field_error("topic") !== undefined}
-                                    on_shake_end={() => {
-                                        set_shaking(false);
-                                    }}
-                                    ref={(element) => {
-                                        topic_input = element;
-                                    }}
-                                    new_topic_button
-                                    names_empty_topic
-                                />
-                            </Match>
-                            <Match when={recipient().kind === "dm"}>
-                                <DmRecipientInput
-                                    user_ids={(() => {
-                                        const current = recipient();
-                                        return current.kind === "dm" ? current.user_ids : [];
-                                    })()}
-                                    on_change={(user_ids) => {
-                                        set_recipient({kind: "dm", user_ids});
-                                    }}
-                                    on_enter={() => {
-                                        textarea?.focus();
-                                    }}
-                                    error_id={
-                                        recipient_error() === undefined
-                                            ? undefined
-                                            : recipient_hint_id
-                                    }
-                                    shaking={shaking() && field_error("dm") !== undefined}
-                                    on_shake_end={() => {
-                                        set_shaking(false);
-                                    }}
-                                    ref={(element) => {
-                                        dm_input = element;
-                                    }}
-                                />
-                            </Match>
-                        </Switch>
-                    </div>
-                    <Show when={recipient_error()}>
-                        {(message) => (
-                            <RecipientError
-                                id={recipient_hint_id}
-                                message={message()}
-                                is_dm_permission_error={message() === dm_permission()}
-                            />
-                        )}
-                    </Show>
+                            },
+                            topic(element) {
+                                topic_input = element;
+                            },
+                            dm(element) {
+                                dm_input = element;
+                            },
+                        }}
+                        on_change={set_recipient}
+                        on_topic_focus_change={set_topic_focused}
+                        focus_field={focus_field}
+                        focus_message={() => textarea?.focus()}
+                        on_close={close}
+                    />
                     {scheduling.view()}
                     {uploads.view()}
                     <div class="compose-main">
