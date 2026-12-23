@@ -35,10 +35,11 @@ import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {email_not_configured} from "../settings/sections/account_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
-import {ROLE_GUEST, ROLE_MEMBER} from "../user_roles.ts";
+import {ROLE_MEMBER} from "../user_roles.ts";
 
 import {InviteSetupTips} from "./invite_advice.tsx";
-import {InviteChannelPillInput} from "./invite_channel_pill_input.tsx";
+import {InviteChannelsField, create_invite_channels} from "./invite_channels_field.tsx";
+import {InviteCheckbox} from "./invite_checkbox.tsx";
 import {InviteEmailPillInput} from "./invite_email_pill_input.tsx";
 import {InviteExpiryField, invite_expiry_minutes} from "./invite_expiry_field.tsx";
 import type {InviteExpiry} from "./invite_expiry_field.tsx";
@@ -48,8 +49,6 @@ import {
     can_create_multiuse_invite,
     can_invite_users_by_email,
     expiry_options,
-    guest_visible_user_count,
-    guests_can_access_all_users,
     invite_group_options,
     parse_email,
     role_options,
@@ -57,6 +56,7 @@ import {
 import {InviteResultBanner} from "./invite_result.tsx";
 import type {InviteResult} from "./invite_result.tsx";
 import {close_invite_dialog, invite_hash, is_invite_dialog_open} from "./invite_state.ts";
+import {InviteWelcomeField, create_invite_welcome} from "./invite_welcome_field.tsx";
 
 type InviteTab = "email" | "link";
 
@@ -76,20 +76,9 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         custom_unit: "days",
     });
     const [invite_as, set_invite_as] = createSignal(ROLE_MEMBER);
-    const has_default_channels = (): boolean => state.realm.realm_default_streams.length > 0;
-    const [use_default_channels, set_use_default_channels] = createSignal(true);
-    // As in the web app, the picker starts with the default channels,
-    // and keeps the channels chosen for guests apart.
-    const default_channel_ids = (): number[] => [...state.realm.realm_default_streams];
-    const [channel_ids, set_channel_ids] = create_form_value<number[]>(default_channel_ids);
-    const [guest_channel_ids, set_guest_channel_ids] = createSignal<number[]>([]);
     const [group_ids, set_group_ids] = createSignal<number[]>([]);
-    const realm_welcome = (): string => state.realm.realm_welcome_message_custom_text;
-    // With a default message, whether to send it; without, whether
-    // to send a custom one.
-    const [use_realm_welcome, set_use_realm_welcome] = createSignal(true);
-    const [send_custom_welcome, set_send_custom_welcome] = createSignal(false);
-    const [welcome_text, set_welcome_text] = create_form_value(realm_welcome);
+    const channels = create_invite_channels(invite_as);
+    const welcome = create_invite_welcome();
     const [pending, set_pending] = createSignal(false);
     const [result, set_result] = createSignal<InviteResult>();
     const ids = {
@@ -101,10 +90,6 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
     };
     const groups = createMemo(() => invite_group_options(state));
     const minutes = (): number | null | undefined => invite_expiry_minutes(expiry());
-    const includes_default_channels = (): boolean =>
-        has_default_channels() && use_default_channels();
-    const shows_welcome_text = (): boolean =>
-        realm_welcome() === "" ? send_custom_welcome() : !use_realm_welcome();
     // The emails to invite: the pills, and the text being typed if it
     // is an email, as the web app's get_current_email.
     const emails = (): string[] => {
@@ -129,57 +114,15 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
         first_field?.focus();
     });
 
-    // The channels guests would join, for how many users they would
-    // see, where guests may not see every user.
-    const guest_note_channel_ids = (): number[] | undefined =>
-        invite_as() === ROLE_GUEST && !guests_can_access_all_users(state)
-            ? includes_default_channels()
-                ? default_channel_ids()
-                : channel_ids()
-            : undefined;
-    const guest_visible_users = (): number | undefined => {
-        const ids_to_join = guest_note_channel_ids();
-        return ids_to_join === undefined ? undefined : guest_visible_user_count(state, ids_to_join);
-    };
-    createEffect(guest_note_channel_ids, (ids_to_join) => {
-        const channel_ids = ids_to_join ?? [];
-        for (const channel_id of channel_ids) {
-            void (async () => {
-                try {
-                    await actions.load_channel_subscribers(channel_id);
-                } catch {
-                    // The note counts the subscribers known.
-                }
-            })();
-        }
-    });
-
-    function set_role(role: number): void {
-        set_invite_as(role);
-        // As in the web app, guests join only the channels listed.
-        const is_guest = role === ROLE_GUEST;
-        set_use_default_channels(!is_guest);
-        set_channel_ids(is_guest ? guest_channel_ids() : default_channel_ids());
-    }
-
-    function change_channels(ids: number[]): void {
-        set_channel_ids(ids);
-        if (invite_as() === ROLE_GUEST) {
-            set_guest_channel_ids(ids);
-        }
-    }
-
     function invitation(): Invitation {
-        const text = welcome_text().trim();
+        const welcome_text = welcome.custom_text();
         return {
             invite_as: invite_as(),
             expires_in_minutes: minutes() ?? null,
-            include_realm_default_subscriptions: includes_default_channels(),
-            stream_ids: includes_default_channels() ? [] : channel_ids(),
+            include_realm_default_subscriptions: channels.includes_default_channels(),
+            stream_ids: channels.includes_default_channels() ? [] : channels.channel_ids(),
             group_ids: group_ids(),
-            ...(is_organization_admin(state) &&
-                shows_welcome_text() &&
-                (text !== "" || realm_welcome() !== "") && {welcome_message_custom_text: text}),
+            ...(welcome_text !== undefined && {welcome_message_custom_text: welcome_text}),
         };
     }
 
@@ -322,20 +265,12 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                                 }}
                             />
                         </div>
-                        <label class="invite-checkbox">
-                            <input
-                                type="checkbox"
-                                class="field-checkbox"
-                                checked={notify()}
-                                onChange={(event) => {
-                                    set_notify(event.currentTarget.checked);
-                                }}
-                            />
+                        <InviteCheckbox checked={notify()} on_change={set_notify}>
                             {$t({
                                 defaultMessage:
                                     "Send me a direct message when my invitation is accepted",
                             })}
-                        </label>
+                        </InviteCheckbox>
                     </Show>
                     <InviteExpiryField expiry={expiry()} on_change={set_expiry} />
                     <div class="create-channel-field">
@@ -347,7 +282,9 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                             class="field-input invite-role"
                             value={String(invite_as())}
                             onChange={(event) => {
-                                set_role(Number(event.currentTarget.value));
+                                const role = Number(event.currentTarget.value);
+                                set_invite_as(role);
+                                channels.reset_for_role(role);
                             }}
                         >
                             <For each={role_options(state)}>
@@ -357,45 +294,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                             </For>
                         </select>
                     </div>
-                    <div class="create-channel-field invite-channels">
-                        <label
-                            class="create-channel-label"
-                            for={includes_default_channels() ? undefined : ids.channels}
-                        >
-                            {$t({defaultMessage: "Channels they should join"})}
-                        </label>
-                        <Show when={has_default_channels()}>
-                            <label class="invite-checkbox">
-                                <input
-                                    type="checkbox"
-                                    class="field-checkbox invite-default-channels"
-                                    checked={use_default_channels()}
-                                    onChange={(event) => {
-                                        set_use_default_channels(event.currentTarget.checked);
-                                    }}
-                                />
-                                {$t({defaultMessage: "Default channels for this organization"})}
-                            </label>
-                        </Show>
-                        <Show when={!includes_default_channels()}>
-                            <InviteChannelPillInput
-                                id={ids.channels}
-                                channel_ids={channel_ids()}
-                                on_change={change_channels}
-                            />
-                        </Show>
-                    </div>
-                    <Show when={guest_visible_users() !== undefined}>
-                        <p class="invite-hint invite-guest-visible-users">
-                            {$t(
-                                {
-                                    defaultMessage:
-                                        "Guests will be able to see {N} users in their channels when they join.",
-                                },
-                                {N: guest_visible_users() ?? 0},
-                            )}
-                        </p>
-                    </Show>
+                    <InviteChannelsField channels={channels} />
                     <Show when={groups().length > 0}>
                         <div class="create-channel-field invite-groups">
                             <label class="create-channel-label" for={ids.groups}>
@@ -416,56 +315,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                         </div>
                     </Show>
                     <Show when={is_organization_admin(state)}>
-                        <div class="create-channel-field">
-                            <Show
-                                when={realm_welcome() !== ""}
-                                fallback={
-                                    <label class="invite-checkbox">
-                                        <input
-                                            type="checkbox"
-                                            class="field-checkbox invite-custom-welcome"
-                                            checked={send_custom_welcome()}
-                                            onChange={(event) => {
-                                                set_send_custom_welcome(
-                                                    event.currentTarget.checked,
-                                                );
-                                            }}
-                                        />
-                                        {$t({defaultMessage: "Send a custom Welcome Bot message"})}
-                                    </label>
-                                }
-                            >
-                                <label class="invite-checkbox">
-                                    <input
-                                        type="checkbox"
-                                        class="field-checkbox"
-                                        checked={use_realm_welcome()}
-                                        onChange={(event) => {
-                                            set_use_realm_welcome(event.currentTarget.checked);
-                                        }}
-                                    />
-                                    {$t({
-                                        defaultMessage:
-                                            "Send the default Welcome Bot message configured for this organization",
-                                    })}
-                                </label>
-                            </Show>
-                            <Show when={shows_welcome_text()}>
-                                <label class="create-channel-label" for={ids.welcome}>
-                                    {$t({defaultMessage: "Message text"})}
-                                </label>
-                                <textarea
-                                    id={ids.welcome}
-                                    class="field-input invite-welcome-text"
-                                    rows="3"
-                                    maxlength="8000"
-                                    value={welcome_text()}
-                                    onInput={(event) => {
-                                        set_welcome_text(event.currentTarget.value);
-                                    }}
-                                />
-                            </Show>
-                        </div>
+                        <InviteWelcomeField welcome={welcome} />
                     </Show>
                 </fieldset>
             </div>
