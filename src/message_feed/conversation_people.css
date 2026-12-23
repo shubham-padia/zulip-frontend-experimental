@@ -20,6 +20,28 @@
 .conversation-people-pictures {
     display: flex;
     flex: none;
+    margin: 0;
+    padding: 4px;
+    background: none;
+    border: 0;
+    border-radius: var(--border-radius-button);
+
+    &:is(button) {
+        cursor: pointer;
+
+        &:hover {
+            background-color: var(--color-background-quiet-hover);
+        }
+
+        &:active {
+            background-color: var(--color-background-quiet-pressed);
+        }
+
+        &:focus-visible {
+            outline: var(--focus-ring-outline);
+            outline-offset: -1px;
+        }
+    }
 }
 
 .conversation-people-picture {

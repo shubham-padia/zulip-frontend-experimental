@@ -2,6 +2,7 @@ import {createSignal, flush} from "solid-js";
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {UserListContext} from "../../src/layout/user_list_context.ts";
 import {
     MessageActionsContext,
     create_message_actions,
@@ -720,4 +721,23 @@ describe("renaming a topic in place", () => {
         expect(header.querySelector(".recipient-header-topic-edit")).not.toBeNull();
         expect(input.disabled).toBe(false);
     });
+});
+
+it("opens the user list from the pictures in a topic's title", () => {
+    const narrow: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+    const message = make_channel_message({id: 1, stream_id: 9, topic: "lunch"});
+    const state = make_app_state();
+    state.messages[1] = message;
+    state.narrows["topic:9:lunch"] = make_narrow_messages({message_ids: [1]});
+    const open_user_list = vi.fn();
+    const {container} = render_with_app(
+        () => (
+            <UserListContext value={() => open_user_list}>
+                <RecipientHeader message={message} narrow={narrow} is_title={true} />
+            </UserListContext>
+        ),
+        {state},
+    );
+    container.querySelector<HTMLElement>("button.conversation-people-pictures")!.click();
+    expect(open_user_list).toHaveBeenCalledOnce();
 });

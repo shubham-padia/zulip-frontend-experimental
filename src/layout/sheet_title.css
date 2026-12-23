@@ -91,7 +91,7 @@
     .conversation-people-pictures {
         grid-row: 1 / 3;
         grid-column: people-start;
-        padding-inline-start: 16px;
+        margin-inline-start: 12px;
     }
 
     .recipient-header-controls {
