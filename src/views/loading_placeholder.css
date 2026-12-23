@@ -1,0 +1,33 @@
+/* The gray shapes that stand for what is loading, laid out as what
+   will take their place. They wait a moment, so that a quick answer
+   does not flash them. */
+
+.loading-placeholder {
+    animation: loading-placeholder-enter 250ms 200ms both;
+}
+
+@keyframes loading-placeholder-enter {
+    from {
+        opacity: 0;
+    }
+}
+
+.loading-placeholder-item {
+    animation: loading-placeholder-pulse 1.6s ease-in-out infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+@keyframes loading-placeholder-pulse {
+    to {
+        opacity: 0.45;
+    }
+}
+
+.loading-placeholder-line {
+    height: 0.7em;
+    background-color: var(--color-line);
+    border-radius: 99px;
+}

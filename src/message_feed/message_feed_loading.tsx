@@ -1,6 +1,7 @@
 // What the feed shows until its first messages arrive: the shape of
 // some messages, where the messages will be.
 
+import "../views/loading_placeholder.css";
 import "./message_feed_loading.css";
 
 import type {JSX} from "@solidjs/web";
@@ -19,19 +20,25 @@ const MESSAGES: readonly (readonly string[])[] = [
 
 export function MessageFeedLoading(): JSX.Element {
     return (
-        <div class="message-feed-loading">
+        <div class="message-feed-loading loading-placeholder">
             <span class="visually-hidden" role="status">
                 {$t({defaultMessage: "Loading…"})}
             </span>
             <For each={MESSAGES}>
                 {(lines) => (
-                    <div class="message-feed-loading-message" aria-hidden="true">
+                    <div
+                        class="message-feed-loading-message loading-placeholder-item"
+                        aria-hidden="true"
+                    >
                         <span class="message-feed-loading-avatar" />
                         <span class="message-feed-loading-lines">
-                            <span class="message-feed-loading-line message-feed-loading-sender" />
+                            <span class="loading-placeholder-line message-feed-loading-sender" />
                             <For each={lines}>
                                 {(width) => (
-                                    <span class="message-feed-loading-line" style={{width}} />
+                                    <span
+                                        class="message-feed-loading-line loading-placeholder-line"
+                                        style={{width}}
+                                    />
                                 )}
                             </For>
                         </span>
