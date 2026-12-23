@@ -109,19 +109,28 @@ export function create_search_options(input: {
         return new Set();
     });
 
-    const suggestions = createMemo(() =>
-        get_search_suggestions({
+    // They stay as they are when messages arrive, so that Enter or a
+    // click picks what the user sees. There are more once a channel's
+    // topics are fetched.
+    const suggestions = createMemo(() => {
+        const looked_up = {
             pill_terms: pills(),
             text: text(),
             narrow: input.narrow(),
-            state: searched_state,
-            context,
-            get_recency,
-            load_channel_topics: actions.load_channel_topics,
             // Many people must not leave out the topics.
             ...(is_plain_text() && {limit: Infinity}),
-        }),
-    );
+        };
+        Object.keys(state.fetched_topics);
+        return untrack(() =>
+            get_search_suggestions({
+                ...looked_up,
+                state: searched_state,
+                context,
+                get_recency,
+                load_channel_topics: actions.load_channel_topics,
+            }),
+        );
+    });
     const groups = createMemo(() =>
         group_suggestions_by_kind({
             suggestions: suggestions(),
