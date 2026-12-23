@@ -10,8 +10,9 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
+import {ChannelTile} from "../../channels/channel_tile.tsx";
 import {$t} from "../../i18n.ts";
-import {ChannelIcon, CloseIcon, TrashIcon} from "../../icons.tsx";
+import {CloseIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {
@@ -216,7 +217,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                         >
                             <td class="settings-table-cell">
                                 <span class="org-list-channel">
-                                    <ChannelIcon channel={channel} class="org-list-channel-icon" />
+                                    <ChannelTile channel={channel} class="org-list-channel-tile" />
                                     <span dir="auto" class="org-list-channel-name">
                                         {channel.name}
                                     </span>

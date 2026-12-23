@@ -154,15 +154,13 @@
 /* A channel's name with its privacy icon. */
 .org-list-channel {
     display: inline-flex;
-    gap: 6px;
+    gap: 10px;
     align-items: center;
     max-width: 100%;
 }
 
-.org-list-channel-icon {
-    flex-shrink: 0;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
+.org-list-channel-tile {
+    --channel-tile-size: calc(var(--scaled-px) * 26);
 }
 
 .org-list-channel-name {

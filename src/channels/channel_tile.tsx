@@ -10,7 +10,12 @@ import {use_app} from "../state/app_context.ts";
 import {subscription_color} from "../state/channel_info.ts";
 import type {ChannelInfo} from "../state/types.ts";
 
-export function ChannelTile(props: {channel: ChannelInfo; class?: string}): JSX.Element {
+export function ChannelTile(props: {
+    channel: Pick<ChannelInfo, "stream_id" | "invite_only" | "is_web_public"> & {
+        is_archived?: boolean | undefined;
+    };
+    class?: string;
+}): JSX.Element {
     const {state} = use_app();
     return (
         <span
