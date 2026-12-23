@@ -64,6 +64,7 @@ import {create_feed_dialogs_host} from "./feed_dialogs_host.tsx";
 import {feed_end} from "./feed_end.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {register_feed_place} from "./feed_place.ts";
+import {create_feed_reveal} from "./feed_reveal.ts";
 import {create_first_new_message} from "./first_new_message.ts";
 import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {view_after_move} from "./follow_moved_messages.ts";
@@ -1192,6 +1193,8 @@ function NarrowFeed(props: {
         };
     });
 
+    const reveal = create_feed_reveal(() => root?.querySelector<HTMLElement>(".message-feed-list"));
+
     const place_keeper = create_place_keeper({
         state,
         narrow: untrack(() => props.narrow),
@@ -1272,6 +1275,7 @@ function NarrowFeed(props: {
                     scrolled_to_start = true;
                     set_at_bottom(true);
                     scroll_to_bottom();
+                    reveal.show_once_still();
                 } else if (target === undefined) {
                     // Wait for the messages around the anchor.
                     return;
@@ -1283,6 +1287,7 @@ function NarrowFeed(props: {
                         target,
                         target === opening_place?.message_id ? opening_place.offset : undefined,
                     );
+                    reveal.show_once_still();
                 }
             } else if (at_bottom && untrack(is_newest_loaded) && last !== previous?.last) {
                 if (
@@ -1500,6 +1505,7 @@ function NarrowFeed(props: {
                     {
                         "message-feed-cards": !is_one_conversation(props.narrow),
                         "message-feed-selects-with-keys": selects_with_keys(),
+                        "message-feed-opening": !reveal.is_shown(),
                     },
                 ]}
                 data-narrow-kind={props.narrow.kind}
@@ -1633,7 +1639,12 @@ function NarrowFeed(props: {
                         }}
                     />
                 </div>
-                <Show when={state_view() === "loading"}>
+                <Show
+                    when={
+                        state_view() === "loading" ||
+                        (state_view() === "messages" && !reveal.is_shown())
+                    }
+                >
                     <MessageFeedLoading />
                 </Show>
                 <Show when={state_view() === "error"}>
