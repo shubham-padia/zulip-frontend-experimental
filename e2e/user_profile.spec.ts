@@ -28,6 +28,11 @@ test("the profile opens from the user card and closes back to the view", async (
 
     await profile.getByRole("tab", {name: "Channels"}).click();
     await expect(profile.getByRole("list", {name: "Subscribed channels"})).toContainText(CHANNEL);
+    // Like all fields, it shows its focus by its border and shadow, not
+    // by the base styles' ring as well.
+    const filter = profile.getByRole("textbox", {name: "Filter"});
+    await filter.press("a");
+    await expect(filter).toHaveCSS("outline-style", "none");
     await profile.getByRole("tab", {name: "User groups"}).click();
     await expect(profile.getByRole("tabpanel")).toBeVisible();
 

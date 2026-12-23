@@ -16,6 +16,12 @@
         <meta name="color-scheme" content="light dark" />
         <title>Zulip</title>
         <style>
+            /* Here, as the first layer that the app's one stylesheet
+               names is not always the lowest. The shared controls win
+               over the base, so that a field can show its focus another
+               way; a component's own styles win over both. */
+            @layer base, shared;
+
             /* Apart from the app's styles, which may not have loaded.
                Shown only once loading takes long. */
             .app-loading-hint {

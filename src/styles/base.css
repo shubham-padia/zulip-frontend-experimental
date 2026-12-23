@@ -35,13 +35,10 @@ body {
     background-color: var(--color-background-selection);
 }
 
-/* One focus ring for every control, shown only for keyboard
-   focus. */
-/* Below the layer of the shared controls, so that a field can show
-   its focus another way. */
-@layer base, shared;
-
+/* Below the shared controls; see index.html for the order. */
 @layer base {
+    /* One focus ring for every control, shown only for keyboard
+       focus. */
     :focus-visible {
         outline: var(--focus-ring-outline);
         outline-offset: var(--focus-ring-outline-offset);
