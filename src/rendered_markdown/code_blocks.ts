@@ -1,4 +1,5 @@
-// The copy and "View in playground" buttons of code blocks, as in
+// The header of code blocks: their language, and the copy and "View in
+// playground" buttons, as in
 // zulip/zulip's web/src/rendered_markdown.ts, realm_playground.ts
 // and playground_links_popover.ts (Apache-2.0).
 
@@ -12,8 +13,11 @@ import {check_icon, copy_icon, external_link_icon} from "./dom_icons.ts";
 // How long the button shows that the code was copied.
 const COPIED_DURATION_MS = 1500;
 
-export function add_copy_buttons(content: DocumentFragment): void {
+export function add_code_block_headers(content: DocumentFragment): void {
     for (const block of content.querySelectorAll("div.codehilite")) {
+        const header = document.createElement("div");
+        header.className = "code-block-header";
+        header.dataset["language"] = block.getAttribute("data-code-language") ?? "";
         const button = document.createElement("button");
         button.type = "button";
         button.className = "copy-code-button";
@@ -21,7 +25,8 @@ export function add_copy_buttons(content: DocumentFragment): void {
         button.setAttribute("aria-label", label);
         button.dataset["tooltip"] = label;
         button.append(copy_icon(), check_icon());
-        block.prepend(button);
+        header.append(button);
+        block.prepend(header);
     }
 }
 
@@ -94,7 +99,7 @@ export function update_playground_buttons(
     playgrounds: PlaygroundsByLanguage,
 ): void {
     for (const block of content.querySelectorAll("div.codehilite")) {
-        block.querySelector(":scope > .playground-link-button")?.remove();
+        block.querySelector(".playground-link-button")?.remove();
         block.classList.remove("codehilite-with-playground");
         const language_playgrounds = block_playgrounds(block, playgrounds);
         if (language_playgrounds === undefined) {
@@ -117,12 +122,7 @@ export function update_playground_buttons(
         button.setAttribute("aria-label", label);
         button.dataset["tooltip"] = label;
         button.append(external_link_icon());
-        const copy_button = block.querySelector(":scope > .copy-code-button");
-        if (copy_button === null) {
-            block.prepend(button);
-        } else {
-            copy_button.after(button);
-        }
+        block.querySelector(".code-block-header")?.append(button);
         block.classList.add("codehilite-with-playground");
     }
 }

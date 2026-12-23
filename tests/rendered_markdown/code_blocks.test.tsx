@@ -24,7 +24,10 @@ it("copies a code block with its copy button", async () => {
     vi.stubGlobal("navigator", {...navigator, clipboard: {writeText: write_text}});
     const app = render_content(CODE_BLOCK);
     const button = app.container.querySelector<HTMLButtonElement>(".copy-code-button")!;
-    expect(button.parentElement!.classList.contains("codehilite")).toBe(true);
+    const header = button.closest<HTMLElement>(".codehilite > .code-block-header")!;
+    // The language shows, but is no text that copying would include.
+    expect(header.dataset["language"]).toBe("Python");
+    expect(header.textContent).toBe("");
     expect(button.getAttribute("aria-label")).toBe("Copy code");
     // The code itself stays as the server sent it.
     expect(app.container.querySelector("code")!.textContent).toBe("def f():\n    pass\n");

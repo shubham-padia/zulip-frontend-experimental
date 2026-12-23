@@ -14,7 +14,7 @@ import type {ChannelInfo} from "../state/types.ts";
 import {escape_html} from "../util.ts";
 
 import {highlight_alert_words} from "./alert_words.ts";
-import {add_copy_buttons} from "./code_blocks.ts";
+import {add_code_block_headers} from "./code_blocks.ts";
 import {
     archive_icon,
     bot_icon,
@@ -692,7 +692,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_emoji(content, context.emojiset);
     process_emoji_only_message(content);
     process_spoilers(content);
-    add_copy_buttons(content);
+    add_code_block_headers(content);
     process_embeds(content);
     make_galleries(content);
 
