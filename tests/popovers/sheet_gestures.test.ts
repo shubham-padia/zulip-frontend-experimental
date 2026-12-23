@@ -124,4 +124,17 @@ describe("watch_sheet_closing", () => {
         expect(watchers).toHaveLength(1);
         Reflect.deleteProperty(globalThis, "CloseWatcher");
     });
+
+    it("leaves a touch alone that starts on no element", () => {
+        watch();
+        sheet.querySelector("button")!.firstChild!.dispatchEvent(
+            Object.assign(new Event("touchstart", {bubbles: true}), {
+                touches: [{clientX: 100, clientY: 100}],
+            }),
+        );
+        touch("touchmove", 100, [{clientX: 100, clientY: 400}]);
+        touch("touchend", 100, []);
+        expect(closes).toBe(0);
+        expect(sheet.style.getPropertyValue("translate")).toBe("");
+    });
 });
