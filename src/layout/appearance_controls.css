@@ -4,11 +4,15 @@
     flex-direction: column;
     gap: 6px;
     padding: 6px 6px 4px;
+
+    @media (hover: none) {
+        gap: 8px;
+    }
 }
 
 .appearance-density {
     display: flex;
-    gap: 6px;
+    gap: inherit;
 }
 
 .appearance-control-group {
@@ -27,6 +31,10 @@
     justify-content: center;
     min-width: 0;
     height: calc(var(--scaled-px) * 26);
+    /* 44px with the bar around it, for a finger. */
+    @media (hover: none) {
+        height: max(38px, var(--scaled-px) * 34);
+    }
     padding: 0;
     color: var(--color-text-muted);
     background: none;
