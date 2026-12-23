@@ -42,21 +42,12 @@ const cases_for_the_server = new Set([
     "timestamp_overflow",
 ]);
 
-function make_group(fields: Pick<UserGroup, "id" | "name" | "members">): UserGroup {
-    return {
-        ...make_user_group({id: fields.id}),
-        description: "",
-        direct_subgroup_ids: [],
-        is_system_group: false,
+// A group that the current user may mention.
+function make_group(fields: Partial<UserGroup> & {id: number}): UserGroup {
+    return make_user_group({
         can_mention_group: {direct_members: [101], direct_subgroups: []},
-        can_manage_group: {direct_members: [], direct_subgroups: []},
-        can_add_members_group: {direct_members: [], direct_subgroups: []},
-        can_remove_members_group: {direct_members: [], direct_subgroups: []},
-        can_join_group: {direct_members: [], direct_subgroups: []},
-        can_leave_group: {direct_members: [], direct_subgroups: []},
-        deactivated: false,
         ...fields,
-    };
+    });
 }
 
 function make_state(translate_emoticons: boolean): AppState {

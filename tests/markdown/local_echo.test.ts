@@ -12,22 +12,12 @@ import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
-function make_group(fields: Partial<UserGroup> & Pick<UserGroup, "id" | "name">): UserGroup {
-    return {
-        ...make_user_group({id: fields.id}),
-        description: "",
-        members: [],
-        direct_subgroup_ids: [],
-        is_system_group: false,
+// A group that the current user may mention.
+function make_group(fields: Partial<UserGroup> & {id: number}): UserGroup {
+    return make_user_group({
         can_mention_group: {direct_members: [11], direct_subgroups: []},
-        can_manage_group: {direct_members: [], direct_subgroups: []},
-        can_add_members_group: {direct_members: [], direct_subgroups: []},
-        can_remove_members_group: {direct_members: [], direct_subgroups: []},
-        can_join_group: {direct_members: [], direct_subgroups: []},
-        can_leave_group: {direct_members: [], direct_subgroups: []},
-        deactivated: false,
         ...fields,
-    };
+    });
 }
 
 function make_state(fields: Partial<AppState> = {}): AppState {

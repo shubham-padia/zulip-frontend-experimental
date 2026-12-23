@@ -8,7 +8,7 @@ import {
 } from "../../src/settings/group_pills.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
 function make_state(): ReturnType<typeof make_app_state> {
@@ -19,27 +19,11 @@ function make_state(): ReturnType<typeof make_app_state> {
             12: make_user({user_id: 12, full_name: "Othello", is_active: false}),
         },
         user_groups: {
-            9: make_user_group({id: 9, name: "role:nobody", is_system_group: true}),
-            11: make_user_group({
-                id: 11,
-                name: "role:administrators",
-                is_system_group: true,
-                members: [11],
-            }),
-            14: make_user_group({
-                id: 14,
-                name: "role:members",
-                is_system_group: true,
-                members: [8, 12],
-                direct_subgroup_ids: [11],
-            }),
-            15: make_user_group({
-                id: 15,
-                name: "role:everyone",
-                is_system_group: true,
-                direct_subgroup_ids: [14],
-            }),
-            16: make_user_group({id: 16, name: "role:internet", is_system_group: true}),
+            ...make_system_group("nobody"),
+            ...make_system_group("administrators", {members: [11]}),
+            ...make_system_group("members", {members: [8, 12], direct_subgroup_ids: [11]}),
+            ...make_system_group("everyone", {direct_subgroup_ids: [14]}),
+            ...make_system_group("internet"),
             30: make_user_group({id: 30, name: "hamletcharacters", members: [8]}),
             31: make_user_group({id: 31, name: "gone", deactivated: true}),
         },

@@ -18,7 +18,7 @@ import {
 import type {AppState, ChannelMessage, Message} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group} from "../fixtures/example_group.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
@@ -35,35 +35,12 @@ function make_state(fields: Partial<AppState> = {}): AppState {
             13: make_user({user_id: 13, full_name: "Polonius", is_guest: true}),
         },
         user_groups: {
-            9: make_user_group({id: 9, name: "role:nobody", is_system_group: true}),
-            10: make_user_group({id: 10, name: "role:owners", is_system_group: true}),
-            11: make_user_group({
-                id: 11,
-                name: "role:administrators",
-                members: [11],
-                direct_subgroup_ids: [10],
-                is_system_group: true,
-            }),
-            12: make_user_group({
-                id: 12,
-                name: "role:moderators",
-                direct_subgroup_ids: [11],
-                is_system_group: true,
-            }),
-            14: make_user_group({
-                id: 14,
-                name: "role:members",
-                members: [8],
-                direct_subgroup_ids: [12],
-                is_system_group: true,
-            }),
-            15: make_user_group({
-                id: 15,
-                name: "role:everyone",
-                members: [13],
-                direct_subgroup_ids: [14],
-                is_system_group: true,
-            }),
+            ...make_system_group("nobody"),
+            ...make_system_group("owners"),
+            ...make_system_group("administrators", {members: [11], direct_subgroup_ids: [10]}),
+            ...make_system_group("moderators", {direct_subgroup_ids: [11]}),
+            ...make_system_group("members", {members: [8], direct_subgroup_ids: [12]}),
+            ...make_system_group("everyone", {members: [13], direct_subgroup_ids: [14]}),
         },
         ...fields,
     });

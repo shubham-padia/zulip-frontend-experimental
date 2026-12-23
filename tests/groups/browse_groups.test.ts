@@ -10,14 +10,14 @@ import {
     setting_value_from_selection,
 } from "../../src/groups/browse_groups.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 
 function groups_state(): ReturnType<typeof make_app_state> {
     return make_app_state({
         user_groups: {
-            9: make_user_group({id: 9, name: "role:nobody", is_system_group: true}),
-            15: make_user_group({id: 15, name: "role:everyone", is_system_group: true}),
-            16: make_user_group({id: 16, name: "role:internet", is_system_group: true}),
+            ...make_system_group("nobody"),
+            ...make_system_group("everyone"),
+            ...make_system_group("internet"),
             30: make_user_group({id: 30, name: "a", direct_subgroup_ids: [31]}),
             31: make_user_group({id: 31, name: "b", description: "Second"}),
             32: make_user_group({id: 32, name: "c", deactivated: true}),

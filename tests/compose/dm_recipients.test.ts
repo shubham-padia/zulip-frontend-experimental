@@ -9,7 +9,7 @@ import {
 import type {AppState} from "../../src/state/types.ts";
 import {build_recency} from "../../src/typeahead/people_ranking.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
 function make_state(): AppState {
@@ -28,12 +28,7 @@ function make_state(): AppState {
                 direct_subgroup_ids: [2],
             }),
             2: make_user_group({id: 2, name: "leads", members: [14]}),
-            15: make_user_group({
-                id: 15,
-                name: "role:everyone",
-                is_system_group: true,
-                members: [8, 11, 12, 14],
-            }),
+            ...make_system_group("everyone", {members: [8, 11, 12, 14]}),
         },
     });
 }

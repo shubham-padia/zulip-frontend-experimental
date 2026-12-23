@@ -11,7 +11,7 @@ import {
 import type {AppActions, AppState} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel} from "../fixtures/example_channel.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
@@ -44,25 +44,9 @@ function invite_state(role = 200): AppState {
     const state = make_app_state({
         users: {11: make_user({user_id: 11, full_name: "Iago", role})},
         user_groups: {
-            11: make_user_group({
-                id: 11,
-                name: "role:administrators",
-                members: role <= 200 ? [11] : [],
-                is_system_group: true,
-            }),
-            14: make_user_group({
-                id: 14,
-                name: "role:members",
-                members: [11],
-                direct_subgroup_ids: [11],
-                is_system_group: true,
-            }),
-            15: make_user_group({
-                id: 15,
-                name: "role:everyone",
-                direct_subgroup_ids: [14],
-                is_system_group: true,
-            }),
+            ...make_system_group("administrators", {members: role <= 200 ? [11] : []}),
+            ...make_system_group("members", {members: [11], direct_subgroup_ids: [11]}),
+            ...make_system_group("everyone", {direct_subgroup_ids: [14]}),
             24: make_user_group({id: 24, name: "hamletcharacters", can_add_members_group: 14}),
         },
     });

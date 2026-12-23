@@ -9,20 +9,15 @@ import {
     can_remove_members_from_user_group,
 } from "../../src/groups/group_permissions.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
-import {make_user_group} from "../fixtures/example_group.ts";
+import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
 function permission_state(): ReturnType<typeof make_app_state> {
     return make_app_state({
         user_groups: {
-            9: make_user_group({id: 9, name: "role:nobody", is_system_group: true}),
-            10: make_user_group({id: 10, name: "role:owners", is_system_group: true}),
-            15: make_user_group({
-                id: 15,
-                name: "role:everyone",
-                is_system_group: true,
-                members: [11],
-            }),
+            ...make_system_group("nobody"),
+            ...make_system_group("owners"),
+            ...make_system_group("everyone", {members: [11]}),
         },
     });
 }
