@@ -231,7 +231,12 @@ export function SearchFiltersHelp(): JSX.Element {
                             <tr class="info-overlay-table-row">
                                 <td class="info-overlay-table-cell search-filters-operator">
                                     {filter.operator}
-                                    {filter.value !== undefined && <Value value={filter.value} />}
+                                    {filter.value !== undefined && (
+                                        <>
+                                            <wbr />
+                                            <Value value={filter.value} />
+                                        </>
+                                    )}
                                 </td>
                                 <td class="info-overlay-table-cell">{filter.description()}</td>
                             </tr>

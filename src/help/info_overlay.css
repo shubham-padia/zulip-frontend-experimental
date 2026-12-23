@@ -57,6 +57,34 @@
     overflow-y: auto;
 }
 
+/* On phones it fills the screen, as the settings do, and the tabs share
+   its width. */
+@container app (width < 32em) {
+    .info-overlay {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100dvh;
+        max-height: none;
+        padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+        border: 0;
+        border-radius: 0;
+    }
+
+    .info-overlay-header {
+        gap: 4px;
+        padding-block: 8px;
+        padding-inline: 12px 6px;
+
+        .segmented-tabs {
+            flex: 1;
+        }
+
+        .segmented-tab {
+            flex: 1 1 auto;
+        }
+    }
+}
+
 /* A tab's table, ruled as the keyboard shortcuts list. */
 
 .info-overlay-table {

@@ -4,6 +4,10 @@
 /* The table's layout is fixed, so its first row sets the columns. */
 .search-filters-operator-heading {
     width: 40%;
+
+    @container app (width < 32em) {
+        width: 45%;
+    }
 }
 
 .search-filters-operator {

@@ -63,6 +63,7 @@ describe("InfoOverlayDialog", () => {
         expect(dialog.getAttribute("aria-label")).toBe("Message formatting");
         expect(selected_tab(dialog)).toBe("Message formatting");
         expect(dialog.querySelector(".message-formatting")).not.toBeNull();
+        expect(document.activeElement?.textContent).toBe("Message formatting");
 
         // The arrow keys switch tabs from anywhere in the overlay.
         press(dialog.querySelector(".info-overlay-body")!, "ArrowRight");

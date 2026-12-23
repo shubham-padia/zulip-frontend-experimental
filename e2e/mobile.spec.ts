@@ -259,3 +259,15 @@ test("the sidebar's rows are tall enough to tap, and Channels fills the screen",
         expect(await overlay.boundingBox()).toEqual({x: 0, y: 0, ...page.viewportSize()!});
     }).toPass();
 });
+
+test("the help overlay fills the screen, with its tabs in view", async ({page}) => {
+    await page.goto("/#search-operators");
+    const overlay = page.locator(".info-overlay");
+    await expect(overlay).toBeVisible();
+    await expect(async () => {
+        expect(await overlay.boundingBox()).toEqual({x: 0, y: 0, ...page.viewportSize()!});
+    }).toPass();
+    const tabs = overlay.getByRole("tablist");
+    expect(await tabs.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await expect(overlay.getByRole("tab", {name: "Search filters"})).toBeFocused();
+});

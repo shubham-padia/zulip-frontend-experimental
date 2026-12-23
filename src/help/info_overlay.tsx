@@ -70,6 +70,8 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
             }
             if (open && !dialog.open) {
                 dialog.showModal();
+                // The browser would focus the first tab.
+                dialog.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
             } else if (!open && dialog.open) {
                 dialog.close();
             }
