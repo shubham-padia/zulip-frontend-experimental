@@ -201,7 +201,7 @@
         ),
         color-mix(
             in srgb,
-            var(--color-inbox-channel) 28%,
+            var(--color-inbox-channel) 19%,
             var(--color-background-sheet)
         )
     );
