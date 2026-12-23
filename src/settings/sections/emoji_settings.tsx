@@ -27,6 +27,7 @@ import {
     upload_custom_emoji,
 } from "../api/custom_emoji.ts";
 import {DialogTextField} from "../controls/dialog_text_field.tsx";
+import {create_file_url} from "../controls/file_url.ts";
 import {
     DEFAULT_MAX_IMAGE_SIZE_MIB,
     SUPPORTED_IMAGE_TYPES,
@@ -94,13 +95,7 @@ function AddEmojiDialog(props: {
     const [name, set_name] = createSignal("");
     const [file, set_file] = createSignal<File | undefined>(undefined);
     const [file_error, set_file_error] = createSignal<string | undefined>(undefined);
-    const preview_url = createMemo<string | undefined>((previous) => {
-        if (previous !== undefined) {
-            URL.revokeObjectURL(previous);
-        }
-        const chosen = file();
-        return chosen === undefined ? undefined : URL.createObjectURL(chosen);
-    });
+    const preview_url = create_file_url(file);
     let file_input: HTMLInputElement | undefined;
     let override: {name: string; file: File} | undefined;
 
