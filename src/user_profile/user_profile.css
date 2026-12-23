@@ -32,8 +32,7 @@
     animation: user-profile-in var(--duration-reveal) var(--easing-frosted);
 
     &::backdrop {
-        background: var(--color-background-overlay-scrim);
-        backdrop-filter: blur(3px);
+        background: var(--color-background-dialog-scrim);
     }
 }
 

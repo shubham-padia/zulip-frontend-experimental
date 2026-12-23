@@ -293,10 +293,11 @@
         hsl(223deg 100% 72% / 12%)
     );
 
-    /* Dialogs: a soft scrim over the app, as Frosted's .scrim. */
+    /* Dialogs: a scrim that dims the app without blurring it, as a
+       blur of the whole window costs time in every frame. */
     --color-background-dialog-scrim: light-dark(
-        hsl(233deg 40% 20% / 18%),
-        hsl(230deg 40% 4% / 45%)
+        hsl(233deg 40% 14% / 36%),
+        hsl(230deg 40% 3% / 62%)
     );
     /* Toasts: a dark pill at the bottom, as Frosted's .toast. */
     --color-background-toast: light-dark(

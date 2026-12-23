@@ -23,7 +23,6 @@
 
     &::backdrop {
         background-color: var(--color-background-dialog-scrim);
-        backdrop-filter: blur(3px);
     }
 
     @media (prefers-reduced-motion: reduce) {

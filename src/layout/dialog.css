@@ -1,4 +1,4 @@
-/* A dialog: frosted glass over a softly blurred scrim, as Frosted's
+/* A dialog: frosted glass over a scrim, as Frosted's
    .dlg and .scrim. A dialog's own class sets its --dialog-width. */
 
 /* In a layer, so that a component's own class overrides these
@@ -28,7 +28,6 @@
 
         &::backdrop {
             background-color: var(--color-background-dialog-scrim);
-            backdrop-filter: blur(3px);
             animation: dialog-scrim-enter 250ms;
         }
     }

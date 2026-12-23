@@ -56,7 +56,6 @@
     inset: 0;
     z-index: 35;
     background-color: var(--color-background-dialog-scrim);
-    backdrop-filter: blur(3px);
     animation: popover-sheet-scrim-enter 200ms ease;
 
     @media (prefers-reduced-motion: reduce) {

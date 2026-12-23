@@ -3,18 +3,6 @@
    dialog. */
 
 :root {
-    --color-background-overlay-scrim: light-dark(
-        hsl(233deg 40% 20% / 18%),
-        hsl(232deg 40% 4% / 45%)
-    );
-    --color-background-channels-overlay-row-hover: light-dark(
-        hsl(223deg 100% 59% / 6%),
-        hsl(223deg 100% 72% / 8%)
-    );
-    --color-background-channels-overlay-row-highlighted: light-dark(
-        hsl(223deg 100% 59% / 10%),
-        hsl(223deg 100% 72% / 14%)
-    );
     --color-background-channels-overlay-button: light-dark(
         hsl(0deg 0% 100%),
         hsl(230deg 28% 16%)
@@ -37,8 +25,7 @@
     animation: channels-overlay-in var(--duration-reveal) var(--easing-frosted);
 
     &::backdrop {
-        background: var(--color-background-overlay-scrim);
-        backdrop-filter: blur(3px);
+        background: var(--color-background-dialog-scrim);
     }
 }
 
