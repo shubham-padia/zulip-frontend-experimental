@@ -93,9 +93,9 @@ describe("the left sidebar's menu", () => {
         item(menu, "Unmuted channels and topics").click();
         flush();
         expect(app.actions.calls).toEqual([
-            ["update_view_settings", {web_left_sidebar_show_channel_folders: false}],
-            ["update_view_settings", {web_stream_unreads_count_display_policy: "no_channels"}],
-            ["update_view_settings", {web_channel_default_view: "list_of_topics"}],
+            ["change_settings", {web_left_sidebar_show_channel_folders: false}],
+            ["change_settings", {web_stream_unreads_count_display_policy: "no_channels"}],
+            ["change_settings", {web_channel_default_view: "list_of_topics"}],
         ]);
 
         menu = open_menu();

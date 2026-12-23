@@ -439,7 +439,7 @@ export function ComposeBox(props: {
     async function change_enter_sends(enter_sends: boolean): Promise<void> {
         // As in Zulip, to go on typing.
         textarea?.focus();
-        await report_failure(state, actions.set_enter_sends(enter_sends));
+        await report_failure(state, actions.change_settings({enter_sends}));
     }
 
     // As Zulip's "Save draft and start a new message".

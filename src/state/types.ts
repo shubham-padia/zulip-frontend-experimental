@@ -876,9 +876,12 @@ export type SentMessage = {
 
 export type WebHomeView = "inbox" | "recent_topics" | "all_messages";
 
-export type ViewSettingsChange = Partial<
+export type SettingsChange = Partial<
     Pick<
         UserSettings,
+        | "enter_sends"
+        | "presence_enabled"
+        | "user_list_style"
         | "starred_message_counts"
         | "web_left_sidebar_unreads_count_summary"
         | "web_home_view"
@@ -1085,17 +1088,10 @@ export type AppActions = {
     // Tells whoever would be notified of the edit that the user
     // started or stopped editing the message, the same way.
     set_message_edit_typing_status: (message_id: number, op: "start" | "stop") => void;
-    // Changes the enter_sends setting at once, and on the server.
-    set_enter_sends: (enter_sends: boolean) => Promise<void>;
-    // Changes the presence_enabled setting at once, and on the
-    // server. Without it, the user is invisible: others see them
-    // as offline.
-    set_presence_enabled: (presence_enabled: boolean) => Promise<void>;
-    // Changes the user_list_style setting at once, and on the server.
-    set_user_list_style: (user_list_style: UserListStyle) => Promise<void>;
-    // Changes settings of the left sidebar's views, as the web app's
-    // left sidebar menus do, at once and on the server.
-    update_view_settings: (settings: ViewSettingsChange) => Promise<void>;
+    // Changes settings that menus outside of the settings page have, at
+    // once and on the server. Without presence_enabled, the user is
+    // invisible: others see them as offline.
+    change_settings: (settings: SettingsChange) => Promise<void>;
     // Marks every unread message of these as read, as the web app's
     // "Mark messages as read" dialog.
     mark_all_as_read: (scope: MarkAllAsReadScope) => Promise<void>;

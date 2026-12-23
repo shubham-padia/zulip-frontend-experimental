@@ -39,7 +39,7 @@ export function BuddyListPopover(props: PopoverFrame): JSX.Element {
                 choices={styles}
                 current={state.user_settings.user_list_style}
                 on_choose={(style) => {
-                    void report_failure(state, actions.set_user_list_style(style));
+                    void report_failure(state, actions.change_settings({user_list_style: style}));
                 }}
             />
             <Show when={can_invite_to_organization(state)}>

@@ -3854,7 +3854,7 @@ describe("compose requests", () => {
         const fetch_mock = stub_fetch_sequence([success()]);
         const {state, actions} = setup();
         state.user_settings.enter_sends = false;
-        const request = actions.set_enter_sends(true);
+        const request = actions.change_settings({enter_sends: true});
         expect(state.user_settings.enter_sends).toBe(true);
         await request;
         expect(requests_of(fetch_mock)).toEqual([
@@ -3866,7 +3866,7 @@ describe("compose requests", () => {
         stub_fetch_sequence([error_reply("BAD_REQUEST")]);
         const {state, actions} = setup();
         state.user_settings.enter_sends = false;
-        await expect(actions.set_enter_sends(true)).rejects.toThrow();
+        await expect(actions.change_settings({enter_sends: true})).rejects.toThrow();
         expect(state.user_settings.enter_sends).toBe(false);
     });
 
@@ -3881,8 +3881,8 @@ describe("compose requests", () => {
         vi.stubGlobal("fetch", fetch_mock);
         const {state, actions} = setup();
         state.user_settings.enter_sends = true;
-        const first = actions.set_enter_sends(false);
-        const second = actions.set_enter_sends(true);
+        const first = actions.change_settings({enter_sends: false});
+        const second = actions.change_settings({enter_sends: true});
         expect(state.user_settings.enter_sends).toBe(true);
         await vi.waitFor(() => {
             expect(answers).toHaveLength(1);
@@ -3907,28 +3907,28 @@ describe("compose requests", () => {
         const fetch_mock = stub_fetch_sequence([success(), error_reply("BAD_REQUEST")]);
         const {state, actions} = setup();
         state.user_settings.presence_enabled = true;
-        const request = actions.set_presence_enabled(false);
+        const request = actions.change_settings({presence_enabled: false});
         expect(state.user_settings.presence_enabled).toBe(false);
         await request;
         expect(requests_of(fetch_mock)).toEqual([
             {method: "PATCH", path: "/settings", params: {presence_enabled: "false"}},
         ]);
 
-        await expect(actions.set_presence_enabled(true)).rejects.toThrow();
+        await expect(actions.change_settings({presence_enabled: true})).rejects.toThrow();
         expect(state.user_settings.presence_enabled).toBe(false);
     });
 
     it("changes the user list style at once, and back when the request fails", async () => {
         const fetch_mock = stub_fetch_sequence([success(), error_reply("BAD_REQUEST")]);
         const {state, actions} = setup();
-        const request = actions.set_user_list_style("compact");
+        const request = actions.change_settings({user_list_style: "compact"});
         expect(state.user_settings.user_list_style).toBe("compact");
         await request;
         expect(requests_of(fetch_mock)).toEqual([
             {method: "PATCH", path: "/settings", params: {user_list_style: "1"}},
         ]);
 
-        await expect(actions.set_user_list_style("with_status")).rejects.toThrow();
+        await expect(actions.change_settings({user_list_style: "with_status"})).rejects.toThrow();
         expect(state.user_settings.user_list_style).toBe("compact");
     });
 
@@ -4304,12 +4304,12 @@ describe("the left sidebar views' menus", () => {
         const fetch_mock = stub_fetch_sequence([success(), success(), success()]);
         const {state, actions} = setup();
         state.realm.zulip_feature_level = 454;
-        await actions.update_view_settings({starred_message_counts: false});
-        await actions.update_view_settings({
+        await actions.change_settings({starred_message_counts: false});
+        await actions.change_settings({
             web_left_sidebar_unreads_count_summary: false,
             web_home_view: "recent_topics",
         });
-        await actions.update_view_settings({
+        await actions.change_settings({
             web_left_sidebar_show_channel_folders: false,
             web_stream_unreads_count_display_policy: "no_channels",
             web_channel_default_view: "channel_feed",
@@ -4342,7 +4342,7 @@ describe("the left sidebar views' menus", () => {
     it("puts the views' settings back when the server refuses them", async () => {
         stub_fetch_sequence([error_reply("BAD_REQUEST")]);
         const {state, actions} = setup();
-        const changing = actions.update_view_settings({starred_message_counts: false});
+        const changing = actions.change_settings({starred_message_counts: false});
         expect(state.user_settings.starred_message_counts).toBe(false);
         await expect(changing).rejects.toThrow();
         expect(state.user_settings.starred_message_counts).toBe(true);

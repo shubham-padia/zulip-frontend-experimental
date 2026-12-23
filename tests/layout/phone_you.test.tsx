@@ -116,14 +116,14 @@ describe("PhoneYou", () => {
         const invisible = page.querySelector<HTMLInputElement>("[role=switch]")!;
         expect(invisible.checked).toBe(false);
         invisible.click();
-        expect(actions.calls).toEqual([["set_presence_enabled", false]]);
+        expect(actions.calls).toEqual([["change_settings", {presence_enabled: false}]]);
         expect(invisible.checked).toBe(false);
         update((draft) => {
             draft.user_settings.presence_enabled = false;
         });
         expect(invisible.checked).toBe(true);
         invisible.click();
-        expect(actions.calls.at(-1)).toEqual(["set_presence_enabled", true]);
+        expect(actions.calls.at(-1)).toEqual(["change_settings", {presence_enabled: true}]);
     });
 });
 

@@ -644,7 +644,7 @@ describe("UserCard", () => {
         );
         [...card()!.querySelectorAll<HTMLElement>(".popover-menu-item")][3]!.click();
         flush();
-        expect(app.actions.calls).toEqual([["set_presence_enabled", false]]);
+        expect(app.actions.calls).toEqual([["change_settings", {presence_enabled: false}]]);
         app.update((draft) => {
             draft.user_settings.presence_enabled = false;
         });

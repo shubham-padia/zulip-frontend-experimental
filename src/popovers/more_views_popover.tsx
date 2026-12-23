@@ -136,7 +136,7 @@ export function MoreViewsPopover(
                         on_click={() => {
                             void report_failure(
                                 state,
-                                actions.update_view_settings({
+                                actions.change_settings({
                                     web_left_sidebar_unreads_count_summary:
                                         !state.user_settings.web_left_sidebar_unreads_count_summary,
                                 }),
