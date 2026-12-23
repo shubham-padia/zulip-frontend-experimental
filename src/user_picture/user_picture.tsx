@@ -2,7 +2,7 @@
 // color of their own in place of the pattern that Zulip generates.
 
 import type {JSX} from "@solidjs/web";
-import {Show, createMemo, createSignal, omit} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, omit} from "solid-js";
 
 import {avatar_url_by_id} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
@@ -16,6 +16,10 @@ import {
 import type {PictureKind} from "./generated_pictures.ts";
 import {initials_color_class, name_initials} from "./initials.ts";
 import "./user_picture.css";
+
+// How long a picture may take before the initials stand in for it. Those
+// that load at once would flash otherwise.
+const SLOW_PICTURE_MS = 300;
 
 type UserPictureProps = {
     user_id: number;
@@ -39,6 +43,9 @@ export function UserPicture(props: UserPictureProps): JSX.Element {
         return last?.url === url() ? last.kind : known_picture_kind(url());
     };
     const initials = createMemo(() => name_initials(state.users[props.user_id]?.full_name ?? ""));
+    const [is_slow, set_is_slow] = createSignal(false);
+    const show_initials = (): boolean =>
+        initials().length > 0 && (kind() === "generated" || (kind() === undefined && is_slow()));
     const shared = omit(
         props,
         "user_id",
@@ -58,9 +65,28 @@ export function UserPicture(props: UserPictureProps): JSX.Element {
         }
     }
 
+    createEffect(
+        () => kind() === undefined,
+        (is_unknown) => {
+            if (!is_unknown) {
+                return undefined;
+            }
+            const timeout = setTimeout(() => {
+                set_is_slow(true);
+            }, SLOW_PICTURE_MS);
+            return () => {
+                clearTimeout(timeout);
+            };
+        },
+    );
+
+    function on_error(): void {
+        set_found({url: url(), kind: kind_of_failed_picture(url())});
+    }
+
     return (
         <Show
-            when={kind() === "generated" && initials().length > 0}
+            when={show_initials()}
             fallback={
                 <img
                     {...shared}
@@ -73,21 +99,38 @@ export function UserPicture(props: UserPictureProps): JSX.Element {
                     onLoad={() => {
                         void find_kind();
                     }}
-                    onError={() => {
-                        set_found({url: url(), kind: kind_of_failed_picture(url())});
-                    }}
+                    onError={on_error}
                 />
             }
         >
             <span
                 {...shared}
-                class={[props.class, "user-initials", initials_color_class(props.user_id)]}
+                class={[
+                    props.class,
+                    "user-initials",
+                    kind() === undefined
+                        ? "user-initials-pending"
+                        : initials_color_class(props.user_id),
+                ]}
                 role={props.label === undefined ? undefined : "img"}
                 aria-label={props.label}
                 aria-hidden={props.label === undefined ? "true" : undefined}
                 data-initials={initials().join("")}
                 data-initial={initials()[0]}
-            />
+            >
+                <Show when={kind() === undefined}>
+                    <img
+                        class="user-initials-pending-picture"
+                        src={picture_src(props.large_url ?? url())}
+                        alt=""
+                        loading={props.loading}
+                        onLoad={() => {
+                            void find_kind();
+                        }}
+                        onError={on_error}
+                    />
+                </Show>
+            </span>
         </Show>
     );
 }
