@@ -67,6 +67,7 @@ import {register_feed_place} from "./feed_place.ts";
 import {create_first_new_message} from "./first_new_message.ts";
 import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {view_after_move} from "./follow_moved_messages.ts";
+import {keep_block_heights, kept_block_heights} from "./kept_block_heights.ts";
 import {create_loading_older_notice} from "./loading_older_notice.ts";
 import {MarkReadBanner} from "./mark_read_banner.tsx";
 import {MessageFeedLoading} from "./message_feed_loading.tsx";
@@ -364,6 +365,7 @@ function NarrowFeed(props: {
     const {state, actions} = use_app();
     const now = create_now();
 
+    const feed_key = untrack(() => narrow_key(props.narrow));
     const narrow_messages = createMemo(() => state.narrows[narrow_key(props.narrow)]);
     const message_ids = createMemo(
         () => visible_message_ids(props.narrow, narrow_messages()?.message_ids ?? [], state),
@@ -415,6 +417,12 @@ function NarrowFeed(props: {
                 (ESTIMATED_MESSAGE_HEIGHT_PX * message_ids().length) / Math.max(1, blocks().length),
         );
 
+    const initial_heights = (): VListHandle["cache"] =>
+        untrack(() => kept_block_heights(state, feed_key, list_items())) ?? [
+            [],
+            estimated_block_height(),
+        ];
+
     // Loading older messages adds blocks before the first one, and
     // the list then keeps its position from the end, so what is on
     // screen stays still.
@@ -459,8 +467,14 @@ function NarrowFeed(props: {
 
     // Solid's compiler assigns this from the list's ref, while the
     // list is mounted.
-
     let list!: VListHandle;
+    // As list, and still set after the list goes away.
+    let last_list: VListHandle | undefined;
+    onCleanup(() => {
+        if (last_list !== undefined) {
+            keep_block_heights(state, feed_key, untrack(list_items), last_list.cache);
+        }
+    });
     let root: HTMLDivElement | undefined;
     let block_count = 0;
     let at_bottom = true;
@@ -1267,6 +1281,7 @@ function NarrowFeed(props: {
                 scrolled_to_start = false;
                 return;
             }
+            last_list = list;
             if (!scrolled_to_start) {
                 if (open_at_id === undefined && date === undefined) {
                     scrolled_to_start = true;
@@ -1529,6 +1544,7 @@ function NarrowFeed(props: {
                         style={{display: "flex"}}
                         data={list_items()}
                         itemSize={estimated_block_height()}
+                        cache={initial_heights()}
                         shift={prepended()}
                         onScroll={(offset) => {
                             untrack(() => {
