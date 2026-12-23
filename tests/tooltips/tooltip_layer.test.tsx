@@ -272,6 +272,15 @@ describe("TooltipLayer", () => {
         expect(tooltip()).toBeNull();
     });
 
+    it("does not show on focus on a touch screen", () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({matches: query.includes("hover: none")}));
+        const button = add_button({"data-tooltip": "Back"});
+        vi.spyOn(button, "matches").mockReturnValue(true);
+        button.focus();
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
     it("fades out over Frosted's transition, unless motion is reduced", () => {
         const reduce = {matches: false};
         vi.stubGlobal("matchMedia", () => reduce);

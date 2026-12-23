@@ -10,7 +10,7 @@ import {Portal} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, onCleanup, onSettled} from "solid-js";
 
 import {has_mac_keyboard} from "../compose/compose_textarea.ts";
-import {prefers_reduced_motion} from "../layout/media_query.ts";
+import {is_touch_screen, prefers_reduced_motion} from "../layout/media_query.ts";
 import {is_page_rtl} from "../layout/page_direction.ts";
 
 import type {TooltipPlacement} from "./tooltip_position.ts";
@@ -228,7 +228,7 @@ export function create_tooltip(options: {
                 tooltip_under_pointer = {anchor: event.currentTarget, show};
             },
             onFocus(event) {
-                if (event.currentTarget.matches(":focus-visible")) {
+                if (event.currentTarget.matches(":focus-visible") && !is_touch_screen()) {
                     show(event.currentTarget);
                 }
             },
