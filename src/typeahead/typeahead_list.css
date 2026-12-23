@@ -56,9 +56,6 @@
 .typeahead-list {
     overflow-y: auto;
     max-height: min(var(--scaled-px) * 320, 45vh);
-    margin: 0;
-    padding: 0;
-    list-style: none;
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 100% / 18%))

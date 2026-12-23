@@ -6,7 +6,7 @@ import {For, Show, createEffect, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
-import {typeahead_option_id} from "../typeahead/typeahead_list.tsx";
+import {TypeaheadOption, scroll_to_option} from "../typeahead/typeahead_list.tsx";
 
 import type {SearchGroup, SearchGroupKind, SearchOption} from "./search_results.ts";
 import {group_options} from "./search_results.ts";
@@ -48,9 +48,7 @@ export function SearchResults(props: {
                 list!.scrollTop = 0;
                 return;
             }
-            document
-                .querySelector(`#${CSS.escape(typeahead_option_id(props.id, index))}`)
-                ?.scrollIntoView({block: "nearest"});
+            scroll_to_option(props.id, index);
         },
     );
     // Where a group starts in the list of all suggestions.
@@ -82,34 +80,15 @@ export function SearchResults(props: {
                             {(option, position) => {
                                 const index = (): number => group_start(group_index) + position;
                                 return (
-                                    <div
-                                        id={typeahead_option_id(props.id, index())}
+                                    <TypeaheadOption
+                                        list_id={props.id}
+                                        index={index()}
+                                        navigation={props.navigation}
                                         class={[
                                             "search-result",
                                             {"search-result-more": option().kind === "show_more"},
                                         ]}
-                                        role="option"
-                                        aria-selected={
-                                            props.navigation.active_index() === index()
-                                                ? "true"
-                                                : "false"
-                                        }
-                                        onMouseMove={() => {
-                                            if (!props.navigation.mouse_moved()) {
-                                                props.navigation.set_mouse_moved(true);
-                                                props.navigation.set_active_index(index());
-                                            }
-                                        }}
-                                        onMouseEnter={() => {
-                                            if (props.navigation.mouse_moved()) {
-                                                props.navigation.set_active_index(index());
-                                            }
-                                        }}
-                                        // Keep the focus in the field.
-                                        onMouseDown={(event) => {
-                                            event.preventDefault();
-                                        }}
-                                        onClick={() => {
+                                        on_pick={() => {
                                             props.on_pick(option());
                                         }}
                                     >
@@ -119,7 +98,7 @@ export function SearchResults(props: {
                                         >
                                             {(search_string) => props.render_result(search_string)}
                                         </Show>
-                                    </div>
+                                    </TypeaheadOption>
                                 );
                             }}
                         </For>

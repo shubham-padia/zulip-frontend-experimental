@@ -77,6 +77,53 @@ export function typeahead_option_id(list_id: string, index: number): string {
     return `${list_id}-option-${index}`;
 }
 
+// Keeps the highlighted option in view as the arrow keys move it.
+export function scroll_to_option(list_id: string, index: number): void {
+    document
+        .querySelector(`#${CSS.escape(typeahead_option_id(list_id, index))}`)
+        ?.scrollIntoView({block: "nearest"});
+}
+
+// An option of a list whose field keeps the focus: the pointer
+// highlights it, once it moves, and a click picks it.
+export function TypeaheadOption(props: {
+    list_id: string;
+    index: number;
+    navigation: TypeaheadNavigation;
+    class: JSX.ClassValue;
+    on_pick: () => void;
+    children: JSX.Element;
+}): JSX.Element {
+    return (
+        <div
+            id={typeahead_option_id(props.list_id, props.index)}
+            class={props.class}
+            role="option"
+            aria-selected={props.navigation.active_index() === props.index ? "true" : "false"}
+            onMouseMove={() => {
+                if (!props.navigation.mouse_moved()) {
+                    props.navigation.set_mouse_moved(true);
+                    props.navigation.set_active_index(props.index);
+                }
+            }}
+            onMouseEnter={() => {
+                if (props.navigation.mouse_moved()) {
+                    props.navigation.set_active_index(props.index);
+                }
+            }}
+            // Keep the focus in the field.
+            onMouseDown={(event) => {
+                event.preventDefault();
+            }}
+            onClick={() => {
+                props.on_pick();
+            }}
+        >
+            {props.children}
+        </div>
+    );
+}
+
 export function TypeaheadList<T>(props: {
     id: string;
     label: string;
@@ -92,46 +139,26 @@ export function TypeaheadList<T>(props: {
     placement?: "above" | "below" | "inline";
     class?: string;
 }): JSX.Element {
-    // Keeps the highlighted item in view as the arrow keys move it.
     createEffect(
         () => props.navigation.active_index(),
         (index) => {
-            document
-                .querySelector(`#${CSS.escape(typeahead_option_id(props.id, index))}`)
-                ?.scrollIntoView({block: "nearest"});
+            scroll_to_option(props.id, index);
         },
     );
     return (
         <Show when={props.items.length > 0}>
             <div class={["typeahead-menu", `typeahead-${props.placement ?? "above"}`, props.class]}>
-                <ul id={props.id} class="typeahead-list" role="listbox" aria-label={props.label}>
+                <div id={props.id} class="typeahead-list" role="listbox" aria-label={props.label}>
                     {/* Rows are kept by position: suggestions are rebuilt on
                         each keystroke, as fresh objects for the same items. */}
                     <For each={props.items} keyed={false}>
                         {(item, index) => (
-                            <li
-                                id={typeahead_option_id(props.id, index)}
+                            <TypeaheadOption
+                                list_id={props.id}
+                                index={index}
+                                navigation={props.navigation}
                                 class="typeahead-item"
-                                role="option"
-                                aria-selected={
-                                    props.navigation.active_index() === index ? "true" : "false"
-                                }
-                                onMouseMove={() => {
-                                    if (!props.navigation.mouse_moved()) {
-                                        props.navigation.set_mouse_moved(true);
-                                        props.navigation.set_active_index(index);
-                                    }
-                                }}
-                                onMouseEnter={() => {
-                                    if (props.navigation.mouse_moved()) {
-                                        props.navigation.set_active_index(index);
-                                    }
-                                }}
-                                // Keep the focus in the field.
-                                onMouseDown={(event) => {
-                                    event.preventDefault();
-                                }}
-                                onClick={() => {
+                                on_pick={() => {
                                     props.on_select(item(), index);
                                 }}
                             >
@@ -141,10 +168,10 @@ export function TypeaheadList<T>(props: {
                                         <em class="typeahead-option-label">{option_label()}</em>
                                     )}
                                 </Show>
-                            </li>
+                            </TypeaheadOption>
                         )}
                     </For>
-                </ul>
+                </div>
                 <Show when={props.footer}>
                     {(footer) => <p class="typeahead-footer">{footer()}</p>}
                 </Show>
