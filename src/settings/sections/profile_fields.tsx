@@ -29,6 +29,7 @@ import {SettingsButton} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {read_user_details} from "./people_data.ts";
+import {move_item} from "./profile_field_choices.tsx";
 import type {ProfileField} from "./profile_field_data.ts";
 import {
     MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS,
@@ -37,7 +38,7 @@ import {
     read_profile_fields,
     summary_full_reason,
 } from "./profile_field_data.ts";
-import {AddProfileFieldDialog, EditProfileFieldDialog, move_item} from "./profile_field_form.tsx";
+import {AddProfileFieldDialog, EditProfileFieldDialog} from "./profile_field_form.tsx";
 
 type FieldDialog = {kind: "add"} | {kind: "edit" | "delete"; field_id: number};
 
