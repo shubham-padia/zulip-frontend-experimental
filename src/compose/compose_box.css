@@ -394,6 +394,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    /* With large text, Send may get a line of its own. */
+    justify-content: flex-end;
     gap: 4px 2px;
     min-width: 0;
     padding: 0 7px 7px;
