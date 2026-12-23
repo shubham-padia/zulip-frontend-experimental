@@ -4,7 +4,6 @@
 
 import * as z from "zod/mini";
 
-import {format_recipient_date} from "../../message_feed/time_format.ts";
 import {joined_timestamp, last_active_timestamp} from "../../state/presence.ts";
 import type {AppState, User} from "../../state/types.ts";
 import type {SettingsData} from "../settings_data.ts";
@@ -64,15 +63,6 @@ export function last_active_or_joined_timestamp(
         last_active_timestamp(state, user_id) ??
         (state.has_all_presences ? joined_timestamp(state.users[user_id]) : undefined)
     );
-}
-
-// "Today", "Yesterday", "Jul 27", or "Jul 27, 2016" for another year,
-// as the web app's timerender.render_now.
-export function format_last_active(timestamp: number | undefined, now: Date): string {
-    if (timestamp === undefined) {
-        return "";
-    }
-    return format_recipient_date(timestamp, now, false).text;
 }
 
 // Whether the user matches a filter's text, in their name or their

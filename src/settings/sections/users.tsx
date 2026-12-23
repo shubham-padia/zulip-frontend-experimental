@@ -22,16 +22,10 @@ import {
 
 import {error_text} from "../../api/error_text.ts";
 import {group_setting_value_schema} from "../../api/register.ts";
+import {HelpLink} from "../../controls/help_link.tsx";
+import {relative_time_string} from "../../dates.ts";
 import {$t, intl} from "../../i18n.ts";
-import {
-    CheckIcon,
-    PlusIcon,
-    SendIcon,
-    TrashIcon,
-    UserCogIcon,
-    UserPlusIcon,
-    UserXIcon,
-} from "../../icons.tsx";
+import {CheckIcon, PlusIcon, SendIcon, TrashIcon} from "../../icons.tsx";
 import {can_invite_users} from "../../invite/invite_form.ts";
 import {open_invite_dialog} from "../../invite/invite_state.ts";
 import {SegmentedTabs} from "../../layout/segmented_tabs.tsx";
@@ -42,11 +36,11 @@ import {
     is_organization_admin,
     is_organization_owner,
 } from "../../state/permissions.ts";
+import {presence_status} from "../../state/presence.ts";
 import type {User} from "../../state/types.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
-import {open_user_profile} from "../../user_profile/user_profile_request.ts";
-import {ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
+import {ROLE_GUEST, ROLE_MEMBER, ROLE_OWNER, role_name, role_values} from "../../user_roles.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import type {Invite} from "../api/users.ts";
 import {get_invites, resend_invite, revoke_invite} from "../api/users.ts";
@@ -54,7 +48,6 @@ import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsUserPill} from "../controls/settings_user_pill.tsx";
-import {UserEmail} from "../controls/user_email.tsx";
 import {
     SettingsBanner,
     SettingsButton,
@@ -68,13 +61,13 @@ import {SettingsTable} from "../settings_table.tsx";
 import {create_kept_listing} from "./kept_listing.ts";
 import {
     compare_emails,
-    format_last_active,
     last_active_or_joined_timestamp,
     read_user_details,
     user_matches_text,
 } from "./people_data.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 import {DeactivateUserDialog, ReactivateUserDialog} from "./user_dialogs.tsx";
+import {UserRowMenu} from "./user_row_menu.tsx";
 
 type UserSortKey = "full_name" | "email" | "role" | "last_active";
 type InviteSortKey = "invitee" | "referrer" | "invited" | "expiry_date" | "invited_as";
@@ -86,6 +79,31 @@ const users_tab_keys: readonly UsersTab[] = ["active", "imported", "deactivated"
 function users_tab_of_hash(hash: string): UsersTab {
     const key = section_tab_of_hash(hash);
     return users_tab_keys.find((tab) => tab === key) ?? "active";
+}
+
+// A click anywhere in a row opens the user's card, like one on the
+// name, unless it is on a button or ends a selection of text.
+function open_card_of_row(event: MouseEvent & {currentTarget: HTMLElement}): void {
+    if (
+        (event.target instanceof Element &&
+            event.target.closest("button, .popover-menu") !== null) ||
+        window.getSelection()?.isCollapsed === false
+    ) {
+        return;
+    }
+    event.currentTarget.querySelector<HTMLElement>(".settings-user-pill")?.click();
+}
+
+function InviteButton(): JSX.Element {
+    return (
+        <SettingsButton
+            variant="brand"
+            icon={<PlusIcon class="settings-button-icon" />}
+            on_click={open_invite_dialog}
+        >
+            {$t({defaultMessage: "Invite"})}
+        </SettingsButton>
+    );
 }
 
 type UserDialog = {kind: "deactivate" | "reactivate"; user_id: number};
@@ -153,6 +171,15 @@ function UserList(props: {
     });
     const last_active = (user: User): number | undefined =>
         last_active_or_joined_timestamp(state, user.user_id);
+    const is_active_now = (user: User): boolean =>
+        presence_status(state, user.user_id) === "active";
+    const last_active_text = (user: User): string => {
+        if (is_active_now(user)) {
+            return $t({defaultMessage: "Active now"});
+        }
+        const timestamp = last_active(user);
+        return timestamp === undefined ? "" : relative_time_string(timestamp, now);
+    };
     const compare: Record<UserSortKey, (a: User, b: User) => number> = {
         full_name: (a, b) => compare_text(a.full_name, b.full_name),
         email: compare_emails,
@@ -176,25 +203,32 @@ function UserList(props: {
         {
             label: $t({defaultMessage: "Name"}),
             sort: sort.column("full_name"),
-            class: "people-name-column",
+            second_sort: can_sort_by_email()
+                ? {label: $t({defaultMessage: "Email"}), sort: sort.column("email")}
+                : undefined,
+            class: "user-name-column",
         },
         {
-            label: $t({defaultMessage: "Email"}),
-            ...(can_sort_by_email() && {sort: sort.column("email")}),
-            class: "settings-email-column",
+            label: $t({defaultMessage: "Role"}),
+            sort: sort.column("role"),
+            class: "user-role-column",
         },
-        {label: $t({defaultMessage: "Role"}), sort: sort.column("role")},
         ...(props.kind === "active"
             ? [
                   {
                       label: $t({defaultMessage: "Last active"}),
                       sort: sort.column("last_active"),
-                      class: "people-last-active-column",
+                      class: "user-last-active-column",
                   },
               ]
             : []),
         ...(is_admin()
-            ? [{label: $t({defaultMessage: "Actions"}), class: "settings-actions-column"}]
+            ? [
+                  {
+                      label: <span class="visually-hidden">{$t({defaultMessage: "Actions"})}</span>,
+                      class: "settings-actions-column",
+                  },
+              ]
             : []),
     ]);
     // An owner may be deactivated only by another owner, and not when
@@ -224,29 +258,29 @@ function UserList(props: {
 
     return (
         <div class="users-list">
-            <SettingsListHeader
-                title={title()}
-                help_url={
-                    props.kind === "deactivated"
-                        ? "/help/deactivate-or-reactivate-a-user"
-                        : undefined
-                }
-            >
-                <SettingsSelect
-                    label={$t({defaultMessage: "Filter by role"})}
-                    value={role_filter()}
-                    options={role_options()}
-                    on_change={set_role_filter}
-                />
+            <SettingsListHeader title={undefined}>
+                <Show when={props.kind === "deactivated"}>
+                    <HelpLink url="/help/deactivate-or-reactivate-a-user" />
+                </Show>
                 <SettingsFilterInput
                     value={text()}
                     on_input={set_text}
+                    placeholder={$t({defaultMessage: "Filter users"})}
                     label={
                         props.kind === "deactivated"
                             ? $t({defaultMessage: "Filter deactivated users"})
                             : $t({defaultMessage: "Filter users"})
                     }
                 />
+                <SettingsSelect
+                    label={$t({defaultMessage: "Filter by role"})}
+                    value={role_filter()}
+                    options={role_options()}
+                    on_change={set_role_filter}
+                />
+                <Show when={props.kind === "active" && can_invite_users(state)}>
+                    <InviteButton />
+                </Show>
             </SettingsListHeader>
             <SettingsTable
                 label={title()}
@@ -259,80 +293,62 @@ function UserList(props: {
                     {(user) => (
                         <tr
                             class={[
-                                "settings-table-row",
+                                "settings-table-row user-row",
                                 {
                                     "users-row-changed":
                                         user().is_active === (props.kind === "deactivated"),
                                 },
                             ]}
+                            onClick={open_card_of_row}
                         >
-                            <td class="settings-table-cell people-name-column">
+                            <td class="settings-table-cell user-name-column">
                                 <SettingsUserPill user_id={user().user_id} />
+                                <div dir="ltr" class="user-row-email">
+                                    {user().delivery_email ?? $t({defaultMessage: "Email hidden"})}
+                                </div>
                             </td>
-                            <td
-                                dir="ltr"
-                                class="settings-table-cell settings-email-column settings-table-cell-wide-only"
-                            >
-                                <UserEmail delivery_email={user().delivery_email} />
+                            <td class="settings-table-cell user-role-column">
+                                <span
+                                    class={[
+                                        "user-role",
+                                        {
+                                            "user-role-prominent": user().role < ROLE_MEMBER,
+                                            "user-role-guest": user().role === ROLE_GUEST,
+                                        },
+                                    ]}
+                                >
+                                    {role_name(user().role)}
+                                </span>
                             </td>
-                            <td class="settings-table-cell">{role_name(user().role)}</td>
                             <Show when={props.kind === "active"}>
-                                <td class="settings-table-cell people-last-active-column">
-                                    {format_last_active(last_active(user()), now)}
+                                <td class="settings-table-cell user-last-active-column">
+                                    <span
+                                        class={{
+                                            "user-active-now": is_active_now(user()),
+                                        }}
+                                    >
+                                        {last_active_text(user())}
+                                    </span>
                                 </td>
                             </Show>
                             <Show when={is_admin()}>
                                 <td class="settings-table-cell settings-actions-column">
-                                    <span class="settings-row-actions">
-                                        <SettingsIconButton
-                                            icon={UserCogIcon}
-                                            label={$t({defaultMessage: "Manage user"})}
-                                            on_click={() => {
-                                                if (user().user_id === state.current_user_id) {
-                                                    window.location.hash = "#settings/profile";
-                                                    return;
-                                                }
-                                                open_user_profile(user().user_id, "manage");
-                                            }}
-                                        />
-                                        <Show
-                                            when={user().is_active}
-                                            fallback={
-                                                <SettingsIconButton
-                                                    icon={UserPlusIcon}
-                                                    intent="success"
-                                                    label={$t({defaultMessage: "Reactivate user"})}
-                                                    on_click={() => {
-                                                        props.on_dialog({
-                                                            kind: "reactivate",
-                                                            user_id: user().user_id,
-                                                        });
-                                                    }}
-                                                />
-                                            }
-                                        >
-                                            <SettingsIconButton
-                                                icon={UserXIcon}
-                                                intent="danger"
-                                                label={$t({defaultMessage: "Deactivate"})}
-                                                tooltip={
-                                                    cannot_deactivate(user())
-                                                        ? $t({
-                                                              defaultMessage:
-                                                                  "This user cannot be deactivated.",
-                                                          })
-                                                        : undefined
-                                                }
-                                                disabled={cannot_deactivate(user())}
-                                                on_click={() => {
-                                                    props.on_dialog({
-                                                        kind: "deactivate",
-                                                        user_id: user().user_id,
-                                                    });
-                                                }}
-                                            />
-                                        </Show>
-                                    </span>
+                                    <UserRowMenu
+                                        user={user()}
+                                        cannot_deactivate={cannot_deactivate(user())}
+                                        on_deactivate={() => {
+                                            props.on_dialog({
+                                                kind: "deactivate",
+                                                user_id: user().user_id,
+                                            });
+                                        }}
+                                        on_reactivate={() => {
+                                            props.on_dialog({
+                                                kind: "reactivate",
+                                                user_id: user().user_id,
+                                            });
+                                        }}
+                                    />
                                 </td>
                             </Show>
                         </tr>
@@ -452,20 +468,14 @@ function InvitationList(): JSX.Element {
                     {$t({defaultMessage: "You can only view or manage invitations that you sent."})}
                 </SettingsBanner>
             </Show>
-            <SettingsListHeader title={$t({defaultMessage: "Invitations"})}>
+            <SettingsListHeader title={undefined}>
                 <SettingsFilterInput
                     value={text()}
                     on_input={set_text}
-                    label={$t({defaultMessage: "Filter invitations"})}
+                    placeholder={$t({defaultMessage: "Filter invitations"})}
                 />
                 <Show when={can_invite_users(state)}>
-                    <SettingsButton
-                        variant="quiet"
-                        icon={<PlusIcon class="settings-button-icon" />}
-                        on_click={open_invite_dialog}
-                    >
-                        {$t({defaultMessage: "Invite users to organization"})}
-                    </SettingsButton>
+                    <InviteButton />
                 </Show>
             </SettingsListHeader>
             <Show when={failure()}>
