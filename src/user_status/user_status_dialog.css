@@ -1,38 +1,129 @@
-/* The "Set status" dialog, with a .cin text field and .mi rows for
-   the suggestions. */
+/* The "Set status" dialog: the status as others will see it, a field,
+   and the suggestions as two columns of buttons. */
 
 .user-status-dialog {
-    max-height: min(var(--scaled-px) * 620, calc(100dvh - 100px));
+    --dialog-width: calc(var(--scaled-px) * 440);
+    --color-background-status-preview: light-dark(
+        hsl(220deg 47% 96%),
+        hsl(225deg 22% 21%)
+    );
+    --color-border-status-preview: light-dark(transparent, hsl(226deg 21% 29%));
+    --color-background-status-option: light-dark(
+        hsl(220deg 37% 97%),
+        hsl(222deg 24% 19%)
+    );
+    --color-background-status-option-hover: light-dark(
+        hsl(220deg 38% 94%),
+        hsl(221deg 24% 23%)
+    );
+    --color-background-status-option-chosen: light-dark(
+        hsl(218deg 100% 94%),
+        hsl(222deg 42% 25%)
+    );
+    --color-text-status-option-chosen: light-dark(
+        hsl(219deg 72% 40%),
+        hsl(218deg 100% 83%)
+    );
 
     /* The emoji picker can reach out of the dialog. */
     overflow: visible;
+
+    & .dialog-header {
+        padding-bottom: 14px;
+    }
+
+    & .dialog-title {
+        font-size: calc(var(--scaled-px) * 17);
+    }
+
+    & .dialog-body {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+
+    & .dialog-footer {
+        padding-block: 20px;
+    }
 }
 
-/* The emoji button, the text and the clear button share one field. */
+.user-status-preview {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    background-color: var(--color-background-status-preview);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--color-border-status-preview);
+}
+
+.user-status-preview-picture {
+    flex: none;
+    width: calc(var(--scaled-px) * 40);
+    height: calc(var(--scaled-px) * 40);
+    font-size: calc(var(--scaled-px) * 15);
+    border-radius: 10px;
+}
+
+.user-status-preview-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.user-status-preview-name {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: calc(var(--scaled-px) * 15);
+    font-weight: 600;
+
+    & > bdi {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.user-status-preview-status {
+    min-height: calc(var(--scaled-px) * 20);
+    overflow-wrap: anywhere;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: calc(var(--scaled-px) * 20);
+    color: var(--color-text-muted);
+}
+
+/* The emoji button, the text and the button that empties them share
+   one field. */
 .user-status-field {
     display: flex;
     align-items: center;
-    gap: 4px;
     box-sizing: border-box;
     height: calc(var(--scaled-px) * 40);
     padding: 0 4px;
     background: var(--color-background-input);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--border-radius-field);
-    transition:
-        box-shadow 150ms,
-        border-color 150ms;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    transition: box-shadow 150ms;
 
     &:focus-within {
-        border-color: var(--color-border-input-focus);
-        box-shadow: var(--box-shadow-input-focus);
+        box-shadow: inset 0 0 0 1.5px var(--color-border-input-focus);
+    }
+
+    @media (forced-colors: active) {
+        border: 1px solid FieldText;
+    }
+
+    @media (hover: none) {
+        height: max(44px, var(--scaled-px) * 44);
     }
 }
 
 .user-status-emoji-button {
     width: calc(var(--scaled-px) * 32);
     height: calc(var(--scaled-px) * 32);
-    font-size: calc(var(--scaled-px) * 18);
+    font-size: calc(var(--scaled-px) * 17);
+    border-radius: 6px;
 
     &[aria-expanded="true"] {
         color: var(--color-text-default);
@@ -49,9 +140,9 @@
     flex: 1;
     min-width: 0;
     height: 100%;
-    padding: 0 4px;
+    padding: 0 8px;
     font: inherit;
-    font-size: calc(var(--scaled-px) * 14);
+    font-size: calc(var(--scaled-px) * 15);
     color: var(--color-text-default);
     background: none;
     border: 0;
@@ -68,26 +159,88 @@
     z-index: 1;
 }
 
+.user-status-options-title {
+    margin: 18px 0 8px;
+    font-size: calc(var(--scaled-px) * 13);
+    font-weight: 500;
+    color: var(--color-text-muted);
+}
+
 .user-status-options {
-    display: flex;
-    flex-direction: column;
-    margin: 12px 0 0;
-    font-size: calc(var(--scaled-px) * 14);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
     padding: 0;
+    margin: 0;
     list-style: none;
+
+    & > li {
+        min-width: 0;
+    }
+
+    & > li:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}
+
+.user-status-option {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: calc(var(--scaled-px) * 40);
+    padding: 4px 12px;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 14);
+    color: inherit;
+    text-align: start;
+    cursor: pointer;
+    background-color: var(--color-background-status-option);
+    border: 0;
+    border-radius: 8px;
+    transition: background-color 150ms;
+
+    &:hover {
+        background-color: var(--color-background-status-option-hover);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: var(--focus-ring-outline-offset);
+    }
+
+    &[aria-pressed="true"] {
+        font-weight: 500;
+        color: var(--color-text-status-option-chosen);
+        background-color: var(--color-background-status-option-chosen);
+    }
+
+    @media (hover: none) {
+        min-height: max(44px, var(--scaled-px) * 44);
+    }
+
+    /* So that the longest suggestion stays on one line on phones. */
+    @media (width < 420px) {
+        gap: 8px;
+        padding-inline: 9px;
+    }
 }
 
 .user-status-option-emoji {
     display: grid;
     flex: none;
     place-items: center;
-    width: calc(var(--scaled-px) * 20);
+    width: calc(var(--scaled-px) * 18);
     font-size: calc(var(--scaled-px) * 16);
 }
 
 .user-status-option-text {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+}
+
+/* At the other end from the buttons for the form. */
+.user-status-clear {
+    margin-inline-end: auto;
 }

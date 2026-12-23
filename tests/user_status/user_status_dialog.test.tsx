@@ -184,28 +184,74 @@ describe("UserStatusDialog", () => {
         expect(app.actions.calls).toEqual([]);
     });
 
-    it("moves between the text field and the suggestions with the arrow keys", async () => {
+    it("shows the status as others will see it, following the form", async () => {
         await open_dialog();
-        press(input(), "ArrowDown");
-        expect(document.activeElement).toBe(options()[0]);
-        press(options()[0]!, "ArrowDown");
-        expect(document.activeElement).toBe(options()[1]);
-        press(options()[1]!, "ArrowUp");
-        press(options()[0]!, "ArrowUp");
-        expect(document.activeElement).toBe(input());
-        press(input(), "ArrowUp");
-        expect(document.activeElement).toBe(options().at(-1));
+        const preview = dialog().querySelector(".user-status-preview")!;
+        const name = preview.querySelector(".user-status-preview-name")!;
+        const status = preview.querySelector(".user-status-preview-status")!;
+        expect(text_with_emoji(name)).toBe("Iago");
+        expect(status.textContent).toBe("");
+        options()[2]!.click();
+        flush();
+        expect(text_with_emoji(name)).toBe("Iago🚌");
+        expect(status.textContent).toBe("Commuting");
+        type("Commuting until 10");
+        expect(status.textContent).toBe("Commuting until 10");
     });
 
-    it("clears the status with its clear button", async () => {
+    it("marks the suggestion that the form has", async () => {
+        await open_dialog({
+            status: {text: "Out sick", emoji: {emoji_name: "hurt", emoji_code: "1f915"}},
+        });
+        const chosen = (): string[] =>
+            options()
+                .filter((option) => option.getAttribute("aria-pressed") === "true")
+                .map((option) => text_with_emoji(option));
+        expect(chosen()).toEqual(["🤕Out sick"]);
+        options()[4]!.click();
+        flush();
+        expect(chosen()).toEqual(["🌴Vacationing"]);
+        type("Vacationing in Verona");
+        expect(chosen()).toEqual([]);
+    });
+
+    it("moves between the text field and the suggestions with the arrow keys", async () => {
+        await open_dialog();
+        // 0 is the text field. Up and Down keep to a column.
+        const moves: [string, number][] = [
+            ["ArrowDown", 1],
+            ["ArrowDown", 3],
+            ["ArrowDown", 5],
+            ["ArrowDown", 7],
+            ["ArrowDown", 0],
+            ["ArrowUp", 7],
+            ["ArrowUp", 5],
+            ["ArrowRight", 6],
+            ["ArrowRight", 7],
+            ["ArrowLeft", 6],
+            ["ArrowUp", 4],
+            ["ArrowUp", 2],
+            ["ArrowUp", 0],
+        ];
+        for (const [key, index] of moves) {
+            press(document.activeElement!, key);
+            expect(document.activeElement).toBe([input(), ...options()][index]);
+        }
+        // There, the side keys move the cursor.
+        expect(press(input(), "ArrowRight").defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(input());
+    });
+
+    it("empties the form with the button in the field", async () => {
         const app = await open_dialog({
             status: {text: "Commuting", emoji: {emoji_name: "bus", emoji_code: "1f68c"}},
         });
-        dialog().querySelector<HTMLButtonElement>(".user-status-clear")!.click();
+        dialog().querySelector<HTMLButtonElement>(".user-status-empty")!.click();
         flush();
         expect(input().value).toBe("");
-        expect(dialog().querySelector(".user-status-clear")).toBeNull();
+        expect(dialog().querySelector(".user-status-empty")).toBeNull();
         expect(dialog().querySelector(".user-status-emoji-placeholder")).not.toBeNull();
+        expect(document.activeElement).toBe(input());
         save_button().click();
         await settle();
         expect(app.actions.calls).toEqual([
@@ -214,6 +260,39 @@ describe("UserStatusDialog", () => {
                 {status_text: "", emoji_name: "", emoji_code: "", reaction_type: "unicode_emoji"},
             ],
         ]);
+    });
+
+    it("clears a status that is set at once, with Clear status", async () => {
+        const app = await open_dialog({status: {text: "Commuting"}});
+        dialog().querySelector<HTMLButtonElement>(".user-status-clear")!.click();
+        await settle();
+        expect(app.actions.calls).toEqual([
+            [
+                "update_user_status",
+                {status_text: "", emoji_name: "", emoji_code: "", reaction_type: "unicode_emoji"},
+            ],
+        ]);
+        expect(is_open()).toBe(false);
+    });
+
+    it("offers Clear status only when a status is set", async () => {
+        await open_dialog();
+        type("Away");
+        expect(dialog().querySelector(".user-status-clear")).toBeNull();
+    });
+
+    it("shows why the status could not be cleared, and stays open", async () => {
+        await open_dialog({
+            status: {text: "Commuting"},
+            async update_user_status() {
+                await Promise.resolve();
+                throw new ApiError({msg: "Not now", code: "BAD_REQUEST", http_status: 400});
+            },
+        });
+        dialog().querySelector<HTMLButtonElement>(".user-status-clear")!.click();
+        await settle();
+        expect(dialog().querySelector("[role=alert]")!.textContent).toBe("Not now");
+        expect(is_open()).toBe(true);
     });
 
     it("picks the emoji with the emoji picker", async () => {
