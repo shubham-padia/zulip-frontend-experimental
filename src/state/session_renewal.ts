@@ -30,7 +30,8 @@ export function load_page_params(user_id: number): PageParams | undefined {
 // page may tell something new once an administrator changed the
 // server's settings and restarted it, so it does not wait for a day
 // then.
-// Opens the terms of service if they have yet to accept them.
+// Opens the terms of service if they have yet to accept them, and
+// returns whether it did.
 export async function renew_session(options: {
     user_id: number;
     // In seconds since the epoch.
@@ -38,23 +39,24 @@ export async function renew_session(options: {
     signal: AbortSignal;
     open_page: (path: string) => void;
     on_page_params: (page_params: PageParams) => void;
-}): Promise<void> {
+}): Promise<boolean> {
     const key = storage_key(options.user_id);
     const visited_at = load_saved(key, saved_visit_schema)?.visited_at ?? 0;
     const elapsed_ms = Date.now() - visited_at;
     const restarted_since = options.server_generation * 1000 > visited_at;
     // Negative if the clock was wrong at the time.
     if (elapsed_ms >= 0 && elapsed_ms < RENEW_AFTER_MS && !restarted_since) {
-        return;
+        return false;
     }
     const page = await fetch_server_page(options.signal);
     if (page === undefined) {
-        return;
+        return false;
     }
     if (page.asks_for_terms) {
         options.open_page("/accounts/accept_terms/");
-        return;
+        return true;
     }
     save(key, {visited_at: Date.now(), page_params: page.page_params});
     options.on_page_params(page.page_params);
+    return false;
 }

@@ -31,6 +31,9 @@ import {watch_for_wake} from "./wake_detector.ts";
 
 export type Session = {
     context: AppContextValue;
+    // Settles once the user stays in the app, rather than going to
+    // the terms of service that they have yet to accept.
+    terms_accepted: Promise<undefined>;
     // Stops the event loop, aborts pending requests and deletes the
     // event queue. Settles once the queue is deleted, or could not
     // be.
@@ -103,6 +106,7 @@ function start_spectating(
                 options.on_end("log_in");
             },
         }),
+        terms_accepted: Promise.resolve(undefined),
         async stop() {
             controller.abort();
             await Promise.resolve();
@@ -222,9 +226,11 @@ export async function start_session(
         await actions.wait_for_first_narrow();
         await actions.preload_messages();
     });
+    const {promise: terms_accepted, resolve: on_terms_accepted} =
+        Promise.withResolvers<undefined>();
     run_in_background(async () => {
         await actions.wait_for_first_narrow();
-        await renew_session({
+        const opened_terms = await renew_session({
             user_id: state.current_user_id,
             server_generation: response.server_generation,
             signal: controller.signal,
@@ -237,6 +243,9 @@ export async function start_session(
                 });
             },
         });
+        if (!opened_terms) {
+            on_terms_accepted(undefined);
+        }
     });
 
     const typing_expiry = create_typing_expiry({state, update});
@@ -477,6 +486,7 @@ export async function start_session(
             },
             connection,
         },
+        terms_accepted,
         stop,
     };
 }

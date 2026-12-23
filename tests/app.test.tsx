@@ -94,7 +94,7 @@ beforeEach(() => {
             options,
             stop,
             resolve() {
-                pending.resolve({context, stop});
+                pending.resolve({context, terms_accepted: Promise.resolve(undefined), stop});
             },
             reject: pending.reject,
         });

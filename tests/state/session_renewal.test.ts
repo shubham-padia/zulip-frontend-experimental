@@ -21,8 +21,8 @@ function stub_home_page(answer: () => Response): ReturnType<typeof vi.fn> {
     return fetch_mock;
 }
 
-async function renew(user_id = 11, server_generation = 1700000000): Promise<void> {
-    await renew_session({
+async function renew(user_id = 11, server_generation = 1700000000): Promise<boolean> {
+    return renew_session({
         user_id,
         server_generation,
         signal: new AbortController().signal,
@@ -83,13 +83,15 @@ describe("renew_session", () => {
     });
 
     it("opens the terms of service until the user accepts them", async () => {
-        stub_home_page(() => new Response(terms_page));
-        await renew();
-        await renew();
+        const fetch_mock = stub_home_page(() => new Response(terms_page));
+        expect(await renew()).toBe(true);
+        expect(await renew()).toBe(true);
         expect(open_page.mock.calls).toEqual([
             ["/accounts/accept_terms/"],
             ["/accounts/accept_terms/"],
         ]);
+        fetch_mock.mockResolvedValueOnce(new Response(app_page));
+        expect(await renew()).toBe(false);
     });
 
     it("tries again the next time if the page did not load", async () => {
