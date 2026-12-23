@@ -1038,8 +1038,14 @@ function NarrowFeed(props: {
                 // Near an end of the feed, the row stops short of its
                 // place. Trying again would let the list undo the
                 // user's scrolling: it repeats a scroll when it
-                // measures more blocks soon after.
-                if (Math.abs(delta) < 2 || row_top === previous_row_top) {
+                // measures more blocks soon after. Away from the ends,
+                // a row that is back where it was needs it again, as
+                // the list measured a block late.
+                const room =
+                    delta < 0
+                        ? viewport.scrollTop
+                        : viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop;
+                if (Math.abs(delta) < 2 || (row_top === previous_row_top && room < 2)) {
                     still_frames += 1;
                 } else {
                     still_frames = 0;
