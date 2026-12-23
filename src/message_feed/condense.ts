@@ -133,8 +133,14 @@ export function create_message_condense(
     const elements = new Map<Element, number>();
     const pending_heights = new Map<number, number>();
     let frame: number | undefined;
+    let may_have_resized = false;
+    let resized_height: number | undefined;
     function apply_heights(): void {
         frame = undefined;
+        if (resized_height !== undefined) {
+            set_viewport_height(resized_height);
+            resized_height = undefined;
+        }
         update((draft) => {
             for (const [message_id, height] of pending_heights) {
                 draft.content_heights[message_id] = height;
@@ -151,6 +157,13 @@ export function create_message_condense(
                       if (message_id !== undefined) {
                           pending_heights.set(message_id, entry.contentRect.height);
                       }
+                  }
+                  if (may_have_resized) {
+                      // The layout is up to date here. Asking for the
+                      // height while the rows are drawn would make the
+                      // browser lay out the page once more.
+                      may_have_resized = false;
+                      resized_height = window_height();
                   }
                   frame ??= requestAnimationFrame(apply_heights);
               });
@@ -213,7 +226,8 @@ export function create_message_condense(
             }
             if (elements.size === 0) {
                 window.addEventListener("resize", on_resize);
-                on_resize();
+                // It may have changed while no row was observed.
+                may_have_resized = true;
             }
             elements.set(element, message.id);
             observer.observe(element);
