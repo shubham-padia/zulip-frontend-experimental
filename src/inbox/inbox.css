@@ -38,12 +38,12 @@
         (var(--avatar-size) - var(--scaled-px) * 20) / 2 +
             var(--message-row-column-gap)
     );
-    --inbox-row-padding-inline-end: 14px;
-
     /* A count is easier to match with its topic when it is not at the
        other end of a wide window. */
-    max-width: calc(var(--scaled-px) * 1000);
-    padding-block-start: 10px;
+    --inbox-row-padding-inline-end: max(14px, 100% - var(--scaled-px) * 1000);
+
+    max-width: none;
+    padding-block-start: 8px;
 
     /* Rows go from edge to edge of the sheet. */
     > :is(.inbox-group, .inbox-folder, .inbox-channel-topic-list) {
@@ -291,12 +291,6 @@
 
 .inbox-dm-group .inbox-row-link {
     padding-inline-start: var(--inbox-icon-inline-start);
-}
-
-/* The Inbox view of one channel lists its topics with no header
-   above them, so they need no indent. */
-.inbox-channel-topic-list .inbox-row-link {
-    padding-inline-start: var(--view-page-padding-inline);
 }
 
 .inbox-loading {

@@ -27,6 +27,53 @@
     margin-bottom: 12px;
 }
 
+/* Where there is room, they are at the end of the title row, whose text
+   ends before them, and the list gets their place. Placed on the sheet,
+   they stay there while the view scrolls. */
+@container message-sheet (width >= 45.3333em) {
+    /* 680px at 15px/1em */
+    .inbox-view .view-tools {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: var(--message-row-padding-inline);
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        width: calc(var(--scaled-px) * 380);
+        height: var(--sheet-title-height);
+        margin: 0;
+    }
+
+    .message-sheet:has(> .inbox-view .view-tools) .narrow-title {
+        padding-inline-end: calc(
+            var(--scaled-px) * 396 + var(--message-row-padding-inline)
+        );
+    }
+}
+
+@container message-sheet (width >= 70em) {
+    /* 1050px at 15px/1em */
+    .recent-view .view-tools {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: var(--message-row-padding-inline);
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        width: calc(var(--scaled-px) * 750);
+        height: var(--sheet-title-height);
+        margin: 0;
+    }
+
+    .message-sheet:has(> .recent-view .view-tools) .narrow-title {
+        padding-inline-end: calc(
+            var(--scaled-px) * 766 + var(--message-row-padding-inline)
+        );
+    }
+
+    .recent-view .view-page-content {
+        padding-block-start: 0;
+    }
+}
+
 /* Unread counts are plain numbers, as in the left sidebar. A click
    marks the conversation as read. */
 .view-unread-count {
