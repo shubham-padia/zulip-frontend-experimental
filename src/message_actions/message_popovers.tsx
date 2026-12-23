@@ -640,14 +640,22 @@ function MessageMenu(props: {
     // An item chosen from the keyboard, which clicks without a press,
     // gives the focus back, unless it moved the focus itself, such as
     // to a dialog.
-    function return_focus(event: MouseEvent): void {
+    let focus_opener: (() => void) | undefined;
+    // Before the item acts, which can close the menu for good, and its
+    // props with it.
+    function note_opener(): void {
         const {anchor, message_actions} = props;
+        focus_opener = () => {
+            message_actions.return_focus(anchor);
+        };
+    }
+    function return_focus(event: MouseEvent): void {
         flush();
         if (
             event.detail === 0 &&
             (document.activeElement === null || document.activeElement === document.body)
         ) {
-            message_actions.return_focus(anchor);
+            focus_opener?.();
         }
     }
 
@@ -656,6 +664,7 @@ function MessageMenu(props: {
             <div
                 ref={(element) => {
                     popover = element;
+                    element.addEventListener("click", note_opener, {capture: true});
                 }}
                 class="popover-menu message-menu"
                 data-message-id={props.message.id}
