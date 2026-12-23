@@ -100,15 +100,17 @@ export function build_settings_data(raw: Record<string, unknown>): SettingsData 
     }
     const users = raw["realm_users"];
     if (Array.isArray(users)) {
-        for (const user of users) {
-            const own = own_user_schema.safeParse(user);
-            if (own.success && own.data.user_id === raw["user_id"]) {
-                // As the web app's current_user and people data:
-                // the date the user joined, and their custom profile
-                // field values by field id.
-                data["date_joined"] = own.data.date_joined;
-                data["profile_data"] = own.data.profile_data ?? {};
-            }
+        // Only validates the user's own entry, as there can be very
+        // many others.
+        const own = own_user_schema.safeParse(
+            users.find((user) => is_record(user) && user["user_id"] === raw["user_id"]),
+        );
+        if (own.success) {
+            // As the web app's current_user and people data: the date
+            // the user joined, and their custom profile field values by
+            // field id.
+            data["date_joined"] = own.data.date_joined;
+            data["profile_data"] = own.data.profile_data ?? {};
         }
     }
     return data;
