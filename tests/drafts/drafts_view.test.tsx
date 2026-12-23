@@ -119,6 +119,28 @@ it("lists the current conversation's drafts first, with their recipients", () =>
     );
 });
 
+it("names channels that the user is not subscribed to, or that are archived", () => {
+    const {app} = mount([channel_draft(9, "lunch", "Soup?"), channel_draft(10, "", "Bread?")], {
+        kind: "channel",
+        channel_id: 9,
+    });
+    app.update((draft) => {
+        const {color: _color, ...denmark} = draft.channels[9]!;
+        draft.unsubscribed_channels[9] = denmark;
+        draft.archived_channels[10] = {...draft.channels[10]!, is_archived: true};
+        delete draft.channels[9];
+        delete draft.channels[10];
+    });
+    expect(card_texts(app.container)).toEqual(["Denmarklunch2:05 PM", "Veronageneral chat2:05 PM"]);
+    expect(headings(app.container)).toEqual(["Drafts from #Denmark", "Other drafts"]);
+    // Without access, not even the name is known.
+    app.update((draft) => {
+        delete draft.unsubscribed_channels[9];
+    });
+    expect(card_texts(app.container)).toContain("No channel selectedlunch2:05 PM");
+    expect(headings(app.container)).toEqual([]);
+});
+
 it("tints a card's header as the message feed's", () => {
     const {app} = mount([channel_draft(9, "lunch", "Soup?")]);
     const color = app.state.channels[9]?.color;

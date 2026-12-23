@@ -33,7 +33,7 @@ import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
 import {leave_card_view} from "../routing/history_depth.ts";
 import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel} from "../state/channel_info.ts";
+import {find_channel, subscription_color} from "../state/channel_info.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import {topic_display_name} from "../topics.ts";
 import {is_click_in_message, move_card_focus} from "../views/card_list.ts";
@@ -112,8 +112,14 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
             {(draft) => {
                 const channel = createMemo(() => {
                     const channel_id = draft().channel_id;
-                    return channel_id === undefined ? undefined : state.channels[channel_id];
+                    return channel_id === undefined ? undefined : find_channel(state, channel_id);
                 });
+                const color = (): string | undefined => {
+                    const channel_id = draft().channel_id;
+                    return channel_id === undefined
+                        ? undefined
+                        : subscription_color(state, channel_id);
+                };
                 const topic = createMemo(() => {
                     if (draft().topic !== "") {
                         return {text: draft().topic, empty: false};
@@ -127,7 +133,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                 return (
                     <div
                         class="recipient-header recipient-header-channel draft-card-header"
-                        style={{"--color-recipient-channel": vivid_channel_color(channel()?.color)}}
+                        style={{"--color-recipient-channel": vivid_channel_color(color())}}
                     >
                         <span class="recipient-header-channel-name">
                             <ChannelIcon
@@ -390,9 +396,14 @@ export function DraftsView(props: {
     const compose = compose_controller(state);
     let list_element: HTMLDivElement | undefined;
 
-    const conversation = createMemo(() =>
-        drafts_conversation(compose.snapshot(), props.previous_narrow),
-    );
+    const conversation = createMemo(() => {
+        const current = drafts_conversation(compose.snapshot(), props.previous_narrow);
+        // A channel that the user lost access to has no name for the
+        // heading of its drafts.
+        return current?.kind === "channel" && find_channel(state, current.channel_id) === undefined
+            ? undefined
+            : current;
+    });
     const groups = createMemo(() => group_drafts(drafts.watch_all(), conversation()));
     const all_ids = createMemo(() =>
         [...groups().conversation, ...groups().other].map((entry) => entry.draft_id),
@@ -454,7 +465,7 @@ export function DraftsView(props: {
         }
         const narrow =
             restore_narrow(draft, (channel_id) =>
-                can_use_empty_topic(state, state.channels[channel_id]),
+                can_use_empty_topic(state, find_channel(state, channel_id)),
             ) ?? props.previous_narrow;
         const options = draft_compose_options(
             draft_id,

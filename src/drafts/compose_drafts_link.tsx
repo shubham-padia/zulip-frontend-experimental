@@ -12,6 +12,7 @@ import {compose_drafts} from "../compose/compose_drafts.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {use_app} from "../state/app_context.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 
 import {compose_draft_count, drafts_hash} from "./drafts_data.ts";
@@ -30,7 +31,7 @@ export function use_compose_draft_count(): Accessor<number> {
     const compose = compose_controller(state);
     return () =>
         compose_draft_count(drafts.watch_all(), compose.snapshot(), (channel_id) =>
-            can_use_empty_topic(state, state.channels[channel_id]),
+            can_use_empty_topic(state, find_channel(state, channel_id)),
         );
 }
 
