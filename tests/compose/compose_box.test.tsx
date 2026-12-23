@@ -1608,6 +1608,18 @@ describe("toolbar", () => {
         expect(textarea(container).selectionStart).toBe(4);
     });
 
+    it("starts a mention from its button, after a space", () => {
+        const {container} = mount(topic_narrow);
+        type(textarea(container), "ask them");
+        select(textarea(container), 3, 3);
+        click(container, ".compose-mention-button");
+        expect(textarea(container).value).toBe("ask @ them");
+        expect(textarea(container).selectionStart).toBe(5);
+        select(textarea(container), 0, 3);
+        click(container, ".compose-mention-button");
+        expect(textarea(container).value).toBe("@ @ them");
+    });
+
     it("inserts the emoji that a picker chooses", () => {
         const contexts: EmojiButtonContext[] = [];
         const {container} = mount(topic_narrow, {

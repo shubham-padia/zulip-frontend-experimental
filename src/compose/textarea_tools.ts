@@ -9,6 +9,8 @@ export type TextareaTools = {
     format: (type: FormatType) => void;
     insert_inline: (syntax: string) => void;
     insert_block: (syntax: string, padding_newlines: number) => void;
+    // Writes the character that opens suggestions, such as "@".
+    start_typeahead: (character: string) => void;
 };
 
 export function create_textarea_tools(options: {
@@ -39,6 +41,21 @@ export function create_textarea_tools(options: {
                     textarea,
                     insert_block(textarea_selection(textarea), syntax, padding_newlines),
                 );
+            }
+        },
+        start_typeahead(character) {
+            const textarea = options.get_textarea();
+            if (textarea !== undefined) {
+                const {text, start, end} = textarea_selection(textarea);
+                const before = text.slice(0, start);
+                // It opens none in the middle of a word.
+                const syntax = /\S$/.test(before) ? ` ${character}` : character;
+                const cursor = start + syntax.length;
+                apply_selection(textarea, {
+                    text: before + syntax + text.slice(end),
+                    start: cursor,
+                    end: cursor,
+                });
             }
         },
     };

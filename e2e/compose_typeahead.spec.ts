@@ -140,6 +140,17 @@ test("moves through the emoji picker with the keyboard", async ({page, me}) => {
     await expect(button).toBeFocused();
 });
 
+test("the @ button offers people to mention", async ({page, me}) => {
+    await open_new_topic(page, me, unique_topic("mention button"));
+    const message = page.getByRole("textbox", {name: "Message"});
+    await message.fill("ask");
+    await page.getByRole("button", {name: "Mention someone"}).click();
+    await expect(message).toBeFocused();
+    await message.pressSequentially("Corde");
+    await page.getByRole("option", {name: /^Cordelia/}).click();
+    await expect(message).toHaveValue("ask @**Cordelia, Lear's daughter** ");
+});
+
 test("typing <time opens the time picker", async ({page, me}) => {
     await open_new_topic(page, me, unique_topic("time typeahead"));
     const message = page.getByRole("textbox", {name: "Message"});

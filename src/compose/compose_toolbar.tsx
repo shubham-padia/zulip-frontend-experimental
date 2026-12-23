@@ -7,6 +7,7 @@ import {For, onSettled, untrack} from "solid-js";
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {$t} from "../i18n.ts";
 import {
+    AtSignIcon,
     BoldIcon,
     BulletedListIcon,
     CodeIcon,
@@ -144,6 +145,7 @@ export function ComposeToolbar(props: {
     is_mac: boolean;
     on_format: (type: FormatType) => void;
     on_emoji: (anchor: HTMLButtonElement) => void;
+    on_mention: () => void;
     // What the + menu offers.
     add_options: ComposeToolsOptions;
     // Buttons before the formatting buttons, such as Preview.
@@ -189,6 +191,23 @@ export function ComposeToolbar(props: {
                         }}
                     >
                         <SmileIcon class="compose-toolbar-icon" />
+                    </button>
+                    <button
+                        type="button"
+                        class="compose-toolbar-button compose-mention-button"
+                        aria-label={$t({defaultMessage: "Mention someone"})}
+                        data-tooltip={$t({defaultMessage: "Mention someone"})}
+                        disabled={props.preview_mode}
+                        // Suggestions close when the message loses the
+                        // focus.
+                        onMouseDown={(event) => {
+                            event.preventDefault();
+                        }}
+                        onClick={() => {
+                            props.on_mention();
+                        }}
+                    >
+                        <AtSignIcon class="compose-toolbar-icon" />
                     </button>
                     <For each={format_groups}>
                         {(group) => (

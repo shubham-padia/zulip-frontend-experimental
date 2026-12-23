@@ -648,23 +648,13 @@ export function ComposeBox(props: {
         tools.insert_inline(content_to_add);
     }
 
-    // Writes the character that opens suggestions.
-    function insert_typeahead_start(field: HTMLTextAreaElement, character: string): void {
-        const {text, start, end} = textarea_selection(field);
-        apply_selection(field, {
-            text: text.slice(0, start) + character + text.slice(end),
-            start: start + 1,
-            end: start + 1,
-        });
-    }
-
     function on_emoji_button(anchor: HTMLButtonElement): void {
         if (textarea === undefined) {
             return;
         }
         const field = textarea;
         if (props.on_emoji_button === undefined) {
-            insert_typeahead_start(field, ":");
+            tools.start_typeahead(":");
             return;
         }
         props.on_emoji_button({
@@ -683,9 +673,7 @@ export function ComposeBox(props: {
             return;
         }
         if (tool === "mention") {
-            if (textarea !== undefined) {
-                insert_typeahead_start(textarea, "@");
-            }
+            tools.start_typeahead("@");
             return;
         }
         compose_element?.querySelector<HTMLElement>(".compose-emoji-button")?.click();
@@ -1039,6 +1027,9 @@ export function ComposeBox(props: {
                             is_mac={is_mac}
                             on_format={tools.format}
                             on_emoji={on_emoji_button}
+                            on_mention={() => {
+                                tools.start_typeahead("@");
+                            }}
                             add_options={{
                                 content,
                                 recipient,
