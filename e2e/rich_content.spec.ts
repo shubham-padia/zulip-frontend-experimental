@@ -1,4 +1,4 @@
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {CHANNEL, expect, open_new_topic, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
     get_topic_message_ids,
     send_channel_message,
@@ -78,9 +78,7 @@ for (const {name, command, widget} of [
 ]) {
     test(`${name} sent from compose shows as a widget without a reload`, async ({page, me}) => {
         const topic = unique_topic("widget");
-        await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
-        await open_topic(page, me, topic);
-        await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+        await open_new_topic(page, me, topic);
         await page.getByRole("textbox", {name: "Message"}).fill(command);
         await page.getByRole("button", {name: "Send", exact: true}).click();
 

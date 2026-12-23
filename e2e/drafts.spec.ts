@@ -1,20 +1,11 @@
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {
-    create_channel_draft,
-    delete_draft,
-    get_channel_id,
-    get_drafts,
-    send_channel_message,
-} from "./zulip_api.ts";
+import {CHANNEL, expect, open_new_topic, test, unique_topic} from "./fixtures.ts";
+import {create_channel_draft, delete_draft, get_channel_id, get_drafts} from "./zulip_api.ts";
 
 test.use({user_email: "prospero@zulip.com", viewport: {width: 1440, height: 900}});
 
 test("saves a draft on close, syncs it, restores it and deletes it", async ({page, me}) => {
     const topic = unique_topic("drafts");
-    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
-    await open_topic(page, me, topic);
-    await expect(page.locator(".message-feed").getByText("Start of the topic.")).toBeVisible();
-    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+    await open_new_topic(page, me, topic);
 
     const content = `A draft for ${topic}`;
     const textarea = page.getByRole("textbox", {name: "Message"});

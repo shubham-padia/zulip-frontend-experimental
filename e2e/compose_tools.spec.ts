@@ -1,20 +1,12 @@
 import type {Page} from "@playwright/test";
 
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {
-    type ZulipUser,
-    get_raw_content,
-    get_topic_message_ids,
-    send_channel_message,
-} from "./zulip_api.ts";
+import {CHANNEL, expect, open_new_topic, test, unique_topic} from "./fixtures.ts";
+import {type ZulipUser, get_raw_content, get_topic_message_ids} from "./zulip_api.ts";
 
 test.use({user_email: "AARON@zulip.com"});
 
 async function open_compose(page: Page, me: ZulipUser, topic: string): Promise<void> {
-    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
-    await open_topic(page, me, topic);
-    await expect(page.locator(".message-feed").getByText("Start of the topic.")).toBeVisible();
-    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+    await open_new_topic(page, me, topic);
 }
 
 test("links a URL pasted over selected text", async ({page, me, context}) => {

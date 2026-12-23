@@ -1,4 +1,4 @@
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {CHANNEL, expect, open_new_topic, open_topic, test, unique_topic} from "./fixtures.ts";
 import {send_channel_message} from "./zulip_api.ts";
 
 test.use({user_email: "ZOE@zulip.com"});
@@ -9,9 +9,7 @@ test("expands, maximizes and collapses the compose box", async ({page, me, othel
     // go there, which the full size box must cover.
     const unread_topic = unique_topic("unread elsewhere");
     await send_channel_message(othello, {channel: CHANNEL, topic: unread_topic}, "Unread.");
-    await send_channel_message(me, {channel: CHANNEL, topic}, "Start of the topic.");
-    await open_topic(page, me, topic);
-    await page.getByRole("button", {name: `Message #${CHANNEL} > ${topic}`}).click();
+    await open_new_topic(page, me, topic);
 
     const box = page.locator(".compose-box");
     const textarea = page.getByRole("textbox", {name: "Message"});
