@@ -28,8 +28,9 @@
         }
     }
 
-    /* A dialog's shadow and scrim are gone, so it needs an edge. */
-    :is(dialog, [aria-modal="true"]) {
+    /* The shadow and scrim of a dialog, and of the card to log in, are
+       gone, so they need an edge. */
+    :is(dialog, [aria-modal="true"], .login-card) {
         outline: 1px solid CanvasText;
         outline-offset: -1px;
     }
