@@ -1,10 +1,12 @@
-import {afterEach, expect, it, vi} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../../src/api/client.ts";
 import {
     add_linkifier,
     delete_linkifier,
+    linkify_example,
     read_linkifier_errors,
+    read_linkifiers,
     reorder_linkifiers,
     update_linkifier,
 } from "../../../src/settings/api/linkifiers.ts";
@@ -65,4 +67,37 @@ it("reads what the server says of each field", () => {
     ).toEqual({pattern: "Bad regular expression", __all__: "No"});
     expect(read_linkifier_errors(refusal({}))).toBeUndefined();
     expect(read_linkifier_errors(new TypeError("offline"))).toBeUndefined();
+});
+
+it("reads the register's linkifiers, or none", () => {
+    const linkifier = {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://x/{id}"};
+    expect(read_linkifiers({realm_linkifiers: [linkifier]})).toEqual([linkifier]);
+    expect(read_linkifiers({})).toEqual([]);
+});
+
+describe("linkify_example", () => {
+    it("links the matches of a linkifier, as the server would", () => {
+        expect(
+            linkify_example(
+                "See #2468 and #13.",
+                "#(?P<id>[0-9]+)",
+                "https://github.com/zulip/zulip/issues/{id}",
+            ),
+        ).toEqual([
+            {text: "See "},
+            {text: "#2468", url: "https://github.com/zulip/zulip/issues/2468"},
+            {text: " and "},
+            {text: "#13", url: "https://github.com/zulip/zulip/issues/13"},
+            {text: "."},
+        ]);
+    });
+
+    it("shows text that does not match, or a pattern JavaScript cannot read, as is", () => {
+        expect(linkify_example("nothing", "#(?P<id>[0-9]+)", "https://x/{id}")).toEqual([
+            {text: "nothing"},
+        ]);
+        expect(linkify_example("#1", "(?P<id>[0-9]+", "https://x/{id}")).toEqual([{text: "#1"}]);
+        expect(linkify_example("", "#(?P<id>[0-9]+)", "https://x/{id}")).toEqual([]);
+        expect(linkify_example("ab", "x*", "https://x/")).toEqual([{text: "ab"}]);
+    });
 });
