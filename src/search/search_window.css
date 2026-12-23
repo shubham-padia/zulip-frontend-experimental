@@ -12,7 +12,7 @@
     color: var(--color-text-default);
     background-color: var(--color-background-dialog);
     border: 0;
-    border-radius: 14px;
+    border-radius: var(--border-radius-dialog);
     box-shadow: var(--box-shadow-popover-menu);
 
     &[open] {
