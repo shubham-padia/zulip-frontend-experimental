@@ -32,6 +32,7 @@ it("shows who wrote a quoted message, and when, as the quote's first row", async
     flush();
     expect(app.container.querySelector(".quote-link")).toBe(link);
     expect(link.dataset["time"]).toMatch(/^\d+:00\s[AP]M$/);
+    expect(link.getAttribute("aria-label")).toBe(link.dataset["time"]);
 
     app.update((state) => {
         state.messages[7]!.timestamp = noon - 10 * 86400;

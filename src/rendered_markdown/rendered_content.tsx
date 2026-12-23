@@ -290,6 +290,8 @@ export function RenderedContent(props: {
             for (const {link, time} of quotes) {
                 if (time !== undefined) {
                     link.dataset["time"] = time;
+                    // Without the word that the time takes the place of.
+                    link.setAttribute("aria-label", time);
                 }
             }
         },
