@@ -17,7 +17,7 @@ import {narrow_near_hash} from "../../narrow_url.ts";
 import {find_welcome_bot} from "../../people.ts";
 import {use_app} from "../../state/app_context.ts";
 import {make_narrow_url_context} from "../../state/narrow_url_context.ts";
-import type {AppState} from "../../state/types.ts";
+import type {AppState, ChannelInfo} from "../../state/types.ts";
 import {send_test_welcome_bot_message} from "../api/realm.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
@@ -122,6 +122,38 @@ function BillingSettings(): JSX.Element {
     );
 }
 
+// The channel that one kind of automated message goes to.
+function AnnouncementChannelField(props: {
+    id: string;
+    label: string;
+    help_url?: string;
+    field: RealmField<number>;
+    channels: readonly ChannelInfo[];
+    // Offer private channels only.
+    private_only?: boolean;
+    disabled: boolean;
+}): JSX.Element {
+    return (
+        <SettingsField
+            label={props.label}
+            for_id={props.id}
+            {...(props.help_url !== undefined && {help_url: props.help_url})}
+        >
+            <SettingsDropdown
+                id={props.id}
+                value={props.field.value()}
+                options={announcement_channel_options(
+                    props.channels,
+                    props.field.value(),
+                    props.private_only === true,
+                )}
+                disabled={props.disabled}
+                on_change={props.field.set}
+            />
+        </SettingsField>
+    );
+}
+
 function AutomatedMessages(): JSX.Element {
     const {state} = use_app();
     const permissions = use_realm_permissions();
@@ -166,23 +198,6 @@ function AutomatedMessages(): JSX.Element {
         ...Object.values(state.channels),
         ...Object.values(state.unsubscribed_channels),
     ]);
-    const channel_select = (
-        id: string,
-        label: string,
-        field: RealmField<number>,
-        private_only: boolean,
-        url?: string,
-    ): JSX.Element => (
-        <SettingsField label={label} for_id={id} {...(url !== undefined && {help_url: url})}>
-            <SettingsDropdown
-                id={id}
-                value={field.value()}
-                options={announcement_channel_options(channels(), field.value(), private_only)}
-                disabled={!can_edit()}
-                on_change={field.set}
-            />
-        </SettingsField>
-    );
     return (
         <RealmSubsection
             title={$t({defaultMessage: "Automated messages and emails"})}
@@ -209,31 +224,39 @@ function AutomatedMessages(): JSX.Element {
                     on_change={default_language.set}
                 />
             </SettingsField>
-            {channel_select(
-                "id_realm_moderation_request_channel_id",
-                $t({defaultMessage: "Moderation requests"}),
-                moderation_channel,
-                true,
-                help_url("enable-moderation-requests"),
-            )}
-            {channel_select(
-                "id_realm_new_stream_announcements_stream_id",
-                $t({defaultMessage: "New channel announcements"}),
-                new_channel_announcements,
-                false,
-            )}
-            {channel_select(
-                "id_realm_signup_announcements_stream_id",
-                $t({defaultMessage: "New user announcements"}),
-                signup_announcements,
-                false,
-            )}
-            {channel_select(
-                "id_realm_zulip_update_announcements_stream_id",
-                $t({defaultMessage: "Zulip update announcements"}),
-                update_announcements,
-                false,
-            )}
+            <AnnouncementChannelField
+                id="id_realm_moderation_request_channel_id"
+                label={$t({defaultMessage: "Moderation requests"})}
+                field={moderation_channel}
+                channels={channels()}
+                private_only
+                disabled={!can_edit()}
+                help_url={help_url("enable-moderation-requests")}
+            />
+            <AnnouncementChannelField
+                id="id_realm_new_stream_announcements_stream_id"
+                label={$t({defaultMessage: "New channel announcements"})}
+                field={new_channel_announcements}
+                channels={channels()}
+
+                disabled={!can_edit()}
+            />
+            <AnnouncementChannelField
+                id="id_realm_signup_announcements_stream_id"
+                label={$t({defaultMessage: "New user announcements"})}
+                field={signup_announcements}
+                channels={channels()}
+
+                disabled={!can_edit()}
+            />
+            <AnnouncementChannelField
+                id="id_realm_zulip_update_announcements_stream_id"
+                label={$t({defaultMessage: "Zulip update announcements"})}
+                field={update_announcements}
+                channels={channels()}
+
+                disabled={!can_edit()}
+            />
             <SettingsCheckbox
                 label={$t({defaultMessage: "Send automated messages for channel events"})}
                 help_url={help_url("configure-automated-notices#notices-about-channels")}
@@ -259,6 +282,23 @@ function AutomatedMessages(): JSX.Element {
                 />
             </Show>
         </RealmSubsection>
+    );
+}
+
+// Four of the avatars that new users get.
+function DefaultAvatars(props: {name: "jdenticon" | "gravatar"}): JSX.Element {
+    return (
+        <span class="realm-default-avatars">
+            <For each={[1, 2, 3, 4]}>
+                {(number) => (
+                    <img
+                        class="realm-default-avatar"
+                        src={`/static/images/${props.name}-${number}.png`}
+                        alt=""
+                    />
+                )}
+            </For>
+        </span>
     );
 }
 
@@ -323,23 +363,6 @@ function OnboardingSettings(): JSX.Element {
             : undefined;
     };
 
-    const avatars = (source: string): JSX.Element => {
-        const name = source === "J" ? "jdenticon" : "gravatar";
-        return (
-            <span class="realm-default-avatars">
-                <For each={[1, 2, 3, 4]}>
-                    {(number) => (
-                        <img
-                            class="realm-default-avatar"
-                            src={`/static/images/${name}-${number}.png`}
-                            alt=""
-                        />
-                    )}
-                </For>
-            </span>
-        );
-    };
-
     return (
         <RealmSubsection
             title={$t({defaultMessage: "Onboarding"})}
@@ -362,8 +385,16 @@ function OnboardingSettings(): JSX.Element {
                     label={$t({defaultMessage: "Default profile pictures for new users"})}
                     value={avatar_source.value()}
                     options={[
-                        {value: "J", label: $t({defaultMessage: "Default"}), extra: avatars("J")},
-                        {value: "G", label: $t({defaultMessage: "Gravatar"}), extra: avatars("G")},
+                        {
+                            value: "J",
+                            label: $t({defaultMessage: "Default"}),
+                            extra: <DefaultAvatars name="jdenticon" />,
+                        },
+                        {
+                            value: "G",
+                            label: $t({defaultMessage: "Gravatar"}),
+                            extra: <DefaultAvatars name="gravatar" />,
+                        },
                     ]}
                     disabled={!can_edit()}
                     on_change={avatar_source.set}
