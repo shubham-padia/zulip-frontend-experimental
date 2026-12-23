@@ -126,7 +126,9 @@ describe("PlaygroundSettings", () => {
         expect(inputs[0]!.value).toBe("Go");
 
         fail = false;
-        vi.useFakeTimers();
+        // jsdom's animation frames would stop for the tests after this
+        // one if its interval were faked too.
+        vi.useFakeTimers({toFake: ["setTimeout", "clearTimeout"]});
         form.requestSubmit();
         await vi.advanceTimersByTimeAsync(0);
         flush();
@@ -139,7 +141,7 @@ describe("PlaygroundSettings", () => {
         expect(form.textContent).not.toContain("Custom playground added!");
     });
 
-    it("suggests languages by name and alias, and takes others", () => {
+    it("suggests languages by name and alias, and takes others", async () => {
         // jsdom does not lay out, so it has no scrollIntoView.
         Element.prototype.scrollIntoView = vi.fn();
         rendered = render_with_app(() => <PlaygroundSettings />, {state: playground_state()});
@@ -156,7 +158,12 @@ describe("PlaygroundSettings", () => {
 
         input.click();
         flush();
-        expect(options()).toHaveLength(50);
+        // The ones in view, and then the others.
+        expect(options()).toHaveLength(10);
+        await vi.waitFor(() => {
+            flush();
+            expect(options()).toHaveLength(50);
+        });
         // The languages of the organization's playgrounds come first.
         expect(options()[0]).toBe("Rust (rust, rs)");
 
