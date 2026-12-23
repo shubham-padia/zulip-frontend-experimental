@@ -1,10 +1,13 @@
-/* Laid out as .message-row, so that nothing seems to move when the
-   messages arrive. */
+/* Laid out as .message-row, and from the bottom up as the messages,
+   so that nothing seems to move when they arrive. */
 
 .message-feed-loading {
     display: flex;
+    flex: 1 1 auto;
     flex-direction: column;
+    justify-content: flex-end;
     gap: 18px;
+    min-height: 0;
     padding: 22px 24px;
     overflow: hidden;
 

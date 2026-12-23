@@ -82,7 +82,7 @@ describe("EndOfResultsNotice", () => {
         expect(notices[0]!.textContent).toBe(
             "End of results from your message history. Include messages in public channels sent when you weren't subscribed?Expand search",
         );
-        expect(notices[0]!.nextElementSibling?.textContent).toContain("lunch");
+        expect(notices[0]!.parentElement!.nextElementSibling?.textContent).toContain("lunch");
         expect(
             notices[0]!.querySelector(".end-of-results-notice-action")!.getAttribute("href"),
         ).toBe("#narrow/channels/public/search/lunch");
