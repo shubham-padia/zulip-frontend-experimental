@@ -169,7 +169,6 @@ export function FormDialog(props: FormDialogProps): JSX.Element {
                     <Show when={props.hide_cancel !== true}>
                         <Button
                             variant="secondary"
-                            size="small"
                             class="dialog-cancel"
                             onClick={() => {
                                 props.on_close();
@@ -185,7 +184,6 @@ export function FormDialog(props: FormDialogProps): JSX.Element {
                         {(label) => (
                             <Button
                                 variant={props.submit_variant ?? "primary"}
-                                size="small"
                                 type="submit"
                                 class="dialog-submit"
                                 disabled={props.submit_disabled}
