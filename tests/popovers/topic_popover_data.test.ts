@@ -109,7 +109,15 @@ describe("topic_popover_data", () => {
         ]);
     });
 
-    it("has no menu for a channel the user is not subscribed to", () => {
+    it("has the same menu for a channel the user is not subscribed to", () => {
+        const state = make_state(11);
+        const menu = topic_popover_data(state, 9, "lunch", undefined);
+        state.unsubscribed_channels[9] = state.channels[9]!;
+        Reflect.deleteProperty(state.channels, 9);
+        expect(topic_popover_data(state, 9, "lunch", undefined)).toEqual(menu);
+    });
+
+    it("has no menu for a channel the user cannot see", () => {
         expect(topic_popover_data(make_state(11), 99, "lunch", undefined)).toBeUndefined();
     });
 

@@ -9,6 +9,7 @@ import {Show} from "solid-js";
 
 import {MoveForm} from "../message_actions/move_messages_dialog.tsx";
 import {use_app} from "../state/app_context.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import {can_move_topic} from "../state/message_permissions.ts";
 
 import {current_narrow, moving_topic, stop_topic_move} from "./topic_actions.ts";
@@ -18,7 +19,7 @@ export function TopicMoveDialog(): JSX.Element {
     return (
         <Show when={moving_topic()} keyed>
             {(topic) => (
-                <Show when={state.channels[topic.channel_id]}>
+                <Show when={get_channel_info(state, topic.channel_id)}>
                     {(channel) => (
                         <Portal>
                             <MoveForm

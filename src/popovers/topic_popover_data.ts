@@ -9,6 +9,7 @@ import {group_setting_value_schema} from "../api/register.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {is_resolved} from "../resolved_topic.ts";
 import {read_setting, read_user_setting} from "../settings/settings_data.ts";
+import {get_channel_info} from "../state/channel_info.ts";
 import {
     can_delete_topic,
     can_move_topic,
@@ -160,16 +161,15 @@ function read_only_topic_popover_data(
     };
 }
 
-// The menu of a topic of a subscribed or archived channel, or
-// undefined for another channel the user is not subscribed to. The
-// narrow on screen tells whether the topic is empty.
+// The menu of a topic, or undefined if the user cannot see its
+// channel. The narrow on screen tells whether the topic is empty.
 export function topic_popover_data(
     state: AppState,
     channel_id: number,
     topic: string,
     current_narrow: Narrow | undefined,
 ): TopicPopoverData | undefined {
-    const channel = state.channels[channel_id];
+    const channel = get_channel_info(state, channel_id);
     if (channel === undefined) {
         return state.archived_channels[channel_id] === undefined
             ? undefined
@@ -181,7 +181,8 @@ export function topic_popover_data(
     const visibility_policy = get_visibility_policy(state, channel_id, topic);
     // As in the web app, "Unmute" is offered only where it differs
     // from the default: in a muted channel, or for an unmuted topic.
-    const offers_unmute = channel.is_muted || visibility_policy === "unmuted";
+    const offers_unmute =
+        state.channels[channel_id]?.is_muted === true || visibility_policy === "unmuted";
     const visibility_options: (VisibilityPolicy | undefined)[] = offers_unmute
         ? ["muted", undefined, "unmuted", "followed"]
         : ["muted", undefined, "followed"];

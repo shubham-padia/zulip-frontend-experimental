@@ -30,7 +30,7 @@ import {is_resolving, toggle_topic_resolved} from "../popovers/topic_actions.ts"
 import {is_resolved} from "../resolved_topic.ts";
 import {highlighted_topic_parts} from "../search/search_highlight.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel, subscription_color} from "../state/channel_info.ts";
+import {find_channel, get_channel_info, subscription_color} from "../state/channel_info.ts";
 import {can_resolve_topics, is_topic_editable} from "../state/message_permissions.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -266,9 +266,9 @@ function TopicControls(props: {
 }): JSX.Element {
     const {state, actions} = use_app();
     const message_actions = use_message_actions();
-    const channel = createMemo(() => state.channels[props.message.stream_id]);
-    const is_archived = (): boolean =>
-        state.archived_channels[props.message.stream_id] !== undefined;
+    const subscription = createMemo(() => state.channels[props.message.stream_id]);
+    const is_known_channel = (): boolean =>
+        find_channel(state, props.message.stream_id) !== undefined;
     let menu_button: HTMLButtonElement | undefined;
     const topic = (): {channel_id: number; topic: string} => ({
         channel_id: props.message.stream_id,
@@ -277,7 +277,7 @@ function TopicControls(props: {
     const resolved = (): boolean => is_resolved(props.message.topic);
     // General chat cannot be resolved.
     const may_resolve = (): boolean => {
-        const current = channel();
+        const current = get_channel_info(state, props.message.stream_id);
         return (
             props.message.topic !== "" &&
             current !== undefined &&
@@ -375,7 +375,7 @@ function TopicControls(props: {
             >
                 <LinkIcon class="recipient-header-control-icon" />
             </button>
-            <Show when={!state.is_spectator && channel()}>
+            <Show when={!state.is_spectator && subscription()}>
                 {(current) => (
                     <VisibilityPolicyButton
                         policy={get_visibility_policy(
@@ -397,9 +397,10 @@ function TopicControls(props: {
                     />
                 )}
             </Show>
-            {/* As Zulip's recipient bar, archived channels keep the
-                topic menu, without the visibility policy. */}
-            <Show when={channel() !== undefined || is_archived()}>
+            {/* As Zulip's recipient bar, archived channels, and those
+                the user is not subscribed to, keep the topic menu,
+                without the visibility policy. */}
+            <Show when={is_known_channel()}>
                 <button
                     ref={(element) => {
                         menu_button = element;
