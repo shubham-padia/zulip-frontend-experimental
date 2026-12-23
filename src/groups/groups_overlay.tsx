@@ -8,24 +8,15 @@ import "../channels/channels_overlay.css";
 import "./groups_overlay.css";
 
 import type {JSX} from "@solidjs/web";
-import {
-    Show,
-    createEffect,
-    createMemo,
-    createSignal,
-    createUniqueId,
-    onSettled,
-    untrack,
-} from "solid-js";
+import {Show, createEffect, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
+import {BrowseOverlay} from "../channels/browse_overlay.tsx";
 import {OverlayBackLink} from "../channels/overlay_back_link.tsx";
 import {Button, ButtonLink} from "../controls/button.tsx";
-import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {CheckIcon, CloseIcon, PlusIcon, UserGroupIcon} from "../icons.tsx";
+import {CheckIcon, PlusIcon, UserGroupIcon} from "../icons.tsx";
 import {overlay_shows_both_panes} from "../layout/media_query.ts";
-import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
@@ -365,7 +356,6 @@ function tab_for_group(group: UserGroup, is_member: boolean): GroupsTab {
 
 function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.Element {
     const {state} = use_app();
-    const title_id = createUniqueId();
     const can_create = (): boolean => can_create_user_groups(state);
     const is_creating = (): boolean => props.route.kind === "new" && can_create();
     const active_group = createMemo((): UserGroup | undefined =>
@@ -387,109 +377,77 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
         {equals: (a, b) => a === b},
     );
     return (
-        <OverlayModal
-            class={[
-                "channels-overlay",
-                "groups-overlay",
-                {"channels-overlay-detail-open": active_group() !== undefined},
-            ]}
-            labelled_by={title_id}
-            on_close={props.on_close}
-        >
-            <Show
-                when={is_creating()}
-                fallback={
-                    <div class="channels-overlay-body">
-                        <div class="channels-overlay-list-pane">
-                            <header class="channels-overlay-header">
-                                <h2 id={title_id} class="channels-overlay-title">
-                                    {$t({defaultMessage: "User groups"})}
-                                </h2>
-                                <Show when={can_create()}>
-                                    <ButtonLink
-                                        variant="secondary"
-                                        class="channels-overlay-create"
-                                        href={new_group_hash}
-                                    >
-                                        <PlusIcon class="channels-overlay-create-icon" />
-                                        {$t({defaultMessage: "Create user group"})}
-                                    </ButtonLink>
-                                </Show>
-                            </header>
-                            <GroupList tab={tab()} active_group={active_group()} />
-                        </div>
-                        <div class="channels-overlay-settings-pane">
-                            <Show
-                                when={active_group()}
-                                fallback={
-                                    <div class="channels-overlay-settings-empty">
-                                        <h3 class="channels-overlay-settings-empty-title">
-                                            {$t({defaultMessage: "Group settings"})}
-                                        </h3>
-                                        <p class="channels-overlay-settings-empty-text">
-                                            {props.route.kind === "group"
-                                                ? $t({defaultMessage: "This group does not exist."})
-                                                : $t({
-                                                      defaultMessage:
-                                                          "Select a group to see its settings.",
-                                                  })}
-                                        </p>
-                                        <UpgradeBanner />
-                                        <Show when={!can_create()}>
-                                            <p class="groups-overlay-permission-text">
-                                                {$t({
-                                                    defaultMessage:
-                                                        "You do not have permission to create user groups.",
-                                                })}
-                                            </p>
-                                        </Show>
-                                    </div>
-                                }
-                            >
-                                {(group) => (
-                                    <>
-                                        <OverlayBackLink
-                                            href={groups_tab_hash(tab())}
-                                            label={$t({defaultMessage: "Back"})}
-                                        />
-                                        {/* Another group starts anew, without
-                                            the unsaved changes of this one. */}
-                                        <Show when={group().id} keyed>
-                                            <GroupSettings
-                                                group={group()}
-                                                tab={
-                                                    props.route.kind === "group"
-                                                        ? props.route.settings_tab
-                                                        : "general"
-                                                }
-                                            />
-                                        </Show>
-                                    </>
-                                )}
+        <BrowseOverlay
+            class="groups-overlay"
+            title={$t({defaultMessage: "User groups"})}
+            create_button={
+                <Show when={can_create()}>
+                    <ButtonLink
+                        variant="secondary"
+                        class="channels-overlay-create"
+                        href={new_group_hash}
+                    >
+                        <PlusIcon class="channels-overlay-create-icon" />
+                        {$t({defaultMessage: "Create user group"})}
+                    </ButtonLink>
+                </Show>
+            }
+            list={<GroupList tab={tab()} active_group={active_group()} />}
+            settings={
+                <Show
+                    when={active_group()}
+                    fallback={
+                        <div class="channels-overlay-settings-empty">
+                            <h3 class="channels-overlay-settings-empty-title">
+                                {$t({defaultMessage: "Group settings"})}
+                            </h3>
+                            <p class="channels-overlay-settings-empty-text">
+                                {props.route.kind === "group"
+                                    ? $t({defaultMessage: "This group does not exist."})
+                                    : $t({
+                                          defaultMessage: "Select a group to see its settings.",
+                                      })}
+                            </p>
+                            <UpgradeBanner />
+                            <Show when={!can_create()}>
+                                <p class="groups-overlay-permission-text">
+                                    {$t({
+                                        defaultMessage:
+                                            "You do not have permission to create user groups.",
+                                    })}
+                                </p>
                             </Show>
                         </div>
-                    </div>
-                }
-            >
-                <div class="channels-overlay-panel">
-                    <header class="channels-overlay-header">
-                        <h2 id={title_id} class="channels-overlay-title">
-                            {$t({defaultMessage: "Create user group"})}
-                        </h2>
-                    </header>
-                    <CreateGroupForm />
-                </div>
-            </Show>
-            <IconButton
-                class="channels-overlay-close"
-                label={$t({defaultMessage: "Close"})}
-                icon={CloseIcon}
-                size="large"
-                onClick={() => {
-                    props.on_close();
-                }}
-            />
-        </OverlayModal>
+                    }
+                >
+                    {(group) => (
+                        <>
+                            <OverlayBackLink
+                                href={groups_tab_hash(tab())}
+                                label={$t({defaultMessage: "Back"})}
+                            />
+                            {/* Another group starts anew, without
+                                            the unsaved changes of this one. */}
+                            <Show when={group().id} keyed>
+                                <GroupSettings
+                                    group={group()}
+                                    tab={
+                                        props.route.kind === "group"
+                                            ? props.route.settings_tab
+                                            : "general"
+                                    }
+                                />
+                            </Show>
+                        </>
+                    )}
+                </Show>
+            }
+            detail_open={active_group() !== undefined}
+            creating={is_creating()}
+            create_title={$t({defaultMessage: "Create user group"})}
+            create_form={<CreateGroupForm />}
+            on_close={props.on_close}
+        />
     );
 }
 
