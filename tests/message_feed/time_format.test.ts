@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 
 import {calendar_days_between} from "../../src/dates.ts";
 import {
+    format_compact_time,
     format_exact_time,
     format_full_time,
     format_message_time,
@@ -73,5 +74,16 @@ describe("message times", () => {
         expect(format_message_time(midnight, true)).toBe("00:05");
         expect(format_message_time(midnight, false)).toBe("12:05 AM");
         expect(format_full_time(afternoon, true)).toBe("Monday, July 27, 2026 at 13:05");
+    });
+});
+
+describe("format_compact_time", () => {
+    it("shortens as messages get older", () => {
+        const compact = (time: Date): string => format_compact_time(seconds(time), now, true);
+        expect(compact(new Date(2026, 10, 30, 8, 5))).toBe("08:05");
+        expect(compact(new Date(2026, 10, 29, 23))).toBe("Sun");
+        expect(compact(new Date(2026, 10, 24, 1))).toBe("Tue");
+        expect(compact(new Date(2026, 10, 23, 23))).toBe("Nov 23");
+        expect(compact(new Date(2025, 11, 1))).toBe("Dec 1, 2025");
     });
 });

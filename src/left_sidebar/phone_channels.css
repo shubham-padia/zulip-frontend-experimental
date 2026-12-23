@@ -1,0 +1,123 @@
+/* The screen of a phone's Channels tab. */
+.phone-channels {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+    .phone-channels-tabs {
+        flex: none;
+        align-self: stretch;
+        margin: 8px 16px 10px;
+    }
+
+    .phone-channels-tabs > .segmented-tab {
+        flex: 1;
+        min-height: max(36px, var(--scaled-px) * 36);
+    }
+
+    .left-sidebar-top:not([hidden]) {
+        padding: 0 16px 6px;
+    }
+
+    .left-sidebar-filter {
+        height: max(40px, var(--scaled-px) * 40);
+        border-radius: 10px;
+    }
+
+    .left-sidebar-filter-input {
+        font-size: calc(var(--scaled-px) * 15);
+    }
+}
+
+.phone-channels-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.phone-channels-list:not([hidden]) {
+    flex: 1;
+    min-height: 0;
+}
+
+/* A spectator has no tabs above. */
+.phone-channels-panel:first-child .left-sidebar-top:not([hidden]) {
+    padding-block-start: 10px;
+}
+
+/* The rows of the channels: taller, with each channel's icon on a tile
+   in its color. */
+.left-sidebar-phone {
+    --left-sidebar-row-min-height: max(44px, var(--scaled-px) * 44);
+    --left-sidebar-name-edge: calc(var(--scaled-px) * 30 + 20px);
+
+    .left-sidebar-scroll {
+        /* A .left-sidebar-section-toggle. */
+        --left-sidebar-heading-height: calc(var(--scaled-px) * 38 + 8px);
+        --left-sidebar-heading-gap: 8px;
+    }
+
+    .left-sidebar-section-toggle {
+        min-height: calc(var(--scaled-px) * 38 + 8px);
+        padding-block: 8px 0;
+        font-size: calc(var(--scaled-px) * 13);
+        font-weight: 500;
+    }
+
+    .left-sidebar-row {
+        gap: 12px;
+        font-size: calc(var(--scaled-px) * 16);
+        letter-spacing: -0.011em;
+    }
+
+    .topic-row,
+    .left-sidebar-more-row {
+        font-size: calc(var(--scaled-px) * 15);
+    }
+
+    .channel-row,
+    .topic-row {
+        user-select: none;
+        /* Its long press opens the row's menu. */
+        -webkit-touch-callout: none;
+    }
+
+    .channel-icon {
+        width: calc(var(--scaled-px) * 30);
+        height: calc(var(--scaled-px) * 30);
+        padding: calc(var(--scaled-px) * 7);
+        margin-block: -4px;
+        border-radius: 9px;
+        background-color: light-dark(
+            color-mix(in srgb, var(--color-sidebar-channel) 13%, transparent),
+            color-mix(in srgb, var(--color-sidebar-channel) 24%, transparent)
+        );
+    }
+
+    .channel-muted-icon {
+        flex: none;
+        width: calc(var(--scaled-px) * 16);
+        height: calc(var(--scaled-px) * 16);
+        color: var(--color-text-muted);
+    }
+
+    /* The current channel's row shows its buttons, above its topics. A
+       long press opens the others' menus, whose buttons stay for screen
+       readers. */
+    .channel-item:not(.channel-item-with-topics) {
+        > .channel-row {
+            --covered-row-name-margin: 0px;
+            --covered-unread-count-visibility: visible;
+
+            padding-inline-end: 8px;
+        }
+
+        > .icon-button:not(:focus-visible) {
+            width: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            pointer-events: none;
+        }
+    }
+}

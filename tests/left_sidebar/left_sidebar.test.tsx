@@ -740,18 +740,54 @@ it("goes back up to the direct messages, rather than hiding them", () => {
     expect(scroller.scrollTop).toBe(0);
 });
 
-it("leaves the current view unmarked as a screen of its own", () => {
-    const [marks, set_marks] = createSignal(true);
+it("shows the views without a tab in a row above a phone's channels", () => {
+    const state = make_state();
+    state.scheduled_messages = {};
     const app = render_with_app(
-        () => <LeftSidebar narrow={undefined} hash="#inbox" marks_current_view={marks()} />,
+        () => <LeftSidebar narrow={undefined} hash="#drafts" is_phone_screen />,
+        {state},
+    );
+    dispose = app.dispose;
+    const {container} = app;
+    const views = (): string[] =>
+        [...container.querySelectorAll(".phone-view")].map((view) => view.textContent);
+    expect(views()).toEqual(["Combined feed", "Reactions", "Starred messages", "Drafts"]);
+    expect(container.querySelector(".phone-view[aria-current]")).toBeNull();
+    expect(container.querySelector(".views-section")).toBeNull();
+    expect(container.querySelector(".dm-section")).toBeNull();
+    expect(container.querySelector(".left-sidebar-add-channels-button")).toBeNull();
+
+    app.update((draft) => {
+        draft.navigation_views["narrow/has/reaction/sender/me"] = {
+            fragment: "narrow/has/reaction/sender/me",
+            is_pinned: false,
+            name: null,
+        };
+        draft.starred_message_count = 12;
+    });
+    expect(views()).toEqual(["Combined feed", "Starred messages12", "Drafts", "Reactions"]);
+
+    const filter = container.querySelector<HTMLInputElement>(".left-sidebar-filter-input")!;
+    expect(filter.placeholder).toBe("Filter channels");
+    filter.value = "draft";
+    filter.dispatchEvent(new InputEvent("input", {bubbles: true}));
+    flush();
+    expect(views()).toEqual(["Drafts"]);
+});
+
+it("marks the muted channels of a phone with an icon", () => {
+    const app = render_with_app(
+        () => <LeftSidebar narrow={undefined} hash="#inbox" is_phone_screen />,
         {state: make_state()},
     );
     dispose = app.dispose;
-    const inbox = app.container.querySelector(".view-row[href='#inbox']")!;
-    expect(inbox.getAttribute("aria-current")).toBe("page");
-    set_marks(false);
+    app.container.querySelector<HTMLButtonElement>(".left-sidebar-hidden-channels-toggle")!.click();
     flush();
-    expect(inbox.hasAttribute("aria-current")).toBe(false);
+    expect(
+        [...app.container.querySelectorAll(".channel-row:has(.channel-muted-icon)")].map(
+            (row) => row_text(row).name,
+        ),
+    ).toEqual(["Verona"]);
 });
 
 it("marks the headings that stay at the top while scrolling", () => {

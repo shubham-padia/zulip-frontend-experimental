@@ -110,8 +110,6 @@ export function ViewsSection(props: {
     // A search shows every view it finds.
     is_searching: boolean;
     current_view: BuiltInView | undefined;
-    // Whether the current view's row or icon shows that it is.
-    marks_current_view: boolean;
     collapsed: boolean;
     on_toggle: () => void;
 }): JSX.Element {
@@ -122,8 +120,6 @@ export function ViewsSection(props: {
     const foldable = createMemo(() =>
         props.is_searching ? [] : foldable_views(props.views).map((view) => view.id),
     );
-    const marked_view = (): BuiltInView | undefined =>
-        props.marks_current_view ? props.current_view : undefined;
     const is_folded = (): boolean => foldable().length > 0 && !shows_more();
     // The current view shows even so.
     const shown_views = createMemo((): SidebarView[] =>
@@ -169,16 +165,16 @@ export function ViewsSection(props: {
                 <Show when={props.collapsed}>
                     <CondensedViews
                         views={props.condensed_views}
-                        current_view={marked_view()}
+                        current_view={props.current_view}
                         in_home_view={props.current_view === home_view(state)}
                     />
                 </Show>
             }
             pinned_rows={
-                <Show when={props.views.find((view) => view.id === marked_view())}>
+                <Show when={props.views.find((view) => view.id === props.current_view)}>
                     {(view) => (
                         <ul class="left-sidebar-list">
-                            <ViewRow view={view()} is_current={view().id === marked_view()} />
+                            <ViewRow view={view()} is_current={view().id === props.current_view} />
                         </ul>
                     )}
                 </Show>
@@ -191,7 +187,9 @@ export function ViewsSection(props: {
                 class="left-sidebar-list"
             >
                 <For each={shown_views()} keyed={(view) => view.id}>
-                    {(view) => <ViewRow view={view()} is_current={view().id === marked_view()} />}
+                    {(view) => (
+                        <ViewRow view={view()} is_current={view().id === props.current_view} />
+                    )}
                 </For>
                 <Show when={props.has_more_views && !is_folded()}>
                     <MoreViewsRow />

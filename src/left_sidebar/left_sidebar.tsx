@@ -39,8 +39,10 @@ import {
     FolderMenuButton,
     LeftSidebarMenuButton,
 } from "./left_sidebar_menu_buttons.tsx";
+import {use_long_press_menus} from "./long_press_menus.ts";
 import {use_new_unread_highlight} from "./new_unread_highlight.ts";
 import {open_clicked_channel} from "./open_clicked_channel.ts";
+import {PhoneViews} from "./phone_views.tsx";
 import {create_row_cursor} from "./row_cursor.ts";
 import {use_search_scroll} from "./search_scroll.ts";
 import {SidebarFilter} from "./sidebar_filter.tsx";
@@ -82,10 +84,12 @@ function ChannelSectionActions(props: {
 export function LeftSidebar(props: {
     narrow: Narrow | undefined;
     hash: string;
-    // False where the sidebar is a screen of its own, over the view.
-    marks_current_view?: boolean;
+    // Whether the sidebar is a screen of its own on a phone, where the
+    // direct messages have another.
+    is_phone_screen?: boolean;
 }): JSX.Element {
     const {state, actions} = use_app();
+    const is_phone_screen = (): boolean => props.is_phone_screen === true;
 
     const [search_text, set_search_text] = createSignal("");
     const search_term = createMemo(() => search_text().trim());
@@ -181,6 +185,7 @@ export function LeftSidebar(props: {
     // button to start one, but not when the filter hides them all, nor
     // for spectators.
     const show_dm_section = (): boolean =>
+        !is_phone_screen() &&
         !is_topic_search() &&
         !state.is_spectator &&
         (dm_list().items.length > 0 || dm_list().has_more || search_term() === "");
@@ -238,15 +243,16 @@ export function LeftSidebar(props: {
         more_dms_button?.focus();
     }
 
-    const {current_view, views, has_more_views, condensed_views} = create_sidebar_views({
-        narrow: () => props.narrow,
-        hash: () => props.hash,
-        search_term,
-        title_matches_search,
-    });
+    const {current_view, views, has_more_views, condensed_views, phone_views} =
+        create_sidebar_views({
+            narrow: () => props.narrow,
+            hash: () => props.hash,
+            search_term,
+            title_matches_search,
+        });
 
     const has_matches = (): boolean =>
-        views().length > 0 ||
+        (is_phone_screen() ? phone_views() : views()).length > 0 ||
         show_dm_section() ||
         sections().length > 0 ||
         offers_topic_search(search_term());
@@ -270,6 +276,7 @@ export function LeftSidebar(props: {
     }
 
     const channel_list: ChannelListContextValue = {
+        is_phone_screen,
         narrow: () => props.narrow,
         current_channel_id,
         // As in Zulip, the channel is highlighted unless a topic is.
@@ -294,7 +301,7 @@ export function LeftSidebar(props: {
         }
         return [
             ...(scroll_element?.querySelectorAll<HTMLElement>(
-                ".left-sidebar-row:not(.browse-channels-link), .left-sidebar-section-toggle",
+                ".left-sidebar-row:not(.browse-channels-link), .phone-view, .left-sidebar-section-toggle",
             ) ?? []),
         ].filter(
             (row) =>
@@ -370,6 +377,7 @@ export function LeftSidebar(props: {
     let glide_element: HTMLDivElement | undefined;
     let content_element: HTMLDivElement | undefined;
     use_new_unread_highlight(() => scroll_element);
+    use_long_press_menus(() => (is_phone_screen() ? scroll_element : undefined));
     use_stuck_headings(() => scroll_element);
     const {place_glide} = use_current_row_glide({
         view: () => ({narrow: props.narrow, hash: props.hash}),
@@ -383,7 +391,10 @@ export function LeftSidebar(props: {
             <div
                 class={[
                     "left-sidebar",
-                    {"left-sidebar-topics-zoomed": zoomed_channel() !== undefined},
+                    {
+                        "left-sidebar-topics-zoomed": zoomed_channel() !== undefined,
+                        "left-sidebar-phone": is_phone_screen(),
+                    },
                 ]}
             >
                 <div
@@ -394,8 +405,16 @@ export function LeftSidebar(props: {
                         input_ref={(element) => {
                             filter_input = element;
                         }}
-                        placeholder={$t({defaultMessage: "Filter"})}
-                        label={$t({defaultMessage: "Filter left sidebar"})}
+                        placeholder={
+                            is_phone_screen()
+                                ? $t({defaultMessage: "Filter channels"})
+                                : $t({defaultMessage: "Filter"})
+                        }
+                        label={
+                            is_phone_screen()
+                                ? $t({defaultMessage: "Filter channels"})
+                                : $t({defaultMessage: "Filter left sidebar"})
+                        }
                         hotkey="Q"
                         text={search_text()}
                         on_input={set_search_text}
@@ -406,14 +425,21 @@ export function LeftSidebar(props: {
                         handle_key={cursor.handle_key}
                     />
                     <Show when={!state.is_spectator}>
-                        <AddChannelsButton />
+                        {/* On a phone, the bar has it. */}
+                        <Show when={!is_phone_screen()}>
+                            <AddChannelsButton />
+                        </Show>
                         <LeftSidebarMenuButton set_all_collapsed={collapsed_sections.set_all} />
                     </Show>
                 </div>
                 {/* As in Zulip, the direct messages' heading, with their
                 unread count, stays while the sidebar shows a channel's
                 topics. */}
-                <Show when={zoomed_channel() !== undefined && !state.is_spectator}>
+                <Show
+                    when={
+                        zoomed_channel() !== undefined && !state.is_spectator && !is_phone_screen()
+                    }
+                >
                     <div class="left-sidebar-zoomed-dms">
                         <DmSection
                             narrow={props.narrow}
@@ -504,14 +530,21 @@ export function LeftSidebar(props: {
                                             </span>
                                         </button>
                                     </Show>
-                                    <Show when={views().length > 0 || has_more_views()}>
+                                    <Show when={is_phone_screen() && phone_views().length > 0}>
+                                        <PhoneViews views={phone_views()} />
+                                    </Show>
+                                    <Show
+                                        when={
+                                            !is_phone_screen() &&
+                                            (views().length > 0 || has_more_views())
+                                        }
+                                    >
                                         <ViewsSection
                                             views={views()}
                                             condensed_views={condensed_views()}
                                             has_more_views={has_more_views()}
                                             is_searching={search_term() !== ""}
                                             current_view={current_view()}
-                                            marks_current_view={props.marks_current_view ?? true}
                                             collapsed={is_collapsed("views")}
                                             on_toggle={() => {
                                                 collapsed_sections.toggle("views");

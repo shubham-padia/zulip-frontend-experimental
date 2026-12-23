@@ -38,10 +38,12 @@ export function watch_long_press(
 
     function fire(target: HTMLElement): void {
         cancel();
-        fired = true;
         // A held finger may have started selecting text.
         document.getSelection()?.removeAllRanges();
         on_long_press(target);
+        // Not before, for a press that clicks another element.
+        fired = true;
+        pressing = true;
     }
 
     const on_pointerdown = (event: PointerEvent): void => {

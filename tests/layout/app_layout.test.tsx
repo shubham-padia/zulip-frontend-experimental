@@ -392,6 +392,33 @@ describe("AppLayout", () => {
         expect(container.querySelector(".phone-bar-name")!.textContent).toBe("Denmark");
     });
 
+    it("names the list of a phone's Channels tab, and what its button adds", async () => {
+        const {container} = await render_at("#inbox");
+        const title = (): string | null | undefined => {
+            flush();
+            return container.querySelector(".phone-bar-large-title")?.textContent;
+        };
+        container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!.click();
+        expect(title()).toBe("Channels");
+        const items = (): string[] =>
+            [...container.querySelectorAll(":scope .phone-bar-menu .navbar-menu-item")].map(
+                (item) => item.textContent,
+            );
+        expect(items()).toEqual(["New message", "New direct message", "Browse channels"]);
+        container
+            .querySelectorAll<HTMLButtonElement>(":scope .phone-channels [role=tab]")[1]!
+            .click();
+        expect(title()).toBe("Direct messages");
+        // Remembered for the next time.
+        rendered!.dispose();
+        const again = await render_at("#inbox");
+        again.container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!.click();
+        flush();
+        expect(again.container.querySelector(".phone-bar-large-title")!.textContent).toBe(
+            "Direct messages",
+        );
+    });
+
     it("shows the page of a phone's You tab, and leaves it", async () => {
         const {container} = await render_at("#inbox");
         const tab = [...container.querySelectorAll<HTMLButtonElement>(".phone-tab")].at(-1)!;

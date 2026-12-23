@@ -30,7 +30,12 @@ export type SidebarViews = {
     has_more_views: Accessor<boolean>;
     // Those that show while the section is collapsed.
     condensed_views: Accessor<SidebarView[]>;
+    // On a phone, the views without a tab, the pinned ones first.
+    phone_views: Accessor<SidebarView[]>;
 };
+
+// The views that a phone's tabs lead to.
+const phone_tab_views = new Set<BuiltInView>(["inbox", "recent", "mentions"]);
 
 export function create_sidebar_views(options: {
     // Undefined in a view that is not a narrow, which the location's
@@ -78,5 +83,10 @@ export function create_sidebar_views(options: {
     const has_more_views = (): boolean =>
         options.search_term() === "" && all_views().some((view) => !view.is_pinned);
     const condensed_views = createMemo((): SidebarView[] => primary_condensed_views(all_views()));
-    return {current_view, views, has_more_views, condensed_views};
+    const phone_views = createMemo((): SidebarView[] =>
+        (options.search_term() === "" ? all_views() : views())
+            .filter((view) => !phone_tab_views.has(view.id))
+            .toSorted((view1, view2) => Number(view2.is_pinned) - Number(view1.is_pinned)),
+    );
+    return {current_view, views, has_more_views, condensed_views, phone_views};
 }

@@ -1,8 +1,8 @@
 import {expect, it} from "vitest";
 
-import {get_dm_list} from "../../src/left_sidebar/dm_list_data.ts";
+import {get_dm_list, last_dm} from "../../src/left_sidebar/dm_list_data.ts";
 import type {AppState} from "../../src/state/types.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_direct_message, make_user} from "../fixtures/app_state.ts";
 
 // Iago (11) is the current user. Users 20 to 39 exist too.
 function make_state(fields: Partial<AppState> = {}): AppState {
@@ -230,4 +230,23 @@ it("hides conversations with only muted users, unless current, and names muted u
         "8,12",
         "20",
     ]);
+});
+
+it("finds a conversation's last message, if the app has it", () => {
+    const state = make_state({
+        recent_dm_conversations: {"8": 10, "": 20, "8,12": 30},
+        messages: {
+            10: make_direct_message({id: 10, recipient_ids: [8, 11]}),
+            20: make_direct_message({id: 20, recipient_ids: [11]}),
+        },
+    });
+    expect(last_dm(state, "8")?.id).toBe(10);
+    expect(last_dm(state, "")?.id).toBe(20);
+    expect(last_dm(state, "8,12")).toBeUndefined();
+    expect(last_dm(state, "12")).toBeUndefined();
+    // One being sent is newer.
+    state.messages[10.01] = make_direct_message({id: 10.01, recipient_ids: [8, 11]});
+    state.local_echo_ids = [10.01];
+    expect(last_dm(state, "8")?.id).toBe(10.01);
+    expect(last_dm(state, "")?.id).toBe(20);
 });

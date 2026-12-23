@@ -9,13 +9,18 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createMemo} from "solid-js";
 
 import {ChannelColorIcon} from "../channels/channel_color_icon.tsx";
+import {can_create_channels} from "../channels/channel_permissions.ts";
+import {channels_tab_hash, new_channel_hash} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {
     ArrowLeftIcon,
     EditIcon,
     GearIcon,
+    HashtagIcon,
     LogInIcon,
+    MessageSquareIcon,
     MoreVerticalIcon,
+    PlusIcon,
     UsersIcon,
 } from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
@@ -130,6 +135,50 @@ function ConversationTitle(props: {
     );
 }
 
+// What a phone's Channels tab can add: messages and channels.
+function AddMenu(props: {
+    // Undefined where the view under the screen takes no messages.
+    on_new_message: (() => void) | undefined;
+    on_new_direct_message: () => void;
+}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <NavbarMenu
+            label={$t({defaultMessage: "Add"})}
+            button_class="navbar-icon-button phone-bar-add-button"
+            menu_class="phone-bar-menu"
+            button={<PlusIcon class="app-icon" />}
+        >
+            <Show when={props.on_new_message}>
+                {(on_new_message) => (
+                    <NavbarMenuButton
+                        icon={<EditIcon class="popover-menu-item-icon" />}
+                        label={$t({defaultMessage: "New message"})}
+                        on_click={on_new_message()}
+                    />
+                )}
+            </Show>
+            <NavbarMenuButton
+                icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                label={$t({defaultMessage: "New direct message"})}
+                on_click={props.on_new_direct_message}
+            />
+            <Show when={can_create_channels(state)}>
+                <NavbarMenuLink
+                    href={new_channel_hash}
+                    icon={<PlusIcon class="popover-menu-item-icon" />}
+                    label={$t({defaultMessage: "New channel"})}
+                />
+            </Show>
+            <NavbarMenuLink
+                href={channels_tab_hash("available")}
+                icon={<HashtagIcon class="popover-menu-item-icon" />}
+                label={$t({defaultMessage: "Browse channels"})}
+            />
+        </NavbarMenu>
+    );
+}
+
 export function PhoneBar(props: {
     // The large title of a screen with the tabs, or undefined in a
     // conversation.
@@ -144,6 +193,9 @@ export function PhoneBar(props: {
     history_depth: number;
     can_start_message: boolean;
     on_new_message: () => void;
+    // On the screen of the channels and direct messages, what its button
+    // to add something also makes.
+    on_new_direct_message: (() => void) | undefined;
     // Undefined when the organization has no user list.
     user_list:
         | {
@@ -225,20 +277,34 @@ export function PhoneBar(props: {
                 </button>
             </Show>
             <SearchBox narrow={props.search_narrow} />
-            <Show
-                when={props.title !== undefined && props.can_start_message && !props.is_only_title}
-            >
-                <button
-                    type="button"
-                    class="navbar-icon-button"
-                    aria-label={$t({defaultMessage: "New message"})}
-                    onClick={() => {
-                        props.on_new_message();
-                    }}
+            <Switch>
+                <Match when={props.on_new_direct_message}>
+                    {(on_new_direct_message) => (
+                        <AddMenu
+                            on_new_message={
+                                props.can_start_message ? props.on_new_message : undefined
+                            }
+                            on_new_direct_message={on_new_direct_message()}
+                        />
+                    )}
+                </Match>
+                <Match
+                    when={
+                        props.title !== undefined && props.can_start_message && !props.is_only_title
+                    }
                 >
-                    <EditIcon class="app-icon" />
-                </button>
-            </Show>
+                    <button
+                        type="button"
+                        class="navbar-icon-button"
+                        aria-label={$t({defaultMessage: "New message"})}
+                        onClick={() => {
+                            props.on_new_message();
+                        }}
+                    >
+                        <EditIcon class="app-icon" />
+                    </button>
+                </Match>
+            </Switch>
             <Show
                 when={props.title === undefined}
                 fallback={

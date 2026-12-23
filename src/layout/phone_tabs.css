@@ -41,6 +41,24 @@
     border: 0;
     border-radius: var(--border-radius-button);
     cursor: pointer;
+    user-select: none;
+    /* Its long press opens the view's menu. */
+    -webkit-touch-callout: none;
+}
+
+.phone-tab-item {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+
+    /* For screen readers. A long press opens the menu too. */
+    > .sidebar-popover-trigger:not(:focus-visible) {
+        width: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        pointer-events: none;
+    }
 }
 
 .phone-tab-current {

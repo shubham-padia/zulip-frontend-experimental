@@ -11,6 +11,9 @@ import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {HashtagIcon, navigation_icons} from "../icons.tsx";
+import {use_long_press_menus} from "../left_sidebar/long_press_menus.ts";
+import {SidebarPopoverButton} from "../popovers/sidebar_popover_buttons.tsx";
+import {has_view_menu} from "../popovers/view_popover_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {shared_unread_counts} from "../state/unread_counts.ts";
 
@@ -30,8 +33,9 @@ function TabCount(props: {count: number}): JSX.Element {
     );
 }
 
-// A tab that is a link to a view.
+// A tab that is a link to a view. A long press opens the view's menu.
 function ViewTab(props: {
+    view: "inbox" | "recent" | "mentions";
     href: string;
     label: string;
     icon: Component<{class: string}>;
@@ -40,21 +44,27 @@ function ViewTab(props: {
     current: boolean;
     on_open: () => void;
 }): JSX.Element {
+    const {state} = use_app();
     return (
-        <a
-            class={["phone-tab", {"phone-tab-current": props.current}]}
-            href={props.href}
-            aria-current={props.current ? "page" : undefined}
-            onClick={() => {
-                props.on_open();
-            }}
-        >
-            <span class="phone-tab-icon">
-                {props.icon({class: "app-icon"})}
-                <TabCount count={props.count ?? 0} />
-            </span>
-            {props.label}
-        </a>
+        <span class="phone-tab-item">
+            <a
+                class={["phone-tab", {"phone-tab-current": props.current}]}
+                href={props.href}
+                aria-current={props.current ? "page" : undefined}
+                onClick={() => {
+                    props.on_open();
+                }}
+            >
+                <span class="phone-tab-icon">
+                    {props.icon({class: "app-icon"})}
+                    <TabCount count={props.count ?? 0} />
+                </span>
+                {props.label}
+            </a>
+            <Show when={!state.is_spectator && has_view_menu(state, props.view, 0)}>
+                <SidebarPopoverButton target={{kind: "view", view: props.view}} />
+            </Show>
+        </span>
     );
 }
 
@@ -79,13 +89,19 @@ export function PhoneTabs(props: {
 }): JSX.Element {
     const {state} = use_app();
     const {counts, mentions} = shared_unread_counts(state);
+    let nav: HTMLElement | undefined;
+    use_long_press_menus(() => nav);
     return (
         <nav
+            ref={(element) => {
+                nav = element;
+            }}
             class={["phone-tabs frame-colors", {"phone-tabs-hidden": !props.shown}]}
             aria-label={$t({defaultMessage: "Views"})}
         >
             <Show when={!state.is_spectator}>
                 <ViewTab
+                    view="inbox"
                     href="#inbox"
                     label={$t({defaultMessage: "Inbox"})}
                     icon={navigation_icons.inbox}
@@ -95,6 +111,7 @@ export function PhoneTabs(props: {
                 />
             </Show>
             <ViewTab
+                view="recent"
                 href="#recent"
                 label={$t({defaultMessage: "Recent"})}
                 icon={navigation_icons.recent}
@@ -125,6 +142,7 @@ export function PhoneTabs(props: {
             </button>
             <Show when={!state.is_spectator}>
                 <ViewTab
+                    view="mentions"
                     href="#narrow/is/mentioned"
                     label={$t({defaultMessage: "Mentions"})}
                     icon={navigation_icons.mentions}

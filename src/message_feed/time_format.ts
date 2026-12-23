@@ -55,6 +55,28 @@ export function format_message_time(timestamp: number, twenty_four_hour_time: bo
     return intl.formatTime(new Date(timestamp * 1000), time_format_options(twenty_four_hour_time));
 }
 
+// When a message was sent, in as little room as it takes: the time of
+// today's, the day of the week for the last six days, or the date.
+export function format_compact_time(
+    timestamp: number,
+    now: Date,
+    twenty_four_hour_time: boolean,
+): string {
+    const time = new Date(timestamp * 1000);
+    const days_old = calendar_days_between(time, now);
+    if (days_old <= 0) {
+        return format_message_time(timestamp, twenty_four_hour_time);
+    }
+    if (days_old < 7) {
+        return intl.formatDate(time, {weekday: "short"});
+    }
+    return intl.formatDate(time, {
+        day: "numeric",
+        month: "short",
+        ...(time.getFullYear() !== now.getFullYear() && {year: "numeric"}),
+    });
+}
+
 // The time of a message that another one quotes, with its date unless
 // both are from the same day.
 export function format_quoted_time(

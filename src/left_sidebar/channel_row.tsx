@@ -8,7 +8,7 @@ import {Show, createMemo} from "solid-js";
 import {vivid_channel_color} from "../channel_color.ts";
 import {channel_url_by_user_setting} from "../channels/channel_url.ts";
 import {$t} from "../i18n.ts";
-import {ChannelIcon, SearchIcon} from "../icons.tsx";
+import {BellOffLineIcon, ChannelIcon, SearchIcon} from "../icons.tsx";
 import {narrow_place} from "../narrow_place.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {
@@ -79,6 +79,7 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
                     "is-active": list.is_channel_view(channel().stream_id),
                     "is-muted": channel().is_muted,
                     "has-unread": display().count > 0,
+                    "channel-item-with-topics": shown_topics() !== undefined,
                 },
             ]}
             style={{"--color-sidebar-channel": vivid_channel_color(channel().color)}}
@@ -116,6 +117,9 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
                 >
                     {channel().name}
                 </span>
+                <Show when={list.is_phone_screen() && channel().is_muted}>
+                    <BellOffLineIcon class="channel-muted-icon" />
+                </Show>
                 <CountMarks display={display()} />
             </a>
             <Show when={props.zoomed !== true}>
