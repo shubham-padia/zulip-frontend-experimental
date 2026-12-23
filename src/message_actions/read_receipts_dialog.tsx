@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled, untrack} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
+import {Spinner} from "../controls/spinner.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {Dialog, DialogBody} from "../layout/dialog.tsx";
@@ -170,7 +171,7 @@ function ReadReceiptsContent(props: {
                             fallback={
                                 <Show when={receipts().error === undefined}>
                                     <div class="read-receipts-loading" role="status">
-                                        <span class="read-receipts-spinner" aria-hidden="true" />
+                                        <Spinner />
                                         <span class="visually-hidden">
                                             {$t({defaultMessage: "Loading…"})}
                                         </span>
