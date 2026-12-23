@@ -17,7 +17,7 @@ import {get_channel_info} from "./channel_info.ts";
 import {refresh_narrows} from "./messages.ts";
 import {narrow_terms, place_matches_narrow} from "./narrow_filter.ts";
 import {narrow_key} from "./narrow_key.ts";
-import {is_transient_error, wait_to_retry} from "./retry.ts";
+import {is_rate_limit, is_transient_error, wait_to_retry} from "./retry.ts";
 import type {AppActions, AppState, MarkAllAsReadScope, Message} from "./types.ts";
 import type {UnreadEntry} from "./unread.ts";
 import {
@@ -148,7 +148,9 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
                         if (!is_transient_error(error)) {
                             throw error;
                         }
-                        await wait_to_retry(error, failures, signal, read_flag_changes);
+                        await wait_to_retry(error, failures, signal, {
+                            user_changes: read_flag_changes,
+                        });
                         failures += 1;
                         continue;
                     }
@@ -247,16 +249,17 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
                     signal,
                 });
             } catch (error) {
-                if (error instanceof ApiError && is_transient_error(error)) {
-                    const is_rate_limit = error.http_status === 429;
-                    if (is_rate_limit || failures < max_read_flag_retries) {
-                        await wait_to_retry(error, failures, signal);
-                        if (!is_rate_limit) {
-                            failures += 1;
-                        }
-                        if (!signal.aborted) {
-                            continue;
-                        }
+                if (
+                    error instanceof ApiError &&
+                    is_transient_error(error) &&
+                    (is_rate_limit(error) || failures < max_read_flag_retries)
+                ) {
+                    await wait_to_retry(error, failures, signal);
+                    if (!is_rate_limit(error)) {
+                        failures += 1;
+                    }
+                    if (!signal.aborted) {
+                        continue;
                     }
                 }
                 if (shows_progress) {
@@ -419,7 +422,9 @@ export function create_unread_ops(context: ActionContext): UnreadOps {
                             }
                             // As the web app's message_flags.ts, keep
                             // what the user already sees as read.
-                            await wait_to_retry(error, failures, signal, read_flag_changes);
+                            await wait_to_retry(error, failures, signal, {
+                                user_changes: read_flag_changes,
+                            });
                             failures += 1;
                             continue;
                         }
