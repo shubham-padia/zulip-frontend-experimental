@@ -10,7 +10,7 @@
 import "./search_window.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
+import {Show, createSignal, createUniqueId, onSettled, untrack} from "solid-js";
 
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
@@ -77,9 +77,9 @@ export function SearchWindow(props: {
     // for the pills, unless the arrow keys or the mouse moved the
     // highlight.
     const base_navigation = create_typeahead_navigation(options);
-    const [key_moved, set_key_moved] = createSignal(false);
-    createEffect(options, () => {
-        set_key_moved(false);
+    const [key_moved, set_key_moved] = createSignal(() => {
+        options();
+        return false;
     });
     const highlighting = (): boolean =>
         text() !== "" || key_moved() || base_navigation.mouse_moved();
