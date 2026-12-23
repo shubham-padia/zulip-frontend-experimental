@@ -8,6 +8,7 @@ import type {IconComponent} from "../icons.tsx";
 import {LogInIcon, PanelLeftIcon, UsersIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {SearchBox} from "../search/search_box.tsx";
+import type {SearchContents} from "../search/search_contents.ts";
 import {use_app} from "../state/app_context.ts";
 
 import {GearMenu, HelpMenu} from "./navbar_menus.tsx";
@@ -50,6 +51,7 @@ function SidebarToggleButton(props: {
 export function Navbar(props: {
     // Undefined for a view that is not a narrow.
     narrow: Narrow | undefined;
+    on_search: (start: SearchContents) => void;
     loads_appearance_controls: boolean;
     left_sidebar_open: boolean;
     left_sidebar_id: string;
@@ -91,7 +93,7 @@ export function Navbar(props: {
                     />
                     <RealmBrand />
                 </div>
-                <SearchBox narrow={props.narrow} />
+                <SearchBox narrow={props.narrow} on_open={props.on_search} />
                 <div class="app-navbar-right">
                     <Show when={state.is_spectator}>
                         <button

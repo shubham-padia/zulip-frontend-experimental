@@ -39,6 +39,7 @@ import {create_steps_to_view_before} from "../routing/history_depth.ts";
 import {follow_moved_links} from "../routing/moved_links.ts";
 import {create_narrow_route, create_shown_route} from "../routing/narrow_route.ts";
 import {ScheduledMessagesIndicator} from "../scheduled_messages/scheduled_messages_indicator.tsx";
+import {create_search_window} from "../search/create_search_window.tsx";
 import {create_settings_route} from "../settings/settings_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -137,6 +138,7 @@ export function AppLayout(): JSX.Element {
     // What the whole sheet shows: with a conversation beside the Inbox,
     // that is the Inbox.
     const main_narrow = createMemo(() => (opens_beside() ? undefined : narrow()));
+    const search_window = create_search_window(main_narrow);
     const main_view = createMemo(() => (is_from_inbox() && !opens_beside() ? undefined : view()));
     // The left sidebar marks the Inbox, where the user is.
     const sidebar_narrow = (): Narrow | undefined =>
@@ -315,6 +317,7 @@ export function AppLayout(): JSX.Element {
                 fallback={
                     <Navbar
                         narrow={main_narrow()}
+                        on_search={search_window.open}
                         loads_appearance_controls={overlays_wanted()}
                         left_sidebar_open={sidebars.is_shown("left")}
                         left_sidebar_id={left_sidebar_id}
@@ -347,6 +350,7 @@ export function AppLayout(): JSX.Element {
                     narrow={main_narrow() ?? channel_topics_narrow()}
                     view_name={phone_view_name()}
                     search_narrow={main_narrow()}
+                    on_search={search_window.open}
                     steps_to_view_before={steps_to_view_before()}
                     can_start_message={
                         has_compose_box() && !state.is_spectator && open_overlay() !== "right"
@@ -569,6 +573,7 @@ export function AppLayout(): JSX.Element {
                     }}
                 />
             </Show>
+            {search_window.view()}
             <DraftSavedNotice />
             <Show when={overlays_wanted()}>
                 <OverlayLayer settings={settings} view={view()} />

@@ -2,6 +2,7 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {Narrow} from "../../src/narrow_url.ts";
+import {create_search_window} from "../../src/search/create_search_window.tsx";
 import {format_date_operand} from "../../src/search/date_suggestions.ts";
 import {SearchBox} from "../../src/search/search_box.tsx";
 import {term_without_user} from "../../src/search/search_pill.tsx";
@@ -32,7 +33,18 @@ async function settle(): Promise<void> {
 }
 
 function render_box(narrow: Narrow | undefined, state = make_app_state()): HTMLElement {
-    rendered = render_with_app(() => <SearchBox narrow={narrow} />, {state});
+    rendered = render_with_app(
+        () => {
+            const search_window = create_search_window(() => narrow);
+            return (
+                <>
+                    <SearchBox narrow={narrow} on_open={search_window.open} />
+                    {search_window.view()}
+                </>
+            );
+        },
+        {state},
+    );
     return rendered.container;
 }
 

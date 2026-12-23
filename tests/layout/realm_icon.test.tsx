@@ -57,6 +57,7 @@ describe("Navbar", () => {
             () => (
                 <Navbar
                     narrow={undefined}
+                    on_search={vi.fn()}
                     loads_appearance_controls={false}
                     left_sidebar_open={false}
                     left_sidebar_id="left"

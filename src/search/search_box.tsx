@@ -1,11 +1,11 @@
 // The navbar's search bar. It shows the search of the current view,
-// as the web app's, and opens the window where the user searches: "/"
-// and Ctrl+K open it empty, and a click with the current search in it.
+// as the web app's, and a click opens the window where the user
+// searches with it.
 
 import "./search_box.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createMemo, createSignal} from "solid-js";
+import {For, Show, createMemo} from "solid-js";
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -23,15 +23,14 @@ import {ExitSearchButton, OpenSearchButton} from "./search_box_buttons.tsx";
 import {contents_from_suggestions, empty_contents} from "./search_contents.ts";
 import type {SearchContents} from "./search_contents.ts";
 import {SearchPillContent} from "./search_pill.tsx";
-import {SearchWindow} from "./search_window.tsx";
 
-export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
+export function SearchBox(props: {
+    narrow: Narrow | undefined;
+    // Opens the search window with these contents.
+    on_open: (start: SearchContents) => void;
+}): JSX.Element {
     const {state} = use_app();
     const context = make_narrow_url_context(state);
-    // What the window starts with, while it is open.
-    const [opened_with, set_opened_with] = createSignal<SearchContents>();
-    // What had the focus before the window took it.
-    let opener: Element | null = null;
 
     // A search stays in the search bar, as in the web app. Other views
     // show in the title.
@@ -67,44 +66,6 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         window.location.hash = searched_view_hash() ?? home_view_hash(state);
     }
 
-    function open(start: SearchContents): void {
-        opener = document.activeElement;
-        set_opened_with(start);
-    }
-
-    function close(reason: "narrowed" | "cancelled"): void {
-        set_opened_with(undefined);
-        const focused_before = opener;
-        opener = null;
-        if (reason === "cancelled") {
-            // Once the window is gone, as it keeps the focus in it.
-            queueMicrotask(() => {
-                if (focused_before instanceof HTMLElement && focused_before.isConnected) {
-                    focused_before.focus({preventScroll: true});
-                }
-            });
-        }
-    }
-
-    // As the web app's hotkey.ts, "/" opens the search, except while
-    // typing, and Ctrl+K (Cmd+K on a Mac) even then.
-    use_hotkeys({
-        keys: ["/"],
-        priority: hotkey_priority.app,
-        run() {
-            open(empty_contents);
-            return true;
-        },
-    });
-    use_hotkeys({
-        keys: ["Ctrl+K", "Cmd+K"],
-        priority: hotkey_priority.app,
-        while_typing: true,
-        run() {
-            open(empty_contents);
-            return true;
-        },
-    });
     // From the results, Esc goes back to the view that was searched.
     use_hotkeys({
         keys: ["Escape"],
@@ -123,7 +84,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         <div class="search-box">
             <OpenSearchButton
                 on_click={() => {
-                    open(empty_contents);
+                    props.on_open(empty_contents);
                 }}
             />
             <div class="search-box-field">
@@ -132,7 +93,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                     class="search-box-button"
                     aria-haspopup="dialog"
                     onClick={() => {
-                        open(contents());
+                        props.on_open(contents());
                     }}
                 >
                     <SearchIcon class="search-box-icon" />
@@ -165,15 +126,6 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                     <ExitSearchButton on_click={exit_search} />
                 </Show>
             </div>
-            <Show when={opened_with()}>
-                {(initial_contents) => (
-                    <SearchWindow
-                        narrow={props.narrow}
-                        initial_contents={initial_contents()}
-                        on_close={close}
-                    />
-                )}
-            </Show>
         </div>
     );
 }
