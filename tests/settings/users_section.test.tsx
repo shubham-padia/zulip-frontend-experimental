@@ -2,11 +2,13 @@ import {flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {close_invite_dialog, is_invite_dialog_open} from "../../src/invite/invite_state.ts";
+import {toggle_card} from "../../src/popovers/popover_state.ts";
 import {UsersSection} from "../../src/settings/sections/users.tsx";
 import type {AppState} from "../../src/state/types.ts";
 import {modal_request, set_modal_request} from "../../src/user_profile/user_profile_request.ts";
 import {make_app_state, make_user} from "../fixtures/app_state.ts";
 import {json_response, stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
+import {stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -19,6 +21,7 @@ beforeEach(() => {
     HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
         this.open = false;
     });
+    stub_popover_api();
     window.location.hash = "#organization/users";
 });
 
@@ -80,13 +83,31 @@ function names(container: HTMLElement): string[] {
     );
 }
 
+function row_of(container: HTMLElement, name: string): HTMLElement {
+    return [...container.querySelectorAll<HTMLElement>(":scope tbody tr")].find((row) =>
+        row.textContent.includes(name),
+    )!;
+}
+
+function open_menu(container: HTMLElement, name: string): HTMLElement {
+    row_of(container, name).querySelector<HTMLButtonElement>(".user-row-menu-button")!.click();
+    flush();
+    return container.querySelector<HTMLElement>(".user-row-menu")!;
+}
+
+function menu_item(menu: HTMLElement, label: string): HTMLButtonElement {
+    return [...menu.querySelectorAll<HTMLButtonElement>("[role=menuitem]")].find(
+        (item) => item.textContent === label,
+    )!;
+}
+
 describe("UsersSection", () => {
     it("lists active humans, filters them by role and text, and sorts them", () => {
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
         const container = rendered.container;
         expect(names(container)).toEqual(["Desdemona", "Iago", "King Hamlet", "Polonius"]);
         expect(container.textContent).toContain("hamlet@zulip.com");
-        expect(container.textContent).toContain("(hidden)");
+        expect(container.textContent).toContain("Email hidden");
         expect(container.querySelector("[role=tablist]")!.textContent).not.toContain("Imported");
 
         const role_select = container.querySelector<HTMLSelectElement>(
@@ -128,21 +149,59 @@ describe("UsersSection", () => {
 
     it("disables deactivating an owner for an administrator", () => {
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
-        const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
-            element.textContent.includes("Desdemona"),
+        const menu = open_menu(rendered.container, "Desdemona");
+        const deactivate = menu_item(menu, "Deactivate user");
+        expect(deactivate.ariaDisabled).toBe("true");
+        expect(deactivate.dataset["tooltip"]).toBe("This user cannot be deactivated.");
+        deactivate.click();
+        flush();
+        expect(rendered.container.querySelector("dialog")).toBeNull();
+    });
+
+    it("tells roles and activity, and opens a user's card from anywhere in the row", () => {
+        const state = people_state();
+        state.has_all_presences = true;
+        state.users[8]!.date_joined = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
+        rendered = render_with_app(() => <UsersSection />, {state});
+        const container = rendered.container;
+        const cell = (name: string, column: string): string =>
+            row_of(container, name).querySelector(`.user-${column}-column`)!.textContent;
+        expect(cell("Iago", "role")).toBe("Administrator");
+        expect(cell("Iago", "last-active")).toBe("Active now");
+        // Someone never seen counts from when they joined.
+        expect(cell("King Hamlet", "last-active")).toBe("5 hours ago");
+        expect(row_of(container, "Polonius").querySelector(".user-role-guest")).not.toBeNull();
+
+        const pill = row_of(container, "Polonius").querySelector<HTMLElement>(
+            ".settings-user-pill",
         )!;
-        const deactivate = row.querySelector<HTMLButtonElement>("[aria-label=Deactivate]")!;
-        expect(deactivate.disabled).toBe(true);
-        expect(deactivate.parentElement!.dataset["tooltip"]).toBe(
-            "This user cannot be deactivated.",
-        );
+        expect(pill.ariaExpanded).toBe("false");
+        row_of(container, "Polonius").querySelector<HTMLElement>(".user-role-column")!.click();
+        flush();
+        expect(pill.ariaExpanded).toBe("true");
+        toggle_card({kind: "user_card", user_id: 9}, pill);
+    });
+
+    it("sorts by email from the names' column", () => {
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        const container = rendered.container;
+        const button = [
+            ...container.querySelectorAll<HTMLButtonElement>(
+                ":scope .user-name-column .settings-table-sort-button",
+            ),
+        ][1]!;
+        expect(button.textContent).toBe("Email");
+        button.click();
+        flush();
+        expect(names(container)).toEqual(["King Hamlet", "Iago", "Desdemona", "Polonius"]);
+        expect(button.closest("th")!.ariaSort).toBe("ascending");
     });
 
     it("hides actions from members", () => {
         rendered = render_with_app(() => <UsersSection />, {
             state: people_state({current_user_id: 8}),
         });
-        expect(rendered.container.querySelector("[aria-label='Manage user']")).toBeNull();
+        expect(rendered.container.querySelector(".user-row-menu-button")).toBeNull();
         expect(rendered.container.textContent).not.toContain("Actions");
     });
 
@@ -166,9 +225,7 @@ describe("UsersSection", () => {
             "No deactivated users match your filters.",
         );
         filter_by("");
-        rendered.container
-            .querySelector<HTMLButtonElement>("[aria-label='Reactivate user']")!
-            .click();
+        menu_item(open_menu(rendered.container, "Old Timer"), "Reactivate user").click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain("Reactivate Old Timer");
@@ -187,10 +244,7 @@ describe("UsersSection", () => {
             "/json/users/8": () => success_response({}),
         });
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
-        const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
-            element.textContent.includes("King Hamlet"),
-        )!;
-        row.querySelector<HTMLButtonElement>("[aria-label=Deactivate]")!.click();
+        menu_item(open_menu(rendered.container, "King Hamlet"), "Deactivate user").click();
         flush();
         const dialog = rendered.container.querySelector("dialog")!;
         expect(dialog.textContent).toContain(
@@ -223,7 +277,7 @@ describe("UsersSection", () => {
         expect(names(container)).toEqual(["Desdemona", "Iago", "King Hamlet", "Polonius"]);
         const row = container.querySelector(".users-row-changed")!;
         expect(row.textContent).toContain("King Hamlet");
-        expect(row.querySelector("[aria-label='Reactivate user']")).not.toBeNull();
+        expect(menu_item(open_menu(container, "King Hamlet"), "Reactivate user")).toBeDefined();
         expect(role_options()).toContain("All roles (3)");
 
         window.location.hash = "#organization/users/deactivated";
@@ -269,10 +323,7 @@ describe("UsersSection", () => {
 
     it("manages a user in their profile", () => {
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
-        const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
-            element.textContent.includes("King Hamlet"),
-        )!;
-        row.querySelector<HTMLButtonElement>("[aria-label='Manage user']")!.click();
+        menu_item(open_menu(rendered.container, "King Hamlet"), "Manage user").click();
         flush();
         expect(modal_request()).toEqual({user_id: 8, tab: "manage"});
         expect(window.location.hash).toBe("#organization/users");
@@ -280,10 +331,7 @@ describe("UsersSection", () => {
 
     it("sends yourself to your profile settings", () => {
         rendered = render_with_app(() => <UsersSection />, {state: people_state()});
-        const row = [...rendered.container.querySelectorAll(":scope tbody tr")].find((element) =>
-            element.textContent.includes("Iago"),
-        )!;
-        row.querySelector<HTMLButtonElement>("[aria-label='Manage user']")!.click();
+        menu_item(open_menu(rendered.container, "Iago"), "Manage user").click();
         expect(window.location.hash).toBe("#settings/profile");
     });
 
@@ -376,7 +424,7 @@ describe("UsersSection", () => {
         await settle();
         const invite_button = (): HTMLButtonElement | null =>
             rendered!.container.querySelector(":scope .settings-list-header .action-button");
-        expect(invite_button()!.textContent).toBe("Invite users to organization");
+        expect(invite_button()!.textContent).toBe("Invite");
         invite_button()!.click();
         flush();
         expect(is_invite_dialog_open()).toBe(true);

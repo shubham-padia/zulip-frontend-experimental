@@ -9,17 +9,22 @@ import {Show} from "solid-js";
 import {HelpLink} from "../../controls/help_link.tsx";
 
 export function SettingsListHeader(props: {
-    title: string;
+    // Undefined where tabs beside the filters name the list.
+    title: string | undefined;
     help_url?: string | undefined;
     // Filters and buttons, at the right.
     children?: JSX.Element;
 }): JSX.Element {
     return (
         <div class="settings-list-header">
-            <h2 class="settings-list-title">
-                {props.title}
-                <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
-            </h2>
+            <Show when={props.title}>
+                {(title) => (
+                    <h2 class="settings-list-title">
+                        {title()}
+                        <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
+                    </h2>
+                )}
+            </Show>
             <Show when={props.children}>
                 <div class="settings-list-header-controls">{props.children}</div>
             </Show>

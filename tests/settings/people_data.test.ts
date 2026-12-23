@@ -2,7 +2,6 @@ import {describe, expect, it} from "vitest";
 
 import {
     compare_emails,
-    format_last_active,
     last_active_or_joined_timestamp,
     read_user_details,
     user_matches_text,
@@ -46,12 +45,6 @@ describe("people_data", () => {
         expect(last_active_or_joined_timestamp(state, 11)).toBe(100);
         state.users[11]!.date_joined = "";
         expect(last_active_or_joined_timestamp(state, 11)).toBeUndefined();
-    });
-
-    it("formats the last active date", () => {
-        const now = new Date(2026, 11, 1, 12);
-        expect(format_last_active(undefined, now)).toBe("");
-        expect(format_last_active(now.getTime() / 1000, now)).toBe("Today");
     });
 
     it("filters and sorts users", () => {
