@@ -2,7 +2,11 @@ import type {Page} from "@playwright/test";
 import * as z from "zod/mini";
 
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {send_channel_message, send_direct_message} from "./zulip_api.ts";
+import {
+    mark_direct_messages_as_read,
+    send_channel_message,
+    send_direct_message,
+} from "./zulip_api.ts";
 
 test.use({user_email: "hamlet@zulip.com"});
 
@@ -79,6 +83,9 @@ test("a direct message from another user shows a desktop notification", async ({
     me,
     othello,
 }) => {
+    // A link to a message reads nothing while messages above it are
+    // unread, such as those that other tests sent.
+    await mark_direct_messages_as_read(me);
     await context.grantPermissions(["notifications"]);
     await record_notifications(page);
     const topic = unique_topic("notifications");
