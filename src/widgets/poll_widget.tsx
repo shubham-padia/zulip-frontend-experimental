@@ -131,7 +131,9 @@ export function PollWidget(props: {
                                         }}
                                     />
                                     <span class="poll-check">
-                                        <CheckIcon class="app-icon" />
+                                        <Show when={voted()}>
+                                            <CheckIcon class="app-icon" />
+                                        </Show>
                                     </span>
                                     <span class="poll-option-text">{option().option}</span>{" "}
                                     <span class="poll-voters">

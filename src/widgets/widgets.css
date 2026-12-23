@@ -183,7 +183,7 @@
     box-sizing: border-box;
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
-    color: transparent;
+    color: var(--color-on-action);
     border: 1px solid light-dark(hsl(222deg 9% 54%), hsl(0deg 0% 100% / 40%));
     border-radius: 5px;
 
@@ -194,7 +194,6 @@
     }
 
     .poll-vote-mine > & {
-        color: var(--color-on-action);
         background-color: var(--color-action);
         border-color: var(--color-action);
     }
