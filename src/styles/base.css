@@ -24,8 +24,12 @@ body {
    width in em, which follow the user's font size. At the default size,
    Zulip's md breakpoint, 768px, is 51.2em, and xl, 1200px, is 80em.
    Keep in sync with min_width_query in
-   src/layout/information_density.ts. */
-#app {
+   src/layout/information_density.ts.
+
+   Not while the app loads: the user's font size comes with the app,
+   and Chrome goes on using the font size from before for a container
+   whose width nothing depended on yet. */
+#app:not(:has(> .app-status)) {
     container: app / inline-size;
 }
 

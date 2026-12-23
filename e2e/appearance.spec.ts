@@ -122,19 +122,23 @@ test.describe("with reduced motion", () => {
     });
 });
 
+async function use_font_size(page: Page, font_size_px: number): Promise<void> {
+    await page.route("**/json/register", async (route) => {
+        const response = await route.fetch();
+        const register = z
+            .looseObject({user_settings: z.looseObject({})})
+            .parse(await response.json());
+        register.user_settings["web_font_size_px"] = font_size_px;
+        await route.fulfill({response, json: register});
+    });
+}
+
 for (const [setting_px, time_px] of [
     [12, 8.8],
     [20, 15.2],
-]) {
+] as const) {
     test(`times keep their share of the text's size at ${setting_px}px`, async ({page}) => {
-        await page.route("**/json/register", async (route) => {
-            const response = await route.fetch();
-            const register = z
-                .looseObject({user_settings: z.looseObject({})})
-                .parse(await response.json());
-            register.user_settings["web_font_size_px"] = setting_px;
-            await route.fulfill({response, json: register});
-        });
+        await use_font_size(page, setting_px);
         await page.goto("/#feed");
         await expect(page.locator(".message-feed .message-sender .message-time").first()).toHaveCSS(
             "font-size",
@@ -142,6 +146,17 @@ for (const [setting_px, time_px] of [
         );
     });
 }
+
+test("the user list leaves its room to the messages where large text needs it", async ({page}) => {
+    await use_font_size(page, 20);
+    await page.setViewportSize({width: 1400, height: 900});
+    await page.goto("/#feed");
+    await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
+    await expect(page.getByRole("complementary", {name: "Users"})).toBeHidden();
+    const right_edge = async (selector: string): Promise<number> =>
+        page.locator(selector).evaluate((element) => element.getBoundingClientRect().right);
+    expect(await right_edge(".app-main-column")).toBe(await right_edge(".app-sheet"));
+});
 
 test("prints black on white in the dark theme", async ({page, me}) => {
     const topic = unique_topic("print");
