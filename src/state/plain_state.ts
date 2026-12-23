@@ -8,20 +8,26 @@ import {createMemo, createRoot, deep, merge, runWithOwner} from "solid-js";
 
 import type {AppState} from "./types.ts";
 
+// Works something out from the state once, and again when what it read
+// changes, for everyone who asks.
+export function create_kept<S extends object, T>(work_out: (state: S) => T): (state: S) => T {
+    const kept = new WeakMap<S, () => T>();
+    return (state) => {
+        let value = kept.get(state);
+        if (value === undefined) {
+            // Without an owner, as it outlasts the component that asks
+            // first.
+            value = runWithOwner(null, () => createRoot(() => createMemo(() => work_out(state))));
+            kept.set(state, value);
+        }
+        return value();
+    };
+}
+
 function create_kept_copy<K extends "users" | "presences" | "channels" | "unsubscribed_channels">(
     key: K,
 ): (state: Pick<AppState, K>) => AppState[K] {
-    const copies = new WeakMap<Pick<AppState, K>, () => AppState[K]>();
-    return (state) => {
-        let copy = copies.get(state);
-        if (copy === undefined) {
-            // Without an owner, as it outlasts the component that asks
-            // first.
-            copy = runWithOwner(null, () => createRoot(() => createMemo(() => deep(state[key]))));
-            copies.set(state, copy);
-        }
-        return copy();
-    };
+    return create_kept((state: Pick<AppState, K>) => deep(state[key]));
 }
 
 // The state must be the app's store, as a copy follows only a store's
