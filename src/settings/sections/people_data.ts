@@ -2,70 +2,22 @@
 // zulip/zulip's web/src/settings_users.ts, settings_bots.ts,
 // people.ts and user_sort.ts compute it (Apache-2.0).
 
-import * as z from "zod/mini";
-
 import {joined_timestamp, last_active_timestamp} from "../../state/presence.ts";
 import type {AppState, User} from "../../state/types.ts";
-import type {SettingsData} from "../settings_data.ts";
 
 import {compare_text} from "./table_sort.ts";
-
-// What the settings read of a user that AppState.users does not
-// keep, from register's user lists in the settings data.
-export type UserDetails = {
-    // Custom profile field values, by field id.
-    profile_data: Record<string, string>;
-};
-
-const raw_user_schema = z.object({
-    user_id: z.number(),
-    profile_data: z.optional(z.record(z.string(), z.object({value: z.string()}))),
-});
-
-export function read_user_details(data: SettingsData): Map<number, UserDetails> {
-    const details = new Map<number, UserDetails>();
-    for (const key of ["realm_users", "realm_non_active_users"]) {
-        const users = data[key];
-        if (!Array.isArray(users)) {
-            continue;
-        }
-        for (const user of users) {
-            const parsed = raw_user_schema.safeParse(user);
-            if (!parsed.success) {
-                continue;
-            }
-            details.set(parsed.data.user_id, {
-                profile_data: Object.fromEntries(
-                    Object.entries(parsed.data.profile_data ?? {}).map(([id, datum]) => [
-                        id,
-                        datum.value,
-                    ]),
-                ),
-            });
-        }
-    }
-    return details;
-}
 
 // How many active users have a value in the custom profile field, or
 // one of the given values.
 export function count_users_with_field(
-    state: Pick<AppState, "settings_data" | "users">,
+    state: Pick<AppState, "users">,
     field_id: number,
     values?: ReadonlySet<string>,
 ): number {
-    let count = 0;
-    for (const [user_id, details] of read_user_details(state.settings_data)) {
-        const value = details.profile_data[String(field_id)];
-        if (
-            value !== undefined &&
-            values?.has(value) !== false &&
-            state.users[user_id]?.is_active === true
-        ) {
-            count += 1;
-        }
-    }
-    return count;
+    return Object.values(state.users).filter((user) => {
+        const value = user.profile_data[field_id]?.value;
+        return user.is_active && value !== undefined && values?.has(value) !== false;
+    }).length;
 }
 
 // When the user was last active, in seconds since the epoch. Someone

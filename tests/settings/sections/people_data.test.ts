@@ -2,8 +2,8 @@ import {describe, expect, it} from "vitest";
 
 import {
     compare_emails,
+    count_users_with_field,
     last_active_or_joined_timestamp,
-    read_user_details,
     user_matches_text,
 } from "../../../src/settings/sections/people_data.ts";
 import {is_only_owner} from "../../../src/state/permissions.ts";
@@ -12,25 +12,19 @@ import {make_app_state} from "../../fixtures/app_state.ts";
 import {make_user} from "../../fixtures/example_user.ts";
 
 describe("people_data", () => {
-    it("reads the details of active and deactivated users", () => {
-        const details = read_user_details({
-            realm_users: [
-                {
-                    user_id: 8,
-                    profile_data: {"3": {value: "Rust", rendered_value: "<p>Rust</p>"}},
-                },
-                {user_id: "bad"},
-            ],
-            realm_non_active_users: [{user_id: 9}],
+    it("counts the active users with a value of a profile field", () => {
+        const profile_data = {3: {value: "Rust", rendered_value: null}};
+        const state = make_app_state({
+            users: {
+                8: make_user({user_id: 8, profile_data}),
+                9: make_user({user_id: 9, profile_data: {3: {value: "C", rendered_value: null}}}),
+                10: make_user({user_id: 10, profile_data, is_active: false}),
+                12: make_user({user_id: 12}),
+            },
         });
-        expect(details.get(8)).toEqual({
-            profile_data: {"3": "Rust"},
-        });
-        expect(details.get(9)).toEqual({
-            profile_data: {},
-        });
-        expect(details.size).toBe(2);
-        expect(read_user_details({realm_users: {}}).size).toBe(0);
+        expect(count_users_with_field(state, 3)).toBe(2);
+        expect(count_users_with_field(state, 3, new Set(["Rust"]))).toBe(1);
+        expect(count_users_with_field(state, 4)).toBe(0);
     });
 
     it("finds when a user was last active", () => {

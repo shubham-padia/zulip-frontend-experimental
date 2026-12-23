@@ -9,7 +9,6 @@ import {
     can_edit_profile_field,
     email_not_configured,
     format_date_joined,
-    read_profile_value,
     time_zone_options,
     utc_offset_string,
 } from "../../../src/settings/sections/account_data.ts";
@@ -29,15 +28,6 @@ function state_with(role: number, settings_data: Record<string, unknown> = {}): 
 const field = make_custom_profile_field({id: 4, editable_by_user: false});
 
 describe("custom profile fields", () => {
-    it("reads the user's values", () => {
-        const data = {
-            profile_data: {"4": {value: "1"}, "5": {bad: true}},
-        };
-        expect(read_profile_value(data, 4)).toEqual({value: "1"});
-        expect(read_profile_value(data, 5)).toBeUndefined();
-        expect(read_profile_value({}, 4)).toBeUndefined();
-    });
-
     it("lets administrators edit fields users may not", () => {
         expect(can_edit_profile_field(state_with(400), field)).toBe(false);
         expect(can_edit_profile_field(state_with(400), {...field, editable_by_user: true})).toBe(

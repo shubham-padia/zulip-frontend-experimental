@@ -17,19 +17,6 @@ import {read_setting} from "../settings_data.ts";
 
 import timezone_data from "./timezones.json";
 
-const profile_value_schema = z.object({
-    value: z.string(),
-    rendered_value: z.optional(z.string()),
-});
-export type ProfileValue = z.infer<typeof profile_value_schema>;
-
-// The current user's value for a field, or undefined for none.
-export function read_profile_value(data: SettingsData, field_id: number): ProfileValue | undefined {
-    const profile_data = read_setting(data, "profile_data", z.record(z.string(), z.unknown()));
-    const parsed = profile_value_schema.safeParse(profile_data?.[String(field_id)]);
-    return parsed.success ? parsed.data : undefined;
-}
-
 // Whether the current user may edit a field's value.
 export function can_edit_profile_field(state: AppState, field: CustomProfileField): boolean {
     return is_organization_admin(state) || field.editable_by_user;

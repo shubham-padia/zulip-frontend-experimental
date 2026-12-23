@@ -18,7 +18,7 @@ import {role_name} from "../../user_roles.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
 
-import {format_date_joined, read_profile_value} from "./account_data.ts";
+import {format_date_joined} from "./account_data.ts";
 
 function local_time(time_zone: string): string {
     try {
@@ -66,13 +66,13 @@ export function ProfilePreviewDialog(props: {on_close: () => void}): JSX.Element
     const fields = (): PreviewField[] => {
         const result: PreviewField[] = [];
         for (const field of state.custom_profile_fields) {
-            const value = read_profile_value(state.settings_data, field.id);
+            const value = me()?.profile_data[field.id];
             if (value !== undefined && value.value !== "") {
                 result.push({
                     name: field.name,
                     type: field.type,
                     text: preview_text(field, value.value, state.users),
-                    ...(value.rendered_value !== undefined && {html: value.rendered_value}),
+                    ...(value.rendered_value !== null && {html: value.rendered_value}),
                 });
             }
         }
@@ -101,9 +101,7 @@ export function ProfilePreviewDialog(props: {on_close: () => void}): JSX.Element
                     <div class="profile-preview-field">
                         <dt class="profile-preview-label">{$t({defaultMessage: "Joined"})}</dt>
                         <dd class="profile-preview-value">
-                            {format_date_joined(
-                                read_setting(state.settings_data, "date_joined", z.string()),
-                            )}
+                            {format_date_joined(me()?.date_joined)}
                         </dd>
                     </div>
                     <Show when={time_zone() !== ""}>

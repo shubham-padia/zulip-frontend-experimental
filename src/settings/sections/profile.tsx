@@ -45,7 +45,6 @@ import {
     can_change_name,
     can_edit_profile_field,
     format_date_joined,
-    read_profile_value,
     time_zone_options,
 } from "./account_data.ts";
 import {ProfilePreviewDialog} from "./profile_preview_dialog.tsx";
@@ -93,7 +92,7 @@ function ProfileFieldInput(props: {
     // Memos, as a field takes its value again, over what the user is
     // typing, whenever one of its properties is set.
     const value = createMemo(
-        () => read_profile_value(state.settings_data, props.field.id)?.value ?? "",
+        () => state.users[state.current_user_id]?.profile_data[props.field.id]?.value ?? "",
     );
     const editable = createMemo(() => can_edit_profile_field(state, props.field));
     const save_text = (text: string): void => {
@@ -395,7 +394,7 @@ export function ProfileSection(): JSX.Element {
                     <div class="profile-detail">
                         <dt class="profile-detail-title">{$t({defaultMessage: "Joined:"})}</dt>
                         <dd class="profile-detail-value">
-                            {format_date_joined(read_setting(data(), "date_joined", z.string()))}
+                            {format_date_joined(state.users[state.current_user_id]?.date_joined)}
                         </dd>
                     </div>
                 </dl>

@@ -43,8 +43,17 @@ function fields_state(fields: Partial<AppState> = {}): AppState {
     return make_app_state({
         current_user_id: 11,
         users: {
-            8: make_user({user_id: 8, full_name: "King Hamlet"}),
-            11: make_user({user_id: 11, full_name: "Iago", role: 200}),
+            8: make_user({
+                user_id: 8,
+                full_name: "King Hamlet",
+                profile_data: {2: {value: "0", rendered_value: null}},
+            }),
+            11: make_user({
+                user_id: 11,
+                full_name: "Iago",
+                role: 200,
+                profile_data: {2: {value: "1", rendered_value: null}},
+            }),
         },
         custom_profile_fields: [
             make_custom_profile_field({
@@ -75,10 +84,6 @@ function fields_state(fields: Partial<AppState> = {}): AppState {
             realm_default_external_accounts: {
                 github: {text: "GitHub", name: "GitHub username", hint: "", url_pattern: ""},
             },
-            realm_users: [
-                {user_id: 8, profile_data: {"2": {value: "0"}}},
-                {user_id: 11, profile_data: {"2": {value: "1"}}},
-            ],
         },
         ...fields,
     });
