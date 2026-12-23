@@ -9,7 +9,7 @@ import {Match, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
+import {CircleAlertIcon, CloseIcon, InfoIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 
 import {use_server_reload} from "./server_reload.ts";
@@ -112,9 +112,10 @@ export function PopupBanners(): JSX.Element {
                 <Match when={!is_closed() ? failing() : undefined}>
                     {(status) => (
                         <div
-                            class="popup-banner popup-banner-danger connection-error-banner"
+                            class="popup-banner popup-banner-danger connection-error-banner frame-colors"
                             role="alert"
                         >
+                            <CircleAlertIcon class="popup-banner-icon" />
                             <ConnectionErrorBanner failure={status()} />
                             <IconButton
                                 class="popup-banner-close"
@@ -129,7 +130,11 @@ export function PopupBanners(): JSX.Element {
                 </Match>
                 <Match when={reloading()}>
                     {(status) => (
-                        <div class="popup-banner popup-banner-info reloading-banner" role="status">
+                        <div
+                            class="popup-banner popup-banner-info reloading-banner frame-colors"
+                            role="status"
+                        >
+                            <InfoIcon class="popup-banner-icon" />
                             <span class="popup-banner-label">
                                 {status().is_update === true
                                     ? $t({

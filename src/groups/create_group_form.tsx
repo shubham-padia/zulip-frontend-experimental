@@ -264,8 +264,8 @@ export function CreateGroupForm(): JSX.Element {
                                         }}
                                     />
                                 </div>
-                                <section class="group-settings-permissions">
-                                    <h4 class="group-settings-subtitle">
+                                <section class="create-channel-permission-section">
+                                    <h4 class="create-group-subtitle">
                                         {$t({defaultMessage: "Group permissions"})}
                                     </h4>
                                     <GroupPermissionFields

@@ -24,7 +24,7 @@
     height: min(var(--scaled-px) * 780, calc(100vh - 40px));
     overflow: hidden;
     box-sizing: border-box;
-    border-radius: 14px;
+    border-radius: var(--border-radius-dialog);
     background-color: var(--color-background-dialog);
     box-shadow: var(--box-shadow-popover-menu);
 }

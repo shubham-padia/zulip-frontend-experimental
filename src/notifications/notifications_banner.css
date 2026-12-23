@@ -1,27 +1,40 @@
-/* A flat strip at the top of the sheet. Its buttons always go below
-   the text, as a height that changed with the width would move the
+/* A card at the top of the sheet. Its buttons always go below the
+   text, as a height that changed with the width would move the
    messages when a sidebar hides. */
 .notifications-banner {
-    display: flex;
+    display: grid;
     flex: none;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px 24px 12px;
-    border-block-end: 1px solid var(--color-line);
+    grid-template-columns: auto 1fr;
+    gap: 8px 10px;
+    margin: 12px 16px 4px;
+    padding: 12px 14px;
+    background-color: var(--color-background-behind-cards);
+    border-radius: var(--border-radius-popover-menu);
+}
 
-    @container app (width < 51.2em) {
-        padding-inline: 16px;
-    }
+.notifications-banner-icon {
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+    margin-block-start: 1px;
+    color: var(--color-accent-text);
 }
 
 .notifications-banner-message {
+    align-self: center;
     margin: 0;
     font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
     color: var(--color-text-default);
 }
 
 .notifications-banner-actions {
     display: flex;
     flex-wrap: wrap;
+    grid-column: 2;
     gap: 8px;
+
+    /* On phones the buttons need the icon's column too. */
+    @container app (width < 32em) {
+        grid-column: 1 / -1;
+    }
 }

@@ -26,7 +26,7 @@ import type {HotkeyFeedback} from "../hotkeys/hotkey_feedback.ts";
 import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {CloseIcon} from "../icons.tsx";
+import {CircleAlertIcon, CloseIcon, InfoIcon} from "../icons.tsx";
 import {update_user_settings} from "../settings/api/account.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_owner} from "../state/permissions.ts";
@@ -295,9 +295,18 @@ export function NavbarAlerts(): JSX.Element {
             <Show when={alert()}>
                 {(current) => (
                     <div
-                        class={["navbar-alert", `navbar-alert-${alert_intent(current())}`]}
+                        class={[
+                            "navbar-alert frame-colors",
+                            `navbar-alert-${alert_intent(current())}`,
+                        ]}
                         role="alert"
                     >
+                        <Show
+                            when={alert_intent(current()) === "info"}
+                            fallback={<CircleAlertIcon class="navbar-alert-icon" />}
+                        >
+                            <InfoIcon class="navbar-alert-icon" />
+                        </Show>
                         <div class="navbar-alert-content">
                             <Switch>
                                 <Match when={demo_deadline(current())}>

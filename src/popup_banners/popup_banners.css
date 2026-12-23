@@ -1,5 +1,7 @@
 /* Floats over the top of the message sheet, centered on it, as the
-   web app's #popup_banners_wrapper. */
+   web app's #popup_banners_wrapper. Its navy, with a tint of what it
+   is about, stands out from the sheet and matches the alerts above
+   the navbar. */
 .popup-banners {
     position: absolute;
     top: 20px;
@@ -26,11 +28,10 @@
     color: var(--color-text-default);
     background-color: color-mix(
         in srgb,
-        var(--color-popup-banner-intent) 9%,
-        var(--color-background-popover-menu)
+        var(--color-popup-banner-intent) 20%,
+        var(--color-background-frame)
     );
-    border: 1px solid
-        color-mix(in srgb, var(--color-popup-banner-intent) 28%, transparent);
+    border: 1px solid var(--color-line);
     border-radius: var(--border-radius-popover-menu);
     box-shadow: var(--box-shadow-popover-menu);
     pointer-events: auto;
@@ -49,6 +50,13 @@
     padding-inline-end: 14px;
 }
 
+.popup-banner-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-popup-banner-intent);
+}
+
 .popup-banner-label {
     flex: 1;
     min-width: 0;
@@ -60,32 +68,20 @@
     height: calc(var(--scaled-px) * 30);
     padding: 0 12px;
     font: inherit;
-    font-weight: 600;
-    color: var(--color-popup-banner-intent);
-    background-color: color-mix(
-        in srgb,
-        var(--color-popup-banner-intent) 10%,
-        transparent
-    );
+    font-weight: 500;
+    color: inherit;
+    background-color: var(--color-background-quiet-pressed);
     border: none;
     border-radius: var(--border-radius-button);
     cursor: pointer;
     transition: background-color 150ms;
 
     &:hover {
-        background-color: color-mix(
-            in srgb,
-            var(--color-popup-banner-intent) 18%,
-            transparent
-        );
+        background-color: var(--color-background-quiet-selected);
     }
 
     &:active {
-        background-color: color-mix(
-            in srgb,
-            var(--color-popup-banner-intent) 26%,
-            transparent
-        );
+        background-color: var(--color-line-strong);
     }
 }
 
@@ -96,9 +92,8 @@
     height: calc(var(--scaled-px) * 14);
     margin: auto;
     visibility: hidden;
-    border: 2px solid
-        color-mix(in srgb, var(--color-popup-banner-intent) 30%, transparent);
-    border-top-color: var(--color-popup-banner-intent);
+    border: 2px solid var(--color-line-strong);
+    border-top-color: currentcolor;
     border-radius: 50%;
     animation: popup-banner-spin 0.8s linear infinite;
 }

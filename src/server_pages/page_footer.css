@@ -33,6 +33,14 @@
         margin-top: 0.75em;
     }
 
+    .footer-social-icon {
+        background-color: var(--color-text-muted);
+
+        &:hover {
+            background-color: var(--color-text-default);
+        }
+    }
+
     .copyright {
         color: inherit;
         opacity: 1;

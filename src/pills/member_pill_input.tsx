@@ -94,7 +94,7 @@ export function MemberPillInput(props: {
     disabled?: boolean | undefined;
     id?: string | undefined;
     placement?: "above" | "below" | undefined;
-    class?: string;
+    class?: string | undefined;
 }): JSX.Element {
     const {state} = use_app();
     const pills = createMemo(() =>

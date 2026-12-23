@@ -20,6 +20,8 @@
     width: min(var(--scaled-px) * 560, calc(100vw - 32px));
     height: fit-content;
     max-height: calc(100vh - 64px);
+    /* It never fills a phone's screen, as the Channels overlay does. */
+    border-radius: var(--border-radius-dialog);
 }
 
 .invite-form {
@@ -137,8 +139,7 @@
 }
 
 .invite-banner-info {
-    border-color: color-mix(in srgb, var(--color-accent) 30%, transparent);
-    background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    background: var(--color-background-behind-cards);
 }
 
 .invite-advice-link {
@@ -164,7 +165,7 @@
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    color: var(--color-text-link);
+    color: var(--color-accent-text);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
