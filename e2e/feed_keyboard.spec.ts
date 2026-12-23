@@ -1,5 +1,6 @@
 import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
 import {
+    create_channel,
     get_message_flags,
     mark_all_as_read,
     send_channel_message,
@@ -74,22 +75,26 @@ test("a topic opens at its first unread message, and End reads the rest", async 
 test("n and p go to the next unread topic and conversation", async ({page, me, othello}) => {
     const first = unique_topic("n first");
     const second = unique_topic("n second");
+    // A channel of its own, as "n" also goes to the unread topics of
+    // other tests.
+    const channel = unique_topic("n and p");
+    const channel_id = await create_channel(me, channel);
     await mark_all_as_read(me);
     const first_id = await send_channel_message(
         othello,
-        {channel: CHANNEL, topic: first},
+        {channel, topic: first},
         "Unread in the first topic.",
     );
     const second_id = await send_channel_message(
         othello,
-        {channel: CHANNEL, topic: second},
+        {channel, topic: second},
         "Unread in the second topic.",
     );
     const dm_id = await send_direct_message(othello, [me.user_id], "An unread direct message.");
 
     // The topics are newest first, so the first topic is the next
     // unread one after the second.
-    await open_topic(page, me, second);
+    await page.goto(`/#narrow/channel/${channel_id}-x/topic/${encodeURIComponent(second)}`);
     const feed = page.locator(".message-feed");
     const selected = feed.locator(".message-row-selected");
     await expect(selected).toHaveAttribute("data-message-id", String(second_id));
