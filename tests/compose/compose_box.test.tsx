@@ -2322,6 +2322,9 @@ describe("uploads", () => {
         expect(dispatch(document.body, "drop", files).defaultPrevented).toBe(false);
         document.body.dispatchEvent(new Event("dragend", {bubbles: true}));
         expect(is_open(container)).toBe(false);
+        // The dragged element can go before its drag ends.
+        document.body.dispatchEvent(new Event("dragstart", {bubbles: true}));
+        document.body.dispatchEvent(new Event("pointermove", {bubbles: true}));
 
         expect(dispatch(document.body, "dragover", files).defaultPrevented).toBe(true);
         expect(dispatch(document.body, "drop", files).defaultPrevented).toBe(true);
