@@ -1206,6 +1206,31 @@ describe("subscription and stream events", () => {
         });
     });
 
+    it("fetches the views of a channel subscribed again for what they missed", () => {
+        const state = make_app_state({
+            narrows: {
+                "topic:9:lunch": loaded([3]),
+                "channel:9": loaded([3]),
+                "channel:10": loaded([]),
+            },
+        });
+        const added = {
+            type: "subscription",
+            op: "add",
+            subscriptions: [server_subscription(9, "Denmark", "#76ce90")],
+        };
+        // Already subscribed: nothing was missed.
+        expect(apply(state, added).stale_narrow_keys).toEqual(new Set());
+        apply(state, {
+            type: "subscription",
+            op: "remove",
+            subscriptions: [{name: "Denmark", stream_id: 9}],
+        });
+        expect(apply(state, added).stale_narrow_keys).toEqual(
+            new Set(["topic:9:lunch", "channel:9"]),
+        );
+    });
+
     it("keeps the topics of a channel subscribed again", () => {
         const state = make_app_state();
         apply(state, {
