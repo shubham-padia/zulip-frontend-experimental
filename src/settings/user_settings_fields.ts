@@ -4,7 +4,7 @@
 // rules, as zulip/zulip's web/src/settings_config.ts,
 // information_density.ts and settings_notifications.ts (Apache-2.0).
 
-import * as z from "zod/mini";
+import type * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
 import {home_view_label} from "../routing/home_view.ts";
@@ -315,87 +315,6 @@ export function disables_all_pm_mention_notifications(
             (push_notifications_enabled || name !== "enable_offline_push_notifications"),
     );
     return enabled.length === 1 && enabled[0] === setting;
-}
-
-// The notification settings a channel subscription may override, and
-// the user setting each one falls back to.
-export type ChannelNotificationSetting =
-    | "desktop_notifications"
-    | "audible_notifications"
-    | "push_notifications"
-    | "email_notifications"
-    | "wildcard_mentions_notify";
-
-export const channel_notification_settings: ChannelNotificationSetting[] = [
-    "desktop_notifications",
-    "audible_notifications",
-    "push_notifications",
-    "email_notifications",
-    "wildcard_mentions_notify",
-];
-
-export const general_channel_notification_setting: Record<ChannelNotificationSetting, string> = {
-    desktop_notifications: "enable_stream_desktop_notifications",
-    audible_notifications: "enable_stream_audible_notifications",
-    push_notifications: "enable_stream_push_notifications",
-    email_notifications: "enable_stream_email_notifications",
-    wildcard_mentions_notify: "wildcard_mentions_notify",
-};
-
-const subscription_notification_schema = z.object({
-    stream_id: z.number(),
-    desktop_notifications: z.optional(z.nullable(z.boolean())),
-    audible_notifications: z.optional(z.nullable(z.boolean())),
-    push_notifications: z.optional(z.nullable(z.boolean())),
-    email_notifications: z.optional(z.nullable(z.boolean())),
-    wildcard_mentions_notify: z.optional(z.nullable(z.boolean())),
-});
-
-export type ChannelNotificationOverrides = Partial<
-    Record<ChannelNotificationSetting, boolean | null | undefined>
->;
-
-// Each subscribed channel's own notification settings, by channel
-// id; null or missing where the channel follows the user's setting.
-export function channel_notification_overrides(
-    data: SettingsData,
-): Record<number, ChannelNotificationOverrides> {
-    const subscriptions = data["subscriptions"];
-    const overrides: Record<number, ChannelNotificationOverrides> = {};
-    if (!Array.isArray(subscriptions)) {
-        return overrides;
-    }
-    for (const subscription of subscriptions) {
-        const parsed = subscription_notification_schema.safeParse(subscription);
-        if (parsed.success) {
-            const {stream_id, ...settings} = parsed.data;
-            overrides[stream_id] = settings;
-        }
-    }
-    return overrides;
-}
-
-// Whether a channel notifies of one kind: its own setting, or the
-// user's, as the web app's stream_data.receives_notifications.
-export function channel_receives_notifications(
-    overrides: ChannelNotificationOverrides | undefined,
-    setting: ChannelNotificationSetting,
-    user_setting: (name: string) => boolean,
-): boolean {
-    return overrides?.[setting] ?? user_setting(general_channel_notification_setting[setting]);
-}
-
-// Whether any of a channel's notification settings differs from the
-// user's, which gives it a row of its own in the table.
-export function channel_has_custom_notifications(
-    overrides: ChannelNotificationOverrides | undefined,
-    user_setting: (name: string) => boolean,
-): boolean {
-    return channel_notification_settings.some(
-        (setting) =>
-            channel_receives_notifications(overrides, setting, user_setting) !==
-            user_setting(general_channel_notification_setting[setting]),
-    );
 }
 
 // The notification sound field is off unless an audible

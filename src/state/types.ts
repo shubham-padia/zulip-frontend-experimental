@@ -805,10 +805,12 @@ export type UserSettings = {
     // the desktop, and play a sound.
     enable_desktop_notifications: boolean;
     enable_sounds: boolean;
-    // The defaults of channels' desktop_notifications,
-    // audible_notifications and wildcard_mentions_notify.
+    // What channels notify of that have no setting of their own; see
+    // generalize_stream_notification_setting.
     enable_stream_desktop_notifications: boolean;
     enable_stream_audible_notifications: boolean;
+    enable_stream_push_notifications: boolean;
+    enable_stream_email_notifications: boolean;
     wildcard_mentions_notify: boolean;
     // Whether every message in a followed topic notifies, and
     // whether wildcard mentions in one do.

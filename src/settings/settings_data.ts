@@ -67,9 +67,6 @@ function is_settings_field(key: string): boolean {
             "password_min_length",
             "plan_includes_wide_organization_logo",
             "settings_send_digest_emails",
-            // For the channels' own notification settings, which
-            // AppState.channels does not keep.
-            "subscriptions",
             "tenor_api_key",
             "upgrade_text_for_wide_organization_logo",
             "user_id",
@@ -148,15 +145,6 @@ const own_user_copied_fields: readonly (
 )[] = ["full_name", "delivery_email", "avatar_source", "avatar_url", "avatar_url_medium"];
 
 const export_consent_event_schema = z.object({user_id: z.number(), consented: z.boolean()});
-
-const subscription_list_event_schema = z.object({
-    subscriptions: z.array(z.looseObject({stream_id: z.number()})),
-});
-const subscription_update_event_schema = z.object({
-    stream_id: z.number(),
-    property: z.string(),
-    value: z.unknown(),
-});
 
 // The records in data[key], an array of objects, to change in
 // place; a new array if missing or of another shape.
@@ -276,45 +264,6 @@ export const settings_event_handlers: Record<
         if (update.success) {
             record_of(data, "realm_user_settings_defaults")[update.data.property] =
                 update.data.value;
-        }
-    },
-    // Keeps each subscription's properties, from "update" events, and
-    // the list of subscriptions, from "add" and "remove" ones.
-    subscription(data, event) {
-        const current = data["subscriptions"];
-        const subscriptions: unknown[] = Array.isArray(current) ? current : [];
-        // Changed in place, rather than replaced with a new list, so
-        // that readers of the subscriptions the event leaves alone do
-        // not re-run.
-        const remove_stream_ids = (stream_ids: unknown[]): void => {
-            for (let index = subscriptions.length - 1; index >= 0; index -= 1) {
-                const subscription = subscriptions[index];
-                if (is_record(subscription) && stream_ids.includes(subscription["stream_id"])) {
-                    subscriptions.splice(index, 1);
-                }
-            }
-        };
-        const added = subscription_list_event_schema.safeParse(event);
-        if (added.success && (event["op"] === "add" || event["op"] === "remove")) {
-            remove_stream_ids(added.data.subscriptions.map(({stream_id}) => stream_id));
-            if (event["op"] === "add") {
-                subscriptions.push(...added.data.subscriptions);
-            }
-            if (subscriptions !== current) {
-                data["subscriptions"] = subscriptions;
-            }
-            return;
-        }
-        const update = subscription_update_event_schema.safeParse(event);
-        if (update.success && event["op"] === "update") {
-            for (const subscription of subscriptions) {
-                if (
-                    is_record(subscription) &&
-                    subscription["stream_id"] === update.data.stream_id
-                ) {
-                    subscription[update.data.property] = update.data.value;
-                }
-            }
         }
     },
     // The server restarted, perhaps with another version.
