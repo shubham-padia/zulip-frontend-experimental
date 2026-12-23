@@ -76,7 +76,6 @@
     );
     /* The frame beside and below the sheet. */
     --sheet-margin: 5px;
-    --main-column-max-width: calc(var(--base-font-size-px) * 61.4667);
     --avatar-size: calc(var(--scaled-px) * 34);
     /* As tall as a header with a row of 26px icon buttons. */
     --recipient-header-min-height: calc(var(--scaled-px) * 26 + 2 * 7px + 2px);

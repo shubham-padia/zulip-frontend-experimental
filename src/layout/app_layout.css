@@ -3,14 +3,6 @@
    compose box and the user list. */
 
 .app-layout {
-    /* As in the web app, the columns keep to a centered width on
-       wide screens unless the user asks for the full width. */
-    --app-max-width: calc(
-        var(--left-sidebar-width) + var(--main-column-max-width) +
-            var(--right-sidebar-width)
-    );
-    /* The room beside the columns, on each side. */
-    --app-margin: max(0px, (100vw - var(--app-max-width)) / 2);
     /* Where the body starts: below the navbar, which grows past a
        phone's notch. */
     --app-body-top: calc(var(--header-height) + env(safe-area-inset-top));
@@ -31,22 +23,16 @@
     grid-template-columns: var(--left-sidebar-width) minmax(0, 1fr);
     box-sizing: border-box;
     width: 100%;
-    max-width: var(--app-max-width);
     min-height: 0;
-    margin-inline: auto;
     /* Clear of a phone's notch in landscape. */
     padding-inline: var(--safe-area-inline-start) var(--safe-area-inline-end);
 }
 
-.app-layout-without-user-list {
-    --app-max-width: calc(
-        var(--left-sidebar-width) + var(--main-column-max-width)
-    );
-}
-
+/* The columns always reach the window's edges, as the frame around
+   them does. What the user can choose is whether lines of text get as
+   long as there is room for. */
 .app-layout-fluid {
-    --app-max-width: none;
-    --app-margin: 0px;
+    --message-text-max-width: none;
 }
 
 /* The left sidebar scrolls its own list, under its filter field. */
@@ -132,17 +118,7 @@
     display: none;
 }
 
-/* On a window wider than the columns, the sheet goes on to the window's
-   edge. */
-@container app (width >= 51.2em) {
-    .app-sheet {
-        margin-inline-end: calc(var(--sheet-margin) - var(--app-margin));
-        padding-inline-end: calc(var(--app-margin));
-    }
-}
-
-/* A sidebar the user hid gives its width to the main column, which
-   keeps its maximum width. */
+/* A sidebar the user hid gives its width to the main column. */
 @container app (width >= 51.2em) {
     .app-layout-left-sidebar-hidden {
         --left-sidebar-width: 0px;
