@@ -333,29 +333,26 @@ describe("AppLayout", () => {
         expect(document.title).toBe("Combined feed - Zulip Dev - Zulip");
     });
 
-    it("opens and closes the left sidebar overlay", async () => {
-        const {container} = await render_at("");
-        const toggle = container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!;
+    it("shows the left sidebar as the screen of a phone's Channels tab", async () => {
+        const {container} = await render_at("#inbox");
+        const tab = container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!;
         const column = container.querySelector(".app-left-column")!;
-        expect(toggle.getAttribute("aria-controls")).toBe(column.id);
+        expect(tab.getAttribute("aria-controls")).toBe(column.id);
+        const title = (): string | null | undefined => {
+            flush();
+            return container.querySelector(".phone-bar-large-title")?.textContent;
+        };
         const is_open = (): boolean => {
             flush();
             return column.classList.contains("app-left-column-open");
         };
-        expect(toggle.getAttribute("aria-expanded")).toBe("false");
-        expect(toggle.dataset["tooltip"]).toBe("Show left sidebar");
-        expect(toggle.dataset["tooltipHotkey"]).toBe("Q");
+        expect(title()).toBe("Inbox");
+        expect(tab.getAttribute("aria-expanded")).toBe("false");
 
-        toggle.click();
+        tab.click();
         expect(is_open()).toBe(true);
-        expect(toggle.dataset["tooltip"]).toBe("Hide left sidebar");
-        expect(toggle.dataset["tooltipHotkey"]).toBeUndefined();
-        expect(toggle.getAttribute("aria-expanded")).toBe("true");
-        toggle.click();
-        expect(is_open()).toBe(false);
-
-        toggle.click();
-        expect(is_open()).toBe(true);
+        expect(title()).toBe("Channels");
+        expect(tab.getAttribute("aria-expanded")).toBe("true");
         const escape = new KeyboardEvent("keydown", {
             key: "Escape",
             bubbles: true,
@@ -366,16 +363,37 @@ describe("AppLayout", () => {
         // The compose box leaves this Esc alone.
         expect(escape.defaultPrevented).toBe(true);
 
-        toggle.click();
+        tab.click();
         expect(is_open()).toBe(true);
-        container.querySelector<HTMLElement>(".sidebar-backdrop-left")!.click();
+        container.querySelector<HTMLElement>(".phone-tab[href='#inbox']")!.click();
+        // jsdom follows the link in a task of its own.
+        await next_task();
         expect(is_open()).toBe(false);
-        expect(container.querySelector(".sidebar-backdrop")).toBeNull();
 
-        toggle.click();
+        tab.click();
         expect(is_open()).toBe(true);
         await go_to("#narrow/channel/9-Denmark");
         expect(is_open()).toBe(false);
+        expect(title()).toBeUndefined();
+        expect(container.querySelector(".phone-tabs-hidden")).not.toBeNull();
+        expect(container.querySelector(".phone-bar-name")!.textContent).toBe("Denmark");
+    });
+
+    it("titles a phone's main screens", async () => {
+        const {container} = await render_at("#recent");
+        const title = (): string | null | undefined => {
+            flush();
+            return container.querySelector(".phone-bar-large-title")?.textContent;
+        };
+        expect(title()).toBe("Recent");
+        await go_to("#narrow/is/mentioned");
+        expect(title()).toBe("Mentions");
+        await go_to("#drafts");
+        expect(title()).toBeUndefined();
+        expect(container.querySelector(".phone-bar-name")!.textContent).toBe("Drafts");
+        await go_to("#narrow/channel/9-Denmark/topic/castle");
+        expect(container.querySelector(".phone-bar-name")!.textContent).toBe("castle");
+        expect(container.querySelector(".phone-bar-channel")!.textContent).toBe("Denmark");
     });
 
     it("skips to the main column from the page's first control", async () => {
@@ -404,7 +422,7 @@ describe("AppLayout", () => {
     });
 
     it("opens the user list as an overlay, one sidebar at a time", async () => {
-        const {container} = await render_at("");
+        const {container} = await render_at("#inbox");
         const left_toggle = container.querySelector<HTMLButtonElement>(
             ".left-sidebar-toggle-button",
         )!;
@@ -426,7 +444,7 @@ describe("AppLayout", () => {
         expect(document.activeElement).toBe(column.querySelector("input"));
 
         left_toggle.click();
-        expect(open_overlay()).toEqual(["app-left-column frame-colors app-left-column-open"]);
+        expect(open_overlay()).toEqual(["app-left-column page-colors app-left-column-open"]);
         toggle.click();
         expect(open_overlay()).toEqual(["app-right-column app-right-column-open"]);
 
@@ -682,26 +700,27 @@ describe("AppLayout", () => {
 
     it("makes a sidebar an overlay when larger text needs its room", async () => {
         stub_media_queries(900);
-        const {container, update} = await render_at("");
-        const left_toggle = container.querySelector<HTMLButtonElement>(
-            ".left-sidebar-toggle-button",
-        )!;
-        expect(left_toggle.getAttribute("aria-expanded")).toBe("true");
+        const {container, update} = await render_at("#inbox");
+        // The navbar's button, or a phone's tab.
+        const left_toggle = (): HTMLButtonElement =>
+            container.querySelector<HTMLButtonElement>(".left-sidebar-toggle-button")!;
+        expect(left_toggle().getAttribute("aria-expanded")).toBe("true");
         update((draft) => {
             draft.settings_data["user_settings"] = {web_font_size_px: 20};
         });
-        expect(left_toggle.getAttribute("aria-expanded")).toBe("false");
-        left_toggle.click();
+        expect(left_toggle().getAttribute("aria-expanded")).toBe("false");
+        left_toggle().click();
         flush();
         expect(container.querySelector(".app-left-column-open")).not.toBeNull();
         // The queries of the new size follow the window too.
         set_window_width(1000);
         flush();
         expect(container.querySelector(".app-left-column-open")).toBeNull();
-        expect(left_toggle.getAttribute("aria-expanded")).toBe("true");
+        expect(left_toggle().getAttribute("aria-expanded")).toBe("true");
     });
 
     it("has the search box in the navbar", async () => {
+        stub_media_queries(1440);
         const {container} = await render_at("");
         const navbar = container.querySelector(".app-navbar")!;
         expect(navbar.querySelector(":scope [role=search] input[role=combobox]")).not.toBeNull();
@@ -711,6 +730,7 @@ describe("AppLayout", () => {
     });
 
     it("leads from the organization to the home view", async () => {
+        stub_media_queries(1440);
         const {container} = await render_at("#narrow/channel/9-Denmark");
         const brand = container.querySelector<HTMLAnchorElement>(".realm-brand")!;
         expect(brand.getAttribute("href")).toBe("#");

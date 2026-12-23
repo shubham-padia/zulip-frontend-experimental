@@ -99,6 +99,8 @@ export function ComposeBox(props: {
     start_narrow?: Narrow | undefined;
     // Whether the address names a message to read in the narrow.
     at_message?: boolean;
+    // Gets what opens an empty box, for a button outside it.
+    new_message_ref?: (start_message: () => void) => void;
     // Opens an emoji picker. Without one, the emoji button types
     // the colon that starts emoji syntax.
     on_emoji_button?: (context: EmojiButtonContext) => void;
@@ -588,6 +590,17 @@ export function ComposeBox(props: {
         min_width_query(576, user_font_size_px(state.settings_data)),
     );
     const draft_count = use_compose_draft_count();
+
+    onSettled(() => {
+        props.new_message_ref?.(() => {
+            start({
+                message_type: "channel",
+                trigger: "new_conversation",
+                channel_id: undefined,
+                keep_composebox_empty: true,
+            });
+        });
+    });
 
     async function change_enter_sends(enter_sends: boolean): Promise<void> {
         // As in Zulip, to go on typing.

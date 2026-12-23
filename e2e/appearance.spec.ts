@@ -55,6 +55,7 @@ test.describe("at 480px wide", () => {
             );
         expect(await has_horizontal_overflow()).toBe(false);
 
+        await page.goto("/#inbox");
         const sidebar = page.getByRole("navigation", {name: "Channels and topics"});
         const toggle = page.getByRole("button", {name: "Channels and topics"});
         await expect(sidebar).toBeHidden();
@@ -65,22 +66,22 @@ test.describe("at 480px wide", () => {
         await expect(sidebar).toBeInViewport({ratio: 1});
         expect(await has_horizontal_overflow()).toBe(false);
 
-        // Going to a channel closes the overlay.
+        // Going to a channel closes it, and going back opens it again.
         await sidebar
             .locator(".channel-row")
             .filter({has: page.locator(".row-name").getByText(CHANNEL, {exact: true})})
             .click();
         await expect(page).toHaveURL(new RegExp(`#narrow/channel/${channel_id}-`));
         await expect(sidebar).toBeHidden();
-        await expect(toggle).toHaveAttribute("aria-expanded", "false");
-        await expect(toggle).toBeFocused();
         expect(await has_horizontal_overflow()).toBe(false);
-
-        // So does Escape.
-        await toggle.click();
+        await page.goBack();
         await expect(sidebar).toBeVisible();
+
+        // Escape closes it too.
         await page.keyboard.press("Escape");
         await expect(sidebar).toBeHidden();
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+        await expect(toggle).toBeFocused();
     });
 });
 

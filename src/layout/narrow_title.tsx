@@ -50,10 +50,11 @@ export function narrow_document_title(
     if (narrow === undefined) {
         return prefix + suffix;
     }
-    return `${prefix}${narrow_tab_title(narrow, state)} - ${suffix}`;
+    return `${prefix}${narrow_name(narrow, state)} - ${suffix}`;
 }
 
-function narrow_tab_title(narrow: Narrow, state: AppState): string {
+// The narrow's name, such as "#Verona > castle".
+export function narrow_name(narrow: Narrow, state: AppState): string {
     switch (narrow.kind) {
         case "combined_feed":
             return $t({defaultMessage: "Combined feed"});

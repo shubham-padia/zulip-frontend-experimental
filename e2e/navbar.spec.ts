@@ -104,21 +104,21 @@ test.describe("at 720px wide", () => {
 test.describe("on a phone", () => {
     test.use({viewport: {width: 375, height: 760}});
 
-    test("a long title keeps to its row, with more room for the topic", async ({page, me}) => {
+    test("a long title keeps to the bar, over its channel", async ({page, me}) => {
         await open_topic(page, me, "a topic name long enough to fill a phone's title row");
-        const row = page.locator(".sheet-title");
-        const channel = row.locator(".narrow-title-channel-name");
-        const topic = row.locator(".narrow-title-topic");
-        await expect(topic).toBeVisible();
-        await expect(async () => {
-            const [row_box, channel_box, topic_box] = await Promise.all(
-                [row, channel, topic].map(async (part) => part.boundingBox()),
-            );
-            expect(topic_box?.width).toBeGreaterThan(1.5 * (channel_box?.width ?? 0));
-            expect((topic_box?.x ?? 0) + (topic_box?.width ?? 0)).toBeLessThanOrEqual(
-                (row_box?.x ?? 0) + (row_box?.width ?? 0),
-            );
-            expect(row_box?.height).toBeLessThan(68);
-        }).toPass({timeout: 10_000});
+        const bar = page.getByRole("banner");
+        const topic = bar.locator(".phone-bar-name");
+        const channel = bar.locator(".phone-bar-channel");
+        await expect(channel).toHaveText(CHANNEL);
+        const [bar_box, topic_box, channel_box] = await Promise.all(
+            [bar, topic, channel].map(async (part) => part.boundingBox()),
+        );
+        expect(bar_box?.height).toBe(56);
+        expect(topic_box?.width).toBeGreaterThan(200);
+        expect(channel_box?.y).toBeGreaterThanOrEqual(
+            (topic_box?.y ?? 0) + (topic_box?.height ?? 0) - 1,
+        );
+        const more = await bar.getByRole("button", {name: "More actions"}).boundingBox();
+        expect((more?.x ?? 0) + (more?.width ?? 0)).toBeLessThanOrEqual(375);
     });
 });
