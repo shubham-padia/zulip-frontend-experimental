@@ -5,6 +5,7 @@ import type {JSX} from "@solidjs/web";
 
 import {MemberPillInput} from "../../pills/member_pill_input.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {with_plain_users} from "../../state/plain_state.ts";
 import {create_lazy_snapshot} from "../../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../../typeahead/people_ranking.ts";
 import {get_person_suggestions} from "../../typeahead/person_suggestions.ts";
@@ -25,7 +26,7 @@ export function SettingsUserPillInput(props: {
         if (query.trim() === "") {
             return [];
         }
-        return get_person_suggestions(query, state, {
+        return get_person_suggestions(query, with_plain_users(state), {
             want_broadcast: false,
             is_dm: false,
             groups: "dm",
