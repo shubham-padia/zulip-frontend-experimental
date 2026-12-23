@@ -5,6 +5,7 @@
 import {upload_download_url} from "../links.ts";
 import {IMAGE_WRAPPER_SELECTOR, upload_path} from "../rendered_markdown/postprocess_content.ts";
 import {with_thumbnail_name} from "../rendered_markdown/thumbnail.ts";
+import {robust_url_decode} from "../util.ts";
 
 export type LightboxMedia = {
     kind: "image" | "video" | "embed";
@@ -206,5 +207,5 @@ export function clicked_lightbox_media(
 
 // The name of the file at the end of a URL's path.
 export function file_name(path: string): string {
-    return decodeURIComponent(path.slice(path.lastIndexOf("/") + 1));
+    return robust_url_decode(path.slice(path.lastIndexOf("/") + 1));
 }

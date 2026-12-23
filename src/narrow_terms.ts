@@ -5,6 +5,8 @@
 // https://zulip.com/help/search-for-messages and
 // https://zulip.com/api/construct-narrow.
 
+import {robust_url_decode} from "./util.ts";
+
 export type NarrowCanonicalTerm =
     | {operator: "channel"; operand: number; negated: boolean}
     // Sorted ids of the other participants, or just the current
@@ -117,21 +119,6 @@ export function is_user_operator(
 // operands with spaces or quotes.
 export function encode_search_operand(operand: string): string {
     return operand.replaceAll(/[\s"%+]/g, (c) => (c === " " ? "+" : encodeURIComponent(c)));
-}
-
-function robust_url_decode(text: string): string {
-    try {
-        return decodeURIComponent(text);
-    } catch {
-        // Decode what can be decoded, and keep the rest.
-        return text.replaceAll(/(%[\dA-Fa-f]{2})+/g, (encoded) => {
-            try {
-                return decodeURIComponent(encoded);
-            } catch {
-                return encoded;
-            }
-        });
-    }
 }
 
 function decode_search_operand(encoded: string, operator: string): string {

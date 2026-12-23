@@ -142,6 +142,11 @@ describe("postprocess_content", () => {
         expect(root.querySelector("a")!.title).toBe("Download my notes.pdf");
     });
 
+    it("titles links to files whose name is not valid URL encoding", () => {
+        const {root} = process('<p><a href="/user_uploads/2/ab/100%zz.txt">notes</a></p>');
+        expect(root.querySelector("a")?.title).toBe("Download 100%zz.txt");
+    });
+
     it("shows a larger preview of YouTube videos in older messages", () => {
         const {root} = process(
             '<div class="youtube-video message_inline_image"><a href="https://www.youtube.com/watch?v=abc"><img src="https://i.ytimg.com/vi/abc/default.jpg"></a></div>',
