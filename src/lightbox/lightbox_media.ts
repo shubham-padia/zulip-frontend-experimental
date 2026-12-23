@@ -153,6 +153,15 @@ export function parse_lightbox_media(
     };
 }
 
+// The size of the full image, which the server tells with an upload's
+// preview. The lightbox gives the preview that size already, so that
+// the image does not change its size once the full one loads.
+export function full_image_size(media: LightboxMedia): {width: number; height: number} | undefined {
+    const width = Number(media.element.getAttribute("width") ?? 0);
+    const height = Number(media.element.getAttribute("height") ?? 0);
+    return width > 0 && height > 0 ? {width, height} : undefined;
+}
+
 // The media of the message list around a clicked preview, and the
 // clicked one's place in it.
 export function collect_lightbox_media(clicked: HTMLImageElement | HTMLVideoElement): {

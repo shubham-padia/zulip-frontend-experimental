@@ -6,11 +6,20 @@ import {Match, Show, Switch} from "solid-js";
 import {$t} from "../i18n.ts";
 
 import type {LightboxMedia} from "./lightbox_media.ts";
+import {full_image_size} from "./lightbox_media.ts";
 import type {PanZoom} from "./pan_zoom.ts";
 
 // The sandbox of embedded video players, as in Zulip.
 const EMBED_SANDBOX =
     "allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts";
+
+// The image as large as it is, or as fits in the frame.
+function image_width(media: LightboxMedia): string | undefined {
+    const size = full_image_size(media);
+    return size === undefined
+        ? undefined
+        : `min(${size.width}px, 100cqw, ${(100 * size.width) / size.height}cqh)`;
+}
 
 function LoadingMedia(): JSX.Element {
     return (
@@ -60,6 +69,7 @@ export function LightboxMediaView(props: {
                                 draggable="false"
                                 style={{
                                     transform: props.pan_zoom.transform(),
+                                    width: image_width(props.media),
                                 }}
                             />
                         )}
