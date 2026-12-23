@@ -127,6 +127,9 @@ export function LoginPage(props: {
                                     realm={loaded().realm}
                                     step={code().step}
                                     on_login={props.on_login}
+                                    on_step={(step) => {
+                                        set_view({kind: "code", step});
+                                    }}
                                     on_refused={show_login}
                                     on_back={() => {
                                         show_login([]);
