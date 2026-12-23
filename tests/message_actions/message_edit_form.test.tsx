@@ -271,6 +271,22 @@ describe("the edit form's compose tools", () => {
         app.dispose();
     });
 
+    it("tabs from the message to Save, Cancel and then the tools", async () => {
+        const {app} = await open_editor();
+        const buttons = [
+            ...row(app, 2).querySelectorAll<HTMLButtonElement>(
+                ":scope .message-edit-footer button",
+            ),
+        ];
+        expect(
+            buttons
+                .slice(0, 3)
+                .map((button) => button.getAttribute("aria-label") ?? button.textContent),
+        ).toEqual(["Save", "Cancel", "Add to message"]);
+        expect(buttons.every((button) => button.tabIndex === 0)).toBe(true);
+        app.dispose();
+    });
+
     it("formats with the toolbar and the keyboard shortcuts", async () => {
         const {app, field} = await open_editor();
         type(field, "word");
