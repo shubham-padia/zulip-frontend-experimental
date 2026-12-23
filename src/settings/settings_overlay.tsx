@@ -12,12 +12,12 @@ import {For, Show, createEffect, createMemo, onSettled} from "solid-js";
 
 import {DemoOrganizationWarning} from "../demo_organizations/demo_organization_warning.tsx";
 import {trap_tab} from "../focus_trap.ts";
-import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {ChevronDownIcon, CloseIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
+import {use_overlay_escape} from "../layout/overlay_escape.ts";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -136,18 +136,12 @@ export function SettingsOverlay(props: {
             }
         };
     });
-    // Esc closes the overlay, even from one of its fields, before the
-    // compose box or a sidebar under it sees the key.
-    use_hotkeys({
-        keys: ["Escape"],
-        priority: hotkey_priority.overlay,
-        while_typing: true,
-        overlay: () => page,
-        run() {
+    use_overlay_escape(
+        () => page,
+        () => {
             props.on_close();
-            return true;
         },
-    });
+    );
 
     // A section shows from its top, also when the one before it was
     // scrolled down.

@@ -25,7 +25,7 @@ import {hotkey_priority, is_typing_target, use_hotkeys} from "../hotkeys/hotkey_
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, CloseIcon, PlusIcon, UsersIcon} from "../icons.tsx";
 import {overlay_shows_both_panes} from "../layout/media_query.ts";
-import {Modal} from "../layout/modal.tsx";
+import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
@@ -819,20 +819,8 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
     // Kept while a channel is created, as the web app does.
     const [filter, set_filter] = createSignal("");
     let dialog: HTMLDialogElement | undefined;
-    // Esc closes the overlay, even from its filter or form, before the
-    // compose box or a sidebar under it sees the key.
-    use_hotkeys({
-        keys: ["Escape"],
-        priority: hotkey_priority.overlay,
-        while_typing: true,
-        overlay: () => dialog,
-        run() {
-            props.on_close();
-            return true;
-        },
-    });
     return (
-        <Modal
+        <OverlayModal
             class={[
                 "channels-overlay",
                 {"channels-overlay-detail-open": open_channel_id() !== undefined},
@@ -908,7 +896,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                     />
                 </Show>
             </div>
-        </Modal>
+        </OverlayModal>
     );
 }
 

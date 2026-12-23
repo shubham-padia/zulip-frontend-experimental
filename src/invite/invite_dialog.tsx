@@ -28,10 +28,9 @@ import {IconButton} from "../controls/icon_button.tsx";
 import {AddEmailBanner} from "../demo_organizations/add_email_banner.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {GroupMemberInput} from "../groups/group_member_input.tsx";
-import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t, intl} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
-import {Modal} from "../layout/modal.tsx";
+import {OverlayModal} from "../layout/overlay_modal.tsx";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {email_not_configured} from "../settings/sections/account_data.ts";
@@ -701,28 +700,14 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
 
 function InviteDialogPanel(props: {on_close: () => void}): JSX.Element {
     const title_id = createUniqueId();
-    let dialog: HTMLDialogElement | undefined;
-    use_hotkeys({
-        keys: ["Escape"],
-        priority: hotkey_priority.overlay,
-        while_typing: true,
-        overlay: () => dialog,
-        run() {
-            props.on_close();
-            return true;
-        },
-    });
     return (
-        <Modal
+        <OverlayModal
             class="channels-overlay invite-dialog"
             labelled_by={title_id}
-            on_open={(element) => {
-                dialog = element;
-            }}
             on_close={props.on_close}
         >
             <InviteForm on_close={props.on_close} title_id={title_id} />
-        </Modal>
+        </OverlayModal>
     );
 }
 
