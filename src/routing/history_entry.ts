@@ -20,18 +20,21 @@ export function set_history_entry_shows_all_topics(shows_all_topics: boolean): v
     }
 }
 
-const channels_list_schema = z.object({zulip_shows_channels_list: z.boolean()});
+const channels_list_schema = z.object({zulip_channels_list_over: z.string()});
 
 // Whether a phone showed the list of channels over the view when the
-// user left the entry.
+// user left the entry. The entry names the view, in case a new entry
+// starts with the state of the one before.
 export function history_entry_shows_channels_list(): boolean {
     const parsed = channels_list_schema.safeParse(window.history.state);
-    return parsed.success && parsed.data.zulip_shows_channels_list;
+    return parsed.success && parsed.data.zulip_channels_list_over === window.location.hash;
 }
 
 export function set_history_entry_shows_channels_list(shows_list: boolean): void {
     if (history_entry_shows_channels_list() !== shows_list) {
-        update_history_entry({zulip_shows_channels_list: shows_list});
+        update_history_entry({
+            zulip_channels_list_over: shows_list ? window.location.hash : undefined,
+        });
     }
 }
 
