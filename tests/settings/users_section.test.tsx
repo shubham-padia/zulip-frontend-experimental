@@ -208,6 +208,42 @@ describe("UsersSection", () => {
         );
     });
 
+    it("keeps a user listed whose account changes, until the list opens again", () => {
+        rendered = render_with_app(() => <UsersSection />, {state: people_state()});
+        const container = rendered.container;
+        const role_options = (): string[] =>
+            [...container.querySelectorAll<HTMLOptionElement>("option")].map(
+                (option) => option.textContent,
+            );
+        expect(role_options()).toContain("All roles (4)");
+        rendered.update((draft) => {
+            draft.users[8]!.is_active = false;
+        });
+        expect(names(container)).toEqual(["Desdemona", "Iago", "King Hamlet", "Polonius"]);
+        const row = container.querySelector(".users-row-changed")!;
+        expect(row.textContent).toContain("King Hamlet");
+        expect(row.querySelector("[aria-label='Reactivate user']")).not.toBeNull();
+        expect(role_options()).toContain("All roles (3)");
+
+        window.location.hash = "#organization/users/deactivated";
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        flush();
+        expect(names(container)).toEqual(["King Hamlet", "Old Timer"]);
+        rendered.update((draft) => {
+            draft.users[8]!.is_active = true;
+        });
+        expect(names(container)).toEqual(["King Hamlet", "Old Timer"]);
+
+        window.location.hash = "#organization/users/active";
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        flush();
+        rendered.update((draft) => {
+            draft.users[8]!.is_active = false;
+            draft.users[8]!.is_deleted = true;
+        });
+        expect(names(container)).toEqual(["Desdemona", "Iago", "Polonius"]);
+    });
+
     it("leaves deleted users out of the deactivated ones", () => {
         window.location.hash = "#organization/users/deactivated";
         const state = people_state();

@@ -53,6 +53,7 @@ import {
     can_manage_bot,
     list_bots,
 } from "./bots_data.ts";
+import {create_kept_listing} from "./kept_listing.ts";
 import {compare_numbers, compare_text, create_table_sort} from "./table_sort.ts";
 
 type Dialog =
@@ -84,9 +85,14 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
     const owner_name = (bot: User): string | undefined => owner_of(bot)?.full_name;
 
     const bots = createMemo(() => list_bots(state, tab(), active()));
+    const listed_bots = create_kept_listing({
+        listed: bots,
+        active,
+        table: () => `${tab()}:${active() ? "active" : "deactivated"}`,
+    });
     const shown_bots = createMemo(() => {
         const query = filter().trim().toLowerCase();
-        const matching = bots().filter(
+        const matching = listed_bots().filter(
             (bot) =>
                 bot.full_name.toLowerCase().includes(query) ||
                 bot.email.toLowerCase().includes(query),

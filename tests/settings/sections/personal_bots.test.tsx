@@ -209,7 +209,8 @@ describe("PersonalBotsSection", () => {
             draft.users[30]!.full_name = "Renamed bot";
             draft.users[31]!.is_active = false;
         });
-        expect(cell_texts(container, 1)).toEqual(["Renamed bot"]);
+        expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Renamed bot"]);
+        expect(container.querySelectorAll(".settings-bot-row-inactive")).toHaveLength(1);
     });
 
     it("says what the user may create", () => {
