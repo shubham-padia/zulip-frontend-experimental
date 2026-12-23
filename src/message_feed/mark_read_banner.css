@@ -10,7 +10,11 @@
     padding-inline: 12px 4px;
     font-size: calc(var(--scaled-px) * 14);
     color: var(--color-text-default);
-    background-color: color-mix(in srgb, var(--color-accent) 8%, transparent);
+    background-color: color-mix(
+        in srgb,
+        var(--color-accent) 8%,
+        var(--color-background-sheet)
+    );
     border-radius: var(--border-radius-message);
 }
 
@@ -26,5 +30,33 @@
 
     &:hover {
         text-decoration: underline;
+    }
+}
+
+/* On a phone the button follows the text on its last line. */
+@container message-sheet (width < 30.9333em) {
+    /* 464px at 15px/1em */
+    .mark-read-banner {
+        position: relative;
+        display: block;
+        padding-inline-end: calc(var(--scaled-px) * 36);
+        font-size: calc(var(--scaled-px) * 13);
+        line-height: calc(var(--scaled-px) * 20);
+    }
+
+    .mark-read-banner-text {
+        display: inline;
+    }
+
+    .mark-read-banner .action-button-small {
+        height: calc(var(--scaled-px) * 20);
+        padding-inline: 8px;
+        font-size: inherit;
+    }
+
+    .mark-read-banner-dismiss {
+        position: absolute;
+        inset-block-start: 2px;
+        inset-inline-end: 4px;
     }
 }
