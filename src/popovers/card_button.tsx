@@ -6,29 +6,21 @@ import "./card_button.css";
 
 import type {JSX} from "@solidjs/web";
 
+import {PopoverButton} from "./popover_button.tsx";
 import type {CardTarget} from "./popover_state.ts";
-import {is_popover_open_from, toggle_card} from "./popover_state.ts";
 
 export function CardButton(props: {
     card: CardTarget;
     class?: JSX.ClassValue;
     children: JSX.Element;
 }): JSX.Element {
-    let button: HTMLButtonElement | undefined;
     return (
-        <button
-            ref={(element) => {
-                button = element;
-            }}
-            type="button"
+        <PopoverButton
+            popover={{...props.card, placement: "right-start"}}
+            popup="dialog"
             class={["card-button", props.class]}
-            aria-haspopup="dialog"
-            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
-            onClick={(event) => {
-                toggle_card(props.card, event.currentTarget);
-            }}
         >
             {props.children}
-        </button>
+        </PopoverButton>
     );
 }

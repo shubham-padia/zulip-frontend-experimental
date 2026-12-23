@@ -13,7 +13,7 @@ import {For} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon} from "../icons.tsx";
-import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
+import {PopoverButton} from "../popovers/popover_button.tsx";
 import {create_tooltip} from "../tooltips/tooltip.tsx";
 
 import type {BuiltInView, SidebarView} from "./navigation_views.ts";
@@ -27,29 +27,19 @@ function MoreViewsButton(props: {
     label: string;
     children: JSX.Element;
 }): JSX.Element {
-    let button: HTMLButtonElement | undefined;
     return (
-        <button
-            ref={(element) => {
-                button = element;
+        <PopoverButton
+            popover={{
+                kind: "more_views",
+                condensed: props.condensed,
+                in_home_view: props.in_home_view,
+                placement: "right-start",
             }}
-            type="button"
             class={props.class}
-            aria-label={props.label}
-            aria-haspopup="menu"
-            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
-            onClick={(event) => {
-                toggle_popover({
-                    kind: "more_views",
-                    condensed: props.condensed,
-                    in_home_view: props.in_home_view,
-                    anchor: event.currentTarget,
-                    placement: "right-start",
-                });
-            }}
+            label={props.label}
         >
             {props.children}
-        </button>
+        </PopoverButton>
     );
 }
 
