@@ -96,6 +96,8 @@ export function ComposeBox(props: {
     // In a view that is not a narrow, where a new message starts: in
     // the list of topics of a channel, that channel, as in Zulip.
     start_narrow?: Narrow | undefined;
+    // Whether the address names a message to read in the narrow.
+    at_message?: boolean;
     // Opens an emoji picker. Without one, the emoji button types
     // the colon that starts emoji syntax.
     on_emoji_button?: (context: EmojiButtonContext) => void;
@@ -290,7 +292,7 @@ export function ComposeBox(props: {
         (narrow) => {
             set_error(undefined);
             // Untracked: the box follows a new narrow only.
-            const field = untrack(() => compose.on_narrow(narrow));
+            const field = untrack(() => compose.on_narrow(narrow, props.at_message));
             // As compose_actions.start and cancel, which end preview
             // mode.
             if (field !== undefined || !compose.is_open()) {

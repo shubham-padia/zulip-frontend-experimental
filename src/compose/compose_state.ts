@@ -129,8 +129,9 @@ export type ComposeController = {
     on_saved_as_draft: (listener: () => void) => () => void;
     // Updates the box for a new narrow, as Zulip's
     // compose_actions.on_narrow. Returns the field to focus when it
-    // opened the box.
-    on_narrow: (narrow: Narrow | undefined) => ComposeFocus | undefined;
+    // opened the box. At a message, as from a link to it, the user is
+    // there to read, so the box neither opens nor follows the narrow.
+    on_narrow: (narrow: Narrow | undefined, at_message?: boolean) => ComposeFocus | undefined;
     // Makes the next narrow close the box, saving it as a draft, as
     // Zulip's force_close for the p key, so that going through unread
     // direct messages does not open it.
@@ -223,6 +224,8 @@ function create_compose_controller(state: AppState): ComposeController {
     let is_content_unedited_restored_draft = false;
     let force_close_on_narrow = false;
     let keep_open_on_narrow = false;
+    // The next narrow shows the message the user just sent.
+    let follow_sent_message = false;
     // Whether opening the box may restore a draft, as Zulip's
     // can_restore_drafts.
     let can_restore_drafts = true;
@@ -509,7 +512,9 @@ function create_compose_controller(state: AppState): ComposeController {
         publish();
     }
 
-    function on_narrow(narrow: Narrow | undefined): ComposeFocus | undefined {
+    function on_narrow(narrow: Narrow | undefined, at_message = false): ComposeFocus | undefined {
+        const is_for_reading = at_message && !follow_sent_message;
+        follow_sent_message = false;
         can_restore_drafts = true;
         set_is_reply(false);
         if (force_close_on_narrow) {
@@ -521,7 +526,7 @@ function create_compose_controller(state: AppState): ComposeController {
             keep_open_on_narrow = false;
             return open ? "content" : undefined;
         }
-        if (narrow?.kind === "topic") {
+        if (narrow?.kind === "topic" && !is_for_reading) {
             if (!open) {
                 return undefined;
             }
@@ -547,7 +552,7 @@ function create_compose_controller(state: AppState): ComposeController {
         if (open && (has_novel_message_content() || recipient_edited_manually)) {
             return undefined;
         }
-        if (narrow?.kind === "dm") {
+        if (narrow?.kind === "dm" && !is_for_reading) {
             // Not where the user may not write, either.
             if (
                 narrow_compose_defaults(narrow, state).user_ids === undefined ||
@@ -636,6 +641,7 @@ function create_compose_controller(state: AppState): ComposeController {
         },
         jumped_to,
         set_jumped_to(conversation) {
+            follow_sent_message = true;
             set_jumped_to(conversation);
         },
         start_new_message() {

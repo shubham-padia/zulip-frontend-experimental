@@ -404,6 +404,29 @@ describe("on_narrow", () => {
         expect(snapshot()).toMatchObject({open: true, recipient: {kind: "dm", user_ids: [8]}});
     });
 
+    it("closes for reading at a message, keeping what the user wrote", () => {
+        const {compose, snapshot} = setup();
+        expect(compose.on_narrow(hamlet, true)).toBeUndefined();
+        expect(snapshot().open).toBe(false);
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        expect(compose.on_narrow({...lunch, topic: "dinner"}, true)).toBeUndefined();
+        expect(snapshot().open).toBe(false);
+        compose.start({message_type: "channel", trigger: "reply_button"}, lunch);
+        compose.set_content("Half-written");
+        expect(compose.on_narrow(hamlet, true)).toBeUndefined();
+        expect(snapshot()).toMatchObject({open: true, content: "Half-written"});
+    });
+
+    it("stays open to write more when going to a message just sent", () => {
+        const {compose, snapshot} = setup();
+        compose.start({message_type: "dm", trigger: "compose_hotkey"}, denmark);
+        compose.set_jumped_to(hamlet);
+        expect(compose.on_narrow(hamlet, true)).toBe("content");
+        expect(snapshot()).toMatchObject({open: true, recipient: {kind: "dm", user_ids: [8]}});
+        // Only once.
+        expect(compose.on_narrow(hamlet, true)).toBeUndefined();
+    });
+
     it("closes in a direct message conversation where the user may not write", () => {
         const state = make_app_state();
         state.realm.realm_direct_message_permission_group = nobody_group;

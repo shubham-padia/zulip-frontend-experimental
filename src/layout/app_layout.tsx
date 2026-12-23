@@ -490,6 +490,7 @@ export function AppLayout(): JSX.Element {
                             <ComposeBox
                                 narrow={narrow()}
                                 start_narrow={channel_topics_narrow()}
+                                at_message={anchor_message_id() !== undefined}
                                 on_emoji_button={emoji_picker.open}
                             />
                             {emoji_picker.view()}
