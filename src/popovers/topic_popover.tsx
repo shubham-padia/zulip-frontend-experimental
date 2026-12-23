@@ -12,13 +12,9 @@ import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import type {IconComponent} from "../icons.tsx";
 import {
-    BellIcon,
-    BellOffIcon,
-    BellRingIcon,
     CheckIcon,
     CheckXIcon,
     EditIcon,
-    FollowIcon,
     Link2Icon,
     LinkIcon,
     MarkAsReadIcon,
@@ -34,7 +30,6 @@ import {use_app} from "../state/app_context.ts";
 import {find_channel, newest_known_message_id} from "../state/channel_info.ts";
 import {topic_in_list} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
-import type {VisibilityPolicy} from "../state/types.ts";
 import {TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
 
@@ -51,33 +46,10 @@ import {
 } from "./topic_actions.ts";
 import type {TopicPopoverItem} from "./topic_popover_data.ts";
 import {topic_popover_data} from "./topic_popover_data.ts";
+import {TopicVisibilityPicker} from "./topic_visibility_picker.tsx";
 import "./topic_popover.css";
 
 type TopicPopoverView = "menu" | "confirm_unstar" | "confirm_delete";
-
-function visibility_label(policy: VisibilityPolicy | undefined): string {
-    switch (policy) {
-        case "muted":
-            return $t({defaultMessage: "Mute"});
-        case "unmuted":
-            return $t({defaultMessage: "Unmute"});
-        case "followed":
-            return $t({defaultMessage: "Follow"});
-    }
-    return $t({defaultMessage: "Default"});
-}
-
-function visibility_icon(policy: VisibilityPolicy | undefined): IconComponent {
-    switch (policy) {
-        case "muted":
-            return BellOffIcon;
-        case "unmuted":
-            return BellRingIcon;
-        case "followed":
-            return FollowIcon;
-    }
-    return BellIcon;
-}
 
 function item_label(item: TopicPopoverItem): string {
     switch (item) {
@@ -256,43 +228,12 @@ export function TopicPopover(
                                 picker, so their first group follows the
                                 header without another separator. */}
                             <Show when={shown().visibility_options.length > 0}>
-                                <div
-                                    class="topic-visibility-picker"
-                                    role="group"
-                                    aria-label={$t({defaultMessage: "Topic visibility"})}
-                                >
-                                    <For each={shown().visibility_options}>
-                                        {(option) => {
-                                            const Icon = visibility_icon(option);
-                                            return (
-                                                <button
-                                                    type="button"
-                                                    class="popover-menu-item topic-visibility-option"
-                                                    role="menuitemradio"
-                                                    aria-checked={
-                                                        option === shown().visibility_policy
-                                                            ? "true"
-                                                            : "false"
-                                                    }
-                                                    aria-label={visibility_label(option)}
-                                                    data-tooltip={visibility_label(option)}
-                                                    onClick={() => {
-                                                        void report_failure(
-                                                            state,
-                                                            actions.set_topic_visibility_policy(
-                                                                props.channel_id,
-                                                                props.topic,
-                                                                option,
-                                                            ),
-                                                        );
-                                                    }}
-                                                >
-                                                    <Icon class="popover-menu-item-icon" />
-                                                </button>
-                                            );
-                                        }}
-                                    </For>
-                                </div>
+                                <TopicVisibilityPicker
+                                    channel_id={props.channel_id}
+                                    topic={props.topic}
+                                    options={shown().visibility_options}
+                                    current={shown().visibility_policy}
+                                />
                             </Show>
                             <Show when={shown().is_topic_empty}>
                                 <Show when={shown().visibility_options.length > 0}>

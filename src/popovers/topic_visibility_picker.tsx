@@ -1,0 +1,80 @@
+// The row of a topic's menu that picks its visibility policy, and the
+// names and icons of the policies, for every menu that offers them.
+
+import type {JSX} from "@solidjs/web";
+import {For} from "solid-js";
+
+import {report_failure} from "../hotkeys/report_failure.ts";
+import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
+import {BellIcon, BellOffIcon, BellRingIcon, FollowIcon} from "../icons.tsx";
+import {use_app} from "../state/app_context.ts";
+import type {VisibilityPolicy} from "../state/types.ts";
+
+export function visibility_choice_label(policy: VisibilityPolicy | undefined): string {
+    switch (policy) {
+        case "muted":
+            return $t({defaultMessage: "Mute"});
+        case "unmuted":
+            return $t({defaultMessage: "Unmute"});
+        case "followed":
+            return $t({defaultMessage: "Follow"});
+    }
+    return $t({defaultMessage: "Default"});
+}
+
+export function visibility_choice_icon(policy: VisibilityPolicy | undefined): IconComponent {
+    switch (policy) {
+        case "muted":
+            return BellOffIcon;
+        case "unmuted":
+            return BellRingIcon;
+        case "followed":
+            return FollowIcon;
+    }
+    return BellIcon;
+}
+
+export function TopicVisibilityPicker(props: {
+    channel_id: number;
+    topic: string;
+    options: readonly (VisibilityPolicy | undefined)[];
+    current: VisibilityPolicy | undefined;
+}): JSX.Element {
+    const {state, actions} = use_app();
+    return (
+        <div
+            class="topic-visibility-picker"
+            role="group"
+            aria-label={$t({defaultMessage: "Topic visibility"})}
+        >
+            <For each={props.options}>
+                {(option) => {
+                    const Icon = visibility_choice_icon(option);
+                    return (
+                        <button
+                            type="button"
+                            class="popover-menu-item topic-visibility-option"
+                            role="menuitemradio"
+                            aria-checked={option === props.current ? "true" : "false"}
+                            aria-label={visibility_choice_label(option)}
+                            data-tooltip={visibility_choice_label(option)}
+                            onClick={() => {
+                                void report_failure(
+                                    state,
+                                    actions.set_topic_visibility_policy(
+                                        props.channel_id,
+                                        props.topic,
+                                        option,
+                                    ),
+                                );
+                            }}
+                        >
+                            <Icon class="popover-menu-item-icon" />
+                        </button>
+                    );
+                }}
+            </For>
+        </div>
+    );
+}

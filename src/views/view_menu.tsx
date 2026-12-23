@@ -9,22 +9,22 @@ import {Match, Show, Switch, createSignal, omit} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {
-    BellIcon,
     BellLineIcon,
-    BellOffIcon,
     BellOffLineIcon,
-    BellRingIcon,
     BellRingLineIcon,
     ChevronDownIcon,
     FolderChevronIcon,
     FolderSearchIcon,
-    FollowIcon,
     FollowLineIcon,
 } from "../icons.tsx";
 import {Popover} from "../popovers/popover.tsx";
 import type {PopoverChoice} from "../popovers/popover_choices.tsx";
 import {PopoverChoices} from "../popovers/popover_choices.tsx";
 import type {PopoverPlacement} from "../popovers/popover_position.ts";
+import {
+    visibility_choice_icon,
+    visibility_choice_label,
+} from "../popovers/topic_visibility_picker.tsx";
 import type {Channel, VisibilityPolicy} from "../state/types.ts";
 
 import type {TopicsFilter} from "./views_util.ts";
@@ -191,29 +191,15 @@ export function VisibilityPolicyButton(props: {
     on_change: (policy: VisibilityPolicy | undefined) => void;
 }): JSX.Element {
     const choices = (): PopoverChoice<VisibilityPolicy | undefined>[] => {
-        const unmute: PopoverChoice<VisibilityPolicy | undefined> = {
-            value: "unmuted",
-            label: $t({defaultMessage: "Unmute"}),
-            icon: <BellRingIcon class="popover-menu-item-icon" />,
-        };
-        return [
-            {
-                value: "followed",
-                label: $t({defaultMessage: "Follow"}),
-                icon: <FollowIcon class="popover-menu-item-icon" />,
-            },
-            ...(props.channel?.is_muted === true ? [unmute] : []),
-            {
-                value: undefined,
-                label: $t({defaultMessage: "Default"}),
-                icon: <BellIcon class="popover-menu-item-icon" />,
-            },
-            {
-                value: "muted",
-                label: $t({defaultMessage: "Mute"}),
-                icon: <BellOffIcon class="popover-menu-item-icon" />,
-            },
-        ];
+        const policies: (VisibilityPolicy | undefined)[] =
+            props.channel?.is_muted === true
+                ? ["followed", "unmuted", undefined, "muted"]
+                : ["followed", undefined, "muted"];
+        return policies.map((value) => ({
+            value,
+            label: visibility_choice_label(value),
+            icon: visibility_choice_icon(value)({class: "popover-menu-item-icon"}),
+        }));
     };
     const tooltip_note = (): string =>
         props.policy === undefined && props.channel !== undefined
