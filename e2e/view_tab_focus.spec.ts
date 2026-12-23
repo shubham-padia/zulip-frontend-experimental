@@ -31,7 +31,7 @@ test("Tab goes into Inbox and Recent conversations, then moves natively", async 
     const recent = page.locator(".recent-view");
     const recent_first_row = recent.locator("[data-nav-row]").first();
     await expect(recent_first_row).toBeVisible();
-    await page.keyboard.press("Shift+Tab");
+    // The view focuses its first row by itself, once it has loaded.
     const conversation = recent_first_row.locator(".recent-conversation-link");
     await expect(conversation).toBeFocused();
     // Tab moves through the row's columns, in their order on the page.
