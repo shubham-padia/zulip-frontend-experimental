@@ -5,6 +5,11 @@
 
     .keyboard-shortcuts-keys {
         margin-top: 4px;
+
+        /* A phone has no such keys. */
+        @media (hover: none) {
+            display: none;
+        }
     }
 }
 
