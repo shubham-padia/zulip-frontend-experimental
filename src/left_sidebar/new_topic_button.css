@@ -51,3 +51,17 @@
         opacity: 1;
     }
 }
+
+/* Both apart enough for a finger. */
+@media (hover: none) {
+    .left-sidebar-topics-zoomed .channel-item {
+        > .channel-row {
+            padding-inline-end: 76px;
+        }
+
+        > .channel-new-topic-button {
+            inset-inline-end: 40px;
+            width: 36px;
+        }
+    }
+}
