@@ -484,6 +484,12 @@ function apply_subscription(
                     draft.archived_channels[subscription.stream_id] = channel;
                     continue;
                 }
+                if (draft.channels[subscription.stream_id] === undefined) {
+                    // Messages sent before did not come with events.
+                    for (const key of channel_narrow_keys(draft, subscription.stream_id)) {
+                        effects.stale_narrow_keys.add(key);
+                    }
+                }
                 draft.channels[subscription.stream_id] = channel;
                 if (draft.topics[subscription.stream_id] === undefined) {
                     draft.topics[subscription.stream_id] = [];
