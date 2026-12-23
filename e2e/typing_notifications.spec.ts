@@ -1,18 +1,21 @@
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {get_channel_id, send_channel_message, set_typing_status} from "./zulip_api.ts";
+import {expect, test, unique_topic} from "./fixtures.ts";
+import {create_channel, send_channel_message, set_typing_status} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
 
 test("shows who is typing in a topic, live", async ({page, me, othello}) => {
     const topic = unique_topic("typing");
-    await send_channel_message(othello, {channel: CHANNEL, topic}, "Anyone around?");
-    await open_topic(page, me, topic);
+    // Servers send no typing notifications in channels with over 100
+    // subscribers, and everyone who signs up joins the shared one.
+    const channel = unique_topic("typists");
+    const stream_id = await create_channel(me, channel, [othello]);
+    await send_channel_message(othello, {channel, topic}, "Anyone around?");
+    await page.goto(`/#narrow/channel/${stream_id}/topic/${encodeURIComponent(topic)}`);
     const feed = page.locator(".message-feed");
     await expect(feed.getByText("Anyone around?")).toBeVisible();
     const line = feed.locator(".typing-notifications");
     await expect(line).toHaveText("");
 
-    const stream_id = await get_channel_id(me, CHANNEL);
     await set_typing_status(othello, {stream_id, topic}, "start");
     await expect(line).toHaveText(`${othello.full_name} is typing…`);
     await expect(line).toBeVisible();
