@@ -33,6 +33,13 @@
         border-color: var(--color-border-input-focus);
     }
 
+    /* The tint is translucent, so it goes over the button's surface. */
+    &:active:not(:disabled) {
+        background-image: linear-gradient(
+            var(--color-background-quiet-pressed) 0 0
+        );
+    }
+
     /* After the hover styles, so that it wins over them. */
     &.channel-picker-invalid {
         border-color: var(--color-compose-missing-field-border);

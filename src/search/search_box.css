@@ -43,6 +43,13 @@
             var(--color-background-quiet-hover)
         );
     }
+
+    &:active {
+        background-image: linear-gradient(
+            var(--color-background-quiet-pressed),
+            var(--color-background-quiet-pressed)
+        );
+    }
 }
 
 .search-box-button {
