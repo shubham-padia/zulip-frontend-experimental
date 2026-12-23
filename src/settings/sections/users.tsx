@@ -21,8 +21,8 @@ import {
 
 import {error_text} from "../../api/error_text.ts";
 import {HelpLink} from "../../controls/help_link.tsx";
-import {relative_time_string} from "../../dates.ts";
-import {$t, intl} from "../../i18n.ts";
+import {absolute_time, relative_time_string} from "../../dates.ts";
+import {$t} from "../../i18n.ts";
 import {CheckIcon, PlusIcon, SendIcon, TrashIcon} from "../../icons.tsx";
 import {can_invite_users, can_invite_users_by_email} from "../../invite/invite_form.ts";
 import {open_invite_dialog} from "../../invite/invite_state.ts";
@@ -349,14 +349,12 @@ function UserList(props: {
     );
 }
 
-function format_invite_time(timestamp: number): string {
-    return intl.formatDate(new Date(timestamp * 1000), {dateStyle: "medium", timeStyle: "short"});
-}
-
 type InviteDialog = {kind: "revoke" | "resend"; invite: Invite};
 
 function InvitationList(): JSX.Element {
     const {state, account} = use_app();
+    const invite_time = (timestamp: number): string =>
+        absolute_time(timestamp, new Date(), state.user_settings.twenty_four_hour_time);
     const is_admin = createMemo(() => is_organization_admin(state));
     const is_owner = createMemo(() => is_organization_owner(state));
     const [invites, set_invites] = createSignal<Invite[] | undefined>(undefined);
@@ -505,14 +503,14 @@ function InvitationList(): JSX.Element {
                                     </td>
                                 </Show>
                                 <td class="settings-table-cell settings-table-cell-wrap invites-date-cell invites-invited-at-column settings-table-cell-wide-only">
-                                    {format_invite_time(invite.invited)}
+                                    {invite_time(invite.invited)}
                                 </td>
                                 <td class="settings-table-cell settings-table-cell-wrap invites-date-cell">
                                     <Show
                                         when={invite.expiry_date}
                                         fallback={$t({defaultMessage: "Never expires"})}
                                     >
-                                        {(expiry) => <>{format_invite_time(expiry())}</>}
+                                        {(expiry) => <>{invite_time(expiry())}</>}
                                     </Show>
                                 </td>
                                 <td class="settings-table-cell">{role_name(invite.invited_as)}</td>
