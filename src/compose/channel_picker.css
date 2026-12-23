@@ -96,7 +96,11 @@
     }
 
     & .typeahead-list {
-        max-height: calc(var(--scaled-px) * 240);
+        /* In a short window, what the filter leaves of it. */
+        max-height: min(
+            var(--scaled-px) * 240,
+            calc(100dvh - 40px - var(--scaled-px) * 34)
+        );
     }
 }
 

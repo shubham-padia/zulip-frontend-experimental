@@ -23,6 +23,9 @@ const EDGE = 8;
 // Below the anchor, aligned to its end edge, or above it where
 // there is more room there.
 function place(element: HTMLElement, anchor: HTMLElement): void {
+    if (!anchor.isConnected) {
+        return;
+    }
     const rect = anchor.getBoundingClientRect();
     const height = element.offsetHeight;
     const left = aligned_left(rect, element.offsetWidth, "end", EDGE);

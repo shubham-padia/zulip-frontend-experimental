@@ -12,16 +12,10 @@ import {Portal} from "@solidjs/web";
 import {Show, createSignal, onCleanup} from "solid-js";
 
 import {EmojiPicker} from "../emoji/emoji_picker.tsx";
-import {aligned_left} from "../layout/page_direction.ts";
+import {place_beside_button} from "../popovers/beside_button.ts";
 import {end_popover, place_popover} from "../popovers/popover_sheet.ts";
 
 import type {EmojiButtonContext} from "./compose_box.tsx";
-
-// The space the picker needs above the button to open there, as the
-// channel picker's popover.
-const MIN_SPACE_ABOVE = 360;
-const GAP = 6;
-const EDGE = 8;
 
 export type ComposeEmojiPicker = {
     open: (context: EmojiButtonContext) => void;
@@ -63,17 +57,6 @@ export function create_compose_emoji_picker(): ComposeEmojiPicker {
         }
     }
 
-    function place(element: HTMLElement, anchor: HTMLElement): void {
-        const rect = anchor.getBoundingClientRect();
-        const left = aligned_left(rect, element.offsetWidth, "start", EDGE);
-        element.style.setProperty("left", `${left}px`);
-        if (rect.top >= MIN_SPACE_ABOVE || rect.top > window.innerHeight - rect.bottom) {
-            element.style.setProperty("bottom", `${window.innerHeight - rect.top + GAP}px`);
-        } else {
-            element.style.setProperty("top", `${rect.bottom + GAP}px`);
-        }
-    }
-
     return {
         open(next) {
             if (closed_by_button) {
@@ -102,7 +85,7 @@ export function create_compose_emoji_picker(): ComposeEmojiPicker {
                                     picker = element;
                                     queueMicrotask(() => {
                                         place_popover(element, () => {
-                                            place(element, current().anchor);
+                                            place_beside_button(element, current().anchor);
                                         });
                                     });
                                 }}

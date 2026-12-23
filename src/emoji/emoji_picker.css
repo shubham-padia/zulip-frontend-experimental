@@ -11,6 +11,7 @@
        and the border. */
     width: calc(8 * var(--scaled-px) * 36 + 7 * 2px + 2 * 2px + 2 * 6px + 2px);
     max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
     padding: 6px;
     outline: none;
     font-size: calc(var(--scaled-px) * 14);
@@ -32,6 +33,11 @@
 .popover-sheet .emoji-picker {
     width: auto;
     max-width: none;
+    /* The sheet's own height, padding and border. */
+    max-height: calc(
+        100dvh - var(--header-height) - env(safe-area-inset-top) -
+            env(safe-area-inset-bottom) - 17px
+    );
     padding: 0;
     background: none;
     border: 0;
@@ -49,6 +55,7 @@
 
 .emoji-picker-filter {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 7px;
     box-sizing: border-box;
@@ -93,6 +100,7 @@
 /* Under the tabs, Frosted's .msep. */
 .emoji-picker-tabs {
     display: flex;
+    flex: none;
     justify-content: space-between;
     margin: 6px 0 0;
     padding: 0 2px 5px;
@@ -117,7 +125,9 @@
 .emoji-picker-map {
     position: relative;
     overflow-y: auto;
-    height: calc(var(--scaled-px) * 268);
+    /* Shorter in a short window. */
+    flex: 0 1 calc(var(--scaled-px) * 268);
+    min-height: 0;
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 100% / 18%))
@@ -199,6 +209,7 @@
    out as one of Frosted's .mi rows under a .msep. */
 .emoji-picker-showcase {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 10px;
     box-sizing: border-box;

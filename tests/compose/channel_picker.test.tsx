@@ -309,12 +309,12 @@ describe("ChannelPicker", () => {
         const rect = (top: number): DOMRect => new DOMRect(20, top, 100, 30);
         button.getBoundingClientRect = () => rect(500);
         open(setup_result);
-        expect(popover.style.bottom).toBe(`${window.innerHeight - 500 + 4}px`);
+        expect(popover.style.bottom).toBe(`${window.innerHeight - 500 + 6}px`);
         expect(popover.style.left).toBe("20px");
         popover.hidePopover();
         button.getBoundingClientRect = () => rect(10);
         open(setup_result);
-        expect(popover.style.top).toBe("44px");
+        expect(popover.style.top).toBe("46px");
         expect(popover.style.bottom).toBe("auto");
         app.dispose();
     });

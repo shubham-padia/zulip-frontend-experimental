@@ -5,6 +5,7 @@
 // place_popover, so that they all share this behavior.
 
 import "./popover.css";
+import {follow_size} from "./follow_size.ts";
 import "./popover_sheet.css";
 
 // Zulip's md breakpoint, below which the left sidebar is an overlay
@@ -16,6 +17,8 @@ const ANCHORED_PROPERTIES = ["left", "top", "right", "bottom", "transform-origin
 
 // The open popovers, by what places each by its anchor.
 const open_popovers = new Map<HTMLElement, () => void>();
+// What ends following the size of each.
+const size_followers = new Map<HTMLElement, () => void>();
 let wide_screen: MediaQueryList | undefined;
 let scrim: HTMLElement | undefined;
 
@@ -55,32 +58,19 @@ function update_scrim(): void {
     }
 }
 
-// Content that loads late, such as the emoji, makes a popover taller
-// than what its first place had room for. A question that takes the
-// place of a menu makes it shorter, and its menu may have opened above
-// the anchor.
-const size_observers = new Map<HTMLElement, ResizeObserver>();
-
-function follow_size(element: HTMLElement): void {
-    // The unit tests' jsdom has none.
-    if (typeof ResizeObserver === "undefined" || size_observers.has(element)) {
-        return;
-    }
-    const observer = new ResizeObserver(() => {
-        if (!is_sheet_mode()) {
-            open_popovers.get(element)?.();
-        }
-    });
-    observer.observe(element);
-    size_observers.set(element, observer);
-}
-
 // Places an open popover: as a sheet on a narrow screen, else by its
 // anchor, with place_anchored. Call it again whenever the popover
 // should move, and end_popover once it closes.
 export function place_popover(element: HTMLElement, place_anchored: () => void): void {
     open_popovers.set(element, place_anchored);
-    follow_size(element);
+    if (!size_followers.has(element)) {
+        const stop = follow_size(element, () => {
+            if (!is_sheet_mode()) {
+                open_popovers.get(element)?.();
+            }
+        });
+        size_followers.set(element, stop);
+    }
     if (is_sheet_mode()) {
         for (const property of ANCHORED_PROPERTIES) {
             element.style.removeProperty(property);
@@ -95,8 +85,8 @@ export function place_popover(element: HTMLElement, place_anchored: () => void):
 
 export function end_popover(element: HTMLElement): void {
     open_popovers.delete(element);
-    size_observers.get(element)?.disconnect();
-    size_observers.delete(element);
+    size_followers.get(element)?.();
+    size_followers.delete(element);
     element.classList.remove("popover-sheet");
     update_scrim();
 }
