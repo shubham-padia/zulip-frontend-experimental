@@ -105,7 +105,7 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    padding: 8px 12px;
+    padding: 8px var(--view-page-padding-inline);
     font-size: calc(var(--base-font-size-px) - 3px);
     font-weight: 650;
     color: var(--color-text-muted);
@@ -166,7 +166,7 @@
 
 .recent-row {
     position: relative;
-    padding: 9px 12px;
+    padding: 9px var(--view-page-padding-inline);
     font-size: calc(var(--base-font-size-px) - 1px);
     line-height: var(--base-line-height-unitless);
     border-bottom: 1px solid var(--color-line);
