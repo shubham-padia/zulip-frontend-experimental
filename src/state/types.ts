@@ -625,6 +625,9 @@ export type AppState = {
     // are only those of messages the client knows.
     fetched_topics: Record<number, true>;
     messages: Record<number, Message>;
+    // The topics that channel messages were in when they were deleted
+    // during this session, for links that still name the messages.
+    topics_of_deleted_messages: Record<number, {channel_id: number; topic: string}>;
     // Keyed by narrow_key().
     narrows: Record<string, NarrowMessages>;
     // The store holds every message the user received from this id
