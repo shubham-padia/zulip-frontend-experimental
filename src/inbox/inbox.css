@@ -10,7 +10,8 @@
     /* An .inbox-row. */
     --lazy-row-height: calc(var(--scaled-px) * 30);
     --inbox-row-height: var(--lazy-row-height);
-    --inbox-padding-inline-start: calc(var(--scaled-px) * 14);
+    /* The icons start where the title's does. */
+    --inbox-padding-inline-start: 11px;
     /* From the end of a row to its count, over a button's place. */
     --inbox-padding-inline-end: calc(var(--scaled-px) * 14);
 
@@ -32,15 +33,11 @@
 }
 
 .inbox-view .view-page-content {
-    --view-page-padding-inline: 20px;
+    /* In line with the message box. */
+    --view-page-padding-inline: 12px;
 
     max-width: none;
     padding-block-start: 4px;
-
-    @container message-sheet (width < 40em) {
-        /* 600px at 15px/1em */
-        --view-page-padding-inline: 12px;
-    }
 
     /* Where the filters are above the list, not in the title's row. */
     @container message-sheet (width < 45.3333em) {
@@ -345,6 +342,13 @@
         border: 0;
         border-radius: 0;
     }
+}
+
+/* Clear of the title's line, and with its rows clear of the round
+   corners. */
+.inbox-channel-topic-list:has(> .inbox-row) {
+    margin-block-start: 8px;
+    padding-block: 6px;
 }
 
 .inbox-fold-collapsed.inbox-fold-collapsed {
