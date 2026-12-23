@@ -356,6 +356,20 @@ function LinkifierDialog(props: {
     );
 }
 
+// A URL that wraps after its slashes rather than inside a word.
+function BreakableUrl(props: {url: string}): JSX.Element {
+    return (
+        <For each={props.url.split(/(?<=[^/]\/)(?=[^/])/)}>
+            {(part) => (
+                <>
+                    {part}
+                    <wbr />
+                </>
+            )}
+        </For>
+    );
+}
+
 type DialogState =
     {kind: "add"} | {kind: "edit"; linkifier: Linkifier} | {kind: "delete"; linkifier: Linkifier};
 
@@ -369,6 +383,10 @@ export function LinkifierSettings(): JSX.Element {
     const is_admin = (): boolean => is_organization_admin(state);
     const has_examples = (): boolean =>
         state.realm.zulip_feature_level >= linkifier_examples_feature_level;
+    // Linkifiers added before Zulip 11 have no example.
+    const shows_examples = createMemo(() =>
+        linkifiers().some((linkifier) => (linkifier.example_input ?? "") !== ""),
+    );
     const query = (): string => filter().trim().toLowerCase();
 
     const reorder = create_row_reorder({
@@ -395,7 +413,19 @@ export function LinkifierSettings(): JSX.Element {
     const can_drag = (): boolean => is_admin() && query() === "";
 
     const columns = createMemo(() => [
-        ...(has_examples() ? [{label: $t({defaultMessage: "Example"})}] : []),
+        ...(has_examples()
+            ? [
+                  {
+                      label: shows_examples() ? (
+                          $t({defaultMessage: "Example"})
+                      ) : (
+                          // The column is only as wide as the handles.
+                          <span class="visually-hidden">{$t({defaultMessage: "Example"})}</span>
+                      ),
+                      ...(shows_examples() && {class: "linkifier-example-column"}),
+                  },
+              ]
+            : []),
         {label: $t({defaultMessage: "Pattern"})},
         {label: $t({defaultMessage: "URL template"})},
         ...(has_examples()
@@ -493,7 +523,12 @@ export function LinkifierSettings(): JSX.Element {
                             {...(can_drag() ? reorder.row_props(linkifier().id) : {})}
                         >
                             <Show when={has_examples()}>
-                                <td class="settings-table-cell settings-table-cell-truncate linkifier-example-cell">
+                                <td
+                                    class={[
+                                        "settings-table-cell linkifier-example-cell",
+                                        {"settings-table-cell-truncate": shows_examples()},
+                                    ]}
+                                >
                                     <span class="linkifier-example-cell-content">
                                         <Show when={can_drag()}>
                                             <reorder.Handle
@@ -517,7 +552,9 @@ export function LinkifierSettings(): JSX.Element {
                                 </span>
                             </td>
                             <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
-                                <span class="org-list-monospace">{linkifier().url_template}</span>
+                                <span class="org-list-monospace linkifier-url">
+                                    <BreakableUrl url={linkifier().url_template} />
+                                </span>
                             </td>
                             <Show when={has_examples()}>
                                 <td class="settings-table-cell linkifier-convert-cell settings-table-cell-wide-only">

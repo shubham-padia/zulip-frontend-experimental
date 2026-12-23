@@ -120,6 +120,21 @@ describe("LinkifierSettings", () => {
         expect(container.textContent).toContain("No linkifiers match your current filter.");
     });
 
+    it("shows the examples' column title only to screen readers without examples", () => {
+        const state = linkifier_state();
+        rendered = render_with_app(() => <LinkifierSettings />, {state});
+        const header = (): Element => rendered!.container.querySelector("th")!;
+        expect(header().classList).toContain("linkifier-example-column");
+        rendered.update((draft) => {
+            draft.settings_data["realm_linkifiers"] = [
+                {id: 1, pattern: "#(?P<id>[0-9]+)", url_template: "https://a.example/b/{id}"},
+            ];
+        });
+        expect(header().querySelector(".visually-hidden")!.textContent).toBe("Example");
+        // The template wraps after its slashes.
+        expect(rendered.container.querySelectorAll(":scope .linkifier-url wbr")).toHaveLength(3);
+    });
+
     it("updates live from realm_linkifiers events", () => {
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
         rendered.update((draft) => {
