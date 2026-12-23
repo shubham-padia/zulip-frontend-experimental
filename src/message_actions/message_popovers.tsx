@@ -21,7 +21,7 @@ import {$t} from "../i18n.ts";
 import {
     AlarmClockIcon,
     CollapseIcon,
-    EditIcon,
+    EditLineIcon,
     ExpandIcon,
     EyeIcon,
     EyeOffIcon,
@@ -244,7 +244,7 @@ export function menu_items(
             key: "edit",
             label: $t({defaultMessage: "Edit message"}),
             hotkey: "E",
-            icon: EditIcon,
+            icon: EditLineIcon,
             run() {
                 message_actions.close_menu();
                 message_actions.start_edit(id);
