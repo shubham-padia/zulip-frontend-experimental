@@ -7,7 +7,7 @@ import type {NarrowPlace} from "../narrow_place.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {build_people_matcher} from "../people.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {find_channel} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {PresenceStatus} from "../state/presence.ts";
 import {presence_status} from "../state/presence.ts";
@@ -33,6 +33,7 @@ type BuddyState = Pick<
     | "user_settings"
     | "muted_user_ids"
     | "channels"
+    | "archived_channels"
     | "unsubscribed_channels"
     | "channel_subscribers"
     | "narrows"
@@ -71,14 +72,14 @@ type ViewContext = {
 // The channel or conversation whose users the list shows apart from
 // the others, if the client knows it and its users.
 export function buddy_list_place(
-    state: Pick<BuddyState, "channels" | "unsubscribed_channels" | "users">,
+    state: Pick<BuddyState, "channels" | "unsubscribed_channels" | "archived_channels" | "users">,
     narrow: Narrow | undefined,
 ): NarrowPlace {
     const place = narrow_place(narrow);
     const is_known =
         place.channel_id === undefined
             ? place.user_ids?.every((user_id) => state.users[user_id] !== undefined)
-            : get_channel_info(state, place.channel_id) !== undefined;
+            : find_channel(state, place.channel_id) !== undefined;
     return is_known === true ? place : {};
 }
 
