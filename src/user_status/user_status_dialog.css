@@ -26,7 +26,11 @@
 
     &:hover {
         color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:focus-visible {
@@ -81,7 +85,11 @@
     &:hover,
     &[aria-expanded="true"] {
         color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:focus-visible {
@@ -146,8 +154,12 @@
     &:hover,
     &:focus {
         color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
+        background-color: var(--color-background-quiet-hover);
         outline: 0;
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:focus-visible {

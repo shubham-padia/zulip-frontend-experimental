@@ -39,7 +39,11 @@
     cursor: pointer;
 
     &:hover {
-        background-color: var(--color-background-hover-popover-menu);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &[aria-current] {
