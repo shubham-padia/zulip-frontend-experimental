@@ -58,7 +58,8 @@
 }
 
 .member-pill-field-disabled {
-    background: transparent;
+    border-color: transparent;
+    background: var(--color-background-quiet-hover);
     cursor: default;
 }
 
