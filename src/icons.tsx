@@ -75,8 +75,9 @@ export function GlobeIcon(props: IconProps): JSX.Element {
 // whatever their privacy.
 export function ChannelIcon(
     props: IconProps & {
-        channel: Pick<ChannelInfo, "invite_only" | "is_web_public"> &
-            Partial<Pick<ChannelInfo, "is_archived">>;
+        channel: Pick<ChannelInfo, "invite_only" | "is_web_public"> & {
+            is_archived?: boolean | undefined;
+        };
     },
 ): JSX.Element {
     return (

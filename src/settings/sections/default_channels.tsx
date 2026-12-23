@@ -11,7 +11,7 @@ import {For, Show, createMemo, createSignal} from "solid-js";
 
 import {UserError} from "../../api/error_text.ts";
 import {$t} from "../../i18n.ts";
-import {CloseIcon, TrashIcon} from "../../icons.tsx";
+import {ChannelIcon, CloseIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {
@@ -28,7 +28,6 @@ import {SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SettingsButton, SettingsFilterInput, error_message} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {ChannelPrivacyIcon} from "./org_list_parts.tsx";
 import {compare_text, create_table_sort} from "./table_sort.ts";
 
 // As the web app's "Add default channels" dialog: one channel picker
@@ -217,10 +216,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                         >
                             <td class="settings-table-cell">
                                 <span class="org-list-channel">
-                                    <ChannelPrivacyIcon
-                                        channel={channel}
-                                        class="org-list-channel-icon"
-                                    />
+                                    <ChannelIcon channel={channel} class="org-list-channel-icon" />
                                     <span dir="auto" class="org-list-channel-name">
                                         {channel.name}
                                     </span>
