@@ -44,6 +44,12 @@ body {
         outline-offset: var(--focus-ring-outline-offset);
     }
 
+    /* The browser's own color is too faint in the dark theme. */
+    ::placeholder {
+        color: var(--color-text-muted);
+        opacity: 1;
+    }
+
     /* A name written in the other direction than the page's language is
        cut at its own end, but stays on the page's side of its row. */
     :where(span, a, strong, h1)[dir="auto"] {

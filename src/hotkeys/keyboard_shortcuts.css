@@ -53,7 +53,7 @@
 
 .keyboard-shortcuts-or {
     font-size: calc(var(--base-font-size-px) - 3px);
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 /* As Frosted's .kbd, and the search box's hint. */
