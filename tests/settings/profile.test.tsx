@@ -398,7 +398,10 @@ describe("ProfileSection", () => {
         const {container} = render_profile({
             settings: {
                 profile_data: {
-                    "2": {value: "*Hi*", rendered_value: "<p><em>Hi</em></p>"},
+                    "2": {
+                        value: "[Hi](https://example.com)",
+                        rendered_value: '<p><a href="https://example.com">Hi</a></p>',
+                    },
                     "4": {value: "1"},
                     "5": {value: "1900-01-01"},
                     "6": {value: "https://example.com"},
@@ -414,7 +417,9 @@ describe("ProfileSection", () => {
             values[row.querySelector(".profile-preview-label")!.textContent] =
                 row.querySelector(".profile-preview-value")!;
         }
-        expect(values["Biography"]!.innerHTML).toBe("<p><em>Hi</em></p>");
+        const biography_link = values["Biography"]!.querySelector("a")!;
+        expect(biography_link.textContent).toBe("Hi");
+        expect(biography_link.target).toBe("_blank");
         expect(values["Favorite editor"]!.textContent).toBe("Emacs");
         expect(values["Birthday"]!.textContent).toMatch(/1900/);
         expect(values["Website"]!.querySelector("a")?.href).toBe("https://example.com/");
