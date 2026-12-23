@@ -108,12 +108,13 @@ export function create_desktop_notifications(
         {handle: NotificationHandle; message_id: number; message_count: number}
     >();
 
-    function create(title: string, options: NotificationOptions): NotificationHandle | undefined {
-        if (api === undefined) {
-            return undefined;
-        }
+    function create(
+        allowed_api: NotificationApi,
+        title: string,
+        options: NotificationOptions,
+    ): NotificationHandle | undefined {
         try {
-            return api.create(title, options);
+            return allowed_api.create(title, options);
         } catch (error) {
             if (!(error instanceof TypeError)) {
                 throw error;
@@ -142,7 +143,7 @@ export function create_desktop_notifications(
             if (api?.permission() !== "granted") {
                 return;
             }
-            const handle = create(notification.title, notification.options);
+            const handle = create(api, notification.title, notification.options);
             if (handle === undefined) {
                 return;
             }
