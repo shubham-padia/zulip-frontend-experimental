@@ -15,6 +15,36 @@ import type {Message} from "../state/types.ts";
 import {message_condense} from "./condense.ts";
 import "./condensed_content.css";
 
+// The content in the box that condense.ts measures and cuts off.
+function MeasuredContent(props: {
+    message: Message;
+    condensed: boolean;
+    children: JSX.Element;
+}): JSX.Element {
+    const condense = message_condense(use_app());
+    const message_actions = use_message_actions();
+    let inner: HTMLDivElement | undefined;
+    onSettled(() => {
+        if (inner === undefined) {
+            return undefined;
+        }
+        const narrow = message_actions === undefined ? "" : narrow_key(message_actions.narrow);
+        return condense.observe(inner, props.message, narrow);
+    });
+    return (
+        <div class={["message-length-clip", {"message-length-condensed": props.condensed}]}>
+            <div
+                class="message-length-inner"
+                ref={(element) => {
+                    inner = element;
+                }}
+            >
+                {props.children}
+            </div>
+        </div>
+    );
+}
+
 export function CondensedContent(props: {message: Message; children: JSX.Element}): JSX.Element {
     const app = use_app();
     const condense = message_condense(app);
@@ -25,34 +55,6 @@ export function CondensedContent(props: {message: Message; children: JSX.Element
         message_actions?.select(props.message.id);
     }
 
-    function Content(): JSX.Element {
-        let inner: HTMLDivElement | undefined;
-        onSettled(() => {
-            if (inner === undefined) {
-                return undefined;
-            }
-            const narrow = message_actions === undefined ? "" : narrow_key(message_actions.narrow);
-            return condense.observe(inner, props.message, narrow);
-        });
-        return (
-            <div
-                class={[
-                    "message-length-clip",
-                    {"message-length-condensed": length() === "condensed"},
-                ]}
-            >
-                <div
-                    class="message-length-inner"
-                    ref={(element) => {
-                        inner = element;
-                    }}
-                >
-                    {props.children}
-                </div>
-            </div>
-        );
-    }
-
     // The content stays mounted while it changes between condensed,
     // expanded and in full, so that its images do not load again.
     const has_toggle = (): boolean => length() === "condensed" || length() === "expanded";
@@ -61,7 +63,9 @@ export function CondensedContent(props: {message: Message; children: JSX.Element
             when={length() === "collapsed"}
             fallback={
                 <>
-                    <Content />
+                    <MeasuredContent message={props.message} condensed={length() === "condensed"}>
+                        {props.children}
+                    </MeasuredContent>
                     <Show when={has_toggle()}>
                         <button
                             type="button"
