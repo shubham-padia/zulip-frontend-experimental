@@ -66,7 +66,29 @@ const default_filters: SavedFilters = {
 const kept_search = create_kept_value("");
 const kept_sort = create_kept_value<RecentViewSort>({column: "time", descending: true});
 
-type ToggleFilter = "include_dms" | "unread" | "participated";
+// A button above the list that turns one filter on or off.
+function FilterChip(props: {
+    label: string;
+    is_on: boolean;
+    disabled: boolean;
+    on_toggle: () => void;
+}): JSX.Element {
+    return (
+        <button
+            type="button"
+            class="recent-filter-chip"
+            disabled={props.disabled}
+            data-nav-tool=""
+            aria-pressed={props.is_on ? "true" : "false"}
+            onClick={props.on_toggle}
+        >
+            <span class="recent-filter-chip-box">
+                <CheckIcon class="recent-filter-chip-check" />
+            </span>
+            {props.label}
+        </button>
+    );
+}
 
 export function RecentView(): JSX.Element {
     const {state, actions} = use_app();
@@ -241,26 +263,6 @@ export function RecentView(): JSX.Element {
         }
     }
 
-    function FilterChip(chip_props: {filter: ToggleFilter; label: string}): JSX.Element {
-        return (
-            <button
-                type="button"
-                class="recent-filter-chip"
-                disabled={state.is_spectator}
-                data-nav-tool=""
-                aria-pressed={saved()[chip_props.filter] ? "true" : "false"}
-                onClick={() => {
-                    update_filters({[chip_props.filter]: !saved()[chip_props.filter]});
-                }}
-            >
-                <span class="recent-filter-chip-box">
-                    <CheckIcon class="recent-filter-chip-check" />
-                </span>
-                {chip_props.label}
-            </button>
-        );
-    }
-
     const oldest_timestamp = (): number | undefined => {
         const id = state.recent_view_history.oldest_message_id;
         return id === undefined ? undefined : state.messages[id]?.timestamp;
@@ -281,11 +283,29 @@ export function RecentView(): JSX.Element {
                     role="group"
                     aria-label={$t({defaultMessage: "Recent conversations filters"})}
                 >
-                    <FilterChip filter="include_dms" label={$t({defaultMessage: "Include DMs"})} />
-                    <FilterChip filter="unread" label={$t({defaultMessage: "Unread"})} />
                     <FilterChip
-                        filter="participated"
+                        label={$t({defaultMessage: "Include DMs"})}
+                        is_on={saved().include_dms}
+                        disabled={state.is_spectator}
+                        on_toggle={() => {
+                            update_filters({include_dms: !saved().include_dms});
+                        }}
+                    />
+                    <FilterChip
+                        label={$t({defaultMessage: "Unread"})}
+                        is_on={saved().unread}
+                        disabled={state.is_spectator}
+                        on_toggle={() => {
+                            update_filters({unread: !saved().unread});
+                        }}
+                    />
+                    <FilterChip
                         label={$t({defaultMessage: "Participated"})}
+                        is_on={saved().participated}
+                        disabled={state.is_spectator}
+                        on_toggle={() => {
+                            update_filters({participated: !saved().participated});
+                        }}
                     />
                     <TopicsFilterDropdown
                         filter={saved().topics}
