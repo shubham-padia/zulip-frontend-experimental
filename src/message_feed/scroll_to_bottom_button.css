@@ -4,6 +4,21 @@
     z-index: 3;
     flex: none;
     height: 0;
+
+    /* What scrolls under the message box fades out over the room that
+       the last message has below it. */
+    &::before {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 16px;
+        background-image: linear-gradient(
+            to bottom,
+            transparent,
+            var(--color-background-sheet)
+        );
+        pointer-events: none;
+    }
 }
 
 /* Floats at the bottom right of the sheet, as the web app's button

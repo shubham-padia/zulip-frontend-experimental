@@ -25,7 +25,7 @@ test("the newest message stays next to the compose box", async ({page, me, othel
     const feed = page.locator(".message-feed");
     await expect(feed.getByText("The first message.")).toBeVisible();
     const below = async (): Promise<number> => (await feed_edges(page)).below;
-    await expect.poll(below).toBeLessThan(10);
+    await expect.poll(below).toBeLessThan(16);
     expect((await feed_edges(page)).above).toBeGreaterThan(200);
     // The conversation's name stays above the empty space.
     const title_gap = async (): Promise<number> => {
@@ -39,12 +39,12 @@ test("the newest message stays next to the compose box", async ({page, me, othel
     await page.keyboard.press("r");
     const textarea = page.locator(".compose-textarea");
     await textarea.fill("One\nTwo\nThree\nFour");
-    await expect.poll(below).toBeLessThan(10);
+    await expect.poll(below).toBeLessThan(16);
     await expect.poll(title_gap).toBe(0);
     await textarea.fill("Sent from here.");
     await page.getByRole("button", {name: "Send", exact: true}).click();
     await expect(feed.getByText("Sent from here.")).toBeInViewport();
-    await expect.poll(below).toBeLessThan(10);
+    await expect.poll(below).toBeLessThan(16);
 
     // Also once the messages fill the feed, at whose end the user then
     // is again.
@@ -60,7 +60,7 @@ test("the newest message stays next to the compose box", async ({page, me, othel
         await page.keyboard.press("End");
         await expect(feed.getByText("Reply 7.")).toBeInViewport({timeout: 500});
     }).toPass();
-    await expect.poll(below).toBeLessThan(10);
+    await expect.poll(below).toBeLessThan(16);
     await expect(feed.getByText("The first message.")).not.toBeInViewport();
 });
 
@@ -94,5 +94,5 @@ test("the button to the next conversation is beside the last message", async ({
             return button_box.x - text_box.x - text_box.width;
         })
         .toBeGreaterThanOrEqual(0);
-    expect((await feed_edges(page)).below).toBeLessThan(10);
+    expect((await feed_edges(page)).below).toBeLessThan(16);
 });
