@@ -229,6 +229,8 @@ describe("the edit form's compose tools", () => {
         press("b", {ctrlKey: true}, field);
         expect(field.value).toBe("**word**");
         field.setSelectionRange(2, 6);
+        row(app, 2).querySelector<HTMLButtonElement>(".compose-formatting-toggle")!.click();
+        flush();
         row(app, 2).querySelector<HTMLButtonElement>('[data-format-type="italic"]')!.click();
         flush();
         expect(field.value).toBe("***word***");

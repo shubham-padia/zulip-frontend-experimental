@@ -1038,19 +1038,22 @@ export function ComposeBox(props: {
                                 on_error: uploads.add_error,
                                 on_widget: set_widget_dialog,
                             }}
-                        >
-                            <PreviewButton
-                                ref={(element) => {
-                                    preview_button = element;
-                                }}
-                                class="compose-preview-button"
-                                preview={preview}
-                            />
-                            <UploadFilesButton
-                                disabled={preview.is_shown() || dm_error() !== undefined}
-                                on_files={uploads.upload_files}
-                            />
-                        </ComposeToolbar>
+                            upload={
+                                <UploadFilesButton
+                                    disabled={preview.is_shown() || dm_error() !== undefined}
+                                    on_files={uploads.upload_files}
+                                />
+                            }
+                            preview={
+                                <PreviewButton
+                                    ref={(element) => {
+                                        preview_button = element;
+                                    }}
+                                    class="compose-preview-button"
+                                    preview={preview}
+                                />
+                            }
+                        />
                         <Show when={widget_dialog()}>
                             {(kind) => (
                                 // Out of the compose form, which would

@@ -121,6 +121,7 @@
     border: 1px solid var(--color-line-strong);
     border-radius: var(--border-radius-sheet);
     box-shadow: var(--box-shadow-control);
+    container: message-box / inline-size;
 }
 
 .message-edit-form:focus-within {
@@ -386,13 +387,29 @@
     margin: 6px 8px 0;
 }
 
-/* The row under the message: formatting buttons and Send. */
+/* The row under the message: its tools and Send. */
 .compose-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 2px;
+    gap: 4px 2px;
     min-width: 0;
     padding-top: 6px;
+}
+
+/* Its two parts are items of the row, so that the formatting buttons
+   can get a line of their own. */
+.compose-toolbar-tools {
+    display: contents;
+}
+
+.compose-toolbar-main {
+    --toolbar-button-size: calc(var(--scaled-px) * 32);
+    --toolbar-icon-size: calc(var(--scaled-px) * 18);
+
+    display: flex;
+    flex: none;
+    gap: 2px;
 }
 
 .compose-toolbar-scroller {
@@ -400,6 +417,12 @@
     display: flex;
     flex: 1 1 0;
     min-width: 0;
+
+    /* Above the others, so that Send stays where it is. */
+    @container message-box (width < 45em) {
+        flex-basis: 100%;
+        order: -1;
+    }
 }
 
 .compose-toolbar-scroll-button {
@@ -443,6 +466,8 @@
 
 .compose-toolbar-buttons {
     --toolbar-direction: to right;
+    --toolbar-button-size: calc(var(--scaled-px) * 30);
+    --toolbar-icon-size: calc(var(--scaled-px) * 17);
 
     display: flex;
     flex: 1 1 0;
@@ -477,14 +502,14 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: calc(var(--scaled-px) * 28);
-    height: calc(var(--scaled-px) * 28);
+    width: var(--toolbar-button-size, calc(var(--scaled-px) * 28));
+    height: var(--toolbar-button-size, calc(var(--scaled-px) * 28));
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
     background: none;
     border: 0;
-    border-radius: 7px;
+    border-radius: 8px;
     cursor: pointer;
     transition:
         background-color 150ms,
@@ -505,7 +530,8 @@
         background-color: var(--color-background-quiet-pressed);
     }
 
-    &[aria-pressed="true"] {
+    &[aria-pressed="true"],
+    &[aria-expanded="true"] {
         color: var(--color-accent-text);
         background-color: color-mix(
             in srgb,
@@ -517,8 +543,8 @@
 
 .compose-toolbar-icon {
     stroke-width: var(--button-icon-stroke-width);
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
+    width: var(--toolbar-icon-size, calc(var(--scaled-px) * 16));
+    height: var(--toolbar-icon-size, calc(var(--scaled-px) * 16));
 }
 
 .compose-toolbar-divider {

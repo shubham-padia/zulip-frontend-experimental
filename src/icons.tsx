@@ -916,6 +916,15 @@ export function HelpIcon(props: IconProps): JSX.Element {
 }
 
 // The compose box's help on formatting, among other line icons.
+export function FormattingIcon(props: IconProps): JSX.Element {
+    return (
+        <Icon class={props.class} icon_class="zulip-icon-type-big">
+            <path d="m3 18 4.5-12L12 18M4.5 14h6M20.5 11v7" />
+            <circle cx="17" cy="14.5" r="3.5" />
+        </Icon>
+    );
+}
+
 export function FormattingHelpIcon(props: IconProps): JSX.Element {
     return (
         <Icon class={props.class} icon_class="zulip-icon-help">

@@ -2,7 +2,8 @@
 // compose_control_buttons.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, onSettled, untrack} from "solid-js";
+import {For, Show, createEffect, createSignal, untrack} from "solid-js";
+import * as z from "zod/mini";
 
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {$t} from "../i18n.ts";
@@ -12,6 +13,7 @@ import {
     BulletedListIcon,
     CodeIcon,
     FormattingHelpIcon,
+    FormattingIcon,
     ItalicIcon,
     LinkLineIcon,
     MathIcon,
@@ -23,12 +25,15 @@ import {
 } from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {use_app} from "../state/app_context.ts";
+import {load_saved, save} from "../storage/local_storage.ts";
 
 import {ComposeAddMenu} from "./compose_add_menu.tsx";
 import type {FormatType} from "./compose_format.ts";
 import type {ComposeToolsOptions} from "./create_compose_tools.ts";
 import {create_compose_tools} from "./create_compose_tools.ts";
 import {ToolbarScroller} from "./toolbar_scroller.tsx";
+
+const SHOWS_FORMATTING_STORAGE_KEY = "compose_shows_formatting";
 
 type FormatButton = {
     type: FormatType;
@@ -39,15 +44,9 @@ type FormatButton = {
     shortcut?: string;
 };
 
-// In Zulip's order, in groups separated by dividers.
+// In groups separated by dividers.
 const format_groups: FormatButton[][] = [
     [
-        {
-            type: "link",
-            label: () => $t({defaultMessage: "Link"}),
-            icon: LinkLineIcon,
-            shortcut: "Control+Shift+L",
-        },
         {
             type: "bold",
             label: () => $t({defaultMessage: "Bold"}),
@@ -68,6 +67,14 @@ const format_groups: FormatButton[][] = [
     ],
     [
         {
+            type: "link",
+            label: () => $t({defaultMessage: "Link"}),
+            icon: LinkLineIcon,
+            shortcut: "Control+Shift+L",
+        },
+    ],
+    [
+        {
             type: "numbered",
             label: () => $t({defaultMessage: "Numbered list"}),
             icon: NumberedListIcon,
@@ -77,8 +84,6 @@ const format_groups: FormatButton[][] = [
             label: () => $t({defaultMessage: "Bulleted list"}),
             icon: BulletedListIcon,
         },
-    ],
-    [
         {type: "quote", label: () => $t({defaultMessage: "Quote"}), icon: QuoteIcon},
         {type: "spoiler", label: () => $t({defaultMessage: "Spoiler"}), icon: SpoilerIcon},
         {
@@ -102,13 +107,15 @@ function tooltip_hotkey(shortcut: string): string {
 }
 
 function enabled_buttons(toolbar: HTMLElement): HTMLButtonElement[] {
-    return [...toolbar.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+    return [
+        ...toolbar.querySelectorAll<HTMLButtonElement>(".compose-toolbar-button:not(:disabled)"),
+    ];
 }
 
 // As in the ARIA toolbar pattern, one button of the toolbar is in
 // the tab order: the one focused last.
-function set_tab_stop(toolbar: HTMLElement, tab_stop: HTMLButtonElement | undefined): void {
-    for (const button of toolbar.querySelectorAll("button")) {
+function set_tab_stop(toolbar: HTMLElement, tab_stop: Element | undefined): void {
+    for (const button of toolbar.querySelectorAll<HTMLButtonElement>(".compose-toolbar-button")) {
         button.tabIndex = button === tab_stop ? 0 : -1;
     }
 }
@@ -139,76 +146,22 @@ function on_toolbar_keydown(event: KeyboardEvent & {currentTarget: HTMLElement})
     buttons[next]?.focus();
 }
 
-export function ComposeToolbar(props: {
-    // Preview mode turns off the buttons that edit the text.
-    preview_mode: boolean;
+// The buttons that Aa shows. The toolbar moves the tab stop to one that
+// gets the focus.
+function FormattingButtons(props: {
+    disabled: boolean;
     is_mac: boolean;
     on_format: (type: FormatType) => void;
-    on_emoji: (anchor: HTMLButtonElement) => void;
-    on_mention: () => void;
-    // What the + menu offers.
-    add_options: ComposeToolsOptions;
-    // Buttons before the formatting buttons, such as Preview.
-    children?: JSX.Element;
 }): JSX.Element {
     const {state} = use_app();
-    const add_tools = create_compose_tools(untrack(() => props.add_options));
-    let toolbar: HTMLDivElement | undefined;
-    onSettled(() => {
-        if (toolbar !== undefined) {
-            set_tab_stop(toolbar, enabled_buttons(toolbar)[0]);
-        }
-    });
     return (
         <ToolbarScroller>
             {(scroller) => (
                 <div
-                    ref={(element) => {
-                        toolbar = element;
-                        scroller.ref(element);
-                    }}
+                    ref={scroller.ref}
                     class="compose-toolbar-buttons"
-                    role="toolbar"
-                    aria-label={$t({defaultMessage: "Message formatting"})}
                     onScroll={scroller.on_scroll}
-                    onKeyDown={on_toolbar_keydown}
-                    onFocusIn={(event) => {
-                        if (event.target instanceof HTMLButtonElement) {
-                            set_tab_stop(event.currentTarget, event.target);
-                        }
-                    }}
                 >
-                    <ComposeAddMenu tools={add_tools} disabled={props.preview_mode} />
-                    {props.children}
-                    <button
-                        type="button"
-                        class="compose-toolbar-button compose-emoji-button"
-                        aria-label={$t({defaultMessage: "Add emoji"})}
-                        data-tooltip={$t({defaultMessage: "Add emoji"})}
-                        disabled={props.preview_mode}
-                        onClick={(event) => {
-                            props.on_emoji(event.currentTarget);
-                        }}
-                    >
-                        <SmileIcon class="compose-toolbar-icon" />
-                    </button>
-                    <button
-                        type="button"
-                        class="compose-toolbar-button compose-mention-button"
-                        aria-label={$t({defaultMessage: "Mention someone"})}
-                        data-tooltip={$t({defaultMessage: "Mention someone"})}
-                        disabled={props.preview_mode}
-                        // Suggestions close when the message loses the
-                        // focus.
-                        onMouseDown={(event) => {
-                            event.preventDefault();
-                        }}
-                        onClick={() => {
-                            props.on_mention();
-                        }}
-                    >
-                        <AtSignIcon class="compose-toolbar-icon" />
-                    </button>
                     <For each={format_groups}>
                         {(group) => (
                             <>
@@ -217,6 +170,7 @@ export function ComposeToolbar(props: {
                                     {(button) => (
                                         <button
                                             type="button"
+                                            tabindex="-1"
                                             class="compose-toolbar-button"
                                             data-format-type={button.type}
                                             aria-label={button.label()}
@@ -234,7 +188,7 @@ export function ComposeToolbar(props: {
                                                           props.is_mac,
                                                       )
                                             }
-                                            disabled={props.preview_mode}
+                                            disabled={props.disabled}
                                             // Keep the textarea's selection,
                                             // which the format applies to.
                                             onMouseDown={(event) => {
@@ -253,6 +207,7 @@ export function ComposeToolbar(props: {
                     </For>
                     <button
                         type="button"
+                        tabindex="-1"
                         class="compose-toolbar-button compose-help-button"
                         aria-label={$t({defaultMessage: "Message formatting"})}
                         data-tooltip={$t({defaultMessage: "Message formatting"})}
@@ -266,5 +221,126 @@ export function ComposeToolbar(props: {
                 </div>
             )}
         </ToolbarScroller>
+    );
+}
+
+export function ComposeToolbar(props: {
+    // Preview mode turns off the buttons that edit the text.
+    preview_mode: boolean;
+    is_mac: boolean;
+    on_format: (type: FormatType) => void;
+    on_emoji: (anchor: HTMLButtonElement) => void;
+    on_mention: () => void;
+    // What the + menu offers.
+    add_options: ComposeToolsOptions;
+    upload: JSX.Element;
+    preview: JSX.Element;
+}): JSX.Element {
+    const add_tools = create_compose_tools(untrack(() => props.add_options));
+    const [shows_formatting, set_shows_formatting] = createSignal(
+        load_saved(SHOWS_FORMATTING_STORAGE_KEY, z.boolean()) ?? false,
+    );
+    let toolbar: HTMLDivElement | undefined;
+
+    function move_tab_stop(button: Element | undefined): void {
+        if (toolbar !== undefined) {
+            set_tab_stop(toolbar, button);
+        }
+    }
+
+    function toggle_formatting(button: HTMLButtonElement): void {
+        const shows = !shows_formatting();
+        set_shows_formatting(shows);
+        save(SHOWS_FORMATTING_STORAGE_KEY, shows);
+        // The button with the tab stop may go.
+        move_tab_stop(button);
+    }
+
+    // Preview mode turns off most buttons, the tab stop maybe among
+    // them.
+    createEffect(
+        () => props.preview_mode,
+        () => {
+            if (toolbar?.querySelector('[tabindex="0"]:not(:disabled)') === null) {
+                move_tab_stop(enabled_buttons(toolbar)[0]);
+            }
+        },
+    );
+
+    return (
+        <div
+            ref={(element) => {
+                toolbar = element;
+            }}
+            class="compose-toolbar-tools"
+            role="toolbar"
+            aria-label={$t({defaultMessage: "Message formatting"})}
+            onKeyDown={on_toolbar_keydown}
+            onFocusIn={(event) => {
+                if (event.target.classList.contains("compose-toolbar-button")) {
+                    move_tab_stop(event.target);
+                }
+            }}
+        >
+            <div class="compose-toolbar-main">
+                <ComposeAddMenu tools={add_tools} disabled={props.preview_mode} />
+                {props.upload}
+                <button
+                    type="button"
+                    class="compose-toolbar-button compose-emoji-button"
+                    aria-label={$t({defaultMessage: "Add emoji"})}
+                    data-tooltip={$t({defaultMessage: "Add emoji"})}
+                    disabled={props.preview_mode}
+                    onClick={(event) => {
+                        props.on_emoji(event.currentTarget);
+                    }}
+                >
+                    <SmileIcon class="compose-toolbar-icon" />
+                </button>
+                <button
+                    type="button"
+                    class="compose-toolbar-button compose-mention-button"
+                    aria-label={$t({defaultMessage: "Mention someone"})}
+                    data-tooltip={$t({defaultMessage: "Mention someone"})}
+                    disabled={props.preview_mode}
+                    // Suggestions close when the message loses the
+                    // focus.
+                    onMouseDown={(event) => {
+                        event.preventDefault();
+                    }}
+                    onClick={() => {
+                        props.on_mention();
+                    }}
+                >
+                    <AtSignIcon class="compose-toolbar-icon" />
+                </button>
+                {props.preview}
+                <button
+                    type="button"
+                    class="compose-toolbar-button compose-formatting-toggle"
+                    aria-label={$t({defaultMessage: "Formatting"})}
+                    data-tooltip={$t({defaultMessage: "Formatting"})}
+                    aria-expanded={shows_formatting() ? "true" : "false"}
+                    // The message keeps the focus and its selection.
+                    onMouseDown={(event) => {
+                        event.preventDefault();
+                    }}
+                    onClick={(event) => {
+                        toggle_formatting(event.currentTarget);
+                    }}
+                >
+                    <FormattingIcon class="compose-toolbar-icon" />
+                </button>
+            </div>
+            <Show when={shows_formatting()}>
+                <FormattingButtons
+                    disabled={props.preview_mode}
+                    is_mac={props.is_mac}
+                    on_format={(type) => {
+                        props.on_format(type);
+                    }}
+                />
+            </Show>
+        </div>
     );
 }
