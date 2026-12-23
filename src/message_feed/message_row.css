@@ -8,10 +8,12 @@
     column-gap: var(--message-row-column-gap);
 
     --message-row-padding-top: 1px;
+    --message-row-padding-bottom: 1px;
     --message-row-padding-inline-end: var(--message-row-padding-inline);
     /* The controls float on the row's top edge, off its text. */
     --message-controls-raised-top: calc(var(--scaled-px) * -15);
-    padding-block: var(--message-row-padding-top) 1px;
+    padding-block: var(--message-row-padding-top)
+        var(--message-row-padding-bottom);
     padding-inline: var(--message-row-padding-inline)
         var(--message-row-padding-inline-end);
 
@@ -51,14 +53,19 @@
         background-color: var(--color-background-group-mention);
     }
 
-    /* Room for the color around the text. */
+    /* Room for the color around the text: as much above the picture as
+       below the last line, whose letters end above its lower edge. */
     &:is(.message-row-direct-mention, .message-row-group-mention) {
-        padding-block-end: 5px;
+        --message-row-padding-top: 5px;
+        --message-row-padding-bottom: 5px;
 
-        &:not(.message-row-includes-sender) {
-            --message-row-padding-top: 5px;
+        &.message-row-includes-sender.message-row-includes-sender {
+            --message-row-padding-top: 9px;
+            --message-row-padding-bottom: 7px;
+        }
 
-            margin-block-start: 3px;
+        &:not(:first-child) {
+            margin-block-start: 4px;
         }
     }
 
@@ -67,7 +74,9 @@
         + &:is(.message-row-direct-mention, .message-row-group-mention):not(
             .message-row-includes-sender
         ) {
-        margin-block-start: 0;
+        &:not(:first-child) {
+            margin-block-start: 0;
+        }
     }
 
     /* The conversation's header would cover the controls any higher,
@@ -94,7 +103,7 @@
         content: "";
         position: absolute;
         top: 2px;
-        bottom: 2px;
+        bottom: calc(var(--message-row-padding-bottom) + 1px);
         inset-inline-start: var(
             --message-unread-bar-inline-start,
             calc(var(--message-row-padding-inline) / 3)
