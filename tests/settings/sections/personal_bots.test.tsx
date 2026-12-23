@@ -159,10 +159,16 @@ function form_body(fetch_mock: ReturnType<typeof stub_fetch_routes>, call: numbe
     return body instanceof FormData ? Object.fromEntries(body) : body;
 }
 
+function bot_names(container: HTMLElement): string[] {
+    return [
+        ...container.querySelectorAll(":scope .settings-bots-name-column .settings-user-pill"),
+    ].map((name) => name.textContent);
+}
+
 describe("PersonalBotsSection", () => {
     it("lists the user's bots, or all, active or deactivated", async () => {
         const {container} = render_section();
-        expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Zed bot"]);
+        expect(bot_names(container)).toEqual(["Alpha hook", "Zed bot"]);
         expect(cell_texts(container, 4)).toEqual(["Iago", "Iago"]);
         expect(cell_texts(container, 5)).toEqual(["Outgoing webhook", "Generic bot"]);
         expect(container.querySelector(".settings-list-title")!.textContent).toBe("Your bots");
@@ -170,7 +176,7 @@ describe("PersonalBotsSection", () => {
         await choose_tab(container, "All bots");
         expect(window.location.hash).toBe("#settings/bots/all-bots");
         expect(container.querySelector(".settings-list-title")!.textContent).toBe("All bots");
-        expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Hamlet's bot", "Zed bot"]);
+        expect(bot_names(container)).toEqual(["Alpha hook", "Hamlet's bot", "Zed bot"]);
         // A member may not act on another user's bot.
         expect(
             container.querySelectorAll(":scope tbody tr:nth-child(2) td:last-child button"),
@@ -189,7 +195,7 @@ describe("PersonalBotsSection", () => {
             container.querySelector<HTMLSelectElement>(".settings-bots-status-select")!,
             "deactivated",
         );
-        expect(cell_texts(container, 1)).toEqual(["Old bot"]);
+        expect(bot_names(container)).toEqual(["Old bot"]);
         expect(container.querySelector("button[aria-label='Reactivate bot']")).not.toBeNull();
 
         type_into(container.querySelector<HTMLInputElement>(".settings-filter-input")!, "zzz");
@@ -209,7 +215,7 @@ describe("PersonalBotsSection", () => {
             draft.users[30]!.full_name = "Renamed bot";
             draft.users[31]!.is_active = false;
         });
-        expect(cell_texts(container, 1)).toEqual(["Alpha hook", "Renamed bot"]);
+        expect(bot_names(container)).toEqual(["Alpha hook", "Renamed bot"]);
         expect(container.querySelectorAll(".settings-bot-row-inactive")).toHaveLength(1);
     });
 
