@@ -18,6 +18,7 @@ import {use_app} from "../../state/app_context.ts";
 import type {GroupSettingValue} from "../../state/types.ts";
 import {is_setting_group_empty} from "../../state/user_groups.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
+import type {PickerTexts} from "../controls/picker_texts.ts";
 import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
 import {
     PLAN_TYPE_PLUS,
@@ -103,17 +104,16 @@ function create_group_fields<const N extends string>(
     };
 }
 
-// A time limit in seconds, null for any time, as a select and its
-// custom input in minutes.
-function create_time_limit_field(
-    pending: PendingChanges,
-    name: string,
-): {
+type LimitField = {
     input: () => TimeLimitInput;
     set: (input: TimeLimitInput) => void;
     convert: () => Params;
     invalid: () => boolean;
-} {
+};
+
+// A time limit in seconds, null for any time, as a select and its
+// custom input in minutes.
+function create_time_limit_field(pending: PendingChanges, name: string): LimitField {
     const server = create_realm_field(pending, name, z.nullable(z.number()), null);
     const field = create_input_field(
         pending,
@@ -133,6 +133,68 @@ function create_time_limit_field(
                 : {[name]: time_limit_param(seconds)};
         },
     };
+}
+
+// A group setting whose name is its key in `labels`.
+function PermissionField<N extends keyof typeof labels>(props: {
+    name: N;
+    groups: GroupFields<N>;
+    texts: PickerTexts;
+    can_edit: boolean;
+    help_url?: string;
+}): JSX.Element {
+    return (
+        <GroupSettingField
+            name={props.name}
+            label={labels[props.name]()}
+            label_text={labels[props.name]()}
+            field={props.groups.field(props.name)}
+            can_edit={props.can_edit}
+            help_url={props.help_url}
+            on_text_change={props.texts.on_text_change(props.name)}
+        />
+    );
+}
+
+function minutes_unit(input: TimeLimitInput): string {
+    const count = Number.parseFloat(input.custom);
+    return $t(
+        {defaultMessage: "{count, plural, one {minute} other {minutes}}"},
+        {count: Number.isNaN(count) ? 0 : count},
+    );
+}
+
+function MessageTimeLimitField(props: {
+    label: string;
+    // Whom it does not apply to, in parentheses after the label.
+    note?: string;
+    limit: LimitField;
+    disabled: boolean;
+}): JSX.Element {
+    return (
+        <TimeLimitField
+            label={
+                <>
+                    {props.label}
+                    <Show when={props.note}>
+                        {(note) => (
+                            <>
+                                {" "}
+                                <i>({note()})</i>
+                            </>
+                        )}
+                    </Show>
+                </>
+            }
+            options={time_limit_options()}
+            input={props.limit.input()}
+            on_change={props.limit.set}
+            custom_choice="custom_period"
+            custom_label={$t({defaultMessage: "Time limit:"})}
+            custom_unit={minutes_unit(props.limit.input())}
+            disabled={props.disabled}
+        />
+    );
 }
 
 export function OrganizationPermissions(): JSX.Element {
@@ -244,21 +306,17 @@ function JoinSettings(): JSX.Element {
                 disabled={!can_edit() || !has_email()}
                 on_change={invite_required.set}
             />
-            <GroupSettingField
+            <PermissionField
                 name="can_invite_users_group"
-                label={labels.can_invite_users_group()}
-                label_text={labels.can_invite_users_group()}
-                field={groups.field("can_invite_users_group")}
+                groups={groups}
+                texts={texts}
                 can_edit={can_edit()}
-                on_text_change={texts.on_text_change("can_invite_users_group")}
             />
-            <GroupSettingField
+            <PermissionField
                 name="create_multiuse_invite_group"
-                label={labels.create_multiuse_invite_group()}
-                label_text={labels.create_multiuse_invite_group()}
-                field={groups.field("create_multiuse_invite_group")}
+                groups={groups}
+                texts={texts}
                 can_edit={can_edit()}
-                on_text_change={texts.on_text_change("create_multiuse_invite_group")}
             />
             <SettingsField
                 label={$t({defaultMessage: "Restrict email domains of new users"})}
@@ -385,21 +443,6 @@ function ChannelPermissions(): JSX.Element {
             {empty_topic_name: empty_topic_name(), i: italic_tag},
         );
 
-    const group_field = (
-        name: Parameters<typeof groups.field>[0] & keyof typeof labels,
-        url?: string,
-    ): JSX.Element => (
-        <GroupSettingField
-            name={name}
-            label={labels[name]()}
-            label_text={labels[name]()}
-            field={groups.field(name)}
-            can_edit={can_edit()}
-            {...(url !== undefined && {help_url: url})}
-            on_text_change={texts.on_text_change(name)}
-        />
-    );
-
     return (
         <RealmSubsection
             title={$t({defaultMessage: "Channel permissions"})}
@@ -409,7 +452,12 @@ function ChannelPermissions(): JSX.Element {
             invalid={texts.any}
             build_request={() => request_from_changes(pending, groups.converters)}
         >
-            {group_field("can_create_public_channel_group")}
+            <PermissionField
+                name="can_create_public_channel_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
             <UpgradeBanner />
             <SettingsCheckbox
                 label={$t({
@@ -446,9 +494,25 @@ function ChannelPermissions(): JSX.Element {
                     </SettingsField>
                 )}
             </Show>
-            {group_field("can_create_private_channel_group")}
-            {group_field("can_add_subscribers_group")}
-            {group_field("can_mention_many_users_group", help_url("restrict-wildcard-mentions"))}
+            <PermissionField
+                name="can_create_private_channel_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
+            <PermissionField
+                name="can_add_subscribers_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
+            <PermissionField
+                name="can_mention_many_users_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+                help_url={help_url("restrict-wildcard-mentions")}
+            />
             <GroupSettingField
                 name="can_set_topics_policy_group"
                 label={<Italicized text={topics_policy_label()} />}
@@ -480,22 +544,18 @@ function GroupPermissions(): JSX.Element {
             invalid={texts.any}
             build_request={() => request_from_changes(pending, groups.converters)}
         >
-            <GroupSettingField
+            <PermissionField
                 name="can_manage_all_groups"
-                label={labels.can_manage_all_groups()}
-                label_text={labels.can_manage_all_groups()}
-                field={groups.field("can_manage_all_groups")}
+                groups={groups}
+                texts={texts}
                 can_edit={can_edit()}
-                on_text_change={texts.on_text_change("can_manage_all_groups")}
             />
             <UpgradeBanner />
-            <GroupSettingField
+            <PermissionField
                 name="can_create_groups"
-                label={labels.can_create_groups()}
-                label_text={labels.can_create_groups()}
-                field={groups.field("can_create_groups")}
+                groups={groups}
+                texts={texts}
                 can_edit={can_edit() && plan_is_not_limited()}
-                on_text_change={texts.on_text_change("can_create_groups")}
             />
         </RealmSubsection>
     );
@@ -524,32 +584,19 @@ function DirectMessagePermissions(): JSX.Element {
             invalid={texts.any}
             build_request={() => request_from_changes(pending, groups.converters)}
         >
-            <GroupSettingField
+            <PermissionField
                 name="direct_message_permission_group"
-                label={labels.direct_message_permission_group()}
-                label_text={labels.direct_message_permission_group()}
-                field={groups.field("direct_message_permission_group")}
+                groups={groups}
+                texts={texts}
                 can_edit={can_edit()}
-                on_text_change={texts.on_text_change("direct_message_permission_group")}
             />
-            <GroupSettingField
+            <PermissionField
                 name="direct_message_initiator_group"
-                label={labels.direct_message_initiator_group()}
-                label_text={labels.direct_message_initiator_group()}
-                field={groups.field("direct_message_initiator_group")}
+                groups={groups}
+                texts={texts}
                 can_edit={can_edit() && !initiator_disabled()}
-                on_text_change={texts.on_text_change("direct_message_initiator_group")}
             />
         </RealmSubsection>
-    );
-}
-
-// "(does not apply to moderators and administrators)", after a label.
-function LabelNote(props: {label: string; note: string}): JSX.Element {
-    return (
-        <>
-            {props.label} <i>({props.note})</i>
-        </>
     );
 }
 
@@ -601,25 +648,12 @@ function MessageEditing(): JSX.Element {
                     on_change={history_policy.set}
                 />
             </SettingsField>
-            <TimeLimitField
-                label={<>{$t({defaultMessage: "Time limit for editing messages"})}</>}
-                options={time_limit_options()}
-                input={edit_limit.input()}
-                on_change={edit_limit.set}
-                custom_choice="custom_period"
-                custom_label={$t({defaultMessage: "Time limit:"})}
-                custom_unit={minutes_unit(edit_limit.input())}
+            <MessageTimeLimitField
+                label={$t({defaultMessage: "Time limit for editing messages"})}
+                limit={edit_limit}
                 disabled={!can_edit() || !allow_editing.value()}
             />
         </RealmSubsection>
-    );
-}
-
-function minutes_unit(input: TimeLimitInput): string {
-    const count = Number.parseFloat(input.custom);
-    return $t(
-        {defaultMessage: "{count, plural, one {minute} other {minutes}}"},
-        {count: Number.isNaN(count) ? 0 : count},
     );
 }
 
@@ -644,16 +678,6 @@ function MovingMessages(): JSX.Element {
     );
     const note = (): string =>
         $t({defaultMessage: "does not apply to moderators and administrators"});
-    const group_field = (name: Parameters<typeof groups.field>[0]): JSX.Element => (
-        <GroupSettingField
-            name={name}
-            label={labels[name]()}
-            label_text={labels[name]()}
-            field={groups.field(name)}
-            can_edit={can_edit()}
-            on_text_change={texts.on_text_change(name)}
-        />
-    );
     return (
         <RealmSubsection
             title={$t({defaultMessage: "Moving messages"})}
@@ -669,41 +693,38 @@ function MovingMessages(): JSX.Element {
                 })
             }
         >
-            {group_field("can_move_messages_between_topics_group")}
-            <TimeLimitField
-                label={
-                    <LabelNote
-                        label={$t({defaultMessage: "Time limit for editing topics"})}
-                        note={note()}
-                    />
-                }
-                options={time_limit_options()}
-                input={within_limit.input()}
-                on_change={within_limit.set}
-                custom_choice="custom_period"
-                custom_label={$t({defaultMessage: "Time limit:"})}
-                custom_unit={minutes_unit(within_limit.input())}
+            <PermissionField
+                name="can_move_messages_between_topics_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
+            <MessageTimeLimitField
+                label={$t({defaultMessage: "Time limit for editing topics"})}
+                note={note()}
+                limit={within_limit}
                 disabled={!can_edit()}
             />
-            {group_field("can_move_messages_between_channels_group")}
-            <TimeLimitField
-                label={
-                    <LabelNote
-                        label={$t({
-                            defaultMessage: "Time limit for moving messages between channels",
-                        })}
-                        note={note()}
-                    />
-                }
-                options={time_limit_options()}
-                input={between_limit.input()}
-                on_change={between_limit.set}
-                custom_choice="custom_period"
-                custom_label={$t({defaultMessage: "Time limit:"})}
-                custom_unit={minutes_unit(between_limit.input())}
+            <PermissionField
+                name="can_move_messages_between_channels_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
+            <MessageTimeLimitField
+                label={$t({
+                    defaultMessage: "Time limit for moving messages between channels",
+                })}
+                note={note()}
+                limit={between_limit}
                 disabled={!can_edit()}
             />
-            {group_field("can_resolve_topics_group")}
+            <PermissionField
+                name="can_resolve_topics_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
         </RealmSubsection>
     );
 }
@@ -720,16 +741,6 @@ function MessageDeletion(): JSX.Element {
         "can_set_delete_message_policy_group",
     ]);
     const delete_limit = create_time_limit_field(pending, "message_content_delete_limit_seconds");
-    const group_field = (name: Parameters<typeof groups.field>[0]): JSX.Element => (
-        <GroupSettingField
-            name={name}
-            label={labels[name]()}
-            label_text={labels[name]()}
-            field={groups.field(name)}
-            can_edit={can_edit()}
-            on_text_change={texts.on_text_change(name)}
-        />
-    );
     return (
         <RealmSubsection
             title={$t({defaultMessage: "Message deletion"})}
@@ -744,26 +755,32 @@ function MessageDeletion(): JSX.Element {
                 })
             }
         >
-            {group_field("can_delete_any_message_group")}
-            {group_field("can_delete_own_message_group")}
-            <TimeLimitField
-                label={
-                    <LabelNote
-                        label={$t({defaultMessage: "Time limit for deleting messages"})}
-                        note={$t({
-                            defaultMessage: "does not apply to users who can delete any message",
-                        })}
-                    />
-                }
-                options={time_limit_options()}
-                input={delete_limit.input()}
-                on_change={delete_limit.set}
-                custom_choice="custom_period"
-                custom_label={$t({defaultMessage: "Time limit:"})}
-                custom_unit={minutes_unit(delete_limit.input())}
+            <PermissionField
+                name="can_delete_any_message_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
+            <PermissionField
+                name="can_delete_own_message_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
+            <MessageTimeLimitField
+                label={$t({defaultMessage: "Time limit for deleting messages"})}
+                note={$t({
+                    defaultMessage: "does not apply to users who can delete any message",
+                })}
+                limit={delete_limit}
                 disabled={!can_edit()}
             />
-            {group_field("can_set_delete_message_policy_group")}
+            <PermissionField
+                name="can_set_delete_message_policy_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
         </RealmSubsection>
     );
 }
@@ -934,16 +951,6 @@ function OtherPermissions(): JSX.Element {
         "can_add_custom_emoji_group",
     ]);
     const can_summarize = use_realm_setting("server_can_summarize_topics", z.boolean(), false);
-    const group_field = (name: Parameters<typeof groups.field>[0]): JSX.Element => (
-        <GroupSettingField
-            name={name}
-            label={labels[name]()}
-            label_text={labels[name]()}
-            field={groups.field(name)}
-            can_edit={can_edit()}
-            on_text_change={texts.on_text_change(name)}
-        />
-    );
     return (
         <RealmSubsection
             title={$t({defaultMessage: "Other permissions"})}
@@ -952,10 +959,32 @@ function OtherPermissions(): JSX.Element {
             invalid={texts.any}
             build_request={() => request_from_changes(pending, groups.converters)}
         >
-            <Show when={can_summarize()}>{group_field("can_summarize_topics_group")}</Show>
-            {group_field("can_create_write_only_bots_group")}
-            {group_field("can_create_bots_group")}
-            {group_field("can_add_custom_emoji_group")}
+            <Show when={can_summarize()}>
+                <PermissionField
+                    name="can_summarize_topics_group"
+                    groups={groups}
+                    texts={texts}
+                    can_edit={can_edit()}
+                />
+            </Show>
+            <PermissionField
+                name="can_create_write_only_bots_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
+            <PermissionField
+                name="can_create_bots_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
+            <PermissionField
+                name="can_add_custom_emoji_group"
+                groups={groups}
+                texts={texts}
+                can_edit={can_edit()}
+            />
         </RealmSubsection>
     );
 }
