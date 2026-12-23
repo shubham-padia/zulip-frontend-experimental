@@ -9,7 +9,7 @@ import {
     has_content_access_via_group_permissions,
 } from "../channels/channel_permissions.ts";
 
-import {get_channel_info} from "./channel_info.ts";
+import {get_channel_info, is_subscribed_to} from "./channel_info.ts";
 import {
     can_administer_channel,
     has_group_permission,
@@ -328,12 +328,12 @@ export function can_delete_message(state: PermissionState, message: Message): bo
 // be marked as unread, except in channels the user is not subscribed
 // to, since the server keeps no unread messages there.
 export function can_mark_as_unread(
-    state: Pick<AppState, "channels" | "unread_message_ids">,
+    state: Pick<AppState, "channels" | "archived_channels" | "unread_message_ids">,
     message: Message,
 ): boolean {
     return (
         !message.is_local_echo &&
         state.unread_message_ids[message.id] === undefined &&
-        (message.type === "private" || state.channels[message.stream_id] !== undefined)
+        (message.type === "private" || is_subscribed_to(state, message.stream_id))
     );
 }
