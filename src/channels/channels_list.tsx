@@ -181,7 +181,11 @@ export function ChannelList(props: {
                     ]}
                     aria-expanded={shows_options() ? "true" : "false"}
                     aria-controls={options_id}
-                    data-tooltip={$t({defaultMessage: "Folder and order"})}
+                    data-tooltip={
+                        filters.has_archived_channels()
+                            ? $t({defaultMessage: "Archived channels, folder and order"})
+                            : $t({defaultMessage: "Folder and order"})
+                    }
                     onClick={() => {
                         set_chosen_options(!shows_options());
                     }}

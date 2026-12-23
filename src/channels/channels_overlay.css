@@ -82,6 +82,7 @@
 .channels-overlay-options {
     display: flex;
     flex: 1 1 100%;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     min-width: 0;
@@ -144,15 +145,17 @@
 }
 
 .channels-overlay-selects {
-    display: flex;
-    flex: 1 1 0;
-    gap: 8px;
-    min-width: 0;
+    display: contents;
 
     & .settings-select {
         flex: 1 1 0;
         width: auto;
         min-width: 0;
+    }
+
+    /* On a line of its own, which its choices need. */
+    & .channels-overlay-archived-filter {
+        flex-basis: 100%;
     }
 }
 
