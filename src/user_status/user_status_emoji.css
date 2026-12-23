@@ -5,6 +5,13 @@
     flex: none;
     align-items: center;
     line-height: 1;
+
+    /* In step with the capitals of the name, which the row's baseline
+       would lift the image off. */
+    .message-sender > & {
+        align-self: center;
+        font-size: 0.9em;
+    }
 }
 
 /* After a name in running text, where the gap is a space's width. */
