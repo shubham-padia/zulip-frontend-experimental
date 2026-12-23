@@ -20,6 +20,8 @@ import type {GroupSettingValue} from "../../state/types.ts";
 import {is_setting_group_empty} from "../../state/user_groups.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
 import type {PickerTexts} from "../controls/picker_texts.ts";
+import type {PendingChanges} from "../pending_changes.tsx";
+import {create_pending_changes} from "../pending_changes.tsx";
 import {realm_group_setting_labels as labels} from "../realm_group_setting_labels.ts";
 import {
     PLAN_TYPE_PLUS,
@@ -41,13 +43,7 @@ import {
     waiting_period_input,
     waiting_period_options,
 } from "../realm_settings_data.ts";
-import type {PendingChanges} from "../settings_controls.tsx";
-import {
-    SettingsCheckbox,
-    SettingsField,
-    SettingsSelect,
-    create_pending_changes,
-} from "../settings_controls.tsx";
+import {SettingsCheckbox, SettingsField, SettingsSelect} from "../settings_controls.tsx";
 import {read_setting, realm_domains_schema} from "../settings_data.ts";
 import {UpgradeBanner} from "../upgrade_banner.tsx";
 

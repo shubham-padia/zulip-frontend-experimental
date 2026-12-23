@@ -8,13 +8,12 @@ import * as z from "zod/mini";
 import {$t} from "../../i18n.ts";
 import {use_app} from "../../state/app_context.ts";
 import {update_user_settings} from "../api/account.ts";
+import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
 import {
-    SaveStatusIndicator,
     SettingsCheckbox,
     SettingsField,
     SettingsSelect,
     SettingsSubsection,
-    create_save_status,
 } from "../settings_controls.tsx";
 import {read_setting, read_user_setting} from "../settings_data.ts";
 import {email_address_visibility_options} from "../user_settings_fields.ts";

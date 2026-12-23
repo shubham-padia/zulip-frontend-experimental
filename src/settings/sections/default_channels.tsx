@@ -26,7 +26,8 @@ import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
-import {SettingsButton, SettingsFilterInput, error_message} from "../settings_controls.tsx";
+import {error_message} from "../save_status.tsx";
+import {SettingsButton, SettingsFilterInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {compare_text, create_table_sort} from "./table_sort.ts";

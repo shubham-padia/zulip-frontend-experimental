@@ -21,6 +21,7 @@ import {
     upload_realm_logo,
 } from "../api/realm.ts";
 import {ImageUploadWidget} from "../controls/image_upload_widget.tsx";
+import {create_pending_changes} from "../pending_changes.tsx";
 import {org_type_options} from "../realm_settings_data.ts";
 import {
     SettingsCheckbox,
@@ -29,7 +30,6 @@ import {
     SettingsSubsection,
     SettingsTextInput,
     SettingsTextarea,
-    create_pending_changes,
 } from "../settings_controls.tsx";
 import {UpgradeBanner} from "../upgrade_banner.tsx";
 

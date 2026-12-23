@@ -12,11 +12,11 @@ import {unsubscribe_users} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
 import {MemberTable} from "../member_table/member_table.tsx";
 import {create_pending_ids} from "../pending_ids.ts";
+import {error_message} from "../settings/save_status.tsx";
 import {
     SettingsBanner,
     SettingsFilterInput,
     SettingsSubsection,
-    error_message,
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";

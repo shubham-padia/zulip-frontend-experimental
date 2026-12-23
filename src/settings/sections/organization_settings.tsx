@@ -23,6 +23,7 @@ import {send_test_welcome_bot_message} from "../api/realm.ts";
 import {create_picker_texts} from "../controls/picker_texts.ts";
 import {SettingsDropdown} from "../controls/settings_dropdown.tsx";
 import {language_options} from "../language_list.ts";
+import {create_pending_changes} from "../pending_changes.tsx";
 import {PLAN_TYPE_SELF_HOSTED} from "../realm_plan.ts";
 import {
     announcement_channel_options,
@@ -35,6 +36,7 @@ import {
     named_options_schema,
     topics_policy_options,
 } from "../realm_settings_data.ts";
+import {error_message} from "../save_status.tsx";
 import {
     SettingsButton,
     SettingsCheckbox,
@@ -42,8 +44,6 @@ import {
     SettingsRadioList,
     SettingsSelect,
     SettingsTextarea,
-    create_pending_changes,
-    error_message,
 } from "../settings_controls.tsx";
 import {UpgradeBanner} from "../upgrade_banner.tsx";
 

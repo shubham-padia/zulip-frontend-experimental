@@ -11,14 +11,9 @@ import * as z from "zod/mini";
 import {update_channel} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
+import {SaveDiscardButtons, create_pending_changes} from "../settings/pending_changes.tsx";
 import {CodeLanguageField} from "../settings/sections/code_language_field.tsx";
-import {
-    SaveDiscardButtons,
-    SettingsButton,
-    SettingsField,
-    SettingsSubsection,
-    create_pending_changes,
-} from "../settings/settings_controls.tsx";
+import {SettingsButton, SettingsField, SettingsSubsection} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_administer_channel} from "../state/permissions.ts";

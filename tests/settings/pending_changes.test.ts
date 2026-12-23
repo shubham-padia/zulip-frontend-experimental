@@ -2,8 +2,8 @@ import {createRoot, createSignal, flush} from "solid-js";
 import {describe, expect, it} from "vitest";
 import * as z from "zod/mini";
 
-import type {PendingChanges} from "../../src/settings/settings_controls.tsx";
-import {create_pending_changes} from "../../src/settings/settings_controls.tsx";
+import type {PendingChanges} from "../../src/settings/pending_changes.tsx";
+import {create_pending_changes} from "../../src/settings/pending_changes.tsx";
 
 type Subsection = {
     pending: PendingChanges;

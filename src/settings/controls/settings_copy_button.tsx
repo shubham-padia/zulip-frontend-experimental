@@ -3,7 +3,7 @@ import type {JSX} from "@solidjs/web";
 import {create_copied_state} from "../../controls/copied_state.ts";
 import {$t} from "../../i18n.ts";
 import {CheckIcon, CopyIcon} from "../../icons.tsx";
-import {error_message} from "../settings_controls.tsx";
+import {error_message} from "../save_status.tsx";
 
 import {SettingsIconButton} from "./settings_icon_button.tsx";
 

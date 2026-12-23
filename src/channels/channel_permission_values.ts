@@ -5,7 +5,7 @@
 import * as z from "zod/mini";
 
 import {group_setting_value_schema} from "../api/register.ts";
-import type {PendingChanges} from "../settings/settings_controls.tsx";
+import type {PendingChanges} from "../settings/pending_changes.tsx";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 
 import type {ChannelPrivacy} from "./channel_permissions.ts";
