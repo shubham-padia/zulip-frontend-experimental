@@ -186,8 +186,7 @@
 
 .settings-select,
 .settings-text-input,
-.settings-textarea,
-.settings-filter-input {
+.settings-textarea {
     box-sizing: border-box;
     width: var(--settings-field-width);
     max-width: 100%;
@@ -200,23 +199,23 @@
     box-shadow: 0 1px 2px 0 var(--color-shadow-settings-field);
 }
 
+.settings-filter {
+    flex: none;
+    width: calc(var(--scaled-px) * 190);
+    max-width: 100%;
+}
+
 .settings-text-input,
-.settings-textarea,
-.settings-filter-input {
+.settings-textarea {
     border-color: var(--color-border-settings-input);
     background-color: var(--color-background-settings-input);
     box-shadow: none;
 }
 
 .settings-select,
-.settings-text-input,
-.settings-filter-input {
+.settings-text-input {
     height: calc(var(--scaled-px) * 34);
     padding: 0 var(--settings-input-padding-inline);
-}
-
-.settings-filter-input {
-    width: calc(var(--base-font-size-px) * 12);
 }
 
 .settings-select {
@@ -271,17 +270,13 @@
     background-color: var(--color-background-settings-field-hover);
 }
 
-:is(.settings-text-input, .settings-textarea, .settings-filter-input):hover:not(
-        :disabled,
-        :focus
-    ) {
+:is(.settings-text-input, .settings-textarea):hover:not(:disabled, :focus) {
     border-color: var(--color-border-settings-input-hover);
 }
 
 .settings-select:focus-visible,
 .settings-text-input:focus,
-.settings-textarea:focus,
-.settings-filter-input:focus {
+.settings-textarea:focus {
     border-color: var(--color-border-settings-field-focus);
     outline: 0;
     box-shadow: 0 0 0 3px var(--color-outline-settings-field-focus);

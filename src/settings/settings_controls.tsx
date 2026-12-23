@@ -38,6 +38,7 @@ import type * as z from "zod/mini";
 import {error_text} from "../api/error_text.ts";
 import type {ButtonVariant} from "../controls/button.tsx";
 import {Button} from "../controls/button.tsx";
+import {FilterField} from "../controls/filter_field.tsx";
 import {HelpLink} from "../controls/help_link.tsx";
 import {$t} from "../i18n.ts";
 
@@ -834,25 +835,15 @@ export function SettingsFilterInput(props: {
 }): JSX.Element {
     const placeholder = createMemo(() => props.placeholder ?? $t({defaultMessage: "Filter"}));
     return (
-        <input
-            ref={(element) => {
-                props.input_ref?.(element);
-            }}
-            type="search"
-            class={["settings-filter-input", props.class]}
+        <FilterField
+            class={["settings-filter", props.class]}
+            input_class="settings-filter-input"
+            input_ref={props.input_ref}
             value={props.value}
             placeholder={placeholder()}
-            aria-label={props.label ?? placeholder()}
-            autocomplete="off"
-            onInput={(event) => {
-                props.on_input(event.currentTarget.value);
-            }}
-            onKeyDown={(event) => {
-                if (props.on_enter !== undefined && event.key === "Enter" && !event.isComposing) {
-                    event.preventDefault();
-                    props.on_enter();
-                }
-            }}
+            label={props.label ?? placeholder()}
+            on_input={props.on_input}
+            on_enter={props.on_enter}
         />
     );
 }

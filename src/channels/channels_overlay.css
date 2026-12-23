@@ -146,7 +146,7 @@
     }
 }
 
-.channels-overlay-toolbar :is(.settings-select, .settings-filter-input) {
+.channels-overlay-toolbar :is(.settings-select, .settings-filter) {
     font-size: calc(var(--scaled-px) * 13.5);
 }
 
