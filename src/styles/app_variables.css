@@ -240,10 +240,18 @@
         hsl(0deg 0% 100%),
         hsl(223deg 26% 16%)
     );
+    /* Behind the cards of the settings and of a channel's details. */
+    --color-background-behind-cards: light-dark(
+        hsl(223deg 41% 97%),
+        hsl(223deg 30% 12%)
+    );
+    --box-shadow-card:
+        0 0 0 1px var(--color-line),
+        0 1px 2px light-dark(hsl(223deg 40% 12% / 5%), transparent);
     /* A scrim that dims the app without blurring it, as a
        blur of the whole window costs time in every frame. */
     --color-background-dialog-scrim: light-dark(
-        hsl(223deg 40% 12% / 45%),
+        hsl(227deg 60% 12% / 46%),
         hsl(221deg 30% 2% / 62%)
     );
     /* Toasts: a dark bar at the bottom. */

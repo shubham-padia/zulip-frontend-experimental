@@ -76,7 +76,10 @@ function render_preferences(settings_data: Record<string, unknown> = {}): Render
 describe("Preferences", () => {
     it("shows the user's settings", () => {
         const {container} = render_preferences();
-        expect(checkbox(container, "Enter sends when composing a message").checked).toBe(true);
+        const enter_sends = checkbox(container, "Enter sends when composing a message");
+        expect(enter_sends.checked).toBe(true);
+        // A switch, as it saves at once.
+        expect(enter_sends.getAttribute("role")).toBe("switch");
         expect(select(container, "Time format").value).toBe("false");
         expect(language_button(container).textContent).toBe("English (United States)");
         expect(
@@ -219,6 +222,7 @@ describe("Default user settings", () => {
         expect(container.querySelector(".organization-level-user-defaults-intro")).not.toBeNull();
         expect(checkbox(container, "Allow other users to view read receipts").checked).toBe(true);
         const starred = checkbox(container, "Show counts for starred messages");
+        expect(starred.getAttribute("role")).toBeNull();
         click_checkbox(starred);
         await settle();
         expect(sent).toEqual([]);

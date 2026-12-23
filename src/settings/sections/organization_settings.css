@@ -78,10 +78,6 @@
     border-color: var(--color-compose-limit-approaching);
 }
 
-.realm-profile-picture {
-    margin-bottom: 20px;
-}
-
 .realm-profile-picture-label,
 .realm-logo-title {
     margin: 0 0 10px;
@@ -99,7 +95,6 @@
 }
 
 .realm-section-text {
-    margin: 0 0 16px;
     font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4667;
 }
@@ -132,9 +127,8 @@
 
 /* A field that depends on the one above it, such as the Jitsi server
    of Jitsi Meet calls. */
-.realm-dependent-field {
-    margin: -8px 0 20px;
-    padding-inline-start: calc(var(--scaled-px) * 24);
+.settings-card > .realm-dependent-field {
+    padding-inline-start: 32px;
 }
 
 .realm-input-invalid,

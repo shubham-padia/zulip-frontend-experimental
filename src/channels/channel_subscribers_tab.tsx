@@ -97,6 +97,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                 <AddSubscribers channel={props.channel} subscriber_ids={subscriber_ids()} />
             </Show>
             <SettingsSubsection
+                plain
                 title={$t({defaultMessage: "Subscribers"})}
                 status={
                     <SettingsFilterInput

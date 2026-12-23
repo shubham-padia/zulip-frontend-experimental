@@ -331,6 +331,7 @@ export function ProfileSection(): JSX.Element {
                         />
                     </SettingsField>
                     <SettingsCheckbox
+                        saves_at_once
                         class="profile-time-zone-offer"
                         label={$t({defaultMessage: "Offer to update to my computer's time zone"})}
                         checked={

@@ -1,14 +1,8 @@
 /* The font size and line spacing controls. */
 
-.info-density-title {
-    display: flex;
-    gap: 4px;
-    align-items: center;
-    margin-bottom: 6px;
-}
-
 .info-density-buttons {
     display: flex;
+    width: fit-content;
     align-items: stretch;
     height: calc(var(--scaled-px) * 34);
     box-sizing: border-box;

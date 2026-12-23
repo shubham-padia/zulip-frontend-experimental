@@ -19,9 +19,7 @@
 }
 
 .settings-subsection + .settings-subsection {
-    margin-top: 32px;
-    padding-top: 24px;
-    border-top: 1px solid var(--color-line);
+    margin-top: 24px;
 }
 
 .settings-subsection-header {
@@ -30,14 +28,21 @@
     gap: 4px 12px;
     align-items: center;
     min-height: calc(var(--scaled-px) * 28);
-    margin-bottom: 12px;
+    margin-bottom: 4px;
 }
 
 .settings-subsection-title {
     margin: 0;
-    font-size: calc(var(--scaled-px) * 17);
+    font-size: calc(var(--scaled-px) * 14);
     font-weight: 600;
-    line-height: 1.4118;
+    line-height: 1.4286;
+}
+
+.settings-subsection-description {
+    margin: -2px 0 8px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 13);
+    line-height: 1.4;
 }
 
 .settings-save-status {
@@ -381,4 +386,138 @@
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 14);
     text-align: center;
+}
+
+/* A group's settings, a row for each: its name and what it does at the
+   start, and the control at the end. */
+.settings-card {
+    --settings-field-width: calc(var(--scaled-px) * 250);
+
+    border-radius: 10px;
+    background-color: var(--color-background-dialog);
+    box-shadow: var(--box-shadow-card);
+
+    & > :not(dialog) {
+        position: relative;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 10px 16px;
+    }
+
+    & > :not(dialog) + :not(dialog)::before {
+        content: "";
+        position: absolute;
+        inset-block: 0 auto;
+        inset-inline: 16px 0;
+        border-top: 1px solid var(--color-line);
+    }
+
+    & > .settings-field {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        min-height: calc(var(--scaled-px) * 54);
+        column-gap: 24px;
+    }
+
+    & > .settings-field > * {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+
+    & > .settings-field > .settings-field-label-row {
+        grid-column: 1;
+        margin: 0;
+    }
+
+    & > .settings-field > .settings-field-description {
+        grid-column: 1;
+        margin: 0;
+    }
+
+    /* The control. What follows it, such as an error, takes a line of
+       its own. */
+    & > .settings-field > :nth-child(2):not(.settings-field-description) {
+        grid-column: 2;
+    }
+
+    & > .settings-field > .settings-field-description + * {
+        grid-row: 1 / span 2;
+        grid-column: 2;
+    }
+
+    /* Wide controls go below the name. */
+    &
+        > .settings-field:has(
+            .settings-textarea,
+            .settings-radio-list,
+            .settings-pill-field,
+            .theme-picker,
+            .channel-settings-color-swatches
+        ) {
+        display: block;
+        padding-block: 14px 16px;
+
+        & > .settings-field-label-row {
+            margin-bottom: 8px;
+        }
+
+        & > .settings-field-description {
+            margin: -6px 0 8px;
+        }
+    }
+
+    & > .settings-checkbox {
+        align-items: center;
+        min-height: calc(var(--scaled-px) * 48);
+    }
+
+    & > .settings-checkbox .settings-checkbox-label {
+        font-weight: 500;
+    }
+
+    & > .settings-checkbox > .settings-checkbox-input {
+        margin-block-start: 0;
+    }
+
+    & > .settings-switch {
+        flex-direction: row-reverse;
+        justify-content: space-between;
+        gap: 24px;
+        min-height: calc(var(--scaled-px) * 54);
+    }
+
+    & .settings-radio-list,
+    & .settings-textarea,
+    & .settings-pill-field {
+        width: 100%;
+    }
+
+    /* A notice in a card is not a box of its own. */
+    & > .settings-banner {
+        max-width: none;
+        border: 0;
+        border-radius: 0;
+
+        &:first-child {
+            border-start-start-radius: inherit;
+            border-start-end-radius: inherit;
+        }
+    }
+
+    @container app (width < 40em) {
+        --settings-field-width: 100%;
+
+        & > .settings-field {
+            display: block;
+        }
+
+        & > .settings-field > .settings-field-label-row {
+            margin-bottom: 6px;
+        }
+
+        & > .settings-field > .settings-field-description {
+            margin: -4px 0 6px;
+        }
+    }
 }
