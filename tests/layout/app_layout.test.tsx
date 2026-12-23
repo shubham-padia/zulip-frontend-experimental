@@ -121,7 +121,7 @@ describe("AppLayout", () => {
         ]) {
             expect(narrow_shown(container, selector)).toEqual({kind: "combined_feed"});
         }
-        // The compose box sits below the message sheet, not on it.
+        // The compose box sits below the view, not in it.
         const compose = container.querySelector(".stub-compose-box")!;
         expect(compose.closest(".message-sheet")).toBeNull();
         expect(compose.closest(".compose-area")?.previousElementSibling?.className).toBe(
@@ -430,7 +430,7 @@ describe("AppLayout", () => {
         expect(document.activeElement).toBe(column.querySelector("input"));
 
         left_toggle.click();
-        expect(open_overlay()).toEqual(["app-left-column app-left-column-open"]);
+        expect(open_overlay()).toEqual(["app-left-column frame-colors app-left-column-open"]);
         toggle.click();
         expect(open_overlay()).toEqual(["app-right-column app-right-column-open"]);
 
@@ -512,18 +512,18 @@ describe("AppLayout", () => {
     it("follows the user's theme setting, live", async () => {
         const {update} = await render_at("");
         const root = document.documentElement;
-        expect(root.style.colorScheme).toBe("");
+        expect(root.style.getPropertyValue("--page-color-scheme")).toBe("");
         update((draft) => {
             draft.settings_data["user_settings"] = {color_scheme: 2};
         });
-        expect(root.style.colorScheme).toBe("dark");
+        expect(root.style.getPropertyValue("--page-color-scheme")).toBe("dark");
         update((draft) => {
             draft.settings_data["user_settings"] = {color_scheme: 3};
         });
-        expect(root.style.colorScheme).toBe("light");
+        expect(root.style.getPropertyValue("--page-color-scheme")).toBe("light");
         rendered?.dispose();
         rendered = undefined;
-        expect(root.style.colorScheme).toBe("");
+        expect(root.style.getPropertyValue("--page-color-scheme")).toBe("");
     });
 
     it("follows the user's font size and line spacing settings, live", async () => {

@@ -6,29 +6,29 @@
 :root {
     --color-background-draft-card: var(--color-background-input);
     --color-border-draft-card-selected: light-dark(
-        hsl(223deg 100% 59% / 45%),
-        hsl(223deg 100% 72% / 45%)
+        hsl(210deg 94% 42% / 45%),
+        hsl(208deg 100% 66% / 45%)
     );
     --color-background-drafts-chip-checked: light-dark(
-        hsl(223deg 100% 59% / 10%),
-        hsl(223deg 100% 72% / 14%)
+        hsl(210deg 94% 42% / 10%),
+        hsl(208deg 100% 66% / 14%)
     );
     --color-border-drafts-chip-checked: light-dark(
-        hsl(223deg 100% 59% / 50%),
-        hsl(223deg 100% 72% / 50%)
+        hsl(210deg 94% 42% / 50%),
+        hsl(208deg 100% 66% / 50%)
     );
     --color-background-toast: light-dark(
-        hsl(222deg 47% 11% / 86%),
+        hsl(225deg 7% 14%),
         hsl(230deg 28% 22% / 92%)
     );
     --color-border-toast: light-dark(
-        hsl(222deg 47% 11% / 0%),
-        hsl(222deg 40% 94% / 10%)
+        hsl(0deg 0% 0% / 0%),
+        hsl(0deg 0% 100% / 10%)
     );
     --color-text-toast: hsl(0deg 0% 100%);
     --color-text-toast-button: hsl(221deg 100% 80%);
     --box-shadow-toast: 0 10px 30px
-        light-dark(hsl(222deg 47% 11% / 25%), hsl(0deg 0% 0% / 45%));
+        light-dark(hsl(0deg 0% 0% / 25%), hsl(0deg 0% 0% / 45%));
 }
 
 .drafts-view {

@@ -471,7 +471,7 @@
         background: var(--color-background-popover-menu);
         backdrop-filter: var(--backdrop-filter-glass);
         box-shadow: 0 1px 3px
-            light-dark(hsl(233deg 50% 31% / 12%), hsl(0deg 0% 0% / 35%));
+            light-dark(hsl(0deg 0% 0% / 12%), hsl(0deg 0% 0% / 35%));
         text-decoration: none;
 
         &:hover {

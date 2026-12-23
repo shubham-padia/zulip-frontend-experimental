@@ -3,12 +3,12 @@
 
 :root {
     --color-background-user-profile-row-hover: light-dark(
-        hsl(223deg 100% 59% / 6%),
-        hsl(223deg 100% 72% / 8%)
+        hsl(210deg 94% 42% / 6%),
+        hsl(208deg 100% 66% / 8%)
     );
     --color-background-user-profile-chip: light-dark(
-        hsl(222deg 47% 11% / 5%),
-        hsl(222deg 40% 94% / 8%)
+        hsl(0deg 0% 0% / 5%),
+        hsl(0deg 0% 100% / 8%)
     );
     --color-user-profile-success: light-dark(
         hsl(142deg 76% 30%),

@@ -16,13 +16,20 @@
         color-scheme: light !important;
     }
 
-    /* The app's background, and the glass of the bar and headers over
-       it, are for screens. */
+    /* The frame and the sheet's background are for screens. */
     body,
-    .app-navbar,
-    .message-sheet,
+    .app-layout,
+    .app-sheet,
     .recipient-header {
         background: none;
+    }
+
+    .app-navbar {
+        --color-text-default: hsl(0deg 0% 0%);
+        --color-text-muted: hsl(0deg 0% 30%);
+
+        color: var(--color-text-default);
+        color-scheme: light;
     }
 
     /* Hide unnecessary blocks. */
@@ -48,6 +55,7 @@
     body,
     .app-layout,
     .app-body,
+    .app-sheet,
     .app-main-column,
     .message-sheet,
     .message-feed {

@@ -13,10 +13,7 @@
     flex: 1 1 auto;
     min-height: 0;
     scrollbar-width: thin;
-    scrollbar-color: light-dark(
-            hsl(222deg 47% 11% / 20%),
-            hsl(222deg 40% 94% / 20%)
-        )
+    scrollbar-color: light-dark(hsl(0deg 0% 0% / 20%), hsl(0deg 0% 100% / 20%))
         transparent;
     overscroll-behavior: contain;
     flex-direction: column;
@@ -119,6 +116,6 @@
     border: 1px solid var(--color-line);
     border-radius: 99px;
     box-shadow: 0 4px 14px
-        light-dark(hsl(231deg 47% 29% / 10%), hsl(0deg 0% 0% / 30%));
+        light-dark(hsl(0deg 0% 0% / 10%), hsl(0deg 0% 0% / 30%));
     pointer-events: none;
 }

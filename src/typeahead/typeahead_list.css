@@ -63,10 +63,7 @@
     list-style: none;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: light-dark(
-            hsl(222deg 47% 11% / 18%),
-            hsl(222deg 40% 94% / 18%)
-        )
+    scrollbar-color: light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 100% / 18%))
         transparent;
 }
 
