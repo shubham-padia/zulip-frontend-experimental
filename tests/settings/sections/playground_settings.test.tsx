@@ -141,7 +141,7 @@ describe("PlaygroundSettings", () => {
         expect(form.textContent).not.toContain("Custom playground added!");
     });
 
-    it("suggests languages by name and alias, and takes others", async () => {
+    it("suggests languages by name and alias, and takes others", () => {
         // jsdom does not lay out, so it has no scrollIntoView.
         Element.prototype.scrollIntoView = vi.fn();
         rendered = render_with_app(() => <PlaygroundSettings />, {state: playground_state()});
@@ -158,12 +158,7 @@ describe("PlaygroundSettings", () => {
 
         input.click();
         flush();
-        // The ones in view, and then the others.
         expect(options()).toHaveLength(10);
-        await vi.waitFor(() => {
-            flush();
-            expect(options()).toHaveLength(50);
-        });
         // The languages of the organization's playgrounds come first.
         expect(options()[0]).toBe("Rust (rust, rs)");
 

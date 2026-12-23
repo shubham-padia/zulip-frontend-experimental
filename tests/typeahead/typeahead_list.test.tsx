@@ -24,7 +24,7 @@ function key(init: KeyboardEventInit): KeyboardEvent {
     return new KeyboardEvent("keydown", init);
 }
 
-it("draws the options in view first, and the others after", async () => {
+it("draws the options in view, and the others once the user goes to them", () => {
     const letters = (prefix: string, count: number): string[] =>
         Array.from({length: count}, (_, index) => `${prefix}${index}`);
     const [items, set_items] = createSignal(letters("a", 14));
@@ -45,29 +45,25 @@ it("draws the options in view first, and the others after", async () => {
     const names = (): (string | null)[] =>
         [...app.container.querySelectorAll('[role="option"]')].map((option) => option.textContent);
     expect(names()).toEqual(letters("a", 14).slice(0, 10));
-    // The last one comes into view once it is drawn.
+    const first = app.container.querySelector('[role="option"]')!;
+    expect(first.getAttribute("aria-setsize")).toBe("14");
+    expect(first.getAttribute("aria-posinset")).toBe("1");
+
+    // The last one is drawn before it scrolls into view.
     scroll_into_view.mockClear();
     navigation!.handle_key(key({key: "ArrowUp"}));
     flush();
-    expect(scroll_into_view).not.toHaveBeenCalled();
-    await vi.waitFor(() => {
-        flush();
-        expect(names()).toEqual(letters("a", 14));
-    });
+    expect(names()).toEqual(letters("a", 14));
     expect(scroll_into_view).toHaveBeenCalledOnce();
 
-    // The others stay as they were until then.
     set_items(letters("b", 12));
     flush();
-    expect(names()).toEqual([...letters("b", 10), "a10", "a11"]);
-    await vi.waitFor(() => {
-        flush();
-        expect(names()).toEqual(letters("b", 12));
-    });
-
-    set_items(letters("c", 3));
+    expect(names()).toEqual(letters("b", 10));
+    const list = app.container.querySelector('[role="listbox"]')!;
+    list.scrollTop = 5;
+    list.dispatchEvent(new Event("scroll"));
     flush();
-    expect(names()).toEqual(letters("c", 3));
+    expect(names()).toEqual(letters("b", 12));
     app.dispose();
 });
 
