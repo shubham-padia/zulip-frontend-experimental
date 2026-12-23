@@ -8,6 +8,7 @@ import {PresenceDot} from "../controls/presence_dot.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {user_avatar_url} from "../people.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {UserCardButton} from "../popovers/user_card_button.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -173,7 +174,7 @@ export function BuddyRow(props: {
                     <span class="buddy-avatar-container presence-holder">
                         <img
                             class="buddy-avatar"
-                            src={user().avatar_url ?? `/avatar/${props.user_id}`}
+                            src={user_avatar_url(user())}
                             alt=""
                             loading="lazy"
                         />

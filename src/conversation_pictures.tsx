@@ -7,6 +7,7 @@ import {For} from "solid-js";
 
 import "./conversation_pictures.css";
 import {sorted_other_user_ids} from "./narrow_terms.ts";
+import {avatar_url_by_id} from "./people.ts";
 import {use_app} from "./state/app_context.ts";
 
 // The current user may be among the participants, or not.
@@ -29,7 +30,7 @@ export function ConversationPictures(props: {
                 {(user_id) => (
                     <img
                         class="conversation-picture"
-                        src={state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`}
+                        src={avatar_url_by_id(user_id, state.users)}
                         alt=""
                         loading="lazy"
                     />

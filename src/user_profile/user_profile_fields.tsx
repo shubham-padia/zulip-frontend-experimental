@@ -8,6 +8,7 @@ import {For, Match, Show, Switch, createMemo} from "solid-js";
 import {CopyButton} from "../controls/copy_button.tsx";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {$t} from "../i18n.ts";
+import {avatar_url_by_id} from "../people.ts";
 import {CardButton} from "../popovers/card_button.tsx";
 import {
     profile_field_types,
@@ -31,7 +32,7 @@ function UserChips(props: {user_ids: number[]}): JSX.Element {
                     <CardButton card={{kind: "user_card", user_id}} class="user-profile-user-chip">
                         <img
                             class="user-profile-user-chip-avatar"
-                            src={state.users[user_id]?.avatar_url ?? `/avatar/${user_id}`}
+                            src={avatar_url_by_id(user_id, state.users)}
                             alt=""
                         />
                         <span dir="auto" class="user-profile-user-chip-name">

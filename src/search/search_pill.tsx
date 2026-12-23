@@ -18,11 +18,12 @@ import {
     parse_search_string,
     unparse_search_terms,
 } from "../narrow_terms.ts";
+import {user_avatar_url} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
-import {PersonNameMarks, user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
+import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 
 import type {DatePillName} from "./date_suggestions.ts";
 import {date_pill_name} from "./date_suggestions.ts";

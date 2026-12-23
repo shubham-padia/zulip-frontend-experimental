@@ -8,11 +8,11 @@ import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t, intl} from "../i18n.ts";
 import {use_open_user_list} from "../layout/user_list_context.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {user_avatar_url} from "../people.ts";
 import {participants_text} from "../right_sidebar/buddy_list_texts.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import type {AppState, User} from "../state/types.ts";
-import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {same_ids} from "../util.ts";
 
 import "./conversation_people.css";

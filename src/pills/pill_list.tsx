@@ -14,10 +14,10 @@ import {Show, createUniqueId} from "solid-js";
 import {$t} from "../i18n.ts";
 import {BotIcon, CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
+import {avatar_url_by_id} from "../people.ts";
 import type {CardTarget} from "../popovers/popover_state.ts";
 import {toggle_card} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
-import {user_avatar_url} from "../typeahead/person_typeahead_item.tsx";
 import {UserStatusEmoji} from "../user_status/user_status_emoji.tsx";
 
 function pill_elements(list: HTMLElement): HTMLElement[] {
@@ -141,13 +141,9 @@ export function PillButton(props: {
 // The avatar in a user's pill, also of a user the client lacks.
 export function UserPillImage(props: {user_id: number}): JSX.Element {
     const {state} = use_app();
-    const src = (): string => {
-        const user = state.users[props.user_id];
-        return user === undefined ? `/avatar/${props.user_id}` : user_avatar_url(user);
-    };
     return (
         <>
-            <img class="pill-image" src={src()} alt="" />
+            <img class="pill-image" src={avatar_url_by_id(props.user_id, state.users)} alt="" />
             <Show when={state.users[props.user_id]?.is_active === false}>
                 <DeactivatedIcon class="pill-deactivated-icon" />
             </Show>

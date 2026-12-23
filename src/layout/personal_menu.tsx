@@ -23,6 +23,7 @@ import {
     UserIcon,
 } from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {avatar_url_by_id} from "../people.ts";
 import {PopoverMenuSeparator} from "../popovers/popover.tsx";
 import {last_seen_status} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
@@ -45,13 +46,12 @@ function PersonalAvatar(props: {
     explains_presence?: boolean;
 }): JSX.Element {
     const {state} = use_app();
-    const user = (): {avatar_url: string | null} | undefined => state.users[state.current_user_id];
     const status = createMemo(() => presence_status(state, state.current_user_id));
     return (
         <span class={["personal-avatar presence-holder", props.class]}>
             <img
                 class="personal-avatar-image"
-                src={user()?.avatar_url ?? `/avatar/${state.current_user_id}`}
+                src={avatar_url_by_id(state.current_user_id, state.users)}
                 alt=""
             />
             <PresenceDot

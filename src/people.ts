@@ -155,3 +155,13 @@ export function build_people_matcher(search_text: string): (user: User) => boole
 export function visible_email(user: Pick<User, "delivery_email" | "email">): string {
     return user.delivery_email ?? user.email;
 }
+
+// As Zulip's people.small_avatar_url_for_person: without an avatar
+// URL, the server's /avatar/{user_id} redirects to the avatar.
+export function user_avatar_url(user: Pick<User, "user_id" | "avatar_url">): string {
+    return user.avatar_url ?? `/avatar/${user.user_id}`;
+}
+
+export function avatar_url_by_id(user_id: number, users: AppState["users"]): string {
+    return users[user_id]?.avatar_url ?? `/avatar/${user_id}`;
+}
