@@ -1545,6 +1545,16 @@ it("opens the compose box from an empty narrow's start the conversation link", a
     app.dispose();
 });
 
+it("shows the people of a direct message conversation without messages", async () => {
+    const dm: Narrow = {kind: "dm", user_ids: [8]};
+    const app = render_with_app(() => <MessageFeed narrow={dm} />, {
+        state: make_feed_state(dm, []),
+    });
+    await settle();
+    expect(app.container.querySelector(":scope .empty-state .conversation-picture")).not.toBeNull();
+    app.dispose();
+});
+
 it("links an empty search to the same search in all public channels", async () => {
     const search: Narrow = {
         kind: "filter",

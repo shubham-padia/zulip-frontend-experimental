@@ -29,3 +29,20 @@
 .message-feed-empty-stop-word {
     overflow-wrap: break-word;
 }
+
+/* The people of a conversation without messages, in the place of an
+   icon on a tile. */
+.message-feed-empty-pictures {
+    --conversation-picture-radius: calc(var(--scaled-px) * 14);
+    --conversation-group-picture-radius: calc(var(--scaled-px) * 10);
+    --conversation-group-picture-gap: 2px;
+
+    width: calc(var(--scaled-px) * 56);
+    height: calc(var(--scaled-px) * 56);
+}
+
+.empty-state-icon-tile:has(> .message-feed-empty-pictures) {
+    width: auto;
+    height: auto;
+    background: none;
+}
