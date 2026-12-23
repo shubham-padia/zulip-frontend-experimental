@@ -573,6 +573,12 @@ export function ComposeBox(props: {
         update_typing(undefined);
     }
 
+    function focus_message(): void {
+        // The text is hidden until the end of its preview has rendered.
+        flush();
+        textarea?.focus();
+    }
+
     // Whether the content was a command, such as /dark, rather than a
     // message. Commands have no recipient, so nothing else is checked.
     function run_command(): boolean {
@@ -581,7 +587,7 @@ export function ComposeBox(props: {
         }
         clear_sent();
         set_error(undefined);
-        textarea?.focus();
+        focus_message();
         return true;
     }
 
@@ -609,7 +615,7 @@ export function ComposeBox(props: {
         preview.hide();
         update_typing(undefined);
         set_error(undefined);
-        textarea?.focus();
+        focus_message();
         try {
             await actions.send_message(to, message_content, {
                 on_delivered_late() {
@@ -644,7 +650,11 @@ export function ComposeBox(props: {
         clear_error() {
             set_error(undefined);
         },
-        clear_sent,
+        clear_sent() {
+            clear_sent();
+            // Shows the text again, for the focus.
+            flush();
+        },
     });
 
     const is_mac = has_mac_keyboard();
@@ -668,7 +678,7 @@ export function ComposeBox(props: {
         preview.hide();
         update_typing(undefined);
         set_error(undefined);
-        textarea?.focus();
+        focus_message();
     }
 
     // The poll or to-do list dialog, while it is open.
