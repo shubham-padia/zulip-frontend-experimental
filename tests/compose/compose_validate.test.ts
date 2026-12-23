@@ -18,6 +18,7 @@ import {
     make_empty_narrow,
     make_user,
     make_user_group,
+    nobody_group,
 } from "../fixtures/app_state.ts";
 
 function realm(fields: Partial<Realm> = {}): Realm {
@@ -190,6 +191,23 @@ describe("validate_compose", () => {
                 "You're not subscribed to this channel. You will not be notified if other users reply to your message.",
             banner: {kind: "not_subscribed", channel_id: 11},
         });
+    });
+
+    it("requires permission to post in the channel", () => {
+        const announcements = make_channel({
+            stream_id: 9,
+            name: "Denmark",
+            can_send_message_group: nobody_group,
+        });
+        const state = make_app_state({channels: {9: announcements}});
+        const message = {...recipient, channel: announcements, content: "", state};
+        expect(validate_compose({...message, topic: "lunch"})).toEqual({
+            field: "channel",
+            message: "You do not have permission to post in this channel.",
+        });
+        // As in the web app, a missing topic comes first.
+        state.realm.realm_topics_policy = "disable_empty_topic";
+        expect(validate_compose({...message, topic: ""})?.field).toBe("topic");
     });
 
     it("requires active direct message recipients", () => {
@@ -452,6 +470,7 @@ describe("mentions", () => {
     function mention_state(can_mention_many: boolean): ReturnType<typeof make_app_state> {
         const state = make_app_state({
             user_groups: {
+                ...make_app_state().user_groups,
                 1: make_user_group({id: 1, name: "leadership", can_mention_group: 2}),
                 2: make_user_group({id: 2, name: "role:nobody", is_system_group: true}),
                 3: make_user_group({id: 3, name: "support", can_mention_group: 4}),
