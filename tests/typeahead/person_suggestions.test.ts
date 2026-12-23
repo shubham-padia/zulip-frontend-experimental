@@ -130,6 +130,13 @@ describe("broadcast mentions", () => {
         const state = limited({messages});
         state.channels[9]!.subscriber_count = 16;
         expect(wildcard_names(state)).toEqual([]);
+        // Deleted messages do not count.
+        const recency = build_recency(state);
+        delete state.messages[1];
+        const topic = {is_dm: false, stream_id: 9, topic: "lunch"};
+        expect(broadcast_mentions(state, topic, recency).map((item) => item.name)).toEqual([
+            "topic",
+        ]);
     });
 });
 

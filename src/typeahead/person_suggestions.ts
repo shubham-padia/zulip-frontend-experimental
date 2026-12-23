@@ -63,6 +63,7 @@ export function broadcast_mentions(
     } else if (stream_wildcard_mention_allowed(state, target.stream_id)) {
         names = ["all", "everyone", "stream", "channel", "topic"];
     } else if (
+        target.stream_id !== undefined &&
         topic_wildcard_mention_allowed(state, target.stream_id, target.topic ?? "", recency)
     ) {
         names = ["topic"];
@@ -98,9 +99,9 @@ export function stream_wildcard_mention_allowed(
     return !is_large_channel(state, stream_id) || can_mention_many_users(state);
 }
 
-export function topic_wildcard_mention_allowed(
+function topic_wildcard_mention_allowed(
     state: SuggestionState,
-    stream_id: number | undefined,
+    stream_id: number,
     topic: string,
     recency: Recency,
 ): boolean {
@@ -111,13 +112,10 @@ export function topic_wildcard_mention_allowed(
 // its messages, among the loaded messages.
 function is_large_topic(
     state: SuggestionState,
-    stream_id: number | undefined,
+    stream_id: number,
     topic: string,
     recency: Recency,
 ): boolean {
-    if (stream_id === undefined) {
-        return false;
-    }
     const participant_ids = new Set<number>();
     const message_ids = recency.topic_message_ids.get(topic_key(stream_id, topic)) ?? [];
     for (const message_id of message_ids) {
