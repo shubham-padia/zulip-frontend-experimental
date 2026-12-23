@@ -223,7 +223,8 @@
     place-items: center;
     width: calc(var(--scaled-px) * 28);
     height: calc(var(--scaled-px) * 28);
-    margin-inline-start: auto;
+    /* Its box lines up with the draft's text. */
+    margin-inline-start: calc(var(--scaled-px) * -7);
     color: var(--color-text-muted);
     border-radius: 7px;
     transition:
