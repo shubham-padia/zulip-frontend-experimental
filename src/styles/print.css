@@ -64,13 +64,9 @@
         overflow: visible;
     }
 
-    .app-layout {
-        display: block;
-    }
-
+    .app-layout,
     .app-body {
         display: block;
-        max-width: none;
     }
 
     /* The message list scrolls and positions its rows itself on
