@@ -6,6 +6,7 @@ import "./phone_dms.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createEffect, createMemo} from "solid-js";
 
+import {create_today} from "../clock.ts";
 import {IconButtonLink} from "../controls/icon_button.tsx";
 import {PresenceDot} from "../controls/presence_dot.tsx";
 import {ConversationPictures} from "../conversation_pictures.tsx";
@@ -49,7 +50,7 @@ function last_message_line(state: AppState, item: DmListItem, message: Message):
         : text;
 }
 
-function PhoneDmRow(props: {item: DmListItem; is_highlighted: boolean}): JSX.Element {
+function PhoneDmRow(props: {item: DmListItem; today: Date; is_highlighted: boolean}): JSX.Element {
     const {state} = use_app();
     const url_context = make_narrow_url_context(state);
     const last_message = createMemo(() => last_dm(state, props.item.key));
@@ -128,7 +129,7 @@ function PhoneDmRow(props: {item: DmListItem; is_highlighted: boolean}): JSX.Ele
                                 <time class="phone-dm-time">
                                     {format_compact_time(
                                         message().timestamp,
-                                        new Date(),
+                                        props.today,
                                         state.user_settings.twenty_four_hour_time,
                                     )}
                                 </time>
@@ -152,6 +153,7 @@ function PhoneDmRow(props: {item: DmListItem; is_highlighted: boolean}): JSX.Ele
 
 export function PhoneDms(props: {narrow: Narrow | undefined}): JSX.Element {
     const filter = create_dm_filter(() => props.narrow);
+    const today = create_today();
     return (
         <>
             <div class="left-sidebar-top">
@@ -194,6 +196,7 @@ export function PhoneDms(props: {narrow: Narrow | undefined}): JSX.Element {
                             {(item) => (
                                 <PhoneDmRow
                                     item={item()}
+                                    today={today()}
                                     is_highlighted={item().key === filter.highlighted_key()}
                                 />
                             )}

@@ -33,15 +33,15 @@ import type {DraftEntry} from "./drafts_data.ts";
 
 // As Zulip's format_draft: the time for a draft of today, else the
 // day.
-function draft_time(updated_at: number, twenty_four_hour_time: boolean): string {
+function draft_time(updated_at: number, today: Date, twenty_four_hour_time: boolean): string {
     const seconds = updated_at / 1000;
-    if (is_same_day(new Date(updated_at), new Date())) {
+    if (is_same_day(new Date(updated_at), today)) {
         return format_message_time(seconds, twenty_four_hour_time);
     }
-    return format_recipient_date(seconds, new Date(), false).text;
+    return format_recipient_date(seconds, today, false).text;
 }
 
-function DraftHeader(props: {draft: Draft}): JSX.Element {
+function DraftHeader(props: {draft: Draft; today: Date}): JSX.Element {
     const {state} = use_app();
     const time = (): JSX.Element => (
         <span
@@ -51,7 +51,11 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                 state.user_settings.twenty_four_hour_time,
             )}
         >
-            {draft_time(props.draft.updated_at, state.user_settings.twenty_four_hour_time)}
+            {draft_time(
+                props.draft.updated_at,
+                props.today,
+                state.user_settings.twenty_four_hour_time,
+            )}
         </span>
     );
     const channel_draft = (): (Draft & {kind: "channel"}) | undefined =>
@@ -237,6 +241,7 @@ export function SelectBox(props: {checked: boolean}): JSX.Element {
 
 export function DraftCard(props: {
     entry: DraftEntry;
+    today: Date;
     selected: boolean;
     on_restore: () => void;
     on_delete: () => void;
@@ -261,7 +266,7 @@ export function DraftCard(props: {
                     }
                 }}
             >
-                <DraftHeader draft={props.entry.draft} />
+                <DraftHeader draft={props.entry.draft} today={props.today} />
                 <DraftContent
                     content={props.entry.draft.content}
                     channel_id={

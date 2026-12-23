@@ -10,6 +10,7 @@ import "../views/view_parts.css";
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, onSettled} from "solid-js";
 
+import {create_today} from "../clock.ts";
 import type {Draft} from "../compose/compose_drafts.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
 import {compose_controller, draft_compose_options} from "../compose/compose_state.ts";
@@ -48,11 +49,13 @@ function DraftList(props: {
     on_delete: (draft_id: string) => void;
     on_toggle_selected: (draft_id: string) => void;
 }): JSX.Element {
+    const today = create_today();
     return (
         <For each={props.entries} keyed={(entry) => entry.draft_id}>
             {(entry) => (
                 <DraftCard
                     entry={entry()}
+                    today={today()}
                     selected={props.selected.has(entry().draft_id)}
                     on_restore={() => {
                         props.on_restore(entry().draft_id);

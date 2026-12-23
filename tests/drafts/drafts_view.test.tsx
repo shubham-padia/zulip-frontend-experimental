@@ -353,3 +353,16 @@ it.each(["Escape", "d"])("goes back to the view before on %s", async (key) => {
         expect(window.location.hash).toBe("#recent");
     });
 });
+
+it("follows the day while it is open", () => {
+    vi.useFakeTimers({toFake: ["Date", "setInterval", "clearInterval"]});
+    vi.setSystemTime(new Date(2025, 10, 30, 23, 59));
+    const {container} = mount([dm_draft([11], "Hello")]).app;
+    const time = (): string | null | undefined =>
+        container.querySelector(".draft-card-time")?.textContent;
+    expect(time()).toBe("2:05 PM");
+
+    vi.advanceTimersByTime(60_000);
+    flush();
+    expect(time()).toBe("Yesterday");
+});
