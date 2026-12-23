@@ -340,7 +340,7 @@ export function SettingsOverlay(props: {
                 </div>
                 <div class="settings-content-column">
                     <div class="settings-header">
-                        <Show when={is_narrow()}>
+                        <Show when={is_narrow() && !show_nav_only()}>
                             <a
                                 class="settings-back-button"
                                 href={`#${props.route.tab}`}

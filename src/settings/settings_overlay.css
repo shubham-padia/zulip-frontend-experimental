@@ -299,4 +299,8 @@
     .settings-header {
         padding-inline-start: 8px;
     }
+
+    .settings-page-nav-only .settings-header {
+        padding-inline-start: 18px;
+    }
 }
