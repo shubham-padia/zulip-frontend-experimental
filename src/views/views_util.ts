@@ -7,7 +7,11 @@ import {$t} from "../i18n.ts";
 import {open_channel_topic_list} from "../routing/open_view.ts";
 import {subscribed_channel} from "../state/channel_info.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {
+    get_topic_visibility_policy,
+    is_topic_muted,
+    is_topic_unmuted_or_followed,
+} from "../state/user_topics.ts";
 
 // Which topics a view shows: those the user follows, those that
 // are not muted (Zulip's "Standard view"), or all of them.
@@ -52,7 +56,7 @@ export function topic_passes_filter(
         state,
         filter,
         channel_id,
-        get_visibility_policy(state, channel_id, topic),
+        get_topic_visibility_policy(state, channel_id, topic),
     );
 }
 
@@ -85,11 +89,10 @@ export function toggled_visibility_policy(
     channel_id: number,
     topic: string,
 ): VisibilityPolicy | undefined {
-    const policy = get_visibility_policy(state, channel_id, topic);
     if (state.channels[channel_id]?.is_muted === true) {
-        return policy === "unmuted" || policy === "followed" ? undefined : "unmuted";
+        return is_topic_unmuted_or_followed(state, channel_id, topic) ? undefined : "unmuted";
     }
-    return policy === "muted" ? undefined : "muted";
+    return is_topic_muted(state, channel_id, topic) ? undefined : "muted";
 }
 
 // Y on a topic's row goes to its channel's list of topics, as the

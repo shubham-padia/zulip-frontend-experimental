@@ -4,7 +4,7 @@
 
 import {is_view_pinned, navigation_views_supported} from "../left_sidebar/navigation_views.ts";
 import type {AppState, MarkAllAsReadScope, WebHomeView} from "../state/types.ts";
-import {get_unread_counts} from "../state/unread_counts.ts";
+import {get_counts} from "../state/unread_counts.ts";
 
 import type {SidebarMenuView} from "./popover_state.ts";
 
@@ -57,7 +57,7 @@ export const home_view_of: Partial<Record<SidebarMenuView, WebHomeView>> = {
 // those that are not in the home view (in muted channels and topics),
 // and those in channels' topics that the user does not follow.
 export function mark_all_as_read_counts(state: AppState): Record<MarkAllAsReadScope, number> {
-    const counts = get_unread_counts(state);
+    const counts = get_counts(state);
     const all = Object.keys(state.unread_message_ids).length;
     return {
         all_messages: all,

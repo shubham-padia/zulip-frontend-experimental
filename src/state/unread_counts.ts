@@ -5,10 +5,10 @@
 import type {Accessor} from "solid-js";
 import {createMemo, createRoot, runWithOwner} from "solid-js";
 
-import {name_key} from "../util.ts";
+import {lower_same, name_key} from "../util.ts";
 
 import type {AppState, DesktopIconCountDisplay, StreamUnreadsCountDisplayPolicy} from "./types.ts";
-import {get_visibility_policy, is_topic_visible_in_home} from "./user_topics.ts";
+import {is_topic_followed, is_topic_visible_in_home} from "./user_topics.ts";
 
 // As the web app's StreamCountInfo. A channel's unmuted unread
 // messages are those that the combined feed shows: in a channel that
@@ -47,7 +47,7 @@ type CountsState = Pick<
 // Reads only the counts the state keeps, so that a computation of
 // the counts tracks one value per topic rather than every unread
 // message.
-export function get_unread_counts(state: CountsState): UnreadCounts {
+export function get_counts(state: CountsState): UnreadCounts {
     const counts: UnreadCounts = {
         channels: new Map(),
         topics: new Map(),
@@ -70,7 +70,7 @@ export function get_unread_counts(state: CountsState): UnreadCounts {
             is_muted: channel.is_muted,
         };
         for (const [topic, count] of topics) {
-            if (get_visibility_policy(state, channel_id, topic) === "followed") {
+            if (is_topic_followed(state, channel_id, topic)) {
                 info.followed_count += count;
             }
             if (is_topic_visible_in_home(state, channel_id, topic)) {
@@ -86,7 +86,7 @@ export function get_unread_counts(state: CountsState): UnreadCounts {
     return counts;
 }
 
-export function topic_unread_count(
+export function num_unread_for_topic(
     counts: UnreadCounts,
     channel_id: number,
     topic: string,
@@ -96,6 +96,35 @@ export function topic_unread_count(
 
 export function combined_feed_unread_count(counts: UnreadCounts): number {
     return counts.combined_feed;
+}
+
+type MentionPlacesState = Pick<AppState, "unread_mention_ids" | "unread_channel_messages">;
+
+// The lower-case topics of a channel that have unread messages that
+// mention the user.
+export function get_topics_with_unread_mentions(
+    state: MentionPlacesState,
+    channel_id: number,
+): Set<string> {
+    const topics = new Set<string>();
+    for (const message_id of Object.keys(state.unread_mention_ids)) {
+        const place = state.unread_channel_messages[Number(message_id)];
+        if (place?.stream_id === channel_id) {
+            topics.add(place.topic.toLowerCase());
+        }
+    }
+    return topics;
+}
+
+export function topic_has_any_unread_mentions(
+    state: MentionPlacesState,
+    channel_id: number,
+    topic: string,
+): boolean {
+    return Object.keys(state.unread_mention_ids).some((message_id) => {
+        const place = state.unread_channel_messages[Number(message_id)];
+        return place?.stream_id === channel_id && lower_same(place.topic, topic);
+    });
 }
 
 // What the unread mentions add to the counts: the unread messages in
@@ -137,7 +166,7 @@ export function get_mention_counts(
             continue;
         }
         const {stream_id, topic} = place;
-        if (get_visibility_policy(state, stream_id, topic) === "followed") {
+        if (is_topic_followed(state, stream_id, topic)) {
             counts.followed_topic_count += 1;
         }
         if (state.channels[stream_id] === undefined) {
@@ -245,7 +274,7 @@ export function is_same_count_display(a: CountDisplay, b: CountDisplay): boolean
 // The count in the browser tab's title, as the web app's
 // calculate_notifiable_count for the desktop_icon_count_display
 // setting.
-export function notifiable_unread_count(
+export function calculate_notifiable_count(
     counts: UnreadCounts,
     mentions: MentionCounts,
     setting: DesktopIconCountDisplay,
@@ -271,8 +300,8 @@ export function tab_title_unread_prefix(
         Pick<AppState, "unread_mention_ids" | "unread_channel_messages" | "user_settings">,
 ): string {
     return count_prefix(
-        notifiable_unread_count(
-            get_unread_counts(state),
+        calculate_notifiable_count(
+            get_counts(state),
             get_mention_counts(state),
             state.user_settings.desktop_icon_count_display,
         ),
@@ -286,7 +315,7 @@ export function tab_title_unread_prefix(
 export type SharedUnreadCounts = {
     counts: Accessor<UnreadCounts>;
     mentions: Accessor<MentionCounts>;
-    // As notifiable_unread_count.
+    // As calculate_notifiable_count.
     notifiable_count: Accessor<number>;
     // As tab_title_unread_prefix.
     tab_title_prefix: Accessor<string>;
@@ -301,10 +330,10 @@ export function shared_unread_counts(state: AppState): SharedUnreadCounts {
         // first one to read them; they go with the store.
         shared = runWithOwner(null, () =>
             createRoot(() => {
-                const counts = createMemo(() => get_unread_counts(state));
+                const counts = createMemo(() => get_counts(state));
                 const mentions = createMemo(() => get_mention_counts(state));
                 const notifiable_count = createMemo(() =>
-                    notifiable_unread_count(
+                    calculate_notifiable_count(
                         counts(),
                         mentions(),
                         state.user_settings.desktop_icon_count_display,

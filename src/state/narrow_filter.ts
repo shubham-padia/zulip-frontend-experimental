@@ -14,7 +14,7 @@ import {array_compare, lower_same} from "../util.ts";
 
 import {get_channel_info} from "./channel_info.ts";
 import type {AppState, Message} from "./types.ts";
-import {get_visibility_policy, is_topic_visible_in_home} from "./user_topics.ts";
+import {is_topic_followed, is_topic_visible_in_home} from "./user_topics.ts";
 
 // Where a message is: enough to tell which narrows it belongs to.
 export type MessagePlace =
@@ -279,8 +279,7 @@ function term_matches(
                 case "followed":
                     return (
                         message.type === "stream" &&
-                        get_visibility_policy(state, message.stream_id, message.topic) ===
-                            "followed"
+                        is_topic_followed(state, message.stream_id, message.topic)
                     );
                 case "muted":
                     return !in_home(message, state);

@@ -9,7 +9,11 @@ import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {pm_lookup_key_from_user_ids, user_ids_string_to_ids_array} from "../people.ts";
 import type {AppState, Channel} from "../state/types.ts";
-import {get_visibility_policy} from "../state/user_topics.ts";
+import {
+    is_topic_followed,
+    is_topic_muted,
+    is_topic_unmuted_or_followed,
+} from "../state/user_topics.ts";
 import {topic_key} from "../topics.ts";
 import {name_key} from "../util.ts";
 
@@ -112,13 +116,11 @@ function topics_to_visit(
 } {
     const {channel_id: current_channel_id} = narrow_place(narrow);
     const is_muted = (channel_id: number, topic: string): boolean =>
-        get_visibility_policy(state, channel_id, topic) === "muted";
+        is_topic_muted(state, channel_id, topic);
     const is_followed = (channel_id: number, topic: string): boolean =>
-        get_visibility_policy(state, channel_id, topic) === "followed";
-    const is_unmuted_or_followed = (channel_id: number, topic: string): boolean => {
-        const policy = get_visibility_policy(state, channel_id, topic);
-        return policy === "unmuted" || policy === "followed";
-    };
+        is_topic_followed(state, channel_id, topic);
+    const is_unmuted_or_followed = (channel_id: number, topic: string): boolean =>
+        is_topic_unmuted_or_followed(state, channel_id, topic);
     const recent_topics = (channel_id: number): string[] =>
         (state.topics[channel_id] ?? []).map((summary) => summary.topic);
 
