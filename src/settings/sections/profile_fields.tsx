@@ -26,7 +26,7 @@ import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_h
 import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
-import {read_user_details} from "./people_data.ts";
+import {count_users_with_field} from "./people_data.ts";
 import type {ProfileField} from "./profile_field_data.ts";
 import {
     MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS,
@@ -63,18 +63,6 @@ export function ProfileFieldsSection(): JSX.Element {
     const summary_is_full_for = (field: ProfileField): boolean =>
         !field.display_in_profile_summary &&
         summary_count() >= MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS;
-    const users_with_field = (field_id: number): number => {
-        let count = 0;
-        for (const [user_id, details] of read_user_details(state.settings_data)) {
-            if (
-                details.profile_data[String(field_id)] !== undefined &&
-                state.users[user_id]?.is_active === true
-            ) {
-                count += 1;
-            }
-        }
-        return count;
-    };
     const field_by_id = (id: number): ProfileField | undefined =>
         fields().find((field) => field.id === id);
     const rows = createMemo(() => reorder.order().flatMap((id) => field_by_id(id) ?? []));
@@ -269,7 +257,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                 >
                                     <p>
                                         {$t_jsx(
-                                            users_with_field(field_id()) === 1
+                                            count_users_with_field(state, field_id()) === 1
                                                 ? {
                                                       defaultMessage:
                                                           "This will delete the <b>{profile_field_name}</b> profile field for 1 user.",
@@ -281,7 +269,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                             {
                                                 profile_field_name:
                                                     field_by_id(field_id())?.name ?? "",
-                                                count: users_with_field(field_id()),
+                                                count: count_users_with_field(state, field_id()),
                                                 b: bold,
                                             },
                                         )}
