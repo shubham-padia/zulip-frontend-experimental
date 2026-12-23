@@ -262,6 +262,13 @@
         min-width: 0;
     }
 
+    @media (hover: none) {
+        & > .channel-picker-button,
+        .topic-input {
+            height: max(44px, var(--scaled-px) * 44);
+        }
+    }
+
     /* Room for the button that clears the topic. */
     &:has(> .message-move-clear-topic) .topic-input {
         padding-inline-end: calc(var(--scaled-px) * 34);

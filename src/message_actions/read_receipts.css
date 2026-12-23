@@ -8,12 +8,12 @@
     max-height: min(var(--scaled-px) * 560, calc(100dvh - 100px));
 }
 
-/* As Zulip's modal, a minimum height keeps the loading indicator
-   from resizing the dialog. */
+/* As high as with one person, so that the dialog doesn't change its
+   size once they are loaded. */
 .read-receipts-body {
     display: flex;
     flex-direction: column;
-    min-height: calc(var(--scaled-px) * 88);
+    min-height: calc(var(--scaled-px) * 80);
     padding: 0 12px 14px;
     overflow-y: auto;
 }

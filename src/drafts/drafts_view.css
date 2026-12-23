@@ -61,6 +61,10 @@
         border-color 150ms,
         color 150ms;
 
+    @media (hover: none) {
+        height: max(44px, var(--scaled-px) * 44);
+    }
+
     /* The tints are translucent, so they go over its surface. */
     &:hover {
         background-image: linear-gradient(
