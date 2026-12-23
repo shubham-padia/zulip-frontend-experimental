@@ -636,6 +636,9 @@ describe("validation", () => {
             true,
         );
         expect(dm_input(container).getAttribute("aria-describedby")).not.toBeNull();
+        // What the user types next goes to the recipients, rather than
+        // to the page's hotkeys.
+        expect(document.activeElement).toBe(dm_input(container));
         click(container, ".compose-send-button");
         expect(calls).toEqual([]);
         // Adding someone who may authorize it clears the error.
