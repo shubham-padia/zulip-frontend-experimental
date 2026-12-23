@@ -1,5 +1,6 @@
 /* A bar across the window, above the navbar, as the web app's
-   navbar alerts. */
+   navbar alerts. It belongs to the frame: the navbar's navy with a
+   tint of what the alert is about. */
 .navbar-alert {
     --color-navbar-alert-intent: var(--color-accent-text);
 
@@ -13,11 +14,16 @@
     color: var(--color-text-default);
     background-color: color-mix(
         in srgb,
-        var(--color-navbar-alert-intent) 12%,
-        var(--color-background-sheet)
+        var(--color-navbar-alert-intent) 20%,
+        var(--color-background-frame)
     );
-    border-bottom: 1px solid
-        color-mix(in srgb, var(--color-navbar-alert-intent) 30%, transparent);
+}
+
+.navbar-alert-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-navbar-alert-intent);
 }
 
 .navbar-alert-danger {
@@ -34,9 +40,7 @@
     flex-wrap: wrap;
     gap: 4px 14px;
     align-items: center;
-    justify-content: center;
     min-width: 0;
-    text-align: center;
 }
 
 /* On phones the text takes several lines, which read better from the
@@ -47,10 +51,12 @@
         padding-block: 10px;
     }
 
+    .navbar-alert-icon {
+        margin-block-start: 1px;
+    }
+
     .navbar-alert-content {
         gap: 8px;
-        justify-content: flex-start;
-        text-align: start;
     }
 }
 
@@ -58,7 +64,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    justify-content: center;
 }
 
 .navbar-alert-button {
@@ -67,33 +72,21 @@
     height: calc(var(--scaled-px) * 28);
     padding: 0 11px;
     font: inherit;
-    font-weight: 600;
-    color: var(--color-navbar-alert-intent);
+    font-weight: 500;
+    color: inherit;
     text-decoration: none;
-    background-color: color-mix(
-        in srgb,
-        var(--color-navbar-alert-intent) 12%,
-        transparent
-    );
+    background-color: var(--color-background-quiet-pressed);
     border: none;
     border-radius: var(--border-radius-button);
     cursor: pointer;
     transition: background-color 150ms;
 
     &:hover {
-        background-color: color-mix(
-            in srgb,
-            var(--color-navbar-alert-intent) 20%,
-            transparent
-        );
+        background-color: var(--color-background-quiet-selected);
     }
 
     &:active {
-        background-color: color-mix(
-            in srgb,
-            var(--color-navbar-alert-intent) 28%,
-            transparent
-        );
+        background-color: var(--color-line-strong);
     }
 }
 
