@@ -1007,8 +1007,6 @@ export function create_actions(context: ActionContext): DataActions {
         };
     }
 
-    // Replaces a narrow's ids with those of a response: the newest
-    // ones, or those around an anchor.
     // The messages of a narrow that its newest ones, just fetched, lack.
     function messages_after_response(
         draft: AppState,
@@ -1025,7 +1023,12 @@ export function create_actions(context: ActionContext): DataActions {
             );
         return !response.found_newest
             ? []
-            : Object.values(draft.messages)
+            : Object.keys(draft.messages)
+                  .map(Number)
+                  // Thousands of messages may be loaded, so only those
+                  // that may be newer, or are being sent, are read.
+                  .filter((id) => id > newest || !Number.isSafeInteger(id))
+                  .map((id) => draft.messages[id]!)
                   .filter(
                       (message) =>
                           (message.is_local_echo && message.failed_request !== true
@@ -1036,6 +1039,7 @@ export function create_actions(context: ActionContext): DataActions {
                   .map((message) => message.id);
     }
 
+    // Replaces a narrow's ids with the newest ones, of a response.
     function store_newest(draft: AppState, narrow: Narrow, response: FetchedMessages): void {
         const ids = store_messages(draft, response);
         const arrived = messages_after_response(draft, narrow, response, ids.at(-1) ?? 0);
