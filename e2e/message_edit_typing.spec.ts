@@ -1,5 +1,10 @@
-import {CHANNEL, expect, open_topic, test, unique_topic} from "./fixtures.ts";
-import {dev_login_cookies, edit_message, send_channel_message} from "./zulip_api.ts";
+import {expect, open_topic, test, unique_topic} from "./fixtures.ts";
+import {
+    create_channel,
+    dev_login_cookies,
+    edit_message,
+    send_channel_message,
+} from "./zulip_api.ts";
 
 test.use({user_email: "shiva@zulip.com"});
 
@@ -10,8 +15,12 @@ test("shows dots in place of the edited notice while another user edits", async 
     browser,
 }) => {
     const topic = unique_topic("edit typing");
-    const message_id = await send_channel_message(othello, {channel: CHANNEL, topic}, "Draft.");
-    await open_topic(page, me, topic);
+    // Servers send no typing notifications in channels with over 100
+    // subscribers, and everyone who signs up joins the shared one.
+    const channel = unique_topic("editors");
+    await create_channel(me, channel, [othello]);
+    const message_id = await send_channel_message(othello, {channel, topic}, "Draft.");
+    await open_topic(page, me, topic, channel);
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
     // While others fetch a message, the server can go on answering
     // with its text from before an edit, so the page has it first.
@@ -28,7 +37,7 @@ test("shows dots in place of the edited notice while another user edits", async 
         storageState: {cookies: await dev_login_cookies(othello.email), origins: []},
     });
     const othello_page = await othello_context.newPage();
-    await open_topic(othello_page, othello, topic);
+    await open_topic(othello_page, othello, topic, channel);
     const othello_row = othello_page.locator(
         `.message-feed .message-row[data-message-id="${message_id}"]`,
     );

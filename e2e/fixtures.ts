@@ -67,8 +67,14 @@ export function unique_topic(name: string): string {
     return `e2e ${name} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-// Opens a topic of CHANNEL by its URL.
-export async function open_topic(page: Page, user: ZulipUser, topic: string): Promise<void> {
-    const channel_id = await get_channel_id(user, CHANNEL);
-    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}`);
+// Opens a topic by its URL.
+export async function open_topic(
+    page: Page,
+    user: ZulipUser,
+    topic: string,
+    channel = CHANNEL,
+): Promise<void> {
+    const channel_id = await get_channel_id(user, channel);
+    const slug = channel.replaceAll(" ", "-");
+    await page.goto(`/#narrow/channel/${channel_id}-${slug}/topic/${encodeURIComponent(topic)}`);
 }
