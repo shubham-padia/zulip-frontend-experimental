@@ -1,11 +1,26 @@
-/* Inbox: a section folds away under its header, whose icon has the
-   channel's color. */
+/* Inbox, a list to go through hundreds of topics in: one low row for
+   each, grouped under a band that names the channel. A section folds
+   away under its header. */
+
+:root {
+    --color-background-inbox-group-header: light-dark(
+        hsl(223deg 33% 97%),
+        hsl(222deg 20% 18%)
+    );
+    --color-background-inbox-group-header-hover: light-dark(
+        hsl(223deg 27% 94%),
+        hsl(222deg 20% 22%)
+    );
+}
 
 .inbox-view {
-    /* An .inbox-row: its text, padding and border. */
-    --lazy-row-height: calc(
-        (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 15px
-    );
+    /* An .inbox-row. */
+    --lazy-row-height: calc(var(--scaled-px) * 28);
+
+    /* A little higher for fingers. */
+    @media (hover: none) {
+        --lazy-row-height: calc(var(--scaled-px) * 33);
+    }
 }
 
 .inbox-view .view-page-content {
@@ -25,6 +40,11 @@
     );
     --inbox-row-padding-inline-end: 14px;
 
+    /* A count is easier to match with its topic when it is not at the
+       other end of a wide window. */
+    max-width: calc(var(--scaled-px) * 1000);
+    padding-block-start: 10px;
+
     /* Rows go from edge to edge of the sheet. */
     > :is(.inbox-group, .inbox-folder, .inbox-channel-topic-list) {
         margin-inline: calc(-1 * var(--view-page-padding-inline));
@@ -36,7 +56,7 @@
        direct messages. */
     --color-inbox-tint: var(--color-inbox-channel, var(--color-recipient-dm));
 
-    margin-bottom: 12px;
+    margin-bottom: 6px;
 }
 
 .inbox-group-header,
@@ -49,12 +69,12 @@
     padding-inline-end: var(--inbox-row-padding-inline-end);
 }
 
-/* As the header of a conversation in a feed. */
+/* A band, so that the eye finds the next channel while scrolling. */
 .inbox-group-header {
-    border-block-start: 1px solid var(--color-border-recipient-header);
+    background-color: var(--color-background-inbox-group-header);
 
     &:hover {
-        background-color: var(--color-background-quiet-hover);
+        background-color: var(--color-background-inbox-group-header-hover);
     }
 }
 
@@ -65,7 +85,7 @@
     align-items: center;
     gap: 5px;
     min-width: 0;
-    min-height: calc(var(--scaled-px) * 38);
+    min-height: calc(var(--scaled-px) * 32);
     padding-block: 0;
     padding-inline: var(--inbox-arrow-inline-start) 6px;
     font: inherit;
@@ -149,7 +169,7 @@
 }
 
 .inbox-folder {
-    margin-top: 16px;
+    margin-top: 6px;
 
     &:first-child {
         margin-top: 0;
@@ -157,7 +177,7 @@
 }
 
 .inbox-folder-header {
-    margin-bottom: 4px;
+    margin-bottom: 0;
 }
 
 .inbox-folder-toggle {
@@ -202,19 +222,21 @@
     }
 }
 
-.inbox-group > .inbox-fold > .inbox-fold-inner {
-    padding-top: 4px;
-}
-
 .inbox-row {
     user-select: none;
     display: flex;
     align-items: center;
     gap: 6px;
+    box-sizing: border-box;
+    height: var(--lazy-row-height);
     padding-inline-end: var(--inbox-row-padding-inline-end);
     font-size: calc(var(--scaled-px) * 14);
-    line-height: var(--base-line-height-unitless);
-    border-bottom: 1px solid transparent;
+    line-height: calc(var(--scaled-px) * 20);
+    border-bottom: 1px solid var(--color-line);
+
+    &:last-child {
+        border-bottom-color: transparent;
+    }
 
     &:hover,
     &:focus-within {
@@ -236,8 +258,8 @@
     display: flex;
     flex: 1;
     align-items: center;
+    align-self: stretch;
     min-width: 0;
-    padding-block: 7px;
     padding-inline: var(--message-text-inline-start) 6px;
     color: var(--color-text-default);
     text-decoration: none;
