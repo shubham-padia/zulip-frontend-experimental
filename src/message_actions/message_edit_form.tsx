@@ -471,48 +471,50 @@ export function MessageEditForm(props: {
                     </p>
                 )}
             </Show>
-            <Show when={!read_only()}>
-                <MessageEditToolbar
-                    message_id={props.message_id}
-                    is_mac={is_mac}
-                    content={content}
-                    preview={preview}
-                    preview_button_ref={(element) => {
-                        preview_button = element;
-                    }}
-                    tools={tools}
-                    get_textarea={() => textarea}
-                    upload_files={uploads.upload_files}
-                    on_error={set_error}
-                />
-            </Show>
-            <Show
-                when={!read_only()}
-                fallback={
-                    <div class="message-edit-buttons">
-                        <Button
-                            variant="secondary"
-                            size="small"
-                            class="message-edit-close"
-                            onClick={cancel}
-                        >
-                            {$t({defaultMessage: "Close"})}
-                        </Button>
-                    </div>
-                }
-            >
-                <MessageEditButtons
-                    save_button_ref={(element) => {
-                        save_button = element;
-                    }}
-                    content={content()}
-                    saving={saving()}
-                    can_save={can_save()}
-                    save_blocker={save_blocker()}
-                    time_limit={time_limit}
-                    on_cancel={cancel}
-                />
-            </Show>
+            <div class="message-edit-footer">
+                <Show when={!read_only()}>
+                    <MessageEditToolbar
+                        message_id={props.message_id}
+                        is_mac={is_mac}
+                        content={content}
+                        preview={preview}
+                        preview_button_ref={(element) => {
+                            preview_button = element;
+                        }}
+                        tools={tools}
+                        get_textarea={() => textarea}
+                        upload_files={uploads.upload_files}
+                        on_error={set_error}
+                    />
+                </Show>
+                <Show
+                    when={!read_only()}
+                    fallback={
+                        <div class="message-edit-buttons">
+                            <Button
+                                variant="secondary"
+                                size="small"
+                                class="message-edit-close"
+                                onClick={cancel}
+                            >
+                                {$t({defaultMessage: "Close"})}
+                            </Button>
+                        </div>
+                    }
+                >
+                    <MessageEditButtons
+                        save_button_ref={(element) => {
+                            save_button = element;
+                        }}
+                        content={content()}
+                        saving={saving()}
+                        can_save={can_save()}
+                        save_blocker={save_blocker()}
+                        time_limit={time_limit}
+                        on_cancel={cancel}
+                    />
+                </Show>
+            </div>
         </form>
     );
 }
