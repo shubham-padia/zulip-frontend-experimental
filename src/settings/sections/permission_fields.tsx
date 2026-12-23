@@ -139,7 +139,7 @@ export function MessageTimeLimitField(props: {
                         {(note) => (
                             <>
                                 {" "}
-                                <i>({note()})</i>
+                                <span class="settings-label-note">({note()})</span>
                             </>
                         )}
                     </Show>

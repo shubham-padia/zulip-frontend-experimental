@@ -43,14 +43,14 @@ export function CanSubscribeLabel(props: {is_private: boolean}): JSX.Element {
             {$t({defaultMessage: "Who can subscribe to this channel"})}
             <Show when={!props.is_private}>
                 {" "}
-                <i>
+                <span class="settings-label-note">
                     (
                     {$t({
                         defaultMessage:
                             "everyone except guests can subscribe to any public channel",
                     })}
                     )
-                </i>
+                </span>
             </Show>
         </>
     );

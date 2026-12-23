@@ -109,6 +109,12 @@
     line-height: 1.4286;
 }
 
+/* What a setting's name adds in parentheses. */
+.settings-label-note {
+    color: var(--color-text-muted);
+    font-weight: 400;
+}
+
 /* The label ends in the room for the icon after it, which itself takes
    none, so that the icon never wraps without the last word. */
 .settings-field-label-row > .icon-button {
