@@ -98,12 +98,12 @@ describe("NarrowTitle", () => {
         expect(text(container, ".narrow-title-description")).toBe("Fresh");
     });
 
-    it("shows the channel's description in a topic too", () => {
+    it("leaves the channel's description out of a topic's title", () => {
         const {container, update} = render_title({kind: "topic", channel_id: 9, topic: "lunch"});
         update((draft) => {
             draft.channels[9]!.rendered_description = "<p>Danish things</p>";
         });
-        expect(text(container, ".narrow-title-description")).toBe("Danish things");
+        expect(container.querySelector(".narrow-title-description")).toBeNull();
     });
 
     it("shows current names and colors in the description", () => {
@@ -168,34 +168,9 @@ describe("NarrowTitle", () => {
     it("names the channel and topic of a topic", () => {
         const {container} = render_title({kind: "topic", channel_id: 9, topic: "lunch"});
         expect(text(container, ".narrow-title-channel-name")).toBe("Denmark");
+        expect(container.querySelector(".narrow-title-separator")).not.toBeNull();
         expect(text(container, ".narrow-title-topic")).toBe("lunch");
         expect(container.querySelector(".narrow-title-description")).toBeNull();
-    });
-
-    it("shows a topic's name only without a header above messages to name it", () => {
-        const {container, update} = render_title({kind: "topic", channel_id: 9, topic: "Lunch"});
-        const is_shown = (): boolean =>
-            !container.querySelector(".narrow-title-topic")!.classList.contains("visually-hidden");
-        const set_feed = (loading: boolean, message_ids: number[]): void => {
-            update((draft) => {
-                draft.narrows["topic:9:lunch"] = {
-                    message_ids,
-                    found_oldest: !loading,
-                    found_newest: !loading,
-                    loading,
-                    failed: false,
-                };
-            });
-        };
-        expect(is_shown()).toBe(false);
-        set_feed(true, []);
-        expect(is_shown()).toBe(false);
-        set_feed(false, []);
-        expect(is_shown()).toBe(true);
-        expect(container.querySelector(".narrow-title-separator")).not.toBeNull();
-        set_feed(false, [100]);
-        expect(is_shown()).toBe(false);
-        expect(container.querySelector(".narrow-title-separator")).toBeNull();
     });
 
     it("shows the empty topic by the organization's name for it", () => {

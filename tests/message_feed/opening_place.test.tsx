@@ -153,11 +153,11 @@ describe("open_next_feed_at_shown_message", () => {
         vi.spyOn(row, "getBoundingClientRect").mockReturnValue(new DOMRect(0, top, 300, 60));
     }
 
-    function offset_after_opening(top: number): number | undefined {
+    function offset_after_opening(top: number, narrow: Narrow = feed): number | undefined {
         const state = make_app_state();
         draw_row(top);
-        open_next_feed_at_shown_message({state, actions: make_fake_actions()}, lunch, 5);
-        return take(state, lunch)?.offset;
+        open_next_feed_at_shown_message({state, actions: make_fake_actions()}, narrow, 5);
+        return take(state, narrow)?.offset;
     }
 
     it("keeps the message where it is, or below the header", () => {
@@ -165,15 +165,19 @@ describe("open_next_feed_at_shown_message", () => {
         expect(message_offset(5)).toBe(300);
         expect(offset_after_opening(45)).toBe(40);
         expect(offset_after_opening(535)).toBe(40);
+        // A conversation's header is above its feed.
+        expect(offset_after_opening(45, lunch)).toBe(5);
+        expect(offset_after_opening(535, lunch)).toBe(0);
         document.body.replaceChildren();
         expect(message_offset(5)).toBeUndefined();
     });
 
     it("knows the header's height at the user's font size", () => {
         const state = make_app_state();
-        expect(recipient_header_height_px(state)).toBe(40);
+        expect(recipient_header_height_px(state, feed)).toBe(40);
+        expect(recipient_header_height_px(state, lunch)).toBe(0);
         state.settings_data = {user_settings: {web_font_size_px: 20}};
-        expect(recipient_header_height_px(state)).toBeCloseTo(40 * (19 / 15));
+        expect(recipient_header_height_px(state, feed)).toBeCloseTo(40 * (19 / 15));
     });
 
     it("reads the message, where the setting allows it", () => {

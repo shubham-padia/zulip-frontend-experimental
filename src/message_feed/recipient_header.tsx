@@ -167,9 +167,8 @@ function ChannelHeader(
                 ),
             }}
         >
-            {/* The header's tint names the channel, so only views that
-                mix channels also name it in words. */}
-            <Show when={props.narrow.kind !== "channel" && props.narrow.kind !== "topic"}>
+            {/* The title of a channel's feed names it already. */}
+            <Show when={props.narrow.kind !== "channel"}>
                 <a
                     class="recipient-header-channel-name text-selectable-link"
                     href={channel_url()}

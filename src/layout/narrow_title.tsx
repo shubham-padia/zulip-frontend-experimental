@@ -26,7 +26,6 @@ import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
-import {narrow_key} from "../state/narrow_key.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {tab_title_unread_prefix} from "../state/unread_counts.ts";
@@ -120,21 +119,45 @@ function ChannelMenuButton(props: {channel: ChannelInfo}): JSX.Element {
     );
 }
 
+function TopicName(props: {topic: string}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <span class={props.topic === "" ? "narrow-title-empty-topic" : "narrow-title-topic"}>
+            {props.topic === "" ? state.realm.realm_empty_topic_display_name : props.topic}
+        </span>
+    );
+}
+
+// The page's heading for screen readers, where the title shows the
+// conversation with links and actions instead.
+export function ConversationName(props: {narrow: Narrow}): JSX.Element {
+    const {state} = use_app();
+    return (
+        <h1 class="narrow-title-name visually-hidden">
+            <Switch>
+                <Match when={props.narrow.kind === "topic" && props.narrow}>
+                    {(narrow) => (
+                        <>
+                            <span class="narrow-title-channel-name">
+                                {find_channel(state, narrow().channel_id)?.name ??
+                                    $t({defaultMessage: "Unknown channel"})}
+                            </span>{" "}
+                            <TopicName topic={narrow().topic} />
+                        </>
+                    )}
+                </Match>
+                <Match when={props.narrow.kind === "dm" && props.narrow}>
+                    {(narrow) => <>{direct_message_title(narrow().user_ids, state)}</>}
+                </Match>
+            </Switch>
+        </h1>
+    );
+}
+
 function ChannelTitle(props: {channel_id: number; topic: string | undefined}): JSX.Element {
     const {state} = use_app();
     // Archived channels too, which Zulip marks as archived.
     const channel = createMemo(() => find_channel(state, props.channel_id));
-    // The header above the messages names the topic, so the title does
-    // only where there is no such header, in a topic without messages.
-    // Screen readers find the whole conversation in the title.
-    const names_topic_here = createMemo((): boolean => {
-        if (props.topic === undefined) {
-            return false;
-        }
-        const key = narrow_key({kind: "topic", channel_id: props.channel_id, topic: props.topic});
-        const messages = state.narrows[key];
-        return messages?.loading === false && messages.message_ids.length === 0;
-    });
     return (
         <Show
             when={channel()}
@@ -170,32 +193,12 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                             </h1>
                         }
                     >
-                        <h1
-                            class={[
-                                "narrow-title-name",
-                                names_topic_here()
-                                    ? "narrow-title-conversation"
-                                    : "narrow-title-channel",
-                            ]}
-                        >
+                        <h1 class="narrow-title-name narrow-title-conversation">
                             <ChannelMenuButton channel={channel()} />
-                            <Show when={names_topic_here()}>
-                                <span class="narrow-title-separator">
-                                    <ChevronRightIcon class="app-icon" />
-                                </span>
-                            </Show>
-                            <span
-                                class={[
-                                    props.topic === ""
-                                        ? "narrow-title-empty-topic"
-                                        : "narrow-title-topic",
-                                    {"visually-hidden": !names_topic_here()},
-                                ]}
-                            >
-                                {props.topic === ""
-                                    ? state.realm.realm_empty_topic_display_name
-                                    : props.topic}
+                            <span class="narrow-title-separator">
+                                <ChevronRightIcon class="app-icon" />
                             </span>
+                            <TopicName topic={props.topic ?? ""} />
                         </h1>
                     </Show>
                     {/* As Zulip's template, with Zulip's translated word
@@ -204,9 +207,9 @@ function ChannelTitle(props: {channel_id: number; topic: string | undefined}): J
                         <i class="narrow-title-archived">({$t({defaultMessage: "archived"})})</i>
                     </Show>
                     <Show
-                        when={channel().rendered_description !== ""}
+                        when={props.topic === undefined && channel().rendered_description !== ""}
                         fallback={
-                            <Show when={is_organization_admin(state)}>
+                            <Show when={props.topic === undefined && is_organization_admin(state)}>
                                 <DescriptionLine>
                                     <a href={channel_settings_hash(channel(), "general")}>
                                         {$t({defaultMessage: "Add a description"})}
@@ -373,7 +376,7 @@ function FilterTitle(props: {narrow: Extract<Narrow, {kind: "filter"}>}): JSX.El
     );
 }
 
-// The navbar's title for a narrow: what the message feed shows.
+// The title of a narrow: what the message feed shows.
 export function NarrowTitle(props: {narrow: Narrow}): JSX.Element {
     const {state} = use_app();
     return (

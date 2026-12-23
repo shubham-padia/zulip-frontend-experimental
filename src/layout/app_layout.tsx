@@ -67,6 +67,7 @@ import {
 import {create_media_query} from "./media_query.ts";
 import {NarrowTitle, narrow_document_title} from "./narrow_title.tsx";
 import {Navbar} from "./navbar.tsx";
+import {SheetTitle} from "./sheet_title.tsx";
 
 const OVERLAY_WAIT_MS = 1000;
 // An overlay or a popover opened before this arrives shows once it
@@ -347,18 +348,6 @@ export function AppLayout(): JSX.Element {
                 narrow={narrow()}
                 history_depth={history_depth()}
                 loads_appearance_controls={overlays_wanted()}
-                view_title={
-                    <Show
-                        when={view()}
-                        fallback={
-                            <Show when={channel_topics_narrow()}>
-                                {(channel_narrow) => <NarrowTitle narrow={channel_narrow()} />}
-                            </Show>
-                        }
-                    >
-                        {(current_view) => <ViewTitle view={current_view()} />}
-                    </Show>
-                }
                 left_sidebar_open={
                     left_sidebar_is_column() ? !hidden_sidebars().left : open_overlay() === "left"
                 }
@@ -437,6 +426,24 @@ export function AppLayout(): JSX.Element {
                             when={narrow()}
                             fallback={
                                 <div class="message-sheet">
+                                    <Show
+                                        when={view()}
+                                        fallback={
+                                            <Show when={channel_topics_narrow()}>
+                                                {(channel_narrow) => (
+                                                    <SheetTitle>
+                                                        <NarrowTitle narrow={channel_narrow()} />
+                                                    </SheetTitle>
+                                                )}
+                                            </Show>
+                                        }
+                                    >
+                                        {(current_view) => (
+                                            <SheetTitle>
+                                                <ViewTitle view={current_view()} />
+                                            </SheetTitle>
+                                        )}
+                                    </Show>
                                     <Switch
                                         fallback={
                                             <div class="unsupported-view">

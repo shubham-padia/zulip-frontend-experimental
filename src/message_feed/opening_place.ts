@@ -8,6 +8,7 @@ import {onCleanup} from "solid-js";
 import * as z from "zod/mini";
 
 import {scaled_px, user_font_size_px} from "../layout/information_density.ts";
+import {is_one_conversation} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {update_history_entry} from "../routing/history_entry.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -32,7 +33,14 @@ const entry_schema = z.object({
 });
 
 // The min-height of .recipient-header, which sticks to the feed's top.
-export function recipient_header_height_px(state: Pick<AppState, "settings_data">): number {
+// The feed of one conversation has none.
+export function recipient_header_height_px(
+    state: Pick<AppState, "settings_data">,
+    narrow: Narrow,
+): number {
+    if (is_one_conversation(narrow)) {
+        return 0;
+    }
     return 40 * scaled_px(user_font_size_px(state.settings_data));
 }
 
@@ -223,7 +231,7 @@ export function open_next_feed_at_shown_message(
     message_id: number,
 ): void {
     const offset = message_offset(message_id);
-    const header_height = recipient_header_height_px(state);
+    const header_height = recipient_header_height_px(state, narrow);
     const feed_height = document.querySelector(".message-feed-list")?.clientHeight ?? 0;
     const stays =
         offset !== undefined && offset >= header_height && offset + MIN_SHOWN_PX <= feed_height;

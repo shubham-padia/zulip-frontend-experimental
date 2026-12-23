@@ -33,6 +33,7 @@ afterEach(() => {
 });
 
 const combined_feed: Narrow = {kind: "combined_feed"};
+const channel_feed: Narrow = {kind: "channel", channel_id: 9};
 const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
 
 async function next_frame(): Promise<void> {
@@ -123,7 +124,7 @@ function long_topic_state(
     fields: Partial<Parameters<typeof make_channel_message>[0]> = {},
 ): ReturnType<typeof make_feed_state> {
     return make_feed_state(
-        lunch,
+        channel_feed,
         Array.from({length: 20}, (_value, index) =>
             make_channel_message({...fields, id: index + 1}),
         ),
@@ -138,7 +139,9 @@ function lay_out_items(): void {
 
 it("draws only the part of a long topic near the screen", async () => {
     lay_out_items();
-    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {state: long_topic_state()});
+    const app = render_with_app(() => <MessageFeed narrow={channel_feed} />, {
+        state: long_topic_state(),
+    });
     await settle();
     await next_frame();
     const list = app.container.querySelector(".message-feed-list")!;
@@ -156,7 +159,9 @@ it("draws only the part of a long topic near the screen", async () => {
 
 it("sticks the recipient header to the top through a long topic", async () => {
     lay_out_items();
-    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {state: long_topic_state()});
+    const app = render_with_app(() => <MessageFeed narrow={channel_feed} />, {
+        state: long_topic_state(),
+    });
     await settle();
     await next_frame();
     const list = app.container.querySelector(".message-feed-list")!;
@@ -195,7 +200,7 @@ it("keeps an unsaved topic name when its header scrolls away", async () => {
         is_system_group: true,
         members: [11],
     });
-    const app = render_with_app(() => <MessageFeed narrow={lunch} />, {state});
+    const app = render_with_app(() => <MessageFeed narrow={channel_feed} />, {state});
     document.body.append(app.container);
     await settle();
     await next_frame();

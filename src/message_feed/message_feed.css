@@ -104,7 +104,7 @@
 
 .message-feed-loading-older {
     position: absolute;
-    top: 8px;
+    top: calc(var(--sheet-title-height) + 8px);
     left: 50%;
     z-index: 2;
     transform: translateX(-50%);
