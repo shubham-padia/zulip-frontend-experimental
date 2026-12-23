@@ -1,5 +1,5 @@
 // The empty space of a feed whose messages do not fill it. The
-// messages sit at the bottom, and the first recipient header moves up
+// messages sit at the bottom, and notices about the whole feed move up
 // by this much, to stay at the top.
 
 export const EMPTY_SPACE_PROPERTY = "--message-feed-empty-space";
