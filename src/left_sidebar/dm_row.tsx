@@ -16,7 +16,7 @@ import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 
 import type {DmListItem} from "./dm_list_data.ts";
 import "./left_sidebar.css";
-import {UnreadCount} from "./sidebar_row_parts.tsx";
+import {UnreadCount, UnreadMentionMarker} from "./sidebar_row_parts.tsx";
 
 // Zulip's presence circle for a one-on-one conversation, or a group
 // icon.
@@ -99,14 +99,7 @@ export function DmRow(props: {item: DmListItem; is_highlighted?: boolean}): JSX.
                     </Show>
                 </span>
                 <Show when={props.item.has_unread_mention}>
-                    <span
-                        class="dm-unread-mention"
-                        data-tooltip={$t({defaultMessage: "You have unread mentions"})}
-                        aria-label={$t({defaultMessage: "You have unread mentions"})}
-                        role="img"
-                    >
-                        @
-                    </span>
+                    <UnreadMentionMarker />
                 </Show>
                 <UnreadCount count={props.item.unread_count} />
             </a>

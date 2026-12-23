@@ -802,11 +802,11 @@ it("marks the conversation with oneself and unread mentions", () => {
     const {container, set_state} = render_sidebar(undefined, state);
     const rows = [...container.querySelectorAll<HTMLAnchorElement>(".dm-row")];
     expect(rows[0]?.querySelector(".row-name")?.textContent).toBe("Iago (you)");
-    expect(rows[1]?.querySelector(".dm-unread-mention")?.textContent).toBe("@");
+    expect(rows[1]?.querySelector(".unread-mention-marker")?.textContent).toBe("@");
     set_state((draft) => {
         remove_unread(draft, 5);
     });
-    expect(container.querySelector(".dm-unread-mention")).toBeNull();
+    expect(container.querySelector(".unread-mention-marker")).toBeNull();
 });
 
 it("links to the direct message feed and starts a new direct message", () => {

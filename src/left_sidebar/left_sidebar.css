@@ -461,7 +461,7 @@
     font-weight: 650;
     font-variant-numeric: tabular-nums;
     line-height: max(18px, calc(var(--base-font-size-px) + 3px));
-    text-align: center;
+    text-align: end;
 
     &:empty {
         display: none;
@@ -678,14 +678,6 @@
     color: var(--color-text-muted);
     font-style: italic;
     font-weight: 400;
-}
-
-/* An unread mention, in the unread count's color, before the count. */
-.dm-unread-mention {
-    flex: none;
-    color: var(--color-unread-count);
-    font-size: max(11px, calc(var(--base-font-size-px) - 2px));
-    font-weight: 650;
 }
 
 /* As in Zulip, a person's status emoji follows their name. */
