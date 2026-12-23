@@ -135,12 +135,16 @@ function view_context(state: BuddyState, narrow: Narrow | undefined): ViewContex
 // As buddy_data.filter_user_ids: whether the list may show a user at
 // all. Bots, muted users, deleted users and users the client does not
 // know are never shown; deactivated users only in their direct message conversation.
-function is_listable(state: BuddyState, view: ViewContext, user: User | undefined): user is User {
+export function is_listable(
+    state: Pick<AppState, "muted_user_ids">,
+    user: User | undefined,
+    dm_user_ids?: ReadonlySet<number>,
+): user is User {
     return (
         user !== undefined &&
         !user.is_bot &&
         !user.is_deleted &&
-        (user.is_active || view.dm_user_ids.has(user.user_id)) &&
+        (user.is_active || dm_user_ids?.has(user.user_id) === true) &&
         state.muted_user_ids[user.user_id] === undefined
     );
 }
@@ -238,11 +242,11 @@ export function get_buddy_list_data(
     const view = view_context(state, narrow);
     const search = filter_text.trim();
     const listable_ids = Object.values(state.users)
-        .filter((user) => is_listable(state, view, user))
+        .filter((user) => is_listable(state, user, view.dm_user_ids))
         .map((user) => user.user_id);
     const participant_ids = new Set(
         [...view.participant_ids].filter((user_id) =>
-            is_listable(state, view, state.users[user_id]),
+            is_listable(state, state.users[user_id], view.dm_user_ids),
         ),
     );
     const section_of = (user_id: number): keyof BuddyListData["counts"] => {
