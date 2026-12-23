@@ -294,6 +294,8 @@ export function RecentView(): JSX.Element {
             .closest(".recent-row")
             ?.querySelector<HTMLAnchorElement>(".recent-conversation-link");
         if (link !== null && link !== undefined) {
+            // The click does not also close the compose box.
+            event.preventDefault();
             link.focus();
             window.location.assign(link.href);
         }

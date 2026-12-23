@@ -43,6 +43,14 @@ test("saves a draft on close, syncs it, restores it and deletes it", async ({pag
     await expect(textarea).toBeFocused();
     await textarea.press("Escape");
 
+    // A click on its text restores it too, and does not close the box
+    // as a click beside the box does.
+    await page.keyboard.press("d");
+    await card.getByText(content).click();
+    await expect(textarea).toHaveValue(content);
+    await expect(textarea).toBeFocused();
+    await textarea.press("Escape");
+
     await page.getByRole("button", {name: "More views"}).click();
     await page
         .getByRole("link", {name: /^Drafts/u})

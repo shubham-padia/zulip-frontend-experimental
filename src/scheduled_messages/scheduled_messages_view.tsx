@@ -114,6 +114,9 @@ function ScheduledMessageCard(props: {
                 "aria-label": $t({defaultMessage: "Edit scheduled message"}),
                 onClick(event) {
                     if (!is_click_in_message(event)) {
+                        // The click has done its work, and does not also
+                        // close the compose box.
+                        event.preventDefault();
                         props.on_edit();
                     }
                 },
