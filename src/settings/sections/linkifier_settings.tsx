@@ -13,7 +13,7 @@ import {UserError} from "../../api/error_text.ts";
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {EditIcon, LinkIcon, TrashIcon} from "../../icons.tsx";
+import {EditIcon, LinkIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {Linkifier, LinkifierErrors, LinkifierFields} from "../api/linkifiers.ts";
@@ -442,17 +442,6 @@ export function LinkifierSettings(): JSX.Element {
                     )}
                 />
             </SettingsListIntro>
-            <Show when={is_admin()}>
-                <SettingsButton
-                    variant="quiet"
-                    class="settings-list-add-button"
-                    on_click={() => {
-                        set_dialog({kind: "add"});
-                    }}
-                >
-                    {$t({defaultMessage: "Add linkifier"})}
-                </SettingsButton>
-            </Show>
             <SettingsListHeader title={$t({defaultMessage: "Linkifiers"})}>
                 <Show
                     when={added()}
@@ -467,6 +456,17 @@ export function LinkifierSettings(): JSX.Element {
                     on_input={set_filter}
                     label={$t({defaultMessage: "Filter linkifiers"})}
                 />
+                <Show when={is_admin()}>
+                    <SettingsButton
+                        variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
+                        on_click={() => {
+                            set_dialog({kind: "add"});
+                        }}
+                    >
+                        {$t({defaultMessage: "Add linkifier"})}
+                    </SettingsButton>
+                </Show>
             </SettingsListHeader>
             <SettingsTable
                 label={$t({defaultMessage: "Linkifiers"})}

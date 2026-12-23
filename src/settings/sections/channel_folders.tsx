@@ -16,7 +16,7 @@ import {ChannelTile} from "../../channels/channel_tile.tsx";
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {CloseIcon, FolderCogIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
+import {CloseIcon, FolderCogIcon, PlusIcon, PreviewIcon, TrashIcon} from "../../icons.tsx";
 import {CardButton} from "../../popovers/card_button.tsx";
 import {RenderedContent} from "../../rendered_markdown/rendered_content.tsx";
 import {use_app} from "../../state/app_context.ts";
@@ -456,6 +456,7 @@ export function ChannelFoldersSection(): JSX.Element {
                     <Show when={is_admin()}>
                         <SettingsButton
                             variant="quiet"
+                            icon={<PlusIcon class="settings-button-icon" />}
                             on_click={() => {
                                 set_dialog({kind: "create"});
                             }}

@@ -10,7 +10,7 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
 import {$t} from "../../i18n.ts";
-import {EditIcon, GripIcon, TrashIcon} from "../../icons.tsx";
+import {EditIcon, GripIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
@@ -119,6 +119,7 @@ export function ProfileFieldsSection(): JSX.Element {
                 <Show when={is_admin()}>
                     <SettingsButton
                         variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
                         on_click={() => {
                             set_dialog({kind: "add"});
                         }}

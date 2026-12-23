@@ -375,7 +375,7 @@ describe("UsersSection", () => {
         rendered = render_with_app(() => <UsersSection />, {state});
         await settle();
         const invite_button = (): HTMLButtonElement | null =>
-            rendered!.container.querySelector(".users-invite-button");
+            rendered!.container.querySelector(":scope .settings-list-header .action-button");
         expect(invite_button()!.textContent).toBe("Invite users to organization");
         invite_button()!.click();
         flush();
