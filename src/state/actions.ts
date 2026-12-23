@@ -17,8 +17,6 @@ import {mark_onboarding_step_as_read} from "../api/onboarding_steps.ts";
 import {create_reminder, delete_reminder} from "../api/reminders.ts";
 import {upload_file} from "../api/resumable_upload.ts";
 import * as saved_snippets_api from "../api/saved_snippets.ts";
-import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
-import {create_scheduled_message, delete_scheduled_message} from "../api/scheduled_messages.ts";
 import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
 import {get_thumbnail_status} from "../api/uploads.ts";
 import {
@@ -44,14 +42,8 @@ import {create_reactions} from "./reactions.ts";
 import {create_recent_view_fetch} from "./recent_view_fetch.ts";
 import {create_settings_actions} from "./settings_actions.ts";
 import {create_topic_fetch} from "./topic_fetch.ts";
-import type {AppState, MessageRecipient} from "./types.ts";
+import type {AppState} from "./types.ts";
 import {create_unread_ops} from "./unread_ops.ts";
-
-function scheduled_message_to(to: MessageRecipient): ScheduledMessageFields["to"] {
-    return to.kind === "channel"
-        ? {type: "stream", stream_id: to.channel_id, topic: to.topic}
-        : {type: "private", user_ids: to.user_ids};
-}
 
 export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
@@ -86,18 +78,6 @@ export function create_actions(context: ActionContext): DataActions {
                 }
             }
             unread_ops.keep_unsent_changes(new_state);
-        },
-
-        async schedule_message(to, content, scheduled_delivery_timestamp) {
-            return create_scheduled_message(
-                account,
-                {to: scheduled_message_to(to), content, scheduled_delivery_timestamp},
-                signal,
-            );
-        },
-
-        async delete_scheduled_message(id) {
-            await delete_scheduled_message(account, id, signal);
         },
 
         async create_reminder(message_id, scheduled_delivery_timestamp, note) {
