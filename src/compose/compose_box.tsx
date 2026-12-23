@@ -432,6 +432,20 @@ export function ComposeBox(props: {
             return true;
         },
     });
+    // As Zulip's process_enter_key and process_cmd_or_ctrl_enter_key,
+    // with the focus on the preview's button or nowhere. Enter alone
+    // presses a button that has the focus.
+    use_hotkeys({
+        keys: ["Enter", "Ctrl+Enter", "Cmd+Enter"],
+        priority: hotkey_priority.compose,
+        run(key, event) {
+            if (!preview.is_shown() || (key === "Enter" && event.target !== document.body)) {
+                return false;
+            }
+            preview.handle_enter(event);
+            return true;
+        },
+    });
     use_compose_click_away({
         compose_element: () => compose_element,
         is_open: open,
@@ -481,7 +495,13 @@ export function ComposeBox(props: {
 
     use_page_drops({
         is_open: open,
-        open_box: replies.reply_with_files,
+        open_box() {
+            // As Zulip, the files go into the message, which gets the
+            // focus even where there is no recipient yet.
+            if (replies.reply_with_files()) {
+                focus_field("content");
+            }
+        },
         on_files: uploads.upload_dropped,
     });
 
@@ -554,6 +574,12 @@ export function ComposeBox(props: {
         update_typing(undefined);
     }
 
+    function focus_message(): void {
+        // The text is hidden until the end of its preview has rendered.
+        flush();
+        textarea?.focus();
+    }
+
     // Whether the content was a command, such as /dark, rather than a
     // message. Commands have no recipient, so nothing else is checked.
     function run_command(): boolean {
@@ -562,7 +588,7 @@ export function ComposeBox(props: {
         }
         clear_sent();
         set_error(undefined);
-        textarea?.focus();
+        focus_message();
         return true;
     }
 
@@ -577,11 +603,6 @@ export function ComposeBox(props: {
             return;
         }
         const sent_to = banner_recipient();
-        // Without a scheduled message, sending does not wait, so that the
-        // message shows at once.
-        if (scheduling.is_editing() && !(await scheduling.unschedule_edited())) {
-            return;
-        }
         scheduling.forget();
 
         const message_content = content_to_send(typed);
@@ -595,7 +616,7 @@ export function ComposeBox(props: {
         preview.hide();
         update_typing(undefined);
         set_error(undefined);
-        textarea?.focus();
+        focus_message();
         try {
             await actions.send_message(to, message_content, {
                 on_delivered_late() {
@@ -630,7 +651,11 @@ export function ComposeBox(props: {
         clear_error() {
             set_error(undefined);
         },
-        clear_sent,
+        clear_sent() {
+            clear_sent();
+            // Shows the text again, for the focus.
+            flush();
+        },
     });
 
     const is_mac = has_mac_keyboard();
@@ -650,12 +675,11 @@ export function ComposeBox(props: {
     // As Zulip's "Save draft and start a new message".
     function start_new_message(): void {
         compose.start_new_message();
-        // The draft is no longer the scheduled message.
         scheduling.forget();
         preview.hide();
         update_typing(undefined);
         set_error(undefined);
-        textarea?.focus();
+        focus_message();
     }
 
     // The poll or to-do list dialog, while it is open.

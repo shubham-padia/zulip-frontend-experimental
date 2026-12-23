@@ -42,11 +42,7 @@ import {create_reminder, delete_reminder} from "../api/reminders.ts";
 import {upload_file} from "../api/resumable_upload.ts";
 import * as saved_snippets_api from "../api/saved_snippets.ts";
 import type {ScheduledMessageFields} from "../api/scheduled_messages.ts";
-import {
-    create_scheduled_message,
-    delete_scheduled_message,
-    update_scheduled_message,
-} from "../api/scheduled_messages.ts";
+import {create_scheduled_message, delete_scheduled_message} from "../api/scheduled_messages.ts";
 import type {ServerEvent} from "../api/server_events.ts";
 import {update_settings} from "../api/settings.ts";
 import {set_message_edit_typing_status, set_typing_status} from "../api/typing.ts";
@@ -2004,15 +2000,6 @@ export function create_actions(context: ActionContext): DataActions {
         async schedule_message(to, content, scheduled_delivery_timestamp) {
             return create_scheduled_message(
                 account,
-                {to: scheduled_message_to(to), content, scheduled_delivery_timestamp},
-                signal,
-            );
-        },
-
-        async update_scheduled_message(id, to, content, scheduled_delivery_timestamp) {
-            await update_scheduled_message(
-                account,
-                id,
                 {to: scheduled_message_to(to), content, scheduled_delivery_timestamp},
                 signal,
             );

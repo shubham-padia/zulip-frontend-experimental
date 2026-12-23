@@ -4,7 +4,7 @@
 // next one first, each under its own recipient header.
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Switch, createMemo} from "solid-js";
+import {For, Match, Switch, createMemo, snapshot} from "solid-js";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
@@ -134,11 +134,14 @@ export function ScheduledMessagesView(): JSX.Element {
     const {state, actions} = use_app();
     const scheduled_messages = createMemo(() => sorted_scheduled_messages(state));
 
-    // As the web app's edit_scheduled_message, the message opens in
-    // the compose box of its conversation.
-    function edit_scheduled_message(scheduled_message: ScheduledMessage): void {
-        scheduled_message_editing(state).request_edit(scheduled_message.scheduled_message_id);
-        open_narrow(state, scheduled_message_narrow(scheduled_message));
+    // As the web app's edit_scheduled_message, the message is no
+    // longer scheduled, and opens in the compose box of its
+    // conversation.
+    async function edit_scheduled_message(scheduled_message: ScheduledMessage): Promise<void> {
+        const message = snapshot(scheduled_message);
+        await actions.delete_scheduled_message(message.scheduled_message_id);
+        scheduled_message_editing(state).request_edit(message);
+        open_narrow(state, scheduled_message_narrow(message));
     }
 
     return (
@@ -161,7 +164,7 @@ export function ScheduledMessagesView(): JSX.Element {
                     <ScheduledMessageCard
                         scheduled_message={scheduled_message}
                         on_edit={() => {
-                            edit_scheduled_message(scheduled_message);
+                            void report_failure(state, edit_scheduled_message(scheduled_message));
                         }}
                         on_delete={() => {
                             void report_failure(

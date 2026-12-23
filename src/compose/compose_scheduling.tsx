@@ -1,4 +1,4 @@
-// Scheduling the compose box's message, and editing a scheduled one, as
+// Scheduling the compose box's message, and taking one back, as
 // zulip/zulip's web/src/scheduled_messages.ts and compose.js
 // (Apache-2.0).
 
@@ -13,7 +13,7 @@ import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
 import {scheduled_message_editing} from "../scheduled_messages/scheduled_message_editing.ts";
 import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
-import type {MessageRecipient} from "../state/types.ts";
+import type {MessageRecipient, ScheduledMessage} from "../state/types.ts";
 
 import type {ComposeStartOptions} from "./compose_state.ts";
 
@@ -22,13 +22,8 @@ export type ComposeScheduling = {
     // When to send a message whose wildcard mention the user has yet to
     // confirm, if not now.
     to_confirm: () => ScheduleChoice | undefined;
-    // Whether the box edits a scheduled message.
-    is_editing: () => boolean;
-    // Deletes the scheduled message that the box edits, before sending
-    // it now. Returns whether that worked.
-    unschedule_edited: () => Promise<boolean>;
     forget_to_confirm: () => void;
-    // Ends editing a scheduled message, and closes the banner.
+    // Forgets the time that the message had, and closes the banner.
     forget: () => void;
     // The time that the message had, for the menu to offer again.
     earlier_time: () => number | undefined;
@@ -54,12 +49,8 @@ export function create_compose_scheduling(options: {
     // When to send a message whose wildcard mention the user has yet to
     // confirm, rather than now.
     const [to_confirm, set_to_confirm] = createSignal<ScheduleChoice | undefined>(undefined);
-    // The scheduled message that the box edits: saving it, or
-    // scheduling it at another time, changes it rather than
-    // scheduling a new one.
-    const [editing, set_editing] = createSignal<
-        {scheduled_message_id: number; timestamp: number} | undefined
-    >(undefined);
+    // The time of a message that is back in the box.
+    const [earlier_time, set_earlier_time] = createSignal<number | undefined>(undefined);
 
     function show_error(request_error: unknown): void {
         set_banner({
@@ -69,23 +60,8 @@ export function create_compose_scheduling(options: {
     }
 
     function forget(): void {
-        set_editing(undefined);
+        set_earlier_time(undefined);
         set_banner(undefined);
-    }
-
-    // Sending a scheduled message that the box edits sends it now, so
-    // it is no longer scheduled.
-    async function unschedule_edited(): Promise<boolean> {
-        const edited = editing();
-        if (edited !== undefined) {
-            try {
-                await actions.delete_scheduled_message(edited.scheduled_message_id);
-            } catch (request_error) {
-                show_error(request_error);
-                return false;
-            }
-        }
-        return true;
     }
 
     // Scheduling, as Zulip's compose.schedule_message_to_custom_date:
@@ -102,25 +78,13 @@ export function create_compose_scheduling(options: {
         set_to_confirm(undefined);
         options.clear_error();
         set_banner(undefined);
-        const edited = editing();
         try {
-            let scheduled_message_id: number;
-            if (edited === undefined) {
-                scheduled_message_id = await actions.schedule_message(
-                    to,
-                    options.get_content(),
-                    choice.timestamp,
-                );
-            } else {
-                scheduled_message_id = edited.scheduled_message_id;
-                await actions.update_scheduled_message(
-                    scheduled_message_id,
-                    to,
-                    options.get_content(),
-                    choice.timestamp,
-                );
-                set_editing(undefined);
-            }
+            const scheduled_message_id = await actions.schedule_message(
+                to,
+                options.get_content(),
+                choice.timestamp,
+            );
+            set_earlier_time(undefined);
             options.clear_sent();
             set_banner({
                 kind: "scheduled",
@@ -134,8 +98,15 @@ export function create_compose_scheduling(options: {
         options.focus_message();
     }
 
-    // As Zulip's undo_scheduled_message: the message goes back to
-    // the box, no longer scheduled.
+    // Puts a message that is no longer scheduled in the box.
+    function take_back(scheduled_message: ScheduledMessage): void {
+        const timestamp = scheduled_message.scheduled_delivery_timestamp;
+        options.start(scheduled_message_compose_options(scheduled_message, state));
+        set_earlier_time(timestamp);
+        set_banner({kind: "unscheduled", timestamp});
+    }
+
+    // As Zulip's undo_scheduled_message.
     async function undo_schedule(scheduled_message_id: number): Promise<void> {
         const scheduled_message = state.scheduled_messages[scheduled_message_id];
         try {
@@ -148,64 +119,29 @@ export function create_compose_scheduling(options: {
             set_banner(undefined);
             return;
         }
-        options.start(scheduled_message_compose_options(scheduled_message, state));
-        set_banner({
-            kind: "unscheduled",
-            timestamp: scheduled_message.scheduled_delivery_timestamp,
-        });
+        take_back(scheduled_message);
     }
 
     // Edits a scheduled message, such as one clicked in the scheduled
-    // messages view, as the web app's open_scheduled_message_in_compose.
+    // messages view.
     const edit_requests = scheduled_message_editing(state);
     createEffect(
         () => edit_requests.request_count(),
         () => {
-            const requested_id = edit_requests.take_request();
-            if (requested_id === undefined) {
-                return;
-            }
-            untrack(() => {
-                const scheduled_message = state.scheduled_messages[requested_id];
-                if (scheduled_message === undefined) {
-                    return;
-                }
-                options.start(scheduled_message_compose_options(scheduled_message, state));
-                set_editing({
-                    scheduled_message_id: requested_id,
-                    timestamp: scheduled_message.scheduled_delivery_timestamp,
+            const scheduled_message = edit_requests.take_request();
+            if (scheduled_message !== undefined) {
+                untrack(() => {
+                    take_back(scheduled_message);
                 });
-                set_banner({
-                    kind: "editing",
-                    timestamp: scheduled_message.scheduled_delivery_timestamp,
-                });
-            });
-        },
-    );
-    // A scheduled message that is sent or deleted while the box edits
-    // it is no longer scheduled, so scheduling the box's message again
-    // makes a new one.
-    createEffect(
-        () => {
-            const edited = editing();
-            return edited !== undefined &&
-                state.scheduled_messages[edited.scheduled_message_id] === undefined
-                ? edited
-                : undefined;
-        },
-        (gone) => {
-            if (gone !== undefined) {
-                set_editing(undefined);
-                set_banner({kind: "unscheduled", timestamp: gone.timestamp});
             }
         },
     );
-    // Closing the box, such as for a narrow, ends editing and its
-    // banners.
+    // Closing the box, such as for a narrow, closes the banner.
     createEffect(
         () => options.is_open(),
-        (is_open) => {
-            if (!is_open) {
+        (is_open, was_open) => {
+            // Not on mounting, which may open the box for an edit.
+            if (!is_open && was_open === true) {
                 forget();
             }
         },
@@ -214,18 +150,11 @@ export function create_compose_scheduling(options: {
     return {
         schedule,
         to_confirm,
-        is_editing: () => editing() !== undefined,
-        unschedule_edited,
         forget_to_confirm() {
             set_to_confirm(undefined);
         },
         forget,
-        earlier_time() {
-            const current = banner();
-            return current?.kind === "unscheduled" || current?.kind === "editing"
-                ? current.timestamp
-                : undefined;
-        },
+        earlier_time,
         view: () => (
             <Show when={banner()}>
                 {(shown) => (

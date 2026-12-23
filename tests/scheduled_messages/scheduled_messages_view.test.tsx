@@ -199,24 +199,33 @@ describe("ScheduledMessagesView", () => {
         expect(container.querySelector(".card-list-hint")).toBeNull();
     });
 
-    it("edits a message in its conversation, from a click or Enter", () => {
-        const {container, state} = render_view();
+    it("unschedules a message to edit it in its conversation", async () => {
+        const {container, state, actions} = render_view();
         const editing = scheduled_message_editing(state);
         const channel_body = container.querySelector<HTMLElement>(
             ":scope [data-scheduled-message-id='70'] .scheduled-message-body",
         )!;
         channel_body.click();
-        expect(editing.take_request()).toBe(70);
-        expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        // Not before the server has deleted it.
+        expect(editing.take_request()).toBeUndefined();
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/lunch");
+        });
+        expect(actions.calls).toContainEqual(["delete_scheduled_message", 70]);
+        expect(editing.take_request()?.scheduled_message_id).toBe(70);
         const dm_body = container.querySelector<HTMLElement>(
             ":scope [data-scheduled-message-id='71'] .scheduled-message-body",
         )!;
         key(dm_body, "Enter");
-        expect(editing.take_request()).toBe(71);
-        expect(window.location.hash).toBe("#narrow/dm/8,12-group");
+        await vi.waitFor(() => {
+            expect(window.location.hash).toBe("#narrow/dm/8,12-group");
+        });
+        expect(editing.take_request()?.scheduled_message_id).toBe(71);
         // Links in the message still open.
         channel_body.querySelector("strong")!.click();
-        expect(editing.take_request()).toBe(70);
+        await vi.waitFor(() => {
+            expect(editing.take_request()?.scheduled_message_id).toBe(70);
+        });
         window.location.hash = "";
     });
 });

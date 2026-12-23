@@ -9,6 +9,9 @@ export type LightboxMedia = {
     // The preview the message shows, which the lightbox shows while
     // the full-size file loads, and in its list of media.
     preview_src: string | undefined;
+    // For a video with no preview image: the message's own video,
+    // whose first frame the list of media shows instead.
+    preview_video_src: string | undefined;
     // The full-size file: under /user_uploads/, which needs
     // credentials, or at a URL that does not.
     upload_path: string | undefined;
@@ -92,6 +95,7 @@ export function parse_lightbox_media(
     const title = link?.getAttribute("title") ?? link?.getAttribute("aria-label") ?? url;
     const media = {
         preview_src: undefined,
+        preview_video_src: undefined,
         upload_path: undefined,
         source_url: undefined,
         embed_url: undefined,
@@ -106,6 +110,7 @@ export function parse_lightbox_media(
             ...media,
             kind: "video",
             preview_src: element.getAttribute("poster") ?? undefined,
+            preview_video_src: element.getAttribute("src") ?? undefined,
             ...(path === undefined ? {source_url: url} : {upload_path: path}),
         };
     }
