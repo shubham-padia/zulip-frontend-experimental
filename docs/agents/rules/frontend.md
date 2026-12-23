@@ -55,7 +55,24 @@ through Solid's own diagnostics, catch most mistakes with these.
 - Pass conditional classes as an array or object to `class`. Use
   `merge` and `omit` for defaults and rest props.
 - Update a store by changing its draft in place, not by replacing an
-  object with a copy.
+  object with a copy. A long list that was just fetched is the
+  exception: set it in one step, as each write has a cost.
+
+## Speed
+
+An organization can have tens of thousands of people and thousands of
+channels, and a phone is slow. Choose the simple design first. Add
+code for speed only where a measurement shows a large gain, and prefer
+to do less work over doing it later or in the background.
+
+- Never go through every person, channel or message for each key,
+  row or event. Look things up by id, or by name with
+  `src/state/find_by_name.ts`.
+- Where everyone has to be read, such as to sort or search them, read
+  `plain_users(state)` and the others in `src/state/plain_state.ts`.
+- Draw a list that may be long with `LazyRows`, and nothing that is
+  hidden when the app starts.
+- Don't read sizes, such as `window.innerHeight`, while rows are drawn.
 
 ## Shared components and helpers
 
@@ -89,6 +106,8 @@ a shared place once a second part of the app needs it.
 | The text of a failed request, and errors to show as is   | `error_text` and `UserError` in `src/api/error_text.ts`                          |
 | Saying why an action from a menu or view failed          | `report_failure` in `src/hotkeys/report_failure.ts`                              |
 | Whether the user may do something                        | `src/state/permissions.ts`                                                       |
+| People or a channel by name                              | `src/state/find_by_name.ts`                                                      |
+| A list with many rows                                    | `LazyRows` in `src/views/lazy_rows.tsx`                                          |
 | Topic names and keys                                     | `src/topics.ts`                                                                  |
 | Days and durations                                       | `src/dates.ts`                                                                   |
 | The time now, kept up to date                            | `create_clock` in `src/clock.ts`                                                 |
