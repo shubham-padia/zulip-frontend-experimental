@@ -1,8 +1,15 @@
-import {flush} from "solid-js";
+import {createSignal, flush} from "solid-js";
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
 import {INBOX_COLLAPSED_KEY, INBOX_FILTER_KEY, InboxView} from "../../src/inbox/inbox_ui.tsx";
+import type {Narrow} from "../../src/narrow_url.ts";
 import {close_popover, open_popover} from "../../src/popovers/popover_state.ts";
+import {
+    close_beside_inbox,
+    link_beside_inbox,
+    open_beside_inbox,
+} from "../../src/routing/beside_inbox.ts";
+import {notify_messages_moved} from "../../src/state/message_moves.ts";
 import type {AppState} from "../../src/state/types.ts";
 import {add_unread, remove_unread} from "../../src/state/unread.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
@@ -568,5 +575,166 @@ describe("InboxView", () => {
             remove_unread(draft, 4);
         });
         expect(texts(container, ".inbox-group-name")).toEqual(["Direct messages", "Denmark"]);
+    });
+});
+
+describe("InboxView beside a conversation", () => {
+    const [open_narrow, set_open_narrow] = createSignal<Narrow | undefined>(undefined);
+    const [opens_beside, set_opens_beside] = createSignal(true);
+
+    afterEach(() => {
+        close_beside_inbox();
+        set_open_narrow(undefined);
+        set_opens_beside(true);
+        flush();
+    });
+
+    function render_list(): RenderedApp {
+        rendered = render_with_app(
+            () => <InboxView opens_beside={opens_beside()} open_narrow={open_narrow()} />,
+            {state: make_state()},
+        );
+        return rendered;
+    }
+
+    function open(narrow: Narrow | undefined): void {
+        set_open_narrow(narrow);
+        flush();
+    }
+
+    const link = (container: HTMLElement, topic: string): HTMLElement =>
+        container.querySelector<HTMLElement>(`:scope [data-topic='${CSS.escape(topic)}'] a`)!;
+
+    const lunch: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
+
+    function click(element: HTMLElement, init: MouseEventInit = {}): MouseEvent {
+        const event = new MouseEvent("click", {bubbles: true, cancelable: true, ...init});
+        // Following a link would leave the test's page.
+        window.addEventListener(
+            "click",
+            (event) => {
+                event.preventDefault();
+            },
+            {once: true},
+        );
+        element.dispatchEvent(event);
+        flush();
+        return event;
+    }
+
+    it("opens a conversation beside the list, without leaving the Inbox", () => {
+        const {container} = render_list();
+        const row_link = link(container, "lunch");
+        row_link.focus();
+        click(row_link);
+        expect(link_beside_inbox()).toBe("#narrow/channel/9-Denmark/topic/lunch/with/2");
+        expect(document.activeElement).toBe(document.body);
+        close_beside_inbox();
+        flush();
+
+        // As any link, it opens in a new tab.
+        click(row_link, {ctrlKey: true});
+        click(row_link, {metaKey: true});
+        click(row_link, {shiftKey: true});
+        expect(link_beside_inbox()).toBeUndefined();
+
+        // A click on the count only marks as read.
+        click(
+            container.querySelector<HTMLElement>(":scope [data-topic='lunch'] .view-unread-count")!,
+        );
+        expect(link_beside_inbox()).toBeUndefined();
+
+        set_opens_beside(false);
+        flush();
+        click(row_link);
+        expect(link_beside_inbox()).toBeUndefined();
+    });
+
+    it("marks the open conversation, and keeps it once it is read", () => {
+        const {container, update} = render_list();
+        const open_rows = (): string[] => texts(container, ".inbox-row-open");
+        const opened_rows = (): string[] => texts(container, ".inbox-row-opened");
+        open(lunch);
+        expect(link(container, "lunch").getAttribute("aria-current")).toBe("true");
+        expect(open_rows()).toHaveLength(1);
+        expect(opened_rows()).toEqual([]);
+        update((draft) => {
+            remove_unread(draft, 1);
+            remove_unread(draft, 2);
+        });
+        expect(texts(container, ".inbox-row-name")).toEqual(["King Hamlet", "castle", "lunch"]);
+        expect(opened_rows()).toEqual(["lunch"]);
+        expect(
+            container.querySelector(":scope [data-topic='lunch'] .view-unread-count"),
+        ).toBeNull();
+
+        open({kind: "dm", user_ids: [8]});
+        expect(open_rows()).toEqual(["King Hamlet1"]);
+        update((draft) => {
+            remove_unread(draft, 5);
+            // One that the user did not open goes.
+            remove_unread(draft, 4);
+        });
+        expect(texts(container, ".inbox-row-name")).toEqual(["King Hamlet", "lunch"]);
+        open(undefined);
+        expect(open_rows()).toEqual([]);
+        expect(opened_rows()).toEqual(["King Hamlet", "lunch"]);
+
+        // The filters hide it as any other.
+        input(container.querySelector<HTMLInputElement>(".filter-field-input")!, "zzz");
+        expect(texts(container, ".inbox-row-name")).toEqual([]);
+    });
+
+    it("keeps an opened conversation under its new name", () => {
+        const {container, update} = render_list();
+        open(lunch);
+        const moved = {stream_id: 9, topic: "dinner"};
+        notify_messages_moved([
+            {
+                message_ids: [1, 2],
+                from: {stream_id: 9, topic: "lunch"},
+                to: moved,
+                propagate_mode: "change_all",
+            },
+        ]);
+        update((draft) => {
+            for (const message_id of [1, 2]) {
+                remove_unread(draft, message_id);
+            }
+        });
+        expect(texts(container, ".inbox-row-name")).toEqual(["King Hamlet", "castle", "dinner"]);
+    });
+
+    it("leaves the keys to the conversation, and goes back to its row with Escape", () => {
+        const {container, state} = render_list();
+        expect(view_reply_target(state).is_taken()).toBe(true);
+        open(lunch);
+        expect(view_reply_target(state).is_taken()).toBe(false);
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+        press(document.body, "ArrowDown");
+        expect(document.activeElement).toBe(document.body);
+        press(document.body, "Escape");
+        expect(document.activeElement).toBe(link(container, "lunch"));
+        press(document.activeElement!, "k");
+        expect(document.activeElement!.textContent).toBe("Denmark");
+        // From the list, it is the app's, as without a conversation.
+        const escape = new KeyboardEvent("keydown", {
+            key: "Escape",
+            bubbles: true,
+            cancelable: true,
+        });
+        document.activeElement!.dispatchEvent(escape);
+        expect(escape.defaultPrevented).toBe(false);
+    });
+
+    it("closes the conversation with Escape where it hides the list", () => {
+        render_list();
+        set_opens_beside(false);
+        open_beside_inbox("#narrow/channel/9-Denmark/topic/lunch");
+        open(lunch);
+        press(document.body, "Escape");
+        expect(link_beside_inbox()).toBeUndefined();
     });
 });

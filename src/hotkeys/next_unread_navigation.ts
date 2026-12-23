@@ -6,7 +6,7 @@ import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {load_collapsed_sections} from "../left_sidebar/collapsed_sections.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {open_narrow} from "../routing/open_view.ts";
+import {open_next_conversation} from "../routing/open_view.ts";
 import type {AppState} from "../state/types.ts";
 
 import {hotkey_feedback} from "./hotkey_feedback.ts";
@@ -47,7 +47,7 @@ export function go_to_next_unread_topic(
         );
         return;
     }
-    open_narrow(state, {kind: "topic", channel_id: next.channel_id, topic: next.topic});
+    open_next_conversation(state, {kind: "topic", channel_id: next.channel_id, topic: next.topic});
 }
 
 export function go_to_next_unread_direct_message(
@@ -62,5 +62,5 @@ export function go_to_next_unread_direct_message(
     // As Zulip's force_close: going through unread conversations does
     // not open the compose box.
     compose_controller(state).close_on_next_narrow();
-    open_narrow(state, {kind: "dm", user_ids});
+    open_next_conversation(state, {kind: "dm", user_ids});
 }

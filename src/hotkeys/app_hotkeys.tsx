@@ -19,6 +19,7 @@ import {open_next_feed_at_shown_message} from "../message_feed/opening_place.ts"
 import {narrow_place} from "../narrow_place.ts";
 import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {close_beside_inbox} from "../routing/beside_inbox.ts";
 import {home_view_hash} from "../routing/home_view.ts";
 import {open_channel_topic_list, open_message, open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
@@ -190,6 +191,9 @@ export function AppHotkeys(props: {
                     if (props.view === view && search !== null) {
                         search.focus();
                         return true;
+                    }
+                    if (view === "inbox") {
+                        close_beside_inbox();
                     }
                     window.location.hash = `#${view}`;
                     return true;

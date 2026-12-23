@@ -22,6 +22,10 @@ import type {InboxDirectMessageRow, InboxTopicRow} from "./inbox_util.ts";
 export function InboxTopicRowView(props: {
     row: InboxTopicRow;
     channel: Channel | undefined;
+    // Whether the conversation is open beside the list.
+    is_open?: boolean;
+    // Whether the row stays only because the user opened it.
+    was_opened?: boolean;
 }): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
@@ -33,7 +37,14 @@ export function InboxTopicRowView(props: {
     });
     return (
         <div
-            class={["inbox-row", {"inbox-row-muted": muted()}]}
+            class={[
+                "inbox-row",
+                {
+                    "inbox-row-muted": muted(),
+                    "inbox-row-open": props.is_open === true,
+                    "inbox-row-opened": props.was_opened === true,
+                },
+            ]}
             data-nav-row=""
             data-channel-id={props.row.channel_id}
             data-topic={props.row.topic}
@@ -41,6 +52,7 @@ export function InboxTopicRowView(props: {
             <a
                 class="inbox-row-link"
                 data-nav-col=""
+                aria-current={props.is_open === true ? "true" : undefined}
                 href={narrow_permalink_hash(narrow(), props.row.latest_message_id, url_context)}
             >
                 <span
@@ -84,12 +96,21 @@ export function InboxTopicRowView(props: {
     );
 }
 
-export function InboxDirectMessageRowView(props: {row: InboxDirectMessageRow}): JSX.Element {
+export function InboxDirectMessageRowView(props: {
+    row: InboxDirectMessageRow;
+    is_open: boolean;
+}): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
     return (
         <div
-            class="inbox-row"
+            class={[
+                "inbox-row",
+                {
+                    "inbox-row-open": props.is_open,
+                    "inbox-row-opened": props.row.unread_count === 0,
+                },
+            ]}
             data-nav-row=""
             data-user-ids={props.row.user_ids.join(",")}
             data-last-message-id={props.row.latest_message_id}
@@ -97,6 +118,7 @@ export function InboxDirectMessageRowView(props: {row: InboxDirectMessageRow}): 
             <a
                 class="inbox-row-link"
                 data-nav-col=""
+                aria-current={props.is_open ? "true" : undefined}
                 href={narrow_to_hash({kind: "dm", user_ids: props.row.user_ids}, url_context)}
             >
                 <ConversationPictures user_ids={props.row.user_ids} class="inbox-dm-pictures" />

@@ -11,6 +11,7 @@ import {$t} from "../i18n.ts";
 import {ArrowLeftIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {close_beside_inbox, is_open_beside_inbox} from "../routing/beside_inbox.ts";
 import {home_view_hash} from "../routing/home_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -47,7 +48,10 @@ export function NavbarBackButton(props: {
                 aria-label={$t({defaultMessage: "Back"})}
                 data-tooltip={$t({defaultMessage: "Back"})}
                 onClick={(event) => {
-                    if (props.history_depth > 0) {
+                    if (is_open_beside_inbox()) {
+                        event.preventDefault();
+                        close_beside_inbox();
+                    } else if (props.history_depth > 0) {
                         event.preventDefault();
                         window.history.back();
                     }

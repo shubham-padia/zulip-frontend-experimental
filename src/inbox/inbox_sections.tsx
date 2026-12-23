@@ -170,6 +170,8 @@ function GroupHeader(props: {
 export function InboxDirectMessageSection(props: {
     folds: InboxFolds;
     direct_messages: InboxData["direct_messages"];
+    // The key of the conversation that is open beside the list.
+    open_key: string | undefined;
 }): JSX.Element {
     return (
         <section
@@ -188,14 +190,23 @@ export function InboxDirectMessageSection(props: {
             />
             <Fold id={`${DM_SECTION_ID}-rows`} collapsed={props.folds.is_collapsed(DM_SECTION_ID)}>
                 <LazyRows each={props.direct_messages.rows} row_key={(row) => row.key}>
-                    {(row) => <InboxDirectMessageRowView row={row()} />}
+                    {(row) => (
+                        <InboxDirectMessageRowView
+                            row={row()}
+                            is_open={row().key === props.open_key}
+                        />
+                    )}
                 </LazyRows>
             </Fold>
         </section>
     );
 }
 
-function ChannelGroup(props: {folds: InboxFolds; item: InboxChannel}): JSX.Element {
+function ChannelGroup(props: {
+    folds: InboxFolds;
+    item: InboxChannel;
+    open_key: string | undefined;
+}): JSX.Element {
     const {state, actions} = use_app();
     const channel = (): InboxChannel["channel"] => props.item.channel;
     const section_id = (): string => channel_section_id(channel().stream_id);
@@ -261,7 +272,14 @@ function ChannelGroup(props: {folds: InboxFolds; item: InboxChannel}): JSX.Eleme
             />
             <Fold id={`${section_id()}-rows`} collapsed={props.folds.is_collapsed(section_id())}>
                 <LazyRows each={props.item.topics} row_key={(row) => row.key}>
-                    {(row) => <InboxTopicRowView row={row()} channel={channel()} />}
+                    {(row) => (
+                        <InboxTopicRowView
+                            row={row()}
+                            channel={channel()}
+                            is_open={row().key === props.open_key}
+                            was_opened={row().unread_count === 0}
+                        />
+                    )}
                 </LazyRows>
             </Fold>
         </section>
@@ -285,6 +303,7 @@ export function InboxFolderSection(props: {
     folder: InboxFolder;
     // As in the web app, the only folder is just "Channels".
     is_only_folder: boolean;
+    open_key: string | undefined;
 }): JSX.Element {
     const section_id = (): string => folder_section_id(props.folder.id);
     return (
@@ -326,7 +345,9 @@ export function InboxFolderSection(props: {
                             : item.topics.length)
                     }
                 >
-                    {(item) => <ChannelGroup folds={props.folds} item={item()} />}
+                    {(item) => (
+                        <ChannelGroup folds={props.folds} item={item()} open_key={props.open_key} />
+                    )}
                 </LazyRows>
             </Fold>
         </section>

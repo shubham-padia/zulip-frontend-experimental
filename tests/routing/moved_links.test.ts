@@ -4,8 +4,15 @@ import {createRoot, createStore, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {MessageLocation} from "../../src/api/messages.ts";
+import {
+    close_beside_inbox,
+    link_beside_inbox,
+    open_beside_inbox,
+    replace_shown_link,
+    shown_view_hash,
+} from "../../src/routing/beside_inbox.ts";
 import {follow_moved_links} from "../../src/routing/moved_links.ts";
-import {create_narrow_route} from "../../src/routing/narrow_route.ts";
+import {create_narrow_route, create_shown_route} from "../../src/routing/narrow_route.ts";
 import {notify_messages_moved} from "../../src/state/message_moves.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
 import type {AppState} from "../../src/state/types.ts";
@@ -209,5 +216,40 @@ describe("the link of an open topic", () => {
         add(33, me);
         expect(window.location.hash).toBe(`${lunch}/with/33`);
         expect(window.history.state).toEqual({kept: true});
+    });
+});
+
+describe("a conversation beside the Inbox", () => {
+    afterEach(() => {
+        close_beside_inbox();
+    });
+
+    it("goes to where its message is now, and the Inbox stays", async () => {
+        window.location.hash = "#inbox";
+        const [state] = createStore(make_app_state());
+        dispose = createRoot((dispose_root) => {
+            follow_moved_links({
+                route: create_shown_route(state, create_narrow_route(state)),
+                state,
+                actions: {get_message_location: vi.fn().mockResolvedValue(now_at_dinner)},
+            });
+            return dispose_root;
+        });
+        flush();
+        open_beside_inbox(`${lunch}/with/30`);
+        flush();
+        await settled();
+        expect(link_beside_inbox()).toBe(`${dinner}/with/30`);
+        expect(shown_view_hash()).toBe(`${dinner}/with/30`);
+        expect(window.location.hash).toBe("#inbox");
+    });
+
+    it("gets a better link without being shown anew", () => {
+        open_beside_inbox(lunch);
+        flush();
+        replace_shown_link(`${lunch}/with/31`);
+        flush();
+        expect(shown_view_hash()).toBe(`${lunch}/with/31`);
+        expect(link_beside_inbox()).toBe(lunch);
     });
 });

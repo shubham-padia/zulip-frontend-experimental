@@ -40,6 +40,7 @@ import {is_dm_feed, is_one_conversation, narrow_place} from "../narrow_place.ts"
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
+import {follow_shown_view} from "../routing/beside_inbox.ts";
 import {open_message, open_narrow_near} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
@@ -844,11 +845,7 @@ function NarrowFeed(props: {
                 });
             }
             const hash = narrow_to_hash(next.narrow, make_narrow_url_context(state));
-            if (next.replace) {
-                window.location.replace(hash);
-            } else {
-                window.location.assign(hash);
-            }
+            follow_shown_view(hash, {replace: next.replace});
         }),
     );
     // As in Zulip, clicking a message replies to it, or from a view

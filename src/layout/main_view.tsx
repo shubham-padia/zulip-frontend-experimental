@@ -32,9 +32,25 @@ export function MainView(props: {
     channel_narrow: ChannelNarrow | undefined;
     // The last narrow shown, whose drafts the drafts view lists first.
     previous_narrow: Narrow | undefined;
+    // Whether the Inbox opens conversations beside its list.
+    opens_beside: boolean;
+    // The conversation that is open from the Inbox. It takes the place
+    // of the list where there is no room for both.
+    open_narrow: Narrow | undefined;
 }): JSX.Element {
     return (
-        <div class="message-sheet message-sheet-with-list">
+        <div
+            class={[
+                "message-sheet message-sheet-with-list",
+                {
+                    "list-pane": props.opens_beside,
+                    "list-behind-conversation":
+                        !props.opens_beside && props.open_narrow !== undefined,
+                },
+            ]}
+            role={props.opens_beside ? "region" : undefined}
+            aria-label={props.opens_beside ? $t({defaultMessage: "Inbox"}) : undefined}
+        >
             <Show
                 when={props.view}
                 fallback={
@@ -67,7 +83,7 @@ export function MainView(props: {
                 }
             >
                 <Match when={props.view === "inbox"}>
-                    <InboxView />
+                    <InboxView opens_beside={props.opens_beside} open_narrow={props.open_narrow} />
                 </Match>
                 <Match when={props.channel_topics}>
                     {(current) => <InboxChannelView channel_id={current().channel_id} />}

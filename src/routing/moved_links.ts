@@ -20,6 +20,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppActions, AppState, Message} from "../state/types.ts";
 import {lower_same} from "../util.ts";
 
+import {follow_shown_view, replace_shown_link} from "./beside_inbox.ts";
 import {current_route} from "./narrow_route.ts";
 import type {NarrowRoute} from "./narrow_route.ts";
 
@@ -120,11 +121,6 @@ function link_after_move(
         : narrow_permalink_hash(narrow, staying_id, context);
 }
 
-// The view stays the same, and so does what its history entry holds.
-function replace_link(hash: string): void {
-    window.history.replaceState(window.history.state, "", hash);
-}
-
 // Must be called in a reactive owner, which stops it when disposed.
 export function follow_moved_links(options: {
     route: () => NarrowRoute;
@@ -150,7 +146,7 @@ export function follow_moved_links(options: {
             }
             const hash = left ? undefined : untrack(() => moved_link_hash(link, location, state));
             if (hash !== undefined) {
-                window.location.replace(hash);
+                follow_shown_view(hash, {replace: true});
             }
         }
         void redirect(link, message_id);
@@ -164,7 +160,7 @@ export function follow_moved_links(options: {
             const link = current_route(state);
             const hash = link.kind === "narrow" ? link_after_move(link, move, state) : undefined;
             if (hash !== undefined) {
-                replace_link(hash);
+                replace_shown_link(hash);
             }
         }),
     );
@@ -201,7 +197,7 @@ export function follow_moved_links(options: {
                 previous.message_id !== newest.message_id
             ) {
                 const {narrow, message_id} = newest;
-                replace_link(
+                replace_shown_link(
                     untrack(() =>
                         narrow_permalink_hash(narrow, message_id, make_narrow_url_context(state)),
                     ),

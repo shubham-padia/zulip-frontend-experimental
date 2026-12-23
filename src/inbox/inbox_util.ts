@@ -23,6 +23,8 @@ import {name_key} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topic_passes_filter} from "../views/views_util.ts";
 
+import type {OpenedConversations} from "./opened_conversations.ts";
+
 export type InboxDirectMessageRow = {
     // As direct_message_key(): the other participants, sorted and
     // joined with ",", or the current user's own id.
@@ -163,15 +165,47 @@ export function get_inbox_data(
     search: string,
     {
         unread_rows = get_unread_rows(state),
+        opened = new Map(),
     }: {
         unread_rows?: UnreadRows;
+        // Shown although they are read.
+        opened?: OpenedConversations;
     } = {},
 ): InboxData {
     const unread_direct_messages = unread_rows.direct_messages.values().toArray();
-    const topics = unread_rows.topics;
-    const dm_rows = unread_direct_messages
+    const conversations = new Map(unread_rows.direct_messages);
+    const topics = new Map(unread_rows.topics);
+    for (const [key, conversation] of opened) {
+        if ("user_ids" in conversation && !conversations.has(key)) {
+            conversations.set(key, {
+                key,
+                user_ids: conversation.user_ids,
+                unread_count: 0,
+                has_unread_mention: false,
+                latest_message_id: conversation.latest_message_id,
+            });
+        }
+    }
+    const dm_rows = conversations
+        .values()
         .filter((row) => matches_search(search, get_recipient_names(row.user_ids, state).join(",")))
+        .toArray()
         .toSorted(by_newest);
+
+    for (const [key, conversation] of opened) {
+        if ("topic" in conversation && !topics.has(key)) {
+            const {channel_id, topic, latest_message_id} = conversation;
+            topics.set(key, {
+                key,
+                channel_id,
+                topic,
+                unread_count: 0,
+                has_unread_mention: false,
+                latest_message_id,
+                visibility_policy: get_visibility_policy(state, channel_id, topic),
+            });
+        }
+    }
 
     const channels = new Map<number, InboxChannel>();
     for (const row of topics.values()) {
@@ -265,6 +299,21 @@ export function get_inbox_data(
         },
         folders,
     };
+}
+
+// The unread row of a conversation, if the filters show it.
+export function find_unread_row(
+    data: InboxData,
+    key: string,
+): InboxTopicRow | InboxDirectMessageRow | undefined {
+    const row =
+        data.direct_messages.rows.find((row) => row.key === key) ??
+        data.folders
+            .values()
+            .flatMap((folder) => folder.channels)
+            .flatMap((item) => item.topics)
+            .find((row) => row.key === key);
+    return row === undefined || row.unread_count === 0 ? undefined : row;
 }
 
 // The rows of the Inbox view of one channel: all of its topics,
