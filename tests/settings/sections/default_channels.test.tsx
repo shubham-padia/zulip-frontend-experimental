@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {DefaultChannelsSettings} from "../../../src/settings/sections/default_channels.tsx";
 import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../../fixtures/example_channel.ts";
 import {make_user} from "../../fixtures/example_user.ts";
 import {
     json_response,
@@ -47,27 +48,22 @@ async function settle(): Promise<void> {
     }
 }
 
-function channel(
-    stream_id: number,
-    name: string,
-    fields: Record<string, unknown> = {},
-): Record<string, unknown> {
-    return {stream_id, name, invite_only: false, is_web_public: false, ...fields};
-}
-
 function default_channel_state(role = 200): ReturnType<typeof make_app_state> {
     return make_app_state({
         users: {11: make_user({user_id: 11, role})},
-        settings_data: {
-            realm_default_streams: [1, 3],
-            streams: [
-                channel(1, "Verona"),
-                channel(2, "core team", {invite_only: true}),
-                channel(3, "design", {is_web_public: true}),
-                channel(4, "sandbox"),
-                channel(5, "old", {is_archived: true}),
-                channel(6, "Rome"),
-            ],
+        settings_data: {realm_default_streams: [1, 3]},
+        channels: {
+            1: make_channel({stream_id: 1, name: "Verona"}),
+            2: make_channel({stream_id: 2, name: "core team", invite_only: true}),
+        },
+        // Those the user is not subscribed to are listed too.
+        unsubscribed_channels: {
+            3: make_channel_info({stream_id: 3, name: "design", is_web_public: true}),
+            4: make_channel_info({stream_id: 4, name: "sandbox"}),
+            6: make_channel_info({stream_id: 6, name: "Rome"}),
+        },
+        archived_channels: {
+            5: make_channel_info({stream_id: 5, name: "old", is_archived: true}),
         },
     });
 }

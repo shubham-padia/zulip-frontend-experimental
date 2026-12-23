@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ChannelFoldersSection} from "../../../src/settings/sections/channel_folders.tsx";
 import {make_app_state} from "../../fixtures/app_state.ts";
+import {make_channel, make_channel_info} from "../../fixtures/example_channel.ts";
 import {make_user} from "../../fixtures/example_user.ts";
 import {
     json_response,
@@ -57,15 +58,6 @@ function folder(
     };
 }
 
-function channel(
-    stream_id: number,
-    name: string,
-    folder_id: number | null,
-    invite_only = false,
-): Record<string, unknown> {
-    return {stream_id, name, invite_only, is_web_public: false, folder_id};
-}
-
 function folder_state(role = 200): ReturnType<typeof make_app_state> {
     return make_app_state({
         users: {11: make_user({user_id: 11, role})},
@@ -76,13 +68,15 @@ function folder_state(role = 200): ReturnType<typeof make_app_state> {
                 folder(3, "Zoo", 2, true),
                 folder(4, "Attic", 3, true),
             ],
-            streams: [
-                channel(10, "devel", 1),
-                channel(11, "errors", 1, true),
-                channel(12, "announce", 2),
-                channel(13, "social", null),
-            ],
             max_channel_folder_name_length: 60,
+        },
+        channels: {
+            10: make_channel({stream_id: 10, name: "devel", folder_id: 1}),
+            11: make_channel({stream_id: 11, name: "errors", folder_id: 1, invite_only: true}),
+            13: make_channel({stream_id: 13, name: "social"}),
+        },
+        unsubscribed_channels: {
+            12: make_channel_info({stream_id: 12, name: "announce", folder_id: 2}),
         },
     });
 }
@@ -214,10 +208,7 @@ describe("ChannelFoldersSection", () => {
         expect(params_of(routes.mock.calls[0]?.[1]).get("folder_id")).toBe("null");
         expect(dialog.textContent).toContain("Channel removed!");
         rendered.update((draft) => {
-            const streams = draft.settings_data["streams"];
-            if (Array.isArray(streams)) {
-                streams[0] = channel(10, "devel", null);
-            }
+            draft.channels[10]!.folder_id = null;
         });
         expect(channel_names()).toEqual(["errors"]);
 

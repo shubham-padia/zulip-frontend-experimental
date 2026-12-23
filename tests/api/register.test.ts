@@ -60,7 +60,6 @@ describe("register", () => {
             "realm_embedded_bots",
             "realm_playgrounds",
             "realm_user_settings_defaults",
-            "stream",
             "tenor",
             "video_calls",
         ]);

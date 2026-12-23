@@ -29,7 +29,7 @@ import {
     reorder_channel_folders,
     update_channel_folder,
 } from "../api/channel_folders.ts";
-import {read_channels, set_channel_folder} from "../api/channels.ts";
+import {channels_by_name, set_channel_folder} from "../api/channels.ts";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -171,7 +171,7 @@ export function ManageFolderDialog(props: {
         }, 1200);
     };
 
-    const channels = createMemo(() => read_channels(state.settings_data));
+    const channels = createMemo(() => channels_by_name(state));
     const channels_in_folder = createMemo(() =>
         channels().filter((channel) => channel.folder_id === props.folder.id),
     );
@@ -186,7 +186,7 @@ export function ManageFolderDialog(props: {
     const candidates = createMemo(() =>
         channels()
             .filter((channel) => channel.folder_id !== props.folder.id)
-            .toSorted((a, b) => Number(a.is_archived === true) - Number(b.is_archived === true)),
+            .toSorted((a, b) => Number(a.is_archived) - Number(b.is_archived)),
     );
 
     const move_channel = async (
@@ -368,7 +368,7 @@ export function DeleteFolderDialog(props: {
     const archive_folder = async (): Promise<void> => {
         const {folder_id} = props;
         // As the web app, channels leave the folder first.
-        const channel_ids = read_channels(state.settings_data)
+        const channel_ids = channels_by_name(state)
             .filter((channel) => channel.folder_id === folder_id)
             .map((channel) => channel.stream_id);
         try {

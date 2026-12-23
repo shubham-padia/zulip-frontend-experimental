@@ -1,40 +1,27 @@
-// Every channel the user can see, subscribed or not, from the
-// register response's "streams", for the default channels and
-// channel folders settings. See https://zulip.com/api/get-streams.
+// Default channels and the channels in folders, for the
+// organization's settings.
 
 import * as z from "zod/mini";
 
 import type {Account} from "../../api/client.ts";
 import {api_request} from "../../api/client.ts";
+import {plain_channels, plain_unsubscribed_channels} from "../../state/plain_state.ts";
+import type {AppState, ChannelInfo} from "../../state/types.ts";
 import type {SettingsData} from "../settings_data.ts";
 import {read_setting} from "../settings_data.ts";
-
-const settings_channel_schema = z.object({
-    stream_id: z.number(),
-    name: z.string(),
-    invite_only: z.boolean(),
-    is_web_public: z.boolean(),
-    // With the archived_channels capability only; without it, the
-    // server deletes archived channels from the list.
-    is_archived: z.optional(z.boolean()),
-    // From feature level 389.
-    folder_id: z.optional(z.nullable(z.number())),
-});
-export type SettingsChannel = z.infer<typeof settings_channel_schema>;
 
 function compare_names(a: {name: string}, b: {name: string}): number {
     return a.name.localeCompare(b.name, undefined, {sensitivity: "base"});
 }
 
-// By name, as the web app sorts them.
-export function read_channels(data: SettingsData): SettingsChannel[] {
-    const channels = read_setting(data, "streams", z.array(z.unknown())) ?? [];
-    return channels
-        .flatMap((channel) => {
-            const parsed = settings_channel_schema.safeParse(channel);
-            return parsed.success ? [parsed.data] : [];
-        })
-        .toSorted(compare_names);
+// Every channel the user can see, subscribed or not, by name, as the
+// web app sorts them.
+export function channels_by_name(state: AppState): ChannelInfo[] {
+    return [
+        ...Object.values(plain_channels(state)),
+        ...Object.values(plain_unsubscribed_channels(state)),
+        ...Object.values(state.archived_channels),
+    ].toSorted(compare_names);
 }
 
 export function read_default_channel_ids(data: SettingsData): number[] {
