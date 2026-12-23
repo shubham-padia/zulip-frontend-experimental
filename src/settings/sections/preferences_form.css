@@ -4,11 +4,6 @@
     font-family: var(--font-family-mono);
 }
 
-/* In a sentence of a notice, the color alone does not tell a link. */
-.preferences-reload-link {
-    text-decoration: underline;
-}
-
 .preferences-emoji-preview {
     width: calc(var(--scaled-px) * 22);
     height: calc(var(--scaled-px) * 22);
