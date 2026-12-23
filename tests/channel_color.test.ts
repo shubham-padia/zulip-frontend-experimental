@@ -1,6 +1,6 @@
 import {expect, it} from "vitest";
 
-import {channel_name_color, vivid_channel_color} from "../src/channel_color.ts";
+import {channel_icon_color, channel_name_color, vivid_channel_color} from "../src/channel_color.ts";
 import {channel_color_palette} from "../src/popovers/channel_popover.tsx";
 
 it("deepens Zulip's pastel channel colors, keeping their hue", () => {
@@ -67,4 +67,16 @@ it("gives channel names enough contrast on a tint of their color", () => {
 
 it("keeps a name's color that it cannot read", () => {
     expect(channel_name_color("hsl(0deg 0% 50%)", "light")).toBe("hsl(0deg 0% 50%)");
+});
+
+it("darkens channel icons to a contrast of 3:1 on the light sheet", () => {
+    for (const color of channel_color_palette.flat()) {
+        const icon_color = channel_icon_color(color);
+        const vivid = vivid_channel_color(color);
+        expect(icon_color).toBe(
+            `light-dark(color-mix(in srgb, ${vivid} 76%, hsl(0deg 0% 0%)), ${vivid})`,
+        );
+        expect(contrast(tint(vivid, 0.76, "#000000"), "#ffffff")).toBeGreaterThanOrEqual(3);
+    }
+    expect(channel_icon_color(undefined)).toBeUndefined();
 });

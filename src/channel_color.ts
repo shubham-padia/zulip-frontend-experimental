@@ -126,6 +126,18 @@ export function vivid_channel_color(color: string | undefined): string | undefin
     return oklch_to_hex({l: lightness, c: chroma, h: original.h});
 }
 
+// The channel's color for a line icon on the page. In the light theme
+// it is as dark as --color-tile-icon, since most of the palette has less
+// than the 3:1 of contrast with white that an icon needs.
+export function channel_icon_color(color: string): string;
+export function channel_icon_color(color: string | undefined): string | undefined;
+export function channel_icon_color(color: string | undefined): string | undefined {
+    const vivid = vivid_channel_color(color);
+    return vivid === undefined
+        ? undefined
+        : `light-dark(color-mix(in srgb, ${vivid} 76%, hsl(0deg 0% 0%)), ${vivid})`;
+}
+
 // The channel's color for its name on a tint of the color, where it
 // has to be darker, or lighter in the dark theme, to read well.
 export function channel_name_color(color: string, theme: "light" | "dark"): string {
