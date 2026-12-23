@@ -59,6 +59,9 @@ export function MessageEditToolbar(props: {
                             },
                         });
                     }}
+                    on_mention={() => {
+                        props.tools.start_typeahead("@");
+                    }}
                     add_options={{
                         content: props.content,
                         recipient,
