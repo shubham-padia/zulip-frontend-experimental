@@ -58,7 +58,6 @@ export function ComposeBar(props: {
     reply_narrow: Narrow | undefined;
     on_reply: () => void;
     on_start: (options: ComposeStartOptions) => void;
-    reply_button_ref: (element: HTMLButtonElement) => void;
 }): JSX.Element {
     const {state} = use_app();
     const reply_blocked = createMemo(() => reply_blocked_reason(props.reply_narrow, state));
@@ -81,9 +80,6 @@ export function ComposeBar(props: {
     return (
         <div class="compose-bar">
             <button
-                ref={(element) => {
-                    props.reply_button_ref(element);
-                }}
                 type="button"
                 class="compose-reply-button"
                 // As Zulip's compose_closed_ui, the button is

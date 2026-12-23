@@ -744,7 +744,7 @@ describe("drafts", () => {
         type(textarea(container), "Lunch plans");
         click(container, ".compose-close-button");
         expect(is_open(container)).toBe(false);
-        expect(document.activeElement).toBe(container.querySelector(".compose-reply-button"));
+        expect(document.activeElement).toBe(document.body);
         click(container, ".compose-reply-button");
         expect(textarea(container).value).toBe("Lunch plans ");
     });

@@ -116,7 +116,6 @@ export function ComposeBox(props: {
     let topic_input: HTMLInputElement | undefined;
     let channel_button: HTMLButtonElement | undefined;
     let dm_input: HTMLInputElement | undefined;
-    let reply_button: HTMLButtonElement | undefined;
     let compose_element: HTMLElement | undefined;
 
     const open = (): boolean => compose.snapshot().open;
@@ -326,8 +325,6 @@ export function ComposeBox(props: {
     // closing saves a draft.
     const close_tooltip = create_tooltip({placement: "top", delay_ms: LONG_HOVER_DELAY_MS});
     function close(): void {
-        const had_focus =
-            compose_element !== undefined && compose_element.contains(document.activeElement);
         set_error(undefined);
         scheduling.forget();
         preview.hide();
@@ -339,11 +336,11 @@ export function ComposeBox(props: {
         }
         uploads.abort();
         update_typing(undefined);
+        // The focus goes to the page with the box, as in Zulip, so
+        // that the keys act on the messages again: also the key that
+        // closed the box, such as an arrow key in an empty message.
         compose.cancel();
-        if (had_focus) {
-            flush();
-            reply_button?.focus();
-        }
+        flush();
     }
 
     // The box follows the narrow as in Zulip: it closes for reading,
@@ -837,9 +834,6 @@ export function ComposeBox(props: {
                     reply_narrow={replies.reply_narrow()}
                     on_reply={replies.reply}
                     on_start={start}
-                    reply_button_ref={(element) => {
-                        reply_button = element;
-                    }}
                 />
             </Show>
             <Show when={open()}>
