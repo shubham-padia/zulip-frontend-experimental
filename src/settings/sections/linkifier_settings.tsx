@@ -13,7 +13,7 @@ import {UserError} from "../../api/error_text.ts";
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
 import {create_form_value} from "../../forms/form_value.ts";
 import {$t} from "../../i18n.ts";
-import {EditIcon, LinkIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
+import {EditIcon, LinkIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import type {Linkifier, LinkifierErrors, LinkifierFields} from "../api/linkifiers.ts";
@@ -31,14 +31,9 @@ import {
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsListIntro, tag_marker} from "../controls/settings_list.tsx";
-import {SettingsListHeader} from "../controls/settings_list_header.tsx";
+import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
 import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
-import {
-    SettingsButton,
-    SettingsFieldError,
-    SettingsFilterInput,
-    SettingsTextInput,
-} from "../settings_controls.tsx";
+import {SettingsFieldError, SettingsFilterInput, SettingsTextInput} from "../settings_controls.tsx";
 import {SettingsTable} from "../settings_table.tsx";
 
 import {ExampleCard, HelpCenterText} from "./org_list_parts.tsx";
@@ -456,15 +451,12 @@ export function LinkifierSettings(): JSX.Element {
                     label={$t({defaultMessage: "Filter linkifiers"})}
                 />
                 <Show when={is_admin()}>
-                    <SettingsButton
-                        variant="quiet"
-                        icon={<PlusIcon class="settings-button-icon" />}
+                    <SettingsAddButton
+                        text={$t({defaultMessage: "Add linkifier"})}
                         on_click={() => {
                             set_dialog({kind: "add"});
                         }}
-                    >
-                        {$t({defaultMessage: "Add linkifier"})}
-                    </SettingsButton>
+                    />
                 </Show>
             </SettingsListHeader>
             <SettingsTable
