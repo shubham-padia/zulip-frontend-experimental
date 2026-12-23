@@ -1481,6 +1481,10 @@ describe("refresh_shown_narrow", () => {
         expect(state.narrows["dm:8"]?.message_ids).toEqual([30]);
         const fetch_mock = stub_fetch_sequence([]);
         await setup().actions.refresh_shown_narrow(undefined);
+        // Or for one that the app has forgotten meanwhile.
+        const {state: other_state, actions: other_actions} = await show_and_replace([30], []);
+        other_state.narrows = {};
+        await other_actions.refresh_shown_narrow(30);
         const {state: new_state, actions: new_actions} = setup();
         new_actions.carry_over(new_state);
         expect(fetch_mock).not.toHaveBeenCalled();
@@ -2973,6 +2977,32 @@ describe("message edits, moves and deletes", () => {
         expect(url).toContain("/json/messages/30/read_receipts");
     });
 
+    it("asks for a message's place and history, and for a file's thumbnail", async () => {
+        const fetch_mock = stub_fetch_sequence([
+            success({message: server_stream_message({id: 30})}),
+            success({message_history: []}),
+            success({message_history: []}),
+            success({has_thumbnail: true}),
+        ]);
+        const {state, actions} = setup();
+        expect(await actions.get_message_location(30)).toMatchObject({
+            type: "stream",
+            stream_id: 9,
+            topic: "lunch",
+        });
+        expect(await actions.get_message_history(30)).toEqual([]);
+        // Older servers refuse the parameter.
+        state.realm.zulip_feature_level = 333;
+        await actions.get_message_history(30);
+        expect(await actions.has_thumbnail("2/ab/cat.png")).toBe(true);
+        expect(requests_of(fetch_mock)).toEqual([
+            {method: "GET", path: "/messages/30", params: {allow_empty_topic_name: "true"}},
+            {method: "GET", path: "/messages/30/history", params: {allow_empty_topic_name: "true"}},
+            {method: "GET", path: "/messages/30/history", params: {}},
+            {method: "GET", path: "/thumbnail/status/2/ab/cat.png", params: {}},
+        ]);
+    });
+
     it("asks the server to summarize a topic", async () => {
         const fetch_mock = stub_fetch_sequence([success({summary: "<p>Tacos</p>"})]);
         const {actions} = setup();
@@ -3206,6 +3236,20 @@ describe("message edits, moves and deletes", () => {
         expect(on_echo).not.toHaveBeenCalled();
     });
 
+    it("sends a rename it cannot show at once", async () => {
+        const fetch_mock = stub_fetch_sequence([success()]);
+        const {state, actions} = setup(lunch_state());
+        state.realm.realm_move_messages_within_stream_limit_seconds = null;
+        const on_echo = vi.fn();
+        // The topic joins another one.
+        await actions.move_messages(30, {...rename, topic: "dinner"}, {on_echo});
+        expect(requests_of(fetch_mock)).toMatchObject([
+            {method: "PATCH", path: "/messages/30", params: {topic: "dinner"}},
+        ]);
+        expect(on_echo).not.toHaveBeenCalled();
+        expect(state.messages[30]).toMatchObject({topic: "lunch"});
+    });
+
     describe("local echo of an edit", () => {
         it("shows the edit at once, saving until the server confirms it", async () => {
             stub_fetch_sequence([success()]);
@@ -3365,6 +3409,46 @@ describe("message edits, moves and deletes", () => {
             stub_fetch_sequence([[400, {result: "error", msg: "No.", code: "BAD_REQUEST"}]]);
             await expect(actions.mark_as_unread_from(feed, 32)).rejects.toThrow();
             expect(state.unread_message_ids).toEqual({});
+        });
+
+        it("has nothing to send for messages it cannot mark", async () => {
+            const state = read_state();
+            // One the client does not know, and one in a channel the
+            // user is not subscribed to.
+            delete state.messages[32];
+            const {actions} = setup(state);
+            const fetch_mock = stub_fetch_sequence([]);
+            await actions.mark_as_unread_from(feed, 32);
+            expect(state.unread_message_ids).toEqual({});
+            expect(fetch_mock).not.toHaveBeenCalled();
+        });
+
+        it("tries again after losing the connection", async () => {
+            vi.useFakeTimers();
+            const {state, actions} = setup(read_state());
+            const fetch_mock = stub_fetch_sequence([
+                new TypeError("Failed to fetch"),
+                error_reply("INTERNAL_SERVER_ERROR", 500),
+                success(),
+            ]);
+            const marking = actions.mark_as_unread_from(feed, 31);
+            const starred = {
+                id: 1,
+                type: "update_message_flags",
+                op: "add",
+                flag: "starred",
+                messages: [31],
+                all: false,
+            } as const;
+            // Only news about reading may be out of date.
+            expect(actions.without_outdated_read_flags([{...starred, messages: [31]}])).toEqual([
+                starred,
+            ]);
+            await vi.runAllTimersAsync();
+            await marking;
+            expect(fetch_mock).toHaveBeenCalledTimes(3);
+            expect(Object.keys(state.unread_message_ids)).toEqual(["31", "32"]);
+            vi.useRealTimers();
         });
 
         it("waits for the network, and for what was read before", async () => {
