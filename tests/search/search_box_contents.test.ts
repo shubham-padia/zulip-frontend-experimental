@@ -64,6 +64,8 @@ describe("describe_suggestion", () => {
         expect(describe_suggestion("is:starred")).toEqual(text("Starred messages"));
         expect(describe_suggestion("-is:starred")).toEqual(text("Exclude starred messages"));
         expect(describe_suggestion("-is:resolved")).toEqual(text("Unresolved topics"));
+        expect(describe_suggestion("in:home")).toEqual(text("Messages in home"));
+        expect(describe_suggestion("-in:home")).toEqual(text("Exclude messages in home"));
         expect(describe_suggestion("-has:link")).toEqual(text("Exclude messages with links"));
         expect(describe_suggestion("sender:11")).toEqual(text("Messages you sent"));
         expect(describe_suggestion("-sender:11")).toEqual(text("Exclude messages you sent"));
