@@ -164,7 +164,7 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                     return;
                 }
                 // As in Zulip, ? closes the overlay too.
-                if (event.key === "?") {
+                if (key === "?") {
                     event.preventDefault();
                     props.overlay.close();
                 } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {

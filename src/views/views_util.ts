@@ -3,6 +3,8 @@
 
 import * as z from "zod/mini";
 
+import {has_mac_keyboard} from "../compose/compose_textarea.ts";
+import {hotkey_name} from "../hotkeys/hotkey_name.ts";
 import {$t} from "../i18n.ts";
 import {open_channel_topic_list} from "../routing/open_view.ts";
 import {subscribed_channel} from "../state/channel_info.ts";
@@ -100,14 +102,7 @@ export function toggled_visibility_policy(
 // conversations. Returns whether it did.
 export function go_to_focused_channel_topics(event: KeyboardEvent, state: AppState): boolean {
     const target = event.target;
-    if (
-        event.key !== "y" ||
-        event.shiftKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        !(target instanceof HTMLElement)
-    ) {
+    if (hotkey_name(event, has_mac_keyboard()) !== "Y" || !(target instanceof HTMLElement)) {
         return false;
     }
     const row = target.closest<HTMLElement>("[data-channel-id]");

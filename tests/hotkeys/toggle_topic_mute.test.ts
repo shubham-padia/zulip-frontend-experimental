@@ -80,6 +80,8 @@ describe("toggle_focused_topic_mute", () => {
 
     it("mutes the topic of the row", () => {
         expect(press(topic_row, {key: "M", shiftKey: true})).toBe(true);
+        // M on a Russian keyboard.
+        expect(press(topic_row, {key: "Ь", code: "KeyM", shiftKey: true})).toBe(true);
         // General chat is a topic too.
         expect(press('data-channel-id="9" data-topic=""', {key: "M", shiftKey: true})).toBe(true);
     });

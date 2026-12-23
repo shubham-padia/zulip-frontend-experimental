@@ -72,11 +72,19 @@ describe("grid_key_of", () => {
         expect(key_of("x")).toBeUndefined();
     });
 
+    it("takes the arrow keys with Shift, and the vim keys of other layouts", () => {
+        expect(key_of("ArrowDown", {shiftKey: true})).toBe("down");
+        expect(key_of("о", {code: "KeyJ"})).toBe("down");
+        expect(key_of("д", {code: "KeyL"})).toBe("right");
+    });
+
     it("ignores page and vim keys in a text field and keys with modifiers", () => {
         expect(key_of("j", {}, document.createElement("input"))).toBeUndefined();
         expect(key_of("PageDown", {}, document.createElement("input"))).toBeUndefined();
         expect(key_of("ArrowDown", {}, document.createElement("input"))).toBe("down");
-        expect(key_of("ArrowDown", {shiftKey: true})).toBeUndefined();
+        expect(
+            key_of("ArrowDown", {shiftKey: true}, document.createElement("input")),
+        ).toBeUndefined();
         expect(key_of("j", {ctrlKey: true})).toBeUndefined();
     });
 });
