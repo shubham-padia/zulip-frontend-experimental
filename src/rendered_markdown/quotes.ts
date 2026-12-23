@@ -60,14 +60,19 @@ export function process_quotes(content: DocumentFragment): QuoteSource[] {
     return quote_sources;
 }
 
-// Shows the author's picture, or their initials, as UserPicture does.
-// It is a style of the line, which holds only the message's text.
+// Shows the author's picture, or their initials, as UserPicture does,
+// unless another picture is to show by the time it has loaded. It is a
+// style of the line, which holds only the message's text.
 export async function show_quote_picture(
     {line, author_id}: QuoteSource,
     author: {picture_url: string; name: string},
+    is_current: () => boolean,
 ): Promise<void> {
     const {picture_url, name} = author;
     const kind = known_picture_kind(picture_url) ?? (await load_picture_kind(picture_url));
+    if (!is_current()) {
+        return;
+    }
     const initials = name_initials(name).join("");
     if (kind === "generated" && initials !== "") {
         line.classList.add("quote-source-initials", initials_color_class(author_id));

@@ -190,7 +190,7 @@ function InviteForm(props: {on_close: () => void; title_id: string}): JSX.Elemen
                 void submit();
             }}
         >
-            <header class="channels-overlay-header invite-header">
+            <header class="channels-overlay-header">
                 <h2 id={props.title_id} class="channels-overlay-title">
                     {$t({defaultMessage: "Invite users to organization"})}
                 </h2>

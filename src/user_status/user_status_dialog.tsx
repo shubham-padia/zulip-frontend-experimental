@@ -220,7 +220,7 @@ function StatusForm(props: {on_close: () => void}): JSX.Element {
             >
                 <For each={default_status_suggestions(emoji_data())}>
                     {(suggestion) => (
-                        <li class="user-status-option-item">
+                        <li>
                             <button
                                 type="button"
                                 class="popover-menu-item user-status-option"

@@ -187,10 +187,7 @@ function ReadReceiptsContent(props: {
                                 <ul class="read-receipts-list">
                                     <For each={users()} keyed={(user) => user.user_id}>
                                         {(user) => (
-                                            <li
-                                                class="read-receipts-list-item"
-                                                data-user-id={user().user_id}
-                                            >
+                                            <li data-user-id={user().user_id}>
                                                 <CardButton
                                                     card={{
                                                         kind: "user_card",

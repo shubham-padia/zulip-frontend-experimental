@@ -11,6 +11,7 @@ import type {ChannelInfo} from "../state/types.ts";
 
 import type {SubscriptionChange} from "./message_groups.ts";
 import "./subscription_note.css";
+import "../controls/text_link.css";
 
 export function ChannelName(props: {channel: ChannelInfo}): JSX.Element {
     return (
@@ -52,7 +53,7 @@ export function SubscriptionNote(props: {
         <p class="subscription-note">
             <SubscriptionChangeText change={props.change} channel={props.channel} />{" "}
             <a
-                class="subscription-note-link"
+                class="text-link"
                 href={channel_settings_hash(
                     props.channel,
                     props.change === "subscribed" ? "personal" : "general",

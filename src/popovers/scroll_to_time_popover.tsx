@@ -127,7 +127,6 @@ export function ScrollToTimePopover(props: {
             <div class="popover-menu-header">{$t({defaultMessage: "Scroll to"})}</div>
             <PopoverMenuSeparator />
             <PopoverMenuItem
-                class="scroll-to-oldest"
                 icon={<ArrowUpToLineIcon class="popover-menu-item-icon" />}
                 label={$t({defaultMessage: "Oldest message"})}
                 on_click={() => {
@@ -137,7 +136,6 @@ export function ScrollToTimePopover(props: {
             <For each={suggestions()}>
                 {(suggestion) => (
                     <PopoverMenuItem
-                        class="scroll-to-suggested-date"
                         icon={<CalendarIcon class="popover-menu-item-icon" />}
                         label={suggestion.label}
                         on_click={() => {
@@ -152,7 +150,6 @@ export function ScrollToTimePopover(props: {
                     when={choosing_date()}
                     fallback={
                         <PopoverMenuItem
-                            class="scroll-to-custom"
                             icon={<CalendarSearchIcon class="popover-menu-item-icon" />}
                             label={$t({defaultMessage: "Custom"})}
                             keep_open

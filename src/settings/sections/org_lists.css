@@ -63,15 +63,6 @@
     word-break: break-all;
 }
 
-.org-list-help-link {
-    color: var(--color-accent-text);
-    text-decoration: none;
-}
-
-.org-list-help-link:hover {
-    text-decoration: underline;
-}
-
 /* An example of the values to enter. */
 .org-list-example-card {
     box-sizing: border-box;

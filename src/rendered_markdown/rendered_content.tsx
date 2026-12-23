@@ -278,9 +278,13 @@ export function RenderedContent(props: {
                       };
             }),
         (quotes) => {
+            const status = {current: true};
             for (const {source, author} of quotes) {
-                void show_quote_picture(source, author);
+                void show_quote_picture(source, author, () => status.current);
             }
+            return () => {
+                status.current = false;
+            };
         },
     );
 

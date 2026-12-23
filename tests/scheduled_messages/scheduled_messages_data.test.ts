@@ -4,7 +4,6 @@ import {
     format_send_at_time,
     scheduled_message_compose_options,
     scheduled_message_narrow,
-    scheduled_message_recipient,
     scheduled_messages_for_narrow,
     send_later_options,
     sorted_scheduled_messages,
@@ -125,19 +124,10 @@ describe("scheduled messages of a conversation", () => {
     it("names a scheduled message's conversation", () => {
         const channel_message = state.scheduled_messages[70]!;
         const direct_message = state.scheduled_messages[72]!;
-        expect(scheduled_message_recipient(channel_message)).toEqual({
-            kind: "channel",
-            channel_id: 9,
-            topic: "lunch",
-        });
         expect(scheduled_message_narrow(channel_message)).toEqual({
             kind: "topic",
             channel_id: 9,
             topic: "lunch",
-        });
-        expect(scheduled_message_recipient(direct_message)).toEqual({
-            kind: "dm",
-            user_ids: [8, 12],
         });
         expect(scheduled_message_narrow(direct_message)).toEqual({kind: "dm", user_ids: [8, 12]});
     });

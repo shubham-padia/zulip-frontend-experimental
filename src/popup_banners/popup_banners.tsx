@@ -136,7 +136,7 @@ export function PopupBanners(): JSX.Element {
                 <Match when={reloading()}>
                     {(status) => (
                         <div
-                            class="popup-banner frame-banner popup-banner-info reloading-banner frame-colors"
+                            class="popup-banner frame-banner popup-banner-info frame-colors"
                             role="status"
                         >
                             <InfoIcon class="frame-banner-icon" />

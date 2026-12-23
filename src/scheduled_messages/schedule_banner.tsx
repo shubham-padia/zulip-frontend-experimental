@@ -4,6 +4,7 @@
 // (Apache-2.0).
 
 import "./schedule_banner.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createEffect} from "solid-js";
@@ -91,7 +92,7 @@ export function ScheduleBanner(props: {
                                     },
                                     {deliver_at: deliver_at(banner().timestamp)},
                                 )}{" "}
-                                <a class="compose-schedule-banner-link" href="#scheduled">
+                                <a class="text-link text-link-strong" href="#scheduled">
                                     {$t({defaultMessage: "View scheduled messages"})}
                                 </a>
                             </p>

@@ -84,13 +84,6 @@ export function get_unread_counts(state: CountsState): UnreadCounts {
     return counts;
 }
 
-// Every unread message of a subscribed channel, muted or not, as
-// Inbox and the channel's menu count them.
-export function channel_unread_count(counts: UnreadCounts, channel_id: number): number {
-    const info = counts.channels.get(channel_id);
-    return info === undefined ? 0 : info.unmuted_count + info.muted_count;
-}
-
 export function topic_unread_count(
     counts: UnreadCounts,
     channel_id: number,

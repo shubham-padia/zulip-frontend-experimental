@@ -1629,37 +1629,6 @@ it("marks a mention among the topics left out", () => {
     expect(more?.querySelector(".unread-count")?.textContent).toBe("2");
 });
 
-it("lets the topic menu be replaced", () => {
-    const opened: string[] = [];
-    const app = render_with_app(
-        () => (
-            <LeftSidebar
-                narrow={{kind: "channel", channel_id: 9}}
-                hash=""
-                topic_menu={{
-                    Button: (props) => (
-                        <button type="button" class="test-topic-menu">
-                            {props.target.topic}
-                        </button>
-                    ),
-                    open_at_pointer(target) {
-                        opened.push(target.topic);
-                    },
-                }}
-            />
-        ),
-        {state: make_state()},
-    );
-    dispose = app.dispose;
-    expect(
-        [...app.container.querySelectorAll(".test-topic-menu")].map((button) => button.textContent),
-    ).toEqual(["lunch", "✔ plans", ""]);
-    app.container
-        .querySelector(".topic-row")
-        ?.dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true}));
-    expect(opened).toEqual(["lunch"]);
-});
-
 it("tells what a view holds in its tooltip", () => {
     const state = make_state();
     state.user_settings.web_home_view = "inbox";

@@ -5,7 +5,6 @@ import {createContext, useContext} from "solid-js";
 import type {Narrow} from "../narrow_url.ts";
 import type {Channel} from "../state/types.ts";
 
-import type {TopicMenuHook} from "./topic_list.tsx";
 import type {TopicList} from "./topic_list_data.ts";
 
 export type ChannelListContextValue = {
@@ -17,7 +16,6 @@ export type ChannelListContextValue = {
     is_channel_view: (channel_id: number) => boolean;
     // The topics below a channel's row, if it shows any.
     shown_topics: (channel: Channel, zoomed: boolean) => TopicList | undefined;
-    topic_menu: () => TopicMenuHook;
     // As a click on the channel.
     open_channel: (channel_id: number) => Promise<void>;
     // Shows all the channel's topics in place of the other channels.

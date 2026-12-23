@@ -6,6 +6,7 @@
 
 import "./people_table.css";
 import "./users.css";
+import "../../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {
@@ -493,7 +494,7 @@ function InvitationList(): JSX.Element {
                                     >
                                         {(link) => (
                                             <a
-                                                class="org-list-help-link"
+                                                class="text-link"
                                                 href={
                                                     link().is_multiuse ? link().link_url : undefined
                                                 }
@@ -538,7 +539,7 @@ function InvitationList(): JSX.Element {
                                                 when={!resent().has(invite.id)}
                                                 fallback={
                                                     <span
-                                                        class="settings-icon-button settings-icon-button-success"
+                                                        class="settings-icon-button"
                                                         role="img"
                                                         aria-label={$t({defaultMessage: "Sent"})}
                                                     >

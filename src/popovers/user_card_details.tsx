@@ -2,6 +2,7 @@
 // email, a bot's owner, and custom profile fields.
 
 import "./user_card.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, onSettled, untrack} from "solid-js";
@@ -116,7 +117,7 @@ function UserCardFieldValue(props: {field: ProfileFieldValue}): JSX.Element {
             {(url) => (
                 <>
                     <a
-                        class="user-card-meta-text user-card-profile-link"
+                        class="text-link user-card-meta-text"
                         href={url()}
                         target="_blank"
                         rel="noopener noreferrer"

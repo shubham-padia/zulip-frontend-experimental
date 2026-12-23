@@ -154,7 +154,6 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
                                       list.zoom_in(channel().stream_id);
                                   }
                         }
-                        topic_menu={list.topic_menu()}
                     />
                 )}
             </Show>

@@ -3,6 +3,8 @@
 // web/templates/settings/organization_user_settings_defaults.hbs
 // (Apache-2.0). Administrators change them; others see them read-only.
 
+import "../../controls/text_link.css";
+
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
@@ -28,7 +30,7 @@ export function OrganizationLevelUserDefaultsSection(): JSX.Element {
                         {
                             "z-link": (chunks) => (
                                 <a
-                                    class="org-list-help-link"
+                                    class="text-link"
                                     href="/help/configure-default-new-user-settings"
                                     target="_blank"
                                     rel="noopener noreferrer"

@@ -282,15 +282,6 @@
     color: var(--color-text-muted);
 }
 
-.user-card-profile-link {
-    color: var(--color-accent-text);
-    text-decoration: none;
-
-    &:hover {
-        text-decoration: underline;
-    }
-}
-
 .user-card-actions {
     padding: 0 6px 6px;
 

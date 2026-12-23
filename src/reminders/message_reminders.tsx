@@ -4,6 +4,7 @@
 // for ...", linking the reminders view.
 
 import "./message_reminders.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
@@ -35,7 +36,7 @@ export function MessageReminders(props: {message_id: number}): JSX.Element {
                                         {
                                             "z-link": (parts) => (
                                                 <a
-                                                    class="message-reminder-link"
+                                                    class="text-link"
                                                     href="#reminders"
                                                     onClick={() => {
                                                         reminder_to_show.set(

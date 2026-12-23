@@ -168,7 +168,7 @@ function GroupRow(props: {
                             </span>
                         </Show>
                     </span>
-                    <span class="channels-overlay-row-description groups-overlay-row-description">
+                    <span class="channels-overlay-row-description">
                         {props.group.description === ""
                             ? $t({defaultMessage: "No description."})
                             : props.group.description}

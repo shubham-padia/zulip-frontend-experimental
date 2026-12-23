@@ -57,6 +57,44 @@ it("shows a quoted person without a picture of their own by their initials", asy
     app.dispose();
 });
 
+it("keeps the newest picture when an older one loads late", async () => {
+    const loads: {src: string; finish: () => void}[] = [];
+    vi.stubGlobal(
+        "Image",
+        class {
+            src = "";
+            async decode(): Promise<void> {
+                await new Promise<void>((resolve) => {
+                    loads.push({src: this.src, finish: resolve});
+                });
+            }
+        },
+    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("")));
+    const state = make_app_state();
+    state.users[12]!.avatar_url = "/user_avatars/old.png";
+    const app = render_content(`<p>${MENTION} ${said(7)}:</p>\n${QUOTE}`, {state});
+    app.update((draft) => {
+        draft.users[12]!.avatar_url = "/user_avatars/new.png";
+    });
+    flush();
+    expect(loads.map(({src}) => src)).toEqual(["/user_avatars/old.png", "/user_avatars/new.png"]);
+
+    const picture = (): string =>
+        app.container
+            .querySelector<HTMLElement>(".quote-source")!
+            .style.getPropertyValue("--quote-picture");
+    loads[1]!.finish();
+    await vi.waitFor(() => {
+        expect(picture()).toBe('url("/user_avatars/new.png")');
+    });
+    loads[0]!.finish();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(picture()).toBe('url("/user_avatars/new.png")');
+    app.dispose();
+    vi.unstubAllGlobals();
+});
+
 it("leaves other lines before quotes as written", () => {
     for (const line of [
         `${MENTION} ${said(7)} in <a href="/#narrow/channel/9-Denmark/topic/lunch">#Denmark &gt; lunch</a>:`,

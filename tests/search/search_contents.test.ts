@@ -11,7 +11,7 @@ import {
     describe_suggestion as describe_search_suggestion,
     read_typed_text,
     suggestion_parts,
-} from "../../src/search/search_pill.tsx";
+} from "../../src/search/suggestion_descriptions.ts";
 
 const context: NarrowTermContext = {
     channel_name: (channel_id) => (channel_id === 9 ? "Denmark" : undefined),

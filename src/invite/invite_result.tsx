@@ -94,7 +94,6 @@ export function InviteResultBanner(props: {result: InviteResult}): JSX.Element {
                         </a>
                         <Button
                             variant="primary"
-                            class="invite-copy-link"
                             onClick={() => {
                                 void copy_link(link().link);
                             }}

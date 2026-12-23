@@ -4,6 +4,7 @@
 // the behavior of web/src/settings_notifications.ts (Apache-2.0).
 
 import "../settings_table.css";
+import "../../controls/text_link.css";
 import "./notifications_form.css";
 
 import type {JSX} from "@solidjs/web";
@@ -427,7 +428,7 @@ function ChannelNotificationRows(props: {
     return (
         <>
             <Show when={custom_channels().length > 0}>
-                <tbody class="notification-table-channels">
+                <tbody>
                     <For each={custom_channels()}>
                         {(channel) => {
                             const row_id = createUniqueId();
@@ -565,11 +566,7 @@ function ChannelNotificationRows(props: {
                                         "Are you sure you want to reset notifications for <z-stream></z-stream>?",
                                 },
                                 {
-                                    "z-stream": () => (
-                                        <strong class="notifications-dialog-channel">
-                                            {channel().name}
-                                        </strong>
-                                    ),
+                                    "z-stream": () => <strong>{channel().name}</strong>,
                                 },
                             )}
                         </p>
@@ -583,7 +580,7 @@ function ChannelNotificationRows(props: {
 function TopicNotificationsSubsection(props: {source: SettingsSource}): JSX.Element {
     const binding = create_settings_binding(props.source, "topic_notifications");
     const help_link = (url: string) => (chunks: JSX.Element[]) => (
-        <a href={url} target="_blank" rel="noopener noreferrer">
+        <a class="text-link" href={url} target="_blank" rel="noopener noreferrer">
             {chunks}
         </a>
     );
@@ -719,7 +716,7 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                     </SettingsBanner>
                 </Show>
                 <Show when={permission() === "granted"}>
-                    <div class="notifications-test-button">
+                    <div>
                         <SettingsButton
                             variant="neutral"
                             on_click={() => {

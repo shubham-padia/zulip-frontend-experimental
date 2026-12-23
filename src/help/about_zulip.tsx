@@ -50,7 +50,7 @@ export function AboutZulipDialog(props: {on_close: () => void}): JSX.Element {
                     </div>
                     <Show when={fork_point()}>
                         {(base) => (
-                            <div class="about-zulip-version about-zulip-merge-base">
+                            <div class="about-zulip-version">
                                 <span>
                                     {$t(
                                         {

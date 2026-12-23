@@ -11,7 +11,6 @@ import {
 import type {CountDisplay} from "../../src/state/unread_counts.ts";
 import {
     channel_count_display,
-    channel_unread_count,
     combined_feed_unread_count,
     get_mention_counts,
     get_unread_counts,
@@ -44,9 +43,9 @@ it("counts unread messages by channel and topic", () => {
         },
     });
     const counts = get_unread_counts(state);
-    expect(channel_unread_count(counts, 9)).toBe(3);
-    expect(channel_unread_count(counts, 10)).toBe(1);
-    expect(channel_unread_count(counts, 11)).toBe(0);
+    expect(counts.channels.get(9)).toMatchObject({unmuted_count: 3, muted_count: 0});
+    expect(counts.channels.get(10)).toMatchObject({unmuted_count: 1, muted_count: 0});
+    expect(counts.channels.get(11)).toBeUndefined();
     expect(topic_unread_count(counts, 9, "LUNCH")).toBe(2);
     expect(topic_unread_count(counts, 9, "dinner")).toBe(1);
     expect(topic_unread_count(counts, 9, "breakfast")).toBe(0);
@@ -120,7 +119,7 @@ it("counts in the Combined feed what the combined feed shows", () => {
     });
     // Unsubscribed channels are not counted, but their topics are.
     expect(counts.channels.has(99)).toBe(false);
-    expect(channel_unread_count(counts, 99)).toBe(0);
+    expect(counts.channels.get(99)).toBeUndefined();
     expect(topic_unread_count(counts, 99, "elsewhere")).toBe(1);
     expect(counts.followed_topics).toBe(2);
 });

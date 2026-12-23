@@ -23,20 +23,6 @@ export const navigation_view_schema = z.object({
 });
 export type NavigationView = z.infer<typeof navigation_view_schema>;
 
-export async function get_navigation_views(
-    account: Account,
-    signal?: AbortSignal,
-): Promise<NavigationView[]> {
-    const response = await api_request({
-        account,
-        method: "GET",
-        path: "/navigation_views",
-        schema: z.object({navigation_views: z.array(navigation_view_schema)}),
-        ...(signal !== undefined && {signal}),
-    });
-    return response.navigation_views;
-}
-
 // Configures a view that has no configuration yet. A built-in view
 // has no name.
 export async function add_navigation_view(

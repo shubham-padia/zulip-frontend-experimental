@@ -21,26 +21,6 @@ import {visibility_policy_label} from "../views/view_menu.tsx";
 import {TopicName, UnreadCount, UnreadMentionMarker} from "./sidebar_row_parts.tsx";
 import type {TopicList as TopicListData, TopicListItem} from "./topic_list_data.ts";
 
-export type TopicMenuTarget = {channel_id: number; topic: string};
-
-// Where the topic actions menu plugs in: the button at the end of a
-// topic row, and what a right click on the row does. By default,
-// these open the left sidebar's topic popover.
-export type TopicMenuHook = {
-    Button: (props: {target: TopicMenuTarget}) => JSX.Element;
-    open_at_pointer: (
-        target: TopicMenuTarget,
-        event: MouseEvent & {currentTarget: HTMLElement},
-    ) => void;
-};
-
-export const sidebar_topic_menu: TopicMenuHook = {
-    Button: (props) => <SidebarPopoverButton target={{kind: "topic", ...props.target}} />,
-    open_at_pointer(target, event) {
-        open_sidebar_popover_at_pointer({kind: "topic", ...target}, event);
-    },
-};
-
 // Whether a topic reads faded: a muted topic, or, in a muted
 // channel, one that is not unmuted or followed.
 function is_faded(item: TopicListItem, channel: Channel): boolean {
@@ -88,11 +68,11 @@ export function TopicList(topic_list_props: {
     list: TopicListData;
     // Zooms in to all the channel's topics. Undefined while zoomed in.
     on_show_all: (() => void) | undefined;
-    topic_menu: TopicMenuHook;
 }): JSX.Element {
     const {state} = use_app();
     const url_context = make_narrow_url_context(state);
-    const topic_target = (topic: string): TopicMenuTarget => ({
+    const popover_target = (topic: string): {kind: "topic"; channel_id: number; topic: string} => ({
+        kind: "topic",
         channel_id: topic_list_props.channel.stream_id,
         topic,
     });
@@ -140,8 +120,8 @@ export function TopicList(topic_list_props: {
                             )}
                             aria-current={item().is_active ? "page" : undefined}
                             onContextMenu={(event) => {
-                                topic_list_props.topic_menu.open_at_pointer(
-                                    topic_target(item().topic),
+                                open_sidebar_popover_at_pointer(
+                                    popover_target(item().topic),
                                     event,
                                 );
                             }}
@@ -153,7 +133,7 @@ export function TopicList(topic_list_props: {
                                 quiet={is_faded(item(), topic_list_props.channel)}
                             />
                         </a>
-                        <topic_list_props.topic_menu.Button target={topic_target(item().topic)} />
+                        <SidebarPopoverButton target={popover_target(item().topic)} />
                     </li>
                 )}
             </LazyRows>

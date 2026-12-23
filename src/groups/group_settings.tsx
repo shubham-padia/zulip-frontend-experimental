@@ -945,7 +945,7 @@ function AssignedPermissionList<Setting extends string>(props: {
         );
     };
     return (
-        <div class="group-assigned-permission-list">
+        <div>
             <div class="group-assigned-permission-header">
                 <h5 class="group-assigned-permission-owner">{props.title}</h5>
                 <SaveDiscardButtons pending={pending} on_save={remove_unchecked} />

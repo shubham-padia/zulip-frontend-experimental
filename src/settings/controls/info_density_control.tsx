@@ -100,7 +100,6 @@ export function InfoDensityControl(props: {
     const is_font_size = (): boolean => props.setting === "web_font_size_px";
     return (
         <SettingsField
-            class="info-density-control"
             label={
                 is_font_size()
                     ? $t({defaultMessage: "Font size"})

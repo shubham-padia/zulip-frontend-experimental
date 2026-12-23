@@ -198,7 +198,7 @@ export function BuddyRow(props: {
                         row_tooltip={tooltip}
                         is_row_hovered={is_hovered()}
                     />
-                    <span class="visually-hidden buddy-presence-label">
+                    <span class="visually-hidden">
                         {is_deactivated()
                             ? $t({defaultMessage: "Deactivated"})
                             : presence_label(status())}

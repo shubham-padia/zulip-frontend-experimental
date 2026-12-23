@@ -80,7 +80,6 @@ function ConfirmEditDialog(props: {
     return (
         <Portal>
             <FormDialog
-                class="edit-last-message-confirm"
                 title={$t({defaultMessage: "Edit your last message?"})}
                 submit_label={$t({defaultMessage: "Confirm"})}
                 on_submit={() => {

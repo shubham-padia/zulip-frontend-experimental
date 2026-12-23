@@ -66,7 +66,6 @@ export function DetachedUploadsDialog(): JSX.Element {
         <Show when={detached_uploads().length > 0}>
             <Portal>
                 <FormDialog
-                    class="detached-uploads-dialog"
                     title={$t({defaultMessage: "Delete uploaded files?"})}
                     submit_label={$t({defaultMessage: "Delete"})}
                     submit_variant="danger"

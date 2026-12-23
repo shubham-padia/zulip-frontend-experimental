@@ -923,6 +923,8 @@ export function create_actions(context: ActionContext): DataActions {
 
     function may_have_missed_changes(draft: AppState, message: Message): boolean {
         return (
+            // Spectators get no events at all.
+            draft.is_spectator ||
             missed_changes_ids.has(message.id) ||
             (message.type === "stream" && draft.channels[message.stream_id] === undefined)
         );

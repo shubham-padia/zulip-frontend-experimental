@@ -20,14 +20,9 @@
     font-family: var(--font-family-mono);
 }
 
+/* In a sentence of a notice, the color alone does not tell a link. */
 .preferences-reload-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-accent-text);
-    font: inherit;
     text-decoration: underline;
-    cursor: pointer;
 }
 
 .preferences-emoji-preview {
@@ -106,16 +101,6 @@
         flex: 0 1 auto;
         min-width: 0;
     }
-}
-
-.organization-level-user-defaults-intro a,
-.settings-subsection-description a {
-    color: var(--color-accent-text);
-}
-
-.organization-level-user-defaults-intro a:hover,
-.settings-subsection-description a:hover {
-    text-decoration: underline;
 }
 
 /* The forms on the default user settings page are one list of

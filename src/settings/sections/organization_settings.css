@@ -13,24 +13,6 @@
     line-height: 1.4286;
 }
 
-.realm-link-button {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-accent-text);
-    font: inherit;
-    cursor: pointer;
-}
-
-.realm-link-button:hover {
-    text-decoration: underline;
-}
-
-.realm-link-button:focus-visible {
-    border-radius: 2px;
-    outline: var(--focus-ring-outline);
-}
-
 /* A custom time limit or retention period ("Time limit: [ 10 ]
    minutes"): a compact tinted row attached under its select. */
 .realm-dependent-block {

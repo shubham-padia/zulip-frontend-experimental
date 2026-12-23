@@ -141,7 +141,7 @@ export function DeactivateOrganizationDialog(props: {on_close: () => void}): JSX
                     </p>
                 }
             >
-                <div class="settings-field realm-deletion-field">
+                <div class="settings-field">
                     <label class="settings-field-label" for={select_id}>
                         {$t({
                             defaultMessage:

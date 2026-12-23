@@ -97,7 +97,6 @@ function ProfileHeader(props: {
                         />
                         <Show when={can_edit()}>
                             <IconButton
-                                class="user-profile-edit"
                                 label={manage_tab_label(state, user())}
                                 icon={EditIcon}
                                 onClick={() => {
@@ -129,7 +128,7 @@ function ProfileHeader(props: {
                 <Show when={status_text() !== undefined || has_status_emoji()}>
                     <div class="user-profile-status">
                         <UserStatusEmoji user_id={user().user_id} />
-                        <span class="user-profile-status-text">{status_text()}</span>
+                        <span>{status_text()}</span>
                     </div>
                 </Show>
             </div>

@@ -460,7 +460,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                     </Show>
                     <label class="message-move-checkbox">
                         <input
-                            class="field-checkbox message-move-notify-new"
+                            class="field-checkbox"
                             type="checkbox"
                             checked={notify_new()}
                             onChange={(event) => {

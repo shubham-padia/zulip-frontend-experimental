@@ -2,6 +2,7 @@
 // organization's icon beside the title.
 
 import "./login_card.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
@@ -94,7 +95,7 @@ export function BackToLogin(props: {on_back: () => void}): JSX.Element {
         <p class="login-card-footer">
             <button
                 type="button"
-                class="login-card-link"
+                class="text-link login-card-link"
                 onClick={() => {
                     props.on_back();
                 }}
@@ -112,7 +113,7 @@ export function SpectateLink(props: {on_spectate: () => void}): JSX.Element {
         <p class="login-card-footer">
             <button
                 type="button"
-                class="login-card-link"
+                class="text-link login-card-link"
                 onClick={() => {
                     props.on_spectate();
                 }}

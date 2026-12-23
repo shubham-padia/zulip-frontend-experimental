@@ -101,9 +101,7 @@ export function Navbar(props: {
                             onClick={actions.log_in}
                         >
                             <LogInIcon class="app-icon navbar-log-in-icon" />
-                            <span class="navbar-log-in-label">
-                                {$t({defaultMessage: "Log in"})}
-                            </span>
+                            <span>{$t({defaultMessage: "Log in"})}</span>
                         </button>
                     </Show>
                     <HelpMenu />

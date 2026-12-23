@@ -2585,9 +2585,11 @@ describe("scheduling", () => {
         expect(banner_text(container)).toBe(
             "Your message has been scheduled for Dec 2, 2026 at 9:00 AM. View scheduled messages",
         );
-        expect(container.querySelector(".compose-schedule-banner-link")?.getAttribute("href")).toBe(
-            "#scheduled",
-        );
+        expect(
+            container
+                .querySelector(":scope .compose-schedule-banner-text .text-link")
+                ?.getAttribute("href"),
+        ).toBe("#scheduled");
         expect(document.activeElement).toBe(textarea(container));
     });
 

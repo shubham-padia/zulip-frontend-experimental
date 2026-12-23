@@ -238,7 +238,6 @@ export const attachment_changes_key = "attachment_changes";
 // The domains new users' emails may be in, when the organization
 // restricts them; see https://zulip.com/api/get-events#realm_domains-add.
 export const realm_domain_schema = z.object({domain: z.string(), allow_subdomains: z.boolean()});
-export type RealmDomain = z.infer<typeof realm_domain_schema>;
 export const realm_domains_schema = z.array(realm_domain_schema);
 
 const realm_domain_event_schema = z.discriminatedUnion("op", [

@@ -104,21 +104,6 @@
     white-space: normal;
 }
 
-.user-group-popover-inline-link {
-    font-weight: 600;
-    color: var(--color-accent-text);
-    text-decoration: none;
-    border-radius: 4px;
-
-    &:hover {
-        text-decoration: underline;
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-    }
-}
-
 .user-group-popover-empty {
     margin: 0;
     padding: 10px 14px 12px;

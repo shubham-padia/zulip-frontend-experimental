@@ -25,7 +25,6 @@ export function ViewIntroDialog(props: {
 
     return (
         <FormDialog
-            class="view-intro-dialog"
             title={
                 is_inbox()
                     ? $t({defaultMessage: "Welcome to your inbox!"})
