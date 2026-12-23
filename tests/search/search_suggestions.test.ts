@@ -103,9 +103,9 @@ describe("get_search_suggestions", () => {
     it("completes operators and keywords", () => {
         expect(suggest("s")).toEqual([
             "s",
+            "sender:",
             "channels:",
             "channel:",
-            "sender:",
             "is:starred",
             "sender:11",
         ]);
@@ -658,6 +658,7 @@ describe("get_search_suggestions, as in Zulip's tests", () => {
         ],
         ["-h", ["-h", "-has:link", "-has:image", "-has:attachment", "-has:reaction"]],
         ["ch", ["ch", "channels:", "channel:"]],
+        ["-s", ["-s", "-sender:", "-channels:", "-channel:", "-sender:41"]],
     ])("goes on after the terms before in %s", (text, expected) => {
         expect(make_suggest()(text)).toEqual(expected);
     });
