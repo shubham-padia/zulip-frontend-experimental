@@ -25,7 +25,7 @@ import {$t} from "../i18n.ts";
 // A titled group of settings: a card with a row for each of them.
 export function SettingsSubsection(props: {
     title?: string;
-    help_url?: string;
+    help_url?: string | undefined;
     // Beside the title: a SaveStatusIndicator or SaveDiscardButtons.
     status?: JSX.Element;
     // Below the title.
@@ -79,10 +79,14 @@ export function SettingsSubsection(props: {
 // A labelled field. The control goes in children, with the id given
 // as for_id, so that the label names it.
 export function SettingsField(props: {
-    label: string;
+    label: JSX.Element;
+    // Without it, the label is plain text, for a group of controls that
+    // has a name of its own.
     for_id?: string;
-    description?: string;
-    help_url?: string;
+    description?: string | undefined;
+    help_url?: string | undefined;
+    // For the whole field, such as why it is disabled.
+    tooltip?: string | undefined;
     label_tooltip?: string | undefined;
     // After the label and help link, such as a reset button.
     label_extra?: JSX.Element;
@@ -90,15 +94,22 @@ export function SettingsField(props: {
     children: JSX.Element;
 }): JSX.Element {
     return (
-        <div class={["settings-field", props.class]}>
+        <div class={["settings-field", props.class]} data-tooltip={props.tooltip}>
             <div class="settings-field-label-row">
-                <label
-                    class="settings-field-label"
-                    for={props.for_id}
-                    data-tooltip={props.label_tooltip}
+                <Show
+                    when={props.for_id}
+                    fallback={<span class="settings-field-label">{props.label}</span>}
                 >
-                    {props.label}
-                </label>
+                    {(for_id) => (
+                        <label
+                            class="settings-field-label"
+                            for={for_id()}
+                            data-tooltip={props.label_tooltip}
+                        >
+                            {props.label}
+                        </label>
+                    )}
+                </Show>
                 <Show when={props.help_url}>{(url) => <HelpLink url={url()} />}</Show>
                 {props.label_extra}
             </div>
@@ -168,7 +179,7 @@ export function SettingsCheckbox(props: {
     disabled?: boolean;
     // Why the checkbox is disabled, as its tooltip.
     disabled_reason?: string | undefined;
-    help_url?: string;
+    help_url?: string | undefined;
     // After the label and help link, such as a reset button.
     label_extra?: JSX.Element;
     description?: string | undefined;

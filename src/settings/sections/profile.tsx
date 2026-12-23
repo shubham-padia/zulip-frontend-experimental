@@ -112,7 +112,7 @@ function ProfileFieldInput(props: {
         <SettingsField
             label={props.field.name}
             for_id={id}
-            {...(props.field.hint !== "" && {description: props.field.hint})}
+            description={props.field.hint}
             label_tooltip={
                 props.field.required
                     ? $t({defaultMessage: "This profile field is required."})
