@@ -6,7 +6,15 @@
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
-import {Show, createEffect, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
+import {
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    onSettled,
+    untrack,
+} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
@@ -92,9 +100,16 @@ export function CreateGroupForm(): JSX.Element {
     };
     const [renaming, set_renaming] = createSignal<UserGroup>();
     let name_input: HTMLInputElement | undefined;
-    onSettled(() => {
-        name_input?.focus();
-    });
+    // The first field of each step has focus.
+    function focus_step(): void {
+        const field =
+            untrack(step) === "settings"
+                ? name_input
+                : document.querySelector<HTMLElement>(`#${CSS.escape(members_id)}`);
+        field?.focus();
+    }
+    onSettled(focus_step);
+    createEffect(step, focus_step, {defer: true});
 
     createEffect(
         () => {
@@ -289,6 +304,9 @@ export function CreateGroupForm(): JSX.Element {
                             chosen={members()}
                             disabled={is_busy()}
                             on_text_change={texts.on_text_change("members")}
+                            on_submit={() => {
+                                void submit();
+                            }}
                             on_change={(chosen) => {
                                 set_members(chosen);
                                 set_members_error(undefined);
