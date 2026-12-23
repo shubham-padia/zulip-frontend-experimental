@@ -10,12 +10,13 @@ import {Show, createEffect, createMemo, createSignal} from "solid-js";
 
 import {ButtonLink} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
-import {PlusIcon} from "../icons.tsx";
+import {HashtagIcon, PlusIcon} from "../icons.tsx";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, is_subscribed_to} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
+import {EmptyStateIcon} from "../views/empty_state.tsx";
 
 import {BrowseOverlay} from "./browse_overlay.tsx";
 import {can_create_channels} from "./channel_permissions.ts";
@@ -37,9 +38,12 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
             when={channel()}
             fallback={
                 <div class="channels-overlay-settings-empty">
-                    <h3 class="channels-overlay-settings-empty-title">
-                        {$t({defaultMessage: "Channel settings"})}
-                    </h3>
+                    <EmptyStateIcon icon={<HashtagIcon class="app-icon" />} />
+                    <Show when={props.route.kind !== "channel"}>
+                        <h3 class="channels-overlay-settings-empty-title">
+                            {$t({defaultMessage: "Channel settings"})}
+                        </h3>
+                    </Show>
                     <p class="channels-overlay-settings-empty-text">
                         {props.route.kind === "channel"
                             ? $t({

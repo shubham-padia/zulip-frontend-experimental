@@ -398,9 +398,12 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                     when={active_group()}
                     fallback={
                         <div class="channels-overlay-settings-empty">
-                            <h3 class="channels-overlay-settings-empty-title">
-                                {$t({defaultMessage: "Group settings"})}
-                            </h3>
+                            <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} />
+                            <Show when={props.route.kind !== "group"}>
+                                <h3 class="channels-overlay-settings-empty-title">
+                                    {$t({defaultMessage: "Group settings"})}
+                                </h3>
+                            </Show>
                             <p class="channels-overlay-settings-empty-text">
                                 {props.route.kind === "group"
                                     ? $t({defaultMessage: "This group does not exist."})

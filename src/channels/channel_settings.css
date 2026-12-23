@@ -3,6 +3,13 @@
    subsections, on a tinted page. */
 
 .channel-settings {
+    --channel-settings-margin: 28px;
+
+    /* As a phone's other screens. */
+    @container app (width < 32em) {
+        --channel-settings-margin: 16px;
+    }
+
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -18,7 +25,7 @@
     gap: 16px;
     padding-block: 28px 0;
     /* The close button is above the end of the first line. */
-    padding-inline: 28px 52px;
+    padding-inline: var(--channel-settings-margin) 52px;
 }
 
 .channel-settings-header > .channel-settings-tile {
@@ -46,7 +53,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    padding: 18px 28px 0;
+    padding: 18px var(--channel-settings-margin) 0;
 
     /* Large text on a phone. */
     @container app (width < 22em) {
@@ -80,6 +87,11 @@
         outline: var(--focus-ring-outline);
         outline-offset: 2px;
     }
+
+    @media (hover: none) {
+        width: max(44px, var(--scaled-px) * 44);
+        height: max(44px, var(--scaled-px) * 44);
+    }
 }
 
 .channel-settings-button-icon {
@@ -89,13 +101,13 @@
 }
 
 .channel-settings-error {
-    margin: 12px 28px 0;
+    margin: 12px var(--channel-settings-margin) 0;
     color: var(--color-danger);
     font-size: calc(var(--scaled-px) * 14);
 }
 
 .channel-settings-created {
-    margin: 16px 28px 0;
+    margin: 16px var(--channel-settings-margin) 0;
 
     a {
         color: inherit;
@@ -112,11 +124,11 @@
     align-self: stretch;
     gap: 22px;
     margin-top: 12px;
-    padding: 0 28px;
+    padding: 0 var(--channel-settings-margin);
     border-radius: 0;
     background:
-        linear-gradient(var(--color-line) 0 0) bottom / calc(100% - 56px) 1px
-            no-repeat,
+        linear-gradient(var(--color-line) 0 0) bottom /
+            calc(100% - 2 * var(--channel-settings-margin)) 1px no-repeat,
         var(--color-background-behind-cards);
     /* Larger text can need more than a phone's width. */
     overflow-x: auto;
@@ -141,7 +153,7 @@
 
 .channel-settings-content {
     flex: 1 0 auto;
-    padding: 18px 28px 28px;
+    padding: 18px var(--channel-settings-margin) 28px;
 }
 
 .channel-settings-description {
@@ -166,6 +178,19 @@
     color: var(--color-text-muted);
     margin: 4px 0 12px;
     font-size: calc(var(--scaled-px) * 14);
+}
+
+/* What can be typed in the field above it. */
+.settings-card
+    > .channel-settings-add-subscribers
+    + .channel-settings-hint.channel-settings-hint {
+    padding-block: 0 12px;
+    margin-block-start: -4px;
+    font-size: calc(var(--scaled-px) * 13);
+
+    &::before {
+        display: none;
+    }
 }
 
 .channel-settings-dialog-input {
@@ -296,7 +321,12 @@
     }
 }
 
-/* Across from the title, as in the settings' lists. */
+/* Across from the title and as far from the table, as in the settings'
+   lists. */
+.channel-settings .settings-subsection-header:has(.settings-filter) {
+    margin-bottom: 12px;
+}
+
 .channel-settings .settings-subsection-header .settings-filter {
     margin-inline-start: auto;
 }

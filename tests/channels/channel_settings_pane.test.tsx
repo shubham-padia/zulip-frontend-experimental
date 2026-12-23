@@ -185,6 +185,7 @@ describe("ChannelSettingsPane", () => {
         expect(
             container.querySelector(".channels-overlay-settings-empty-text")?.textContent,
         ).toContain("doesn't exist");
+        expect(container.querySelector(".channels-overlay-settings-empty-title")).toBeNull();
     });
 
     it("shows the channel's name, buttons and tabs", async () => {
