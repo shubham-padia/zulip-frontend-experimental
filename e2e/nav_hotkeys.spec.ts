@@ -55,7 +55,7 @@ test("global shortcuts go to views, filters and menus", async ({page, me, othell
     await expect(page.locator(".inbox-row").first()).toBeVisible();
     // In the inbox, Shift+I goes to its search.
     await page.keyboard.press("Shift+I");
-    await expect(page.locator(".filter-field-input")).toBeFocused();
+    await expect(page.locator(".app-main-column .filter-field-input")).toBeFocused();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Shift+P");
     await expect(page).toHaveURL(/#narrow\/is\/dm$/);

@@ -56,26 +56,6 @@
     height: calc(var(--scaled-px) * 16);
 }
 
-.user-filter-input {
-    flex: 1;
-    min-width: 0;
-    padding: 0;
-    font: inherit;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-default);
-    background: none;
-    border: 0;
-
-    &::placeholder {
-        color: var(--color-text-muted);
-    }
-
-    /* The field's ring shows focus. */
-    &:focus-visible {
-        outline: none;
-    }
-}
-
 .buddy-list {
     flex: 1;
     min-height: 0;

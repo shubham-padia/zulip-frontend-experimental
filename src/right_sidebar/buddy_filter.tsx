@@ -1,6 +1,8 @@
 // The field that filters the right sidebar's user list, with the keys
 // that go through the list and open a conversation from it.
 
+import "../controls/filter_field.css";
+
 import type {JSX} from "@solidjs/web";
 
 import {$t} from "../i18n.ts";
@@ -24,7 +26,7 @@ export function BuddyFilter(props: {
             <SearchIcon class="user-filter-icon" />
             <input
                 ref={props.input_ref}
-                class="user-filter-input"
+                class="filter-field-input user-filter-input"
                 type="search"
                 placeholder={$t({defaultMessage: "Filter users"})}
                 aria-label={$t({defaultMessage: "Filter users"})}
