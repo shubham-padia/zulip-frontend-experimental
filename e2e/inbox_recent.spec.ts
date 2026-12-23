@@ -248,3 +248,26 @@ test("a participant's card in Recent conversations leaves the message being writ
     await expect(page.locator(".user-card")).toBeVisible();
     await expect(textarea).toHaveValue("Not sent yet");
 });
+
+test("Recent conversations are no wider than their text needs", async ({page, othello}) => {
+    const topic = unique_topic("recent width");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Hello.");
+    await page.setViewportSize({width: 1900, height: 900});
+    await page.goto("/#recent");
+    const row = page.locator(".recent-row", {hasText: topic});
+    await expect(row).toHaveCount(1);
+    const box_of = async (selector: string): Promise<{start: number; end: number}> => {
+        const box = await page.locator(selector).first().boundingBox();
+        return {start: box?.x ?? 0, end: (box?.x ?? 0) + (box?.width ?? 0)};
+    };
+    const table = await box_of(".recent-table");
+    const view = await box_of(".recent-view");
+    expect(table.end - table.start).toBeLessThan(1000);
+    expect(Math.abs(table.start - view.start - (view.end - table.end))).toBeLessThan(20);
+    // The title and the filters start and end with the rows' text.
+    const title = await box_of(".narrow-title-name");
+    const icon = await box_of(".recent-row .recent-channel-tile");
+    expect(Math.abs(title.start - icon.start)).toBeLessThan(2);
+    const filter = await box_of(".recent-view .filter-field");
+    expect(table.end - filter.end).toBeCloseTo(14, 0);
+});

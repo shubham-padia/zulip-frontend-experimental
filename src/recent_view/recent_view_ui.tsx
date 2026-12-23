@@ -407,6 +407,11 @@ export function RecentView(): JSX.Element {
                             {$t({defaultMessage: "Participants"})}
                         </div>
                         <SortHeader column="time" sort={sort()} on_toggle={toggle_sort} />
+                        <div class="recent-cell recent-cell-actions" role="columnheader">
+                            <span class="visually-hidden">
+                                {$t({defaultMessage: "Topic actions"})}
+                            </span>
+                        </div>
                     </div>
                     <LazyRows each={rows()} row_key={(conversation) => conversation.key}>
                         {(conversation, index) => (

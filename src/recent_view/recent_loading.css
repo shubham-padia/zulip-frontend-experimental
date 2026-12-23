@@ -1,14 +1,10 @@
 .recent-loading-row {
     /* As a .recent-row. */
     min-height: var(--lazy-row-height);
-    padding-inline: var(--view-page-padding-inline);
-    font-size: calc(var(--scaled-px) * 14);
+    font-size: calc(var(--scaled-px) * 15);
 
     .recent-cell-channel {
-        width: 40%;
-        margin-inline-start: calc(
-            var(--message-text-inline-start) - var(--view-page-padding-inline)
-        );
+        width: 70%;
     }
 }
 

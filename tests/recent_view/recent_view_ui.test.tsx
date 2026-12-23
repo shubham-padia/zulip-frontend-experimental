@@ -174,6 +174,30 @@ describe("RecentView", () => {
         close_popover();
     });
 
+    it("shows who a direct message is with in the place of a channel's icon", () => {
+        const {container} = render_recent();
+        const [dm, lunch] = container.querySelectorAll<HTMLElement>(".recent-row");
+        const pictures = dm!.querySelector(":scope .recent-cell-channel .recent-dm-pictures")!;
+        expect(pictures.querySelectorAll(".conversation-picture")).toHaveLength(1);
+        expect(lunch!.querySelector(".recent-dm-pictures")).toBeNull();
+        expect(
+            lunch!.querySelector(":scope .recent-cell-channel .recent-channel-tile"),
+        ).not.toBeNull();
+    });
+
+    it("has a header for each cell of a row", () => {
+        const {container} = render_recent();
+        const headers = container.querySelectorAll(":scope .recent-head [role='columnheader']");
+        for (const row of container.querySelectorAll(".recent-row")) {
+            expect(row.querySelectorAll("[role='cell']")).toHaveLength(headers.length);
+        }
+        // The topic's buttons are after the time.
+        expect(headers[headers.length - 1]!.textContent).toBe("Topic actions");
+        expect(
+            container.querySelectorAll(":scope .recent-row [role='cell']:last-child button").length,
+        ).toBeGreaterThan(1);
+    });
+
     it("shows a spectator the standard conversations, with the filters off", () => {
         localStorage.setItem(RECENT_VIEW_FILTERS_KEY, JSON.stringify({filters: ["muted"]}));
         const {container} = render_recent(make_state({is_spectator: true}));
