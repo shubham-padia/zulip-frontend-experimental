@@ -260,6 +260,22 @@ describe("EnterSendsMenu's schedule items", () => {
         expect(menu_items()).toEqual([]);
     });
 
+    it("stops offering a time that comes too near while it is open", () => {
+        vi.useFakeTimers({toFake: ["Date", "setInterval", "clearInterval"]});
+        vi.setSystemTime(new Date(2026, 11, 1, 8, 53));
+        const {button, menu_items} = mount_with_schedule();
+        click(button);
+        click(menu_items()[2]!);
+        const [first_item] = menu_items();
+        expect(first_item!.textContent).toBe("Today at 9:00 AM");
+        vi.advanceTimersByTime(60 * 1000);
+        expect(document.activeElement).toBe(first_item);
+        // The server wants five minutes.
+        vi.advanceTimersByTime(60 * 1000);
+        expect(labels(menu_items())[0]).toBe("Today at 4:00 PM");
+        expect(document.activeElement).toBe(menu_items()[0]);
+    });
+
     it("schedules at a custom time, no sooner than the server allows", () => {
         const {button, container, menu_items, choices} = mount_with_schedule();
         click(button);
