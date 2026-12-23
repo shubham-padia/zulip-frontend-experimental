@@ -26,18 +26,73 @@
     }
 }
 
-.recipient-block {
-    /* The gap between blocks. It sits inside the virtualized item,
-       so it counts toward the item's measured size. */
-    padding-top: 6px;
+.recipient-block.recipient-block-continued {
+    position: relative;
+}
 
-    &.recipient-block-first,
-    &.recipient-block-continued {
-        padding-top: 0;
+.recipient-block-messages {
+    padding-bottom: 14px;
+
+    .recipient-block-continues > & {
+        padding-bottom: 0;
+    }
+}
+
+/* In a feed of several conversations, each is a card. Its messages
+   and names stay where those of one conversation are. */
+.message-feed-cards .recipient-block {
+    --message-feed-card-margin: 12px;
+    --message-row-padding-inline: 12px;
+    --message-text-inline-start: calc(
+        var(--message-row-padding-inline) + var(--avatar-size) +
+            var(--message-row-column-gap)
+    );
+    --message-unread-bar-inline-start: 3px;
+
+    @media (width < 768px) {
+        --message-feed-card-margin: 8px;
+        --message-row-padding-inline: 8px;
     }
 
-    &.recipient-block-continued {
+    margin-inline: var(--message-feed-card-margin);
+
+    /* The gaps are inside the virtualized items, so that they count
+       toward their measured sizes. */
+    &:not(.recipient-block-continues) {
+        padding-bottom: 12px;
+    }
+
+    &.recipient-block-first {
+        padding-top: 12px;
+    }
+
+    > .recipient-block-messages {
+        /* Keeps the space above a first line for a new day or new
+           messages inside the card. */
+        display: flow-root;
         position: relative;
+        padding-bottom: 8px;
+        background-color: var(--color-background-sheet);
+    }
+
+    &:not(.recipient-block-continues) > .recipient-block-messages {
+        border-end-start-radius: var(--border-radius-message-feed-card);
+        border-end-end-radius: var(--border-radius-message-feed-card);
+        box-shadow: 0 2px 3px -1px hsl(225deg 57% 15% / 10%);
+    }
+
+    &.recipient-block-continues > .recipient-block-messages {
+        padding-bottom: 0;
+    }
+
+    /* The card goes on through the empty space, up to its header. */
+    &.recipient-block-first > .recipient-block-messages::before {
+        content: "";
+        position: absolute;
+        inset-inline: 0;
+        bottom: 100%;
+        height: var(--message-feed-empty-space, 0);
+        background-color: var(--color-background-sheet);
     }
 }
 
@@ -77,19 +132,11 @@
     }
 }
 
-.recipient-block-messages {
-    padding-bottom: 14px;
-
-    .recipient-block-continues > & {
-        padding-bottom: 0;
-    }
-}
-
 /* A conversation other than the one the user is composing to, as
    Zulip's message-fade. The header keeps its background, which covers
    the messages that scroll under it. */
 .recipient-block-faded {
-    > .recipient-block-messages,
+    > .recipient-block-messages > *,
     > .recipient-header > *,
     > .recipient-block-stuck-header > .recipient-header > * {
         opacity: 0.4;

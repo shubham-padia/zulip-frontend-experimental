@@ -1,5 +1,5 @@
-/* Recipient headers, each under one line across the sheet. Only the channel's
-   icon and name wear its color. */
+/* Recipient headers, at the top of each conversation's card. Only the
+   channel's icon and name wear its color. */
 
 .recipient-header {
     /* An icon is centered over the senders' pictures. */
@@ -17,8 +17,7 @@
     /* Headers stick to the top of the feed while their messages
        scroll under them, as in Zulip. */
     position: sticky;
-    /* The feed's edge hides the top border there, and no message
-       shows through where a header is at half a pixel. */
+    /* No message shows through where a header is at half a pixel. */
     top: -1px;
     z-index: 2;
     display: flex;
@@ -27,22 +26,15 @@
     min-width: 0;
     min-height: var(--recipient-header-min-height);
     box-sizing: border-box;
-    /* The names are nearer to their messages than to the line. */
-    padding-block: 12px 6px;
     /* The names line up with the messages' text. */
-    padding-inline: var(--message-text-inline-start) 16px;
+    padding-inline: var(--message-text-inline-start) 12px;
     font-size: calc(var(--scaled-px) * 15);
     line-height: calc(var(--scaled-px) * 22);
     white-space: nowrap;
     color: var(--color-text-recipient-header);
     background-color: var(--color-background-recipient-header);
-    backdrop-filter: blur(12px);
-    border-block-start: 1px solid var(--color-border-recipient-header);
-
-    /* The sheet's own edge is above the first one. */
-    .recipient-block-first > & {
-        border-block-start-color: transparent;
-    }
+    border-start-start-radius: var(--border-radius-message-feed-card);
+    border-start-end-radius: var(--border-radius-message-feed-card);
 
     /* The names of the channel and the topic show whole when they fit.
        When they don't, they share the room, and the shorter one keeps
@@ -51,13 +43,13 @@
         display: grid;
         grid-template-columns:
             [topic-start] minmax(0, max-content) [controls-start] 1fr
-            [controls-end];
+            [controls-end] auto;
 
         &:has(> .recipient-header-channel-name) {
             grid-template-columns:
                 minmax(0, max-content) auto
                 [topic-start] minmax(0, max-content) [controls-start] 1fr
-                [controls-end];
+                [controls-end] auto;
         }
 
         /* Hidden controls take no room from the names, and cover the
@@ -65,13 +57,13 @@
         @media (hover: hover) {
             grid-template-columns:
                 [topic-start] minmax(0, max-content) [controls-start]
-                minmax(0, 1fr) [controls-end];
+                minmax(0, 1fr) [controls-end] auto;
 
             &:has(> .recipient-header-channel-name) {
                 grid-template-columns:
                     minmax(0, max-content) auto
                     [topic-start] minmax(0, max-content) [controls-start]
-                    minmax(0, 1fr) [controls-end];
+                    minmax(0, 1fr) [controls-end] auto;
             }
         }
     }
@@ -291,6 +283,37 @@
 .recipient-header-control:disabled {
     cursor: default;
     opacity: 0.5;
+}
+
+/* The day of the conversation's first message, at the header's end. */
+.recipient-header-date {
+    flex: none;
+    grid-column: -2;
+    height: calc(var(--scaled-px) * 24);
+    padding: 0 6px;
+    margin-inline-start: auto;
+    font: inherit;
+    font-size: calc(var(--scaled-px) * 12);
+    color: var(--color-text-muted);
+    background: none;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+
+    &:hover,
+    &[aria-expanded="true"] {
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
+    }
+
+    &:focus-visible {
+        outline: var(--focus-ring-outline);
+        outline-offset: -2px;
+    }
 }
 
 /* As Zulip's DM recipient bar, a bot's icon and a guest's marker

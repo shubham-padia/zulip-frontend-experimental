@@ -71,7 +71,7 @@ import {create_loading_older_notice} from "./loading_older_notice.ts";
 import {MarkReadBanner} from "./mark_read_banner.tsx";
 import {MessageFeedLoading} from "./message_feed_loading.tsx";
 import {group_messages} from "./message_groups.ts";
-import type {RecipientBlock} from "./message_groups.ts";
+import type {RecipientBlock, SenderRun} from "./message_groups.ts";
 import {MessageRow} from "./message_row.tsx";
 import "./message_selection.css";
 import {feed_selection, updated_selection} from "./message_selection.ts";
@@ -97,6 +97,7 @@ import {RecipientHeader} from "./recipient_header.tsx";
 import {create_scroll_to_bottom_button} from "./scroll_to_bottom_button.ts";
 import type {ScrollToBottomButtonMode} from "./scroll_to_bottom_button.tsx";
 import {ScrollToBottomButtonView} from "./scroll_to_bottom_button.tsx";
+import {ScrollToDateButton} from "./scroll_to_date_button.tsx";
 import {SubscriptionChangeText, SubscriptionNote} from "./subscription_note.tsx";
 import {format_recipient_date} from "./time_format.ts";
 import type {TopicEdits} from "./topic_edits.ts";
@@ -221,10 +222,33 @@ function BlockView(props: {
                         props.search_matches?.[props.block.header_message_id]?.match_subject
                     }
                     topic_edits={props.topic_edits}
+                    date={
+                        <Show when={first_message()}>
+                            {(message) => (
+                                <ScrollToDateButton
+                                    class="recipient-header-date"
+                                    timestamp={message().timestamp}
+                                    year_changed={props.block.sender_runs[0]?.year_changed === true}
+                                    now={props.now}
+                                    narrow={props.narrow}
+                                />
+                            )}
+                        </Show>
+                    }
                 />
             )}
         </Show>
     );
+    const first_message = (): Message | undefined => {
+        const message_id = props.block.sender_runs[0]?.message_ids[0];
+        return message_id === undefined ? undefined : state.messages[message_id];
+    };
+    // The header above the block's first messages shows their day.
+    const has_date_divider = (run: SenderRun): boolean =>
+        run.date_divider &&
+        (props.block.continued ||
+            is_one_conversation(props.narrow) ||
+            run.message_ids[0] !== props.block.sender_runs[0]?.message_ids[0]);
     const channel_of = (message_id: number): ChannelInfo | undefined => {
         const message = state.messages[message_id];
         return message?.type === "stream" ? find_channel(state, message.stream_id) : undefined;
@@ -286,7 +310,7 @@ function BlockView(props: {
                             </Show>
                             <Show
                                 when={
-                                    run().date_divider
+                                    has_date_divider(run())
                                         ? state.messages[run().message_ids[0]!]
                                         : undefined
                                 }
@@ -301,7 +325,7 @@ function BlockView(props: {
                                     />
                                 )}
                             </Show>
-                            <Show when={run().starts_new_messages && !run().date_divider}>
+                            <Show when={run().starts_new_messages && !has_date_divider(run())}>
                                 <NewMessagesLine />
                             </Show>
                             <For each={run().message_ids}>
@@ -1470,7 +1494,13 @@ function NarrowFeed(props: {
                 ref={(element) => {
                     root = element;
                 }}
-                class={["message-feed", {"message-feed-selects-with-keys": selects_with_keys()}]}
+                class={[
+                    "message-feed",
+                    {
+                        "message-feed-cards": !is_one_conversation(props.narrow),
+                        "message-feed-selects-with-keys": selects_with_keys(),
+                    },
+                ]}
                 data-narrow-kind={props.narrow.kind}
             >
                 <SheetTitle>

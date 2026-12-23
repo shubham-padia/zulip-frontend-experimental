@@ -60,6 +60,8 @@ type HeaderProps = {
     match_topic?: string | undefined;
     // Whether it is the title of its conversation, above the feed.
     is_title?: boolean | undefined;
+    // The day of the first message below, at the end.
+    date?: JSX.Element;
     // The feed's topics being renamed in place.
     topic_edits?: TopicEdits | undefined;
 };
@@ -271,6 +273,7 @@ function ChannelHeader(
                     />
                 )}
             </Show>
+            {props.date}
         </div>
     );
 }
@@ -532,6 +535,7 @@ function DirectMessageHeader(
                     )}
                 </Show>
             </a>
+            {props.date}
         </div>
     );
 }
@@ -550,6 +554,7 @@ export function RecipientHeader(props: HeaderProps): JSX.Element {
                         match_topic={props.match_topic}
                         topic_edits={props.topic_edits}
                         is_title={props.is_title}
+                        date={props.date}
                     />
                 )}
             </Match>
@@ -559,6 +564,7 @@ export function RecipientHeader(props: HeaderProps): JSX.Element {
                         message={message()}
                         narrow={props.narrow}
                         is_title={props.is_title}
+                        date={props.date}
                     />
                 )}
             </Match>
