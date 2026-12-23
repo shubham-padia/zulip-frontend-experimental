@@ -8,7 +8,7 @@ import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash, narrow_to_terms} from "../narrow_url.ts";
-import {find_channel, is_subscribed_to} from "../state/channel_info.ts";
+import {find_channel, is_subscribed} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
@@ -391,7 +391,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
         case "channel": {
             // Archived channels too, as the web app's stream_data
             // has them.
-            if (!is_subscribed_to(state, term.operand)) {
+            if (!is_subscribed(state, term.operand)) {
                 const channel = find_channel(state, term.operand);
                 if (channel !== undefined) {
                     if (can_toggle_subscription(state, channel)) {

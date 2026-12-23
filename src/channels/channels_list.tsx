@@ -19,7 +19,7 @@ import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {SettingsFilterInput} from "../settings/settings_controls.tsx";
 import {SettingsIcon} from "../settings/settings_icons.tsx";
 import {use_app} from "../state/app_context.ts";
-import {is_subscribed_to} from "../state/channel_info.ts";
+import {is_subscribed} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {ChannelInfo} from "../state/types.ts";
 import {EmptyStateIcon} from "../views/empty_state.tsx";
@@ -101,7 +101,7 @@ export function ChannelList(props: {
     const [confirming_unsubscribe, set_confirming_unsubscribe] = createSignal<ChannelInfo>();
 
     function on_toggle(channel: ChannelInfo): void {
-        if (is_subscribed_to(state, channel.stream_id) && would_lose_access(state, channel)) {
+        if (is_subscribed(state, channel.stream_id) && would_lose_access(state, channel)) {
             set_confirming_unsubscribe(channel);
             return;
         }
@@ -111,7 +111,7 @@ export function ChannelList(props: {
     // As the web app, subscribing from the list opens the channel.
     function on_row_button(channel: ChannelInfo): void {
         if (
-            !is_subscribed_to(state, channel.stream_id) &&
+            !is_subscribed(state, channel.stream_id) &&
             overlay_shows_both_panes(state.settings_data)
         ) {
             window.location.hash = channel_settings_hash(channel, remembered_tab());
