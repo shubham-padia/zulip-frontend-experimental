@@ -1,0 +1,29 @@
+/* What the look of the server's pages shows only with a shadow or a
+   tint needs an outline or the system's colors in the high contrast
+   themes of Windows, which drop both. As src/styles/high_contrast.css
+   does in the app. */
+
+/* The names below are Zulip's. */
+/* stylelint-disable selector-class-pattern */
+
+@media (forced-colors: active) {
+    :is(
+        .new-style .white-box,
+        .portico-landing.integrations .main,
+        .stats-page .chart-container,
+        .digest-email-html
+    ) {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+
+    :is(input, textarea, select):focus-visible {
+        outline: 2px solid Highlight !important;
+    }
+
+    .stats-page .buttons .button.selected {
+        forced-color-adjust: none;
+        color: SelectedItemText !important;
+        background-color: SelectedItem !important;
+    }
+}

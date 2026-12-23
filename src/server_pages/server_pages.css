@@ -13,6 +13,7 @@
 @import url("./docs_pages.css");
 @import url("./stats_page.css");
 @import url("./two_factor_pages.css");
+@import url("./high_contrast.css");
 
 /* The names below are Zulip's, and in the order of its pages. */
 /* stylelint-disable selector-class-pattern, selector-id-pattern, no-descending-specificity */
