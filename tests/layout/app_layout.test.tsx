@@ -311,6 +311,16 @@ describe("AppLayout", () => {
         expect(compose_box()).toBeNull();
     });
 
+    it("keeps the same compose box when going to another view", async () => {
+        const {container} = await render_at("#feed");
+        const box = container.querySelector(".stub-compose-box");
+        expect(box).not.toBeNull();
+        for (const hash of ["#inbox", "#recent", "#feed"]) {
+            await go_to(hash);
+            expect(container.querySelector(".stub-compose-box")).toBe(box);
+        }
+    });
+
     it("says when a link is not valid", async () => {
         const {container} = await render_at("#narrow/unknown/8");
         expect(text(container, ".unsupported-view-message")).toBe("Invalid URL");
