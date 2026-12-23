@@ -81,7 +81,7 @@ export function LoginStatus(props: {
                             on_retry()();
                         }}
                     >
-                        {$t({defaultMessage: "Try again"})}
+                        {$t({defaultMessage: "Retry"})}
                     </Button>
                 )}
             </Show>

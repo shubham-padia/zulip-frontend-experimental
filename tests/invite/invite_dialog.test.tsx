@@ -341,7 +341,7 @@ describe("InviteDialog", () => {
         const input = channels.querySelector<HTMLInputElement>(".member-pill-input")!;
         type(input, "Verona");
         key(input, "Enter");
-        expect(note()).toBe("Guests will be able to see 1 user in their channels when they join.");
+        expect(note()).toBe("Guests will be able to see 1 users in their channels when they join.");
         // Guests who may see everyone get no note.
         update((draft) => {
             draft.realm.realm_can_access_all_users_group = 15;

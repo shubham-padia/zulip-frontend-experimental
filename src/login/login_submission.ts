@@ -7,7 +7,7 @@ import {createSignal, flush} from "solid-js";
 import {$t} from "../i18n.ts";
 
 function unknown_error(): string {
-    return $t({defaultMessage: "Something went wrong. Please try again."});
+    return $t({defaultMessage: "Something went wrong. Please wait a few seconds and try again."});
 }
 
 export type LoginSubmission = {

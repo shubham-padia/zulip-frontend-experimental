@@ -113,7 +113,7 @@ test("a message whose answer was lost is sent once", async ({page, me, othello})
     await expect(retry).toBeHidden();
 
     mode = "refuse";
-    await page.locator(".compose-textarea").fill("Try again");
+    await page.locator(".compose-textarea").fill("Retry");
     await send(page);
     await expect(retry).toBeVisible();
     mode = "send";
@@ -122,7 +122,7 @@ test("a message whose answer was lost is sent once", async ({page, me, othello})
     await expect
         .poll(async () => (await get_topic_message_ids(me, {channel: CHANNEL, topic})).length)
         .toBe(3);
-    await expect(feed_text(page)).toHaveText(["Hello?", "Only once", "Try again"]);
+    await expect(feed_text(page)).toHaveText(["Hello?", "Only once", "Retry"]);
     // Neither is left as a draft, to be sent again.
     await expect
         .poll(async () => (await get_drafts(me)).filter((draft) => draft.topic === topic))

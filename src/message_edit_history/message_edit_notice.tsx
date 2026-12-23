@@ -86,7 +86,7 @@ export function MessageEditNotice(props: {message: Message}): JSX.Element {
                 // As the web app's "SAVING" notice, until the server
                 // confirms the edit.
                 <span class="message-edited-notice message-edited-notice-saving">
-                    {$t({defaultMessage: "(saving…)"})}
+                    ({$t({defaultMessage: "Saving"})})
                 </span>
             }
         >

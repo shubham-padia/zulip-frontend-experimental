@@ -21,7 +21,7 @@ test("Tab goes into Inbox and Recent conversations, then moves natively", async 
     // From there, Shift+Tab goes back to the search box, and the
     // arrow keys go on from where Tab left the focus.
     await page.keyboard.press("Shift+Tab");
-    const inbox_search = inbox.getByRole("textbox", {name: "Filter conversations"});
+    const inbox_search = inbox.getByRole("textbox", {name: "Filter", exact: true});
     await expect(inbox_search).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(inbox_first_row.locator("[data-nav-col]").first()).toBeFocused();
@@ -42,7 +42,7 @@ test("Tab goes into Inbox and Recent conversations, then moves natively", async 
     await expect(conversation).toBeFocused();
 
     // With no rows, the first Tab goes to the search box.
-    const recent_search = recent.getByRole("textbox", {name: "Filter conversations"});
+    const recent_search = recent.getByRole("textbox", {name: "Filter topics"});
     await recent_search.fill("no such conversation zzz");
     await expect(recent.locator("[data-nav-row]")).toHaveCount(0);
     await recent_search.blur();

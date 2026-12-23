@@ -1010,7 +1010,7 @@ export type AppActions = {
     ) => Promise<void>;
     delete_saved_snippet: (saved_snippet_id: number) => Promise<void>;
     // Pins a navigation view to the left sidebar, or moves it to the
-    // "More views" menu. The store changes when the server's
+    // "Other views" menu. The store changes when the server's
     // navigation_view event arrives.
     set_navigation_view_pinned: (fragment: string, is_pinned: boolean) => Promise<void>;
     // Fetches a channel's subscribers, unless they are loaded or

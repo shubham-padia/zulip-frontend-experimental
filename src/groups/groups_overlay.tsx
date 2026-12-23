@@ -410,7 +410,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                     <Show when={shows_right_pane()}>
                         <OverlayBackLink
                             href={groups_tab_hash(tab())}
-                            label={$t({defaultMessage: "Back to the list of groups"})}
+                            label={$t({defaultMessage: "Back"})}
                         />
                     </Show>
                     <h2 id={title_id} class="channels-overlay-title">

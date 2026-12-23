@@ -263,7 +263,7 @@ it("moves unpinned views to More views, live", () => {
         "Combined feed",
         "Reactions",
         "Starred messages",
-        "More views",
+        "Other views",
     ]);
     set_state((draft) => {
         Reflect.deleteProperty(draft.navigation_views, "narrow/is/mentioned");
@@ -1323,7 +1323,9 @@ it("filters the zoomed-in topics, and goes back to the channels", () => {
     input.dispatchEvent(new InputEvent("input", {bubbles: true}));
     flush();
     expect(topic_names(container)).toEqual([]);
-    expect(container.querySelector(".left-sidebar-empty")?.textContent).toBe("No matching topics.");
+    expect(container.querySelector(".left-sidebar-empty")?.textContent).toBe(
+        "No topics match your filters.",
+    );
 
     // Esc in the filter clears it; Esc again goes back.
     input.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));

@@ -2,7 +2,7 @@
 // the section collapsed, the icons of the main views beside its
 // title, then an ellipsis that opens the others, as zulip/zulip's
 // left_sidebar.hbs and left_sidebar_primary_condensed_view_item.hbs
-// (Apache-2.0); and with the section open, a "More views" row after
+// (Apache-2.0); and with the section open, a "Other views" row after
 // the pinned views, which opens the unpinned ones.
 
 import "./more_views.css";
@@ -101,7 +101,7 @@ export function CondensedViews(props: {
 }
 
 export function MoreViewsRow(): JSX.Element {
-    const label = (): string => $t({defaultMessage: "More views"});
+    const label = (): string => $t({defaultMessage: "Other views"});
     return (
         <li class="left-sidebar-item view-item more-views-item-row">
             <MoreViewsButton

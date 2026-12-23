@@ -326,7 +326,7 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
                         {props.route.kind === "channel"
                             ? $t({
                                   defaultMessage:
-                                      "This channel does not exist, or you do not have permission to view it.",
+                                      "This channel doesn't exist, or you are not allowed to view it.",
                               })
                             : $t({
                                   defaultMessage:
@@ -531,12 +531,12 @@ function ChannelList(props: {
             set_error(
                 subscribe
                     ? $t(
-                          {defaultMessage: "Could not subscribe to {channel}: {error}"},
-                          {channel: channel.name, error: error_text(request_error)},
+                          {defaultMessage: "Error subscribing: {error}"},
+                          {error: error_text(request_error)},
                       )
                     : $t(
-                          {defaultMessage: "Could not unsubscribe from {channel}: {error}"},
-                          {channel: channel.name, error: error_text(request_error)},
+                          {defaultMessage: "Error unsubscribing: {error}"},
+                          {error: error_text(request_error)},
                       ),
             );
         }
@@ -854,7 +854,7 @@ function ChannelsDialog(props: {route: ChannelsRoute; on_close: () => void}): JS
                                 href={channels_tab_hash(
                                     is_subscribed_to(state, channel_id()) ? "subscribed" : "all",
                                 )}
-                                label={$t({defaultMessage: "Back to channels"})}
+                                label={$t({defaultMessage: "Back"})}
                             />
                         )}
                     </Show>

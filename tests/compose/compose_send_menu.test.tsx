@@ -59,12 +59,12 @@ function click(element: HTMLElement): void {
 
 describe("EnterSendsMenu", () => {
     it("names the key that sends", () => {
-        expect(mount({enter_sends: true}).button.textContent).toBe("Enter to send");
+        expect(mount({enter_sends: true}).button.textContent).toBe("Press Enter to send");
         cleanup?.();
-        expect(mount({enter_sends: false}).button.textContent).toBe("Ctrl+Enter to send");
+        expect(mount({enter_sends: false}).button.textContent).toBe("Press Ctrl+Enter to send");
         cleanup?.();
         expect(mount({enter_sends: false, is_mac: true}).button.textContent).toBe(
-            "Cmd+Enter to send",
+            "Press Cmd+Enter to send",
         );
     });
 
@@ -81,7 +81,7 @@ describe("EnterSendsMenu", () => {
         click(items()[0]!);
         expect(changes).toEqual([true]);
         expect(items()).toEqual([]);
-        expect(button.textContent).toBe("Enter to send");
+        expect(button.textContent).toBe("Press Enter to send");
     });
 
     it("works from the keyboard", () => {

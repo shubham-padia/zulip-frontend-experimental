@@ -143,7 +143,7 @@ test("a move by another client updates unread counts live", async ({page, me, ot
     const topic = unique_topic("unread move");
     const new_topic = `${topic} moved`;
     await page.goto("/#inbox");
-    await page.getByRole("textbox", {name: "Filter conversations"}).fill(topic);
+    await page.getByRole("textbox", {name: "Filter", exact: true}).fill(topic);
     // The messages come after the app has loaded, so that other runs
     // on the shared server that mark all of Desdemona's messages as
     // read are unlikely to catch them.

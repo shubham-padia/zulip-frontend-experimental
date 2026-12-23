@@ -3,7 +3,7 @@
 // left_sidebar_view_popover_item.hbs (Apache-2.0), in the Frosted
 // look. From the collapsed section's ellipsis, it holds the views
 // that are not among the section's icons and, outside the home view,
-// the home view's options, as in the web app. From the "More views"
+// the home view's options, as in the web app. From the "Other views"
 // row, it holds the unpinned views, each with a button to pin it.
 
 import "./more_views_popover.css";
@@ -67,7 +67,7 @@ export function MoreViewsPopover(props: {
                 label={
                     props.condensed
                         ? $t({defaultMessage: "Other views"})
-                        : $t({defaultMessage: "More views"})
+                        : $t({defaultMessage: "Other views"})
                 }
                 role="menu"
                 class="more-views-popover"

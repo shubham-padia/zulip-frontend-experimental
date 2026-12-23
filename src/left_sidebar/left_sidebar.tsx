@@ -1570,7 +1570,7 @@ export function LeftSidebar(props: {
                                     }
                                 >
                                     <p class="left-sidebar-empty">
-                                        {$t({defaultMessage: "No matching topics."})}
+                                        {$t({defaultMessage: "No topics match your filters."})}
                                     </p>
                                 </Show>
                                 <Show

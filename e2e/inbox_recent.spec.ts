@@ -14,7 +14,7 @@ test("Inbox lists unread topics live, filters, folds and opens them", async ({
     await expect(page.locator(".narrow-title-name")).toHaveText("Inbox");
     await expect(page).toHaveTitle(/Inbox - /);
 
-    const search = page.getByRole("textbox", {name: "Filter conversations"});
+    const search = page.getByRole("textbox", {name: "Filter", exact: true});
     await search.fill(topic);
     const row = page.locator(".inbox-row", {hasText: topic});
     await expect(row).toHaveCount(1);
@@ -104,7 +104,7 @@ test("Recent conversations lists conversations live, filters and opens them", as
     await expect(row).toHaveCount(1);
 
     // Search, then the keyboard opens the conversation.
-    const search = page.getByRole("textbox", {name: "Filter conversations"});
+    const search = page.getByRole("textbox", {name: "Filter topics"});
     await search.fill(new_topic);
     await expect(page.locator(".recent-row")).toHaveCount(1);
     await search.press("ArrowDown");
@@ -142,7 +142,7 @@ test("Inbox and Recent reply to the focused row's conversation", async ({page, o
     const topic = unique_topic("reply target");
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Reply here.");
     await page.goto("/#inbox");
-    const search = page.getByRole("textbox", {name: "Filter conversations"});
+    const search = page.getByRole("textbox", {name: "Filter", exact: true});
     await search.fill(topic);
     const reply_button = page.locator(".compose-reply-button");
     await expect(reply_button).toHaveText("Compose message");
@@ -160,7 +160,7 @@ test("Inbox and Recent reply to the focused row's conversation", async ({page, o
     // Recent conversations does the same, and the reply button opens
     // the box to the row it names.
     await page.goto("/#recent");
-    await page.getByRole("textbox", {name: "Filter conversations"}).fill(topic);
+    await page.getByRole("textbox", {name: "Filter topics"}).fill(topic);
     await page
         .locator(".recent-row", {hasText: topic})
         .locator(".recent-conversation-link")
@@ -175,7 +175,7 @@ test("The reply target follows the focus when its row goes", async ({page, othel
     await send_channel_message(othello, {channel: CHANNEL, topic: `${base} a`}, "One.");
     await send_channel_message(othello, {channel: CHANNEL, topic: `${base} b`}, "Two.");
     await page.goto("/#inbox");
-    await page.getByRole("textbox", {name: "Filter conversations"}).fill(base);
+    await page.getByRole("textbox", {name: "Filter", exact: true}).fill(base);
     const rows = page.locator(".inbox-row");
     await expect(rows).toHaveCount(2);
     const first_topic = await rows.first().locator(".inbox-row-name").textContent();
@@ -199,7 +199,7 @@ test("Recent conversations replies to the focused row's sender with Shift+R", as
     const topic = unique_topic("sender");
     await send_channel_message(othello, {channel: CHANNEL, topic}, "Hello.");
     await page.goto("/#recent");
-    await page.getByRole("textbox", {name: "Filter conversations"}).fill(topic);
+    await page.getByRole("textbox", {name: "Filter topics"}).fill(topic);
     await page
         .locator(".recent-row", {hasText: topic})
         .locator(".recent-conversation-link")
@@ -214,7 +214,7 @@ test("Recent conversations keeps the focus when an unread count goes", async ({p
         await send_channel_message(othello, {channel: CHANNEL, topic: `${base} ${name}`}, "Hi.");
     }
     await page.goto("/#recent");
-    await page.getByRole("textbox", {name: "Filter conversations"}).fill(base);
+    await page.getByRole("textbox", {name: "Filter topics"}).fill(base);
     const rows = page.locator(".recent-row");
     await expect(rows).toHaveCount(3);
 

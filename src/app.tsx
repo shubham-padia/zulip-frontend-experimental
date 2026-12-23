@@ -258,7 +258,7 @@ function SessionView(props: {
                                     void failure().retry();
                                 }}
                             >
-                                {$t({defaultMessage: "Try again"})}
+                                {$t({defaultMessage: "Retry"})}
                             </Button>
                             <Button
                                 variant="secondary"

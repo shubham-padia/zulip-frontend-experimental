@@ -810,7 +810,7 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                                 defaultMessage:
                                     "Add users or groups. Use #channelname to add all subscribers.",
                             })}
-                            label={$t({defaultMessage: "Members to add"})}
+                            label={$t({defaultMessage: "Add members"})}
                             disabled={!can_add() || add_request.pending()}
                             on_submit={() => {
                                 void add();

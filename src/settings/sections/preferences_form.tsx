@@ -208,13 +208,12 @@ function PrivacySubsection(): JSX.Element {
                 name="presence_enabled"
                 reset={false}
                 help_url="/help/status-and-availability"
-                label={$t_jsx(
-                    {
-                        defaultMessage:
-                            "Display availability to other users (<i>invisible mode off</i>)",
-                    },
-                    {i: (chunks) => <i>{chunks}</i>},
-                )}
+                label={
+                    <>
+                        {$t({defaultMessage: "Display availability to other users"})} (
+                        <i>{$t({defaultMessage: "invisible mode off"})}</i>)
+                    </>
+                }
             />
             <BoundSelect
                 binding={binding}

@@ -287,7 +287,7 @@ export function view_hotkey(view: BuiltInView): string[] {
 // The views that the collapsed views section shows as icons beside
 // its title, as the web app's get_built_in_primary_condensed_views:
 // the first five, the prioritized ones first. Unpinned views are in
-// the "More views" menu instead.
+// the "Other views" menu instead.
 export function primary_condensed_views(views: SidebarView[]): SidebarView[] {
     const score = (view: SidebarView): number =>
         built_in_views[view.id].prioritize_in_condensed_view ? 1 : 0;
