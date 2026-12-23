@@ -9,14 +9,34 @@ import {For, Show, createEffect} from "solid-js";
 
 import {$t} from "../i18n.ts";
 
+type ColumnSort = {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
+
 export type SettingsTableColumn = {
     // Text, or an element such as the text with an icon.
     label: JSX.Element;
     // A column the table can sort by. sorted tells which way it is
     // sorted now, if by this column.
-    sort?: {sorted: "ascending" | "descending" | undefined; on_sort: () => void};
+    sort?: ColumnSort;
+    // More that the cells of the column show, and the table can sort
+    // by.
+    second_sort?: {label: string; sort: ColumnSort} | undefined;
     class?: string;
 };
+
+function SortButton(props: {
+    label: JSX.Element;
+    sort: ColumnSort;
+    on_click: () => void;
+}): JSX.Element {
+    return (
+        <button type="button" class="settings-table-sort-button" onClick={props.on_click}>
+            {props.label}
+            <Show when={props.sort.sorted}>
+                {(sorted) => <span aria-hidden="true">{sorted() === "ascending" ? "↑" : "↓"}</span>}
+            </Show>
+        </button>
+    );
+}
 
 export function SettingsTable(props: {
     label: string;
@@ -37,6 +57,10 @@ export function SettingsTable(props: {
             wrapper.scrollTop = 0;
         }
     };
+    const sort_by = (sort: ColumnSort): void => {
+        sort.on_sort();
+        scroll_to_start();
+    };
     createEffect(() => props.filter, scroll_to_start, {defer: true});
 
     return (
@@ -55,27 +79,30 @@ export function SettingsTable(props: {
                                 <th
                                     class={["settings-table-header-cell", column.class]}
                                     scope="col"
-                                    aria-sort={column.sort?.sorted}
+                                    aria-sort={
+                                        column.sort?.sorted ?? column.second_sort?.sort.sorted
+                                    }
                                 >
                                     <Show when={column.sort} fallback={column.label}>
                                         {(sort) => (
-                                            <button
-                                                type="button"
-                                                class="settings-table-sort-button"
-                                                onClick={() => {
-                                                    sort().on_sort();
-                                                    scroll_to_start();
+                                            <SortButton
+                                                label={column.label}
+                                                sort={sort()}
+                                                on_click={() => {
+                                                    sort_by(sort());
                                                 }}
-                                            >
-                                                {column.label}
-                                                <Show when={sort().sorted}>
-                                                    {(sorted) => (
-                                                        <span aria-hidden="true">
-                                                            {sorted() === "ascending" ? "↑" : "↓"}
-                                                        </span>
-                                                    )}
-                                                </Show>
-                                            </button>
+                                            />
+                                        )}
+                                    </Show>
+                                    <Show when={column.second_sort}>
+                                        {(second) => (
+                                            <SortButton
+                                                label={second().label}
+                                                sort={second().sort}
+                                                on_click={() => {
+                                                    sort_by(second().sort);
+                                                }}
+                                            />
                                         )}
                                     </Show>
                                 </th>

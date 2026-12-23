@@ -297,8 +297,9 @@ span.settings-icon-button {
         margin: 0;
     }
 
-    /* A dot between two texts of the second line. */
-    .settings-table-row
+    /* A dot between two texts of the second line, which a person's row
+       has at its two ends. */
+    .settings-table-row:not(.user-row)
         > .settings-table-cell:not(
             :first-child,
             :empty,
