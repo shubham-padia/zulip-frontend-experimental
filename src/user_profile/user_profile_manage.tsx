@@ -183,20 +183,20 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                     <Show
                         when={user().is_bot}
                         fallback={
-                            <For each={profile_fields()}>
+                            <For each={profile_fields()} keyed={(field) => field.id}>
                                 {(field) => (
                                     <ProfileFieldInput
-                                        field={field}
+                                        field={field()}
                                         value={
-                                            edited_fields()[field.id] ??
-                                            user().profile_data[field.id]?.value ??
+                                            edited_fields()[field().id] ??
+                                            user().profile_data[field().id]?.value ??
                                             ""
                                         }
                                         disabled={false}
                                         on_change={(value) => {
                                             set_edited_fields((all) => ({
                                                 ...all,
-                                                [field.id]: value,
+                                                [field().id]: value,
                                             }));
                                         }}
                                     />

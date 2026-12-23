@@ -83,26 +83,26 @@ export function RealmDomainsDialog(props: {on_close: () => void}): JSX.Element {
                 ]}
                 has_rows
             >
-                <For each={domains()}>
+                <For each={domains()} keyed={(realm_domain) => realm_domain.domain}>
                     {(realm_domain) => {
                         const name_id = createUniqueId();
                         const subdomains_id = createUniqueId();
                         return (
                             <tr class="settings-table-row">
                                 <td id={name_id} class="settings-table-cell realm-domain-name">
-                                    {realm_domain.domain}
+                                    {realm_domain().domain}
                                 </td>
                                 <td class="settings-table-cell">
                                     <input
                                         id={subdomains_id}
                                         type="checkbox"
                                         class="field-checkbox settings-checkbox-input"
-                                        checked={realm_domain.allow_subdomains}
+                                        checked={realm_domain().allow_subdomains}
                                         aria-label={$t({defaultMessage: "Allow subdomains"})}
                                         aria-labelledby={`${subdomains_id} ${name_id}`}
                                         onChange={(event) => {
                                             const allow_subdomains = event.currentTarget.checked;
-                                            const {domain} = realm_domain;
+                                            const {domain} = realm_domain();
                                             void run(
                                                 async () => {
                                                     await update_realm_domain(
@@ -139,7 +139,7 @@ export function RealmDomainsDialog(props: {on_close: () => void}): JSX.Element {
                                                 async () => {
                                                     await remove_realm_domain(
                                                         account,
-                                                        realm_domain.domain,
+                                                        realm_domain().domain,
                                                     );
                                                 },
                                                 $t({defaultMessage: "Deleted successfully!"}),

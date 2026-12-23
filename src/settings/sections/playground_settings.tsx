@@ -278,13 +278,13 @@ export function PlaygroundSettings(): JSX.Element {
                         : $t({defaultMessage: "No playgrounds configured."})
                 }
             >
-                <For each={rows()}>
+                <For each={rows()} keyed={(playground) => playground.id}>
                     {(playground) => (
-                        <tr class="settings-table-row" data-playground-id={playground.id}>
-                            <td class="settings-table-cell">{playground.pygments_language}</td>
-                            <td class="settings-table-cell">{playground.name}</td>
+                        <tr class="settings-table-row" data-playground-id={playground().id}>
+                            <td class="settings-table-cell">{playground().pygments_language}</td>
+                            <td class="settings-table-cell">{playground().name}</td>
                             <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
-                                <span class="org-list-monospace">{playground.url_template}</span>
+                                <span class="org-list-monospace">{playground().url_template}</span>
                             </td>
                             <Show when={is_admin()}>
                                 <td class="settings-table-cell settings-table-actions-cell">
@@ -294,7 +294,7 @@ export function PlaygroundSettings(): JSX.Element {
                                             icon={TrashIcon}
                                             intent="danger"
                                             on_click={() => {
-                                                set_deleting(playground);
+                                                set_deleting(playground());
                                             }}
                                         />
                                     </div>

@@ -135,7 +135,7 @@ export function ProfileFieldsSection(): JSX.Element {
                 has_rows={fields().length > 0}
                 empty_message={$t({defaultMessage: "No custom profile fields configured."})}
             >
-                <For each={fields()}>
+                <For each={fields()} keyed={(field) => field.id}>
                     {(field, index) => (
                         <tr
                             class="settings-table-row profile-fields-row"
@@ -161,7 +161,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                             class="profile-field-move-handle"
                                             label={$t(
                                                 {defaultMessage: "Move {name}"},
-                                                {name: field.name},
+                                                {name: field().name},
                                             )}
                                             tooltip={$t({
                                                 defaultMessage:
@@ -175,21 +175,21 @@ export function ProfileFieldsSection(): JSX.Element {
                                             }}
                                         />
                                     </Show>
-                                    <span id={name_id(field.id)}>{field.name}</span>
+                                    <span id={name_id(field().id)}>{field().name}</span>
                                 </span>
                             </td>
                             <td class="settings-table-cell settings-table-cell-wrap profile-fields-hint-column settings-table-cell-line">
-                                {field.hint}
+                                {field().hint}
                             </td>
                             <td class="settings-table-cell settings-table-cell-wrap profile-fields-type-column">
-                                {field_type_name(state.settings_data, field.type)}
+                                {field_type_name(state.settings_data, field().type)}
                             </td>
                             <Show when={is_admin()}>
                                 <td class="settings-table-cell profile-fields-check-column settings-table-cell-control">
-                                    <Show when={can_display_in_profile_summary(field.type)}>
+                                    <Show when={can_display_in_profile_summary(field().type)}>
                                         <span
                                             data-tooltip={
-                                                summary_is_full_for(field)
+                                                summary_is_full_for(field())
                                                     ? summary_full_reason()
                                                     : undefined
                                             }
@@ -197,19 +197,19 @@ export function ProfileFieldsSection(): JSX.Element {
                                             <input
                                                 type="checkbox"
                                                 class="field-checkbox settings-checkbox-input profile-fields-checkbox"
-                                                id={`profile-field-${field.id}-display`}
+                                                id={`profile-field-${field().id}-display`}
                                                 aria-label={$t({
                                                     defaultMessage: "Display on user card",
                                                 })}
-                                                aria-labelledby={`profile-field-${field.id}-display ${name_id(field.id)}`}
-                                                checked={field.display_in_profile_summary}
-                                                disabled={summary_is_full_for(field)}
+                                                aria-labelledby={`profile-field-${field().id}-display ${name_id(field().id)}`}
+                                                checked={field().display_in_profile_summary}
+                                                disabled={summary_is_full_for(field())}
                                                 onChange={(event) => {
                                                     const checked = event.currentTarget.checked;
                                                     void save_status.run(async () => {
                                                         await update_profile_field(
                                                             account,
-                                                            field.id,
+                                                            field().id,
                                                             {
                                                                 display_in_profile_summary: checked,
                                                             },
@@ -220,7 +220,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                         </span>
                                         <label
                                             class="profile-fields-check-label"
-                                            for={`profile-field-${field.id}-display`}
+                                            for={`profile-field-${field().id}-display`}
                                         >
                                             {$t({defaultMessage: "Card"})}
                                         </label>
@@ -230,14 +230,14 @@ export function ProfileFieldsSection(): JSX.Element {
                                     <input
                                         type="checkbox"
                                         class="field-checkbox settings-checkbox-input profile-fields-checkbox"
-                                        id={`profile-field-${field.id}-required`}
+                                        id={`profile-field-${field().id}-required`}
                                         aria-label={$t({defaultMessage: "Required"})}
-                                        aria-labelledby={`profile-field-${field.id}-required ${name_id(field.id)}`}
-                                        checked={field.required}
+                                        aria-labelledby={`profile-field-${field().id}-required ${name_id(field().id)}`}
+                                        checked={field().required}
                                         onChange={(event) => {
                                             const checked = event.currentTarget.checked;
                                             void save_status.run(async () => {
-                                                await update_profile_field(account, field.id, {
+                                                await update_profile_field(account, field().id, {
                                                     required: checked,
                                                 });
                                             });
@@ -245,7 +245,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                     />
                                     <label
                                         class="profile-fields-check-label"
-                                        for={`profile-field-${field.id}-required`}
+                                        for={`profile-field-${field().id}-required`}
                                     >
                                         {$t({defaultMessage: "Required"})}
                                     </label>
@@ -256,7 +256,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                             icon={EditIcon}
                                             label={$t({defaultMessage: "Edit"})}
                                             on_click={() => {
-                                                set_dialog({kind: "edit", field_id: field.id});
+                                                set_dialog({kind: "edit", field_id: field().id});
                                             }}
                                         />
                                         <SettingsIconButton
@@ -264,7 +264,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                             intent="danger"
                                             label={$t({defaultMessage: "Delete"})}
                                             on_click={() => {
-                                                set_dialog({kind: "delete", field_id: field.id});
+                                                set_dialog({kind: "delete", field_id: field().id});
                                             }}
                                         />
                                     </span>
