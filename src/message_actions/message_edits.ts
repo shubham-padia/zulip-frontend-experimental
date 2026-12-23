@@ -40,6 +40,8 @@ export type MessageEdits = {
     // Whether a message's editor that now shows should take the focus:
     // once for each start, and not when its row comes back.
     take_focus: (message_id: number) => boolean;
+    // The editor that has the focus takes it again in the next feed.
+    keep_focus: () => void;
 };
 
 function create_message_edits(): MessageEdits {
@@ -80,6 +82,14 @@ function create_message_edits(): MessageEdits {
             }
             wants_focus = undefined;
             return true;
+        },
+        keep_focus() {
+            const row = document.activeElement
+                ?.closest(".message-edit-form")
+                ?.closest<HTMLElement>("[data-message-id]");
+            if (row !== null && row !== undefined) {
+                wants_focus = Number(row.dataset["messageId"]);
+            }
         },
     };
 }
