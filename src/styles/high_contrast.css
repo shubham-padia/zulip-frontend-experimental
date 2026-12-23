@@ -1,0 +1,54 @@
+/* The high contrast themes of Windows, which replace the app's colors
+   and drop its shadows. What the app shows only with a tint or a
+   shadow needs the system's own colors here. */
+
+@media (forced-colors: active) {
+    /* The current page, tab or option, and a button that is on. */
+    :is(
+        [aria-current]:not([aria-current="false"]),
+        [aria-pressed="true"],
+        [role="tab"][aria-selected="true"],
+        [role="option"][aria-selected="true"],
+        .settings-button-group-option:has(:checked)
+    ) {
+        &,
+        & * {
+            forced-color-adjust: none;
+            color: SelectedItemText !important;
+        }
+
+        background-color: SelectedItem !important;
+    }
+
+    .message-row.message-row-selected {
+        outline: 1px solid SelectedItem;
+        outline-offset: -1px;
+    }
+
+    /* Fields and menu items show the focus with their border or a
+       tint, which the system's colors replace. */
+    :is(
+        input,
+        textarea,
+        select,
+        [contenteditable],
+        [role^="menuitem"]
+    ):focus-visible {
+        outline: 2px solid Highlight !important;
+        outline-offset: 0;
+    }
+
+    .presence-dot {
+        forced-color-adjust: none;
+        box-shadow: inset 0 0 0 1.6px GrayText;
+    }
+
+    .presence-dot-idle {
+        box-shadow: inset 0 0 0 2.4px CanvasText;
+    }
+
+    .presence-dot-active {
+        background-color: CanvasText;
+        box-shadow: none;
+    }
+}

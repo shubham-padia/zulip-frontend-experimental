@@ -7,6 +7,7 @@ import {render} from "@solidjs/web";
 
 import {App} from "./app.tsx";
 // After the app's styles, so that the print rules win over them.
+import "./styles/high_contrast.css";
 import "./styles/print.css";
 import {install_dialog_focus_trap} from "./focus_trap.ts";
 import {set_language} from "./i18n.ts";
