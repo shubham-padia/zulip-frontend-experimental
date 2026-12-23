@@ -501,7 +501,7 @@ export function LinkifierSettings(): JSX.Element {
                                     </span>
                                 </td>
                             </Show>
-                            <td class="settings-table-cell settings-table-cell-wrap">
+                            <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
                                 <span class="linkifier-pattern-content">
                                     <Show when={can_drag() && !has_examples()}>
                                         <reorder.Handle
@@ -512,11 +512,11 @@ export function LinkifierSettings(): JSX.Element {
                                     <span class="org-list-monospace">{linkifier.pattern}</span>
                                 </span>
                             </td>
-                            <td class="settings-table-cell settings-table-cell-wrap">
+                            <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
                                 <span class="org-list-monospace">{linkifier.url_template}</span>
                             </td>
                             <Show when={has_examples()}>
-                                <td class="settings-table-cell linkifier-convert-cell">
+                                <td class="settings-table-cell linkifier-convert-cell settings-table-cell-wide-only">
                                     <input
                                         type="checkbox"
                                         class="field-checkbox settings-checkbox-input"
@@ -538,7 +538,7 @@ export function LinkifierSettings(): JSX.Element {
                                 </td>
                             </Show>
                             <Show when={is_admin()}>
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell settings-table-actions-cell">
                                     <div class="settings-table-actions">
                                         <SettingsIconButton
                                             label={$t({defaultMessage: "Edit"})}

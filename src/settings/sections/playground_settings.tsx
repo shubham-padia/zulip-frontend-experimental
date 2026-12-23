@@ -283,11 +283,11 @@ export function PlaygroundSettings(): JSX.Element {
                         <tr class="settings-table-row" data-playground-id={playground.id}>
                             <td class="settings-table-cell">{playground.pygments_language}</td>
                             <td class="settings-table-cell">{playground.name}</td>
-                            <td class="settings-table-cell settings-table-cell-wrap">
+                            <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
                                 <span class="org-list-monospace">{playground.url_template}</span>
                             </td>
                             <Show when={is_admin()}>
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell settings-table-actions-cell">
                                     <div class="settings-table-actions">
                                         <SettingsIconButton
                                             label={$t({defaultMessage: "Delete"})}

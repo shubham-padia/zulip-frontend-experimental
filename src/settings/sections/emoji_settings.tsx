@@ -399,7 +399,7 @@ export function EmojiSettings(): JSX.Element {
                                     </Show>
                                 </span>
                             </td>
-                            <td class="settings-table-cell">
+                            <td class="settings-table-cell settings-table-cell-control">
                                 <a
                                     class="emoji-settings-image-link"
                                     href={emoji().source_url}
@@ -416,7 +416,7 @@ export function EmojiSettings(): JSX.Element {
                             <td class="settings-table-cell">
                                 <EmojiAuthor author_id={emoji().author_id} />
                             </td>
-                            <td class="settings-table-cell">
+                            <td class="settings-table-cell settings-table-actions-cell">
                                 <div class="settings-table-actions">
                                     <SettingsIconButton
                                         label={$t({defaultMessage: "Deactivate"})}

@@ -9,9 +9,8 @@
     color: var(--color-text-muted);
 }
 
-/* As the web app, narrower windows leave out the users' emails, and
-   then when they were last active, so that names, roles and actions
-   fit. An invitation shows who can still use it, and until when. */
+/* As the web app, narrower windows leave out the users' emails, so
+   that names, roles and actions fit. An invitation shows who can still use it, and until when. */
 @container app (width < 66.133em) {
     .settings-email-column,
     .invites-invited-by-column,
@@ -20,20 +19,16 @@
     }
 }
 
-@container app (width < 38.4em) {
-    .people-last-active-column {
-        display: none;
-    }
-}
-
 /* An invitation's columns are tighter than others and its dates wrap,
    so that the table fits without scrolling sideways. */
-.invites-list
-    :is(.settings-table-header-cell, .settings-table-cell):not(
-        :first-child,
-        :last-child
-    ) {
-    padding-inline: 6px;
+@container app (width >= 38.4em) {
+    .invites-list
+        :is(.settings-table-header-cell, .settings-table-cell):not(
+            :first-child,
+            :last-child
+        ) {
+        padding-inline: 6px;
+    }
 }
 
 .invites-list .people-name-column {
@@ -42,16 +37,6 @@
 
 .settings-table-cell-wrap.invites-date-cell {
     min-width: calc(6.5em + 12px);
-}
-
-@container app (width < 38.4em) {
-    .invites-list .settings-table-cell-wrap:first-child {
-        min-width: calc(5em + 14px);
-    }
-
-    .settings-table-cell-wrap.invites-date-cell {
-        min-width: calc(6em + 12px);
-    }
 }
 
 .settings-actions-column {
