@@ -77,4 +77,24 @@ test.describe("tooltips", () => {
         await expect(tooltip).toHaveCount(1);
         await expect(tooltip).toHaveText("Hide left sidebar");
     });
+
+    test("a control shows its tooltip when a closing menu gives it the focus back", async ({
+        page,
+    }) => {
+        await page.goto("/#feed");
+        const banner = page.getByRole("banner");
+        const help = banner.getByRole("button", {name: "Help menu"});
+        const tooltip = page.getByRole("tooltip");
+        await help.focus();
+        // The shortcut opens another button's menu.
+        await page.keyboard.press("g");
+        const menu = page.getByRole("menu", {name: "Main menu"});
+        await expect(menu).toBeVisible();
+        await expect(tooltip).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+        await expect(help).toBeFocused();
+        await expect(tooltip).toBeVisible();
+        await expect(tooltip).toContainText("Help menu");
+    });
 });
