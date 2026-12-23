@@ -89,7 +89,7 @@ export function UserCardActions(props: {
 
     const invisible = (): boolean => !state.user_settings.presence_enabled;
     async function toggle_invisible(): Promise<void> {
-        await report_failure(state, actions.set_presence_enabled(invisible()));
+        await report_failure(state, actions.change_settings({presence_enabled: invisible()}));
     }
 
     // The profile has a URL of its own, but opens over an overlay as a

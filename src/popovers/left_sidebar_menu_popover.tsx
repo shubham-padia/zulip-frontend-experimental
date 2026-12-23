@@ -26,8 +26,8 @@ import {
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest, is_organization_admin} from "../state/permissions.ts";
 import type {
+    SettingsChange,
     StreamUnreadsCountDisplayPolicy,
-    ViewSettingsChange,
     WebChannelDefaultView,
 } from "../state/types.ts";
 
@@ -64,8 +64,8 @@ export function LeftSidebarMenuPopover(
     },
 ): JSX.Element {
     const {state, actions} = use_app();
-    const change = (settings: ViewSettingsChange): void => {
-        void report_failure(state, actions.update_view_settings(settings));
+    const change = (settings: SettingsChange): void => {
+        void report_failure(state, actions.change_settings(settings));
     };
     return (
         <Popover

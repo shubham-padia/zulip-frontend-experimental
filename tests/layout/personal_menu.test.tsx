@@ -112,7 +112,7 @@ describe("PersonalMenu", () => {
         const invisible_item = (): HTMLElement =>
             menu.querySelectorAll<HTMLElement>(".navbar-menu-item")[1]!;
         invisible_item().click();
-        expect(rendered.actions.calls).toEqual([["set_presence_enabled", false]]);
+        expect(rendered.actions.calls).toEqual([["change_settings", {presence_enabled: false}]]);
         expect(is_popover_open(menu)).toBe(false);
 
         rendered.update((draft) => {
@@ -121,7 +121,10 @@ describe("PersonalMenu", () => {
         open_menu(rendered);
         expect(labels(menu)[1]).toBe("Turn off invisible mode");
         invisible_item().click();
-        expect(rendered.actions.calls.at(-1)).toEqual(["set_presence_enabled", true]);
+        expect(rendered.actions.calls.at(-1)).toEqual([
+            "change_settings",
+            {presence_enabled: true},
+        ]);
     });
 
     it("opens the Set status dialog", () => {
