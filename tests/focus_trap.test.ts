@@ -2,7 +2,12 @@
 
 import {afterEach, describe, expect, it, vi} from "vitest";
 
-import {focusable_elements, install_dialog_focus_trap, trap_tab} from "../src/focus_trap.ts";
+import {
+    focusable_elements,
+    install_dialog_focus_trap,
+    stop_tab_at_ends,
+    trap_tab,
+} from "../src/focus_trap.ts";
 
 afterEach(() => {
     document.body.replaceChildren();
@@ -16,14 +21,14 @@ function make_container(html: string): HTMLElement {
     return container;
 }
 
-function press_tab(container: HTMLElement, shift = false): KeyboardEvent {
+function press_tab(container: HTMLElement, shift = false, on_tab = trap_tab): KeyboardEvent {
     const event = new KeyboardEvent("keydown", {key: "Tab", shiftKey: shift, cancelable: true});
     const target =
         document.activeElement instanceof HTMLElement ? document.activeElement : container;
     target.addEventListener(
         "keydown",
         (event_) => {
-            trap_tab(container, event_);
+            on_tab(container, event_);
         },
         {once: true},
     );
@@ -130,6 +135,50 @@ it("leaves Tab to a dialog opened inside the container", () => {
     expect(document.activeElement?.id).toBe("inner");
 });
 
+describe("stop_tab_at_ends", () => {
+    // jsdom has no layout, so the controls that show say where.
+    function show(...ids: string[]): void {
+        for (const id of ids) {
+            const element = document.querySelector<HTMLElement>(`#${id}`)!;
+            const rects: DOMRect[] = [new DOMRect(0, 0, 10, 10)];
+            element.getClientRects = () =>
+                Object.assign(rects, {item: (index: number) => rects[index] ?? null});
+        }
+    }
+
+    it("keeps Tab at the last control that shows, and Shift+Tab at the first", () => {
+        const container = make_container(`
+            <button id="first">First</button>
+            <button id="middle">Middle</button>
+            <button id="last">Last</button>
+            <button id="unrendered">Not rendered</button>
+            <button id="invisible" style="visibility: hidden">Invisible</button>
+        `);
+        show("first", "middle", "last", "invisible");
+        const press = (id: string, shift = false): boolean => {
+            document.querySelector<HTMLElement>(`#${id}`)!.focus();
+            return press_tab(container, shift, stop_tab_at_ends).defaultPrevented;
+        };
+        expect(press("last")).toBe(true);
+        expect(press("first", true)).toBe(true);
+        // The browser moves the focus in between.
+        expect(press("first")).toBe(false);
+        expect(press("middle")).toBe(false);
+        expect(press("middle", true)).toBe(false);
+        expect(press("last", true)).toBe(false);
+    });
+
+    it("leaves Tab to a menu that is open inside the container", () => {
+        const container = make_container(`
+            <button id="outer">Outer</button>
+            <div role="dialog"><button id="inner">Inner</button></div>
+        `);
+        show("outer", "inner");
+        document.querySelector<HTMLElement>("#inner")!.focus();
+        expect(press_tab(container, false, stop_tab_at_ends).defaultPrevented).toBe(false);
+    });
+});
+
 describe("install_dialog_focus_trap", () => {
     it("keeps Tab in the open dialog", () => {
         document.body.innerHTML = `
@@ -155,6 +204,16 @@ describe("install_dialog_focus_trap", () => {
         const after = new KeyboardEvent("keydown", {key: "Tab", bubbles: true, cancelable: true});
         document.activeElement!.dispatchEvent(after);
         expect(after.defaultPrevented).toBe(false);
+    });
+
+    it("leaves other keys alone", () => {
+        document.body.innerHTML = `<dialog open><button id="first">First</button></dialog>`;
+        const uninstall = install_dialog_focus_trap(document);
+        document.querySelector<HTMLElement>("#first")!.focus();
+        const event = new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true});
+        document.activeElement!.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(false);
+        uninstall();
     });
 
     it("leaves Tab alone without an open dialog", () => {
