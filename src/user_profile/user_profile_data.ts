@@ -15,7 +15,7 @@ import {
     can_manage_user_group,
 } from "../groups/group_permissions.ts";
 import {$t, intl} from "../i18n.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {find_channel, subscribed_channels} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, User, UserGroup} from "../state/types.ts";
 import {
@@ -137,13 +137,13 @@ function compare_by_name(a: {name: string}, b: {name: string}): number {
 export type UserChannels =
     {status: "loading" | "failed"} | {status: "loaded"; channels: ChannelInfo[]};
 
-// The channels the user is subscribed to, by name. The current
-// user's are the store's; others' must be fetched.
+// The channels the user is subscribed to, archived ones included, by
+// name. The current user's are the store's; others' must be fetched.
 export function user_channels(state: ProfileState, user_id: number): UserChannels {
     if (user_id === state.current_user_id) {
         return {
             status: "loaded",
-            channels: Object.values(state.channels).toSorted(compare_by_name),
+            channels: subscribed_channels(state).toSorted(compare_by_name),
         };
     }
     const subscriptions = state.user_subscriptions[user_id];
@@ -155,7 +155,7 @@ export function user_channels(state: ProfileState, user_id: number): UserChannel
     }
     const channels: ChannelInfo[] = [];
     for (const [channel_id, is_subscribed] of Object.entries(subscriptions.subscribed)) {
-        const channel = is_subscribed ? get_channel_info(state, Number(channel_id)) : undefined;
+        const channel = is_subscribed ? find_channel(state, Number(channel_id)) : undefined;
         if (channel !== undefined) {
             channels.push(channel);
         }

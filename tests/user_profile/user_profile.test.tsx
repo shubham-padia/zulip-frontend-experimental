@@ -7,7 +7,7 @@ import type {AppActions, AppState} from "../../src/state/types.ts";
 import {UserProfileOverlay} from "../../src/user_profile/user_profile.tsx";
 import {open_user_profile} from "../../src/user_profile/user_profile_request.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
-import {make_channel_info} from "../fixtures/example_channel.ts";
+import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 import {stub_fetch_routes, success_response} from "../fixtures/fetch.ts";
@@ -349,6 +349,20 @@ describe("Channels tab", () => {
             draft.user_subscriptions[8]!.status = "failed";
         });
         expect(text_of(".user-profile-list-empty")).toBe("Failed to load subscribed channels.");
+    });
+
+    it("lists archived channels", async () => {
+        const state = make_app_state();
+        state.archived_channels[21] = make_channel({
+            stream_id: 21,
+            name: "archive",
+            is_archived: true,
+        });
+        state.user_subscriptions[8] = {status: "loaded", subscribed: {9: true, 21: true}};
+        await render_profile("#user/8", {state});
+        tab("channels");
+        const names = [...(dialog()?.querySelectorAll(".user-profile-row-name") ?? [])];
+        expect(names.map((name) => name.textContent)).toEqual(["archive", "Denmark"]);
     });
 
     it("lets guests unsubscribe others where a channel's setting allows it", async () => {
