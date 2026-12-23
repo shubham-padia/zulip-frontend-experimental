@@ -40,3 +40,8 @@
     color: var(--color-text-settings-muted);
     text-decoration: line-through;
 }
+
+/* Red on every row would outweigh the names. */
+.member-table-remove:not(:hover, :focus-visible) {
+    color: var(--color-text-settings-muted);
+}
