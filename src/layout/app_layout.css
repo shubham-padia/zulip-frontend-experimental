@@ -188,6 +188,10 @@
 /* Below Zulip's md breakpoint, a phone's layout: the left sidebar is
    the screen of the Channels tab. */
 @container app (width < 51.2em) {
+    .app-layout {
+        --header-height: calc(var(--scaled-px) * 56);
+    }
+
     .app-body {
         position: relative;
         grid-template-columns: minmax(0, 1fr);

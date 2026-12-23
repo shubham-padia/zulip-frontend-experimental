@@ -61,6 +61,11 @@
     }
 }
 
+.phone-tabs .personal-avatar-navbar {
+    width: calc(var(--scaled-px) * 24);
+    height: calc(var(--scaled-px) * 24);
+}
+
 .phone-tab-count {
     position: absolute;
     inset-block-start: -3px;
