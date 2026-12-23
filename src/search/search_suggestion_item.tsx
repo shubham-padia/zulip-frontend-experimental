@@ -11,6 +11,7 @@ import type {NarrowTermContext} from "../narrow_terms.ts";
 import {parse_search_string} from "../narrow_terms.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
+import {is_current_user_guest} from "../state/permissions.ts";
 import {TopicLabel} from "../topic_label.tsx";
 
 import {SearchPillContent} from "./search_pill.tsx";
@@ -145,8 +146,14 @@ export function SearchSuggestionItem(props: {
     typed: TypedText;
     context: NarrowTermContext;
 }): JSX.Element {
+    const {state} = use_app();
     const description = (): SuggestionDescription | undefined =>
-        describe_suggestion(props.search_string, props.context, props.typed);
+        describe_suggestion(
+            props.search_string,
+            props.context,
+            props.typed,
+            !state.is_spectator && !is_current_user_guest(state),
+        );
     // A free text search alone is its description.
     const parts = (): SuggestionPart[] => {
         const [only, ...rest] = parse_search_string(props.search_string);
