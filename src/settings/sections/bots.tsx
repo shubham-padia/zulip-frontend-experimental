@@ -197,6 +197,11 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                 <BotserverConfig run={run} />
             </Show>
             <SettingsListHeader title={undefined}>
+                <SettingsFilterInput
+                    value={filter()}
+                    on_input={set_filter}
+                    label={$t({defaultMessage: "Filter bots"})}
+                />
                 <SettingsSelect
                     class="settings-bots-status-select"
                     value={active() ? "active" : "deactivated"}
@@ -208,11 +213,6 @@ function BotsSection(props: {page: "settings" | "organization"}): JSX.Element {
                     on_change={(value) => {
                         set_active(value === "active");
                     }}
-                />
-                <SettingsFilterInput
-                    value={filter()}
-                    on_input={set_filter}
-                    label={$t({defaultMessage: "Filter bots"})}
                 />
             </SettingsListHeader>
             <Show when={failure()}>
