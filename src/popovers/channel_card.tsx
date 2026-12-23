@@ -54,7 +54,7 @@ export function ChannelCard(
                     <Show when={!state.is_spectator}>
                         <PopoverMenuSeparator />
                         <PopoverMenuItem
-                            icon={<GearIcon class="popover-menu-item-icon" />}
+                            icon={GearIcon}
                             label={$t({defaultMessage: "Channel settings"})}
                             href={channel_settings_hash(state, shown_channel())}
                         />

@@ -49,7 +49,7 @@ export function ChannelMenuItems(props: {
                     when={props.data?.has_unread_messages}
                     fallback={
                         <PopoverMenuItem
-                            icon={<MarkAsUnreadIcon class="popover-menu-item-icon" />}
+                            icon={MarkAsUnreadIcon}
                             label={$t({
                                 defaultMessage: "Mark all messages as unread",
                             })}
@@ -66,7 +66,7 @@ export function ChannelMenuItems(props: {
                     }
                 >
                     <PopoverMenuItem
-                        icon={<MarkAsReadIcon class="popover-menu-item-icon" />}
+                        icon={MarkAsReadIcon}
                         label={$t({defaultMessage: "Mark all messages as read"})}
                         on_click={() => {
                             void report_failure(
@@ -82,7 +82,7 @@ export function ChannelMenuItems(props: {
             </Show>
             <Show when={props.data?.show_go_to_channel_feed}>
                 <PopoverMenuItem
-                    icon={<AllMessagesIcon class="popover-menu-item-icon" />}
+                    icon={AllMessagesIcon}
                     label={$t({defaultMessage: "Go to channel feed"})}
                     href={narrow_to_hash(
                         {kind: "channel", channel_id: props.channel.stream_id},
@@ -92,14 +92,14 @@ export function ChannelMenuItems(props: {
             </Show>
             <Show when={props.data?.show_go_to_list_of_topics}>
                 <PopoverMenuItem
-                    icon={<BulletedListIcon class="popover-menu-item-icon" />}
+                    icon={BulletedListIcon}
                     label={$t({defaultMessage: "Go to list of topics"})}
                     hotkey="Y"
                     href={channel_topic_list_hash(props.channel.stream_id, url_context)}
                 />
             </Show>
             <PopoverMenuItem
-                icon={<LinkIcon class="popover-menu-item-icon" />}
+                icon={LinkIcon}
                 label={$t({defaultMessage: "Copy link to channel"})}
                 on_click={() => {
                     void copy_conversation_link(
@@ -115,7 +115,7 @@ export function ChannelMenuItems(props: {
             <Show when={!state.is_spectator}>
                 <PopoverMenuSeparator />
                 <PopoverMenuItem
-                    icon={<GearIcon class="popover-menu-item-icon" />}
+                    icon={GearIcon}
                     label={$t({defaultMessage: "Channel settings"})}
                     href={channel_settings_hash(state, props.channel)}
                 />
@@ -124,13 +124,7 @@ export function ChannelMenuItems(props: {
                         <>
                             <Show when={!props.from_navbar}>
                                 <PopoverMenuItem
-                                    icon={
-                                        subscribed_channel().pin_to_top ? (
-                                            <UnpinIcon class="popover-menu-item-icon" />
-                                        ) : (
-                                            <PinIcon class="popover-menu-item-icon" />
-                                        )
-                                    }
+                                    icon={subscribed_channel().pin_to_top ? UnpinIcon : PinIcon}
                                     label={
                                         subscribed_channel().pin_to_top
                                             ? $t({
@@ -155,13 +149,7 @@ export function ChannelMenuItems(props: {
                                 />
                             </Show>
                             <PopoverMenuItem
-                                icon={
-                                    subscribed_channel().is_muted ? (
-                                        <BellRingIcon class="popover-menu-item-icon" />
-                                    ) : (
-                                        <BellOffIcon class="popover-menu-item-icon" />
-                                    )
-                                }
+                                icon={subscribed_channel().is_muted ? BellRingIcon : BellOffIcon}
                                 label={
                                     subscribed_channel().is_muted
                                         ? $t({defaultMessage: "Unmute channel"})
@@ -178,14 +166,14 @@ export function ChannelMenuItems(props: {
                                 }}
                             />
                             <PopoverMenuItem
-                                icon={<DismissIcon class="popover-menu-item-icon" />}
+                                icon={DismissIcon}
                                 label={$t({defaultMessage: "Unsubscribe"})}
                                 keep_open={props.channel.invite_only}
                                 on_click={props.on_unsubscribe}
                             />
                             <PopoverMenuSeparator />
                             <PopoverMenuItem
-                                icon={<PaletteIcon class="popover-menu-item-icon" />}
+                                icon={PaletteIcon}
                                 label={$t({defaultMessage: "Change color"})}
                                 keep_open
                                 on_click={props.on_change_color}

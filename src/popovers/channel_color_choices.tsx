@@ -52,7 +52,7 @@ export function ChannelColorChoices(props: {
             <PopoverMenuSeparator />
             <div class="channel-custom-color">
                 <PopoverMenuItem
-                    icon={<PaletteIcon class="popover-menu-item-icon" />}
+                    icon={PaletteIcon}
                     label={$t({defaultMessage: "Custom color"})}
                     keep_open
                     on_click={() => {

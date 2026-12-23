@@ -45,7 +45,7 @@ export function BuddyListPopover(props: PopoverFrame): JSX.Element {
             <Show when={can_invite_to_organization(state)}>
                 <PopoverMenuSeparator />
                 <PopoverMenuItem
-                    icon={<UserPlusIcon class="popover-menu-item-icon" />}
+                    icon={UserPlusIcon}
                     label={$t({defaultMessage: "Invite users to organization"})}
                     href={invite_hash}
                 />

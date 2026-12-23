@@ -209,7 +209,7 @@ export function ViewPopover(
                                     <PopoverMenuSeparator />
                                 </Show>
                                 <PopoverMenuItem
-                                    icon={<Icon class="popover-menu-item-icon" />}
+                                    icon={Icon}
                                     label={item_label(item, props.view)}
                                     on_click={() => {
                                         run(item);

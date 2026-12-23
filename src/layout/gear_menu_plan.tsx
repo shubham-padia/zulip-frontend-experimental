@@ -88,14 +88,7 @@ export function GearMenuPlanOffers(): JSX.Element {
                     <NavbarMenuLink
                         href={server_page_url(offer === "upgrade" ? "/upgrade/" : "/sponsorship/")}
                         external
-                        icon={
-                            <Show
-                                when={offer === "upgrade"}
-                                fallback={<HeartIcon class="popover-menu-item-icon" />}
-                            >
-                                <RocketIcon class="popover-menu-item-icon" />
-                            </Show>
-                        }
+                        icon={offer === "upgrade" ? RocketIcon : HeartIcon}
                         label={offer_label(offer)}
                     />
                 )}
@@ -132,7 +125,7 @@ export function GearMenuBillingItems(): JSX.Element {
                 <NavbarMenuLink
                     href={server_page_url("/billing/")}
                     external
-                    icon={<CreditCardIcon class="popover-menu-item-icon" />}
+                    icon={CreditCardIcon}
                     label={$t({defaultMessage: "Billing"})}
                 />
             </Show>
@@ -140,7 +133,7 @@ export function GearMenuBillingItems(): JSX.Element {
                 <NavbarMenuLink
                     href={SUPPORT_ZULIP_URL}
                     external
-                    icon={<HeartIcon class="popover-menu-item-icon" />}
+                    icon={HeartIcon}
                     label={$t({defaultMessage: "Support Zulip"})}
                 />
             </Show>
@@ -149,7 +142,7 @@ export function GearMenuBillingItems(): JSX.Element {
                 <NavbarMenuLink
                     href={server_page_url("/self-hosted-billing/")}
                     external
-                    icon={<RocketIcon class="popover-menu-item-icon" />}
+                    icon={RocketIcon}
                     label={$t({defaultMessage: "Plan management"})}
                     on_click={open_plan_management}
                 />
@@ -158,7 +151,7 @@ export function GearMenuBillingItems(): JSX.Element {
                 <NavbarMenuLink
                     href={server_page_url("/plans/")}
                     external
-                    icon={<RocketIcon class="popover-menu-item-icon" />}
+                    icon={RocketIcon}
                     label={$t({defaultMessage: "Plans and pricing"})}
                 />
             </Show>

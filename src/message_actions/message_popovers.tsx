@@ -73,7 +73,7 @@ function MenuContent(props: {
                                 {(item) => (
                                     <PopoverMenuItem
                                         class={`message-menu-${item().key}`}
-                                        icon={item().icon({class: "popover-menu-item-icon"})}
+                                        icon={item().icon}
                                         label={item().label}
                                         hotkey={item().hotkey}
                                         danger={item().danger === true}

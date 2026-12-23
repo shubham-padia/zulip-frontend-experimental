@@ -130,7 +130,7 @@ export function ScrollToTimePopover(
                 aria-label={choosing_date() ? $t({defaultMessage: "Scroll to"}) : undefined}
             >
                 <PopoverMenuItem
-                    icon={<ArrowUpToLineIcon class="popover-menu-item-icon" />}
+                    icon={ArrowUpToLineIcon}
                     label={$t({defaultMessage: "Oldest message"})}
                     on_click={() => {
                         void open_at_place({anchor: "oldest"});
@@ -139,7 +139,7 @@ export function ScrollToTimePopover(
                 <For each={suggestions()}>
                     {(suggestion) => (
                         <PopoverMenuItem
-                            icon={<CalendarIcon class="popover-menu-item-icon" />}
+                            icon={CalendarIcon}
                             label={suggestion.label}
                             on_click={() => {
                                 open_at(suggestion.message_id);
@@ -154,7 +154,7 @@ export function ScrollToTimePopover(
                     when={choosing_date()}
                     fallback={
                         <PopoverMenuItem
-                            icon={<CalendarSearchIcon class="popover-menu-item-icon" />}
+                            icon={CalendarSearchIcon}
                             label={$t({defaultMessage: "Custom"})}
                             keep_open
                             on_click={() => {

@@ -148,7 +148,7 @@ export function UserCardActions(props: {
                             >
                                 <PopoverMenuItem
                                     class="user-card-main-action"
-                                    icon={<SendDirectMessageIcon class="popover-menu-item-icon" />}
+                                    icon={SendDirectMessageIcon}
                                     label={$t({defaultMessage: "Message"})}
                                     full_name={$t({defaultMessage: "Send direct message"})}
                                     hotkey={is_sender_card() ? "Shift R" : undefined}
@@ -162,7 +162,7 @@ export function UserCardActions(props: {
                                 fallback={
                                     <PopoverMenuItem
                                         class="user-card-main-action"
-                                        icon={<AtSignIcon class="popover-menu-item-icon" />}
+                                        icon={AtSignIcon}
                                         label={$t({defaultMessage: "Copy mention"})}
                                         full_name={$t({
                                             defaultMessage: "Copy mention syntax",
@@ -176,7 +176,7 @@ export function UserCardActions(props: {
                                 {(shown_message) => (
                                     <PopoverMenuItem
                                         class="user-card-main-action"
-                                        icon={<AtSignIcon class="popover-menu-item-icon" />}
+                                        icon={AtSignIcon}
                                         label={$t({defaultMessage: "Mention"})}
                                         full_name={
                                             props.user.is_bot
@@ -208,7 +208,7 @@ export function UserCardActions(props: {
                         {(field) => (
                             <div class="user-card-long-text-field" role="none">
                                 <PopoverMenuItem
-                                    icon={<IdCardIcon class="popover-menu-item-icon" />}
+                                    icon={IdCardIcon}
                                     label={field.name}
                                     href={profile_href()}
                                     on_click={show_profile_over_overlay}
@@ -224,7 +224,7 @@ export function UserCardActions(props: {
                     </For>
                     <Show when={!state.is_spectator}>
                         <PopoverMenuItem
-                            icon={<UserIcon class="popover-menu-item-icon" />}
+                            icon={UserIcon}
                             label={
                                 is_me()
                                     ? $t({defaultMessage: "View your profile"})
@@ -235,12 +235,12 @@ export function UserCardActions(props: {
                         />
                         <Show when={is_me()}>
                             <PopoverMenuItem
-                                icon={<WrenchIcon class="popover-menu-item-icon" />}
+                                icon={WrenchIcon}
                                 label={$t({defaultMessage: "Edit your profile"})}
                                 href="#settings/profile"
                             />
                             <PopoverMenuItem
-                                icon={<SmileIcon class="popover-menu-item-icon" />}
+                                icon={SmileIcon}
                                 label={
                                     has_user_status(state, props.user.user_id)
                                         ? $t({defaultMessage: "Edit status"})
@@ -252,13 +252,7 @@ export function UserCardActions(props: {
                                 }}
                             />
                             <PopoverMenuItem
-                                icon={
-                                    invisible() ? (
-                                        <EyeIcon class="popover-menu-item-icon" />
-                                    ) : (
-                                        <EyeOffIcon class="popover-menu-item-icon" />
-                                    )
-                                }
+                                icon={invisible() ? EyeIcon : EyeOffIcon}
                                 label={
                                     invisible()
                                         ? $t({
@@ -277,7 +271,7 @@ export function UserCardActions(props: {
                         spectators. */}
                     <Show when={!state.is_spectator}>
                         <PopoverMenuItem
-                            icon={<UserGroupIcon class="popover-menu-item-icon" />}
+                            icon={UserGroupIcon}
                             label={
                                 is_me()
                                     ? $t({defaultMessage: "View messages with yourself"})
@@ -286,7 +280,7 @@ export function UserCardActions(props: {
                             href={dm_hash()}
                         />
                         <PopoverMenuItem
-                            icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                            icon={MessageSquareIcon}
                             label={$t({defaultMessage: "View messages sent"})}
                             href={sent_by_hash(dm_hash())}
                         />
@@ -296,13 +290,7 @@ export function UserCardActions(props: {
                         {/* As in Zulip, muting asks first, and
                             unmuting does not. */}
                         <PopoverMenuItem
-                            icon={
-                                is_muted() ? (
-                                    <EyeIcon class="popover-menu-item-icon" />
-                                ) : (
-                                    <EyeOffIcon class="popover-menu-item-icon" />
-                                )
-                            }
+                            icon={is_muted() ? EyeIcon : EyeOffIcon}
                             label={
                                 props.user.is_bot
                                     ? is_muted()
@@ -325,7 +313,7 @@ export function UserCardActions(props: {
                     <Show when={can_manage()}>
                         <PopoverMenuSeparator />
                         <PopoverMenuItem
-                            icon={<UserCogIcon class="popover-menu-item-icon" />}
+                            icon={UserCogIcon}
                             label={
                                 props.user.is_bot
                                     ? $t({defaultMessage: "Manage this bot"})
@@ -337,7 +325,7 @@ export function UserCardActions(props: {
                         />
                         <Show when={!props.user.is_active}>
                             <PopoverMenuItem
-                                icon={<UserPlusIcon class="popover-menu-item-icon" />}
+                                icon={UserPlusIcon}
                                 label={
                                     props.user.is_bot
                                         ? $t({defaultMessage: "Reactivate this bot"})

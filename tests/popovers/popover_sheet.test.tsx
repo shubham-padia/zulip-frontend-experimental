@@ -2,6 +2,7 @@ import {render} from "@solidjs/web";
 import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
+import {InfoIcon} from "../../src/icons.tsx";
 import {Popover, PopoverMenuItem} from "../../src/popovers/popover.tsx";
 import {end_popover, is_sheet_mode, place_popover} from "../../src/popovers/popover_sheet.ts";
 import {set_window_width, stub_media_queries} from "../fixtures/media_query.ts";
@@ -49,7 +50,7 @@ function open_popover(): {popover: () => HTMLElement | null; close: () => void} 
                         set_open(false);
                     }}
                 >
-                    <PopoverMenuItem icon={<span />} label="First" />
+                    <PopoverMenuItem icon={InfoIcon} label="First" />
                 </Popover>
             </Show>
         ),

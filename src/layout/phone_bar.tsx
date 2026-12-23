@@ -155,27 +155,27 @@ function AddMenu(props: {
             <Show when={props.on_new_message}>
                 {(on_new_message) => (
                     <NavbarMenuButton
-                        icon={<EditIcon class="popover-menu-item-icon" />}
+                        icon={EditIcon}
                         label={$t({defaultMessage: "New message"})}
                         on_click={on_new_message()}
                     />
                 )}
             </Show>
             <NavbarMenuButton
-                icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                icon={MessageSquareIcon}
                 label={$t({defaultMessage: "New direct message"})}
                 on_click={props.on_new_direct_message}
             />
             <Show when={can_create_channels(state)}>
                 <NavbarMenuLink
                     href={new_channel_hash}
-                    icon={<PlusIcon class="popover-menu-item-icon" />}
+                    icon={PlusIcon}
                     label={$t({defaultMessage: "New channel"})}
                 />
             </Show>
             <NavbarMenuLink
                 href={channels_tab_hash("available")}
-                icon={<HashtagIcon class="popover-menu-item-icon" />}
+                icon={HashtagIcon}
                 label={$t({defaultMessage: "Browse channels"})}
             />
         </NavbarMenu>
@@ -346,7 +346,7 @@ export function PhoneBar(props: {
                     >
                         {(narrow) => (
                             <NavbarMenuButton
-                                icon={<MoreVerticalIcon class="popover-menu-item-icon" />}
+                                icon={MoreVerticalIcon}
                                 label={
                                     narrow().kind === "topic"
                                         ? $t({defaultMessage: "Topic actions"})
@@ -363,7 +363,7 @@ export function PhoneBar(props: {
                     <Show when={props.user_list}>
                         {(user_list) => (
                             <NavbarMenuButton
-                                icon={<UsersIcon class="popover-menu-item-icon" />}
+                                icon={UsersIcon}
                                 label={$t({defaultMessage: "Users"})}
                                 on_click={() => {
                                     user_list().on_toggle();
@@ -373,7 +373,7 @@ export function PhoneBar(props: {
                     </Show>
                     <NavbarMenuLink
                         href="#settings"
-                        icon={<GearIcon class="popover-menu-item-icon" />}
+                        icon={GearIcon}
                         label={$t({defaultMessage: "Settings"})}
                     />
                 </NavbarMenu>

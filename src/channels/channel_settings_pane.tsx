@@ -263,7 +263,7 @@ export function ChannelSettingsPane(props: {
                         <Show when={can_edit()}>
                             <PopoverMenuItem
                                 class="channel-settings-edit-button"
-                                icon={<EditIcon class="popover-menu-item-icon" />}
+                                icon={EditIcon}
                                 label={$t({defaultMessage: "Edit channel name and description"})}
                                 on_click={() => {
                                     set_dialog("edit_name");
@@ -273,7 +273,7 @@ export function ChannelSettingsPane(props: {
                         <Show when={can_archive_channel(state, props.channel)}>
                             <PopoverMenuItem
                                 class="channel-settings-archive-button"
-                                icon={<ArchiveIcon class="popover-menu-item-icon" />}
+                                icon={ArchiveIcon}
                                 label={$t({defaultMessage: "Archive channel"})}
                                 danger
                                 on_click={() => {
@@ -284,7 +284,7 @@ export function ChannelSettingsPane(props: {
                         <Show when={can_unarchive()}>
                             <PopoverMenuItem
                                 class="channel-settings-unarchive-button"
-                                icon={<UnarchiveIcon class="popover-menu-item-icon" />}
+                                icon={UnarchiveIcon}
                                 label={$t({defaultMessage: "Unarchive channel"})}
                                 on_click={() => {
                                     set_dialog("unarchive");

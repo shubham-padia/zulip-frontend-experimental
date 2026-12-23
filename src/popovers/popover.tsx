@@ -15,6 +15,7 @@ import {For, Show, createEffect, onSettled, untrack} from "solid-js";
 
 import {trap_tab} from "../focus_trap.ts";
 import {is_typing_target} from "../hotkeys/hotkey_dispatcher.ts";
+import type {IconComponent} from "../icons.tsx";
 import {is_page_rtl} from "../layout/page_direction.ts";
 
 import {menu_focus_key, move_menu_focus} from "./menu_keys.ts";
@@ -331,7 +332,7 @@ export function MenuHotkey(props: {keys: string}): JSX.Element {
 }
 
 export function PopoverMenuItem(props: {
-    icon: JSX.Element;
+    icon: IconComponent;
     // Text, or text with markup, such as a name in bold.
     label: JSX.Element;
     // The whole name of an item whose label shortens it.
@@ -358,7 +359,7 @@ export function PopoverMenuItem(props: {
     ];
     const content = (): JSX.Element => (
         <>
-            {props.icon}
+            {props.icon({class: "popover-menu-item-icon"})}
             <span dir="auto" class="popover-menu-item-label">
                 {props.label}
             </span>
