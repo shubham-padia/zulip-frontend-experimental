@@ -370,10 +370,11 @@ export function improve_mention_selection_range(range: Range): void {
 function improve_katex_selection_range(range: Range): void {
     const start_element = get_nearest_html_element(range.startContainer);
     const end_element = get_nearest_html_element(range.endContainer);
-    if (start_element === null || end_element === null) {
-        return;
-    }
-    if (end_element.closest(".katex") === null && start_element.closest(".katex") === null) {
+    if (
+        start_element === null ||
+        end_element === null ||
+        (end_element.closest(".katex") === null && start_element.closest(".katex") === null)
+    ) {
         return;
     }
     expand_range_based_on_katex_parent(start_element, true, range);
@@ -393,6 +394,7 @@ function maybe_update_range_for_code_blocks(range: Range, event: CopyEvent): boo
         return false;
     }
     const clone = start.cloneNode(false);
+    /* v8 ignore next -- @preserve cloneNode's type does not say that it keeps the element's. */
     if (!(clone instanceof HTMLElement)) {
         return false;
     }

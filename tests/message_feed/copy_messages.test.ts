@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 
-import {describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import type {CopyContext} from "../../src/message_feed/copy_messages.ts";
-import {copy_handler, get_plain_text_for_copy_div} from "../../src/message_feed/copy_messages.ts";
+import {
+    copy_context,
+    copy_handler,
+    get_plain_text_for_copy_div,
+    install_copy_handler,
+    selected_message_ids,
+} from "../../src/message_feed/copy_messages.ts";
 import type {Message} from "../../src/state/types.ts";
-import {make_channel_message} from "../fixtures/example_message.ts";
+import {make_app_state} from "../fixtures/app_state.ts";
+import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
 
 // As zulip/zulip's web/tests/copy_messages.test.cjs and
 // web/e2e-tests/copy-messages.test.ts (Apache-2.0).
@@ -151,7 +158,7 @@ function content_of(feed: HTMLElement, id: number): Element {
 
 type Copied = {handled: boolean; html: string; text: string};
 
-function copy(range: Range, feed: HTMLElement): Copied {
+function copy(range: Range, feed: HTMLElement, copy_from = context): Copied {
     const selection = window.getSelection();
     if (selection === null) {
         throw new Error("No selection");
@@ -168,13 +175,16 @@ function copy(range: Range, feed: HTMLElement): Copied {
             },
         },
         feed,
-        context,
+        copy_from,
     );
     return {handled, html: data.get("text/html") ?? "", text: data.get("text/plain") ?? ""};
 }
 
 function copy_messages(start: number, end: number): Copied {
-    const feed = make_feed();
+    return copy_messages_of(make_feed(), start, end);
+}
+
+function copy_messages_of(feed: HTMLElement, start: number, end: number): Copied {
     const range = document.createRange();
     range.setStartBefore(content_of(feed, start));
     range.setEndAfter(content_of(feed, end));
@@ -277,5 +287,373 @@ describe("copy_handler", () => {
         const copied = copy(range, feed);
         expect(copied.handled).toBe(true);
         expect(copied_lines(copied.html)).toEqual(["Desdemona:", "copy paste test C"]);
+    });
+});
+
+// Sets the content of one message of the feed.
+function show_content(feed: HTMLElement, id: number, html: string): Element {
+    const content = content_of(feed, id);
+    content.innerHTML = html;
+    return content;
+}
+
+function text_in(element: Element | null | undefined): Text {
+    const text = element?.firstChild;
+    if (!(text instanceof Text)) {
+        throw new TypeError("Expected text");
+    }
+    return text;
+}
+
+// The part of a message that is selected once the browser copies it.
+function selected_html(): string {
+    const fragment = window.getSelection()?.getRangeAt(0).cloneContents();
+    const div = document.createElement("div");
+    div.append(...(fragment?.childNodes ?? []));
+    return div.innerHTML;
+}
+
+describe("a selection within one message", () => {
+    it("grows to whole mentions", () => {
+        const feed = make_feed();
+        const content = show_content(
+            feed,
+            3,
+            '<p><span class="user-mention" data-user-id="8">@King Hamlet</span> and ' +
+                '<span class="user-group-mention" data-user-group-id="5">@support</span></p>',
+        );
+        const range = document.createRange();
+        range.setStart(text_in(content.querySelector(".user-mention")), 4);
+        range.setEnd(text_in(content.querySelector(".user-group-mention")), 3);
+        expect(copy(range, feed).handled).toBe(false);
+        expect(selected_html()).toBe(content.querySelector("p")?.innerHTML);
+    });
+
+    it("grows to whole inline math", () => {
+        const feed = make_feed();
+        const math = (tex: string): string =>
+            `<span class="katex"><span class="katex-mathml">${tex}</span>` +
+            `<span class="katex-html"><span>${tex}</span></span></span>`;
+        const content = show_content(feed, 3, `<p>${math("a+b")} or ${math("c+d")}</p>`);
+        const parts = content.querySelectorAll(":scope .katex-html > span");
+        const range = document.createRange();
+        range.setStart(text_in(parts[0]), 1);
+        range.setEnd(text_in(parts[1]), 1);
+        expect(copy(range, feed).handled).toBe(false);
+        expect(selected_html()).toBe(`${math("a+b")} or ${math("c+d")}`);
+    });
+
+    it("grows to whole math blocks", () => {
+        const feed = make_feed();
+        const block =
+            '<span class="katex-display"><span class="katex">' +
+            '<span class="katex-mathml">x</span><span class="katex-html">x + 1</span></span></span>';
+        const content = show_content(feed, 3, `<p>${block}</p>`);
+        const text = text_in(content.querySelector(".katex-html"));
+        const range = document.createRange();
+        range.setStart(text, 1);
+        range.setEnd(text, 3);
+        copy(range, feed);
+        expect(selected_html()).toContain('<span class="katex-mathml">x</span>');
+        expect(selected_html()).toContain("x + 1");
+    });
+
+    it("grows to whole times, and keeps their date for pasting", () => {
+        const feed = make_feed();
+        const time = (datetime: string, shown: string): string =>
+            `<time datetime="${datetime}"><span class="timestamp-content-wrapper">` +
+            `<i class="icon"></i>${shown}</span></time>`;
+        const content = show_content(
+            feed,
+            3,
+            `<p>${time("2026-01-02T03:04:00Z", "Jan 2")} to ${time("2026-01-03T03:04:00Z", "Jan 3")}</p>`,
+        );
+        const wrappers = content.querySelectorAll(".timestamp-content-wrapper");
+        const range = document.createRange();
+        range.setStart(wrappers[0]!.lastChild!, 2);
+        range.setEnd(wrappers[1]!.lastChild!, 2);
+        expect(copy(range, feed).handled).toBe(false);
+        expect(selected_html()).toContain(
+            '<span data-datetime="2026-01-02T03:04:00Z">Jan 2</span>',
+        );
+        expect(selected_html()).toContain(
+            '<span data-datetime="2026-01-03T03:04:00Z">Jan 3</span>',
+        );
+    });
+
+    it("copies part of a code block as a code block of its language", () => {
+        const feed = make_feed();
+        const content = show_content(
+            feed,
+            3,
+            '<div class="codehilite" data-code-language="Python"><pre><code>' +
+                '<span class="k">def</span> <span class="nf">func</span></code></pre></div>',
+        );
+        const range = document.createRange();
+        range.setStart(text_in(content.querySelector(".k")), 0);
+        range.setEnd(text_in(content.querySelector(".nf")), 4);
+        const copied = copy(range, feed);
+        expect(copied.handled).toBe(true);
+        expect(copied.html).toBe(
+            '<div class="codehilite" data-code-language="Python"><pre><code>' +
+                '<span class="k">def</span> <span class="nf">func</span></code></pre></div>',
+        );
+    });
+
+    it("leaves a selection that ends outside the code block to the browser", () => {
+        const feed = make_feed();
+        const content = show_content(
+            feed,
+            3,
+            '<div class="codehilite"><pre><code><span class="k">def</span></code></pre></div>' +
+                "<p>after</p>",
+        );
+        const range = document.createRange();
+        range.setStart(text_in(content.querySelector(".k")), 0);
+        range.setEnd(text_in(content.querySelector("p")), 2);
+        expect(copy(range, feed).handled).toBe(false);
+    });
+});
+
+describe("a selection across messages", () => {
+    it("marks a cut that is not in a paragraph", () => {
+        const feed = make_feed();
+        const start = show_content(feed, 3, "<ul><li>first</li><li>second</li></ul>");
+        const end = show_content(feed, 4, "<ul><li>third</li><li>fourth</li></ul>");
+        const range = document.createRange();
+        range.setStart(text_in(start.querySelectorAll("li")[1]), 3);
+        range.setEnd(text_in(end.querySelector("li")), 3);
+        expect(copy(range, feed).html).toBe(
+            "<b>Desdemona: </b><span>...</span><ul><li>ond</li></ul>" +
+                "<p></p><b>Desdemona: </b><ul><li>thi</li></ul><span>...</span>",
+        );
+    });
+
+    it("puts a /me message on lines of its own", () => {
+        const feed = make_feed();
+        const content = content_of(feed, 4);
+        content.className = "message-status-text";
+        content.textContent = "waves";
+        const range = document.createRange();
+        range.setStartBefore(content_of(feed, 3));
+        range.setEndAfter(content);
+        expect(copy(range, feed).html).toContain(
+            '<b>Desdemona: </b><div><div class="message-status-text">waves</div></div>',
+        );
+    });
+
+    it("marks a cut at the end when only the end of the message is left out", () => {
+        const feed = make_feed();
+        const range = document.createRange();
+        // Starts after the content of the message before.
+        range.setStartAfter(content_of(feed, 3));
+        range.setEnd(text_in(content_of(feed, 4).querySelector("p")), 4);
+        expect(copied_lines(copy(range, feed).html)).toEqual(["Desdemona:", "copy..."]);
+    });
+
+    it("leaves out the date where the header shows none", () => {
+        const feed = make_feed();
+        const range = document.createRange();
+        range.setStartBefore(content_of(feed, 2));
+        range.setEndAfter(content_of(feed, 3));
+        const copied = copy(range, feed, {...context, recipient_date: () => ""});
+        expect(copied_lines(copied.html)).toContain("Verona > copy-paste-topic #1");
+    });
+
+    it("skips messages that are gone", () => {
+        const feed = make_feed();
+        const range = document.createRange();
+        range.setStartBefore(content_of(feed, 3));
+        range.setEndAfter(content_of(feed, 5));
+        const copied = copy(range, feed, {
+            ...context,
+            message: (message_id) => (message_id === 4 ? undefined : messages.get(message_id)),
+        });
+        expect(copied_lines(copied.html)).toEqual([
+            "Desdemona:",
+            "copy paste test C",
+            "Desdemona:",
+            "copy paste test E",
+        ]);
+    });
+
+    it("leaves a selection without message content to the browser", () => {
+        const feed = make_feed();
+        const senders = feed.querySelectorAll(".message-sender");
+        const range = document.createRange();
+        range.setStartAfter(content_of(feed, 3));
+        range.setEndAfter(senders[3]!);
+        expect(copy(range, feed).handled).toBe(false);
+    });
+});
+
+// Firefox before version 147 selects several ranges around what can
+// not be selected. jsdom, like Chrome, only ever keeps one.
+describe("a selection of several ranges", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    function select_ranges(ranges: Range[]): Selection {
+        const selection = window.getSelection()!;
+        vi.spyOn(selection, "rangeCount", "get").mockReturnValue(ranges.length);
+        vi.spyOn(selection, "getRangeAt").mockImplementation((index) => ranges[index]!);
+        vi.spyOn(selection, "isCollapsed", "get").mockReturnValue(ranges.length === 0);
+        return selection;
+    }
+
+    function range_between(
+        start: Node,
+        start_offset: number,
+        end: Node,
+        end_offset: number,
+    ): Range {
+        const range = document.createRange();
+        range.setStart(start, start_offset);
+        range.setEnd(end, end_offset);
+        return range;
+    }
+
+    function copy_selection(feed: HTMLElement): Copied {
+        const data = new Map<string, string>();
+        const handled = copy_handler(
+            {clipboardData: {setData: (format, value) => void data.set(format, value)}},
+            feed,
+            context,
+        );
+        return {handled, html: data.get("text/html") ?? "", text: data.get("text/plain") ?? ""};
+    }
+
+    it("copies the first and last messages whole", () => {
+        const feed = make_feed();
+        const texts = [3, 4, 5].map((id) => text_in(content_of(feed, id).querySelector("p")));
+        const ranges = [
+            range_between(texts[0]!, 5, texts[0]!, 10),
+            range_between(texts[1]!, 0, texts[1]!, 5),
+            range_between(texts[2]!, 0, texts[2]!, 4),
+        ];
+        select_ranges(ranges);
+        const copied = copy_selection(feed);
+        expect(copied.handled).toBe(true);
+        expect(copied_lines(copied.html)).toEqual([
+            "Desdemona:",
+            "copy paste test C",
+            "Desdemona:",
+            "copy paste test D",
+            "Desdemona:",
+            "copy paste test E",
+        ]);
+        // The selection grows at its two ends only.
+        expect(ranges[0]?.toString()).toBe("copy paste");
+        expect(ranges[1]?.toString()).toBe("copy ");
+        expect(ranges[2]?.toString()).toBe("copy paste test E");
+    });
+
+    it("copies the only message whole", () => {
+        const feed = make_feed();
+        const text = text_in(content_of(feed, 5).querySelector("p"));
+        const below = document.createElement("div");
+        feed.append(below);
+        // The selection ends below the feed's last message.
+        select_ranges([range_between(text, 0, text, 4), range_between(text, 5, below, 0)]);
+        expect(copied_lines(copy_selection(feed).html)).toEqual([
+            "Desdemona:",
+            "copy paste test E",
+        ]);
+    });
+
+    it("ignores ranges outside the feed", () => {
+        const feed = make_feed();
+        const outside = document.createElement("p");
+        outside.textContent = "outside";
+        document.body.prepend(outside);
+        const text = text_in(content_of(feed, 3).querySelector("p"));
+        const selection = select_ranges([
+            range_between(text_in(outside), 0, text_in(outside), 3),
+            range_between(text, 0, text, 4),
+        ]);
+        expect(selected_message_ids(selection, feed)).toEqual([3]);
+    });
+
+    it("leaves ranges in the opposite order to the browser", () => {
+        const feed = make_feed();
+        const first = text_in(content_of(feed, 3).querySelector("p"));
+        const last = text_in(content_of(feed, 4).querySelector("p"));
+        select_ranges([range_between(last, 0, last, 4), range_between(first, 0, first, 4)]);
+        expect(copy_selection(feed).handled).toBe(false);
+    });
+
+    it("leaves an empty selection to the browser", () => {
+        const feed = make_feed();
+        const selection = select_ranges([]);
+        expect(copy_selection(feed).handled).toBe(false);
+        expect(selected_message_ids(selection, feed)).toEqual([]);
+    });
+});
+
+describe("selected_message_ids", () => {
+    function select(range: Range): Selection {
+        const selection = window.getSelection()!;
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return selection;
+    }
+
+    it("lists the messages whose content is selected", () => {
+        const feed = make_feed();
+        const range = document.createRange();
+        range.setStartAfter(content_of(feed, 2));
+        range.setEndAfter(content_of(feed, 4));
+        expect(selected_message_ids(select(range), feed)).toEqual([3, 4]);
+    });
+
+    it("lists none where no message is selected", () => {
+        const feed = make_feed();
+        const range = document.createRange();
+        range.selectNodeContents(feed.querySelector(":scope .recipient-header")!);
+        expect(selected_message_ids(select(range), feed)).toEqual([]);
+        expect(copy(range, feed).handled).toBe(false);
+    });
+});
+
+describe("copy_context", () => {
+    const state = make_app_state({
+        messages: {
+            1: make_channel_message({id: 1, stream_id: 9, topic: "lunch"}),
+            2: make_channel_message({id: 2, stream_id: 9, topic: ""}),
+            3: make_channel_message({id: 3, stream_id: 404, topic: "lunch"}),
+            4: make_direct_message({id: 4, recipient_ids: [8, 11]}),
+        },
+    });
+    const app_context = copy_context(state, (message_id) => `date of ${message_id}`);
+
+    it("names each kind of conversation", () => {
+        const recipient_text = (id: number): string =>
+            app_context.recipient_text(app_context.message(id)!);
+        expect(recipient_text(1)).toBe("Denmark > lunch");
+        expect(recipient_text(2)).toBe("Denmark > general chat");
+        expect(recipient_text(3)).toBe(" > lunch");
+        expect(recipient_text(4)).toBe("You and King Hamlet");
+        expect(app_context.recipient_date(1)).toBe("date of 1");
+    });
+});
+
+describe("install_copy_handler", () => {
+    function copy_event(): Event {
+        const event = new Event("copy", {bubbles: true, cancelable: true});
+        Object.defineProperty(event, "clipboardData", {value: {setData: vi.fn()}});
+        document.dispatchEvent(event);
+        return event;
+    }
+
+    it("handles copies of the feed until it is removed", () => {
+        const feed = make_feed();
+        const remove = install_copy_handler(feed, context);
+        copy_messages_of(feed, 3, 3);
+        expect(copy_event().defaultPrevented).toBe(false);
+        copy_messages_of(feed, 3, 4);
+        expect(copy_event().defaultPrevented).toBe(true);
+        remove();
+        expect(copy_event().defaultPrevented).toBe(false);
     });
 });
