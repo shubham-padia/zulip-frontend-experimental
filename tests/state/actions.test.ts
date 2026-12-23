@@ -3411,6 +3411,54 @@ describe("message edits, moves and deletes", () => {
             expect(state.unread_message_ids).toEqual({});
         });
 
+        it("keeps what changed again before the server answers", async () => {
+            const {state, actions} = setup(read_state());
+            const answers: ((response: Response) => void)[] = [];
+            const fetch_mock = vi.fn<typeof fetch>(
+                async () =>
+                    new Promise((resolve) => {
+                        answers.push(resolve);
+                    }),
+            );
+            vi.stubGlobal("fetch", fetch_mock);
+            async function wait_for_request(): Promise<void> {
+                await vi.waitFor(() => {
+                    expect(answers).toHaveLength(1);
+                });
+            }
+            async function answer([status, body]: [number, unknown]): Promise<void> {
+                await wait_for_request();
+                answers.shift()!(Response.json(body, {status}));
+            }
+
+            const refused = expect(actions.mark_as_unread_from(feed, 31)).rejects.toThrow();
+            await wait_for_request();
+            const reading = actions.mark_as_read([32]);
+            await answer(error_reply("BAD_REQUEST"));
+            await refused;
+            await answer(success());
+            await reading;
+            expect(state.unread_message_ids).toEqual({});
+
+            add_unread(state, 31, {conversation: "8"});
+            add_unread(state, 32, {stream_id: 9, topic: "lunch"});
+            const reading_both = actions.mark_as_read([31, 32]);
+            await wait_for_request();
+            const marking = actions.mark_as_unread_from(feed, 32);
+            await answer(success());
+            await answer(success());
+            await Promise.all([reading_both, marking]);
+            expect(Object.keys(state.unread_message_ids)).toEqual(["32"]);
+            expect(
+                requests_of(fetch_mock).map(({params}) => [params["op"], params["messages"]]),
+            ).toEqual([
+                ["remove", "[31,32]"],
+                ["add", "[32]"],
+                ["add", "[31,32]"],
+                ["remove", "[32]"],
+            ]);
+        });
+
         it("has nothing to send for messages it cannot mark", async () => {
             const state = read_state();
             // One the client does not know, and one in a channel the
