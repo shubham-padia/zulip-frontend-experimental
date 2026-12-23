@@ -559,7 +559,7 @@ export function MessageEditForm(props: {
                     when={!read_only()}
                     fallback={
                         <Button
-                            variant="quiet"
+                            variant="secondary"
                             size="small"
                             class="message-edit-close"
                             onClick={cancel}
