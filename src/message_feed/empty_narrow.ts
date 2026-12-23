@@ -148,6 +148,21 @@ function no_search_results_title(ctx: BannerContext): PickedBanner {
         : no_search_results();
 }
 
+// Whether the terms are the search for reactions to the user's own
+// messages, which the web app calls Reactions.
+function is_reactions_to_own_messages(
+    terms: readonly NarrowCanonicalTerm[],
+    state: AppState,
+): boolean {
+    const types = sorted_term_types(terms);
+    return (
+        types.length === 2 &&
+        types[0] === "sender" &&
+        types[1] === "has-reaction" &&
+        positive_terms(terms, "sender")[0]?.operand === state.current_user_id
+    );
+}
+
 function default_banner(state: AppState): PickedBanner {
     return {
         title: [$t({defaultMessage: "There are no messages here."})],
@@ -242,13 +257,7 @@ function multi_term_banner(
             return default_banner(ctx.state);
         }
     }
-    const types = sorted_term_types(terms);
-    if (
-        types.length === 2 &&
-        types[0] === "sender" &&
-        types[1] === "has-reaction" &&
-        positive_terms(terms, "sender")[0]?.operand === state.current_user_id
-    ) {
+    if (is_reactions_to_own_messages(terms, state)) {
         return {
             title: [$t({defaultMessage: "None of your messages have emoji reactions yet."})],
             description: $t_parts<BannerPart>(
@@ -261,11 +270,16 @@ function multi_term_banner(
 }
 
 // Why the user may not send direct messages to user_ids, if they may
-// not, as the web app's dm_permission_error_banner.
-function dm_permission_error_banner(
-    user_ids: readonly number[],
-    state: AppState,
-): PickedBanner | undefined {
+// not, as they do not exist or as the web app's
+// dm_permission_error_banner.
+function dm_error_banner(user_ids: readonly number[], state: AppState): PickedBanner | undefined {
+    const missing_count = user_ids.filter((user_id) => state.users[user_id] === undefined).length;
+    if (missing_count === 1 && user_ids.length === 1) {
+        return {title: [$t({defaultMessage: "This user does not exist!"})]};
+    }
+    if (missing_count > 0) {
+        return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
+    }
     const error = dm_permission_error(user_ids, state);
     if (error === undefined) {
         return undefined;
@@ -280,17 +294,11 @@ function dm_permission_error_banner(
 }
 
 function dm_banner(user_ids: readonly number[], state: AppState): PickedBanner {
+    const error_banner = dm_error_banner(user_ids, state);
+    if (error_banner !== undefined) {
+        return error_banner;
+    }
     const users = user_ids.map((user_id) => state.users[user_id]);
-    if (users.length === 1 && users[0] === undefined) {
-        return {title: [$t({defaultMessage: "This user does not exist!"})]};
-    }
-    if (users.includes(undefined)) {
-        return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
-    }
-    const permission_error = dm_permission_error_banner(user_ids, state);
-    if (permission_error !== undefined) {
-        return permission_error;
-    }
     const [user] = users;
     if (users.length === 1 && user !== undefined) {
         if (user.user_id === state.current_user_id) {
@@ -469,19 +477,12 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
             };
         }
         case "dm-including": {
-            const users = term.operand.map((user_id) => state.users[user_id]);
-            if (users.length === 1 && users[0] === undefined) {
-                return {title: [$t({defaultMessage: "This user does not exist!"})]};
-            }
-            const people = users.filter((user) => user !== undefined);
-            if (people.length < users.length) {
-                return {title: [$t({defaultMessage: "One or more of these users do not exist!"})]};
-            }
             // Other conversations with these users may have messages.
-            const permission_error = dm_permission_error_banner(term.operand, state);
-            if (permission_error !== undefined) {
-                return permission_error;
+            const error_banner = dm_error_banner(term.operand, state);
+            if (error_banner !== undefined) {
+                return error_banner;
             }
+            const people = term.operand.flatMap((user_id) => state.users[user_id] ?? []);
             if (people.length === 1 && people[0]?.user_id === state.current_user_id) {
                 return {
                     title: [
@@ -607,7 +608,6 @@ function may_have_incomplete_message_history(
                 (!term.negated || term.operator === "search" || term.operator === "has"),
         );
     const is_terms = positive_terms(terms, "is");
-    const types = sorted_term_types(terms);
     return !(
         is_terms[0]?.operand === "dm" ||
         has_operator("dm") ||
@@ -615,10 +615,7 @@ function may_have_incomplete_message_history(
         has_operator("channel") ||
         has_operator("channels") ||
         (is_terms.length > 0 && is_terms.every((term) => term.operand !== "resolved")) ||
-        (types.length === 2 &&
-            types[0] === "sender" &&
-            types[1] === "has-reaction" &&
-            positive_terms(terms, "sender")[0]?.operand === state.current_user_id)
+        is_reactions_to_own_messages(terms, state)
     );
 }
 
