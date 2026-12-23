@@ -108,6 +108,18 @@ function emoji(app: RenderedApp, section: number, index: number): HTMLElement {
 }
 
 describe("EmojiPicker", () => {
+    it("takes the focus itself on a touch screen", async () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({matches: query.includes("hover: none")}));
+        const {app, closes} = await setup();
+        const picker = app.container.querySelector(".emoji-picker")!;
+        expect(document.activeElement).toBe(picker);
+        press(picker, "ArrowDown");
+        expect(document.activeElement!.closest(".emoji-picker-map")).not.toBeNull();
+        press(document.activeElement!, "Escape");
+        expect(closes()).toBe(1);
+        app.dispose();
+    });
+
     it("shows the catalog by category, with frequently used emoji first", async () => {
         const {app, filter} = await setup();
         expect(document.activeElement).toBe(filter);

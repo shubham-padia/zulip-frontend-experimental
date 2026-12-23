@@ -196,8 +196,11 @@ export function EmojiPicker(props: {
 
     onSettled(() => {
         // As in the web app, a touch screen's keyboard does not open
-        // over the picker until the user asks for the filter.
-        if (!is_touch_screen()) {
+        // over the picker until the user asks for the filter. The picker
+        // itself takes the focus then, so that its keys work.
+        if (is_touch_screen()) {
+            root!.focus({preventScroll: true});
+        } else {
             filter!.focus();
         }
         const on_pointerdown = (event: PointerEvent): void => {
@@ -219,6 +222,7 @@ export function EmojiPicker(props: {
             class="emoji-picker"
             role="dialog"
             aria-label={$t({defaultMessage: "Emoji picker"})}
+            tabindex="-1"
             onKeyDown={(event) => {
                 // As in the web app, the key that opens a message's
                 // picker closes it, but in a search, which it is part of.
@@ -227,6 +231,9 @@ export function EmojiPicker(props: {
                     event.preventDefault();
                     event.stopPropagation();
                     props.on_close();
+                } else if (event.target === root && event.key === "ArrowDown") {
+                    event.preventDefault();
+                    focus_emoji({section: 0, index: 0});
                 }
             }}
         >
