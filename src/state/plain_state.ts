@@ -3,7 +3,7 @@
 // follow what changes, which adds up with thousands of users. A plain
 // copy is followed as a whole, and reading it costs nothing more.
 
-import {createMemo, createRoot, deep, runWithOwner} from "solid-js";
+import {createMemo, createRoot, deep, merge, runWithOwner} from "solid-js";
 
 import type {AppState} from "./types.ts";
 
@@ -27,3 +27,20 @@ function create_kept_copy<K extends "users" | "presences">(
 // changes.
 export const plain_users = create_kept_copy("users");
 export const plain_presences = create_kept_copy("presences");
+
+const states_with_plain_users = new WeakMap<AppState, AppState>();
+
+// The store itself, but with the plain copy of its users, for
+// suggestions, which search them all on every key.
+export function with_plain_users(state: AppState): AppState {
+    let result = states_with_plain_users.get(state);
+    if (result === undefined) {
+        result = merge(state, {
+            get users(): AppState["users"] {
+                return plain_users(state);
+            },
+        });
+        states_with_plain_users.set(state, result);
+    }
+    return result;
+}

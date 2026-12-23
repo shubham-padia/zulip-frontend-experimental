@@ -19,6 +19,7 @@ import {ClockIcon, CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {default_code_block_language} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {with_plain_users} from "../state/plain_state.ts";
 import {topic_display_name} from "../topics.ts";
 import {ChannelTypeaheadItem} from "../typeahead/channel_typeahead_item.tsx";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
@@ -148,7 +149,7 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
     function make_context(code_block_added = false): ComposeTypeaheadContext {
         const target = options.get_context();
         return {
-            state,
+            state: with_plain_users(state),
             emoji_data: emoji_data(),
             get frequently_used_emojis() {
                 return frequently_used_emojis.get();

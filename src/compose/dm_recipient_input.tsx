@@ -21,6 +21,7 @@ import {
 } from "../pills/pill_list.tsx";
 import {text_after_paste} from "../pills/pill_text.ts";
 import {use_app} from "../state/app_context.ts";
+import {with_plain_users} from "../state/plain_state.ts";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
@@ -72,7 +73,7 @@ export function DmRecipientInput(props: {
     const suggestions = createMemo((): DmRecipientSuggestion[] =>
         query().trim() === "" && !browsing()
             ? []
-            : get_dm_recipient_suggestions(query(), state, {
+            : get_dm_recipient_suggestions(query(), with_plain_users(state), {
                   user_ids: props.user_ids,
                   recency: recency.get(),
                   stream_id: undefined,

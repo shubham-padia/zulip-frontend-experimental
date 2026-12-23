@@ -40,6 +40,7 @@ import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
 import {home_view_hash} from "../routing/home_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {with_plain_users} from "../state/plain_state.ts";
 import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {build_recency} from "../typeahead/people_ranking.ts";
@@ -220,7 +221,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                   pill_terms: pills(),
                   text: text(),
                   narrow: props.narrow,
-                  state,
+                  state: with_plain_users(state),
                   context,
                   get_recency: recency.get,
                   load_channel_topics: actions.load_channel_topics,
