@@ -74,9 +74,9 @@ export function InboxTopicRowView(props: {
                     void report_failure(state, actions.mark_narrow_as_read(narrow()));
                 }}
             />
-            {/* As in the web app, an archived channel's topics have no
-                visibility button. */}
-            <Show when={props.channel?.is_archived !== true}>
+            {/* As in the web app, neither a spectator nor an archived
+                channel's topics have a visibility button. */}
+            <Show when={!state.is_spectator && props.channel?.is_archived !== true}>
                 <VisibilityPolicyButton
                     policy={props.row.visibility_policy}
                     channel={props.channel}
