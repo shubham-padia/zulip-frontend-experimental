@@ -282,22 +282,8 @@ export function ChangePasswordDialog(props: {on_close: () => void}): JSX.Element
     );
 }
 
-// A translated message with one <z-link> tag, split into the text
-// before the link, the link's text and the text after it.
-function split_link_message(message: (link: (parts: string[]) => string) => string): string[] {
-    const marker = "\0";
-    const parts = message((chunks) => `${marker}${chunks.join("")}${marker}`).split(marker);
-    return [parts[0] ?? "", parts[1] ?? "", parts[2] ?? ""];
-}
-
 export function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
     const {state, account} = use_app();
-    const reset_message = split_link_message((link) =>
-        $t(
-            {defaultMessage: "If you don't know your password, you can <z-link>reset it</z-link>."},
-            {"z-link": link},
-        ),
-    );
     const password_id = createUniqueId();
     const password_auth = (): boolean =>
         read_setting(state.settings_data, "realm_password_auth_enabled", z.boolean()) ?? false;
@@ -389,15 +375,23 @@ export function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
                             />
                         </div>
                         <p class="account-dialog-small">
-                            {reset_message[0]}
-                            <a
-                                href="/accounts/password/reset/"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                {reset_message[1]}
-                            </a>
-                            {reset_message[2]}
+                            {$t_jsx(
+                                {
+                                    defaultMessage:
+                                        "If you don't know your password, you can <z-link>reset it</z-link>.",
+                                },
+                                {
+                                    "z-link": (chunks) => (
+                                        <a
+                                            href="/accounts/password/reset/"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            {chunks}
+                                        </a>
+                                    ),
+                                },
+                            )}
                         </p>
                     </Show>
                 }
