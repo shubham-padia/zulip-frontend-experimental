@@ -92,6 +92,12 @@ button.view-unread-count {
     font-size: calc(var(--scaled-px) * 13);
     font-weight: 600;
     color: var(--color-mention-text);
+
+    /* Close to the count it belongs to. */
+    + .view-unread-count {
+        min-width: 0;
+        margin-inline-start: -7px;
+    }
 }
 
 /* As the web app's row action buttons, the ellipsis shows while its
