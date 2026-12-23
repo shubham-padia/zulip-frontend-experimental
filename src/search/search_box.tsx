@@ -12,7 +12,6 @@ import "./search_box.css";
 
 import type {JSX} from "@solidjs/web";
 import {
-    For,
     Show,
     createEffect,
     createMemo,
@@ -24,7 +23,7 @@ import {
 
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {CloseIcon, SearchIcon} from "../icons.tsx";
+import {SearchIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import type {NarrowCanonicalTerm, SearchTermSuggestion} from "../narrow_terms.ts";
 import {
@@ -38,7 +37,6 @@ import {home_view_hash} from "../routing/home_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {with_plain_users} from "../state/plain_state.ts";
-import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
 import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
 import {
@@ -48,9 +46,11 @@ import {
 } from "../typeahead/typeahead_list.tsx";
 
 import {is_search_narrow} from "./filter_narrow_text.ts";
+import {ExitSearchButton, OpenSearchButton} from "./search_box_buttons.tsx";
 import {contents_from_suggestions, empty_contents} from "./search_contents.ts";
 import type {SearchContents} from "./search_contents.ts";
-import {SearchPill, SearchSuggestionItem, read_typed_text} from "./search_pill.tsx";
+import {SearchSuggestionItem, read_typed_text} from "./search_pill.tsx";
+import {SearchPills} from "./search_pills.tsx";
 import {get_search_suggestions} from "./search_suggestions.ts";
 import {SuggestionsLayer} from "./search_suggestions_layer.tsx";
 
@@ -319,39 +319,6 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         (pill ?? input)?.focus();
     }
 
-    // As the web app's input_pill.ts: the arrows move between the
-    // pills, and Backspace removes the focused one.
-    function on_pill_keydown(event: KeyboardEvent): void {
-        const pill = event.target;
-        if (!(pill instanceof HTMLElement) || !pill.classList.contains("search-pill")) {
-            return;
-        }
-        const index = [...(pill_list?.children ?? [])].indexOf(pill);
-        switch (reading_order_key(event.key)) {
-            case "ArrowLeft":
-                event.preventDefault();
-                focus_pill(Math.max(index - 1, 0));
-                return;
-            case "ArrowRight":
-                event.preventDefault();
-                focus_pill(index + 1);
-                return;
-            case "Backspace":
-                event.preventDefault();
-                remove_pill(index);
-                return;
-            case "Escape":
-                event.preventDefault();
-                event.stopPropagation();
-                exit_search();
-                return;
-        }
-        // Typing goes on in the field, rather than to the hotkeys.
-        if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-            input?.focus();
-        }
-    }
-
     function on_keydown(event: KeyboardEvent): void {
         if (event.isComposing) {
             return;
@@ -432,32 +399,10 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     });
 
     const has_contents = (): boolean => pills().length > 0 || text() !== "";
-    // As the web app's: the search button names its key, and the
-    // close button has a delayed tooltip.
-    const open_tooltip = create_tooltip({placement: "bottom"});
-    const clear_tooltip = create_tooltip({placement: "bottom", delay_ms: LONG_HOVER_DELAY_MS});
 
     return (
         <div class={["search-box", {"search-box-expanded": expanded() || focused()}]}>
-            <button
-                {...open_tooltip.anchor_props}
-                type="button"
-                class="navbar-icon-button search-box-open-button"
-                aria-label={$t({defaultMessage: "Search"})}
-                onClick={() => {
-                    open();
-                }}
-            >
-                <SearchIcon class="app-icon" />
-                <open_tooltip.Tooltip>
-                    {() => (
-                        <>
-                            {$t({defaultMessage: "Search"})}
-                            <TooltipHotkeys keys={["/"]} />
-                        </>
-                    )}
-                </open_tooltip.Tooltip>
-            </button>
+            <OpenSearchButton on_click={open} />
             <form
                 ref={(element) => {
                     field = element;
@@ -500,29 +445,19 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                 <div class="search-box-pills">
                     {/* The list holds only the pills, since a list may
                         hold only list items, not the input. */}
-                    <div
+                    <SearchPills
                         ref={(element) => {
                             pill_list = element;
                         }}
-                        class="search-box-pill-list"
-                        role="list"
-                        aria-label={$t({defaultMessage: "Search terms"})}
-                        onKeyDown={on_pill_keydown}
-                    >
-                        <For each={pills()}>
-                            {(pill, index) => (
-                                <SearchPill
-                                    term={pill}
-                                    on_remove={() => {
-                                        remove_pill(index());
-                                    }}
-                                    on_change={(term) => {
-                                        change_pill(index(), term);
-                                    }}
-                                />
-                            )}
-                        </For>
-                    </div>
+                        pills={pills()}
+                        on_remove={remove_pill}
+                        on_change={change_pill}
+                        on_focus_pill={focus_pill}
+                        on_type={() => {
+                            input?.focus();
+                        }}
+                        on_escape={exit_search}
+                    />
                     <input
                         ref={(element) => {
                             input = element;
@@ -559,23 +494,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
                         </kbd>
                     }
                 >
-                    <button
-                        {...clear_tooltip.anchor_props}
-                        type="button"
-                        class="search-box-clear"
-                        aria-label={$t({defaultMessage: "Exit search"})}
-                        onMouseDown={(event) => {
-                            event.preventDefault();
-                        }}
-                        onClick={() => {
-                            exit_search();
-                        }}
-                    >
-                        <CloseIcon class="search-box-clear-icon" />
-                        <clear_tooltip.Tooltip>
-                            {() => $t({defaultMessage: "Close"})}
-                        </clear_tooltip.Tooltip>
-                    </button>
+                    <ExitSearchButton on_click={exit_search} />
                 </Show>
             </form>
             <Show when={suggestions().length > 0}>
