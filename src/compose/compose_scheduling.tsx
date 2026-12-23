@@ -139,8 +139,9 @@ export function create_compose_scheduling(options: {
     // Closing the box, such as for a narrow, closes the banner.
     createEffect(
         () => options.is_open(),
-        (is_open) => {
-            if (!is_open) {
+        (is_open, was_open) => {
+            // Not on mounting, which may open the box for an edit.
+            if (!is_open && was_open === true) {
                 forget();
             }
         },

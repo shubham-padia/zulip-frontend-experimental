@@ -2697,6 +2697,24 @@ describe("editing a scheduled message", () => {
         );
     });
 
+    it("offers the earlier time for an edit asked for before the box shows", () => {
+        const [visible, set_visible] = createSignal(false);
+        const app = render_with_app(
+            () => (
+                <Show when={visible()}>
+                    <ComposeBox narrow={{kind: "topic", channel_id: 9, topic: "lunch"}} />
+                </Show>
+            ),
+            {state: dm_state()},
+        );
+        cleanup = app.dispose;
+        edit(app, channel_message);
+        set_visible(true);
+        flush();
+        expect(textarea(app.container).value).toBe("Pizza?");
+        expect(banner_text(app.container)).toBe("This message is no longer scheduled to be sent.");
+    });
+
     it("offers the earlier time in the send menu, also without the banner", () => {
         const {container, app} = mount({kind: "dm", user_ids: [8]}, {state: dm_state()});
         edit(app, direct_message);
