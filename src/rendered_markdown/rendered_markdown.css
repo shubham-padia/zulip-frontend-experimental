@@ -401,6 +401,12 @@
         }
     }
 
+    /* For an icon in the middle, from show_media_failure. */
+    .message-media-preview-image,
+    .message-media-inline-image {
+        position: relative;
+    }
+
     /* An image in a line of text. */
     .message-media-inline-image:not(.message-media-gallery-image) {
         margin: 0 0.125em; /* 2px at 16px/1em */
@@ -516,7 +522,6 @@
         display: none;
     }
 
-    & .upload-media-loading,
     & .login-to-view-image {
         gap: 6px;
         margin-block: 4px;
@@ -527,8 +532,26 @@
         }
     }
 
-    & .upload-media-failed {
-        background: var(--color-background-image-thumbnail);
+    /* Without an address, or a picture, browsers draw a frame. The
+       wrapper's color shows instead. */
+    .message-media-preview-image
+        img:is(.upload-media-loading, .upload-media-failed),
+    .message-media-inline-image
+        img:is(.upload-media-loading, .upload-media-failed) {
+        opacity: 0;
+    }
+
+    .upload-media-failed + .zulip-icon-image-off {
+        position: absolute;
+        inset: 0;
+        width: 24px;
+        height: 24px;
+        margin: auto;
+        color: var(--color-text-muted);
+    }
+
+    img:not(.upload-media-failed) + .zulip-icon-image-off {
+        display: none;
     }
 
     & img.emoji {

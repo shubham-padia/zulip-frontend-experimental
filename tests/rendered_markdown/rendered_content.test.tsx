@@ -265,6 +265,19 @@ it("marks images whose temporary URL fails", async () => {
     app.dispose();
 });
 
+it("shows an icon in place of an image that cannot be shown", () => {
+    const app = render_message(
+        '<div class="message_inline_image"><a href="https://example.com/a.png"><img src="https://example.com/a.png"></a></div>',
+    );
+    const img = app.container.querySelector("img")!;
+    expect(app.container.querySelector(".zulip-icon-image-off")).toBeNull();
+    img.dispatchEvent(new Event("error"));
+    img.dispatchEvent(new Event("error"));
+    expect(img.nextElementSibling!.classList.contains("zulip-icon-image-off")).toBe(true);
+    expect(app.container.querySelectorAll(".zulip-icon-image-off").length).toBe(1);
+    app.dispose();
+});
+
 it("ignores a temporary URL that arrives after the content changed", async () => {
     const app = render_message('<p><img src="/user_uploads/2/ab/photo.png"></p>');
     const old_img = app.container.querySelector("img")!;
