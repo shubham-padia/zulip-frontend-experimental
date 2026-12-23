@@ -288,6 +288,23 @@ function DraftCard(props: {
                 />
             </div>
             <div class="draft-card-actions">
+                <button
+                    type="button"
+                    role="checkbox"
+                    class="draft-select-button"
+                    aria-checked={props.selected ? "true" : "false"}
+                    aria-label={$t({defaultMessage: "Select draft"})}
+                    data-tooltip={
+                        props.selected
+                            ? $t({defaultMessage: "Deselect draft"})
+                            : $t({defaultMessage: "Select draft"})
+                    }
+                    onClick={() => {
+                        props.on_toggle_selected();
+                    }}
+                >
+                    <SelectBox checked={props.selected} />
+                </button>
                 <Button
                     variant="secondary"
                     size="small"
@@ -315,23 +332,6 @@ function DraftCard(props: {
                     text={props.entry.draft.content}
                     label={$t({defaultMessage: "Copy draft"})}
                 />
-                <button
-                    type="button"
-                    role="checkbox"
-                    class="draft-select-button"
-                    aria-checked={props.selected ? "true" : "false"}
-                    aria-label={$t({defaultMessage: "Select draft"})}
-                    data-tooltip={
-                        props.selected
-                            ? $t({defaultMessage: "Deselect draft"})
-                            : $t({defaultMessage: "Select draft"})
-                    }
-                    onClick={() => {
-                        props.on_toggle_selected();
-                    }}
-                >
-                    <SelectBox checked={props.selected} />
-                </button>
             </div>
         </article>
     );
