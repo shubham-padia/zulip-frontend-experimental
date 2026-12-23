@@ -52,7 +52,8 @@
     align-self: stretch;
 
     > * {
-        flex: 1 1 0;
+        flex: 1 1 auto;
+        padding-inline: 8px;
     }
 }
 
