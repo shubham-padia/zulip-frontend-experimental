@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 
 import {channel_topics_policy_schema, group_setting_value_schema} from "../api/register.ts";
 import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/server_events.ts";
+import {narrow_place} from "../narrow_place.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
 
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
@@ -562,6 +563,35 @@ function apply_subscription(
     }
 }
 
+// The loaded narrows of a channel, its topics and searches in it.
+function channel_narrow_keys(draft: AppState, channel_id: number): string[] {
+    return Object.keys(draft.narrows).filter(
+        (key) =>
+            narrow_place(narrow_from_key(key, draft.current_user_id)).channel_id === channel_id,
+    );
+}
+
+// As Zulip, once the user may no longer see a channel, such as after
+// they were removed from a private one, its messages go too.
+function forget_channel_messages(draft: AppState, channel_id: number): void {
+    const message_ids = Object.values(draft.messages)
+        .filter((message) => message.type === "stream" && message.stream_id === channel_id)
+        .map((message) => message.id);
+    for (const message_id of message_ids) {
+        remove_unread(draft, message_id);
+        Reflect.deleteProperty(draft.messages, message_id);
+    }
+    remove_from_narrows(draft, new Set(message_ids));
+    for (const key of channel_narrow_keys(draft, channel_id)) {
+        const narrow_messages = draft.narrows[key];
+        if (narrow_messages !== undefined) {
+            // There is nothing more to load.
+            narrow_messages.found_oldest = true;
+            narrow_messages.found_newest = true;
+        }
+    }
+}
+
 // Archives or unarchives a channel, which the rest of the client
 // then no longer sees, or sees again.
 function set_channel_archived(draft: AppState, stream_id: number, is_archived: boolean): void {
@@ -608,6 +638,7 @@ function apply_stream(draft: AppState, event: EventOf<"stream">): void {
     }
     if (event.op === "delete") {
         for (const stream_id of event.stream_ids) {
+            forget_channel_messages(draft, stream_id);
             Reflect.deleteProperty(draft.channels, stream_id);
             Reflect.deleteProperty(draft.unsubscribed_channels, stream_id);
             Reflect.deleteProperty(draft.archived_channels, stream_id);

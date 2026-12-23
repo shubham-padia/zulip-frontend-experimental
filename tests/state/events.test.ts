@@ -1178,6 +1178,34 @@ describe("subscription and stream events", () => {
         expect(state.channel_subscribers[10]).toBeUndefined();
     });
 
+    it("forgets the messages of a channel the user may no longer see", () => {
+        const state = make_app_state({
+            messages: {
+                3: make_channel_message({id: 3, stream_id: 9}),
+                4: make_channel_message({id: 4, stream_id: 10}),
+            },
+            narrows: {
+                combined_feed: loaded([3, 4]),
+                "topic:9:lunch": loaded([3], false),
+                "channel:10": loaded([4]),
+            },
+        });
+        apply(state, message_event(server_stream_message({id: 5, stream_id: 9})));
+        expect(state.unread_message_ids).toEqual({5: true});
+        apply(
+            state,
+            {type: "subscription", op: "remove", subscriptions: [{name: "Denmark", stream_id: 9}]},
+            {type: "stream", op: "delete", stream_ids: [9], streams: []},
+        );
+        expect(Object.keys(state.messages)).toEqual(["4"]);
+        expect(state.unread_message_ids).toEqual({});
+        expect(state.narrows).toEqual({
+            combined_feed: loaded([4]),
+            "topic:9:lunch": loaded([], true, true),
+            "channel:10": loaded([4]),
+        });
+    });
+
     it("keeps the topics of a channel subscribed again", () => {
         const state = make_app_state();
         apply(state, {
