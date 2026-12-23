@@ -3,6 +3,7 @@
 // user list needs them, then kept current by peer_add and peer_remove
 // events.
 
+import {find_channel} from "./channel_info.ts";
 import type {AppState, ChannelSubscribers} from "./types.ts";
 
 // While the list loads, an event's change is kept as true or false,
@@ -31,10 +32,7 @@ export function update_subscriber_counts(
     is_subscribed: boolean,
 ): void {
     for (const channel_id of channel_ids) {
-        const channel =
-            draft.channels[channel_id] ??
-            draft.unsubscribed_channels[channel_id] ??
-            draft.archived_channels[channel_id];
+        const channel = find_channel(draft, channel_id);
         if (channel?.subscriber_count === undefined) {
             continue;
         }
