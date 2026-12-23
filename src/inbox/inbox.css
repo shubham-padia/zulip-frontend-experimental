@@ -6,6 +6,10 @@
     --lazy-row-height: calc(
         (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 15px
     );
+
+    @media (hover: none) {
+        --lazy-row-height: 45px;
+    }
 }
 
 .inbox-view .view-page-content {
@@ -245,6 +249,12 @@
     &:focus-visible {
         outline: var(--focus-ring-outline);
         outline-offset: -2px;
+    }
+
+    /* As high as a finger needs. */
+    @media (hover: none) {
+        min-height: 44px;
+        box-sizing: border-box;
     }
 }
 
