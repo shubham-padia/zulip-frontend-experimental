@@ -2,7 +2,8 @@
    plain muted text, apart by commas. */
 .group-setting-picker.member-pill-field-disabled {
     padding-inline-start: 10px;
-    border-color: var(--color-line);
+    border-color: transparent;
+    background-color: var(--color-background-quiet-hover);
     color: var(--color-text-muted);
     cursor: not-allowed;
 
