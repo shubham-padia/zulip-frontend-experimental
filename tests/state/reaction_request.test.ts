@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
@@ -5,10 +7,12 @@ import {send_reaction_request} from "../../src/state/reaction_request.ts";
 
 beforeEach(() => {
     vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
 });
 
 afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
 });
 
 function api_error(code: string, http_status: number, retry_after?: number): ApiError {
@@ -33,7 +37,7 @@ function failing(errors: Error[]): ReturnType<typeof vi.fn<() => Promise<void>>>
 
 it("retries a rate-limited request after the server's delay", async () => {
     const request = failing([api_error("RATE_LIMIT_HIT", 429, 3)]);
-    const sending = send_reaction_request(request, new AbortController().signal, () => 0);
+    const sending = send_reaction_request(request, new AbortController().signal);
     await vi.advanceTimersByTimeAsync(2999);
     expect(request).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
@@ -43,7 +47,7 @@ it("retries a rate-limited request after the server's delay", async () => {
 
 it("retries network drops and server errors with a slow backoff", async () => {
     const request = failing([new TypeError("Failed to fetch"), api_error("BAD_RESPONSE", 502)]);
-    const sending = send_reaction_request(request, new AbortController().signal, () => 0);
+    const sending = send_reaction_request(request, new AbortController().signal);
     // Half of 4^0 seconds, then half of 4^1.
     await vi.advanceTimersByTimeAsync(500);
     expect(request).toHaveBeenCalledTimes(2);
@@ -55,7 +59,8 @@ it("retries network drops and server errors with a slow backoff", async () => {
 it("gives up after five retries", async () => {
     const errors = Array.from({length: 6}, () => api_error("BAD_RESPONSE", 503));
     const request = failing(errors);
-    const sending = send_reaction_request(request, new AbortController().signal, () => 1);
+    vi.spyOn(Math, "random").mockReturnValue(1);
+    const sending = send_reaction_request(request, new AbortController().signal);
     const result = expect(sending).rejects.toThrow(ApiError);
     await vi.advanceTimersByTimeAsync(600_000);
     await result;

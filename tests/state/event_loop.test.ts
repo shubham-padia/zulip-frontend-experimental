@@ -75,7 +75,6 @@ function start(overrides: Partial<EventLoopOptions> = {}): {
             await Promise.resolve();
             return {queue_id: "q2", last_event_id: -1, longpoll_timeout_seconds: 90};
         }),
-        random: () => 0,
         ...overrides,
     };
     return {applied, options, loop: start_event_loop(options)};
@@ -83,10 +82,12 @@ function start(overrides: Partial<EventLoopOptions> = {}): {
 
 beforeEach(() => {
     vi.useFakeTimers();
+    vi.spyOn(Math, "random").mockReturnValue(0);
 });
 
 afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
 
@@ -320,7 +321,8 @@ describe("start_event_loop", () => {
             "hang",
             failure,
         ]);
-        const {applied, loop} = start({random: () => 1});
+        vi.spyOn(Math, "random").mockReturnValue(1);
+        const {applied, loop} = start();
         await vi.advanceTimersByTimeAsync(100_000);
         expect(fetch_mock).toHaveBeenCalledTimes(10);
         loop.wake();
@@ -417,23 +419,5 @@ describe("start_event_loop", () => {
         expect(lost).toBe(1);
         loop.stop();
         await loop.done;
-    });
-
-    it("uses Math.random for jitter by default", async () => {
-        const {fetch_mock} = stub_polls([new TypeError("Failed to fetch")]);
-        vi.spyOn(Math, "random").mockReturnValue(1);
-        const loop = start_event_loop({
-            account,
-            queue: {queue_id: "q1", last_event_id: 4, longpoll_timeout_seconds: 90},
-            on_events: vi.fn(),
-            on_queue_lost: vi.fn(),
-        });
-        await vi.advanceTimersByTimeAsync(1413);
-        expect(fetch_mock).toHaveBeenCalledTimes(1);
-        await vi.advanceTimersByTimeAsync(2);
-        expect(fetch_mock).toHaveBeenCalledTimes(2);
-        loop.stop();
-        await loop.done;
-        vi.restoreAllMocks();
     });
 });
