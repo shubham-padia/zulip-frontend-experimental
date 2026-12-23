@@ -64,8 +64,12 @@
     &:hover,
     &:focus-visible {
         color: var(--color-text-default);
-        background-color: var(--color-background-hover-popover-menu);
+        background-color: var(--color-background-quiet-hover);
         outline: 0;
+    }
+
+    &:active {
+        background-color: var(--color-background-quiet-pressed);
     }
 
     &:focus-visible {
@@ -96,20 +100,17 @@
 /* As Frosted's .mi .k and .kbd. */
 .popover-menu-hotkey {
     display: flex;
-    gap: 3px;
+    gap: 4px;
     margin-inline-start: auto;
-    padding-inline-start: 16px;
+    padding-inline-start: 20px;
 
+    /* Plain text, as a box around every key would outweigh the
+       items. */
     & kbd {
-        padding: 3px 5px;
         font: inherit;
-        font-size: max(10px, calc(var(--base-font-size-px) - 4px));
-        font-weight: 500;
+        font-size: max(11px, calc(var(--base-font-size-px) - 3px));
         line-height: 1;
         color: var(--color-text-muted);
-        background-color: var(--color-background-keyboard-hint);
-        border: 1px solid var(--color-line-strong);
-        border-radius: 5px;
     }
 }
 
@@ -122,8 +123,8 @@
 
 .popover-menu-separator {
     height: 1px;
-    margin: 5px 6px;
-    background-color: var(--color-line-strong);
+    margin: 6px -6px;
+    background-color: var(--color-line);
 }
 
 /* A title over the items, such as a channel's or topic's name. */
