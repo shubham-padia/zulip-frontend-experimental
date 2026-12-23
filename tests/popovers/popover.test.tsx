@@ -313,6 +313,31 @@ describe("Popover", () => {
         expect(closes).toEqual(["outside"]);
     });
 
+    it("stays by its anchor when its content changes size", () => {
+        let on_resize: (() => void) | undefined;
+        class FakeResizeObserver {
+            observe = vi.fn();
+            disconnect = vi.fn();
+            constructor(callback: () => void) {
+                on_resize = callback;
+            }
+        }
+        vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+        const {anchor, popover} = setup();
+        const element = popover()!;
+        const set_height = (height: number): void => {
+            Object.defineProperty(element, "offsetHeight", {value: height, configurable: true});
+            on_resize!();
+        };
+        // Near the bottom of jsdom's window, 768px high.
+        anchor.getBoundingClientRect = () => rect(100, 700);
+        set_height(300);
+        expect(element.style.top).toBe("394px");
+        set_height(100);
+        expect(element.style.top).toBe("594px");
+        vi.unstubAllGlobals();
+    });
+
     it("stops listening once closed", () => {
         const {popover, closes, set_open} = setup();
         const remove = vi.spyOn(document, "removeEventListener");
