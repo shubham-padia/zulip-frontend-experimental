@@ -7,6 +7,7 @@ import {ApiError} from "../src/api/client.ts";
 import type {Account} from "../src/api/client.ts";
 import {App} from "../src/app.tsx";
 import type {AppContextValue} from "../src/state/app_context.ts";
+import {reload_page} from "../src/state/app_update.ts";
 import {type Session, type SessionOptions, start_session} from "../src/state/session.ts";
 import {API_KEY_STORAGE_KEY} from "../src/storage/stored_api_key.ts";
 
@@ -26,6 +27,8 @@ import {
 import {stub_media_queries} from "./fixtures/media_query.ts";
 
 vi.mock("../src/state/session.ts", () => ({start_session: vi.fn()}));
+
+vi.mock("../src/state/app_update.ts", () => ({reload_page: vi.fn()}));
 
 // The layout has its own tests; this stub shows that it gets the
 // session's state.
@@ -65,6 +68,7 @@ let fetch_mock: ReturnType<typeof stub_fetch_routes>;
 
 beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     stub_media_queries(1440);
     sessions = [];
     signed_in = false;
@@ -127,11 +131,21 @@ afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     start_session_mock.mockReset();
+    vi.mocked(reload_page).mockReset();
 });
 
 function render_app(): HTMLElement {
     const container = document.createElement("div");
-    dispose = render(() => <App />, container);
+    function load(): void {
+        dispose = render(() => <App />, container);
+    }
+    // Loading the page anew leaves nothing of the old one.
+    vi.mocked(reload_page).mockImplementation(() => {
+        dispose?.();
+        container.replaceChildren();
+        load();
+    });
+    load();
     return container;
 }
 
@@ -190,6 +204,7 @@ describe("App", () => {
         const {container, session} = await render_ready_app();
         session.options.on_end("log_out");
         await wait_for_login(container);
+        expect(reload_page).toHaveBeenCalledOnce();
         expect(session.stop).toHaveBeenCalled();
         const [, init] = fetch_mock.mock.calls.find(([url]) => url === "/accounts/logout/")!;
         expect(request_params(init)).toEqual({csrfmiddlewaretoken: "test-csrf-token"});
@@ -231,11 +246,12 @@ describe("App", () => {
         submit.mockRestore();
     });
 
-    it("shows the login when the server's session has ended", async () => {
+    it("loads the page anew when the server's session has ended", async () => {
         const {container, session} = await render_ready_app();
         signed_in = false;
         session.options.on_end("session_lost");
         await wait_for_login(container);
+        expect(reload_page).toHaveBeenCalledOnce();
     });
 
     it("shows a spectator the app, until they log in, and from the login page", async () => {
@@ -290,6 +306,7 @@ describe("App", () => {
         const other_tab = new BroadcastChannel(SESSION_CHANNEL_NAME);
         other_tab.postMessage("changed");
         await wait_for_login(container);
+        expect(reload_page).toHaveBeenCalledOnce();
         other_tab.close();
         expect(session.stop).toHaveBeenCalled();
     });

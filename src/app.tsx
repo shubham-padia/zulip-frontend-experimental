@@ -25,9 +25,11 @@ import {LoginPage} from "./login/login_page.tsx";
 import {load_first_narrow} from "./message_feed/first_narrow.ts";
 import {open_welcome_conversation} from "./onboarding/welcome_conversation.ts";
 import {AppContext, type AppContextValue} from "./state/app_context.ts";
+import {reload_page} from "./state/app_update.ts";
 import {take_early_register} from "./state/early_register.ts";
 import {is_transient_error, wait_to_retry} from "./state/retry.ts";
 import {type Session, start_session} from "./state/session.ts";
+import {request_login_page, take_login_page_request} from "./storage/login_page_storage.ts";
 import {signed_out_language} from "./storage/spectator_settings_storage.ts";
 import {clear_stored_api_key} from "./storage/stored_api_key.ts";
 import {EmptyStateIcon} from "./views/empty_state.tsx";
@@ -65,14 +67,15 @@ function session_error_message(error: unknown): string {
 
 // Starts a session for the user this browser is signed in as, and
 // shows the app once it is ready. on_signed_out is called when nobody
-// is signed in, and before it, on_logged_out if the user logged out
-// here.
+// is signed in, and on_session_ended when the user's session ended,
+// after on_logged_out if the user logged out here.
 function SessionView(props: {
     // Whether to show what anyone may see if nobody is signed in,
     // rather than the login page.
     may_spectate: boolean;
     on_signed_out: () => void;
     on_logged_out: () => void;
+    on_session_ended: () => void;
 }): JSX.Element {
     const [session_state, set_session_state] = createSignal<SessionState>({kind: "loading"});
     const ready_context = createMemo(() => {
@@ -130,7 +133,13 @@ function SessionView(props: {
                             props.on_signed_out();
                             return;
                         }
-                        void (reason === "log_out" ? end_session() : start(false));
+                        if (reason === "log_out") {
+                            void end_session();
+                            return;
+                        }
+                        stop_current();
+                        set_session_state({kind: "loading"});
+                        props.on_session_ended();
                     },
                 },
                 response,
@@ -211,7 +220,7 @@ function SessionView(props: {
         }
         props.on_logged_out();
         if (!attempt.stopped) {
-            props.on_signed_out();
+            props.on_session_ended();
         }
     }
 
@@ -288,19 +297,28 @@ function SessionView(props: {
 
 type View = {signed_out: boolean; may_spectate: boolean};
 
+// As the web app, loads the page anew once a user's session has ended,
+// so that nothing of it, such as an open picture or dialog, is left for
+// whoever uses the browser next.
+function leave_session(): void {
+    request_login_page();
+    reload_page();
+}
+
 export function App(): JSX.Element {
     // Each new value starts the view afresh. Whether the browser is
     // signed in shows only by trying, since scripts cannot see the
     // session's cookie.
-    const [view, set_view] = createSignal<View>({signed_out: false, may_spectate: true});
+    const [view, set_view] = createSignal<View>({
+        signed_out: false,
+        // As the web app, a user who logged out, here or in another tab,
+        // finds the login page rather than what anyone may see.
+        may_spectate: !take_login_page_request(),
+    });
     const start_afresh = (): void => {
         set_view({signed_out: false, may_spectate: true});
     };
-    // As the web app, a user who logged out, here or in another tab,
-    // finds the login page rather than what anyone may see.
-    const session_channel = open_session_channel(() => {
-        set_view({signed_out: false, may_spectate: false});
-    });
+    const session_channel = open_session_channel(leave_session);
     onCleanup(() => {
         session_channel.close();
     });
@@ -316,6 +334,7 @@ export function App(): JSX.Element {
                             on_logged_out={() => {
                                 session_channel.announce();
                             }}
+                            on_session_ended={leave_session}
                             on_signed_out={() => {
                                 void set_language(signed_out_language());
                                 set_view({signed_out: true, may_spectate: false});
