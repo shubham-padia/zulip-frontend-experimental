@@ -9,30 +9,25 @@
 // the textarea; the list opens above it.
 
 import type {JSX} from "@solidjs/web";
-import {Match, Show, Switch, createEffect, createSignal, createUniqueId, onCleanup} from "solid-js";
+import {Show, createEffect, createSignal, createUniqueId, onCleanup} from "solid-js";
 
 import {get_frequently_used_emojis} from "../emoji/emoji_frequency.ts";
-import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {use_emoji_data} from "../emoji/use_emoji_data.ts";
 import {$t} from "../i18n.ts";
-import {ClockIcon, CornerDownRightIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
 import {default_code_block_language} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {with_plain_users} from "../state/plain_state.ts";
-import {topic_display_name} from "../topics.ts";
-import {ChannelTypeaheadItem} from "../typeahead/channel_typeahead_item.tsx";
 import {create_lazy_snapshot} from "../typeahead/lazy_snapshot.ts";
 import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
-import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 import {get_caret_coordinates} from "../typeahead/textarea_caret.ts";
 import {
-    TypeaheadItem,
     TypeaheadList,
     create_typeahead_navigation,
     typeahead_option_id,
 } from "../typeahead/typeahead_list.tsx";
 
+import {ComposeSuggestionItem} from "./compose_suggestion_item.tsx";
 import {TimePickerPopover, current_time_to_hour} from "./compose_time_picker.tsx";
 import type {
     Completion,
@@ -417,64 +412,6 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
         return undefined;
     }
 
-    function render_item(item: ComposeSuggestion): JSX.Element {
-        return (
-            <Switch>
-                <Match when={item.type === "emoji" ? item.emoji : undefined}>
-                    {(emoji) => (
-                        <TypeaheadItem
-                            image={
-                                <EmojiGlyph emoji={emoji().emoji} class="typeahead-item-emoji" />
-                            }
-                            primary={emoji().emoji_name.replaceAll("_", " ")}
-                        />
-                    )}
-                </Match>
-                <Match when={item.type === "mention" ? item.item : undefined}>
-                    {(person) => (
-                        <PersonTypeaheadItem
-                            item={person()}
-                            is_dm={options.get_context().dm_user_ids !== undefined}
-                        />
-                    )}
-                </Match>
-                <Match when={item.type === "slash" ? item.command : undefined}>
-                    {(command) => (
-                        <TypeaheadItem primary={`/${command().name}`} secondary={command().info} />
-                    )}
-                </Match>
-                <Match when={item.type === "stream" ? item.channel : undefined}>
-                    {(channel) => <ChannelTypeaheadItem channel={channel()} />}
-                </Match>
-                <Match when={item.type === "syntax" ? item.language : undefined}>
-                    {(language) => <TypeaheadItem primary={language()} />}
-                </Match>
-                <Match when={item.type === "time_jump"}>
-                    <TypeaheadItem
-                        image={<ClockIcon class="typeahead-item-icon" />}
-                        primary={$t({defaultMessage: "Mention a time-zone-aware time"})}
-                    />
-                </Match>
-                <Match when={item.type === "topic_list" ? item : undefined}>
-                    {(topic) => (
-                        <Show
-                            when={!topic().is_channel_link}
-                            fallback={
-                                <ChannelTypeaheadItem channel={topic().channel} hide_description />
-                            }
-                        >
-                            <TypeaheadItem
-                                image={<CornerDownRightIcon class="typeahead-item-icon" />}
-                                primary={topic_display_name(topic().topic, state.realm)}
-                                primary_class={topic().topic === "" ? "typeahead-empty-topic" : ""}
-                            />
-                        </Show>
-                    )}
-                </Match>
-            </Switch>
-        );
-    }
-
     return {
         on_input() {
             if (!selecting) {
@@ -512,7 +449,12 @@ export function create_compose_typeahead(options: ComposeTypeaheadOptions): Comp
                             select(current, item, {});
                         }
                     }}
-                    render_item={render_item}
+                    render_item={(item) => (
+                        <ComposeSuggestionItem
+                            item={item}
+                            is_dm={options.get_context().dm_user_ids !== undefined}
+                        />
+                    )}
                     option_label={option_label}
                     footer={
                         completion()?.completing === "silent_mention"

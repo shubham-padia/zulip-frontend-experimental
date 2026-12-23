@@ -48,6 +48,49 @@ function find_paste_button(textarea: HTMLTextAreaElement): HTMLButtonElement | n
     return null;
 }
 
+function LongPasteActions(props: {
+    show_paste_button: boolean;
+    on_paste: () => void;
+    on_convert: () => void;
+}): JSX.Element {
+    return (
+        <Show
+            when={props.show_paste_button}
+            fallback={
+                <Button
+                    variant="secondary"
+                    size="small"
+                    onClick={() => {
+                        props.on_convert();
+                    }}
+                >
+                    {$t({defaultMessage: "Yes, convert"})}
+                </Button>
+            }
+        >
+            <Button
+                variant="primary"
+                size="small"
+                class="compose-banner-paste-button"
+                onClick={() => {
+                    props.on_paste();
+                }}
+            >
+                {$t({defaultMessage: "Paste"})}
+            </Button>
+            <Button
+                variant="secondary"
+                size="small"
+                onClick={() => {
+                    props.on_convert();
+                }}
+            >
+                {$t({defaultMessage: "Convert"})}
+            </Button>
+        </Show>
+    );
+}
+
 export function create_long_paste_banner(options: {
     get_textarea: () => HTMLTextAreaElement | undefined;
     upload_file: (file: File) => void;
@@ -87,41 +130,17 @@ export function create_long_paste_banner(options: {
             : $t({defaultMessage: "Do you want to convert the pasted text into a file?"});
     }
 
-    function actions(paste: LongPaste): JSX.Element {
-        return paste.show_paste_button ? (
-            <>
-                <Button
-                    variant="primary"
-                    size="small"
-                    class="compose-banner-paste-button"
-                    onClick={() => {
-                        paste_text(paste);
-                    }}
-                >
-                    {$t({defaultMessage: "Paste"})}
-                </Button>
-                <Button
-                    variant="secondary"
-                    size="small"
-                    onClick={() => {
-                        convert_to_file(paste);
-                    }}
-                >
-                    {$t({defaultMessage: "Convert"})}
-                </Button>
-            </>
-        ) : (
-            <Button
-                variant="secondary"
-                size="small"
-                onClick={() => {
-                    convert_to_file(paste);
-                }}
-            >
-                {$t({defaultMessage: "Yes, convert"})}
-            </Button>
-        );
-    }
+    const actions = (paste: LongPaste): JSX.Element => (
+        <LongPasteActions
+            show_paste_button={paste.show_paste_button}
+            on_paste={() => {
+                paste_text(paste);
+            }}
+            on_convert={() => {
+                convert_to_file(paste);
+            }}
+        />
+    );
 
     return {
         current,
