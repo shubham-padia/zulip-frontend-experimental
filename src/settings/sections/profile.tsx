@@ -375,6 +375,8 @@ export function ProfileSection(): JSX.Element {
                         set_confirm_delete(true);
                     }}
                 />
+                {/* Beside the picture, on a phone. */}
+                <p class="profile-side-name">{state.users[state.current_user_id]?.full_name}</p>
                 <Show when={avatar_source() === "G"}>
                     <a
                         class="profile-avatar-source"
