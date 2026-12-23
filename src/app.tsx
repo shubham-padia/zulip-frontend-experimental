@@ -15,7 +15,7 @@ import {
 
 import {log_out, open_session_channel} from "./api/browser_session.ts";
 import {ApiError} from "./api/client.ts";
-import {SERVER_PAGE_PATH} from "./api/server_page.ts";
+import {DEACTIVATED_PAGE_PATH, SERVER_PAGE_PATH} from "./api/server_page.ts";
 import {Button} from "./controls/button.tsx";
 import {$t, set_language} from "./i18n.ts";
 import {AppLayout} from "./layout/app_layout.tsx";
@@ -120,9 +120,7 @@ function SessionView(props: {
                         if (reason === "realm_deactivated" && realm_url !== undefined) {
                             // As the web app, which reloads to the
                             // server's notice of the deactivation.
-                            window.location.assign(
-                                new URL("/accounts/deactivated/", realm_url).href,
-                            );
+                            window.location.assign(new URL(DEACTIVATED_PAGE_PATH, realm_url).href);
                             return;
                         }
                         if (reason === "log_in") {
@@ -141,7 +139,7 @@ function SessionView(props: {
             }
             attempt.session = session;
             // It changes the view before it waits for anything.
-            void open_welcome_conversation(session.context);
+            void open_welcome_conversation(session.context, session.terms_accepted);
             void load_first_narrow(session.context);
             // Showing the app in the user's language from the start
             // spares a flash of English.
@@ -159,7 +157,7 @@ function SessionView(props: {
                 return;
             }
             if (error instanceof ApiError && error.code === "REALM_DEACTIVATED") {
-                window.location.assign("/accounts/deactivated/");
+                window.location.assign(DEACTIVATED_PAGE_PATH);
                 return;
             }
             if (error instanceof ApiError && error.http_status === 404) {
