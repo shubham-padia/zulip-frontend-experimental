@@ -133,10 +133,10 @@
     }
 }
 
-/* The group's border is outside its padding. */
 .inbox-folder-header {
     margin-bottom: 6px;
-    border-inline-end: 1px solid transparent;
+    /* As wide as a group's border, so that the counts line up. */
+    margin-inline-end: 1px;
 }
 
 .inbox-folder-toggle {
