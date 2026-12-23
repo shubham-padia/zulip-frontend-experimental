@@ -12,7 +12,7 @@ import type {SettingsData} from "../settings/settings_data.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {user_has_permission_for_group_setting} from "../state/permissions.ts";
 import type {AppState} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {strcmp} from "../util.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
@@ -191,7 +191,7 @@ export function recipient_label(
         if (channel === undefined) {
             return "";
         }
-        const topic = topic_display_name(recipient.topic, state.realm);
+        const topic = get_final_topic_display_name(recipient.topic, state.realm);
         return `#${channel.name} > ${topic}`;
     }
     const names = recipient.user_ids

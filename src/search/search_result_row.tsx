@@ -15,7 +15,7 @@ import {RenderedText} from "../rendered_markdown/rendered_text.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import type {ChannelInfo} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {PersonNameMarks} from "../typeahead/person_typeahead_item.tsx";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 
@@ -56,7 +56,7 @@ function TopicResult(props: {
                     ]}
                 >
                     <MatchedText
-                        text={topic_display_name(props.topic, state.realm)}
+                        text={get_final_topic_display_name(props.topic, state.realm)}
                         query={props.query}
                     />
                 </span>

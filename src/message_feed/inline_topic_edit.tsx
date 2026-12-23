@@ -20,7 +20,7 @@ import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {MessageMove} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import {RecipientHeaderButton} from "./recipient_header_button.tsx";
 import type {TopicEdit} from "./topic_edits.ts";
@@ -134,7 +134,7 @@ export function InlineTopicEdit(props: {
         void save(message_id, move_of(new_topic));
     }
 
-    const topic_name = (name: string): string => topic_display_name(name, state.realm);
+    const topic_name = (name: string): string => get_final_topic_display_name(name, state.realm);
 
     return (
         <form
@@ -163,7 +163,7 @@ export function InlineTopicEdit(props: {
                 disabled={edit.saving()}
                 placeholder={
                     can_use_empty_topic(state, channel())
-                        ? state.realm.realm_empty_topic_display_name
+                        ? get_final_topic_display_name("", state.realm)
                         : $t({defaultMessage: "Topic"})
                 }
                 error_id={invalid() ? "" : undefined}

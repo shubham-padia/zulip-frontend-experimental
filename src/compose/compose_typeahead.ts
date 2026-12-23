@@ -27,7 +27,7 @@ import {
     unescape_markdown_syntax_characters,
     will_produce_broken_stream_topic_link,
 } from "../topic_link_syntax.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
 import {MAX_ITEMS, known_topics} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
@@ -317,7 +317,7 @@ function get_topic_candidates(
     const items: ComposeSuggestion[] = sorter(
         token,
         topics.filter((topic) => matcher(topic)),
-        (topic) => topic_display_name(topic, realm),
+        (topic) => get_final_topic_display_name(topic, realm),
     ).map((topic) => make_item(topic, false, is_new_topic && topic === token));
     if (token === "") {
         items.unshift(make_item(channel.name, true, false));
@@ -647,7 +647,7 @@ export function apply_suggestion(
                 : get_stream_topic_link_syntax(
                       selected.channel,
                       selected.topic,
-                      context.state.realm.realm_empty_topic_display_name,
+                      get_final_topic_display_name("", context.state.realm),
                       context.url_context,
                   );
             beginning = `${beginning.slice(0, start)}${link} `;

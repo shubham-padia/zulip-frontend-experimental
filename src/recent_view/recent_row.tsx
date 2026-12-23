@@ -23,7 +23,7 @@ import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy, is_topic_visible_in_home} from "../state/user_topics.ts";
 import {TopicLabel} from "../topic_label.tsx";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {UserPicture} from "../user_picture/user_picture.tsx";
 import {RecipientNames} from "../user_status/recipient_names.tsx";
 import {lower_same} from "../util.ts";
@@ -134,7 +134,8 @@ function TopicCells(props: {conversation: RecentTopic}): JSX.Element {
         channel_id: props.conversation.channel_id,
         topic: props.conversation.topic,
     });
-    const topic_name = (): string => topic_display_name(props.conversation.topic, state.realm);
+    const topic_name = (): string =>
+        get_final_topic_display_name(props.conversation.topic, state.realm);
     const unread_count = (): number => conversation_unread_count(props.conversation, state);
     const has_mention = (): boolean =>
         Object.keys(state.unread_mention_ids).some((id) => {

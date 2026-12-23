@@ -8,7 +8,7 @@ import {get_recipient_names} from "../people.ts";
 import {message_text} from "../rendered_markdown/message_text.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 export type NotificationState = Pick<
     AppState,
@@ -185,7 +185,7 @@ export function notification_title(
             : message.sender_full_name;
     if (message.type === "stream") {
         const channel_name = state.channels[message.stream_id]?.name ?? "";
-        const topic = topic_display_name(message.topic, state.realm);
+        const topic = get_final_topic_display_name(message.topic, state.realm);
         return `${prefix} (#${channel_name} > ${topic})`;
     }
     const other_ids = message.recipient_ids.filter(

@@ -5,6 +5,7 @@ import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import {shared_unread_counts, topic_unread_count} from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import {channel_click_narrow} from "./channel_click.ts";
 import {get_topic_list} from "./topic_list_data.ts";
@@ -41,7 +42,7 @@ export async function open_clicked_channel(
                           ),
                           zoomed: false,
                           search_term: "",
-                          empty_topic_display_name: state.realm.realm_empty_topic_display_name,
+                          empty_topic_display_name: get_final_topic_display_name("", state.realm),
                       }).items,
         });
     };

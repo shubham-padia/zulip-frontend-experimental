@@ -7,8 +7,8 @@ import {Show} from "solid-js";
 import {ResolvedTopicIcon} from "./icons.tsx";
 import {RESOLVED_TOPIC_PREFIX, is_resolved} from "./resolved_topic.ts";
 import {use_app} from "./state/app_context.ts";
+import {get_final_topic_display_name} from "./topics.ts";
 import "./topic_label.css";
-import {topic_display_name} from "./topics.ts";
 
 // The text stays for screen readers, and for who copies the name.
 export function ResolvedTopicCheck(): JSX.Element {
@@ -25,10 +25,13 @@ export function TopicLabel(props: {topic: string}): JSX.Element {
     return (
         <Show
             when={is_resolved(props.topic)}
-            fallback={topic_display_name(props.topic, state.realm)}
+            fallback={get_final_topic_display_name(props.topic, state.realm)}
         >
             <ResolvedTopicCheck />
-            {topic_display_name(props.topic.slice(RESOLVED_TOPIC_PREFIX.length), state.realm)}
+            {get_final_topic_display_name(
+                props.topic.slice(RESOLVED_TOPIC_PREFIX.length),
+                state.realm,
+            )}
         </Show>
     );
 }

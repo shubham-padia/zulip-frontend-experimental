@@ -16,6 +16,7 @@ import {
     escape_markdown_syntax_characters,
     will_produce_broken_stream_topic_link,
 } from "../topic_link_syntax.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {escape_html} from "../util.ts";
 
 import {minimum_paste_size_to_avoid_direct_paste} from "./compose_long_paste.ts";
@@ -48,7 +49,7 @@ export function paste_context(state: AppState): PasteContext {
         linkifiers: state.realm_linkifiers,
         url_context: make_narrow_url_context(state),
         realm_url: state.realm.realm_url,
-        empty_topic_display_name: state.realm.realm_empty_topic_display_name,
+        empty_topic_display_name: get_final_topic_display_name("", state.realm),
     };
 }
 

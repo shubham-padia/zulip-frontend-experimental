@@ -20,7 +20,7 @@ import {use_app} from "../../state/app_context.ts";
 import {find_channel} from "../../state/channel_info.ts";
 import {$t_jsx} from "../../t_jsx.tsx";
 import {TopicLabel} from "../../topic_label.tsx";
-import {topic_display_name} from "../../topics.ts";
+import {get_final_topic_display_name} from "../../topics.ts";
 import {LazyRows} from "../../views/lazy_rows.tsx";
 import {SettingsListIntro} from "../controls/settings_list.tsx";
 import {SaveStatusIndicator, create_save_status} from "../save_status.tsx";
@@ -108,7 +108,9 @@ export function TopicsSection(): JSX.Element {
     const shown_rows = createMemo(() => {
         const query = filter().trim().toLocaleLowerCase();
         const matching = rows().filter((row) =>
-            topic_display_name(row.topic, state.realm).toLocaleLowerCase().includes(query),
+            get_final_topic_display_name(row.topic, state.realm)
+                .toLocaleLowerCase()
+                .includes(query),
         );
         return sort.sort(matching, {
             channel: (a, b) => compare_text(a.channel, b.channel),

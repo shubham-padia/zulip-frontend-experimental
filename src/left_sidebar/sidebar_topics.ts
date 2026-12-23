@@ -9,6 +9,7 @@ import {topics_with_local_echoes} from "../state/local_echoes.ts";
 import type {Channel} from "../state/types.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {name_key} from "../util.ts";
 
 import type {ChannelZoom} from "./channel_zoom.ts";
@@ -64,7 +65,7 @@ export function create_sidebar_topics(options: {
                     ? sidebar_topic_term(channel)
                     : options.zoom.search_text().trim(),
             topic_state_filter: zoomed === undefined ? undefined : options.zoom.state_filter(),
-            empty_topic_display_name: state.realm.realm_empty_topic_display_name,
+            empty_topic_display_name: get_final_topic_display_name("", state.realm),
         });
         return list.items.length > 0 || list.has_more ? list : undefined;
     }
@@ -81,7 +82,7 @@ export function create_sidebar_topics(options: {
             topic_matches_search_term(
                 topic,
                 options.topic_search_term() ?? options.search_term(),
-                state.realm.realm_empty_topic_display_name,
+                get_final_topic_display_name("", state.realm),
             );
         const topic = options.current_topic();
         if (channel.stream_id === options.current_channel_id()) {

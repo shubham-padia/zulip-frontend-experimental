@@ -4,7 +4,7 @@
 
 import {is_subscribed_channel} from "../state/channel_info.ts";
 import type {Channel, ChannelInfo, Realm} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 import {remove_diacritics, strcmp} from "../util.ts";
 
 import pygments_data from "./pygments_data.json";
@@ -154,7 +154,7 @@ export function get_topic_matcher(
     return (topic) =>
         query_matches_string_in_order(
             cleaned,
-            topic_display_name(topic, realm),
+            get_final_topic_display_name(topic, realm),
             " ",
             should_remove_diacritics,
         );

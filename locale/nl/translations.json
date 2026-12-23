@@ -1466,6 +1466,7 @@
     "Zulip needs to send email to confirm users' addresses and send notifications.": "Zulip gebruikt email om de e-mailadressen van gebruikers te controleren en notificaties te sturen.",
     "acme": "acme",
     "cookie": "cookie",
+    "general chat": "algemene chat",
     "{date} at {time}": "{date} om {time}",
     "{days_old} days ago": "{days_old} dagen geleden",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file} overschrijdt de maximale bestandsgrootte voor bijlagen ({variable} MB).",

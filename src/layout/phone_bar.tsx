@@ -30,7 +30,7 @@ import {SearchBox} from "../search/search_box.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import type {ChannelInfo} from "../state/types.ts";
-import {topic_display_name} from "../topics.ts";
+import {get_final_topic_display_name} from "../topics.ts";
 
 import {narrow_name} from "./narrow_title.tsx";
 import {NavbarBackButton} from "./navbar_back_button.tsx";
@@ -70,7 +70,7 @@ function ConversationTitle(props: {
     );
     const name = (): string =>
         props.narrow.kind === "topic"
-            ? topic_display_name(props.narrow.topic, state.realm)
+            ? get_final_topic_display_name(props.narrow.topic, state.realm)
             : channel() === undefined
               ? narrow_name(props.narrow, state)
               : (channel()?.name ?? "");

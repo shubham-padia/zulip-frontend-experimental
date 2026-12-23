@@ -17,7 +17,7 @@ import type {
     VisibilityPolicy,
 } from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
-import {topic_display_name, topic_key} from "../topics.ts";
+import {get_final_topic_display_name, topic_key} from "../topics.ts";
 import {name_key, strcmp} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topic_passes_filter} from "../views/views_util.ts";
@@ -212,7 +212,10 @@ export function get_inbox_data(
         if (
             channel === undefined ||
             !topic_passes_filter(state, filter, row.channel_id, row.topic) ||
-            !matches_search(search, `${channel.name} ${topic_display_name(row.topic, state.realm)}`)
+            !matches_search(
+                search,
+                `${channel.name} ${get_final_topic_display_name(row.topic, state.realm)}`,
+            )
         ) {
             continue;
         }
@@ -348,7 +351,10 @@ export function get_channel_view_rows(
         if (
             (filter === "followed_topics" && policy !== "followed") ||
             (filter === "unmuted_topics" && policy === "muted") ||
-            !matches_search(search, `${channel.name} ${topic_display_name(topic, state.realm)}`)
+            !matches_search(
+                search,
+                `${channel.name} ${get_final_topic_display_name(topic, state.realm)}`,
+            )
         ) {
             continue;
         }

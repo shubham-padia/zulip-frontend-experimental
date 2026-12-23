@@ -17,7 +17,7 @@ import {subscribed_channel} from "../state/channel_info.ts";
 import type {MessageOutline} from "../state/message_outlines.ts";
 import {message_outline_groups, outline_message} from "../state/message_outlines.ts";
 import type {AppState} from "../state/types.ts";
-import {topic_display_name, topic_key} from "../topics.ts";
+import {get_final_topic_display_name, topic_key} from "../topics.ts";
 import {query_matches_string_in_any_order} from "../typeahead/typeahead.ts";
 import {array_compare, name_key, strcmp} from "../util.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -305,7 +305,7 @@ export function conversation_passes_filters(
     if (filters.search === "") {
         return true;
     }
-    const topic_name = topic_display_name(conversation.topic, state.realm);
+    const topic_name = get_final_topic_display_name(conversation.topic, state.realm);
     return query_matches_string_in_any_order(filters.search, `${channel.name} ${topic_name}`, " ");
 }
 
