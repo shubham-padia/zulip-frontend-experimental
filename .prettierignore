@@ -6,6 +6,9 @@
 # Copied from zulip/zulip as is, so that updates diff cleanly.
 /tests/fixtures/katex_test_cases.json
 /tests/fixtures/markdown_test_cases.json
+/tests/fixtures/message_link_test_cases.json
+/tests/fixtures/narrow_url_to_narrow_terms.json
+/tests/fixtures/url_encoding_test_cases.json
 /third
 /wt
 /zulip-restyle
