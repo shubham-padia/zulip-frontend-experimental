@@ -99,6 +99,14 @@ describe("EnterSendsMenu", () => {
         expect(document.activeElement).toBe(items()[0]);
         press_key(items()[0]!, "ArrowUp");
         expect(document.activeElement).toBe(items()[1]);
+        press_key(items()[1]!, "k");
+        expect(document.activeElement).toBe(items()[0]);
+        press_key(items()[0]!, "j");
+        expect(document.activeElement).toBe(items()[1]);
+        press_key(items()[1]!, "Home");
+        expect(document.activeElement).toBe(items()[0]);
+        press_key(items()[0]!, "End");
+        expect(document.activeElement).toBe(items()[1]);
         expect(press_key(items()[1]!, "a").defaultPrevented).toBe(false);
         press_key(items()[1]!, " ");
         expect(changes).toEqual([false]);
