@@ -50,8 +50,7 @@ import "./compose_box.css";
 import {use_compose_click_away} from "./compose_click_away.ts";
 import {run_compose_command} from "./compose_commands.ts";
 import {compose_leaving_keys, key_leaves_compose} from "./compose_focus.ts";
-import type {FormatType} from "./compose_format.ts";
-import {format_shortcut, format_text, insert_block, insert_inline} from "./compose_format.ts";
+import {format_shortcut, insert_block, insert_inline} from "./compose_format.ts";
 import {ComposeInsertTools} from "./compose_insert_tools.tsx";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
@@ -72,7 +71,6 @@ import {
     apply_selection,
     handle_page_key,
     has_mac_keyboard,
-    is_after_code_fence,
     text_direction,
     textarea_selection,
 } from "./compose_textarea.ts";
@@ -96,6 +94,7 @@ import {should_enter_send} from "./enter_sends.ts";
 import {create_message_preview} from "./message_preview.tsx";
 import {is_topic_reply_blocked} from "./reply_permission.ts";
 import {handle_tab_to_submit} from "./tab_to_submit.ts";
+import {create_textarea_tools} from "./textarea_tools.ts";
 import {TopicInput} from "./topic_input.tsx";
 
 // What the emoji button gets: the button, to place a picker by, and
@@ -1053,15 +1052,6 @@ export function ComposeBox(props: {
         textarea?.focus();
     }
 
-    function format(type: FormatType): void {
-        if (textarea !== undefined) {
-            apply_selection(textarea, format_text(textarea_selection(textarea), type));
-            if (type === "code" && is_after_code_fence(textarea)) {
-                typeahead.offer_code_languages();
-            }
-        }
-    }
-
     // The poll or to-do list dialog, while it is open.
     const [widget_dialog, set_widget_dialog] = createSignal<ComposeWidgetKind | undefined>(
         undefined,
@@ -1091,9 +1081,7 @@ export function ComposeBox(props: {
     // As Zulip's add-poll and add-todo-list handlers.
     function add_widget(content_to_add: string): void {
         close_widget_dialog();
-        if (textarea !== undefined) {
-            apply_selection(textarea, insert_inline(textarea_selection(textarea), content_to_add));
-        }
+        tools.insert_inline(content_to_add);
     }
 
     function on_emoji_button(anchor: HTMLButtonElement): void {
@@ -1121,21 +1109,6 @@ export function ComposeBox(props: {
         });
     }
 
-    function insert_inline_syntax(syntax: string): void {
-        if (textarea !== undefined) {
-            apply_selection(textarea, insert_inline(textarea_selection(textarea), syntax));
-        }
-    }
-
-    function insert_block_syntax(syntax: string, padding_newlines: number): void {
-        if (textarea !== undefined) {
-            apply_selection(
-                textarea,
-                insert_block(textarea_selection(textarea), syntax, padding_newlines),
-            );
-        }
-    }
-
     function clear_error(...fields: ComposeField[]): void {
         const current = error();
         if (current !== undefined && fields.includes(current.field)) {
@@ -1160,6 +1133,10 @@ export function ComposeBox(props: {
                 ? {}
                 : {channel_id: current.channel_id, topic: topic()};
         },
+    });
+    const tools = create_textarea_tools({
+        get_textarea: () => textarea,
+        offer_code_languages: typeahead.offer_code_languages,
     });
 
     // Where the message goes, with the topic it would be sent to.
@@ -1527,7 +1504,7 @@ export function ComposeBox(props: {
                                     const format_type = format_shortcut(event, is_mac);
                                     if (format_type !== undefined) {
                                         event.preventDefault();
-                                        format(format_type);
+                                        tools.format(format_type);
                                         return;
                                     }
                                     if (
@@ -1624,13 +1601,13 @@ export function ComposeBox(props: {
                             // turn off the buttons that edit the text.
                             preview_mode={preview.is_shown() || dm_error() !== undefined}
                             is_mac={is_mac}
-                            on_format={format}
+                            on_format={tools.format}
                             on_emoji={on_emoji_button}
                             tools={
                                 <ComposeInsertTools
                                     preview_mode={preview.is_shown()}
-                                    insert_inline={insert_inline_syntax}
-                                    insert_block={insert_block_syntax}
+                                    insert_inline={tools.insert_inline}
+                                    insert_block={tools.insert_block}
                                     content={content}
                                     focus={() => textarea?.focus()}
                                     is_mac={is_mac}
@@ -1667,7 +1644,7 @@ export function ComposeBox(props: {
                             <ComposeCallButtons
                                 disabled={preview.is_shown() || dm_error() !== undefined}
                                 recipient={recipient}
-                                insert_block={insert_block_syntax}
+                                insert_block={tools.insert_block}
                                 on_error={uploads.add_error}
                             />
                         </ComposeToolbar>

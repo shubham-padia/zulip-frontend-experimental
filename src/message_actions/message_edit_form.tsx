@@ -16,13 +16,7 @@ import {is_edit_conflict} from "../api/messages.ts";
 import {create_clock} from "../clock.ts";
 import {ComposeCallButtons} from "../compose/compose_call_buttons.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
-import type {FormatType} from "../compose/compose_format.ts";
-import {
-    format_shortcut,
-    format_text,
-    insert_block,
-    insert_inline,
-} from "../compose/compose_format.ts";
+import {format_shortcut, insert_inline} from "../compose/compose_format.ts";
 import {ComposeInsertTools} from "../compose/compose_insert_tools.tsx";
 import {message_length_status} from "../compose/compose_limit.ts";
 import {ComposeLimitIndicator} from "../compose/compose_limit_indicator.tsx";
@@ -35,7 +29,6 @@ import {
     apply_selection,
     handle_page_key,
     has_mac_keyboard,
-    is_after_code_fence,
     replace_in_textarea,
     text_direction,
     textarea_selection,
@@ -49,6 +42,7 @@ import {should_enter_send} from "../compose/enter_sends.ts";
 import {create_long_paste_banner} from "../compose/long_paste_banner.tsx";
 import {create_message_preview} from "../compose/message_preview.tsx";
 import {handle_tab_to_submit} from "../compose/tab_to_submit.ts";
+import {create_textarea_tools} from "../compose/textarea_tools.ts";
 import {Button} from "../controls/button.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
 import {hotkey_name} from "../hotkeys/hotkey_name.ts";
@@ -241,6 +235,10 @@ export function MessageEditForm(props: {
                   };
         },
     });
+    const tools = create_textarea_tools({
+        get_textarea: () => textarea,
+        offer_code_languages: typeahead.offer_code_languages,
+    });
 
     const emoji_picker = create_compose_emoji_picker();
 
@@ -289,30 +287,6 @@ export function MessageEditForm(props: {
         },
     });
 
-    function format(type: FormatType): void {
-        if (textarea !== undefined) {
-            apply_selection(textarea, format_text(textarea_selection(textarea), type));
-            if (type === "code" && is_after_code_fence(textarea)) {
-                typeahead.offer_code_languages();
-            }
-        }
-    }
-
-    function insert_inline_syntax(syntax: string): void {
-        if (textarea !== undefined) {
-            apply_selection(textarea, insert_inline(textarea_selection(textarea), syntax));
-        }
-    }
-
-    function insert_block_syntax(syntax: string, padding_newlines: number): void {
-        if (textarea !== undefined) {
-            apply_selection(
-                textarea,
-                insert_block(textarea_selection(textarea), syntax, padding_newlines),
-            );
-        }
-    }
-
     // Quotes go into this message while its field is the last one that
     // the user wrote in.
     const compose = compose_controller(state);
@@ -322,7 +296,7 @@ export function MessageEditForm(props: {
                 preview.hide();
                 flush();
             }
-            insert_block_syntax(text, 2);
+            tools.insert_block(text, 2);
         },
         replace(text, replacement) {
             replace_in_textarea(textarea, text, replacement);
@@ -436,7 +410,7 @@ export function MessageEditForm(props: {
         const format_type = format_shortcut(event, is_mac);
         if (format_type !== undefined) {
             event.preventDefault();
-            format(format_type);
+            tools.format(format_type);
             return;
         }
         if (
@@ -574,7 +548,7 @@ export function MessageEditForm(props: {
                     <ComposeToolbar
                         preview_mode={preview.is_shown()}
                         is_mac={is_mac}
-                        on_format={format}
+                        on_format={tools.format}
                         on_emoji={(anchor) => {
                             const field = textarea;
                             if (field === undefined) {
@@ -593,8 +567,8 @@ export function MessageEditForm(props: {
                         tools={
                             <ComposeInsertTools
                                 preview_mode={preview.is_shown()}
-                                insert_inline={insert_inline_syntax}
-                                insert_block={insert_block_syntax}
+                                insert_inline={tools.insert_inline}
+                                insert_block={tools.insert_block}
                                 content={content}
                                 focus={() => textarea?.focus()}
                                 is_mac={is_mac}
@@ -627,7 +601,7 @@ export function MessageEditForm(props: {
                         <ComposeCallButtons
                             disabled={preview.is_shown()}
                             recipient={recipient}
-                            insert_block={insert_block_syntax}
+                            insert_block={tools.insert_block}
                             on_error={set_error}
                         />
                     </ComposeToolbar>
