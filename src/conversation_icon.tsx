@@ -5,7 +5,7 @@ import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
 import {PersonIcon, UsersIcon} from "./icons.tsx";
-import {sorted_other_user_ids} from "./narrow_terms.ts";
+import {sorted_other_user_ids} from "./people.ts";
 import {use_app} from "./state/app_context.ts";
 
 // The current user may be among the participants, or not.

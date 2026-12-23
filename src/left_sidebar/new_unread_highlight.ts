@@ -5,8 +5,8 @@
 
 import {flush, onSettled} from "solid-js";
 
+import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
-import {dm_conversation_key} from "../state/dm_conversations.ts";
 
 // The styles animate an element with this attribute.
 const HIGHLIGHT_ATTRIBUTE = "data-new-unread";
@@ -68,7 +68,10 @@ export function use_new_unread_highlight(scroller: () => HTMLElement | undefined
                     message.type === "private"
                         ? direct_message_target(
                               container,
-                              dm_conversation_key(message.recipient_ids, state.current_user_id),
+                              pm_lookup_key_from_user_ids(
+                                  message.recipient_ids,
+                                  state.current_user_id,
+                              ),
                           )
                         : null,
                     state.unread_mention_ids[message_id] === true

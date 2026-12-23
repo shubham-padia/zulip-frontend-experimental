@@ -5,6 +5,7 @@
 // and conversation, so that reading the counts does not read every
 // unread message.
 
+import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {name_key} from "../util.ts";
 
 import type {MessagePlace} from "./narrow_filter.ts";
@@ -13,7 +14,7 @@ import {is_topic_visible_in_home} from "./user_topics.ts";
 
 export type UnreadChannelMessage = AppState["unread_channel_messages"][number];
 
-// A direct message's conversation, by direct_message_key().
+// A direct message's conversation, by pm_lookup_key_from_user_ids().
 export type UnreadDirectMessage = {conversation: string};
 
 export type UnreadPlace = UnreadChannelMessage | UnreadDirectMessage;
@@ -31,23 +32,10 @@ export function unread_entry(state: AppState, message_id: number): UnreadEntry {
     };
 }
 
-// Names a direct message conversation, as Zulip's
-// people.pm_lookup_key: the ids of the other participants, sorted and
-// joined with ",", or the current user's own id for their
-// conversation with themselves. user_ids may include the current
-// user.
-export function direct_message_key(user_ids: readonly number[], current_user_id: number): string {
-    const others = user_ids.filter((user_id) => user_id !== current_user_id);
-    if (others.length === 0) {
-        return String(current_user_id);
-    }
-    return others.toSorted((a, b) => a - b).join(",");
-}
-
 export function unread_place_of(message: Message, current_user_id: number): UnreadPlace {
     return message.type === "stream"
         ? {stream_id: message.stream_id, topic: message.topic}
-        : {conversation: direct_message_key(message.recipient_ids, current_user_id)};
+        : {conversation: pm_lookup_key_from_user_ids(message.recipient_ids, current_user_id)};
 }
 
 // Where an unread message is, from the unread state, which knows

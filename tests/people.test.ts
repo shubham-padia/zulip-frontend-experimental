@@ -7,6 +7,9 @@ import {
     get_recipient_names,
     is_conversation_with_self,
     is_valid_user_id,
+    pm_lookup_key_from_user_ids,
+    sorted_other_user_ids,
+    user_ids_string_to_ids_array,
 } from "../src/people.ts";
 
 import {make_app_state} from "./fixtures/app_state.ts";
@@ -121,4 +124,21 @@ describe("build_people_matcher", () => {
         expect(matches("ham, zoe")).toEqual([8, 30]);
         expect(matches("ham|moor")).toEqual([8, 12]);
     });
+});
+
+describe("sorted_other_user_ids", () => {
+    it("drops the current user unless they are the only participant", () => {
+        expect(sorted_other_user_ids([12, 11, 8], 11)).toEqual([8, 12]);
+        expect(sorted_other_user_ids([11], 11)).toEqual([11]);
+    });
+
+    it("counts each participant once", () => {
+        expect(sorted_other_user_ids([12, 8, 12], 11)).toEqual([8, 12]);
+    });
+});
+
+it("names a direct message conversation by its other participants", () => {
+    expect(pm_lookup_key_from_user_ids([12, 11, 8], 11)).toBe("8,12");
+    expect(pm_lookup_key_from_user_ids([11], 11)).toBe("11");
+    expect(user_ids_string_to_ids_array("8,12")).toEqual([8, 12]);
 });

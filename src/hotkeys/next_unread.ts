@@ -7,8 +7,8 @@ import type {ChannelSection} from "../left_sidebar/channel_sort.ts";
 import {sort_channel_sections} from "../left_sidebar/channel_sort.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {pm_lookup_key_from_user_ids, user_ids_string_to_ids_array} from "../people.ts";
 import type {AppState, Channel} from "../state/types.ts";
-import {direct_message_key} from "../state/unread.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 import {topic_key} from "../topics.ts";
 import {name_key} from "../util.ts";
@@ -276,16 +276,16 @@ export function next_unread_direct_message(
 ): number[] | undefined {
     const keys = Object.entries(state.recent_dm_conversations)
         .toSorted(([, a], [, b]) => b - a)
-        .map(([key]) => (key === "" ? String(state.current_user_id) : key));
+        .map(([key]) => key);
     const {user_ids} = narrow_place(narrow);
     const current_index =
         user_ids === undefined
             ? -1
-            : keys.indexOf(direct_message_key(user_ids, state.current_user_id));
+            : keys.indexOf(pm_lookup_key_from_user_ids(user_ids, state.current_user_id));
     const ordered = [
         ...keys.slice(current_index + 1),
         ...keys.slice(0, Math.max(0, current_index)),
     ];
     const next = ordered.find((key) => (state.unread_direct_message_counts[key] ?? 0) > 0);
-    return next?.split(",").map(Number);
+    return next === undefined ? undefined : user_ids_string_to_ids_array(next);
 }

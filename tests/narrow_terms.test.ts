@@ -8,7 +8,6 @@ import {
     parse_date_operand,
     parse_search_string,
     same_terms,
-    sorted_other_user_ids,
     sorted_term_types,
     term_to_suggestion,
     term_type,
@@ -251,16 +250,5 @@ describe("parse_date_operand", () => {
         expect(parse_date_operand("2024-03-10")).toEqual(new Date(2024, 2, 10));
         expect(parse_date_operand("1970-01-01")).toEqual(new Date(1970, 0, 1));
         expect(parse_date_operand("1969-12-31")).toBeUndefined();
-    });
-});
-
-describe("sorted_other_user_ids", () => {
-    it("drops the current user unless they are the only participant", () => {
-        expect(sorted_other_user_ids([12, 11, 8], 11)).toEqual([8, 12]);
-        expect(sorted_other_user_ids([11], 11)).toEqual([11]);
-    });
-
-    it("counts each participant once", () => {
-        expect(sorted_other_user_ids([12, 8, 12], 11)).toEqual([8, 12]);
     });
 });
