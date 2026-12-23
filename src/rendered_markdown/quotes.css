@@ -52,6 +52,9 @@
 
         &.quote-source-initials::after {
             content: attr(data-initials);
+            /* Not read out, where a browser knows how to say so, since
+               the name follows. */
+            content: attr(data-initials) / "";
             font-size: calc(var(--scaled-px) * 18 * 0.4);
             font-weight: 600;
             line-height: calc(var(--scaled-px) * 18);
