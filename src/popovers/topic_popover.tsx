@@ -24,7 +24,7 @@ import {
     TrashIcon,
 } from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_permalink_hash} from "../narrow_url.ts";
+import {narrow_link, narrow_permalink_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, newest_known_message_id} from "../state/channel_info.ts";
 import {topic_in_list} from "../state/messages.ts";
@@ -34,7 +34,6 @@ import {TopicLabel} from "../topic_label.tsx";
 import {topic_display_name} from "../topics.ts";
 import {VisibilityPolicyIcon} from "../views/view_menu.tsx";
 
-import {narrow_link} from "./channel_popover.tsx";
 import {keep_topic_visibility_on_mute} from "./kept_topic_visibility.ts";
 import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";

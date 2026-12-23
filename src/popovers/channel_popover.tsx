@@ -6,6 +6,7 @@
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
 
+import {channel_color_palette} from "../channel_color.ts";
 import {organization_would_lose_access} from "../channels/channel_permissions.ts";
 import {channel_url_by_user_setting} from "../channels/channel_url.ts";
 import {copy_conversation_link} from "../copy_conversation_link.ts";
@@ -25,7 +26,7 @@ import {
     PinIcon,
     UnpinIcon,
 } from "../icons.tsx";
-import {channel_topic_list_hash, narrow_to_hash} from "../narrow_url.ts";
+import {channel_topic_list_hash, narrow_link, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -39,20 +40,7 @@ import "./channel_popover.css";
 import {PopoverConfirm} from "./popover_confirm.tsx";
 import {ShownChannel} from "./shown_channel.tsx";
 
-// Zulip's channel color palette, from stream_color.ts, by rows.
-export const channel_color_palette = [
-    ["#a47462", "#c2726a", "#e4523d", "#e7664d", "#ee7e4a", "#f4ae55"],
-    ["#76ce90", "#53a063", "#94c849", "#bfd56f", "#fae589", "#f5ce6e"],
-    ["#a6dcbf", "#addfe5", "#a6c7e5", "#4f8de4", "#95a5fd", "#b0a5fd"],
-    ["#c2c2c2", "#c8bebf", "#c6a8ad", "#e79ab5", "#bd86e5", "#9987e1"],
-];
-
 type ChannelPopoverView = "menu" | "color" | "confirm_unsubscribe";
-
-// A link to a narrow on the organization's server, for sharing.
-export function narrow_link(realm_url: string, hash: string): string {
-    return `${realm_url.replace(/\/$/, "")}/${hash}`;
-}
 
 export function ChannelPopover(
     props: PopoverFrame & {
