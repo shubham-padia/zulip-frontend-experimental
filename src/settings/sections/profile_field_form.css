@@ -35,5 +35,9 @@
 .profile-field-flags {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 12px;
+}
+
+.profile-field-flags > .settings-checkbox {
+    margin-block: 0;
 }
