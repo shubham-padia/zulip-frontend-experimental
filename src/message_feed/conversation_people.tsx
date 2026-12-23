@@ -8,6 +8,7 @@ import {ConversationPictures} from "../conversation_pictures.tsx";
 import {$t, intl} from "../i18n.ts";
 import {use_open_user_list} from "../layout/user_list_context.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {is_listable} from "../right_sidebar/buddy_data.ts";
 import {participants_text} from "../right_sidebar/buddy_list_texts.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
@@ -54,7 +55,10 @@ export function ConversationPeople(props: {narrow: Narrow}): JSX.Element {
         equals: same_ids,
     });
     const senders = createMemo((): User[] =>
-        sender_ids().flatMap((user_id) => state.users[user_id] ?? []),
+        // The participants that the user list shows.
+        sender_ids()
+            .map((user_id) => state.users[user_id])
+            .filter((user) => is_listable(state, user)),
     );
     const names = (): string => intl.formatList(senders().map((user) => user.full_name));
     return (
