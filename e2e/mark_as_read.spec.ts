@@ -89,6 +89,34 @@ test("only in conversation views marks topics but not channels", async ({page, m
     await expect(feed.locator(".mark-read-banner")).toHaveCount(0);
 });
 
+// As the web app's mark-messages-read-near end-to-end test.
+test("a link to a message leaves the unread messages above it unread", async ({page, me}) => {
+    const topic = unique_topic("near");
+    const message_ids: number[] = [];
+    for (let i = 1; i <= 25; i += 1) {
+        message_ids.push(
+            await send_channel_message(iago, {channel: CHANNEL, topic}, `Message ${i}.\n\nMore.`),
+        );
+    }
+    const first_id = message_ids[0]!;
+    const last_id = message_ids.at(-1)!;
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto(
+        `/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}/near/${last_id}`,
+    );
+    const feed = page.locator(".message-feed");
+    await expect(feed.locator(`.message-row[data-message-id="${last_id}"]`)).toBeInViewport();
+    // The banner shows once the feed decided to mark nothing.
+    await expect(feed.locator(".mark-read-banner")).toBeVisible();
+    expect(await get_message_flags(me, last_id)).not.toContain("read");
+
+    // The first unread message, once seen, lets it go on.
+    await page.keyboard.press("Home");
+    await expect(feed.locator(`.message-row[data-message-id="${first_id}"]`)).toBeInViewport();
+    await expect.poll(async () => get_message_flags(me, first_id)).toContain("read");
+    await expect(feed.locator(".mark-read-banner")).toHaveCount(0);
+});
+
 test("the Mentions view does not mark messages as read", async ({page, me}) => {
     await mark_all_as_read(me);
     const topic = unique_topic("mention");

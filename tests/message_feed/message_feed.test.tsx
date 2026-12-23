@@ -953,6 +953,48 @@ it("opened at a message, waits until the first unread message is seen", async ()
     vi.restoreAllMocks();
 });
 
+it("opened at a message, reads nothing at the end while unread messages are above", async () => {
+    const app = read_feed(topic, {anchor_message_id: 2, unread: [1, 2, 3]});
+    await settle();
+    await next_frame();
+    press("End");
+    await settle();
+    expect(selected_ids(app.container)).toEqual([3]);
+    expect(read_calls(app)).toEqual([]);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("opened at a message with nothing unread, reads messages that arrive", async () => {
+    const app = read_feed(topic, {anchor_message_id: 3, unread: []});
+    await settle();
+    app.update((draft) => {
+        for (const id of [2, 3]) {
+            add_unread(draft, id, {stream_id: 9, topic: "lunch"});
+        }
+    });
+    await see_rows(app, [3]);
+    expect(read_calls(app)).toEqual([["mark_as_read", [2, 3]]]);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
+it("opened at a message, does not trust unread data that misses messages", async () => {
+    const app = read_feed(topic, {
+        anchor_message_id: 3,
+        unread: [2, 3],
+        fields: {found_oldest: false},
+    });
+    app.update((draft) => {
+        draft.old_unreads_missing = true;
+    });
+    await settle();
+    await see_rows(app, [2, 3]);
+    expect(read_calls(app)).toEqual([]);
+    app.dispose();
+    vi.restoreAllMocks();
+});
+
 it("opened at a message in a channel, does not mark messages as read", async () => {
     const app = read_feed(channel, {anchor_message_id: 2});
     await settle();
