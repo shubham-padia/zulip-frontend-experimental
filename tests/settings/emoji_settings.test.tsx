@@ -15,6 +15,8 @@ import {render_with_app} from "../fixtures/render_with_app.tsx";
 
 let rendered: RenderedApp | undefined;
 
+const revoke_url = vi.fn();
+
 beforeEach(() => {
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
         this.open = true;
@@ -23,7 +25,7 @@ beforeEach(() => {
         this.open = false;
     });
     URL.createObjectURL = vi.fn(() => "blob:preview");
-    URL.revokeObjectURL = vi.fn();
+    URL.revokeObjectURL = revoke_url;
 });
 
 afterEach(() => {
@@ -241,6 +243,7 @@ describe("EmojiSettings", () => {
         const body = call?.[1]?.body;
         expect(body instanceof FormData && body.get("file-0") instanceof File).toBe(true);
         expect(rendered.container.querySelector("dialog")).toBeNull();
+        expect(revoke_url).toHaveBeenCalledWith("blob:preview");
     });
 
     it("asks administrators before overriding a default emoji", async () => {
