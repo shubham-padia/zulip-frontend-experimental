@@ -30,6 +30,18 @@
     initial-value: hsl(224deg 51% 21%);
 }
 
+@property --color-text-selected-row-muted {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(223deg 30% 36%);
+}
+
+@property --color-text-selected-row-mention {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(36deg 100% 23%);
+}
+
 :root {
     /* color_scheme.ts sets it to the user's theme. */
     --page-color-scheme: light dark;
@@ -163,11 +175,19 @@
     /* The current row of the sidebar. */
     --color-background-selected-row: light-dark(
         hsl(224deg 100% 95%),
-        hsl(225deg 65% 83%)
+        hsl(225deg 45% 76%)
     );
     --color-text-selected-row: light-dark(
         hsl(224deg 51% 21%),
         hsl(228deg 50% 13%)
+    );
+    --color-text-selected-row-muted: light-dark(
+        hsl(223deg 30% 36%),
+        hsl(223deg 30% 28%)
+    );
+    --color-text-selected-row-mention: light-dark(
+        hsl(36deg 100% 23%),
+        hsl(36deg 100% 18%)
     );
     --background-image-frame: linear-gradient(
         172deg,
