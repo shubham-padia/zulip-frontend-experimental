@@ -59,6 +59,8 @@ test("keeps a message's menu open by it as the feed scrolls", async ({page, me, 
     for (let count = 0; count < 6; count += 1) {
         await send_channel_message(othello, {channel: CHANNEL, topic}, tall);
     }
+    // With room for the menu below the message, also after the scroll.
+    await page.setViewportSize({width: 1280, height: 1000});
     // The feed opens at the first unread message.
     await open_topic(page, me, topic);
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
