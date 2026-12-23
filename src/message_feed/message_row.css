@@ -216,7 +216,8 @@
 .message-time {
     position: absolute;
     top: var(--message-row-padding-top);
-    inset-inline-end: 14px;
+    /* Ends where the date in the header above does. */
+    inset-inline-end: 8px;
     font-size: max(11px, calc(var(--base-font-size-px) - 3px));
     line-height: var(--line-height-px);
     color: var(--color-text-muted);
@@ -276,8 +277,6 @@
         padding-inline-end: calc(4px + (var(--base-font-size-px) - 3px) * 4.9);
     }
 
-    .message-row:not(.message-row-includes-sender):has(
-            .message-control-starred
     /* A star is beside the time. */
     .message-row:has(.message-control-starred) .message-sender {
         padding-inline-end: calc(
@@ -285,12 +284,14 @@
         );
     }
 
+    .message-row:not(.message-row-includes-sender):has(
+            .message-control-starred
         ) {
         padding-inline-end: calc(var(--scaled-px) * 38);
     }
 
     .message-time {
-        inset-inline-end: 10px;
+        inset-inline-end: 8px;
 
         .message-row:not(.message-row-includes-sender) & {
             top: calc(-1 * var(--line-height-px) + 2px);

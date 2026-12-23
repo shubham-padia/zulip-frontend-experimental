@@ -6,7 +6,7 @@
     position: absolute;
     /* Left of the time, on the message's first line. */
     top: calc(var(--message-row-padding-top) - 3px);
-    inset-inline-end: calc(20px + (var(--base-font-size-px) - 3px) * 4.9);
+    inset-inline-end: calc(14px + (var(--base-font-size-px) - 3px) * 4.9);
     /* Over the message above, and under the stuck header. */
     z-index: 0;
     display: flex;
@@ -165,7 +165,7 @@
 
 @media (width < 768px) {
     .message-controls {
-        inset-inline-end: calc(14px + (var(--base-font-size-px) - 3px) * 4.9);
+        inset-inline-end: calc(12px + (var(--base-font-size-px) - 3px) * 4.9);
     }
 }
 
