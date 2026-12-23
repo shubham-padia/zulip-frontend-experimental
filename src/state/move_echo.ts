@@ -2,7 +2,7 @@
 // it: a rename, a move to another channel, or resolving the topic.
 
 import type {UpdateMessageEvent} from "../api/server_events.ts";
-import {lower_same} from "../util.ts";
+import {same_stream_and_topic} from "../util.ts";
 
 import {apply_move, new_event_effects} from "./events.ts";
 import type {MessagesMoved, TopicPlace} from "./message_moves.ts";
@@ -17,7 +17,7 @@ function key_of(place: TopicPlace): string {
 }
 
 function is_in(place: TopicPlace | undefined, topic: TopicPlace): boolean {
-    return place?.stream_id === topic.stream_id && lower_same(place.topic, topic.topic);
+    return place !== undefined && same_stream_and_topic(place, topic);
 }
 
 function copy_narrow(narrow: NarrowMessages): NarrowMessages {

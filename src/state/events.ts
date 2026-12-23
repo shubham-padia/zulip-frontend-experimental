@@ -9,7 +9,7 @@ import type {MessageDetails, ServerEvent, UpdateMessageEvent} from "../api/serve
 import {narrow_place} from "../narrow_place.ts";
 import {pm_lookup_key_from_user_ids} from "../people.ts";
 import {ROLE_GUEST} from "../user_roles.ts";
-import {lower_same, name_key} from "../util.ts";
+import {lower_same, name_key, same_stream_and_topic} from "../util.ts";
 
 import {apply_peer_change, update_subscriber_counts} from "./channel_subscribers.ts";
 import {has_loaded_dm, note_dm_conversation} from "./dm_conversations.ts";
@@ -172,7 +172,10 @@ export function apply_move(
         }
     }
 
-    const only_case_changed = new_stream_id === old_stream_id && lower_same(new_topic, orig_topic);
+    const only_case_changed = same_stream_and_topic(
+        {stream_id: new_stream_id, topic: new_topic},
+        {stream_id: old_stream_id, topic: orig_topic},
+    );
     if (only_case_changed) {
         const summary = draft.topics[old_stream_id]?.find((topic) =>
             lower_same(topic.topic, orig_topic),
