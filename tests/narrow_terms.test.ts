@@ -91,6 +91,57 @@ describe("parse_search_string", () => {
     });
 });
 
+// The cases of zulip/zulip's web/tests/filter.test.cjs (Apache-2.0).
+describe("Zulip's cases of searches as typed", () => {
+    const written = (terms: ReturnType<typeof parse_search_string>): string[] =>
+        terms.map(({operator, operand, negated}) => `${negated ? "-" : ""}${operator}=${operand}`);
+
+    it.each([
+        ["channel:Foo topic:bar yo", ["channel=Foo", "topic=bar", "search=yo"]],
+        ["channel:7th", ["channel=7th"]],
+        ["stream:7 topic:Bar yo", ["channel=7", "topic=Bar", "search=yo"]],
+        ["dm:leo+test@zulip.com", ["dm=leo+test@zulip.com"]],
+        ["sender:leo+test@zulip.com", ["sender=leo+test@zulip.com"]],
+        ["https://www.google.com", ["search=https://www.google.com"]],
+        ["text channel:7 more text", ["search=text", "channel=7", "search=more text"]],
+        ["text channels:public more", ["search=text", "channels=public", "search=more"]],
+        ["-channels:public", ["-channels=public"]],
+        ["streams:public", ["channels=public"]],
+        [
+            ":channel: channel:7 :emoji: are cool",
+            ["search=:channel:", "channel=7", "search=:emoji: are cool"],
+        ],
+        ["channel:7 -:emoji: are cool", ["channel=7", "search=-:emoji: are cool"]],
+        [
+            'channel: 7 topic: "separated with space"',
+            ["channel=", "search=7", "topic=", 'search="separated with space"'],
+        ],
+        ["topic: is:starred", ["topic=", "is=starred"]],
+        ["date:a week ago", ["date=a", "search=week ago"]],
+        ["date:2025-03-12 hello", ["date=2025-03-12", "search=hello"]],
+        ["topic:%09+%22%25%2B.%C2%A0", ['topic=\t "%+.\u{A0}']],
+    ])("reads %s", (text, expected) => {
+        expect(written(parse_search_string(text))).toEqual(expected);
+    });
+
+    it.each([
+        "channel:7 -topic:Bar yo",
+        "channels:public text",
+        "-channels:public",
+        "id:50",
+        "near:150",
+        "topic:%09+%22%25%2B.%C2%A0",
+    ])("writes %s as it was read", (text) => {
+        expect(unparse_search_terms(parse_search_string(text))).toBe(text);
+    });
+
+    it("writes the current names of operators", () => {
+        expect(unparse_search_terms(parse_search_string("stream:7 subject:Bar"))).toBe(
+            "channel:7 topic:Bar",
+        );
+    });
+});
+
 describe("unparse_search_terms", () => {
     it("round-trips with parse_search_string", () => {
         for (const text of [
