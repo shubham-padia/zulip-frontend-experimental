@@ -10,7 +10,7 @@ import {
 } from "../channels/channel_permissions.ts";
 import {strcmp} from "../util.ts";
 
-import {get_channel_info, is_subscribed_to} from "./channel_info.ts";
+import {get_channel_info, is_subscribed} from "./channel_info.ts";
 import {
     can_administer_channel,
     is_current_user_guest,
@@ -236,10 +236,6 @@ export function is_channel_editable(
     );
 }
 
-function is_subscribed(state: PermissionState, channel: ChannelInfo): boolean {
-    return state.channels[channel.stream_id] !== undefined;
-}
-
 // As stream_data.can_post_messages_in_stream, for a channel the user
 // can see. Archived channels are not in the state.
 export function can_post_messages_in_channel(
@@ -256,7 +252,7 @@ export function can_post_messages_in_channel(
     ) {
         return false;
     }
-    if (channel.is_web_public || is_subscribed(state, channel)) {
+    if (channel.is_web_public || is_subscribed(state, channel.stream_id)) {
         return true;
     }
     if (is_current_user_guest(state)) {
@@ -294,7 +290,7 @@ export function channels_for_move(
             if (channel.stream_id === from.stream_id) {
                 return true;
             }
-            if (!is_subscribed(state, channel) && !has_content_access(state, channel)) {
+            if (!has_content_access(state, channel)) {
                 return false;
             }
             const may_rename =
@@ -311,8 +307,8 @@ export function channels_for_move(
             return can_post_messages_in_channel(state, channel);
         })
         .toSorted((a, b) => {
-            const a_subscribed = is_subscribed(state, a);
-            if (a_subscribed !== is_subscribed(state, b)) {
+            const a_subscribed = is_subscribed(state, a.stream_id);
+            if (a_subscribed !== is_subscribed(state, b.stream_id)) {
                 return a_subscribed ? -1 : 1;
             }
             return strcmp(a.name.toLowerCase(), b.name.toLowerCase());
@@ -391,6 +387,6 @@ export function can_mark_as_unread(
     return (
         !message.is_local_echo &&
         state.unread_message_ids[message.id] === undefined &&
-        (message.type === "private" || is_subscribed_to(state, message.stream_id))
+        (message.type === "private" || is_subscribed(state, message.stream_id))
     );
 }

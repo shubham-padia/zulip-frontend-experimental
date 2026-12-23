@@ -4,7 +4,7 @@
 // items this client supports.
 
 import {channel_settings_hash as channel_tab_hash} from "../channels/channels_route.ts";
-import {is_subscribed_to} from "../state/channel_info.ts";
+import {is_subscribed} from "../state/channel_info.ts";
 import {can_administer_channel} from "../state/permissions.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
@@ -35,7 +35,7 @@ type ChannelPopoverState = Pick<
 // others don't have.
 export function channel_settings_hash(state: ChannelPopoverState, channel: ChannelInfo): string {
     const section =
-        can_administer_channel(state, channel) || !is_subscribed_to(state, channel.stream_id)
+        can_administer_channel(state, channel) || !is_subscribed(state, channel.stream_id)
             ? "general"
             : "personal";
     return channel_tab_hash(channel, section);

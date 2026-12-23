@@ -69,7 +69,7 @@ export function subscription_color(
 }
 
 // Whether the user is subscribed to the channel, archived or not.
-export function is_subscribed_to(
+export function is_subscribed(
     state: Pick<AppState, "channels" | "archived_channels">,
     channel_id: number,
 ): boolean {

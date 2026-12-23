@@ -36,6 +36,7 @@ type ProfileState = Pick<
     | "user_groups"
     | "channels"
     | "unsubscribed_channels"
+    | "archived_channels"
     | "user_subscriptions"
 >;
 
