@@ -12,7 +12,7 @@ import {For, Show, createMemo, createSignal} from "solid-js";
 import {UserError} from "../../api/error_text.ts";
 import {ChannelTile} from "../../channels/channel_tile.tsx";
 import {$t} from "../../i18n.ts";
-import {CloseIcon, TrashIcon} from "../../icons.tsx";
+import {CloseIcon, PlusIcon, TrashIcon} from "../../icons.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {is_organization_admin} from "../../state/permissions.ts";
 import {
@@ -173,9 +173,15 @@ export function DefaultChannelsSettings(): JSX.Element {
                         </span>
                     )}
                 </Show>
+                <SettingsFilterInput
+                    value={filter()}
+                    on_input={set_filter}
+                    label={$t({defaultMessage: "Filter default channels"})}
+                />
                 <Show when={is_admin()}>
                     <SettingsButton
                         variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
                         on_click={() => {
                             set_adding(true);
                         }}
@@ -183,11 +189,6 @@ export function DefaultChannelsSettings(): JSX.Element {
                         {$t({defaultMessage: "Add channel"})}
                     </SettingsButton>
                 </Show>
-                <SettingsFilterInput
-                    value={filter()}
-                    on_input={set_filter}
-                    label={$t({defaultMessage: "Filter default channels"})}
-                />
             </SettingsListHeader>
             <SettingsTable
                 label={$t({defaultMessage: "Default channels"})}

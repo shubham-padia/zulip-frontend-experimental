@@ -24,6 +24,7 @@ import {group_setting_value_schema} from "../../api/register.ts";
 import {$t, intl} from "../../i18n.ts";
 import {
     CheckIcon,
+    PlusIcon,
     SendIcon,
     TrashIcon,
     UserCogIcon,
@@ -447,21 +448,21 @@ function InvitationList(): JSX.Element {
                     {$t({defaultMessage: "You can only view or manage invitations that you sent."})}
                 </SettingsBanner>
             </Show>
-            <Show when={can_invite_users(state)}>
-                <SettingsButton
-                    variant="quiet"
-                    class="users-invite-button"
-                    on_click={open_invite_dialog}
-                >
-                    {$t({defaultMessage: "Invite users to organization"})}
-                </SettingsButton>
-            </Show>
             <SettingsListHeader title={$t({defaultMessage: "Invitations"})}>
                 <SettingsFilterInput
                     value={text()}
                     on_input={set_text}
                     label={$t({defaultMessage: "Filter invitations"})}
                 />
+                <Show when={can_invite_users(state)}>
+                    <SettingsButton
+                        variant="quiet"
+                        icon={<PlusIcon class="settings-button-icon" />}
+                        on_click={open_invite_dialog}
+                    >
+                        {$t({defaultMessage: "Invite users to organization"})}
+                    </SettingsButton>
+                </Show>
             </SettingsListHeader>
             <Show when={failure()}>
                 {(message) => <SettingsBanner variant="danger">{message()}</SettingsBanner>}
