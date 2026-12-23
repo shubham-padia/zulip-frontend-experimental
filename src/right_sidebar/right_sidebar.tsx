@@ -8,7 +8,7 @@ import {For, Match, Show, Switch, createEffect, createMemo, createSignal, untrac
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
-import {MoreVerticalIcon} from "../icons.tsx";
+import {MoreVerticalIcon, UserPlusIcon} from "../icons.tsx";
 import {can_invite_users} from "../invite/invite_form.ts";
 import {invite_hash} from "../invite/invite_state.ts";
 import type {Narrow} from "../narrow_url.ts";
@@ -327,6 +327,7 @@ export function RightSidebar(props: {
                 </Switch>
                 <Show when={can_invite_users(state)}>
                     <a class="buddy-list-invite-link" href={invite_hash}>
+                        <UserPlusIcon class="buddy-list-invite-icon" />
                         {$t({defaultMessage: "Invite to organization"})}
                     </a>
                 </Show>
