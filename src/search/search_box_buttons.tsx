@@ -3,6 +3,7 @@
 
 import type {JSX} from "@solidjs/web";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {CloseIcon, SearchIcon} from "../icons.tsx";
 import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
@@ -37,11 +38,13 @@ export function ExitSearchButton(props: {on_click: () => void}): JSX.Element {
     // Delayed, as the web app's.
     const clear_tooltip = create_tooltip({placement: "bottom", delay_ms: LONG_HOVER_DELAY_MS});
     return (
-        <button
+        <IconButton
             {...clear_tooltip.anchor_props}
-            type="button"
             class="search-box-clear"
-            aria-label={$t({defaultMessage: "Exit search"})}
+            label={$t({defaultMessage: "Exit search"})}
+            tooltip={false}
+            icon={CloseIcon}
+            size="bar"
             onMouseDown={(event) => {
                 event.preventDefault();
             }}
@@ -49,8 +52,7 @@ export function ExitSearchButton(props: {on_click: () => void}): JSX.Element {
                 props.on_click();
             }}
         >
-            <CloseIcon class="search-box-clear-icon" />
             <clear_tooltip.Tooltip>{() => $t({defaultMessage: "Close"})}</clear_tooltip.Tooltip>
-        </button>
+        </IconButton>
     );
 }

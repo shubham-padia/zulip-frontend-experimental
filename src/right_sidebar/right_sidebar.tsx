@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon} from "../icons.tsx";
 import {invite_hash} from "../invite/invite_state.ts";
@@ -42,14 +43,14 @@ export const buddy_list_chunk_size = 100;
 function BuddyListMenuButton(): JSX.Element {
     let button: HTMLButtonElement | undefined;
     return (
-        <button
+        <IconButton
             ref={(element) => {
                 button = element;
             }}
-            type="button"
             class="buddy-list-menu-button"
-            aria-label={$t({defaultMessage: "User list menu"})}
-            data-tooltip={$t({defaultMessage: "User list menu"})}
+            label={$t({defaultMessage: "User list menu"})}
+            icon={MoreVerticalIcon}
+            size="bar"
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {
@@ -59,9 +60,7 @@ function BuddyListMenuButton(): JSX.Element {
                     placement: "bottom-end",
                 });
             }}
-        >
-            <MoreVerticalIcon class="buddy-list-menu-icon" />
-        </button>
+        />
     );
 }
 

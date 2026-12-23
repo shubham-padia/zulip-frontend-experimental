@@ -191,7 +191,6 @@
         hsl(239deg 90% 67%)
     );
     --color-text-realm-icon-tile: hsl(0deg 0% 100%);
-    --box-shadow-sidebar-overlay: 4px 0 16px hsl(0deg 0% 0% / 30%);
     --box-shadow-right-sidebar-overlay: -4px 0 16px
         light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 0% / 50%));
     /* Tabs and other choices of one of a few. */

@@ -54,6 +54,16 @@
         }
     }
 
+    .icon-button-bar {
+        width: calc(var(--scaled-px) * 26);
+        height: calc(var(--scaled-px) * 26);
+
+        &[aria-expanded="true"] {
+            color: var(--color-text-default);
+            background-color: var(--color-background-quiet-hover);
+        }
+    }
+
     .icon-button-large {
         width: calc(var(--scaled-px) * 34);
         height: calc(var(--scaled-px) * 34);
