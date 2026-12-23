@@ -193,13 +193,13 @@ body:has(> .alert-success > p.container) {
     }
 
     .btn:is(.btn-primary, .btn-success) {
-        color: var(--color-on-accent);
-        background-color: var(--color-accent);
+        color: var(--color-on-action);
+        background-color: var(--color-action);
         border-color: transparent;
         box-shadow: var(--box-shadow-send-button);
 
         &:hover {
-            background-color: var(--color-accent-hover);
+            background-color: var(--color-action-hover);
         }
     }
 
