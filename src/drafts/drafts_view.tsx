@@ -7,6 +7,7 @@
 import "./drafts_view.css";
 import "../message_feed/recipient_header.css";
 import "../popovers/user_card.css";
+import "../views/view_parts.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createEffect, createMemo, createSignal, onSettled} from "solid-js";
@@ -579,7 +580,7 @@ export function DraftsView(props: {
                             })}
                         </Show>
                     </CardListHint>
-                    <div class="drafts-tools">
+                    <div class="view-tools">
                         <button
                             type="button"
                             role="checkbox"

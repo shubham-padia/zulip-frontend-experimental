@@ -56,14 +56,6 @@
     cursor: pointer;
 }
 
-.drafts-tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-}
-
 /* As the prototype's filter chips. */
 .drafts-select-all-button {
     display: inline-flex;
@@ -133,7 +125,7 @@
     overflow-wrap: anywhere;
     white-space: pre-wrap;
 
-    .drafts-tools + & {
+    .view-tools + & {
         margin-top: 4px;
     }
 }
