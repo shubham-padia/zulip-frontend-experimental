@@ -7,6 +7,7 @@
 import type {TypingEditMessageEvent, TypingEvent} from "../api/server_events.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {sorted_ids} from "../util.ts";
 
 import type {AppState} from "./types.ts";
 import {direct_message_key} from "./unread.ts";
@@ -121,7 +122,7 @@ function conversation_typists(state: TypingState, narrow: Narrow): number[] {
     const typists = Object.entries(state.typing_user_ids)
         .filter(([key]) => key.startsWith("dm:"))
         .flatMap(([, ids]) => ids ?? []);
-    return [...new Set(typists)].toSorted((a, b) => a - b);
+    return sorted_ids(typists);
 }
 
 // The users typing in a narrow, sorted by id, as

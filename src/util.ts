@@ -14,9 +14,18 @@ export function strcmp(a: string, b: string): number {
     return collator.compare(a, b);
 }
 
-// Whether two lists hold the same ids in the same order.
-export function same_ids(a: readonly number[], b: readonly number[]): boolean {
-    return a.length === b.length && a.every((id, index) => id === b[index]);
+// Whether two lists hold the same items in the same order.
+export function array_compare<T>(a: readonly T[], b: readonly T[]): boolean {
+    return a.length === b.length && a.every((item, index) => item === b[index]);
+}
+
+// A sorted copy, with each id once.
+export function sorted_ids(ids: Iterable<number>): number[] {
+    return [...new Set(ids)].toSorted((a, b) => a - b);
+}
+
+export function is_numeric_string(text: string): boolean {
+    return /^\d+$/.test(text);
 }
 
 // The value, or the nearest end of the range it is outside of.

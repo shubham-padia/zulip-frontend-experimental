@@ -4,6 +4,7 @@
 
 import {$t} from "../i18n.ts";
 import type {Message} from "../state/types.ts";
+import {is_numeric_string} from "../util.ts";
 
 import {emoji_code_to_text} from "./emoji.ts";
 
@@ -19,7 +20,7 @@ function is_message_link(href: string): boolean {
         sections[0] === "narrow" &&
         (sections[1] === "channel" || sections[1] === "dm") &&
         sections.at(-2) === "near" &&
-        /^\d+$/.test(sections.at(-1) ?? "")
+        is_numeric_string(sections.at(-1) ?? "")
     );
 }
 

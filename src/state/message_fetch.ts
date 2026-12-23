@@ -6,6 +6,7 @@ import type {GetMessagesResponse} from "../api/messages.ts";
 import {get_messages, get_messages_matching_narrow} from "../api/messages.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
+import {sorted_ids} from "../util.ts";
 
 import type {ActionContext, DataActions} from "./action_types.ts";
 import {loaded_date_anchor_message_id, narrow_anchor_date} from "./date_anchor.ts";
@@ -223,7 +224,7 @@ export function create_message_fetch(
         narrow_messages.message_ids.splice(
             0,
             narrow_messages.message_ids.length,
-            ...[...ids, ...arrived].toSorted((a, b) => a - b),
+            ...sorted_ids([...ids, ...arrived]),
         );
         narrow_messages.found_oldest = response.found_oldest;
         narrow_messages.history_limited = response.history_limited === true;
