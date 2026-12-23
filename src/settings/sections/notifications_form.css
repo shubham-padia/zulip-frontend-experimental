@@ -190,7 +190,11 @@
     }
 
     .notification-table .notification-table-label {
-        padding-inline-start: 8px;
+        padding-inline-start: 12px;
+    }
+
+    .notification-table :is(th, td):last-child {
+        padding-inline-end: 10px;
     }
 
     .notification-table-header {
@@ -214,8 +218,21 @@
         .notification-table-customize-select {
             position: absolute;
             inset-block-start: 8px;
-            inset-inline: 8px;
+            inset-inline: 12px;
             width: auto;
+        }
+
+        /* Until a channel is chosen, there is nothing to check. */
+        .notification-table-row:not(
+            :has(.notification-table-checkbox:enabled)
+        ) {
+            td {
+                height: calc(var(--scaled-px) * 60);
+            }
+
+            .notification-table-checkbox {
+                visibility: hidden;
+            }
         }
     }
 }
