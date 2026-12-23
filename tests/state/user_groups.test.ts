@@ -4,6 +4,7 @@ import {
     get_all_realm_user_groups,
     get_recursive_group_members,
     get_user_ids_in_setting_group,
+    is_group_larger_than,
     is_setting_group_empty,
     is_user_group_mention_disallowed,
     is_user_in_group,
@@ -108,5 +109,13 @@ describe("user groups", () => {
         expect(is_user_group_mention_disallowed("Leadership", mention_state)).toBe(true);
         expect(is_user_group_mention_disallowed("old", mention_state)).toBe(false);
         expect(is_user_group_mention_disallowed("nonexistent", mention_state)).toBe(false);
+    });
+
+    it("counts each member of a group and its subgroups once", () => {
+        // Group 1 and those under it hold 8, 11 and 12.
+        const group = state.user_groups[1]!;
+        expect(is_group_larger_than(group, 0, state)).toBe(true);
+        expect(is_group_larger_than(group, 2, state)).toBe(true);
+        expect(is_group_larger_than(group, 3, state)).toBe(false);
     });
 });
