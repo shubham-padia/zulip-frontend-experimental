@@ -21,11 +21,9 @@ import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {can_create_channels} from "../channels/channel_permissions.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
-import {PresenceDot} from "../controls/presence_dot.tsx";
-import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
-import {ArrowLeftIcon, BotIcon, ChannelIcon, CloseIcon, SearchIcon, UsersIcon} from "../icons.tsx";
+import {ChannelIcon, SearchIcon} from "../icons.tsx";
 import {is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
@@ -41,7 +39,6 @@ import {
 } from "../routing/history_entry.ts";
 import {open_channel_topic_list, open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
-import {dm_conversation_key} from "../state/dm_conversations.ts";
 import {topics_with_local_echoes} from "../state/local_echoes.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -57,8 +54,6 @@ import {
 } from "../state/unread_counts.ts";
 import {topics_with_unread_mentions} from "../state/unread_mention_topics.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
-import {create_tooltip} from "../tooltips/tooltip.tsx";
-import {UserTooltipContent} from "../tooltips/user_tooltip.tsx";
 import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
 
 import {channel_click_narrow} from "./channel_click.ts";
@@ -70,9 +65,9 @@ import {
     title_matches_search_term,
 } from "./channel_sort.ts";
 import {create_collapsed_sections} from "./collapsed_sections.ts";
-import type {DmListItem} from "./dm_list_data.ts";
-import {get_dm_list} from "./dm_list_data.ts";
-import {DmSectionActions, dm_feed_hash} from "./dm_section_actions.tsx";
+import {active_conversation_key, get_dm_list} from "./dm_list_data.ts";
+import {DmRow} from "./dm_row.tsx";
+import {DmSection} from "./dm_section.tsx";
 import {FilterClearButton} from "./filter_clear_button.tsx";
 import "./left_sidebar.css";
 import {
@@ -100,6 +95,7 @@ import {
     topic_matches_search_term,
 } from "./topic_list_data.ts";
 import {ViewsSection} from "./views_section.tsx";
+import {ZoomedDms} from "./zoomed_dms.tsx";
 import {ZoomedTopicsHeader} from "./zoomed_topics.tsx";
 
 // The hashes of the views that are not narrows, as the web app's.
@@ -110,25 +106,6 @@ const view_hashes: [BuiltInView, string[]][] = [
     ["scheduled", ["#scheduled"]],
     ["reminders", ["#reminders"]],
 ];
-
-// Zulip's presence circle for a one-on-one conversation, or a group
-// icon.
-function DmIcon(props: {item: DmListItem}): JSX.Element {
-    return (
-        <span class="dm-icon">
-            <Show
-                when={props.item.presence}
-                fallback={
-                    <Show when={props.item.is_group}>
-                        <UsersIcon class="dm-group-icon" />
-                    </Show>
-                }
-            >
-                {(presence) => <PresenceDot status={presence()} />}
-            </Show>
-        </span>
-    );
-}
 
 // Takes the current narrow, or undefined in a view that is not a
 // narrow, and the location's hash, which names such views.
@@ -157,7 +134,6 @@ export function LeftSidebar(props: {
     // sidebar into all the conversations, with their own filter, in
     // place of everything else.
     const [dms_zoomed, set_dms_zoomed] = createSignal(false);
-    const [dm_filter_text, set_dm_filter_text] = createSignal("");
     // The channel whose topics the sidebar is zoomed in to, as Zulip's
     // "Show all topics", and the zoomed-in list's filter.
     const [zoomed_channel_id, set_zoomed_channel_id] = createSignal<number | undefined>(undefined);
@@ -212,12 +188,7 @@ export function LeftSidebar(props: {
     // As in Zulip, the channel is highlighted unless a topic is.
     const is_channel_view = (channel_id: number): boolean =>
         current_channel_id() === channel_id && current_topic() === undefined;
-    const active_dm_key = createMemo(() => {
-        const {user_ids} = narrow_place(props.narrow);
-        return user_ids === undefined
-            ? undefined
-            : dm_conversation_key(user_ids, state.current_user_id);
-    });
+    const active_dm_key = createMemo(() => active_conversation_key(props.narrow, state));
 
     const is_topic_muted = (channel_id: number, topic: string): boolean =>
         get_visibility_policy(state, channel_id, topic) === "muted";
@@ -366,8 +337,8 @@ export function LeftSidebar(props: {
     const dm_list = createMemo(() =>
         get_dm_list(state, {
             active_key: active_dm_key(),
-            show_all: dms_zoomed(),
-            search_term: dms_zoomed() ? dm_filter_text().trim() : dm_search_term(),
+            show_all: false,
+            search_term: dm_search_term(),
         }),
     );
     // As in Zulip, the heading shows without conversations, for its
@@ -420,55 +391,15 @@ export function LeftSidebar(props: {
     );
 
     let more_dms_button: HTMLButtonElement | undefined;
-    let dm_filter_input: HTMLInputElement | undefined;
     function zoom_in_dms(): void {
-        set_dm_filter_text("");
         set_dms_zoomed(true);
+        // Its filter takes the focus now, not after the click.
         flush();
-        dm_filter_input?.focus();
     }
     function zoom_out_dms(): void {
         set_dms_zoomed(false);
-        set_dm_filter_text("");
         flush();
         more_dms_button?.focus();
-    }
-    // The zoomed list's cursor, as Zulip's ListCursor, which the
-    // arrow keys move while the filter has focus. It starts on the
-    // first row, and shows once the user types or moves it. key is
-    // undefined for the first row, and a row that the list loses
-    // gives way to the first.
-    const [dm_cursor, set_dm_cursor] = createSignal<{
-        active: boolean;
-        key: string | undefined;
-        visible: boolean;
-    }>({active: false, key: undefined, visible: false});
-    const dm_cursor_key = createMemo((): string | undefined => {
-        const cursor = dm_cursor();
-        if (!cursor.active) {
-            return undefined;
-        }
-        const items = dm_list().items;
-        return items.some((item) => item.key === cursor.key) ? cursor.key : items[0]?.key;
-    });
-    const highlighted_dm_key = (): string | undefined =>
-        dm_cursor().visible ? dm_cursor_key() : undefined;
-    function reset_dm_cursor(filter_text: string): void {
-        set_dm_cursor({active: true, key: undefined, visible: filter_text !== ""});
-    }
-    function move_dm_cursor(step: 1 | -1): void {
-        const key = dm_cursor_key();
-        if (key === undefined) {
-            return;
-        }
-        if (!dm_cursor().visible) {
-            set_dm_cursor({active: true, key, visible: true});
-            return;
-        }
-        const items = dm_list().items;
-        const index = items.findIndex((item) => item.key === key) + step;
-        const next = items[Math.max(0, Math.min(items.length - 1, index))];
-        set_dm_cursor({active: true, key: next?.key, visible: true});
     }
 
     const all_views = createMemo((): SidebarView[] =>
@@ -800,92 +731,6 @@ export function LeftSidebar(props: {
         );
     }
 
-    function DmRow(row_props: {item: DmListItem; is_highlighted?: boolean}): JSX.Element {
-        const item = (): DmListItem => row_props.item;
-        let row_element: HTMLLIElement | undefined;
-        createEffect(
-            () => row_props.is_highlighted === true,
-            (is_highlighted) => {
-                if (is_highlighted) {
-                    row_element?.scrollIntoView({block: "nearest"});
-                }
-            },
-        );
-        // As the web app's direct message list tooltips: at once,
-        // beside the row.
-        const tooltip = create_tooltip({placement: "right", delay_ms: 0});
-        return (
-            <li
-                ref={(element) => {
-                    row_element = element;
-                }}
-                class={[
-                    "left-sidebar-item",
-                    "dm-item",
-                    {
-                        "is-active": item().is_active,
-                        "has-unread": item().unread_count > 0,
-                        "is-highlighted": row_props.is_highlighted === true,
-                    },
-                ]}
-                data-dm-key={item().key}
-            >
-                <a
-                    class="left-sidebar-row dm-row text-selectable-link"
-                    draggable="false"
-                    href={narrow_to_hash({kind: "dm", user_ids: item().user_ids}, url_context)}
-                    aria-current={item().is_active ? "page" : undefined}
-                    aria-describedby={tooltip.described_by()}
-                    {...tooltip.anchor_props}
-                >
-                    <DmIcon item={item()} />
-                    <span dir="auto" class="row-name dm-name">
-                        {item().name}
-                        <Show when={item().is_current_user}>
-                            {" "}
-                            <span class="dm-you">{$t({defaultMessage: "(you)"})}</span>
-                        </Show>
-                        <Show when={item().status_emoji}>
-                            {(emoji) => (
-                                <>
-                                    {" "}
-                                    <span data-tooltip={`:${emoji().name}:`} data-tooltip-emoji="">
-                                        <EmojiGlyph emoji={emoji()} class="dm-status-emoji" still />
-                                    </span>
-                                </>
-                            )}
-                        </Show>
-                        <Show when={item().is_bot}>
-                            {" "}
-                            <BotIcon class="dm-bot-icon" />
-                        </Show>
-                    </span>
-                    <Show when={item().has_unread_mention}>
-                        <span
-                            class="dm-unread-mention"
-                            data-tooltip={$t({defaultMessage: "You have unread mentions"})}
-                            aria-label={$t({defaultMessage: "You have unread mentions"})}
-                            role="img"
-                        >
-                            @
-                        </span>
-                    </Show>
-                    <UnreadCount count={item().unread_count} />
-                </a>
-                <tooltip.Tooltip>
-                    {(shown_at) => (
-                        <UserTooltipContent
-                            user_ids={item().user_ids}
-                            should_show_status={true}
-                            is_unsubscribed_participant={false}
-                            now={shown_at}
-                        />
-                    )}
-                </tooltip.Tooltip>
-            </li>
-        );
-    }
-
     // The rows and headings that show, in order. As in Zulip, the link
     // to browse channels is not one of them. The rows around the given
     // one, which a key is about to move from, are drawn first.
@@ -1096,34 +941,6 @@ export function LeftSidebar(props: {
         };
     });
 
-    // The heading of the direct messages, with the rows given below it.
-    function DmSection(section_props: {
-        collapsed: boolean;
-        on_toggle: () => void;
-        children?: JSX.Element;
-        pinned_rows?: JSX.Element;
-    }): JSX.Element {
-        return (
-            <SidebarSection
-                title={$t({defaultMessage: "Direct messages"})}
-                kind="direct_messages"
-                class="dm-section"
-                action={<DmSectionActions narrow={props.narrow} />}
-                count={{
-                    count: counts().direct_messages,
-                    is_masked: false,
-                    is_muted: false,
-                    mention: "none",
-                }}
-                collapsed={section_props.collapsed}
-                on_toggle={section_props.on_toggle}
-                pinned_rows={section_props.pinned_rows}
-            >
-                {section_props.children}
-            </SidebarSection>
-        );
-    }
-
     return (
         <div
             class={["left-sidebar", {"left-sidebar-topics-zoomed": zoomed_channel() !== undefined}]}
@@ -1180,7 +997,7 @@ export function LeftSidebar(props: {
                 topics. */}
             <Show when={zoomed_channel() !== undefined && !state.is_spectator}>
                 <div class="left-sidebar-zoomed-dms">
-                    <DmSection collapsed={true} on_toggle={zoom_out_to_dms} />
+                    <DmSection narrow={props.narrow} collapsed={true} on_toggle={zoom_out_to_dms} />
                 </div>
             </Show>
             <Show when={zoomed_channel() !== undefined}>
@@ -1279,6 +1096,7 @@ export function LeftSidebar(props: {
                                 </Show>
                                 <Show when={show_dm_section()}>
                                     <DmSection
+                                        narrow={props.narrow}
                                         collapsed={is_collapsed("dms")}
                                         on_toggle={toggle_dm_section}
                                         pinned_rows={
@@ -1420,102 +1238,7 @@ export function LeftSidebar(props: {
                 </div>
             </div>
             <Show when={dms_zoomed()}>
-                <div class="left-sidebar-zoomed">
-                    <button type="button" class="left-sidebar-zoom-back" onClick={zoom_out_dms}>
-                        <ArrowLeftIcon class="left-sidebar-zoom-back-icon" />
-                        <span class="left-sidebar-zoom-back-label">
-                            {$t({defaultMessage: "Back"})}
-                        </span>
-                        <CloseIcon class="left-sidebar-zoom-back-icon" />
-                    </button>
-                    <h2 class="left-sidebar-zoomed-header">
-                        <a class="left-sidebar-zoomed-title" href={dm_feed_hash}>
-                            {$t({defaultMessage: "All direct messages"})}
-                        </a>
-                        <Show when={counts().direct_messages > 0}>
-                            <span class="left-sidebar-section-count">
-                                {counts().direct_messages}
-                            </span>
-                        </Show>
-                        <DmSectionActions narrow={props.narrow} />
-                    </h2>
-                    <div class="left-sidebar-top left-sidebar-zoomed-top">
-                        <label class="left-sidebar-filter">
-                            <SearchIcon class="left-sidebar-filter-icon" />
-                            <input
-                                ref={(element) => {
-                                    dm_filter_input = element;
-                                }}
-                                type="text"
-                                class="left-sidebar-filter-input left-sidebar-dm-filter-input"
-                                placeholder={$t({defaultMessage: "Filter direct messages"})}
-                                aria-label={$t({defaultMessage: "Filter direct messages"})}
-                                autocomplete="off"
-                                value={dm_filter_text()}
-                                onFocus={(event) => {
-                                    reset_dm_cursor(event.currentTarget.value);
-                                }}
-                                onBlur={() => {
-                                    set_dm_cursor({active: false, key: undefined, visible: false});
-                                }}
-                                onInput={(event) => {
-                                    set_dm_filter_text(event.currentTarget.value);
-                                    reset_dm_cursor(event.currentTarget.value);
-                                }}
-                                onKeyDown={(event) => {
-                                    switch (event.key) {
-                                        case "ArrowDown":
-                                        case "ArrowUp":
-                                            event.preventDefault();
-                                            move_dm_cursor(event.key === "ArrowDown" ? 1 : -1);
-                                            return;
-                                        case "Enter": {
-                                            const item = dm_list().items.find(
-                                                (dm) => dm.key === dm_cursor_key(),
-                                            );
-                                            if (item !== undefined) {
-                                                event.preventDefault();
-                                                open_narrow(state, {
-                                                    kind: "dm",
-                                                    user_ids: item.user_ids,
-                                                });
-                                            }
-                                            return;
-                                        }
-                                        case "Escape":
-                                            // As in Zulip, Esc clears the
-                                            // filter and leaves it.
-                                            event.preventDefault();
-                                            event.stopPropagation();
-                                            set_dm_filter_text("");
-                                            event.currentTarget.blur();
-                                    }
-                                }}
-                            />
-                            <Show when={dm_filter_text() !== ""}>
-                                <FilterClearButton
-                                    on_clear={() => {
-                                        set_dm_filter_text("");
-                                        dm_filter_input?.focus();
-                                        reset_dm_cursor("");
-                                    }}
-                                />
-                            </Show>
-                        </label>
-                    </div>
-                    <div class="left-sidebar-scroll left-sidebar-zoomed-scroll">
-                        <ul class="left-sidebar-list">
-                            <For each={dm_list().items} keyed={(item) => item.key}>
-                                {(item) => (
-                                    <DmRow
-                                        item={item()}
-                                        is_highlighted={item().key === highlighted_dm_key()}
-                                    />
-                                )}
-                            </For>
-                        </ul>
-                    </div>
-                </div>
+                <ZoomedDms narrow={props.narrow} on_back={zoom_out_dms} />
             </Show>
         </div>
     );
