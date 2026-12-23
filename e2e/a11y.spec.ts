@@ -35,6 +35,11 @@ test("the UI switches language live, right to left for Arabic", async ({page, me
             ),
         ).toBe(true);
 
+        // Keys such as < are not mirrored.
+        await page.keyboard.press("Shift+?");
+        await expect(page.locator("dialog kbd").first()).toHaveCSS("direction", "ltr");
+        await page.keyboard.press("Escape");
+
         await set_default_language(me, "de");
         await expect(html).toHaveAttribute("dir", "ltr");
         await expect(html).toHaveAttribute("lang", "de");

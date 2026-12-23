@@ -208,7 +208,9 @@ export function MessageFormattingHelp(): JSX.Element {
                             <tr class="info-overlay-table-row">
                                 <td class="info-overlay-table-cell message-formatting-markdown">
                                     <Show when={row.markdown}>
-                                        <div class="message-formatting-source">{row.markdown}</div>
+                                        <div dir="auto" class="message-formatting-source">
+                                            {row.markdown}
+                                        </div>
                                     </Show>
                                     <Show when={row.keys}>
                                         {(keys) => <ShortcutKeys keys={[keys()]} is_mac={is_mac} />}

@@ -142,6 +142,8 @@
     box-sizing: border-box;
     max-width: 16em;
     height: calc(var(--scaled-px) * 24);
+    /* A filter reads as it is typed in every language. */
+    direction: ltr;
     padding-block: 0;
     padding-inline: 9px 3px;
     font-size: calc(var(--base-font-size-px) - 2px);
@@ -255,6 +257,8 @@
 
 .search-suggestion-text {
     flex: none;
+    /* As .search-pill. */
+    direction: ltr;
     font-weight: 600;
 }
 

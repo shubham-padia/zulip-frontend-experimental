@@ -230,13 +230,15 @@ export function SearchFiltersHelp(): JSX.Element {
                         {(filter) => (
                             <tr class="info-overlay-table-row">
                                 <td class="info-overlay-table-cell search-filters-operator">
-                                    {filter.operator}
-                                    {filter.value !== undefined && (
-                                        <>
-                                            <wbr />
-                                            <Value value={filter.value} />
-                                        </>
-                                    )}
+                                    <bdi dir="ltr">
+                                        {filter.operator}
+                                        {filter.value !== undefined && (
+                                            <>
+                                                <wbr />
+                                                <Value value={filter.value} />
+                                            </>
+                                        )}
+                                    </bdi>
                                 </td>
                                 <td class="info-overlay-table-cell">{filter.description()}</td>
                             </tr>
