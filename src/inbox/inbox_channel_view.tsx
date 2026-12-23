@@ -7,6 +7,7 @@ import {Show, createEffect, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {get_channel_topics} from "../api/messages.ts";
+import {FilterField} from "../controls/filter_field.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
 import {HashtagIcon, SearchIcon} from "../icons.tsx";
@@ -17,7 +18,6 @@ import {load_saved, save} from "../storage/local_storage.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
 import {TopicsFilterDropdown} from "../views/view_menu.tsx";
-import {ViewSearch} from "../views/view_parts.tsx";
 import {create_kept_value} from "../views/view_position.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topics_filter_schema} from "../views/views_util.ts";
@@ -67,7 +67,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
         priority: hotkey_priority.app,
         run() {
             const input = document.querySelector<HTMLInputElement>(
-                ".inbox-view .view-search-input",
+                ".inbox-view .filter-field-input",
             );
             input?.focus();
             return input !== null;
@@ -170,7 +170,7 @@ export function InboxChannelView(props: {channel_id: number | undefined}): JSX.E
                                     change_filter(channel_id(), new_filter);
                                 }}
                             />
-                            <ViewSearch
+                            <FilterField
                                 value={search(channel_id())}
                                 placeholder={$t({defaultMessage: "Filter"})}
                                 label={$t({defaultMessage: "Filter topics"})}

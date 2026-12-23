@@ -61,6 +61,7 @@ a shared place once a second part of the app needs it.
 | -------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | A button with text, or a link that looks like one        | `Button`, `ButtonLink` in `src/controls/button.tsx`                              |
 | A button that is only an icon, to close, clear or delete | `IconButton`, `IconButtonLink` in `src/controls/icon_button.tsx`                 |
+| A field that filters the list below it                   | `FilterField` in `src/controls/filter_field.tsx`                                 |
 | A button that copies text                                | `CopyButton` in `src/controls/copy_button.tsx`; `create_copied_state` for others |
 | A link to an article in the help center                  | `HelpLink` in `src/controls/help_link.tsx`                                       |
 | A form field and its label                               | the classes in `src/controls/field.css`                                          |

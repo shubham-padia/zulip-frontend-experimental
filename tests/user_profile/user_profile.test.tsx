@@ -351,7 +351,7 @@ describe("Channels tab", () => {
         // A member may not unsubscribe others, nor subscribe them.
         expect(dialog()?.querySelector(".user-profile-row-remove")).toBeNull();
         expect(dialog()?.querySelector(".user-profile-add")).toBeNull();
-        const filter = dialog()!.querySelector<HTMLInputElement>(".user-profile-filter-input")!;
+        const filter = dialog()!.querySelector<HTMLInputElement>(".filter-field-input")!;
         filter.value = "zzz";
         filter.dispatchEvent(new Event("input", {bubbles: true}));
         flush();

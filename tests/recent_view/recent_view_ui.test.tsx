@@ -325,7 +325,7 @@ describe("RecentView", () => {
 
     it("searches", () => {
         const {container} = render_recent();
-        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        const search = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         search.value = "lun den";
         search.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
@@ -477,7 +477,7 @@ describe("RecentView", () => {
         press(document.activeElement!, "k");
         expect(document.activeElement!.textContent).toBe("Othello");
         press(document.activeElement!, "k");
-        expect(document.activeElement).toBe(container.querySelector(".view-search-input"));
+        expect(document.activeElement).toBe(container.querySelector(".filter-field-input"));
     });
 
     it("goes back to the same row, search and sort", () => {
@@ -503,7 +503,7 @@ describe("RecentView", () => {
         leave_and_come_back();
         expect(document.activeElement).toBe(document.body);
 
-        press(container.querySelector(".view-search-input")!, "ArrowDown");
+        press(container.querySelector(".filter-field-input")!, "ArrowDown");
         press(document.activeElement!, "ArrowDown");
         press(document.activeElement!, "ArrowRight");
         const column = document.activeElement!.className;
@@ -517,19 +517,19 @@ describe("RecentView", () => {
             "lunch",
         );
         // The arrow keys go back to it from the search.
-        press(container.querySelector(".view-search-input")!, "ArrowDown");
+        press(container.querySelector(".filter-field-input")!, "ArrowDown");
         expect(document.activeElement!.closest("[data-topic]")?.getAttribute("data-topic")).toBe(
             "lunch",
         );
 
-        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        const search = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         search.value = "lun";
         search.dispatchEvent(new Event("input", {bubbles: true}));
         flush();
         expect(container.querySelector(".recent-view")!.scrollTop).toBe(0);
         click(container.querySelector(":scope .recent-cell-channel .recent-sort-button"));
         leave_and_come_back();
-        expect(container.querySelector<HTMLInputElement>(".view-search-input")!.value).toBe("lun");
+        expect(container.querySelector<HTMLInputElement>(".filter-field-input")!.value).toBe("lun");
         expect(names(container)).toEqual(["lunch"]);
         expect(
             container.querySelector(":scope .recent-cell-channel .recent-sort-button-active"),
@@ -539,7 +539,7 @@ describe("RecentView", () => {
     it("goes back to where a search started once it is cleared", () => {
         const {container} = render_recent();
         const view = container.querySelector(".recent-view")!;
-        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        const search = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         function type(value: string): void {
             search.value = value;
             search.dispatchEvent(new Event("input", {bubbles: true}));
@@ -591,7 +591,7 @@ describe("RecentView", () => {
         document.activeElement!.dispatchEvent(next_tab);
         expect(next_tab.defaultPrevented).toBe(false);
 
-        const search = container.querySelector<HTMLInputElement>(".view-search-input")!;
+        const search = container.querySelector<HTMLInputElement>(".filter-field-input")!;
         search.value = "zzz";
         search.dispatchEvent(new Event("input", {bubbles: true}));
         flush();

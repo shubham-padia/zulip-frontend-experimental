@@ -319,29 +319,7 @@
 }
 
 .user-profile-filter {
-    position: relative;
-    display: flex;
-    align-items: center;
     flex: 0 1 calc(var(--scaled-px) * 220);
-    min-width: 0;
-}
-
-.user-profile-filter-icon {
-    position: absolute;
-    inset-inline-start: 9px;
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
-    color: var(--color-text-muted);
-    pointer-events: none;
-}
-
-.user-profile-filter-input {
-    padding: 0 calc(var(--scaled-px) * 30);
-}
-
-.user-profile-filter-clear {
-    position: absolute;
-    inset-inline-end: 4px;
 }
 
 .user-profile-list {

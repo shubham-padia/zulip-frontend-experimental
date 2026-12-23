@@ -8,6 +8,7 @@ import {For, Show, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {FilterField} from "../controls/filter_field.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t, $t_parts} from "../i18n.ts";
@@ -40,12 +41,7 @@ import {handle_view_keydown} from "../views/grid_navigation.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
 import {use_view_reply_target} from "../views/reply_target.ts";
 import {TopicsFilterDropdown, VisibilityPolicyButton} from "../views/view_menu.tsx";
-import {
-    MarkAsReadCount,
-    TopicMenuButton,
-    UnreadMentionMarker,
-    ViewSearch,
-} from "../views/view_parts.tsx";
+import {MarkAsReadCount, TopicMenuButton, UnreadMentionMarker} from "../views/view_parts.tsx";
 import {create_kept_value, use_view_position} from "../views/view_position.ts";
 import {use_view_arrow_focus, use_view_tab_focus} from "../views/view_tab_focus.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
@@ -581,7 +577,7 @@ export function InboxView(): JSX.Element {
         <InboxPage search={search()}>
             <div class="view-tools" role="group" aria-label={$t({defaultMessage: "Inbox filters"})}>
                 <TopicsFilterDropdown filter={filter()} on_change={change_filter} />
-                <ViewSearch
+                <FilterField
                     value={search()}
                     placeholder={$t({defaultMessage: "Filter"})}
                     label={$t({defaultMessage: "Filter"})}
