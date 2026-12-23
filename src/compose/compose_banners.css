@@ -83,16 +83,6 @@
     font-style: italic;
 }
 
-.compose-banner-link {
-    font-weight: 600;
-    color: var(--color-accent-text);
-    text-decoration: none;
-
-    &:hover {
-        text-decoration: underline;
-    }
-}
-
 .compose-banner-actions {
     display: flex;
     flex: none;

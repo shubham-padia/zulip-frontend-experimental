@@ -1,0 +1,22 @@
+/* A link in the text, or a button that reads as one. */
+@layer shared {
+    .text-link {
+        padding: 0;
+        font: inherit;
+        color: var(--color-accent-text);
+        text-decoration: none;
+        background: none;
+        border: 0;
+        border-radius: 3px;
+        cursor: pointer;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+
+    /* Where the link is what the text is about. */
+    .text-link-strong {
+        font-weight: 600;
+    }
+}

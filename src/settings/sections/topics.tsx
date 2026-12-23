@@ -7,6 +7,7 @@
 // and undone.
 
 import "./personal_lists.css";
+import "../../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {createMemo, createSignal, createUniqueId} from "solid-js";
@@ -132,7 +133,7 @@ export function TopicsSection(): JSX.Element {
                     {
                         "z-automatically-follow": (chunks) => (
                             <a
-                                class="settings-personal-list-link"
+                                class="text-link"
                                 href="/help/follow-a-topic#automatically-follow-topics"
                                 target="_blank"
                                 rel="noopener noreferrer"

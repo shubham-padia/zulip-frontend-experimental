@@ -1,4 +1,5 @@
 import "./dev_login.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal, onSettled} from "solid-js";
@@ -194,7 +195,7 @@ export function DevLogin(props: {
             <p class="login-card-footer">
                 <button
                     type="button"
-                    class="login-card-link"
+                    class="text-link login-card-link"
                     onClick={() => {
                         props.on_normal_login();
                     }}

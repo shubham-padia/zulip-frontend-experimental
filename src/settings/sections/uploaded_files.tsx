@@ -5,6 +5,7 @@
 // follows attachment events.
 
 import "./personal_lists.css";
+import "../../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo, createSignal} from "solid-js";
@@ -241,7 +242,7 @@ export function UploadedFilesSection(): JSX.Element {
                                     <tr class="settings-table-row">
                                         <td class="settings-table-cell settings-table-cell-wrap settings-attachment-name">
                                             <a
-                                                class="settings-personal-list-link"
+                                                class="text-link"
                                                 href={`/user_uploads/${attachment().path_id}`}
                                                 data-tooltip={$t({defaultMessage: "View file"})}
                                                 onClick={(event) => {
@@ -262,7 +263,7 @@ export function UploadedFilesSection(): JSX.Element {
                                                     <For each={attachment().message_ids}>
                                                         {(message_id) => (
                                                             <a
-                                                                class="settings-personal-list-link"
+                                                                class="text-link"
                                                                 href={`#narrow/id/${message_id}`}
                                                             >
                                                                 #{message_id}

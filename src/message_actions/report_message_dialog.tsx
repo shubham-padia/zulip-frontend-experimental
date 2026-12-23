@@ -4,6 +4,7 @@
 // since it may be unpleasant, the reason, and more details.
 
 import "./report_message_dialog.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {Portal} from "@solidjs/web";
@@ -92,7 +93,7 @@ function ReportForm(props: {message: Message; on_close: () => void}): JSX.Elemen
                 </Show>
                 <button
                     type="button"
-                    class="message-report-toggle"
+                    class="text-link message-report-toggle"
                     aria-expanded={shown() ? "true" : "false"}
                     onClick={() => {
                         set_shown(!shown());

@@ -6,6 +6,7 @@
 import "./people_table.css";
 import "./org_lists.css";
 import "./data_exports.css";
+import "../../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo, createSignal, createUniqueId, onSettled} from "solid-js";
@@ -258,7 +259,7 @@ export function DataExportsSection(): JSX.Element {
                         {
                             "z-link": (chunks) => (
                                 <a
-                                    class="org-list-help-link"
+                                    class="text-link"
                                     href="/help/export-your-organization"
                                     target="_blank"
                                     rel="noopener noreferrer"

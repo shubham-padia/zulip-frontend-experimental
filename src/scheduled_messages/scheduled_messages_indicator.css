@@ -16,13 +16,3 @@
     width: calc(var(--scaled-px) * 14);
     height: calc(var(--scaled-px) * 14);
 }
-
-.scheduled-messages-indicator-link {
-    font-weight: 600;
-    color: var(--color-accent-text);
-    text-decoration: none;
-
-    &:hover {
-        text-decoration: underline;
-    }
-}

@@ -188,17 +188,7 @@
 
 .create-group-rename {
     align-self: flex-start;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-accent-text);
-    font: inherit;
     font-size: calc(var(--scaled-px) * 14);
-    cursor: pointer;
-
-    &:hover {
-        text-decoration: underline;
-    }
 }
 
 .create-group-subtitle {

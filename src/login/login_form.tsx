@@ -1,6 +1,7 @@
 // The login page, as zulip/zulip's templates/zerver/login.html.
 
 import "./login_form.css";
+import "../controls/text_link.css";
 
 import type {JSX} from "@solidjs/web";
 import {For, Show, createSignal, createUniqueId, untrack} from "solid-js";
@@ -85,7 +86,7 @@ function PasswordLogin(props: {
             <Show when={props.options.can_reset_password}>
                 <button
                     type="button"
-                    class="login-card-link login-form-forgot"
+                    class="text-link login-card-link login-form-forgot"
                     onClick={() => {
                         props.on_forgot_password(username());
                     }}
@@ -186,7 +187,7 @@ export function LoginForm(props: {
             <Show when={props.options.sign_up_url}>
                 {(url) => (
                     <p class="login-card-footer">
-                        <a class="login-card-link" href={url().href}>
+                        <a class="text-link login-card-link" href={url().href}>
                             {$t({defaultMessage: "Sign up"})}
                         </a>
                     </p>

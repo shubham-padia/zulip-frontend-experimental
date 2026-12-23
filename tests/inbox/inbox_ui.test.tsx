@@ -359,7 +359,9 @@ describe("InboxView", () => {
         expect(container.querySelector(".empty-state-description")!.textContent).toBe(
             "You might be interested in recent conversations.",
         );
-        expect(container.querySelector("a.empty-state-link")!.getAttribute("href")).toBe("#recent");
+        expect(
+            container.querySelector(":scope .empty-state a.text-link")!.getAttribute("href"),
+        ).toBe("#recent");
     });
 
     it("offers the standard view when no followed topic is unread", () => {
@@ -371,8 +373,10 @@ describe("InboxView", () => {
         expect(container.querySelector(".empty-state-description")!.textContent).toBe(
             "You can include topics you don't follow or view recent conversations.",
         );
-        expect(container.querySelector("a.empty-state-link")!.getAttribute("href")).toBe("#recent");
-        container.querySelector<HTMLButtonElement>("button.empty-state-link")!.click();
+        expect(
+            container.querySelector(":scope .empty-state a.text-link")!.getAttribute("href"),
+        ).toBe("#recent");
+        container.querySelector<HTMLButtonElement>(":scope .empty-state button.text-link")!.click();
         flush();
         expect(texts(container, ".inbox-row-name")).toEqual(["castle", "lunch"]);
     });
