@@ -41,13 +41,13 @@ import {create_typeahead_navigation, typeahead_option_id} from "../typeahead/typ
 import {contents_from_suggestions} from "./search_contents.ts";
 import type {SearchContents} from "./search_contents.ts";
 import {SearchFilterChips} from "./search_filter_chips.tsx";
-import {read_typed_text} from "./search_pill.tsx";
 import {SearchPills} from "./search_pills.tsx";
 import {SearchResultRow} from "./search_result_row.tsx";
 import type {SearchGroupKind, SearchOption} from "./search_results.ts";
 import {group_options, group_suggestions_by_kind} from "./search_results.ts";
 import {SearchResults} from "./search_results_list.tsx";
 import {current_narrow_lines, get_search_suggestions} from "./search_suggestions.ts";
+import {read_typed_text} from "./suggestion_descriptions.ts";
 
 export function SearchWindow(props: {
     // The current view, to search in it.
