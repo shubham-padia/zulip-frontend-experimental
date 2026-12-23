@@ -96,15 +96,15 @@
     font: inherit;
     font-size: calc(var(--base-font-size-px) - 1px);
     font-weight: 600;
-    color: var(--color-on-accent);
-    background-color: var(--color-accent);
+    color: var(--color-on-action);
+    background-color: var(--color-action);
     border: 0;
     border-radius: var(--border-radius-button);
     cursor: pointer;
     transition: background-color 150ms;
 
     &:hover {
-        background-color: var(--color-accent-hover);
+        background-color: var(--color-action-hover);
     }
 }
 
