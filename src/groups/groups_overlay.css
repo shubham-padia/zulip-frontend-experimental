@@ -35,6 +35,26 @@
     min-width: 0;
 }
 
+/* A group has no counts at the row's end, so the button is there, and
+   the text ends before it. */
+@media (hover: hover) {
+    .groups-overlay-join.action-button-quiet {
+        inset-inline-end: 12px;
+    }
+
+    .channels-overlay-row:has(> .groups-overlay-join.action-button-quiet):is(
+            :hover,
+            :focus-within
+        )
+        .channels-overlay-row-text {
+        padding-inline-end: calc(var(--scaled-px) * 104);
+
+        .channels-overlay-row-name {
+            margin-inline-end: 0;
+        }
+    }
+}
+
 .groups-overlay-row-deactivated .channels-overlay-row-name {
     color: var(--color-text-muted);
 }

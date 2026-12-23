@@ -224,6 +224,12 @@
         background-color: var(--color-background-dialog);
         box-shadow: 0 0 0 1px var(--color-line-strong);
 
+        /* What is under it must not show through. */
+        &:disabled {
+            color: var(--color-text-faint);
+            opacity: 1;
+        }
+
         .channels-overlay-row:not(:hover, :focus-within) > &:not([aria-busy]) {
             opacity: 0;
         }
@@ -288,7 +294,7 @@
 .channels-overlay-row:has(> .action-button-quiet):is(:hover, :focus-within)
     .channels-overlay-row-name {
     @media (hover: hover) {
-        margin-inline-end: calc(var(--scaled-px) * 92);
+        margin-inline-end: calc(var(--scaled-px) * 100);
     }
 }
 
