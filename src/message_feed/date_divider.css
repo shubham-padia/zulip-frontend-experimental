@@ -18,6 +18,10 @@
     /* A line of its own would come right below. */
     &.date-divider-new-messages {
         --date-divider-line-color: var(--color-new-messages-line);
+
+        > .new-messages-label {
+            order: 1;
+        }
     }
 }
 
