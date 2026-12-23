@@ -1382,7 +1382,7 @@ function NarrowFeed(props: {
         return (
             !client_activity(state).is_active ||
             document.querySelector(
-                ".popover-menu:popover-open, .message-menu, .app-left-column-open, .app-right-column-open",
+                ".popover-menu:popover-open, .app-left-column-open, .app-right-column-open",
             ) !== null
         );
     }
