@@ -280,8 +280,12 @@ describe("RecentView", () => {
             draft.recent_view_history.status = "failed";
         });
         expect(container.querySelector(".loading-placeholder")).toBeNull();
-        expect(container.textContent).toContain("Could not load conversations.");
+        expect(container.querySelector(".empty-state")!.textContent).toContain(
+            "Could not load conversations.",
+        );
         expect(container.textContent).not.toContain("No conversations");
+        click(container.querySelector(":scope .empty-state button"));
+        expect(actions.calls.at(-1)).toEqual(["load_more_recent_view_history"]);
     });
 
     it("loads more history, and says when loading fails", () => {

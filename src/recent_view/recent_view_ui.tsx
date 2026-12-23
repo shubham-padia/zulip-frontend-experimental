@@ -13,10 +13,11 @@ import {folder_filter_name, folder_filter_tooltip} from "../channels/folder_filt
 import {create_clock} from "../clock.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
+import type {ButtonSize} from "../controls/button.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
 import {toggle_focused_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
 import {$t} from "../i18n.ts";
-import {CheckIcon, SearchIcon, navigation_icons} from "../icons.tsx";
+import {CheckIcon, CircleAlertIcon, SearchIcon, navigation_icons} from "../icons.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
 import {use_app} from "../state/app_context.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
@@ -267,6 +268,18 @@ export function RecentView(): JSX.Element {
         return id === undefined ? undefined : state.messages[id]?.timestamp;
     };
 
+    const retry_button = (size: ButtonSize): JSX.Element => (
+        <Button
+            variant="secondary"
+            size={size}
+            onClick={() => {
+                void load_history(actions.load_more_recent_view_history);
+            }}
+        >
+            {$t({defaultMessage: "Retry"})}
+        </Button>
+    );
+
     return (
         <div
             ref={(element) => {
@@ -373,18 +386,24 @@ export function RecentView(): JSX.Element {
                             </p>
                         </Match>
                         <Match when={state.recent_view_history.status === "failed"}>
-                            <p class="recent-load-more-text">
-                                {$t({defaultMessage: "Could not load conversations."})}
-                            </p>
-                            <Button
-                                variant="secondary"
-                                size="small"
-                                onClick={() => {
-                                    void load_history(actions.load_more_recent_view_history);
-                                }}
+                            <Show
+                                when={rows().length > 0}
+                                fallback={
+                                    <EmptyState
+                                        icon={<CircleAlertIcon class="app-icon" />}
+                                        title={$t({
+                                            defaultMessage: "Could not load conversations.",
+                                        })}
+                                    >
+                                        {retry_button("normal")}
+                                    </EmptyState>
+                                }
                             >
-                                {$t({defaultMessage: "Retry"})}
-                            </Button>
+                                <p class="recent-load-more-text">
+                                    {$t({defaultMessage: "Could not load conversations."})}
+                                </p>
+                                {retry_button("small")}
+                            </Show>
                         </Match>
                         <Match
                             when={
