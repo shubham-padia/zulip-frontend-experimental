@@ -66,6 +66,14 @@ test("follows a group direct message conversation", async ({page, me}) => {
     await page.goto(`/#narrow/dm/${ids}-group`);
     const row = page.locator(".dm-row", {hasText: group_name});
     await expect(row).toHaveAttribute("aria-current", "page");
+    // The long name takes two lines.
+    const lines = await row
+        .locator(".dm-name")
+        .evaluate(
+            (element) =>
+                element.clientHeight / Number.parseFloat(getComputedStyle(element).lineHeight),
+        );
+    expect(Math.round(lines)).toBe(2);
     await expect(page.locator(".narrow-title-name")).toContainText("Prospero from The Tempest");
     const feed = page.locator(".message-feed");
     await expect(feed.locator(".message-row", {hasText: text})).toBeVisible();

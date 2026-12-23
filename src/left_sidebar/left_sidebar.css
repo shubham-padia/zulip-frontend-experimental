@@ -374,8 +374,10 @@
     font-weight: 600;
 }
 
-/* As in Zulip, a long topic name wraps to at most two lines. */
-.topic-name {
+/* As in Zulip, the long name of a topic or of a direct message
+   conversation wraps to at most two lines. */
+.topic-name,
+.dm-name {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
