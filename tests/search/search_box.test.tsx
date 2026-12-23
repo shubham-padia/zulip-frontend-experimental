@@ -6,7 +6,7 @@ import {format_date_operand} from "../../src/search/date_suggestions.ts";
 import {SearchBox} from "../../src/search/search_box.tsx";
 import {term_without_user} from "../../src/search/search_pill.tsx";
 import {split_matches} from "../../src/search/search_results.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel, make_user} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -320,6 +320,29 @@ describe("SearchWindow", () => {
         ).toEqual(["Ham", "Ham", "Ham", "Ham", "Ham"]);
         press(input, "Enter");
         expect(window.location.hash).toBe("#narrow/channel/9-Denmark/topic/Lunch.20for.20Hamlet");
+    });
+
+    it("follows channels that are added or renamed while it is open", async () => {
+        const input = await open_empty({kind: "combined_feed"});
+        const channels = (): string[] =>
+            options().filter((option) => option.startsWith("Elsinore"));
+        type(input, "elsinore");
+        expect(channels()).toEqual([]);
+        rendered!.update((draft) => {
+            draft.channels[90] = make_channel({
+                stream_id: 90,
+                name: "Elsinore",
+                subscriber_count: 0,
+                rendered_description: "",
+            });
+        });
+        expect(channels()).toEqual(["Elsinore"]);
+        rendered!.update((draft) => {
+            draft.channels[90]!.name = "Elsinore castle";
+        });
+        expect(channels()).toEqual(["Elsinore castle"]);
+        press(input, "Enter");
+        expect(window.location.hash).toBe("#narrow/channel/90-Elsinore-castle");
     });
 
     it("shows a few of each kind, and the rest when asked", async () => {
