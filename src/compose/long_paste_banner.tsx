@@ -29,7 +29,9 @@ export type LongPasteBanner = {
     current: () => LongPaste | undefined;
     close: () => void;
     text: (paste: LongPaste) => string;
-    actions: (paste: LongPaste) => JSX.Element;
+    // What the buttons of LongPasteActions do.
+    paste_text: (paste: LongPaste) => void;
+    convert_to_file: (paste: LongPaste) => void;
     // The banner alone, for a field with no other banners.
     view: () => JSX.Element;
     // For the textarea's events. on_paste may take over the paste.
@@ -48,20 +50,20 @@ function find_paste_button(textarea: HTMLTextAreaElement): HTMLButtonElement | n
     return null;
 }
 
-function LongPasteActions(props: {
-    show_paste_button: boolean;
-    on_paste: () => void;
-    on_convert: () => void;
+export function LongPasteActions(props: {
+    paste: LongPaste;
+    on_paste: (paste: LongPaste) => void;
+    on_convert: (paste: LongPaste) => void;
 }): JSX.Element {
     return (
         <Show
-            when={props.show_paste_button}
+            when={props.paste.show_paste_button}
             fallback={
                 <Button
                     variant="secondary"
                     size="small"
                     onClick={() => {
-                        props.on_convert();
+                        props.on_convert(props.paste);
                     }}
                 >
                     {$t({defaultMessage: "Yes, convert"})}
@@ -73,7 +75,7 @@ function LongPasteActions(props: {
                 size="small"
                 class="compose-banner-paste-button"
                 onClick={() => {
-                    props.on_paste();
+                    props.on_paste(props.paste);
                 }}
             >
                 {$t({defaultMessage: "Paste"})}
@@ -82,7 +84,7 @@ function LongPasteActions(props: {
                 variant="secondary"
                 size="small"
                 onClick={() => {
-                    props.on_convert();
+                    props.on_convert(props.paste);
                 }}
             >
                 {$t({defaultMessage: "Convert"})}
@@ -130,23 +132,12 @@ export function create_long_paste_banner(options: {
             : $t({defaultMessage: "Do you want to convert the pasted text into a file?"});
     }
 
-    const actions = (paste: LongPaste): JSX.Element => (
-        <LongPasteActions
-            show_paste_button={paste.show_paste_button}
-            on_paste={() => {
-                paste_text(paste);
-            }}
-            on_convert={() => {
-                convert_to_file(paste);
-            }}
-        />
-    );
-
     return {
         current,
         close,
         text,
-        actions,
+        paste_text,
+        convert_to_file,
         view: () => (
             <Show when={current()} keyed>
                 {(paste) => (
@@ -160,7 +151,13 @@ export function create_long_paste_banner(options: {
                                 options.get_textarea()?.focus();
                             }}
                             text={text(paste)}
-                            actions={actions(paste)}
+                            actions={
+                                <LongPasteActions
+                                    paste={paste}
+                                    on_paste={paste_text}
+                                    on_convert={convert_to_file}
+                                />
+                            }
                         />
                     </div>
                 )}
