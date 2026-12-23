@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {expect, it} from "vitest";
 
 import {mention_class} from "../../src/message_feed/mention_class.ts";

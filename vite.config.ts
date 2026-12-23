@@ -119,6 +119,8 @@ const zulip_server_proxy: ProxyOptions = {
     autoRewrite: true,
 };
 
+const solid_conditions = ["browser", "development", "module", "import"];
+
 export default defineConfig({
     plugins: [solid(), preload_app(), server_pages()],
     build: {
@@ -141,11 +143,35 @@ export default defineConfig({
         },
     },
     test: {
-        include: ["tests/**/*.test.{ts,tsx}"],
         setupFiles: ["tests/support/solid_diagnostics.ts"],
-        environment: "jsdom",
         coverage: {
             include: ["src/**"],
         },
+        projects: [
+            {
+                // Most data and logic needs no page, and making one
+                // takes longer than most of these tests. A test here
+                // that does need one says so in its first line, with
+                // "@vitest-environment jsdom".
+                extends: true,
+                // Without a page, packages give their code for servers,
+                // where Solid's signals and stores do not update.
+                resolve: {conditions: solid_conditions},
+                ssr: {resolve: {conditions: solid_conditions}},
+                test: {
+                    name: "data",
+                    include: ["tests/**/*.test.ts"],
+                    environment: "node",
+                },
+            },
+            {
+                extends: true,
+                test: {
+                    name: "components",
+                    include: ["tests/**/*.test.tsx"],
+                    environment: "jsdom",
+                },
+            },
+        ],
     },
 });

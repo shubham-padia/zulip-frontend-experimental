@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {emoji_code_to_text} from "../../src/rendered_markdown/emoji.ts";

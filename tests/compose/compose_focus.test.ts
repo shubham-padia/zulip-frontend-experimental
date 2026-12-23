@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {focus_in_empty_compose, key_leaves_compose} from "../../src/compose/compose_focus.ts";

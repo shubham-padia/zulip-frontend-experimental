@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, expect, it, vi} from "vitest";
 
 import {clamp, escape_html, escape_regexp, parse_json, same_ids, sha256_hash} from "../src/util.ts";

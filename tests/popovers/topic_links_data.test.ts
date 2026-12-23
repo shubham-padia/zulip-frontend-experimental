@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {describe, expect, it} from "vitest";
 
 import {topic_links_from, topic_links_to} from "../../src/popovers/topic_links_data.ts";

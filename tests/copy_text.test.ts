@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, expect, it, vi} from "vitest";
 
 import {copy_text} from "../src/copy_text.ts";

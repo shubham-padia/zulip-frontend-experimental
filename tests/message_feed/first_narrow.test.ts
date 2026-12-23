@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {load_first_narrow} from "../../src/message_feed/first_narrow.ts";

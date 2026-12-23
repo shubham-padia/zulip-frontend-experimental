@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {describe, expect, it} from "vitest";
 
 import type {PasteContext, PasteConverterContext} from "../../src/compose/compose_paste.ts";

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {afterEach, describe, expect, it} from "vitest";
 
 import {aligned_left, isolated_name, reading_order_key} from "../../src/layout/page_direction.ts";

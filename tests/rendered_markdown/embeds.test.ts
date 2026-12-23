@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {expect, it} from "vitest";
 
 import {postprocess_content} from "../../src/rendered_markdown/postprocess_content.ts";

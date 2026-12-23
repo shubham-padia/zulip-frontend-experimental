@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {describe, expect, it} from "vitest";
 
 import type {LocalEcho} from "../../src/markdown/local_echo.ts";
