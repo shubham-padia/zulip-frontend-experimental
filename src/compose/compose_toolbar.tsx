@@ -10,9 +10,9 @@ import {
     BoldIcon,
     BulletedListIcon,
     CodeIcon,
-    HelpIcon,
+    FormattingHelpIcon,
+    InsertLinkIcon,
     ItalicIcon,
-    LinkIcon,
     MathIcon,
     NumberedListIcon,
     PollIcon,
@@ -43,7 +43,7 @@ const format_groups: FormatButton[][] = [
         {
             type: "link",
             label: () => $t({defaultMessage: "Link"}),
-            icon: LinkIcon,
+            icon: InsertLinkIcon,
             shortcut: "Control+Shift+L",
         },
         {
@@ -296,7 +296,7 @@ export function ComposeToolbar(props: {
                             info_overlay(state).open("message-formatting");
                         }}
                     >
-                        <HelpIcon class="compose-toolbar-icon" />
+                        <FormattingHelpIcon class="compose-toolbar-icon" />
                     </button>
                 </div>
             )}
