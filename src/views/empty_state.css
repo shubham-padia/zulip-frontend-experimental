@@ -50,7 +50,9 @@
     border: 0;
     cursor: pointer;
 
-    &:hover {
+    /* In a sentence, the color alone does not tell a link. */
+    &:hover,
+    .empty-state-description & {
         text-decoration: underline;
     }
 }
