@@ -16,6 +16,7 @@ test("names who reacted, and toggles reactions from pills and hotkeys", async ({
     const tooltip = page.locator(".tooltip");
 
     // Another user's reaction comes in live, with their name.
+    await expect(row).toBeVisible();
     await add_reaction(othello, message_id, "octopus");
     await expect(pills).toHaveCount(1);
     await expect(pills).toHaveAttribute("aria-pressed", "false");
@@ -48,7 +49,11 @@ test("names who reacted, and toggles reactions from pills and hotkeys", async ({
     await page.keyboard.press("=");
     await expect(pills).toHaveAttribute("aria-pressed", "false");
     await removed;
+    // The server can cache a message without one of two reactions that
+    // come at the same time.
+    const added = page.waitForResponse(`**/json/messages/${message_id}/reactions`);
     await page.keyboard.press("+");
+    await added;
     await expect(pills).toHaveCount(2);
     await expect(pills.nth(1)).toHaveAttribute("aria-pressed", "true");
     await expect(pills.nth(1).locator(".message-reaction-count")).toHaveText("You");
