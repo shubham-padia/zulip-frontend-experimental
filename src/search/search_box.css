@@ -249,7 +249,7 @@
 
 .search-box-typeahead {
     width: max(100%, 22em);
-    max-width: min(28em, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
 }
 
 /* As the web app's narrow search bar: a description too long for
