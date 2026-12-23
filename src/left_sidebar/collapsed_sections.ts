@@ -6,6 +6,7 @@
 import {createEffect, createMemo, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
+import {get_channel_folders} from "../state/channel_folders.ts";
 import type {AppState} from "../state/types.ts";
 import {load_saved, save} from "../storage/local_storage.ts";
 
@@ -22,9 +23,7 @@ export function load_collapsed_sections(): ReadonlySet<string> {
 type SectionsState = Pick<AppState, "channel_folders" | "user_settings" | "is_spectator">;
 
 function active_folder_ids(state: SectionsState): string[] {
-    return Object.values(state.channel_folders)
-        .filter((folder) => !folder.is_archived)
-        .map((folder) => String(folder.id));
+    return get_channel_folders(state).map((folder) => String(folder.id));
 }
 
 // Leaves out the sections of folders that are gone.
