@@ -13,6 +13,7 @@ import {deactivate_user, reactivate_user} from "../../api/user_profile.ts";
 import {$t} from "../../i18n.ts";
 import {focus_submit} from "../../layout/dialog.tsx";
 import {use_app} from "../../state/app_context.ts";
+import {plain_users} from "../../state/plain_state.ts";
 import {is_user_in_setting_group} from "../../state/user_groups.ts";
 import {$t_jsx, bold} from "../../t_jsx.tsx";
 import {deactivate_own_user} from "../api/account.ts";
@@ -74,7 +75,7 @@ export function DeactivateUserDialog(props: {user_id: number; on_close: () => vo
     });
 
     const owned_bots = createMemo(() =>
-        Object.values(state.users)
+        Object.values(plain_users(state))
             .filter((bot) => bot.is_bot && bot.is_active && bot.bot_owner_id === props.user_id)
             .map((bot) => bot.full_name)
             .toSorted((a, b) => a.localeCompare(b)),

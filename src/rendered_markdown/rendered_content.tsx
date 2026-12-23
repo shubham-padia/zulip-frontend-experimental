@@ -11,6 +11,7 @@ import {user_avatar_url} from "../people.ts";
 import {read_playgrounds} from "../settings/api/playgrounds.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {Message} from "../state/types.ts";
 
 import {alert_words_to_highlight} from "./alert_words.ts";
@@ -177,7 +178,7 @@ export function RenderedContent(props: {
             is_stream_wildcard_mentioned: props.message.is_stream_wildcard_mentioned,
             is_topic_wildcard_mentioned: props.message.is_topic_wildcard_mentioned,
             user_id_of_email: (email) =>
-                Object.values(state.users).find((user) => user.email === email)?.user_id,
+                Object.values(plain_users(state)).find((user) => user.email === email)?.user_id,
             is_bot: (user_id) => state.users[user_id]?.is_bot === true,
             alert_words: alert_words(),
         }),

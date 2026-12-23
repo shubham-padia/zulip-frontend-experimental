@@ -10,6 +10,7 @@ import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
 import {build_people_matcher} from "../people.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {get_recursive_group_members} from "../state/user_groups.ts";
 import type {MemberItem} from "../typeahead/member_ranking.ts";
@@ -253,7 +254,7 @@ export function get_group_setting_suggestions(
     const groups = [...system_groups, ...other_groups].filter(
         (group) => !taken_groups.has(group.id),
     );
-    const users = Object.values(state.users).filter(
+    const users = Object.values(plain_users(state)).filter(
         (user) =>
             user.is_active &&
             !taken_users.has(user.user_id) &&

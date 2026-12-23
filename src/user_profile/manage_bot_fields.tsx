@@ -19,6 +19,7 @@ import {bot_type_label, can_generate_integration_url} from "../settings/sections
 import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {User} from "../state/types.ts";
 
 import type {BotDraft} from "./bot_draft.ts";
@@ -37,7 +38,7 @@ export function ManageBotFields(props: {
     // Active humans, and the current owner even if deactivated, as
     // the web app's owner dropdown.
     const owner_options = createMemo(() =>
-        Object.values(state.users)
+        Object.values(plain_users(state))
             .filter(
                 (candidate) =>
                     (!candidate.is_bot && candidate.is_active) ||

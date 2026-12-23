@@ -4,6 +4,7 @@
 
 import type {CardTarget} from "../popovers/popover_state.ts";
 import {get_channel_info} from "../state/channel_info.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {AppActions, AppState, ChannelInfo} from "../state/types.ts";
 import {get_all_realm_user_groups, get_recursive_group_members} from "../state/user_groups.ts";
 import {compare_added_members, suggest_members} from "../typeahead/member_ranking.ts";
@@ -86,7 +87,7 @@ export function subscriber_suggestions(
         groups: get_all_realm_user_groups(state).filter(
             (group) => group.name !== "role:nobody" && !chosen_group_ids.has(group.id),
         ),
-        users: Object.values(state.users).filter(
+        users: Object.values(plain_users(state)).filter(
             (user) =>
                 user.is_active &&
                 !chosen_user_ids.has(user.user_id) &&

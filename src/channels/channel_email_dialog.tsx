@@ -20,6 +20,7 @@ import {
 } from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
+import {plain_users} from "../state/plain_state.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
 
@@ -63,7 +64,7 @@ export function channel_email_senders(
     if (!can_post_messages_in_channel(state, channel)) {
         return [];
     }
-    const bots = Object.values(state.users)
+    const bots = Object.values(plain_users(state))
         .filter(
             (user) =>
                 user.is_bot &&
