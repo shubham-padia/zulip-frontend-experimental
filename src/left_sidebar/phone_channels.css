@@ -67,6 +67,11 @@
         font-weight: 500;
     }
 
+    /* The buttons stand on the heading's line. */
+    :is(.browse-channels-button, .left-sidebar-folder-menu-button) {
+        margin-block: 4px -4px;
+    }
+
     .left-sidebar-row {
         gap: 12px;
         font-size: calc(var(--scaled-px) * 16);
