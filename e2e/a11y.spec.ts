@@ -108,4 +108,14 @@ test("a high contrast theme shows the current view, the selection and the focus"
     // An overlay has an edge.
     await page.goto("/#settings/preferences");
     await expect(page.getByRole("dialog")).toHaveCSS("outline-style", "solid");
+    // Selects keep their arrow, and checked boxes their check mark.
+    await expect(page.locator("select.field-select, select.field-input").first()).toHaveCSS(
+        "background-image",
+        /gradient/,
+    );
+    await page.goto("/#settings/notifications");
+    await expect(page.locator(".field-checkbox:checked").first()).toHaveCSS(
+        "background-image",
+        /gradient/,
+    );
 });
