@@ -4,10 +4,10 @@
 import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch} from "solid-js";
 
+import {profile_field_types} from "../custom_profile_fields.ts";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {BotIcon, UserGroupIcon} from "../icons.tsx";
-import {profile_field_types} from "../popovers/user_card_data.ts";
 import {use_app} from "../state/app_context.ts";
 import type {AppState, User} from "../state/types.ts";
 import {get_display_group_name} from "../state/user_groups.ts";

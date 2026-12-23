@@ -3,6 +3,7 @@
 // (Apache-2.0).
 
 import type {ProfileDataChange, UserChange} from "../api/user_profile.ts";
+import {parse_user_ids, profile_field_types} from "../custom_profile_fields.ts";
 import type {BotChanges} from "../settings/api/bots.ts";
 import {EMBEDDED_BOT_TYPE, OUTGOING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
 import {
@@ -11,7 +12,6 @@ import {
     outgoing_webhook_service,
 } from "../settings/sections/bots_data.ts";
 import type {ProfileField} from "../settings/sections/profile_field_data.ts";
-import {USER, parse_user_ids} from "../settings/sections/profile_field_data.ts";
 import type {AppState, User} from "../state/types.ts";
 
 // The changes to send: only what differs from the server's values.
@@ -38,7 +38,7 @@ export function profile_data_changes(
         if (value === undefined || value === (user.profile_data[id]?.value ?? "")) {
             return [];
         }
-        return {id, value: type === USER ? parse_user_ids(value) : value};
+        return {id, value: type === profile_field_types.user ? parse_user_ids(value) : value};
     });
 }
 

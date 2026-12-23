@@ -8,13 +8,13 @@ import type {JSX} from "@solidjs/web";
 import {For, Show, createMemo} from "solid-js";
 
 import {create_row_reorder} from "../../controls/row_reorder.tsx";
+import type {FieldChoice} from "../../custom_profile_fields.ts";
 import {$t} from "../../i18n.ts";
 import {EditIcon, TrashIcon} from "../../icons.tsx";
 import {strcmp} from "../../util.ts";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsButton, SettingsTextInput} from "../settings_controls.tsx";
 
-import type {FieldChoice} from "./profile_field_data.ts";
 import {new_choice_value} from "./profile_field_data.ts";
 
 // A choice in the editor. An existing choice is locked until its edit

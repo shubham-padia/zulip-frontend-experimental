@@ -2,8 +2,12 @@
 // user_card_popover.ts, buddy_data.user_last_seen_time_status,
 // people.get_user_time and user_profile.ts (Apache-2.0) work it out.
 
-import * as z from "zod/mini";
-
+import {
+    parse_choices,
+    parse_external_account,
+    parse_user_ids,
+    profile_field_types,
+} from "../custom_profile_fields.ts";
 import {calendar_days_between} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {get_mention_syntax} from "../people.ts";
@@ -11,7 +15,6 @@ import {last_active_timestamp, presence_status} from "../state/presence.ts";
 import type {AppState, CustomProfileField, User} from "../state/types.ts";
 import {is_user_in_setting_group} from "../state/user_groups.ts";
 import {ROLE_MEMBER, role_name} from "../user_roles.ts";
-import {parse_json} from "../util.ts";
 
 const MINUTE_SECONDS = 60;
 // As timerender.last_seen_status_from_date.
@@ -131,17 +134,6 @@ export function user_mention_syntax(state: Pick<AppState, "users">, user: User):
     return get_mention_syntax(user.full_name, user.user_id, !user.is_active, state);
 }
 
-export const profile_field_types = {
-    short_text: 1,
-    long_text: 2,
-    select: 3,
-    date: 4,
-    url: 5,
-    user: 6,
-    external_account: 7,
-    pronouns: 8,
-};
-
 export type ProfileFieldValue = {
     field_id: number;
     name: string;
@@ -159,18 +151,6 @@ export type ProfileFieldValue = {
     display_in_profile_summary: boolean;
 };
 
-const select_options_schema = z.record(z.string(), z.object({text: z.string()}));
-const user_ids_schema = z.array(z.number());
-const external_account_schema = z.object({
-    subtype: z.string(),
-    url_pattern: z.optional(z.string()),
-});
-
-function parse_user_ids(value: string): number[] | undefined {
-    const user_ids = user_ids_schema.safeParse(parse_json(value));
-    return user_ids.success ? user_ids.data : undefined;
-}
-
 function field_text(
     field: CustomProfileField,
     value: string,
@@ -178,8 +158,8 @@ function field_text(
 ): string {
     switch (field.type) {
         case profile_field_types.select: {
-            const options = select_options_schema.safeParse(parse_json(field.field_data));
-            return options.success ? (options.data[value]?.text ?? value) : value;
+            const choices = parse_choices(field.field_data);
+            return choices.find((choice) => choice.value === value)?.text ?? value;
         }
         case profile_field_types.date: {
             const date = new Date(`${value}T00:00:00Z`);
@@ -193,12 +173,10 @@ function field_text(
                   });
         }
         case profile_field_types.user: {
-            const user_ids = parse_user_ids(value);
-            if (user_ids === undefined) {
-                return value;
-            }
             return intl.formatList(
-                user_ids.map((user_id) => state.users[user_id]?.full_name ?? String(user_id)),
+                parse_user_ids(value).map(
+                    (user_id) => state.users[user_id]?.full_name ?? String(user_id),
+                ),
                 {type: "conjunction"},
             );
         }
@@ -211,8 +189,7 @@ function external_account_site(field: CustomProfileField): string | undefined {
     if (field.type !== profile_field_types.external_account) {
         return undefined;
     }
-    const field_data = external_account_schema.safeParse(parse_json(field.field_data));
-    return field_data.success ? field_data.data.subtype : undefined;
+    return parse_external_account(field.field_data)?.subtype;
 }
 
 // As settings_profile_fields.get_external_account_link: the site's
@@ -222,11 +199,11 @@ function external_account_url(
     value: string,
     state: Pick<AppState, "realm">,
 ): string | undefined {
-    const field_data = external_account_schema.safeParse(parse_json(field.field_data));
-    if (!field_data.success) {
+    const account = parse_external_account(field.field_data);
+    if (account === undefined) {
         return undefined;
     }
-    const {subtype, url_pattern} = field_data.data;
+    const {subtype, url_pattern} = account;
     const pattern =
         subtype === "custom" ? url_pattern : state.realm.realm_default_external_accounts[subtype];
     if (pattern === undefined || pattern === "") {

@@ -6,14 +6,11 @@ import type {JSX} from "@solidjs/web";
 import {For, Match, Show, Switch, createMemo} from "solid-js";
 
 import {CopyButton} from "../controls/copy_button.tsx";
+import {profile_field_types} from "../custom_profile_fields.ts";
 import {ExternalAccountIcon} from "../external_accounts/external_account_icon.tsx";
 import {$t} from "../i18n.ts";
 import {CardButton} from "../popovers/card_button.tsx";
-import {
-    profile_field_types,
-    profile_field_values,
-    user_local_time,
-} from "../popovers/user_card_data.ts";
+import {profile_field_values, user_local_time} from "../popovers/user_card_data.ts";
 import type {ProfileFieldValue} from "../popovers/user_card_data.ts";
 import {UserChipContent} from "../popovers/user_chip.tsx";
 import {RenderedText} from "../rendered_markdown/rendered_text.tsx";

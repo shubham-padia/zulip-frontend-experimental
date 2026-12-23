@@ -5,18 +5,11 @@
 
 import * as z from "zod/mini";
 
+import type {FieldChoice} from "../../custom_profile_fields.ts";
+import {profile_field_types} from "../../custom_profile_fields.ts";
 import {$t} from "../../i18n.ts";
-import {parse_json, strcmp} from "../../util.ts";
+import {strcmp} from "../../util.ts";
 import type {SettingsData} from "../settings_data.ts";
-
-export const SHORT_TEXT = 1;
-export const LONG_TEXT = 2;
-export const SELECT = 3;
-export const DATE = 4;
-export const URL_FIELD = 5;
-export const USER = 6;
-export const EXTERNAL_ACCOUNT = 7;
-export const PRONOUNS = 8;
 
 // No more than this many fields show on the user card.
 export const MAX_DISPLAY_IN_PROFILE_SUMMARY_FIELDS = 2;
@@ -97,30 +90,11 @@ export function field_type_name(data: SettingsData, type_id: number): string {
 
 // The user card shows any field but a users field.
 export function can_display_in_profile_summary(type: number): boolean {
-    return type !== USER;
+    return type !== profile_field_types.user;
 }
 
 export function can_use_for_user_matching(type: number): boolean {
-    return type === SHORT_TEXT || type === EXTERNAL_ACCOUNT;
-}
-
-export type FieldChoice = {
-    // The option's key in field_data, such as "0".
-    value: string;
-    text: string;
-};
-
-const choices_schema = z.record(z.string(), z.object({text: z.string(), order: z.string()}));
-
-// A list of options' choices, in their order.
-export function parse_choices(field_data: string): FieldChoice[] {
-    const choices = choices_schema.safeParse(parse_json(field_data));
-    if (!choices.success) {
-        return [];
-    }
-    return Object.entries(choices.data)
-        .toSorted(([, a], [, b]) => Number(a.order) - Number(b.order))
-        .map(([value, choice]) => ({value, text: choice.text}));
+    return type === profile_field_types.short_text || type === profile_field_types.external_account;
 }
 
 // The field_data of choices, numbered in order from 1. Empty
@@ -151,20 +125,6 @@ export function new_choice_value(choices: readonly FieldChoice[]): string {
     return String(value);
 }
 
-const external_account_schema = z.object({
-    subtype: z.string(),
-    url_pattern: z.optional(z.string()),
-});
-
-export function parse_external_account(
-    field_data: string,
-): {subtype: string; url_pattern: string | undefined} | undefined {
-    const parsed = external_account_schema.safeParse(parse_json(field_data));
-    return parsed.success
-        ? {subtype: parsed.data.subtype, url_pattern: parsed.data.url_pattern}
-        : undefined;
-}
-
 export type ExternalAccountType = {
     key: string;
     // Such as "GitHub".
@@ -190,12 +150,6 @@ export function read_external_account_types(data: SettingsData): ExternalAccount
     return Object.entries(accounts.data)
         .map(([key, account]) => ({key, ...account}))
         .toSorted((a, b) => strcmp(a.text, b.text));
-}
-
-// The user ids of a users field's value, such as "[8, 9]".
-export function parse_user_ids(value = ""): number[] {
-    const ids = z.array(z.number()).safeParse(parse_json(value));
-    return ids.success ? ids.data : [];
 }
 
 export function pronouns_defaults(): {name: string; hint: string} {
