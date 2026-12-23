@@ -42,6 +42,16 @@ body {
         outline-offset: var(--focus-ring-outline-offset);
     }
 
+    /* What is selected gets the focus as its list opens, and shows its
+       place by its fill until a key is pressed. */
+    :root:not(.keyboard-used)
+        :is(
+            [aria-current]:not([aria-current="false"]),
+            [aria-selected="true"]
+        ):focus-visible {
+        outline: 0;
+    }
+
     /* The browser's own color is too faint in the dark theme. */
     ::placeholder {
         color: var(--color-text-muted);

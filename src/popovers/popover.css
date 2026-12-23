@@ -69,7 +69,8 @@
         background-color: var(--color-background-quiet-pressed);
     }
 
-    &:focus-visible {
+    /* See keyboard_used.ts. */
+    .keyboard-used &:focus-visible {
         box-shadow: inset 0 0 0 2px var(--color-accent);
     }
 }
@@ -79,6 +80,22 @@
     width: calc(var(--scaled-px) * 16);
     height: calc(var(--scaled-px) * 16);
     color: var(--color-text-muted);
+}
+
+/* Most menu icons are line icons, so the solid ones show their outlines
+   here. A hash is a line already. */
+.popover-menu-item-icon.solid-icon:not(.zulip-icon-hashtag) {
+    :is([fill="currentcolor"], [fill="white"]) {
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+    }
+
+    [stroke="currentcolor"],
+    [stroke="white"] {
+        stroke: currentcolor;
+        stroke-width: 2;
+    }
 }
 
 .popover-menu-item-danger,
@@ -101,13 +118,21 @@
     margin-inline-start: auto;
     padding-inline-start: 20px;
 
-    /* Plain text, as a box around every key would outweigh the
-       items. */
+    /* Signs such as ">" would read as arrows without a key around
+       them. */
     & kbd {
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        min-width: calc(var(--scaled-px) * 18);
+        height: calc(var(--scaled-px) * 18);
+        padding-inline: 4px;
         font: inherit;
-        font-size: calc(var(--scaled-px) * 12);
+        font-size: calc(var(--scaled-px) * 11);
         line-height: 1;
         color: var(--color-text-muted);
+        background-color: var(--color-background-keyboard-hint);
+        border-radius: 4px;
     }
 }
 

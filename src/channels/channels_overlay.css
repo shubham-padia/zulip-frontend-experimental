@@ -194,7 +194,7 @@
     }
 
     /* The whole row shows that its link has the focus. */
-    &:has(> .channels-overlay-row-link:focus-visible) {
+    .keyboard-used &:has(> .channels-overlay-row-link:focus-visible) {
         outline: var(--focus-ring-outline);
         outline-offset: -2px;
     }

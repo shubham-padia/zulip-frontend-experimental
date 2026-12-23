@@ -1,9 +1,9 @@
 /* The gear menu names the organization above its items, as in
    Zulip, in the type of the personal menu's header. */
 .gear-menu-header {
-    padding: 8px 10px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid var(--color-line-strong);
+    margin: 0 -6px 6px;
+    padding: 6px 16px 10px;
+    border-bottom: 1px solid var(--color-line);
 }
 
 .gear-menu-realm-name {
