@@ -2,7 +2,7 @@
 // compose_control_buttons.hbs (Apache-2.0).
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createSignal, untrack} from "solid-js";
+import {For, Show, createSignal, untrack} from "solid-js";
 import * as z from "zod/mini";
 
 import {info_overlay} from "../help/info_overlay_state.ts";
@@ -112,16 +112,8 @@ function enabled_buttons(toolbar: HTMLElement): HTMLButtonElement[] {
     ];
 }
 
-// As in the ARIA toolbar pattern, one button of the toolbar is in
-// the tab order: the one focused last.
-function set_tab_stop(toolbar: HTMLElement, tab_stop: Element | undefined): void {
-    for (const button of toolbar.querySelectorAll<HTMLButtonElement>(".compose-toolbar-button")) {
-        button.tabIndex = button === tab_stop ? 0 : -1;
-    }
-}
-
 // Arrow keys, Home and End move between the toolbar's enabled
-// buttons; Tab leaves the toolbar.
+// buttons. Tab does too, as in Zulip.
 function on_toolbar_keydown(event: KeyboardEvent & {currentTarget: HTMLElement}): void {
     const buttons = enabled_buttons(event.currentTarget);
     const current = buttons.findIndex((button) => button === document.activeElement);
@@ -146,8 +138,7 @@ function on_toolbar_keydown(event: KeyboardEvent & {currentTarget: HTMLElement})
     buttons[next]?.focus();
 }
 
-// The buttons that Aa shows. The toolbar moves the tab stop to one that
-// gets the focus.
+// The buttons that Aa shows.
 function FormattingButtons(props: {
     disabled: boolean;
     is_mac: boolean;
@@ -170,7 +161,6 @@ function FormattingButtons(props: {
                                     {(button) => (
                                         <button
                                             type="button"
-                                            tabindex="-1"
                                             class="compose-toolbar-button"
                                             data-format-type={button.type}
                                             aria-label={button.label()}
@@ -207,7 +197,6 @@ function FormattingButtons(props: {
                     </For>
                     <button
                         type="button"
-                        tabindex="-1"
                         class="compose-toolbar-button compose-help-button"
                         aria-label={$t({defaultMessage: "Message formatting"})}
                         data-tooltip={$t({defaultMessage: "Message formatting"})}
@@ -240,47 +229,18 @@ export function ComposeToolbar(props: {
     const [shows_formatting, set_shows_formatting] = createSignal(
         load_saved(SHOWS_FORMATTING_STORAGE_KEY, z.boolean()) ?? false,
     );
-    let toolbar: HTMLDivElement | undefined;
-
-    function move_tab_stop(button: Element | undefined): void {
-        if (toolbar !== undefined) {
-            set_tab_stop(toolbar, button);
-        }
-    }
-
-    function toggle_formatting(button: HTMLButtonElement): void {
+    function toggle_formatting(): void {
         const shows = !shows_formatting();
         set_shows_formatting(shows);
         save(SHOWS_FORMATTING_STORAGE_KEY, shows);
-        // The button with the tab stop may go.
-        move_tab_stop(button);
     }
-
-    // Preview mode turns off most buttons, the tab stop maybe among
-    // them.
-    createEffect(
-        () => props.preview_mode,
-        () => {
-            if (toolbar?.querySelector('[tabindex="0"]:not(:disabled)') === null) {
-                move_tab_stop(enabled_buttons(toolbar)[0]);
-            }
-        },
-    );
 
     return (
         <div
-            ref={(element) => {
-                toolbar = element;
-            }}
             class="compose-toolbar-tools"
             role="toolbar"
             aria-label={$t({defaultMessage: "Message formatting"})}
             onKeyDown={on_toolbar_keydown}
-            onFocusIn={(event) => {
-                if (event.target.classList.contains("compose-toolbar-button")) {
-                    move_tab_stop(event.target);
-                }
-            }}
         >
             <div class="compose-toolbar-main">
                 <ComposeAddMenu tools={add_tools} disabled={props.preview_mode} />
@@ -325,9 +285,7 @@ export function ComposeToolbar(props: {
                     onMouseDown={(event) => {
                         event.preventDefault();
                     }}
-                    onClick={(event) => {
-                        toggle_formatting(event.currentTarget);
-                    }}
+                    onClick={toggle_formatting}
                 >
                     <FormattingIcon class="compose-toolbar-icon" />
                 </button>

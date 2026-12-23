@@ -1570,24 +1570,14 @@ describe("toolbar", () => {
         expect(mount(topic_narrow).container.querySelector('[data-format-type="bold"]')).toBeNull();
     });
 
-    it("keeps one of its buttons in the tab order", () => {
+    it("has all its buttons in the tab order", () => {
         const {container} = mount(topic_narrow);
-        const tab_stops = (): (string | null)[] =>
-            [
-                ...container.querySelectorAll(
-                    ':scope .compose-toolbar-tools button:not([tabindex="-1"])',
-                ),
-            ].map((button) => button.getAttribute("aria-label"));
-        expect(tab_stops()).toEqual(["Add to message"]);
-        // Preview turns that button off.
-        click(container, ".compose-preview-button");
-        expect(tab_stops()).toEqual(["Preview mode"]);
-        click(container, ".compose-preview-button");
         show_formatting(container);
-        press_key(container.querySelector<HTMLElement>(".compose-formatting-toggle")!, "End");
-        expect(tab_stops()).toEqual(["Message formatting"]);
-        show_formatting(container);
-        expect(tab_stops()).toEqual(["Formatting"]);
+        const buttons = [
+            ...container.querySelectorAll<HTMLButtonElement>(".compose-toolbar-button"),
+        ];
+        expect(buttons.length).toBeGreaterThan(10);
+        expect(buttons.every((button) => button.tabIndex === 0)).toBe(true);
     });
 
     it("opens the message formatting help, as the web app's ? button", () => {
@@ -1707,12 +1697,9 @@ describe("toolbar", () => {
         const {container} = mount(topic_narrow);
         const toolbar = container.querySelector<HTMLElement>('[role="toolbar"]')!;
         const buttons = [...toolbar.querySelectorAll("button")];
-        expect(buttons.filter((button) => button.tabIndex === 0)).toEqual([buttons[0]]);
         buttons[0]!.focus();
         press_key(buttons[0]!, "ArrowRight");
         expect(document.activeElement).toBe(buttons[1]);
-        expect(buttons[1]!.tabIndex).toBe(0);
-        expect(buttons[0]!.tabIndex).toBe(-1);
         press_key(buttons[1]!, "End");
         expect(document.activeElement).toBe(buttons.at(-1));
         press_key(buttons.at(-1)!, "ArrowRight");
