@@ -6,8 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {MemberPillInput} from "../../pills/member_pill_input.tsx";
 import {use_app} from "../../state/app_context.ts";
 import {with_plain_users} from "../../state/plain_state.ts";
-import {create_lazy_snapshot} from "../../typeahead/lazy_snapshot.ts";
-import {build_recency} from "../../typeahead/people_ranking.ts";
+import {create_recency_snapshot} from "../../typeahead/people_ranking.ts";
 import {get_person_suggestions} from "../../typeahead/person_suggestions.ts";
 import type {GroupPillSuggestion} from "../group_pills.ts";
 
@@ -20,7 +19,7 @@ export function SettingsUserPillInput(props: {
 }): JSX.Element {
     const {state} = use_app();
     // How recently people wrote, kept until the input is empty again.
-    const recency = create_lazy_snapshot(() => build_recency(state));
+    const recency = create_recency_snapshot(state);
 
     function suggest(query: string): GroupPillSuggestion[] {
         if (query.trim() === "") {

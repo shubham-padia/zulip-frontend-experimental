@@ -2,14 +2,16 @@
 // messages, as in zulip/zulip's web/src/recent_view_data.ts,
 // recent_senders.ts and recent_view_ui.ts (Apache-2.0).
 
-import {createMemo, createRoot, runWithOwner} from "solid-js";
+import {createMemo} from "solid-js";
 
 import type {FolderFilter} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {build_people_matcher, get_display_full_name, get_recipient_names} from "../people.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
 import {subscribed_channel} from "../state/channel_info.ts";
-import type {AppState, Message} from "../state/types.ts";
+import {message_outline_groups, outline_message} from "../state/message_outlines.ts";
+import type {MessageOutline} from "../state/message_outlines.ts";
+import type {AppState} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
 import {query_matches_string_in_any_order, strcmp} from "../typeahead/typeahead.ts";
@@ -60,7 +62,7 @@ export type RecentViewSort = {
     descending: boolean;
 };
 
-function conversation_key(message: Message, current_user_id: number): string {
+function conversation_key(message: MessageOutline, current_user_id: number): string {
     return message.type === "stream"
         ? topic_key(message.stream_id, message.topic)
         : `dm:${direct_message_key(message.recipient_ids, current_user_id)}`;
@@ -74,7 +76,7 @@ type ConversationParts = Map<
 >;
 
 function conversation_parts(
-    messages: Iterable<Message>,
+    messages: Iterable<MessageOutline>,
     current_user_id: number,
 ): ConversationParts {
     const parts: ConversationParts = new Map();
@@ -165,7 +167,12 @@ type ConversationsState = Pick<AppState, "messages" | "current_user_id">;
 
 // Every conversation of the loaded messages, newest first.
 export function get_recent_conversations(state: ConversationsState): RecentConversation[] {
-    return merge_parts([conversation_parts(Object.values(state.messages), state.current_user_id)]);
+    return merge_parts([
+        conversation_parts(
+            Object.values(state.messages).map((message) => outline_message(message)),
+            state.current_user_id,
+        ),
+    ]);
 }
 
 function is_same_conversation(a: RecentConversation, b: RecentConversation): boolean {
@@ -177,66 +184,32 @@ function is_same_conversation(a: RecentConversation, b: RecentConversation): boo
     );
 }
 
-const MESSAGE_GROUPS = 64;
+// What each group of messages says. It stays when the user leaves
+// Recent conversations, so that coming back only reads the groups that
+// changed.
+const kept_parts = new WeakMap<readonly MessageOutline[], ConversationParts>();
 
-type MessageGroup = {
-    ids: readonly number[];
-    parts: () => ConversationParts;
-    dispose: () => void;
-};
-
-// What was read of the messages, by group, for each account. It stays
-// when the user leaves Recent conversations, so that coming back only
-// reads the groups whose messages changed.
-const kept_groups = new WeakMap<object, (MessageGroup | undefined)[]>();
-
-function group_parts(state: ConversationsState, index: number, ids: number[]): ConversationParts {
-    let groups = kept_groups.get(state);
-    if (groups === undefined) {
-        groups = [];
-        kept_groups.set(state, groups);
+function group_parts(group: readonly MessageOutline[], current_user_id: number): ConversationParts {
+    let parts = kept_parts.get(group);
+    if (parts === undefined) {
+        parts = conversation_parts(group, current_user_id);
+        kept_parts.set(group, parts);
     }
-    const kept = groups[index];
-    if (kept !== undefined && same_ids(kept.ids, ids)) {
-        return kept.parts();
-    }
-    kept?.dispose();
-    const group = runWithOwner(null, () =>
-        createRoot((dispose): MessageGroup => ({
-            ids,
-            parts: createMemo(() =>
-                conversation_parts(
-                    ids.flatMap((id) => state.messages[id] ?? []),
-                    state.current_user_id,
-                ),
-            ),
-            dispose,
-        })),
-    );
-    groups[index] = group;
-    return group.parts();
+    return parts;
 }
 
-// get_recent_conversations, kept up to date. Reading thousands of
-// messages from the store takes far longer than putting them
-// together, so the messages are read in groups, and a change to one
-// message reads only its own group again.
+// get_recent_conversations, kept up to date. A change to a message
+// only counts the messages of its group again.
 //
 // A conversation that did not change keeps its object, so that its
 // row does not run again.
 export function create_recent_conversations(state: ConversationsState): () => RecentConversation[] {
-    const grouped_ids = createMemo(() => {
-        const groups = Array.from({length: MESSAGE_GROUPS}, (): number[] => []);
-        for (const key of Object.keys(state.messages)) {
-            const id = Number(key);
-            // A message being sent has a fraction in its id.
-            groups[Math.trunc(id) % MESSAGE_GROUPS]!.push(id);
-        }
-        return groups;
-    });
     let previous = new Map<string, RecentConversation>();
     return createMemo(() => {
-        const parts = grouped_ids().map((ids, index) => group_parts(state, index, ids));
+        const current_user_id = state.current_user_id;
+        const parts = message_outline_groups(state).map((group) =>
+            group_parts(group, current_user_id),
+        );
         const conversations = merge_parts(parts).map((conversation) => {
             const before = previous.get(conversation.key);
             return before !== undefined && is_same_conversation(before, conversation)
@@ -323,6 +296,9 @@ export function conversation_passes_filters(
     const policy = listed_visibility_policy(state, channel_id, topic);
     if (!policy_passes_filter(state, filters.topics, channel_id, policy)) {
         return false;
+    }
+    if (filters.search === "") {
+        return true;
     }
     const topic_name = topic_display_name(conversation.topic, state.realm);
     return query_matches_string_in_any_order(filters.search, `${channel.name} ${topic_name}`, " ");
