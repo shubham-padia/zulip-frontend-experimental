@@ -455,7 +455,7 @@ it("lists direct message conversations with presence and unread counts", () => {
         [{name: "King Hamlet, Othello, the Moor of Venice", count: ""}, "#narrow/dm/8,12-group"],
     ]);
     expect(rows[0]?.getAttribute("aria-current")).toBe("page");
-    expect(rows[0]?.querySelector(".dm-presence-offline")).not.toBeNull();
+    expect(rows[0]?.querySelector(".presence-dot-offline")).not.toBeNull();
     expect(rows[1]?.querySelector(".dm-group-icon")).not.toBeNull();
     expect(section_toggle(container, "Direct messages")).toBeDefined();
 });

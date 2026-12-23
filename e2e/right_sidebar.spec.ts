@@ -122,7 +122,7 @@ test("the user list menu changes the user list style", async ({page, me, othello
     await menu.getByRole("menuitemradio", {name: "Compact"}).click();
     await expect(menu).toBeHidden();
     await expect(my_row.locator(".buddy-avatar")).toBeHidden();
-    await expect(my_row.locator(".buddy-presence-dot")).toBeVisible();
+    await expect(my_row.locator(".presence-dot")).toBeVisible();
     await saved;
 
     // A change from another client shows live.

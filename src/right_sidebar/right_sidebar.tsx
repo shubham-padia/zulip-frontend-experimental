@@ -18,6 +18,7 @@ import {
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
 import {has_metadata_access} from "../channels/channel_permissions.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
+import {PresenceDot} from "../controls/presence_dot.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t, intl} from "../i18n.ts";
 import {ChevronDownIcon, MoreVerticalIcon, SearchIcon} from "../icons.tsx";
@@ -142,7 +143,8 @@ function BuddyRow(props: {
     const unread_count = (): number =>
         state.unread_direct_message_counts[String(props.user_id)] ?? 0;
     const style = (): UserListStyle => state.user_settings.user_list_style;
-    const circle_class = (): string => (is_deactivated() ? "deactivated" : status());
+    const circle_class = (): PresenceStatus | "deactivated" =>
+        is_deactivated() ? "deactivated" : status();
     // As the web app's presence_row, the "with status" style shows
     // the user's status text under their name.
     const shown_status_text = (): string | undefined =>
@@ -215,13 +217,7 @@ function BuddyRow(props: {
                     when={style() === "with_avatar"}
                     fallback={
                         <span class="buddy-presence-slot">
-                            <span
-                                class={[
-                                    "buddy-presence-dot",
-                                    `buddy-presence-dot-${circle_class()}`,
-                                ]}
-                                aria-hidden="true"
-                            />
+                            <PresenceDot status={circle_class()} />
                         </span>
                     }
                 >

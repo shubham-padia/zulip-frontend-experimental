@@ -22,6 +22,7 @@ import {vivid_channel_color} from "../channel_color.ts";
 import {BrowseChannelsButton, BrowseChannelsLink} from "../channels/browse_channels_link.tsx";
 import {can_create_channels} from "../channels/channel_permissions.ts";
 import {compose_drafts} from "../compose/compose_drafts.ts";
+import {PresenceDot} from "../controls/presence_dot.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {$t} from "../i18n.ts";
@@ -233,7 +234,7 @@ function DmIcon(props: {item: DmListItem}): JSX.Element {
                     </Show>
                 }
             >
-                {(presence) => <span class={["dm-presence", `dm-presence-${presence()}`]} />}
+                {(presence) => <PresenceDot status={presence()} />}
             </Show>
         </span>
     );
