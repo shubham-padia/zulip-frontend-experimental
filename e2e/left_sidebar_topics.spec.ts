@@ -111,3 +111,17 @@ test("the filter searches the topics of every channel", async ({page, me}) => {
     await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
     await expect(filter).toHaveValue("");
 });
+
+test("wraps a long topic name to two lines", async ({page, me}) => {
+    const topic = `${unique_topic("long")} with a name that is too long for one line`;
+    await send_channel_message(me, {channel: CHANNEL, topic}, "Hello.");
+    const channel_id = await get_channel_id(me, CHANNEL);
+    await page.goto(`/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(topic)}`);
+
+    const name = page.locator(".topic-row .topic-name", {hasText: topic});
+    await expect(name).toBeVisible();
+    const lines = await name.evaluate(
+        (element) => element.clientHeight / Number.parseFloat(getComputedStyle(element).lineHeight),
+    );
+    expect(Math.round(lines)).toBe(2);
+});
