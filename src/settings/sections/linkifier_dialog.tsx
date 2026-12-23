@@ -66,6 +66,7 @@ function LinkifierFormFields(props: {
                 monospace
                 label={$t({defaultMessage: "Pattern"})}
                 placeholder="#(?P<id>[0-9]+)"
+                autofocus
                 value={props.fields.pattern}
                 error={props.errors.pattern}
                 on_input={(pattern) => {
