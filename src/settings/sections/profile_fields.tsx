@@ -282,10 +282,17 @@ export function ProfileFieldsSection(): JSX.Element {
                     return (
                         <Switch>
                             <Match when={current().kind === "add"}>
-                                <AddProfileFieldDialog on_close={close} />
+                                <AddProfileFieldDialog
+                                    on_saved={save_status.show_saved}
+                                    on_close={close}
+                                />
                             </Match>
                             <Match when={current().kind === "edit"}>
-                                <EditProfileFieldDialog field_id={field_id()} on_close={close} />
+                                <EditProfileFieldDialog
+                                    field_id={field_id()}
+                                    on_saved={save_status.show_saved}
+                                    on_close={close}
+                                />
                             </Match>
                             <Match when={current().kind === "delete"}>
                                 <SettingsDialog
@@ -294,6 +301,7 @@ export function ProfileFieldsSection(): JSX.Element {
                                     submit_variant="danger"
                                     on_submit={async () => {
                                         await delete_profile_field(account, field_id());
+                                        save_status.show_saved();
                                     }}
                                     on_close={close}
                                 >
