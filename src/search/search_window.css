@@ -168,7 +168,7 @@
     }
 
     &[aria-pressed="true"] {
-        color: var(--color-accent);
+        color: var(--color-accent-text);
         background-color: color-mix(
             in srgb,
             var(--color-accent) 12%,
