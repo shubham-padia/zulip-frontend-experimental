@@ -28,6 +28,18 @@
     }
 }
 
+.empty-state-icon-tile-quiet {
+    margin-bottom: 8px;
+    color: var(--color-text-muted);
+    background-color: var(--color-background-title-tile);
+    border-radius: var(--border-radius-dialog);
+
+    .app-icon {
+        width: calc(var(--scaled-px) * 26);
+        height: calc(var(--scaled-px) * 26);
+    }
+}
+
 .empty-state-title {
     font-size: calc(var(--scaled-px) * 17);
     font-weight: 600;

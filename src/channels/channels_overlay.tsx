@@ -38,7 +38,7 @@ function SettingsPane(props: {route: ChannelsRoute}): JSX.Element {
             when={channel()}
             fallback={
                 <div class="channels-overlay-settings-empty">
-                    <EmptyStateIcon icon={<HashtagIcon class="app-icon" />} />
+                    <EmptyStateIcon icon={<HashtagIcon class="app-icon" />} quiet />
                     <Show when={props.route.kind !== "channel"}>
                         <h3 class="channels-overlay-settings-empty-title">
                             {$t({defaultMessage: "Channel settings"})}

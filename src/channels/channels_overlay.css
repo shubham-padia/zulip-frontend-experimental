@@ -637,6 +637,10 @@
     justify-content: center;
     padding: 20px 24px;
     text-align: center;
+
+    .empty-state-icon-tile {
+        margin-bottom: 16px;
+    }
 }
 
 .channels-overlay-settings-empty-title {

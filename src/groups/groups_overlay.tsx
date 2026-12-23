@@ -303,7 +303,7 @@ function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined})
                 when={groups().length > 0}
                 fallback={
                     <div class="channels-overlay-empty">
-                        <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} />
+                        <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} quiet />
                         <p class="channels-overlay-empty-message">{empty_message()}</p>
                         <Show
                             when={
@@ -398,7 +398,7 @@ function GroupsDialog(props: {route: GroupsRoute; on_close: () => void}): JSX.El
                     when={active_group()}
                     fallback={
                         <div class="channels-overlay-settings-empty">
-                            <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} />
+                            <EmptyStateIcon icon={<UserGroupIcon class="app-icon" />} quiet />
                             <Show when={props.route.kind !== "group"}>
                                 <h3 class="channels-overlay-settings-empty-title">
                                     {$t({defaultMessage: "Group settings"})}
