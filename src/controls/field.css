@@ -121,8 +121,7 @@
         height: calc(var(--scaled-px) * 16);
         margin: 0;
         background-color: var(--color-background-input);
-        border: 1px solid
-            light-dark(hsl(222deg 9% 54%), hsl(0deg 0% 100% / 40%));
+        border: 1px solid var(--color-border-checkbox);
         border-radius: calc(var(--scaled-px) * 5);
         appearance: none;
         cursor: pointer;
