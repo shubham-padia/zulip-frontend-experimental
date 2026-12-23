@@ -239,16 +239,24 @@ export function create_message_fetch(
     const first_narrow_fetch = Promise.withResolvers<undefined>();
 
     async function get_newest(narrow: Narrow): Promise<FetchedMessages> {
-        try {
-            return await fetch_messages({
-                narrow: narrow_terms(narrow, state.current_user_id),
-                anchor: "newest",
-                num_before: fetch_batch_size,
-                num_after: 0,
-            });
-        } finally {
-            first_narrow_fetch.resolve(undefined);
-        }
+        return fetch_messages({
+            narrow: narrow_terms(narrow, state.current_user_id),
+            anchor: "newest",
+            num_before: fetch_batch_size,
+            num_after: 0,
+        });
+    }
+
+    async function get_around(narrow: Narrow, anchor: number | Date): Promise<FetchedMessages> {
+        return fetch_messages({
+            narrow: narrow_terms(narrow, state.current_user_id),
+            ...(typeof anchor === "number"
+                ? {anchor}
+                : {anchor: "date", anchor_date: anchor.toISOString()}),
+            include_anchor: true,
+            num_before: fetch_batch_size / 2,
+            num_after: fetch_batch_size / 2,
+        });
     }
 
     // As the web app, a narrow the server refuses, such as of a user or
@@ -269,11 +277,16 @@ export function create_message_fetch(
         return true;
     }
 
-    // On failure, the narrow records it, so that every feed of the
-    // narrow shows it, not only the one whose call rejects.
-    async function fetch_newest(narrow: Narrow): Promise<void> {
+    // The first messages of a narrow: the newest ones, or, as the web
+    // app opens a link to a message, those around a message or around
+    // the narrow's day. On failure, the narrow records it, so that
+    // every feed of the narrow shows it, not only the one whose call
+    // rejects.
+    async function fetch_first_messages(narrow: Narrow, anchor?: number | Date): Promise<void> {
         try {
-            const response = await get_newest(narrow);
+            const response = await (anchor === undefined
+                ? get_newest(narrow)
+                : get_around(narrow, anchor));
             store_fetched(narrow_key(narrow), response, (draft) => {
                 store_newest(draft, narrow, response);
             });
@@ -293,6 +306,8 @@ export function create_message_fetch(
                 }
             });
             throw error;
+        } finally {
+            first_narrow_fetch.resolve(undefined);
         }
     }
 
@@ -402,39 +417,6 @@ export function create_message_fetch(
         return new Set(matches.keys());
     }
 
-    // The messages around a message, as the web app opens a link to
-    // a message, or around a narrow's day.
-    async function fetch_around(narrow: Narrow, anchor: number | Date): Promise<void> {
-        try {
-            const response = await fetch_messages({
-                narrow: narrow_terms(narrow, state.current_user_id),
-                ...(typeof anchor === "number"
-                    ? {anchor}
-                    : {anchor: "date", anchor_date: anchor.toISOString()}),
-                include_anchor: true,
-                num_before: fetch_batch_size / 2,
-                num_after: fetch_batch_size / 2,
-            });
-            store_fetched(narrow_key(narrow), response, (draft) => {
-                store_newest(draft, narrow, response);
-            });
-        } catch (error) {
-            if (show_invalid_narrow(narrow, error)) {
-                return;
-            }
-            update((draft) => {
-                const narrow_messages = draft.narrows[narrow_key(narrow)];
-                if (narrow_messages !== undefined) {
-                    narrow_messages.loading = false;
-                    narrow_messages.failed = true;
-                }
-            });
-            throw error;
-        } finally {
-            first_narrow_fetch.resolve(undefined);
-        }
-    }
-
     // Loads in flight, by narrow and anchor. The app starts to load
     // the first narrow before it draws the feed, which then waits for
     // that load rather than start another.
@@ -513,7 +495,7 @@ export function create_message_fetch(
                 narrow_messages.loading = true;
                 narrow_messages.failed = false;
             });
-            await fetch_around(narrow, anchor);
+            await fetch_first_messages(narrow, anchor);
             return;
         }
         if (current !== undefined && !current.failed) {
@@ -535,7 +517,7 @@ export function create_message_fetch(
                 narrow_messages.found_newest = true;
             }
         });
-        await fetch_newest(narrow);
+        await fetch_first_messages(narrow);
     }
 
     // Counts preloads, so that a preload replaced by another, after a
