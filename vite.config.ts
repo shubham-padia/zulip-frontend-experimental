@@ -4,6 +4,7 @@ import solid from "@solidjs/vite-plugin";
 import type {HttpProxy, Plugin, ProxyOptions} from "vite";
 import {defineConfig} from "vitest/config";
 
+import {css_target} from "./tools/css_target.ts";
 import {server_pages} from "./tools/server_pages_plugin.ts";
 
 // The Zulip server that the dev server forwards API and media
@@ -124,6 +125,7 @@ export default defineConfig({
         // One stylesheet, so that rules keep their order, which code
         // loaded later would change.
         cssCodeSplit: false,
+        cssTarget: css_target,
     },
     server: {
         port: 9900,
