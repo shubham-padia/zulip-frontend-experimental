@@ -461,21 +461,8 @@ export function MessageEditForm(props: {
                 )}
             </Show>
             <div class="message-edit-footer">
-                <Show when={!read_only()}>
-                    <MessageEditToolbar
-                        message_id={props.message_id}
-                        is_mac={is_mac}
-                        content={content}
-                        preview={preview}
-                        preview_button_ref={(element) => {
-                            preview_button = element;
-                        }}
-                        tools={tools}
-                        get_textarea={() => textarea}
-                        upload_files={uploads.upload_files}
-                        on_error={set_error}
-                    />
-                </Show>
+                {/* The buttons come first, and show last, so that Tab goes
+                    on from them to the tools, as in Zulip. */}
                 <Show
                     when={!read_only()}
                     fallback={
@@ -501,6 +488,21 @@ export function MessageEditForm(props: {
                         save_blocker={save_blocker()}
                         time_limit={time_limit}
                         on_cancel={cancel}
+                    />
+                </Show>
+                <Show when={!read_only()}>
+                    <MessageEditToolbar
+                        message_id={props.message_id}
+                        is_mac={is_mac}
+                        content={content}
+                        preview={preview}
+                        preview_button_ref={(element) => {
+                            preview_button = element;
+                        }}
+                        tools={tools}
+                        get_textarea={() => textarea}
+                        upload_files={uploads.upload_files}
+                        on_error={set_error}
                     />
                 </Show>
             </div>
