@@ -10,7 +10,7 @@ import {
     create_tooltip,
     tooltip_hotkey_label,
 } from "../../src/tooltips/tooltip.tsx";
-import {TooltipLayer, tooltip_anchor} from "../../src/tooltips/tooltip_layer.tsx";
+import {TOOLTIP_WARM_MS, TooltipLayer, tooltip_anchor} from "../../src/tooltips/tooltip_layer.tsx";
 
 let dispose: (() => void) | undefined;
 
@@ -76,6 +76,40 @@ describe("TooltipLayer", () => {
         expect(tooltip()).not.toBeNull();
 
         pointer("pointerover", other);
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
+    it("shows the next control's tooltip at once along a toolbar", () => {
+        const bold = add_button({"data-tooltip": "Bold"});
+        const italic = add_button({"data-tooltip": "Italic"});
+        const name = add_button({"data-tooltip": "Name", "data-tooltip-slow": ""});
+        const gap = add_button({});
+        pointer("pointerover", bold);
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        pointer("pointerover", gap);
+        vi.advanceTimersByTime(TOOLTIP_WARM_MS - 1);
+        pointer("pointerover", italic);
+        flush();
+        expect(tooltip()?.textContent).toBe("Italic");
+
+        // One that waits longer on purpose still does.
+        pointer("pointerover", name);
+        flush();
+        expect(tooltip()).toBeNull();
+
+        // Nor does it show at once after a while, or after a press.
+        pointer("pointerover", gap);
+        vi.advanceTimersByTime(TOOLTIP_WARM_MS);
+        pointer("pointerover", bold);
+        flush();
+        expect(tooltip()).toBeNull();
+        vi.advanceTimersByTime(TOOLTIP_DELAY_MS);
+        flush();
+        expect(tooltip()?.textContent).toBe("Bold");
+        pointer("pointerdown", bold);
+        pointer("pointerover", italic);
         flush();
         expect(tooltip()).toBeNull();
     });

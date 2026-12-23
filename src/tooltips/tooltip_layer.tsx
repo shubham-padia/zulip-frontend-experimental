@@ -32,6 +32,10 @@ import {
     show_pressed_tooltip,
 } from "./tooltip.tsx";
 
+// How long after a tooltip hides the next control shows its own at
+// once, as the pointer moves along a toolbar.
+export const TOOLTIP_WARM_MS = 300;
+
 const anchor_selector = "[data-tooltip]";
 const slow_selector = "[data-tooltip-emoji], [data-tooltip-truncated], [data-tooltip-slow]";
 // A long press on these does what the browser does with it, such as
@@ -89,6 +93,8 @@ export function TooltipLayer(): JSX.Element {
     let current: HTMLElement | undefined;
     let observer: MutationObserver | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // When the pointer last left a control whose tooltip showed.
+    let left_at = -Infinity;
 
     function read(anchor: HTMLElement): void {
         set_label(anchor.dataset["tooltip"] ?? "");
@@ -146,15 +152,24 @@ export function TooltipLayer(): JSX.Element {
             return;
         }
         hovered = anchor;
-        hide();
-        if (anchor !== undefined) {
-            timer = setTimeout(
-                () => {
-                    show(anchor);
-                },
-                anchor.matches(slow_selector) ? LONG_HOVER_DELAY_MS : TOOLTIP_DELAY_MS,
-            );
+        if (current !== undefined) {
+            left_at = Date.now();
         }
+        hide();
+        if (anchor === undefined) {
+            return;
+        }
+        const is_slow = anchor.matches(slow_selector);
+        if (!is_slow && Date.now() - left_at < TOOLTIP_WARM_MS) {
+            show(anchor);
+            return;
+        }
+        timer = setTimeout(
+            () => {
+                show(anchor);
+            },
+            is_slow ? LONG_HOVER_DELAY_MS : TOOLTIP_DELAY_MS,
+        );
     }
 
     function on_pointer_out(event: PointerEvent): void {
@@ -168,6 +183,7 @@ export function TooltipLayer(): JSX.Element {
     // A press dismisses the tooltip until the pointer leaves the
     // element, as the hover delay starts only on entering one.
     function on_pointer_down(): void {
+        left_at = -Infinity;
         hide();
     }
 
