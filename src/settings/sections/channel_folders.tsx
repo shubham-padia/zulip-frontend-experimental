@@ -499,10 +499,10 @@ export function ChannelFoldersSection(): JSX.Element {
                                         {folder.name}
                                     </span>
                                 </td>
-                                <td class="settings-table-cell settings-table-cell-wrap">
+                                <td class="settings-table-cell settings-table-cell-wrap settings-table-cell-line">
                                     <FolderDescription folder={folder} />
                                 </td>
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell settings-table-actions-cell">
                                     <div class="settings-table-actions">
                                         <Show
                                             when={is_admin()}

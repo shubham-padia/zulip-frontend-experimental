@@ -19,18 +19,6 @@
     }
 }
 
-/* On a narrow screen the hint, which the edit dialog also shows,
-   gives its room to the checkboxes and actions. */
-@container app (width < 38.4em) {
-    .profile-fields-hint-column {
-        display: none;
-    }
-
-    .profile-fields-label-column {
-        width: 34%;
-    }
-}
-
 /* A type such as "External account" wraps between
    its words when the label and hint need the room. */
 .settings-table-cell-wrap.profile-fields-type-column {
@@ -52,6 +40,24 @@
 .profile-fields-checkbox {
     margin: 0;
     vertical-align: middle;
+}
+
+@container app (width < 38.4em) {
+    .settings-table-row
+        > :is(.profile-fields-type-column, .profile-fields-check-column) {
+        margin-inline-end: 10px;
+    }
+}
+
+/* Only phones, which have no header row here, say what a checkbox is
+   for beside it. */
+.profile-fields-check-label {
+    display: none;
+
+    @container app (width < 38.4em) {
+        display: inline;
+        padding-inline-start: 6px;
+    }
 }
 
 .profile-fields-row[draggable="true"] {

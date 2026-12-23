@@ -134,7 +134,7 @@ export function BotRow(props: {
             <td class="settings-table-cell settings-table-cell-truncate settings-bots-name-column">
                 <SettingsUserPill user_id={props.bot.user_id} />
             </td>
-            <td class="settings-table-cell settings-table-cell-truncate settings-table-cell-muted settings-bots-email-column">
+            <td class="settings-table-cell settings-table-cell-truncate settings-table-cell-muted settings-bots-email-column settings-table-cell-wide-only">
                 {props.bot.email}
             </td>
             <td class="settings-table-cell">{role_name(props.bot.role)}</td>
@@ -148,7 +148,7 @@ export function BotRow(props: {
                     )}
                 </Show>
             </td>
-            <td class="settings-table-cell settings-bots-type-column">
+            <td class="settings-table-cell settings-bots-type-column settings-table-cell-wide-only">
                 {bot_type_label(props.bot.bot_type)}
             </td>
             <Show when={props.show_actions}>

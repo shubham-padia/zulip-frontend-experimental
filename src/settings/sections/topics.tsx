@@ -198,7 +198,7 @@ export function TopicsSection(): JSX.Element {
                                 >
                                     <TopicLabel topic={row().topic} />
                                 </td>
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell settings-table-cell-control">
                                     <SettingsSelect
                                         class="settings-user-topic-select"
                                         value={String(policies().get(row().key) ?? POLICY_INHERIT)}
@@ -217,7 +217,7 @@ export function TopicsSection(): JSX.Element {
                                         }}
                                     />
                                 </td>
-                                <td class="settings-table-cell settings-user-topic-date">
+                                <td class="settings-table-cell settings-user-topic-date settings-table-cell-wide-only">
                                     {format_settings_date(row().date_updated, now)}
                                 </td>
                             </tr>

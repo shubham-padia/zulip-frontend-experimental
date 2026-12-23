@@ -225,7 +225,7 @@ export function DefaultChannelsSettings(): JSX.Element {
                                 </span>
                             </td>
                             <Show when={is_admin()}>
-                                <td class="settings-table-cell">
+                                <td class="settings-table-cell settings-table-actions-cell">
                                     <div class="settings-table-actions">
                                         <SettingsIconButton
                                             label={$t({defaultMessage: "Remove from default"})}

@@ -268,7 +268,7 @@ function UserList(props: {
                             <td class="settings-table-cell people-name-column">
                                 <SettingsUserPill user_id={user().user_id} />
                             </td>
-                            <td class="settings-table-cell settings-email-column">
+                            <td class="settings-table-cell settings-email-column settings-table-cell-wide-only">
                                 <UserEmail delivery_email={user().delivery_email} />
                             </td>
                             <td class="settings-table-cell">{role_name(user().role)}</td>
@@ -503,11 +503,11 @@ function InvitationList(): JSX.Element {
                                     </Show>
                                 </td>
                                 <Show when={is_admin()}>
-                                    <td class="settings-table-cell people-name-column invites-invited-by-column">
+                                    <td class="settings-table-cell people-name-column invites-invited-by-column settings-table-cell-wide-only">
                                         <SettingsUserPill user_id={invite.invited_by_user_id} />
                                     </td>
                                 </Show>
-                                <td class="settings-table-cell settings-table-cell-wrap invites-date-cell invites-invited-at-column">
+                                <td class="settings-table-cell settings-table-cell-wrap invites-date-cell invites-invited-at-column settings-table-cell-wide-only">
                                     {format_invite_time(invite.invited)}
                                 </td>
                                 <td class="settings-table-cell settings-table-cell-wrap invites-date-cell">

@@ -38,16 +38,18 @@
     height: calc(var(--scaled-px) * 12);
 }
 
-/* A phone leaves out what only the edit dialog changes, so that the
-   edit and delete buttons stay in view. */
-@container app (width < 30em) {
-    .settings-table-header-cell.linkifier-convert-column,
-    .linkifier-convert-cell.settings-table-cell {
-        display: none;
+/* On a phone, a linkifier without an example starts with its
+   pattern. */
+@container app (width < 38.4em) {
+    .linkifier-settings
+        .settings-table-row
+        > .settings-table-cell:has(.linkifier-pattern-content) {
+        color: var(--color-text-default);
     }
 
-    .linkifier-settings .settings-table-cell-wrap {
-        min-width: calc(5em + 14px);
+    .linkifier-example-cell-content:not(:has(.linkifier-example-link)) {
+        display: contents;
+        font-size: 0;
     }
 }
 
