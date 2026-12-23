@@ -601,7 +601,6 @@
     "Edit": "Modifica",
     "Edit #{channel_name}": "Modifica #{channel_name}",
     "Edit #{channel_name} (archived)": "Modifica #{channel_name} (archiviato)",
-    "Edit channel name and description": "Modifica il nome e la descrizione del canale",
     "Edit choice": "Modifica scelta",
     "Edit custom profile field": "Modifica campo personalizzato del profilo",
     "Edit linkifier": "Modifica linkfier",

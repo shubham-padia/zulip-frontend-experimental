@@ -293,7 +293,6 @@
     "Drafts are not synced to other devices and browsers.": "Ноорог нь өөр төхөөрөмж болон интернэт хөтөчрүү хуулагдахгүй.",
     "Edit": "Засах",
     "Edit #{channel_name}": "Засах #{channel_name}",
-    "Edit channel name and description": "Чат өрөөний нэр болон тайлбарыг засах",
     "Edit custom profile field": "Тусгай профайлын талбарыг засах",
     "Edit message": "Мэссэж засах",
     "Edit message (e)": "Мэссэж засах (e)",

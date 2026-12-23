@@ -606,7 +606,6 @@
     "Edit": "編輯",
     "Edit #{channel_name}": "編輯 #{channel_name}",
     "Edit #{channel_name} (archived)": "編輯 #{channel_name} (已封存的)",
-    "Edit channel name and description": "編輯頻道名稱與描述",
     "Edit choice": "編輯選項",
     "Edit custom profile field": "編輯自訂個人資料欄位",
     "Edit linkifier": "編輯連結器",

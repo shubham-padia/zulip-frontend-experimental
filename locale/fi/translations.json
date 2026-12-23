@@ -600,7 +600,6 @@
     "Edit": "Muokkaa",
     "Edit #{channel_name}": "Muokkaa #{channel_name}",
     "Edit #{channel_name} (archived)": "Muokkaa #{channel_name} (arkistoitu)",
-    "Edit channel name and description": "Muokkaa kanavan nimeä ja kuvausta",
     "Edit choice": "Muokkaa valintaa",
     "Edit custom profile field": "Muokkaa omaa profiilikenttäää",
     "Edit linkifier": "Muokkaa linkitintä",
