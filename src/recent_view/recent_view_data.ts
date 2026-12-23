@@ -13,7 +13,8 @@ import {
     pm_lookup_key_from_user_ids,
 } from "../people.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
-import {subscribed_channel} from "../state/channel_info.ts";
+import {get_folders_with_accessible_channels} from "../state/channel_folders.ts";
+import {get_unsorted_subs, subscribed_channel} from "../state/channel_info.ts";
 import type {MessageOutline} from "../state/message_outlines.ts";
 import {message_outline_groups, outline_message} from "../state/message_outlines.ts";
 import type {AppState} from "../state/types.ts";
@@ -404,27 +405,20 @@ export function other_senders_tooltip(
     return lines.join("\n");
 }
 
-// The options of the folder filter, as the web app's
-// folder_dropdown_widget.get_folder_filter_dropdown_options: any
-// folder; channels in no folder, if the user can see one; then the
-// folders that hold a channel the user can see, in their order.
-export function folder_filter_options(
-    state: Pick<AppState, "channels" | "unsubscribed_channels" | "channel_folders">,
+// The options of the folder filter: any folder; channels in no
+// folder, if the user can see one; then the folders that hold a
+// channel the user can see, in their order.
+export function get_folder_filter_dropdown_options(
+    state: Pick<
+        AppState,
+        "channels" | "unsubscribed_channels" | "archived_channels" | "channel_folders"
+    >,
 ): FolderFilter[] {
-    const channels = [
-        ...Object.values(state.channels),
-        ...Object.values(state.unsubscribed_channels),
-    ];
-    const folder_ids = new Set(channels.map((channel) => channel.folder_id));
-    const folders = Object.values(state.channel_folders)
-        .filter((folder) => !folder.is_archived && folder_ids.has(folder.id))
-        .toSorted((a, b) => a.order - b.order)
-        .map((folder) => folder.id);
     const options: FolderFilter[] = ["any"];
-    if (folder_ids.has(null)) {
+    if (get_unsorted_subs(state).some((channel) => channel.folder_id === null)) {
         options.push("uncategorized");
     }
-    return [...options, ...folders];
+    return [...options, ...get_folders_with_accessible_channels(state).map((folder) => folder.id)];
 }
 
 // Whether the folder filter shows, as channel_folders.user_has_folders:

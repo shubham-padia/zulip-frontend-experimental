@@ -5,6 +5,10 @@ import type {Accessor} from "solid-js";
 import {createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {use_app} from "../state/app_context.ts";
+import {
+    get_channel_folders,
+    get_folders_with_accessible_channels,
+} from "../state/channel_folders.ts";
 import {find_channel, get_unsorted_subs} from "../state/channel_info.ts";
 import type {ChannelFolder} from "../state/types.ts";
 
@@ -58,20 +62,18 @@ export function create_channel_list_filters(
         });
     });
     // The folders to filter by, as the web app's
-    // get_folder_filter_dropdown_options: those with a channel to show.
-    const used_folder_ids = createMemo(
-        () => new Set(get_unsorted_subs(state).map((channel) => channel.folder_id)),
+    // get_folder_filter_dropdown_options, and the one filtered by.
+    const folders = createMemo(() => {
+        const accessible = get_folders_with_accessible_channels(state);
+        return get_channel_folders(state).filter(
+            (each) => accessible.includes(each) || each.id === folder(),
+        );
+    });
+    const offers_uncategorized = createMemo(
+        () =>
+            folder() === "uncategorized" ||
+            get_unsorted_subs(state).some((channel) => channel.folder_id === null),
     );
-    const folders = createMemo(() =>
-        Object.values(state.channel_folders)
-            .filter(
-                (each) =>
-                    !each.is_archived && (used_folder_ids().has(each.id) || each.id === folder()),
-            )
-            .toSorted((a, b) => a.order - b.order),
-    );
-    const offers_uncategorized = (): boolean =>
-        used_folder_ids().has(null) || folder() === "uncategorized";
     return {
         folder,
         set_folder,

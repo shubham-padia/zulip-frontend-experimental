@@ -39,7 +39,7 @@ import {
     conversation_passes_filters,
     conversation_unread_count,
     create_recent_conversations,
-    folder_filter_options,
+    get_folder_filter_dropdown_options,
     sort_recent_conversations,
     user_has_folders,
 } from "./recent_view_data.ts";
@@ -133,7 +133,7 @@ export function RecentView(): JSX.Element {
     // The time that relative times count from, updated each minute.
     const {now} = create_clock(60_000);
     const show_folder_filter = createMemo(() => user_has_folders(state));
-    const folder_options = createMemo(() => folder_filter_options(state));
+    const folder_options = createMemo(() => get_folder_filter_dropdown_options(state));
     // The chosen folder, or any folder once the filter is gone or the
     // folder is no longer an option, such as after it is archived.
     const folder = (): FolderFilter => {
