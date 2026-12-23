@@ -27,6 +27,7 @@ import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {ChannelInfo, MessageRecipient} from "../state/types.ts";
 
 import {create_compose_banners} from "./compose_banners.tsx";
+import type {ComposeBarTool} from "./compose_bar.tsx";
 import {ComposeBar} from "./compose_bar.tsx";
 import {ComposeCallButtons} from "./compose_call_buttons.tsx";
 import "./compose_box.css";
@@ -636,21 +637,23 @@ export function ComposeBox(props: {
         tools.insert_inline(content_to_add);
     }
 
+    // Writes the character that opens suggestions.
+    function insert_typeahead_start(field: HTMLTextAreaElement, character: string): void {
+        const {text, start, end} = textarea_selection(field);
+        apply_selection(field, {
+            text: text.slice(0, start) + character + text.slice(end),
+            start: start + 1,
+            end: start + 1,
+        });
+    }
+
     function on_emoji_button(anchor: HTMLButtonElement): void {
         if (textarea === undefined) {
             return;
         }
         const field = textarea;
         if (props.on_emoji_button === undefined) {
-            const selection = textarea_selection(field);
-            apply_selection(field, {
-                text:
-                    selection.text.slice(0, selection.start) +
-                    ":" +
-                    selection.text.slice(selection.end),
-                start: selection.start + 1,
-                end: selection.start + 1,
-            });
+            insert_typeahead_start(field, ":");
             return;
         }
         props.on_emoji_button({
@@ -659,6 +662,22 @@ export function ComposeBox(props: {
                 apply_selection(field, insert_inline(textarea_selection(field), `:${emoji_name}:`));
             },
         });
+    }
+
+    // Opens the box from the closed one's mention or emoji button.
+    function reply_with(tool: ComposeBarTool): void {
+        replies.reply();
+        flush();
+        if (!open()) {
+            return;
+        }
+        if (tool === "mention") {
+            if (textarea !== undefined) {
+                insert_typeahead_start(textarea, "@");
+            }
+            return;
+        }
+        compose_element?.querySelector<HTMLElement>(".compose-emoji-button")?.click();
     }
 
     function clear_error(...fields: ComposeField[]): void {
@@ -753,6 +772,7 @@ export function ComposeBox(props: {
                     reply_narrow={replies.reply_narrow()}
                     on_reply={replies.reply}
                     on_start={start}
+                    on_reply_with={reply_with}
                 />
             </Show>
             <Show when={open()}>
