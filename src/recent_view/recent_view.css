@@ -94,8 +94,8 @@
 .recent-table {
     /* A .recent-row: its avatars or text, padding and border. */
     --lazy-row-height: max(
-        47px,
-        (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 19px
+        40px,
+        (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 12px
     );
 
     margin-inline: calc(-1 * var(--view-page-padding-inline));
@@ -184,10 +184,9 @@
 
 .recent-row {
     position: relative;
-    padding: 9px var(--view-page-padding-inline);
+    padding: 6px var(--view-page-padding-inline);
     font-size: calc(var(--scaled-px) * 14);
     line-height: var(--base-line-height-unitless);
-    border-bottom: 1px solid var(--color-line);
 
     &:hover,
     &:focus-within {
@@ -210,8 +209,8 @@
 
 .recent-row-unread::before {
     position: absolute;
-    top: 8px;
-    bottom: 8px;
+    top: 6px;
+    bottom: 6px;
     inset-inline-start: calc(var(--view-page-padding-inline) / 3);
     width: calc(var(--scaled-px) * 3);
     content: "";
@@ -433,7 +432,7 @@
 
     .recent-table {
         --lazy-row-height: calc(
-            (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 55px
+            (var(--scaled-px) * 14) * var(--base-line-height-unitless) + 48px
         );
     }
 
