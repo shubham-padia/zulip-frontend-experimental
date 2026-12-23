@@ -5,6 +5,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
 import {error_text} from "../../src/api/error_text.ts";
+import {close_login_prompt, login_prompt} from "../../src/login/login_prompt.ts";
 import {
     create_message_actions,
     unread_confirmation,
@@ -116,6 +117,75 @@ describe("popovers", () => {
     });
 });
 
+describe("dialogs", () => {
+    function add_button(html: string): HTMLButtonElement {
+        document.body.insertAdjacentHTML("beforeend", html);
+        return document.querySelector<HTMLButtonElement>("button")!;
+    }
+
+    afterEach(() => {
+        document.body.replaceChildren();
+    });
+
+    it("shows who read the message, until asked again", () => {
+        const {message_actions, dispose} = setup();
+        message_actions.toggle_menu(1);
+        message_actions.toggle_read_receipts(1);
+        flush();
+        expect(message_actions.menu()).toBeUndefined();
+        expect(message_actions.read_receipts()).toBe(1);
+        message_actions.toggle_read_receipts(1);
+        flush();
+        expect(message_actions.read_receipts()).toBeUndefined();
+        message_actions.toggle_read_receipts(2);
+        message_actions.close_read_receipts();
+        flush();
+        expect(message_actions.read_receipts()).toBeUndefined();
+        dispose();
+    });
+
+    it("give the focus back to the button of the menu they opened from", async () => {
+        const button = add_button(
+            `<div class="message-row" data-message-id="1"><button class="message-control-menu"></button></div>`,
+        );
+        const {message_actions, dispose} = setup();
+        message_actions.toggle_menu(1);
+        flush();
+        message_actions.start_report(1);
+        message_actions.stop_report();
+        await settle();
+        expect(document.activeElement).toBe(button);
+        dispose();
+    });
+
+    it("leave the focus to the page when a hotkey opened the menu", async () => {
+        add_button(
+            `<div class="message-row" data-message-id="1"><button class="message-control-menu"></button></div>`,
+        );
+        const {message_actions, dispose} = setup();
+        message_actions.set_opened_from("page");
+        message_actions.toggle_menu(1);
+        flush();
+        message_actions.start_report(1);
+        message_actions.stop_report();
+        await settle();
+        expect(document.activeElement).toBe(document.body);
+        dispose();
+    });
+
+    it("give the focus back to what had it without a menu", async () => {
+        const button = add_button("<button></button>");
+        button.focus();
+        const {message_actions, dispose} = setup();
+        message_actions.start_move(1);
+        button.blur();
+        message_actions.stop_move();
+        await settle();
+        expect(document.activeElement).toBe(button);
+        dispose();
+    });
+});
+
 describe("start_edit", () => {
     it("edits the user's recent messages and shows the source of others", () => {
         vi.useFakeTimers({toFake: ["Date"]});
@@ -148,11 +218,140 @@ describe("start_edit", () => {
     });
 });
 
+describe("a message being edited", () => {
+    afterEach(() => {
+        document.body.replaceChildren();
+    });
+
+    it("gets the focus when the user asks to edit it again", () => {
+        const {message_actions, dispose} = setup();
+        message_actions.start_edit(2);
+        flush();
+        document.body.innerHTML = `<div class="message-row" data-message-id="2"><textarea class="message-edit-textarea"></textarea></div>`;
+        message_actions.start_edit(2);
+        expect(document.activeElement).toBe(document.querySelector("textarea"));
+        dispose();
+    });
+
+    it("has no menu", () => {
+        const {message_actions, dispose} = setup();
+        message_actions.start_edit(2);
+        flush();
+        message_actions.toggle_menu(2);
+        message_actions.open_menu_at(2, {x: 10, y: 10});
+        flush();
+        expect(message_actions.menu()).toBeUndefined();
+        message_actions.open_menu_at(1, {x: 10, y: 10});
+        flush();
+        expect(message_actions.menu()).toEqual({
+            message_id: 1,
+            view: {kind: "items"},
+            anchor: undefined,
+            point: {x: 10, y: 10},
+        });
+        dispose();
+    });
+
+    it("opens again with a failed edit, or tells about it in another view", async () => {
+        const save = async (narrow: Narrow): Promise<MessageActions> => {
+            const {message_actions, dispose} = setup({
+                narrow,
+                actions: {
+                    async edit_message(_message_id, _content, options) {
+                        options?.on_echo?.();
+                        await Promise.resolve();
+                        throw new Error("offline");
+                    },
+                },
+            });
+            await message_actions.save_edit(2, "New", "Old");
+            await settle();
+            dispose();
+            return message_actions;
+        };
+        const here = await save(combined_feed);
+        expect(here.edit_mode(2)).toBe("edit");
+        expect(here.selected_id()).toBe(2);
+        expect(here.notice()).toBeUndefined();
+        const elsewhere = await save({kind: "channel", channel_id: 9});
+        expect(elsewhere.edit_mode(2)).toBe("edit");
+        expect(elsewhere.notice()?.text).toBeDefined();
+    });
+});
+
+describe("a spectator", () => {
+    it("is asked to log in for what needs an account", () => {
+        const state = {
+            ...make_feed_state(combined_feed, [make_channel_message({id: 1})]),
+            is_spectator: true,
+        };
+        const {message_actions, actions, dispose} = setup({state});
+        for (const act of [
+            () => {
+                message_actions.start_report(1);
+            },
+            () => {
+                message_actions.toggle_hide_link_previews(1);
+            },
+            () => {
+                message_actions.toggle_read_receipts(1);
+            },
+            () => {
+                message_actions.toggle_starred(1);
+            },
+        ]) {
+            act();
+            flush();
+            expect(login_prompt()).toBeDefined();
+            close_login_prompt();
+            flush();
+        }
+        expect(message_actions.reporting()).toBeUndefined();
+        expect(message_actions.read_receipts()).toBeUndefined();
+        expect(actions.calls).toEqual([]);
+        dispose();
+    });
+});
+
 describe("message operations", () => {
+    it("shows a notice for a few seconds", () => {
+        vi.useFakeTimers();
+        const {message_actions, dispose} = setup();
+        message_actions.show_notice("Message link copied!");
+        flush();
+        expect(message_actions.notice()?.text).toBe("Message link copied!");
+        vi.advanceTimersByTime(3500);
+        flush();
+        expect(message_actions.notice()).toBeUndefined();
+        dispose();
+        vi.useRealTimers();
+    });
+
+    it("tells when a reminder will come", async () => {
+        const {message_actions, actions, dispose} = setup();
+        message_actions.toggle_menu(1);
+        message_actions.schedule_reminder(1, 1_764_500_000, "Bring soup");
+        await settle();
+        expect(message_actions.menu()).toBeUndefined();
+        expect(actions.calls).toEqual([["create_reminder", 1, 1_764_500_000, "Bring soup"]]);
+        expect(message_actions.notice()?.text).toMatch(/^Your reminder has been scheduled for /);
+        dispose();
+    });
+
+    it("hides the link previews of a message that is there", async () => {
+        const {message_actions, actions, dispose} = setup();
+        message_actions.toggle_hide_link_previews(99);
+        message_actions.toggle_hide_link_previews(1);
+        await settle();
+        expect(actions.calls).toEqual([["toggle_hide_link_previews", 1]]);
+        dispose();
+    });
+
     it("stars, reacts and quotes through the app's actions", async () => {
         const {message_actions, actions, dispose} = setup();
         message_actions.toggle_starred(1);
         message_actions.toggle_starred(99);
+        message_actions.upvote_first_reaction(99);
         message_actions.react_thumbs_up(1);
         message_actions.upvote_first_reaction(1);
         message_actions.delete_message(2);
