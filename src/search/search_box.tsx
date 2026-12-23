@@ -11,7 +11,6 @@
 import "./search_box.css";
 
 import type {JSX} from "@solidjs/web";
-import {Portal} from "@solidjs/web";
 import {
     For,
     Show,
@@ -31,9 +30,7 @@ import type {NarrowCanonicalTerm, SearchTermSuggestion} from "../narrow_terms.ts
 import {
     convert_suggestion_to_term,
     parse_search_string,
-    same_terms,
     term_to_suggestion,
-    unparse_search_terms,
 } from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
@@ -51,109 +48,11 @@ import {
 } from "../typeahead/typeahead_list.tsx";
 
 import {is_search_narrow} from "./filter_narrow_text.ts";
+import {contents_from_suggestions, empty_contents} from "./search_contents.ts";
+import type {SearchContents} from "./search_contents.ts";
 import {SearchPill, SearchSuggestionItem, read_typed_text} from "./search_pill.tsx";
 import {get_search_suggestions} from "./search_suggestions.ts";
-
-// The navbar's glass is a backdrop root: a backdrop-filter inside it
-// blurs only the navbar, so the page under a menu there shows through
-// sharply. So the suggestions go at the end of the page, where their
-// Frosted glass blurs the page, placed under the field.
-function SuggestionsLayer(props: {
-    field: () => HTMLElement | undefined;
-    children: JSX.Element;
-}): JSX.Element {
-    let layer: HTMLDivElement | undefined;
-    function place(): void {
-        const field = props.field();
-        if (layer === undefined || field === undefined) {
-            return;
-        }
-        const rect = field.getBoundingClientRect();
-        layer.style.setProperty("top", `${rect.bottom}px`);
-        layer.style.setProperty("left", `${rect.left}px`);
-        layer.style.setProperty("width", `${rect.width}px`);
-    }
-    onSettled(() => {
-        place();
-        // The field widens as it takes the focus, opens over the
-        // navbar on narrow screens, and moves with the window's width.
-        const observer =
-            typeof ResizeObserver === "undefined"
-                ? undefined
-                : new ResizeObserver(() => {
-                      // Placing the layer in the next frame avoids the
-                      // "ResizeObserver loop" error.
-                      requestAnimationFrame(place);
-                  });
-        const field = props.field();
-        if (field !== undefined) {
-            observer?.observe(field);
-        }
-        observer?.observe(document.documentElement);
-        return () => {
-            observer?.disconnect();
-        };
-    });
-    return (
-        <Portal>
-            <div
-                ref={(element) => {
-                    layer = element;
-                }}
-                class="search-box-suggestions-layer"
-            >
-                {props.children}
-            </div>
-        </Portal>
-    );
-}
-
-type Contents = {pills: NarrowCanonicalTerm[]; text: string};
-
-const empty_contents: Contents = {pills: [], text: ""};
-
-// The pills and text for terms, as the web app's
-// set_search_bar_contents: free text stays text, as does a term that
-// is not valid, or an operator still to fill in at the end. "topic:"
-// is one only when picked as an operator; else it is the general chat.
-export function contents_from_suggestions(
-    suggestions: readonly SearchTermSuggestion[],
-    to_term: (suggestion: SearchTermSuggestion) => NarrowCanonicalTerm | undefined,
-    picked_topic_operator = false,
-): Contents & {has_invalid: boolean} {
-    const pills: NarrowCanonicalTerm[] = [];
-    const search_texts: string[] = [];
-    const invalid_texts: string[] = [];
-    let partial = "";
-    for (const [index, suggestion] of suggestions.entries()) {
-        const text = unparse_search_terms([suggestion]);
-        if (
-            index === suggestions.length - 1 &&
-            suggestion.operator !== "search" &&
-            suggestion.operand === "" &&
-            text.endsWith(":") &&
-            (suggestion.operator !== "topic" || picked_topic_operator)
-        ) {
-            partial = text;
-            continue;
-        }
-        if (suggestion.operator === "search") {
-            search_texts.push(text);
-            continue;
-        }
-        const term = to_term(suggestion);
-        if (term === undefined) {
-            invalid_texts.push(text);
-        } else if (pills.every((pill) => !same_terms([pill], [term]))) {
-            pills.push(term);
-        }
-    }
-    return {
-        pills,
-        text: [...search_texts, ...invalid_texts, ...(partial === "" ? [] : [partial])].join(" "),
-        has_invalid: invalid_texts.length > 0,
-    };
-}
+import {SuggestionsLayer} from "./search_suggestions_layer.tsx";
 
 export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
     const {state, actions} = use_app();
@@ -186,7 +85,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
 
     // A search stays in the search bar, as in the web app, where it
     // keeps the bar open. Other views show in the title.
-    function resting_contents(): Contents {
+    function resting_contents(): SearchContents {
         const narrow = props.narrow;
         if (narrow?.kind !== "filter" || !is_search_narrow(narrow.terms, state)) {
             return empty_contents;
@@ -197,7 +96,7 @@ export function SearchBox(props: {narrow: Narrow | undefined}): JSX.Element {
         );
     }
 
-    function set_contents(contents: Contents): void {
+    function set_contents(contents: SearchContents): void {
         set_pills(contents.pills);
         set_text(contents.text);
         if (input !== undefined) {
