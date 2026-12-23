@@ -3,7 +3,7 @@
 // stream_pill.ts and pill_typeahead.ts (Apache-2.0).
 
 import type {CardTarget} from "../popovers/popover_state.ts";
-import {get_channel_info} from "../state/channel_info.ts";
+import {get_channel_info, get_unarchived_subs} from "../state/channel_info.ts";
 import {plain_users} from "../state/plain_state.ts";
 import type {AppActions, AppState, ChannelInfo} from "../state/types.ts";
 import {get_all_realm_user_groups, get_recursive_group_members} from "../state/user_groups.ts";
@@ -47,12 +47,8 @@ export function channel_suggestions(
     chosen_channel_ids: ReadonlySet<number>,
 ): ChannelItem[] {
     const name_query = clean_query_lowercase(query.trim().slice(1).trim());
-    const channels = [
-        ...Object.values(state.channels),
-        ...Object.values(state.unsubscribed_channels),
-    ].filter(
+    const channels = get_unarchived_subs(state).filter(
         (channel) =>
-            !channel.is_archived &&
             !chosen_channel_ids.has(channel.stream_id) &&
             channel.name.toLowerCase().includes(name_query),
     );

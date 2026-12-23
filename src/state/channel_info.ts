@@ -29,14 +29,17 @@ export function find_channel(
     );
 }
 
-// Every channel the user can see: those they are subscribed to, the
-// others, and archived ones.
+// Every channel the user can see that is not archived, those they are
+// subscribed to first.
+export function get_unarchived_subs(
+    state: Pick<AppState, "channels" | "unsubscribed_channels">,
+): ChannelInfo[] {
+    return [...Object.values(state.channels), ...Object.values(state.unsubscribed_channels)];
+}
+
+// Every channel the user can see, archived ones last.
 export function get_unsorted_subs(state: ChannelsState): (ChannelInfo | Channel)[] {
-    return [
-        ...Object.values(state.channels),
-        ...Object.values(state.unsubscribed_channels),
-        ...Object.values(state.archived_channels),
-    ];
+    return [...get_unarchived_subs(state), ...Object.values(state.archived_channels)];
 }
 
 // The newest message of a topic that this client knows of.
