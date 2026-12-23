@@ -444,7 +444,16 @@ export function RightSidebar(props: {
     filter_input_ref?: (element: HTMLInputElement) => void;
 }): JSX.Element {
     const {state, actions} = use_app();
-    const [filter_text, set_filter_text] = createSignal("");
+    // By value, as the route parses a new narrow when users or
+    // channels change.
+    const view_key = createMemo(() =>
+        props.narrow === undefined ? undefined : narrow_key(props.narrow),
+    );
+    // As the web app's handle_post_view_change, opening a message view
+    // ends the search for a user.
+    const [filter_text, set_filter_text] = createSignal((previous = "") =>
+        view_key() === undefined ? previous : "",
+    );
     const [collapsed, set_collapsed] = createSignal<Record<SectionKey, boolean>>({
         participants: false,
         users_matching_view: false,
@@ -452,7 +461,12 @@ export function RightSidebar(props: {
         // with sections.
         others: true,
     });
-    const [render_limit, set_render_limit] = createSignal(buddy_list_chunk_size);
+    // A new view or search starts again with the first chunk.
+    const [render_limit, set_render_limit] = createSignal(() => {
+        view_key();
+        filter_text();
+        return buddy_list_chunk_size;
+    });
     let scroll_container: HTMLDivElement | undefined;
     let filter_input: HTMLInputElement | undefined;
 
@@ -511,30 +525,10 @@ export function RightSidebar(props: {
     const is_searching = (): boolean => filter_text().trim() !== "";
     const dm_user_ids = createMemo(() => place().user_ids ?? []);
 
-    // By value, as the route parses a new narrow when users or
-    // channels change.
-    const view_key = createMemo(() =>
-        props.narrow === undefined ? undefined : narrow_key(props.narrow),
-    );
-
-    // As the web app's handle_post_view_change, opening a message
-    // view ends the search for a user.
-    createEffect(
-        view_key,
-        (key) => {
-            if (key !== undefined) {
-                set_filter_text("");
-                set_is_highlight_visible(false);
-            }
-        },
-        {defer: true},
-    );
-
-    // A new view or search starts again with the first chunk.
+    // A new view or search shows the top of the list.
     createEffect(
         () => [view_key(), filter_text()],
         () => {
-            set_render_limit(buddy_list_chunk_size);
             if (scroll_container !== undefined) {
                 scroll_container.scrollTop = 0;
             }
@@ -577,7 +571,9 @@ export function RightSidebar(props: {
         section_keys.flatMap((key) => (is_collapsed(key) ? [] : data()[key])),
     );
     const [cursor, set_cursor] = createSignal<number | undefined>(undefined);
-    const [is_highlight_visible, set_is_highlight_visible] = createSignal(false);
+    const [is_highlight_visible, set_is_highlight_visible] = createSignal(
+        (previous = false) => view_key() === undefined && previous,
+    );
     const highlighted_user_id = (): number | undefined =>
         is_highlight_visible() ? cursor() : undefined;
 
