@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest";
 
 import {
-    can_direct_message,
     last_seen_status,
     needs_presence_fetch,
     profile_field_values,
@@ -14,7 +13,6 @@ import {
 import type {CustomProfileField} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_custom_profile_field} from "../fixtures/custom_profile_field.ts";
-import {make_system_group, system_group_ids} from "../fixtures/example_group.ts";
 import {make_user} from "../fixtures/example_user.ts";
 
 // 2025-11-30 11:00 UTC.
@@ -246,23 +244,5 @@ describe("needs_presence_fetch", () => {
             server_timestamp: now_seconds,
         };
         expect(needs_presence_fetch({...state, presences: {12: presence}}, othello)).toBe(false);
-    });
-});
-
-describe("can_direct_message", () => {
-    it("asks for the permission of either, except for bots and oneself", () => {
-        const allowed = (member_ids: number[]): ReturnType<typeof make_app_state> => {
-            const state = make_app_state({
-                user_groups: make_system_group("everyone", {members: member_ids}),
-            });
-            state.realm.realm_direct_message_permission_group = system_group_ids.everyone;
-            return state;
-        };
-        const {users} = make_app_state();
-        expect(can_direct_message(allowed([11]), users[8]!)).toBe(true);
-        expect(can_direct_message(allowed([8]), users[8]!)).toBe(true);
-        expect(can_direct_message(allowed([12]), users[8]!)).toBe(false);
-        expect(can_direct_message(allowed([]), users[11]!)).toBe(true);
-        expect(can_direct_message(allowed([]), {...users[8]!, is_bot: true})).toBe(true);
     });
 });

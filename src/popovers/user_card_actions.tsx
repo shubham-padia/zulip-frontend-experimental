@@ -27,6 +27,7 @@ import {
     WrenchIcon,
 } from "../icons.tsx";
 import {narrow_to_hash} from "../narrow_url.ts";
+import {user_can_direct_message} from "../people.ts";
 import {close_overlay} from "../routing/narrow_route.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
@@ -40,11 +41,7 @@ import {user_status_overlay} from "../user_status/user_status_dialog.tsx";
 
 import {PopoverMenuItem, PopoverMenuSeparator, focus_first_item} from "./popover.tsx";
 import {PopoverConfirm} from "./popover_confirm.tsx";
-import {
-    can_direct_message,
-    profile_long_text_fields,
-    user_mention_syntax,
-} from "./user_card_data.ts";
+import {profile_long_text_fields, user_mention_syntax} from "./user_card_data.ts";
 
 type UserCardView = "menu" | "confirm_mute" | "confirm_reactivate";
 
@@ -144,7 +141,10 @@ export function UserCardActions(props: {
                     <Show when={!state.is_spectator && !is_me()}>
                         <div class="user-card-main-actions" role="none">
                             <Show
-                                when={props.user.is_active && can_direct_message(state, props.user)}
+                                when={
+                                    props.user.is_active &&
+                                    user_can_direct_message([props.user.user_id], state)
+                                }
                             >
                                 <PopoverMenuItem
                                     class="user-card-main-action"

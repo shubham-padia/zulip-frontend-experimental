@@ -7,6 +7,7 @@ import {is_user_muted} from "./muted_users.ts";
 import {find_users_by_name} from "./state/find_by_name.ts";
 import {plain_users} from "./state/plain_state.ts";
 import type {AppState, User} from "./state/types.ts";
+import {is_user_in_setting_group} from "./state/user_groups.ts";
 import {lower_same, remove_diacritics, sorted_ids, strcmp} from "./util.ts";
 
 type DisplayNameState = Pick<AppState, "users" | "muted_user_ids" | "realm">;
@@ -217,6 +218,28 @@ export function build_person_matcher(search_text: string): (user: User) => boole
 export function build_people_matcher(search_text: string): (user: User) => boolean {
     const matchers = search_text.split(/[,|]+/).map((term) => build_person_matcher(term));
     return (user) => matchers.some((matcher) => matcher(user));
+}
+
+// Whether the organization lets the current user send direct messages
+// to user_ids. Unless the user is in its
+// direct_message_permission_group, the conversation needs another
+// person who is, while conversations of only bots and the user are
+// always allowed.
+export function user_can_direct_message(
+    user_ids: readonly number[],
+    state: Pick<AppState, "realm" | "users" | "user_groups" | "current_user_id">,
+): boolean {
+    const setting = state.realm.realm_direct_message_permission_group;
+    if (is_user_in_setting_group(setting, state.current_user_id, state)) {
+        return true;
+    }
+    const humans = user_ids.filter(
+        (user_id) => user_id !== state.current_user_id && state.users[user_id]?.is_bot !== true,
+    );
+    return (
+        humans.length === 0 ||
+        humans.some((user_id) => is_user_in_setting_group(setting, user_id, state))
+    );
 }
 
 // The email address to show for a user: the real one, if the user
