@@ -357,6 +357,16 @@
 .create-channel-request-error {
     padding: 0 20px 10px;
 }
+/* The form's own gap is between its fields. */
+.create-channel-form :is(.settings-field, .settings-checkbox) {
+    margin-bottom: 0;
+}
+
+.create-channel-form .settings-field-label {
+    font-size: calc(var(--base-font-size-px) - 1.5px);
+    font-weight: 600;
+}
+
 
 .create-channel-privacy {
     display: flex;
@@ -395,7 +405,6 @@
     & input {
         /* Centered on the first line, whatever the font size. */
         margin: calc(3px + (var(--base-font-size-px) - 15px) * 0.7) 0 0;
-        accent-color: var(--color-accent);
     }
 }
 

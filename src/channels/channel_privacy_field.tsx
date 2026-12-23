@@ -43,6 +43,7 @@ export function ChannelPrivacyField(props: {
                     <label class="create-channel-privacy-option">
                         <input
                             type="radio"
+                            class="settings-radio-input"
                             name="privacy"
                             value={option}
                             checked={option === props.value}
