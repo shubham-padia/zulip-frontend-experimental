@@ -18,16 +18,13 @@ import {IconButton} from "../controls/icon_button.tsx";
 import {ComposeDraftsLink, use_compose_draft_count} from "../drafts/compose_drafts_link.tsx";
 import {stop_tab_at_ends} from "../focus_trap.ts";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
-import {hotkey_feedback} from "../hotkeys/hotkey_feedback.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
 import {CloseIcon, PreviewIcon, SendIcon} from "../icons.tsx";
 import {min_width_query, user_font_size_px} from "../layout/information_density.ts";
 import {create_media_query} from "../layout/media_query.ts";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
-import {feed_selection} from "../message_feed/message_selection.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {open_message} from "../routing/open_view.ts";
 import type {ScheduleBannerState} from "../scheduled_messages/schedule_banner.tsx";
 import {ScheduleBanner} from "../scheduled_messages/schedule_banner.tsx";
 import type {ScheduleChoice} from "../scheduled_messages/schedule_options.tsx";
@@ -35,12 +32,10 @@ import {scheduled_message_editing} from "../scheduled_messages/scheduled_message
 import {scheduled_message_compose_options} from "../scheduled_messages/scheduled_messages_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
-import {contains_no_partial_conversations} from "../state/narrow_filter.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
-import type {ChannelInfo, Message, MessageRecipient} from "../state/types.ts";
+import type {ChannelInfo, MessageRecipient} from "../state/types.ts";
 import {LONG_HOVER_DELAY_MS, TooltipHotkeys, create_tooltip} from "../tooltips/tooltip.tsx";
-import {view_reply_target} from "../views/reply_target.ts";
 
 import {ChannelPicker} from "./channel_picker.tsx";
 import {create_compose_banners} from "./compose_banners.tsx";
@@ -55,11 +50,12 @@ import {ComposeInsertTools} from "./compose_insert_tools.tsx";
 import {message_length_status} from "./compose_limit.ts";
 import {ComposeLimitIndicator} from "./compose_limit_indicator.tsx";
 import {handle_list_indent_key, handle_newline_key} from "./compose_lists.ts";
+import {use_page_drops} from "./compose_page_drops.ts";
 import {paste_context, paste_handler, track_shift_key} from "./compose_paste.ts";
 import {compose_placeholder} from "./compose_placeholder.ts";
 import type {ComposeRecipient} from "./compose_recipient.ts";
 import {same_recipient_exactly} from "./compose_recipient.ts";
-import {reply_options, sender_mention} from "./compose_reply.ts";
+import {create_compose_replies} from "./compose_replies.ts";
 import {EnterSendsMenu} from "./compose_send_menu.tsx";
 import {create_compose_sizing} from "./compose_size.ts";
 import {ComposeSizeButton} from "./compose_size_button.tsx";
@@ -76,7 +72,6 @@ import {
 } from "./compose_textarea.ts";
 import {ComposeToolbar} from "./compose_toolbar.tsx";
 import {create_typing_status, typing_recipient} from "./compose_typing.ts";
-import {contains_folder, folder_upload_error} from "./compose_upload.ts";
 import type {ComposeError, ComposeField} from "./compose_validate.ts";
 import {
     content_to_send,
@@ -92,7 +87,6 @@ import {UploadFilesButton, create_uploads} from "./create_uploads.tsx";
 import {DmRecipientInput} from "./dm_recipient_input.tsx";
 import {should_enter_send} from "./enter_sends.ts";
 import {create_message_preview} from "./message_preview.tsx";
-import {is_topic_reply_blocked} from "./reply_permission.ts";
 import {handle_tab_to_submit} from "./tab_to_submit.ts";
 import {create_textarea_tools} from "./textarea_tools.ts";
 import {TopicInput} from "./topic_input.tsx";
@@ -314,53 +308,6 @@ export function ComposeBox(props: {
         return true;
     }
 
-    // What the reply button and r reply to: the narrow, or in Inbox
-    // and Recent conversations, the focused row's conversation.
-    const reply_target = view_reply_target(state);
-    // In a narrow, the reply button names and replies to the selected
-    // message's conversation, as Zulip's compose_closed_ui and
-    // respond_to_message.
-    const selected_message = (): Message | undefined => {
-        if (props.narrow === undefined) {
-            return undefined;
-        }
-        const message_id = feed_selection(state).selected_id();
-        return message_id === undefined ? undefined : state.messages[message_id];
-    };
-    const reply_narrow = (): Narrow | undefined => {
-        const message = selected_message();
-        if (message === undefined) {
-            return props.narrow ?? reply_target.target();
-        }
-        if (message.type === "stream") {
-            return {kind: "topic", channel_id: message.stream_id, topic: message.topic};
-        }
-        const others = message.recipient_ids.filter((user_id) => user_id !== state.current_user_id);
-        return {kind: "dm", user_ids: others.length > 0 ? others : [state.current_user_id]};
-    };
-    function reply(): void {
-        const message = selected_message();
-        if (message !== undefined) {
-            reply_to_message(message, "reply_button");
-            return;
-        }
-        const narrow = props.narrow ?? reply_target.current() ?? props.start_narrow;
-        if (is_topic_reply_blocked(narrow, state)) {
-            show_reply_not_allowed();
-            return;
-        }
-        // As Zulip's "inbox_nofocus": from a channel's row or its list of
-        // topics, the message starts at its topic.
-        const is_new_topic = props.narrow === undefined && narrow?.kind === "channel";
-        start(
-            {
-                message_type: narrow?.kind === "dm" ? "dm" : "channel",
-                trigger: is_new_topic ? "new_conversation" : "reply_button",
-            },
-            narrow,
-        );
-    }
-
     // Requests from outside the box, such as quoting a message.
     onSettled(() =>
         compose.handle_requests((request) => {
@@ -544,192 +491,18 @@ export function ComposeBox(props: {
             return true;
         },
     });
-    // r and Enter reply to the selected message, and R to its sender
-    // in a direct message, as Zulip's respond_to_message. With no
-    // message, r and Enter reply to the narrow, as the reply button.
-    // @ replies with a mention of the sender.
-    const selection = feed_selection(state);
-    // As Zulip's compose_actions, for a reply the user may not send.
-    function show_reply_not_allowed(): void {
-        hotkey_feedback(state).show({
-            title: $t({defaultMessage: "Reply not allowed"}),
-            text: $t({
-                defaultMessage: "You don't have permission to reply to this conversation.",
-            }),
-        });
-    }
-
-    use_hotkeys({
-        keys: ["R", "Enter", "Shift+R", "@"],
-        priority: hotkey_priority.compose,
-        run(key, event) {
-            // A view that is not a narrow has its own Enter, and no
-            // selected message. In Inbox and Recent conversations, r
-            // replies to the focused row, and Shift+R and @ to its last
-            // message. Without one, as on an Inbox topic row, they
-            // reply as r does, as the web app's respond_to_message.
-            if (props.narrow === undefined) {
-                if (key === "Enter" || open() || !reply_target.is_taken()) {
-                    return false;
-                }
-                const message_id = reply_target.message_id();
-                const message = message_id === undefined ? undefined : state.messages[message_id];
-                if (key === "R" || message === undefined) {
-                    reply();
-                } else {
-                    reply_to_message(message, key);
-                }
-                return true;
-            }
-            // Enter on a link or button is the browser's.
-            if (
-                key === "Enter" &&
-                event.target instanceof Element &&
-                event.target.closest("a, button, summary, [role='button']") !== null
-            ) {
-                return false;
-            }
-            const selected_id = selection.current_id();
-            const message = selected_id === undefined ? undefined : state.messages[selected_id];
-            if (message === undefined) {
-                if (key === "Shift+R" || key === "@") {
-                    return false;
-                }
-                // As Zulip's respond_to_message in an empty view: a
-                // topic where the user may not post gets no reply, and
-                // in its channel the box opens for another channel.
-                if (is_topic_reply_blocked(props.narrow, state)) {
-                    if (key === "R") {
-                        show_reply_not_allowed();
-                    }
-                    return true;
-                }
-                start({
-                    message_type: props.narrow.kind === "dm" ? "dm" : "channel",
-                    trigger: "reply_button",
-                });
-                return true;
-            }
-            // As the web app's process_enter_key: from a view that may
-            // lack parts of the conversation, such as a search, Enter
-            // goes to the message there.
-            if (key === "Enter" && !contains_no_partial_conversations(props.narrow)) {
-                if (!message.is_local_echo) {
-                    open_message(state, message);
-                }
-                return true;
-            }
-            reply_to_message(message, key);
-            return true;
-        },
+    const replies = create_compose_replies({
+        narrow: () => props.narrow,
+        start_narrow: () => props.start_narrow,
+        is_open: open,
+        start,
+        get_textarea: () => textarea,
     });
 
-    // Replies to a message for r, Shift+R or @, as the web app's
-    // respond_to_message and reply_with_mention.
-    function reply_to_message(message: Message, key: string): void {
-        selection.read(message.id);
-        const opened = start({
-            ...reply_options(
-                message,
-                key === "Shift+R" ? "personal" : "conversation",
-                state.current_user_id,
-            ),
-            ...(key === "@" && {keep_composebox_empty: true}),
-        });
-        if (!opened) {
-            // As Zulip, only the r and @ keys say why. The dialog
-            // that asks spectators to log in says it for them.
-            if (!state.is_spectator && (key === "R" || key === "@")) {
-                show_reply_not_allowed();
-            }
-            return;
-        }
-        if (key === "@") {
-            flush();
-            if (textarea?.isConnected === true) {
-                apply_selection(
-                    textarea,
-                    insert_inline(textarea_selection(textarea), sender_mention(message, state)),
-                );
-            }
-        }
-    }
-
-    // As Zulip's upload.initialize: files dropped anywhere else in
-    // the app go into the message, or into an open message edit
-    // form, else opening the box to reply to the selected message, or
-    // to the narrow. An image dragged from within the page is not a
-    // file to upload.
-    onSettled(() => {
-        let dragging_from_page = false;
-        const on_dragstart = (): void => {
-            dragging_from_page = true;
-        };
-        const on_dragend = (): void => {
-            dragging_from_page = false;
-        };
-        const on_dragover = (event: DragEvent): void => {
-            if (!dragging_from_page && event.dataTransfer?.types.includes("Files") === true) {
-                event.preventDefault();
-            }
-        };
-        const on_drop = (event: DragEvent): void => {
-            const transfer = event.dataTransfer;
-            if (
-                event.defaultPrevented ||
-                dragging_from_page ||
-                transfer === null ||
-                transfer.files.length === 0
-            ) {
-                return;
-            }
-            event.preventDefault();
-            if (!open()) {
-                // As Zulip, a message edit form that is open takes the
-                // files instead, the last one if there are several.
-                const edit_forms = document.querySelectorAll<HTMLFormElement>(
-                    ".message-edit-form:has(.message-edit-textarea:not([readonly]))",
-                );
-                const edit_form = edit_forms[edit_forms.length - 1];
-                if (edit_form !== undefined) {
-                    edit_form.dispatchEvent(
-                        new DragEvent("drop", {cancelable: true, dataTransfer: transfer}),
-                    );
-                    return;
-                }
-                const selected_id = selection.current_id();
-                const message = selected_id === undefined ? undefined : state.messages[selected_id];
-                start(
-                    message === undefined
-                        ? {
-                              message_type: props.narrow?.kind === "dm" ? "dm" : "channel",
-                              trigger: "reply_button",
-                              keep_composebox_empty: true,
-                          }
-                        : {
-                              ...reply_options(message, "conversation", state.current_user_id),
-                              keep_composebox_empty: true,
-                          },
-                );
-                flush();
-            }
-            if (contains_folder(transfer.items)) {
-                uploads.clear_errors();
-                uploads.add_error(folder_upload_error());
-                return;
-            }
-            uploads.upload_files([...transfer.files]);
-        };
-        document.addEventListener("dragstart", on_dragstart);
-        document.addEventListener("dragend", on_dragend);
-        document.addEventListener("dragover", on_dragover);
-        document.addEventListener("drop", on_drop);
-        return () => {
-            document.removeEventListener("dragstart", on_dragstart);
-            document.removeEventListener("dragend", on_dragend);
-            document.removeEventListener("dragover", on_dragover);
-            document.removeEventListener("drop", on_drop);
-        };
+    use_page_drops({
+        is_open: open,
+        open_box: replies.reply_with_files,
+        on_files: uploads.upload_dropped,
     });
 
     function shake(): void {
@@ -1219,8 +992,8 @@ export function ComposeBox(props: {
                 <ComposeBar
                     narrow={props.narrow}
                     start_narrow={place()}
-                    reply_narrow={reply_narrow()}
-                    on_reply={reply}
+                    reply_narrow={replies.reply_narrow()}
+                    on_reply={replies.reply}
                     on_start={start}
                     reply_button_ref={(element) => {
                         reply_button = element;
@@ -1261,12 +1034,7 @@ export function ComposeBox(props: {
                             return;
                         }
                         event.preventDefault();
-                        if (contains_folder(transfer.items)) {
-                            uploads.clear_errors();
-                            uploads.add_error(folder_upload_error());
-                            return;
-                        }
-                        uploads.upload_files([...transfer.files]);
+                        uploads.upload_dropped(transfer);
                     }}
                 >
                     {banners.view()}
