@@ -1,5 +1,5 @@
 import {Show, createSignal, flush} from "solid-js";
-import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {format_full_time} from "../../src/message_feed/time_format.ts";
 import {PopoverLayer} from "../../src/popovers/popover_layer.tsx";
@@ -25,6 +25,18 @@ beforeAll(() => {
     stub_popover_api();
     // jsdom does not lay out, so it has no scrollIntoView.
     Element.prototype.scrollIntoView = vi.fn();
+});
+
+const filters_with_dms = {
+    include_dms: true,
+    unread: false,
+    participated: false,
+    topics: "unmuted_topics",
+    folder: "any",
+};
+
+beforeEach(() => {
+    localStorage.setItem(RECENT_VIEW_FILTERS_KEY, JSON.stringify(filters_with_dms));
 });
 
 afterEach(() => {
@@ -165,7 +177,7 @@ describe("RecentView", () => {
     it("shows a spectator the standard conversations, with the filters off", () => {
         localStorage.setItem(RECENT_VIEW_FILTERS_KEY, JSON.stringify({filters: ["muted"]}));
         const {container} = render_recent(make_state({is_spectator: true}));
-        expect(names(container)).toEqual(["Othello", "lunch"]);
+        expect(names(container)).toEqual(["lunch"]);
         const chips = [...container.querySelectorAll<HTMLButtonElement>(".recent-filter-chip")];
         expect(chips.length).toBeGreaterThan(0);
         expect(chips.every((button) => button.disabled)).toBe(true);
@@ -289,6 +301,13 @@ describe("RecentView", () => {
             };
         });
         expect(container.querySelector(".recent-load-more")!.textContent).toBe("");
+    });
+
+    it("leaves out direct messages at first", () => {
+        localStorage.clear();
+        const {container} = render_recent();
+        expect(chip(container, "Include DMs").getAttribute("aria-pressed")).toBe("false");
+        expect(names(container)).toEqual(["lunch"]);
     });
 
     it("filters with the chips, and remembers them", () => {
