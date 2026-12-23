@@ -590,17 +590,25 @@
     min-height: 0;
 }
 
+/* In the middle, as in the user groups. */
 .channels-overlay-settings-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     padding: 20px 24px;
+    text-align: center;
 }
 
 .channels-overlay-settings-empty-title {
-    margin: 0 0 12px;
+    margin: 0 0 6px;
     font-size: calc(var(--base-font-size-px) + 2px);
     font-weight: 600;
 }
 
 .channels-overlay-settings-empty-text {
+    max-width: 28em;
     margin: 0 0 8px;
     color: var(--color-text-muted);
 
