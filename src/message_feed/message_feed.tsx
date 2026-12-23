@@ -523,6 +523,34 @@ function NarrowFeed(props: {
     const [near_gate_pending, set_near_gate_pending] = createSignal(
         at_message && untrack(() => is_conversation_view(props.narrow)),
     );
+    // The server's unread data can miss the oldest unread messages,
+    // which the messages themselves, once all loaded, make up for.
+    const knows_first_unread = (): boolean => !state.old_unreads_missing || is_oldest_loaded();
+    // With nothing left to read, messages that arrive are read as in
+    // any other view.
+    createEffect(
+        () =>
+            near_gate_pending() &&
+            narrow_messages() !== undefined &&
+            knows_first_unread() &&
+            first_unread_message_id(state, props.narrow) === undefined,
+        (is_all_read) => {
+            if (is_all_read) {
+                set_near_gate_pending(false);
+            }
+        },
+    );
+    function check_near_gate(is_seen: (message_id: number) => boolean): void {
+        if (!near_gate_pending() || !knows_first_unread()) {
+            return;
+        }
+        const first_unread = first_unread_message_id(state, props.narrow);
+        if (first_unread !== undefined && is_seen(first_unread)) {
+            set_near_gate_pending(false);
+            // The signal reads the new value after a flush.
+            flush();
+        }
+    }
     const older_unreads = create_older_unreads({
         narrow: () => props.narrow,
         opened_at_id: open_at_id,
@@ -575,14 +603,7 @@ function NarrowFeed(props: {
                 older_unreads.clear();
                 flush();
             }
-            if (near_gate_pending()) {
-                const first_unread = first_unread_message_id(state, props.narrow);
-                if (first_unread === undefined || visible.has(first_unread)) {
-                    set_near_gate_pending(false);
-                    // The signal reads the new value after a flush.
-                    flush();
-                }
-            }
+            check_near_gate((message_id) => visible.has(message_id));
             return current_not_marking_reason() === undefined;
         },
         on_unread_not_marked() {
@@ -643,7 +664,7 @@ function NarrowFeed(props: {
                 list.scrollToIndex(0, {align: "start"});
             }
         },
-        async mark_as_read(message_ids) {
+        async mark_as_read(message_ids, left_message_id) {
             const unread_ids = message_ids.filter(
                 (message_id) =>
                     state.unread_message_ids[message_id] === true &&
@@ -651,12 +672,8 @@ function NarrowFeed(props: {
             );
             // Moving past the first unread message reads it, as
             // seeing it does.
-            if (near_gate_pending()) {
-                const first_unread = first_unread_message_id(state, props.narrow);
-                if (first_unread === undefined || message_ids.includes(first_unread)) {
-                    set_near_gate_pending(false);
-                    flush();
-                }
+            if (left_message_id !== undefined) {
+                check_near_gate((message_id) => message_id === left_message_id);
             }
             // The same policy as scrolling: the user's
             // web_mark_read_on_scroll_policy, and the view's own.

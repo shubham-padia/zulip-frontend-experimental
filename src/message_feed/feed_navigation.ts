@@ -46,8 +46,9 @@ export type FeedNavigationOptions = {
     // Whether the feed is about to scroll to what was added at its end,
     // so that where it is now does not say what the user looks at.
     is_following_end: () => boolean;
-    // Marks messages as read, where the narrow allows it.
-    mark_as_read: (message_ids: number[]) => Promise<void>;
+    // Marks messages as read, where the narrow allows it. The message
+    // that the selection left, if any, is one that the user has seen.
+    mark_as_read: (message_ids: number[], left_message_id?: number) => Promise<void>;
     // Reads out the selected message, after a key moved in the feed.
     announce_selection: () => void;
 };
@@ -163,7 +164,7 @@ export function create_feed_navigation(options: FeedNavigationOptions): FeedNavi
         }
         const passed = passed_message_ids(options.message_ids(), previous_id, message_id);
         if (passed.length > 0) {
-            void options.mark_as_read(passed);
+            void options.mark_as_read(passed, previous_id);
         }
     }
 
