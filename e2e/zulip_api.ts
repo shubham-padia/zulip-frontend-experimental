@@ -116,6 +116,30 @@ export async function dev_login_cookies(email: string): Promise<SessionCookie[]>
     return cookies;
 }
 
+// Signs up a user, through the development-only endpoint that makes up
+// their name and email.
+export async function register_user(): Promise<ZulipUser> {
+    const response = await fetch(new URL("/devtools/register_user/", zulip_server_url), {
+        method: "POST",
+        redirect: "manual",
+    });
+    const cookies = response.headers.getSetCookie().map((header) => header.split(";", 1)[0]);
+    const own_user = await fetch(new URL("/json/users/me", zulip_server_url), {
+        headers: {Cookie: cookies.join("; ")},
+    });
+    const {delivery_email} = z.object({delivery_email: z.string()}).parse(await own_user.json());
+    return dev_login(delivery_email);
+}
+
+export async function deactivate_user(admin: ZulipUser, user_id: number): Promise<void> {
+    await request({
+        auth: admin,
+        method: "DELETE",
+        path: `/users/${user_id}`,
+        schema: success_schema,
+    });
+}
+
 const subscriptions_schema = z.object({
     subscriptions: z.array(
         z.object({
