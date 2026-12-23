@@ -320,6 +320,7 @@
     "Drafts are not synced to other devices and browsers.": "Kladder synkroniseres ikke mellem enheder.",
     "Edit": "Rediger",
     "Edit #{channel_name}": "Rediger #{channel_name}",
+    "Edit channel name and description": "Rediger kanalnavn og beskrivelse",
     "Edit message": "Rediger besked",
     "Edit message (e)": "Rediger besked (e)",
     "Edit profile": "Rediger profil",

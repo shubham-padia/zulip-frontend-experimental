@@ -138,12 +138,12 @@ test("leaving a search gives the bar back", async ({page, me, othello}) => {
 
     await page.goBack();
     await expect(input).toBeHidden();
-    await expect(navbar.getByRole("button", {name: "More actions"})).toBeVisible();
+    await expect(navbar.getByRole("button", {name: "Actions"})).toBeVisible();
 });
 
 test("the tabs lead to the main views, and back leads to the list of channels", async ({page}) => {
     await page.goto("/#inbox");
-    const tabs = page.getByRole("navigation", {name: "Main views"});
+    const tabs = page.getByRole("navigation", {name: "Views"});
     const heading = page.getByRole("banner").getByRole("heading", {level: 1});
     await expect(heading).toHaveText("Inbox");
     await tabs.getByRole("link", {name: "Mentions"}).tap();

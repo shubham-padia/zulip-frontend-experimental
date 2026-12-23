@@ -601,6 +601,7 @@
     "Edit": "Bearbeiten",
     "Edit #{channel_name}": "Bearbeiten #{channel_name}",
     "Edit #{channel_name} (archived)": "#{channel_name} bearbeiten (archiviert)",
+    "Edit channel name and description": "Stream-Name und Beschreibung bearbeiten",
     "Edit choice": "Auswahl bearbeiten",
     "Edit custom profile field": "Eigenes Profilfeld bearbeiten",
     "Edit linkifier": "Linkifier bearbeiten",

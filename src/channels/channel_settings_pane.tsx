@@ -230,8 +230,8 @@ export function ChannelSettingsPane(props: {
                     <button
                         type="button"
                         class="channel-settings-menu-button"
-                        aria-label={$t({defaultMessage: "More actions"})}
-                        data-tooltip={$t({defaultMessage: "More actions"})}
+                        aria-label={$t({defaultMessage: "Actions"})}
+                        data-tooltip={$t({defaultMessage: "Actions"})}
                         aria-haspopup="menu"
                         aria-expanded={menu_anchor() === undefined ? "false" : "true"}
                         onClick={(event) => {
@@ -257,7 +257,7 @@ export function ChannelSettingsPane(props: {
                     <Popover
                         anchor={anchor()}
                         placement="bottom-end"
-                        label={$t({defaultMessage: "More actions"})}
+                        label={$t({defaultMessage: "Actions"})}
                         role="menu"
                         class="channel-settings-menu"
                         on_close={() => {
@@ -268,7 +268,7 @@ export function ChannelSettingsPane(props: {
                             <PopoverMenuItem
                                 class="channel-settings-edit-button"
                                 icon={<EditIcon class="popover-menu-item-icon" />}
-                                label={$t({defaultMessage: "Edit name and description"})}
+                                label={$t({defaultMessage: "Edit channel name and description"})}
                                 on_click={() => {
                                     set_dialog("edit_name");
                                 }}
