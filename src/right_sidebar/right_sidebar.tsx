@@ -6,15 +6,12 @@ import type {JSX} from "@solidjs/web";
 import {Match, Show, Switch, createEffect, createMemo, createSignal, untrack} from "solid-js";
 
 import {move_focus_with_arrow_key} from "../arrow_key_focus.ts";
-import {has_metadata_access} from "../channels/channel_permissions.ts";
-import {channel_settings_hash} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon} from "../icons.tsx";
 import {invite_hash} from "../invite/invite_state.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {is_popover_open_from, open_popover, toggle_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
-import {find_channel} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
 
 import {create_buddy_cursor} from "./buddy_cursor.ts";
@@ -26,6 +23,12 @@ import {
     get_buddy_list_data,
 } from "./buddy_data.ts";
 import {BuddyFilter} from "./buddy_filter.tsx";
+import {
+    all_subscribers_link,
+    participants_text,
+    users_matching_view_empty_message,
+    users_matching_view_tooltip,
+} from "./buddy_list_texts.ts";
 import {BuddySection} from "./buddy_section.tsx";
 import "./right_sidebar.css";
 
@@ -66,13 +69,6 @@ function BuddyListMenuButton(): JSX.Element {
         >
             <MoreVerticalIcon class="buddy-list-menu-icon" />
         </button>
-    );
-}
-
-function participants_text(count: number): string {
-    return $t(
-        {defaultMessage: "{N, plural, one {# participant} other {# participants}}"},
-        {N: count},
     );
 }
 
@@ -246,59 +242,10 @@ export function RightSidebar(props: {
         set_collapsed((previous) => ({...previous, [key]: !previous[key]}));
     };
 
-    const matching_view_empty_message = (): string | undefined => {
-        if (is_searching()) {
-            return $t({defaultMessage: "No matching users."});
-        }
-        if (!data().is_channel_view) {
-            return undefined;
-        }
-        return data().counts.participants > 0
-            ? $t({defaultMessage: "No other subscribers."})
-            : $t({defaultMessage: "No subscribers."});
-    };
-    const users_matching_view_tooltip = (): string => {
-        const count = data().counts.users_matching_view;
-        const id = channel_id();
-        if (id === undefined) {
-            return participants_text(count);
-        }
-        // Without the list of subscribers, the server's count of them
-        // is all that is known.
-        const total = find_channel(state, id)?.subscriber_count;
-        if (subscribers_status() === "failed" && total !== undefined) {
-            return $t(
-                {
-                    defaultMessage:
-                        "{N, plural, one {# total subscriber} other {# total subscribers}}",
-                },
-                {N: total},
-            );
-        }
-        return $t(
-            {defaultMessage: "{N, plural, one {# other subscriber} other {# other subscribers}}"},
-            {N: count},
-        );
-    };
     // As the web app's render_view_user_list_links: where the list is
     // short of users who have been away for long, a link to them all.
     const is_shortened = (key: SectionKey): boolean =>
         !is_searching() && data()[key].length < data().counts[key];
-    const view_all_subscribers = (): {label: string; href: string} | undefined => {
-        const id = channel_id();
-        const channel = id === undefined ? undefined : find_channel(state, id);
-        if (
-            channel === undefined ||
-            !is_shortened("users_matching_view") ||
-            !has_metadata_access(state, channel)
-        ) {
-            return undefined;
-        }
-        return {
-            label: $t({defaultMessage: "View all subscribers"}),
-            href: channel_settings_hash(channel, "subscribers"),
-        };
-    };
     const view_all_users = (): {label: string; href: string} | undefined =>
         is_shortened("others")
             ? {label: $t({defaultMessage: "View all users"}), href: "#organization/users"}
@@ -380,15 +327,25 @@ export function RightSidebar(props: {
                                     ? $t({defaultMessage: "This channel"})
                                     : $t({defaultMessage: "This conversation"}),
                                 count: data().counts.users_matching_view,
-                                tooltip: users_matching_view_tooltip(),
+                                tooltip: users_matching_view_tooltip(
+                                    state,
+                                    data().counts.users_matching_view,
+                                    channel_id(),
+                                ),
                                 collapsed: is_collapsed("users_matching_view"),
                                 on_toggle() {
                                     toggle("users_matching_view");
                                 },
                             }}
                             user_ids={shown().users_matching_view}
-                            empty_message={matching_view_empty_message()}
-                            view_all={view_all_subscribers()}
+                            empty_message={
+                                search_empty_message() ?? users_matching_view_empty_message(data())
+                            }
+                            view_all={
+                                is_shortened("users_matching_view")
+                                    ? all_subscribers_link(state, channel_id())
+                                    : undefined
+                            }
                             dm_user_ids={dm_user_ids()}
                             highlighted_user_id={cursor.highlighted_user_id()}
                             on_open={clear_filter}
