@@ -14,7 +14,7 @@ import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import {sorted_term_types} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
-import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
+import {PopoverButton} from "../popovers/popover_button.tsx";
 import {content_context} from "../rendered_markdown/content_context.ts";
 import {postprocess_content} from "../rendered_markdown/postprocess_content.ts";
 import {filter_title, search_query} from "../search/filter_narrow_text.ts";
@@ -87,30 +87,20 @@ export function narrow_name(narrow: Narrow, state: AppState): string {
 // The channel's name, which opens the channel's menu, as the web
 // app's message_view_header.hbs.
 function ChannelMenuButton(props: {channel: ChannelInfo}): JSX.Element {
-    let button: HTMLButtonElement | undefined;
     return (
-        <button
-            ref={(element) => {
-                button = element;
+        <PopoverButton
+            popover={{
+                kind: "channel",
+                channel_id: props.channel.stream_id,
+                context: "navbar",
+                placement: "bottom-start",
             }}
-            type="button"
             dir="auto"
             class="narrow-title-channel-name narrow-title-channel-button"
-            data-tooltip={$t({defaultMessage: "Channel actions"})}
-            aria-haspopup="menu"
-            aria-expanded={is_popover_open_from(button) ? "true" : "false"}
-            onClick={(event) => {
-                toggle_popover({
-                    kind: "channel",
-                    channel_id: props.channel.stream_id,
-                    context: "navbar",
-                    anchor: event.currentTarget,
-                    placement: "bottom-start",
-                });
-            }}
+            tooltip={$t({defaultMessage: "Channel actions"})}
         >
             {props.channel.name}
-        </button>
+        </PopoverButton>
     );
 }
 
