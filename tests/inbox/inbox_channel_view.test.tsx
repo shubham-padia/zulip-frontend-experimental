@@ -191,6 +191,21 @@ describe("InboxChannelView", () => {
         ).toBeNull();
     });
 
+    it("has no visibility buttons for a spectator", async () => {
+        stub_fetch_routes({
+            "/json/users/me/9/topics": () =>
+                success_response({topics: [{name: "old", max_id: 30}]}),
+        });
+        const state = make_state();
+        state.is_spectator = true;
+        const {container} = render_view(9, {state});
+        await settle();
+        expect(container.querySelector(".inbox-row-name")).not.toBeNull();
+        expect(
+            container.querySelector(".visibility-policy-button:not(.view-topic-menu-button)"),
+        ).toBeNull();
+    });
+
     it("shows the topics known when fetching fails", async () => {
         const {container} = render_view(9, {
             async fetch_channel_topics() {
