@@ -51,17 +51,28 @@
         padding: 18px 20px 10px;
     }
 
-    .dialog-header > .help-link {
-        align-self: center;
+    .dialog-heading {
+        min-width: 0;
     }
 
     .dialog-title {
-        min-width: 0;
+        display: inline;
         margin: 0;
         overflow-wrap: anywhere;
         font-size: calc(var(--scaled-px) * 18);
         font-weight: 600;
         letter-spacing: -0.01em;
+    }
+
+    /* The help link lies on the title's padding, so that it never
+       wraps away from the last word. */
+    .dialog-heading > .dialog-title:has(+ .help-link) {
+        padding-inline-end: calc(var(--scaled-px) * 14 + 8px);
+    }
+
+    .dialog-heading > .help-link {
+        margin-inline-start: calc(var(--scaled-px) * -14);
+        vertical-align: calc(var(--scaled-px) * -2);
     }
 
     /* Pulled into the header's padding, so that its icon lines up with
@@ -95,7 +106,7 @@
         font-size: calc(var(--scaled-px) * 14);
 
         .dialog-form > & {
-            padding-bottom: 4px;
+            padding-bottom: 6px;
         }
 
         & > p {
@@ -114,7 +125,7 @@
         align-items: center;
         justify-content: flex-end;
         gap: 8px;
-        padding: 12px 20px 18px;
+        padding: 16px 20px 18px;
     }
 
     @media (prefers-reduced-motion: reduce) {

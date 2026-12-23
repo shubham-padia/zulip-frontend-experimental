@@ -7,6 +7,13 @@
     --settings-field-width: calc(var(--dialog-width) - 42px);
 }
 
+/* The space above the buttons is the dialog's, whatever comes last. */
+.settings-dialog
+    .dialog-body
+    > :is(:last-child, :last-child > .settings-field:last-child) {
+    margin-block-end: 0;
+}
+
 /* Paragraphs and field labels in a dialog's content. */
 .settings-dialog-text {
     margin: 0 0 10px;
