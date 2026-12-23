@@ -45,6 +45,7 @@
 
 .channels-overlay-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding-block: 16px 8px;
@@ -53,7 +54,8 @@
 
 .channels-overlay-title {
     flex: 1;
-    min-width: 0;
+    /* A long button goes below it. */
+    min-width: max-content;
     margin: 0;
     font-size: calc(var(--scaled-px) * 17);
     font-weight: 600;
@@ -144,7 +146,7 @@
     flex: 1 1 100%;
 
     > * {
-        flex: 1 1 0;
+        flex: 1 1 auto;
     }
 }
 
@@ -207,7 +209,7 @@
 
 /* Quiet, so that the channels left to join stand out. It would repeat
    in every row, so a pointer brings it out, over the end of the
-   description. */
+   description, and touch screens show the web app's check mark. */
 .channels-overlay-subscribe.action-button-quiet {
     color: var(--color-text-muted);
 
@@ -225,6 +227,27 @@
         .channels-overlay-row:not(:hover, :focus-within) > &:not([aria-busy]) {
             opacity: 0;
         }
+    }
+
+    @media (hover: none) {
+        width: calc(var(--scaled-px) * 40);
+        height: calc(var(--scaled-px) * 40);
+        margin-inline-end: 4px;
+        padding: 0;
+        color: var(--color-accent-text);
+
+        .channels-overlay-subscribe-label {
+            display: none;
+        }
+    }
+}
+
+.channels-overlay-subscribe-check {
+    width: calc(var(--scaled-px) * 18);
+    height: calc(var(--scaled-px) * 18);
+
+    @media (hover: hover) {
+        display: none;
     }
 }
 
@@ -259,6 +282,14 @@
     line-height: 1.4286;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* A long name ends before the button over it. */
+.channels-overlay-row:has(> .action-button-quiet):is(:hover, :focus-within)
+    .channels-overlay-row-name {
+    @media (hover: hover) {
+        margin-inline-end: calc(var(--scaled-px) * 92);
+    }
 }
 
 .channels-overlay-row-description {
