@@ -6,9 +6,8 @@ import {createEffect, onSettled} from "solid-js";
 
 import {ApiError} from "../api/client.ts";
 import {send_message} from "../api/messages.ts";
-import {message_hash} from "../message_link.ts";
+import {open_message} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {shared_unread_counts} from "../state/unread_counts.ts";
 
 import {get_electron_bridge} from "./electron_bridge.ts";
@@ -60,7 +59,7 @@ export function use_desktop_integration(): void {
                         : {type: "private", user_ids: message.recipient_ids},
                 content: reply,
             });
-            window.location.hash = message_hash(message, make_narrow_url_context(state));
+            open_message(state, message);
         } catch (error) {
             bridge?.send_event("send_notification_reply_message_failed", {
                 message_id,

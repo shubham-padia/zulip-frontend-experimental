@@ -4,8 +4,7 @@
 import * as z from "zod/mini";
 
 import {$t} from "../i18n.ts";
-import {channel_topic_list_hash} from "../narrow_url.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {open_channel_topic_list} from "../routing/open_view.ts";
 import type {AppState, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy, is_policy_visible_in_home} from "../state/user_topics.ts";
 
@@ -109,6 +108,6 @@ export function go_to_focused_channel_topics(event: KeyboardEvent, state: AppSta
         return false;
     }
     event.preventDefault();
-    window.location.hash = channel_topic_list_hash(channel_id, make_narrow_url_context(state));
+    open_channel_topic_list(state, channel_id);
     return true;
 }

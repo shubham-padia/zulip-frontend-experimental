@@ -32,11 +32,11 @@ import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_right_click} from "../message_actions/message_right_click.ts";
 import {use_message_touch} from "../message_actions/message_touch.ts";
-import {message_hash} from "../message_link.ts";
 import {is_dm_feed, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_near_hash, narrow_to_hash} from "../narrow_url.ts";
+import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
+import {open_message, open_narrow_near} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel} from "../state/channel_info.ts";
 import {client_activity} from "../state/client_activity.ts";
@@ -730,7 +730,7 @@ function NarrowFeed(props: {
                 return true;
             }
             if (!message.is_local_echo) {
-                window.location.hash = message_hash(message, make_narrow_url_context(state));
+                open_message(state, message);
             }
             return false;
         },
@@ -1436,11 +1436,7 @@ function NarrowFeed(props: {
                     {(message_id) => (
                         <OlderUnreadsBanner
                             on_jump={() => {
-                                window.location.hash = narrow_near_hash(
-                                    props.narrow,
-                                    message_id(),
-                                    make_narrow_url_context(state),
-                                );
+                                open_narrow_near(state, props.narrow, message_id());
                             }}
                         />
                     )}

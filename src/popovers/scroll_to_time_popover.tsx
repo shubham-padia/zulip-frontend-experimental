@@ -16,10 +16,9 @@ import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {ArrowUpToLineIcon, CalendarIcon, CalendarSearchIcon} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_near_hash} from "../narrow_url.ts";
+import {open_narrow_near} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {narrow_key} from "../state/narrow_key.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState} from "../state/types.ts";
 
 import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
@@ -68,11 +67,7 @@ export function ScrollToTimePopover(props: {
 
     function open_at(message_id: number | undefined): void {
         if (message_id !== undefined) {
-            window.location.hash = narrow_near_hash(
-                props.narrow,
-                message_id,
-                make_narrow_url_context(state),
-            );
+            open_narrow_near(state, props.narrow, message_id);
         }
     }
 

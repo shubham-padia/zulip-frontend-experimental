@@ -8,10 +8,9 @@ import {createMemo} from "solid-js";
 import {hotkey_priority, use_hotkeys} from "../hotkeys/hotkey_dispatcher.ts";
 import {is_conversation_view} from "../message_feed/read_policy.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {open_narrow} from "../routing/open_view.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {narrow_key} from "../state/narrow_key.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {TopicsPolicyState} from "../state/topics_policy.ts";
 import {can_use_empty_topic, is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
@@ -92,7 +91,7 @@ export function use_compose_target(options: {
             return;
         }
         compose.keep_open_on_next_narrow();
-        window.location.hash = narrow_to_hash(target, make_narrow_url_context(state));
+        open_narrow(state, target);
     }
 
     use_hotkeys({

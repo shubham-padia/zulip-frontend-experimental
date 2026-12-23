@@ -19,12 +19,11 @@ import {
     HashtagIcon,
     TrashIcon,
 } from "../icons.tsx";
-import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
+import {open_narrow} from "../routing/open_view.ts";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ScheduledMessage} from "../state/types.ts";
 import {topic_display_name} from "../topics.ts";
 import {is_click_in_message, scroll_to_rest_of_card} from "../views/card_list.ts";
@@ -258,10 +257,7 @@ export function ScheduledMessagesView(): JSX.Element {
     // the compose box of its conversation.
     function edit_scheduled_message(scheduled_message: ScheduledMessage): void {
         scheduled_message_editing(state).request_edit(scheduled_message.scheduled_message_id);
-        window.location.hash = narrow_to_hash(
-            scheduled_message_narrow(scheduled_message),
-            make_narrow_url_context(state),
-        );
+        open_narrow(state, scheduled_message_narrow(scheduled_message));
     }
 
     use_card_view_hotkeys();

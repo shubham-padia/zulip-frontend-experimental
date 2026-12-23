@@ -27,12 +27,11 @@ import {overlay_shows_both_panes} from "../layout/media_query.ts";
 import {Modal} from "../layout/modal.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
-import {narrow_to_hash} from "../narrow_url.ts";
+import {open_narrow} from "../routing/open_view.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 import {SettingsFilterInput, SettingsSelect} from "../settings/settings_controls.tsx";
 import {use_app} from "../state/app_context.ts";
 import {find_channel, is_subscribed_to, subscription_color} from "../state/channel_info.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {LazyRows, draw_rows_near} from "../views/lazy_rows.tsx";
@@ -629,10 +628,7 @@ function ChannelList(props: {
                     if (selected === undefined) {
                         return false;
                     }
-                    window.location.hash = narrow_to_hash(
-                        {kind: "channel", channel_id: selected.stream_id},
-                        make_narrow_url_context(state),
-                    );
+                    open_narrow(state, {kind: "channel", channel_id: selected.stream_id});
                     return true;
                 default:
                     if (!can_create_channels(state)) {

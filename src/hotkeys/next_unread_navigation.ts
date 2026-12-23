@@ -6,8 +6,7 @@ import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
 import {load_collapsed_sections} from "../left_sidebar/collapsed_sections.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash} from "../narrow_url.ts";
-import {make_narrow_url_context} from "../state/narrow_url_context.ts";
+import {open_narrow} from "../routing/open_view.ts";
 import type {AppState} from "../state/types.ts";
 
 import {hotkey_feedback} from "./hotkey_feedback.ts";
@@ -30,10 +29,6 @@ function show_done_feedback(state: AppState, text: string): void {
     hotkey_feedback(state).show({title: $t({defaultMessage: "You're done!"}), text});
 }
 
-function go_to(narrow: Narrow, state: AppState): void {
-    window.location.hash = narrow_to_hash(narrow, make_narrow_url_context(state));
-}
-
 export function go_to_next_unread_topic(
     state: AppState,
     narrow: Narrow | undefined,
@@ -52,7 +47,7 @@ export function go_to_next_unread_topic(
         );
         return;
     }
-    go_to({kind: "topic", channel_id: next.channel_id, topic: next.topic}, state);
+    open_narrow(state, {kind: "topic", channel_id: next.channel_id, topic: next.topic});
 }
 
 export function go_to_next_unread_direct_message(
@@ -67,5 +62,5 @@ export function go_to_next_unread_direct_message(
     // As Zulip's force_close: going through unread conversations does
     // not open the compose box.
     compose_controller(state).close_on_next_narrow();
-    go_to({kind: "dm", user_ids}, state);
+    open_narrow(state, {kind: "dm", user_ids});
 }
