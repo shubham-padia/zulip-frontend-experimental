@@ -9,6 +9,7 @@ import type {JSX} from "@solidjs/web";
 import {Match, Switch, createEffect, createMemo, createSignal} from "solid-js";
 
 import {IconButton} from "../controls/icon_button.tsx";
+import {Spinner} from "../controls/spinner.tsx";
 import {$t} from "../i18n.ts";
 import {CircleAlertIcon, CloseIcon, InfoIcon} from "../icons.tsx";
 import {use_app} from "../state/app_context.ts";
@@ -89,7 +90,7 @@ function ConnectionErrorBanner(props: {failure: {retry_delay_seconds: number}}):
                 }}
             >
                 <span class="popup-banner-button-label">{$t({defaultMessage: "Try now"})}</span>
-                <span class="popup-banner-spinner" aria-hidden="true" />
+                <Spinner class="popup-banner-spinner" />
             </button>
         </>
     );

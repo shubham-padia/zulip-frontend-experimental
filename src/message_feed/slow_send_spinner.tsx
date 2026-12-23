@@ -6,6 +6,7 @@ import "./slow_send_spinner.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal, onSettled} from "solid-js";
 
+import {Spinner} from "../controls/spinner.tsx";
 import {$t} from "../i18n.ts";
 
 const SLOW_SEND_DELAY_MS = 5000;
@@ -30,7 +31,9 @@ export function SlowSendSpinner(): JSX.Element {
                     defaultMessage:
                         "This message will remain saved in your drafts until it is successfully sent.",
                 })}
-            />
+            >
+                <Spinner small />
+            </span>
         </Show>
     );
 }

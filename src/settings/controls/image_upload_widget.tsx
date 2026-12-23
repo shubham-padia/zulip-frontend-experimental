@@ -10,6 +10,7 @@ import "./image_upload_widget.css";
 import type {JSX} from "@solidjs/web";
 import {Show, createSignal} from "solid-js";
 
+import {Spinner} from "../../controls/spinner.tsx";
 import {$t} from "../../i18n.ts";
 import {CloseIcon} from "../../icons.tsx";
 import {UserPicture} from "../../user_picture/user_picture.tsx";
@@ -160,7 +161,7 @@ export function ImageUploadWidget(props: {
                 </Show>
                 <Show when={is_busy()}>
                     <span class="image-upload-spinner" role="status">
-                        <span class="image-upload-spinner-ring" />
+                        <Spinner class="image-upload-spinner-ring" />
                         <span class="visually-hidden">{$t({defaultMessage: "Uploading…"})}</span>
                     </span>
                 </Show>
