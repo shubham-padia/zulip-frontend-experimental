@@ -35,6 +35,12 @@
     flex-basis: auto;
 }
 
+/* Without a status, there is no gap after it either, so that the
+   controls start in line with the title above them. */
+.settings-list-header-controls > .settings-save-status:empty {
+    margin-inline-end: -8px;
+}
+
 .settings-list-header-controls .settings-select {
     width: calc(var(--base-font-size-px) * 11.7333);
 }
