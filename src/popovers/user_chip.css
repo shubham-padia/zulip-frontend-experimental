@@ -1,0 +1,38 @@
+/* A user as a chip: a button with their picture and name that opens
+   their card. */
+
+.user-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 2px;
+    padding-inline: 2px 8px;
+    font: inherit;
+    color: var(--color-text-default);
+    background: var(--color-background-chip);
+    border: none;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--color-background-quiet-hover);
+    }
+}
+
+.user-chip-avatar {
+    flex: none;
+    width: calc(var(--scaled-px) * 20);
+    height: calc(var(--scaled-px) * 20);
+    object-fit: cover;
+    border-radius: var(--border-radius-button);
+}
+
+.user-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

@@ -249,6 +249,10 @@
     );
     --box-shadow-popover-menu: 0 12px 32px -8px
         light-dark(hsl(222deg 47% 11% / 26%), hsl(0deg 0% 0% / 60%));
+    --color-background-chip: light-dark(
+        hsl(0deg 0% 0% / 5%),
+        hsl(0deg 0% 100% / 8%)
+    );
     --color-background-hover-popover-menu: var(--color-background-quiet-hover);
     --color-background-dialog: light-dark(
         hsl(0deg 0% 100%),

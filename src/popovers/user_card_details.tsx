@@ -31,6 +31,7 @@ import {
     user_card_role_text,
     user_local_time,
 } from "./user_card_data.ts";
+import {UserChipContent} from "./user_chip.tsx";
 
 // How often the card's local time and "Active ... ago" refresh while
 // it is open.
@@ -282,19 +283,15 @@ export function UserCardDetails(props: {
                             </span>
                             <button
                                 type="button"
-                                class="user-card-user-chip"
+                                class="user-chip"
                                 onClick={() => {
                                     props.on_show_user(owner().user_id);
                                 }}
                             >
-                                <img
-                                    class="user-card-user-chip-avatar"
-                                    src={user_avatar_url(owner())}
-                                    alt=""
+                                <UserChipContent
+                                    avatar_url={user_avatar_url(owner())}
+                                    name={owner().full_name}
                                 />
-                                <span dir="auto" class="user-card-user-chip-name">
-                                    {owner().full_name}
-                                </span>
                             </button>
                         </div>
                     )}
