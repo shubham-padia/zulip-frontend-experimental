@@ -212,22 +212,19 @@ function GroupsTabs(props: {tab: GroupsTab}): JSX.Element {
 function GroupList(props: {tab: GroupsTab; active_group: UserGroup | undefined}): JSX.Element {
     const {state} = use_app();
     const [filter, set_filter] = createSignal("");
-    const [visibility, set_visibility] = createSignal<GroupVisibility>("active");
     const [error, set_error] = createSignal<string>();
     // A link to a deactivated group shows the deactivated groups, as
     // in the web app. Whether the group is deactivated is read as the
     // link opens, so deactivating the open group leaves the list.
-    createEffect(
-        () => props.active_group?.id,
-        () => {
-            untrack(() => {
-                const group = props.active_group;
-                if (group !== undefined) {
-                    set_visibility(group.deactivated ? "deactivated" : "active");
-                }
-            });
-        },
-    );
+    const active_group_id = createMemo(() => props.active_group?.id);
+    const [visibility, set_visibility] = createSignal<GroupVisibility>((previous = "active") => {
+        active_group_id();
+        const group = untrack(() => props.active_group);
+        if (group === undefined) {
+            return previous;
+        }
+        return untrack(() => group.deactivated) ? "deactivated" : "active";
+    });
     const tab_groups = createMemo(() => get_tab_groups(state, props.tab));
     const groups = createMemo(() =>
         filter_groups(tab_groups(), {

@@ -4,7 +4,7 @@
 // for as long as the feed is open.
 
 import type {JSX} from "@solidjs/web";
-import {createEffect, createSignal} from "solid-js";
+import {createMemo, createSignal} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {EyeIcon, EyeOffIcon, UserIcon} from "../icons.tsx";
@@ -22,13 +22,11 @@ export type RevealedMessages = {
 export function create_revealed_messages(
     state: Pick<AppState, "muted_user_ids">,
 ): RevealedMessages {
-    const [revealed, set_revealed] = createSignal<ReadonlySet<number>>(new Set());
-    createEffect(
-        () => Object.keys(state.muted_user_ids).join(","),
-        () => {
-            set_revealed(new Set<number>());
-        },
-    );
+    const muted_users = createMemo(() => Object.keys(state.muted_user_ids).join(","));
+    const [revealed, set_revealed] = createSignal<ReadonlySet<number>>(() => {
+        muted_users();
+        return new Set<number>();
+    });
     return {
         is_revealed: (message_id) => revealed().has(message_id),
         reveal(message_id) {

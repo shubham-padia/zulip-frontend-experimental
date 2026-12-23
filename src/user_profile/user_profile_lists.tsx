@@ -95,18 +95,12 @@ function AddControl(props: {
     // Resolves to whether the user was added.
     on_add: (id: number) => Promise<boolean>;
 }): JSX.Element {
-    const [chosen, set_chosen] = createSignal<number>();
-    const [pending, set_pending] = createSignal(false);
     // A choice that is no longer offered, such as a channel the user
     // was subscribed to meanwhile, is dropped.
-    createEffect(
-        () => props.options.some((option) => option.id === chosen()),
-        (offered) => {
-            if (!offered) {
-                set_chosen(undefined);
-            }
-        },
+    const [chosen, set_chosen] = createSignal<number | undefined>((previous?: number) =>
+        props.options.some((option) => option.id === previous) ? previous : undefined,
     );
+    const [pending, set_pending] = createSignal(false);
     return (
         <section class="user-profile-add">
             <h3 class="user-profile-add-heading">{props.heading}</h3>
