@@ -76,3 +76,15 @@ export async function find_picture_kind(url: string): Promise<PictureKind> {
 export function kind_of_failed_picture(url: string): PictureKind {
     return is_gravatar(url) ? "generated" : "uploaded";
 }
+
+// For a picture that is not an <img> of its own.
+export async function load_picture_kind(url: string): Promise<PictureKind> {
+    const image = new Image();
+    image.src = picture_src(url);
+    try {
+        await image.decode();
+    } catch {
+        return kind_of_failed_picture(url);
+    }
+    return find_picture_kind(url);
+}

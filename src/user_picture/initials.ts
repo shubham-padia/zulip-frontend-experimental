@@ -16,3 +16,10 @@ export function name_initials(name: string): string[] {
     const shown = words.length > 1 ? [words[0]!, words.at(-1)!] : words;
     return shown.map((word) => first_letter(word));
 }
+
+const COLOR_COUNT = 8;
+
+// Sets --color-user-initials, the color that the initials are on.
+export function initials_color_class(user_id: number): string {
+    return `user-initials-color-${user_id % COLOR_COUNT}`;
+}

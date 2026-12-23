@@ -13,10 +13,8 @@ import {
     picture_src,
 } from "./generated_pictures.ts";
 import type {PictureKind} from "./generated_pictures.ts";
-import {name_initials} from "./initials.ts";
+import {initials_color_class, name_initials} from "./initials.ts";
 import "./user_picture.css";
-
-const COLOR_COUNT = 8;
 
 type UserPictureProps = {
     user_id: number;
@@ -83,11 +81,7 @@ export function UserPicture(props: UserPictureProps): JSX.Element {
         >
             <span
                 {...shared}
-                class={[
-                    props.class,
-                    "user-initials",
-                    `user-initials-color-${props.user_id % COLOR_COUNT}`,
-                ]}
+                class={[props.class, "user-initials", initials_color_class(props.user_id)]}
                 role={props.label === undefined ? undefined : "img"}
                 aria-label={props.label}
                 aria-hidden={props.label === undefined ? "true" : undefined}

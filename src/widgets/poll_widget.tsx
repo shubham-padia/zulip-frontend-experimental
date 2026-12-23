@@ -9,9 +9,9 @@ import {For, Show, createMemo, createSignal, flush} from "solid-js";
 import {Button} from "../controls/button.tsx";
 import {$t} from "../i18n.ts";
 import {CheckIcon, PlusIcon} from "../icons.tsx";
-import {get_display_full_name, user_avatar_url} from "../people.ts";
+import {get_display_full_name} from "../people.ts";
 import {use_app} from "../state/app_context.ts";
-import type {User} from "../state/types.ts";
+import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import {EditableWidgetTitle} from "./widget_controls.tsx";
 import type {Poll, WidgetOutboundData} from "./widget_data.ts";
@@ -45,8 +45,10 @@ export function PollWidget(props: {
     }
 
     // The first few, whose pictures show.
-    function voters(voter_ids: number[]): User[] {
-        return voter_ids.flatMap((user_id) => state.users[user_id] ?? []).slice(0, MAX_PICTURES);
+    function shown_voters(voter_ids: number[]): number[] {
+        return voter_ids
+            .filter((user_id) => state.users[user_id] !== undefined)
+            .slice(0, MAX_PICTURES);
     }
 
     function voter_names(voter_ids: number[]): string {
@@ -125,13 +127,9 @@ export function PollWidget(props: {
                                     </span>
                                     <span class="poll-option-text">{option().option}</span>
                                     <span class="poll-voters">
-                                        <For each={voters(option().voter_ids)}>
-                                            {(user) => (
-                                                <img
-                                                    class="poll-voter"
-                                                    src={user_avatar_url(user)}
-                                                    alt=""
-                                                />
+                                        <For each={shown_voters(option().voter_ids)}>
+                                            {(user_id) => (
+                                                <UserPicture class="poll-voter" user_id={user_id} />
                                             )}
                                         </For>
                                     </span>

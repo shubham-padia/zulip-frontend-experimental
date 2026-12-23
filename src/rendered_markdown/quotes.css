@@ -50,6 +50,16 @@
             border-radius: 5px;
         }
 
+        &.quote-source-initials::after {
+            content: attr(data-initials);
+            font-size: calc(var(--scaled-px) * 18 * 0.4);
+            font-weight: 600;
+            line-height: calc(var(--scaled-px) * 18);
+            text-align: center;
+            color: var(--color-text-user-initials);
+            background: var(--color-user-initials);
+        }
+
         & + blockquote::before {
             border-start-start-radius: 0;
             border-start-end-radius: 0;

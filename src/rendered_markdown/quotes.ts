@@ -3,24 +3,28 @@
 // quote's first row, with the person's picture and the time of the
 // message. Its text stays the same, for copying and quoting.
 
-import type {PostprocessContext} from "./postprocess_content.ts";
+import {
+    known_picture_kind,
+    load_picture_kind,
+    picture_src,
+} from "../user_picture/generated_pictures.ts";
+import {initials_color_class, name_initials} from "../user_picture/initials.ts";
 
 // The id at the end of a link to a message, such as
 // "/#narrow/channel/9-Denmark/topic/lunch/near/12".
 const MESSAGE_LINK_HASH = /#narrow\/.*\/near\/(\d+)$/;
 
-export type QuoteLink = {
+export type QuoteSource = {
+    line: HTMLElement;
     link: HTMLAnchorElement;
+    author_id: number;
     message_id: number;
 };
 
 // Marks the lines before quotes that hold only a silent mention and a
-// link to a message, and returns their links.
-export function process_quotes(
-    content: DocumentFragment,
-    context: PostprocessContext,
-): QuoteLink[] {
-    const quote_links: QuoteLink[] = [];
+// link to a message, and returns them.
+export function process_quotes(content: DocumentFragment): QuoteSource[] {
+    const quote_sources: QuoteSource[] = [];
     for (const quote of content.querySelectorAll("blockquote")) {
         const line = quote.previousElementSibling;
         if (!(line instanceof HTMLParagraphElement) || line.childElementCount !== 2) {
@@ -46,11 +50,30 @@ export function process_quotes(
         line.classList.add("quote-source");
         mention.classList.add("quote-author");
         link.classList.add("quote-link");
-        const picture = context.user_avatar_url?.(Number(mention.dataset["userId"]));
-        if (picture !== undefined) {
-            line.style.setProperty("--quote-picture", `url(${JSON.stringify(picture)})`);
-        }
-        quote_links.push({link, message_id: Number(message_id)});
+        quote_sources.push({
+            line,
+            link,
+            author_id: Number(mention.dataset["userId"]),
+            message_id: Number(message_id),
+        });
     }
-    return quote_links;
+    return quote_sources;
+}
+
+// Shows the author's picture, or their initials, as UserPicture does.
+// It is a style of the line, which holds only the message's text.
+export async function show_quote_picture(
+    {line, author_id}: QuoteSource,
+    author: {picture_url: string; name: string},
+): Promise<void> {
+    const {picture_url, name} = author;
+    const kind = known_picture_kind(picture_url) ?? (await load_picture_kind(picture_url));
+    const initials = name_initials(name).join("");
+    if (kind === "generated" && initials !== "") {
+        line.classList.add("quote-source-initials", initials_color_class(author_id));
+        line.dataset["initials"] = initials;
+        return;
+    }
+    line.classList.remove("quote-source-initials");
+    line.style.setProperty("--quote-picture", `url(${JSON.stringify(picture_src(picture_url))})`);
 }

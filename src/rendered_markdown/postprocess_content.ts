@@ -26,7 +26,7 @@ import {
 import {process_embeds} from "./embeds.ts";
 import {process_file_links} from "./file_tiles.ts";
 import {make_galleries, wrap_inline_images} from "./image_layout.ts";
-import type {QuoteLink} from "./quotes.ts";
+import type {QuoteSource} from "./quotes.ts";
 import {process_quotes} from "./quotes.ts";
 import {animate_spoiler} from "./spoilers.ts";
 import type {ImagePreviewSettings} from "./thumbnail.ts";
@@ -48,8 +48,6 @@ export type PostprocessContext = {
     // The user with an email, for messages from before mentions held
     // the user's id.
     user_id_of_email?: (email: string) => number | undefined;
-    // The user's picture, for the messages of theirs that are quoted.
-    user_avatar_url?: (user_id: number) => string | undefined;
     // Whether to mark the user "(guest)", as the realm's
     // enable_guest_user_indicator setting asks.
     show_guest_indicator: (user_id: number) => boolean;
@@ -93,8 +91,9 @@ export type ProcessedContent = {
     // browser sends no credentials with a media request, so each
     // loads through a blob URL from get_upload_url.
     upload_media: UploadMedia[];
-    // The links to quoted messages, which show the message's time.
-    quote_links: QuoteLink[];
+    // The lines that say who wrote a quoted message, which show the
+    // person's picture and the message's time.
+    quote_sources: QuoteSource[];
 };
 
 // Returns the path of a URL under /user_uploads/ on this server,
@@ -696,7 +695,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     const upload_media = process_media(content, context.image_previews);
     process_mentions(content, context);
     process_channel_links(content, context);
-    const quote_links = process_quotes(content, context);
+    const quote_sources = process_quotes(content);
     process_times(content, context.twenty_four_hour_time);
     process_emoji(content, context.emojiset);
     process_emoji_only_message(content);
@@ -705,7 +704,7 @@ export function postprocess_content(html: string, context: PostprocessContext): 
     process_embeds(content);
     make_galleries(content);
 
-    return {fragment: content, upload_media, quote_links};
+    return {fragment: content, upload_media, quote_sources};
 }
 
 // Toggles a spoiler when its header is clicked, except on a link in
