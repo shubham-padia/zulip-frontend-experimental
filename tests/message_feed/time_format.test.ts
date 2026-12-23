@@ -1,12 +1,15 @@
-import {describe, expect, it} from "vitest";
+import {afterEach, describe, expect, it, vi} from "vitest";
 
 import {calendar_days_between} from "../../src/dates.ts";
+import type * as time_format from "../../src/message_feed/time_format.ts";
 import {
     format_compact_time,
     format_exact_time,
     format_full_time,
     format_message_time,
+    format_quoted_time,
     format_recipient_date,
+    format_short_message_time,
 } from "../../src/message_feed/time_format.ts";
 import {time_zone_with_utc_offset} from "../../src/rendered_markdown/postprocess_content.ts";
 
@@ -85,5 +88,75 @@ describe("format_compact_time", () => {
         expect(compact(new Date(2026, 10, 24, 1))).toBe("Tue");
         expect(compact(new Date(2026, 10, 23, 23))).toBe("Nov 23");
         expect(compact(new Date(2025, 11, 1))).toBe("Dec 1, 2025");
+    });
+});
+
+it("dates a quoted message unless it is from the same day", () => {
+    const quoted = seconds(new Date(2026, 6, 27, 13, 5));
+    const same_day = seconds(new Date(2026, 6, 27, 23, 59));
+    const next_day = seconds(new Date(2026, 6, 28, 0, 1));
+    expect(format_quoted_time(quoted, same_day, false)).toBe("1:05 PM");
+    expect(format_quoted_time(quoted, next_day, false)).toBe("Jul 27, 1:05 PM");
+    expect(format_quoted_time(quoted, next_day, true)).toBe("Jul 27, 13:05");
+    expect(format_quoted_time(quoted, undefined, false)).toBe("Jul 27, 1:05 PM");
+});
+
+it("leaves AM and PM out where there is little room", () => {
+    const timestamp = seconds(new Date(2026, 6, 27, 13, 5));
+    expect(format_short_message_time(timestamp, false)).toBe("1:05");
+    expect(format_short_message_time(timestamp, true)).toBe("13:05");
+});
+
+describe("in other time zones", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.resetModules();
+    });
+
+    // Formatters keep the time zone they were made in, so each zone
+    // gets new ones.
+    async function load_in_time_zone(time_zone: string): Promise<typeof time_format> {
+        vi.stubEnv("TZ", time_zone);
+        vi.resetModules();
+        return import("../../src/message_feed/time_format.ts");
+    }
+
+    it("tells the exact time where the user is", async () => {
+        const timestamp = Date.UTC(2017, 4, 18, 21, 12, 53) / 1000;
+        const kolkata = await load_in_time_zone("Asia/Kolkata");
+        expect(kolkata.format_exact_time(timestamp, false)).toBe(
+            "5/19/2017 at 2:42:53 AM (UTC+05:30)",
+        );
+        const juneau = await load_in_time_zone("America/Juneau");
+        expect(juneau.format_exact_time(timestamp, false)).toBe(
+            "5/18/2017 at 1:12:53 PM AKDT (UTC-08:00)",
+        );
+    });
+
+    it.each([
+        // Yesterday in UTC, but two days ago further west.
+        {
+            sent: "2017-05-17T07:12:53Z",
+            today: "2017-05-18T21:12:53Z",
+            zone: "UTC",
+            text: "Yesterday",
+        },
+        {
+            sent: "2017-05-17T07:12:53Z",
+            today: "2017-05-18T21:12:53Z",
+            zone: "America/Juneau",
+            text: "May 16",
+        },
+        // Two days ago in UTC, but yesterday further east.
+        {sent: "2017-05-16T21:12:53Z", today: "2017-05-18T07:12:53Z", zone: "UTC", text: "May 16"},
+        {
+            sent: "2017-05-16T21:12:53Z",
+            today: "2017-05-18T07:12:53Z",
+            zone: "Asia/Brunei",
+            text: "Yesterday",
+        },
+    ])("says $text for $sent in $zone", async ({sent, today, zone, text}) => {
+        const {format_recipient_date: format} = await load_in_time_zone(zone);
+        expect(format(seconds(new Date(sent)), new Date(today), false).text).toBe(text);
     });
 });
