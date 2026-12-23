@@ -2163,6 +2163,9 @@ describe("a click on a channel", () => {
             with_default_view("list_of_topics"),
         );
         expect(name_tooltip(container)).toEqual(["Go to list of topics", "Y"]);
+        // Also where the browser opens the link itself.
+        const row = channel_rows(container).find((row) => row.dataset["channelId"] === "9")!;
+        expect(row.getAttribute("href")).toBe("#topics/channel/9-Denmark");
         click_channel(container, "Denmark");
         await vi.waitFor(() => {
             expect(window.location.hash).toBe("#topics/channel/9-Denmark");

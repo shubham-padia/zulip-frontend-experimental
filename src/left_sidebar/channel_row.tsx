@@ -6,6 +6,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createMemo} from "solid-js";
 
 import {vivid_channel_color} from "../channel_color.ts";
+import {channel_url_by_user_setting} from "../channels/channel_url.ts";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, SearchIcon} from "../icons.tsx";
 import {narrow_place} from "../narrow_place.ts";
@@ -44,8 +45,6 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
     const {counts, mentions} = shared_unread_counts(state);
     const url_context = make_narrow_url_context(state);
     const channel = (): Channel => props.channel;
-    const channel_hash = (): string =>
-        narrow_to_hash({kind: "channel", channel_id: channel().stream_id}, url_context);
     // From a topic, a click on its channel leads to all of it.
     const click_hint = (): {text: string; key: string} | undefined => {
         const place = narrow_place(list.narrow());
@@ -86,11 +85,11 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
                 class="left-sidebar-row channel-row text-selectable-link"
                 draggable="false"
                 data-channel-id={channel().stream_id}
-                href={channel_hash()}
+                href={channel_url_by_user_setting(state, channel().stream_id)}
                 aria-current={list.is_channel_view(channel().stream_id) ? "page" : undefined}
                 onClick={(event) => {
-                    // A modified click opens the link's channel
-                    // feed, in a new tab or window.
+                    // A modified click opens the link, to the channel's
+                    // feed or list of topics, in a new tab or window.
                     if (event.metaKey || event.ctrlKey || event.shiftKey) {
                         return;
                     }
@@ -134,7 +133,10 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
                 <NewTopicButton
                     channel={channel()}
                     narrow={list.narrow()}
-                    channel_hash={channel_hash()}
+                    channel_hash={narrow_to_hash(
+                        {kind: "channel", channel_id: channel().stream_id},
+                        url_context,
+                    )}
                 />
             </Show>
             <SidebarPopoverButton target={{kind: "channel", channel_id: channel().stream_id}} />
