@@ -13,16 +13,12 @@ import {compare_text} from "./table_sort.ts";
 // What the settings read of a user that AppState.users does not
 // keep, from register's user lists in the settings data.
 export type UserDetails = {
-    // An account created by an import, which its owner has not
-    // claimed yet.
-    is_imported_stub: boolean;
     // Custom profile field values, by field id.
     profile_data: Record<string, string>;
 };
 
 const raw_user_schema = z.object({
     user_id: z.number(),
-    is_imported_stub: z.optional(z.boolean()),
     profile_data: z.optional(z.record(z.string(), z.object({value: z.string()}))),
 });
 
@@ -39,7 +35,6 @@ export function read_user_details(data: SettingsData): Map<number, UserDetails> 
                 continue;
             }
             details.set(parsed.data.user_id, {
-                is_imported_stub: parsed.data.is_imported_stub ?? false,
                 profile_data: Object.fromEntries(
                     Object.entries(parsed.data.profile_data ?? {}).map(([id, datum]) => [
                         id,
