@@ -80,8 +80,8 @@ const OverlayLayer = deferred_component(
 type OpenOverlay = "left" | "right" | undefined;
 
 // The logged-in app: the navbar on top, then three columns: the left
-// sidebar, the message sheet with the compose box below it, and the
-// user list.
+// sidebar, the messages with the compose box below them, and the user
+// list, both on one sheet.
 export function AppLayout(): JSX.Element {
     const {state, actions} = use_app();
     const route = create_narrow_route(state);
@@ -164,9 +164,9 @@ export function AppLayout(): JSX.Element {
     createEffect(
         () => color_scheme_css(read_user_setting(state.settings_data, "color_scheme", z.number())),
         (color_scheme) => {
-            document.documentElement.style.colorScheme = color_scheme;
+            document.documentElement.style.setProperty("--page-color-scheme", color_scheme);
             return () => {
-                document.documentElement.style.colorScheme = "";
+                document.documentElement.style.removeProperty("--page-color-scheme");
             };
         },
     );
@@ -413,107 +413,115 @@ export function AppLayout(): JSX.Element {
                     }}
                     id={left_sidebar_id}
                     tabindex="-1"
-                    class={["app-left-column", {"app-left-column-open": open_overlay() === "left"}]}
+                    class={[
+                        "app-left-column",
+                        "frame-colors",
+                        {"app-left-column-open": open_overlay() === "left"},
+                    ]}
                     aria-label={$t({defaultMessage: "Channels and topics"})}
                 >
                     <LeftSidebar narrow={narrow() ?? channel_topics_narrow()} hash={view_hash()} />
                 </nav>
-                <main
-                    ref={(element) => {
-                        main_element = element;
-                    }}
-                    class="app-main-column"
-                >
-                    <Show when={!state.is_spectator}>
-                        <NotificationsBanner api={notification_api} />
-                    </Show>
-                    <PopupBanners />
-                    <Show
-                        when={narrow()}
-                        fallback={
-                            <div class="message-sheet">
-                                <Switch
-                                    fallback={
-                                        <div class="unsupported-view">
-                                            <h1 class="unsupported-view-message">
-                                                {$t({defaultMessage: "Invalid URL"})}
-                                            </h1>
-                                            <a class="unsupported-view-link" href="#feed">
-                                                {$t({defaultMessage: "Go to combined feed"})}
-                                            </a>
-                                        </div>
-                                    }
-                                >
-                                    <Match when={view() === "inbox"}>
-                                        <InboxView />
-                                    </Match>
-                                    <Match when={channel_topics()}>
-                                        {(current) => (
-                                            <InboxChannelView channel_id={current().channel_id} />
-                                        )}
-                                    </Match>
-                                    <Match when={view() === "recent"}>
-                                        <RecentView />
-                                    </Match>
-                                    <Match when={view() === "drafts"}>
-                                        <DraftsView previous_narrow={previous_narrow()} />
-                                    </Match>
-                                    <Match when={view() === "scheduled"}>
-                                        <ScheduledMessagesView />
-                                    </Match>
-                                    <Match when={view() === "reminders"}>
-                                        <RemindersView />
-                                    </Match>
-                                </Switch>
-                            </div>
-                        }
+                <div class="app-sheet">
+                    <main
+                        ref={(element) => {
+                            main_element = element;
+                        }}
+                        class="app-main-column"
                     >
-                        {(current_narrow) => (
-                            <div class="message-sheet">
-                                <MessageFeed
-                                    narrow={current_narrow()}
-                                    anchor_message_id={anchor_message_id()}
+                        <Show when={!state.is_spectator}>
+                            <NotificationsBanner api={notification_api} />
+                        </Show>
+                        <PopupBanners />
+                        <Show
+                            when={narrow()}
+                            fallback={
+                                <div class="message-sheet">
+                                    <Switch
+                                        fallback={
+                                            <div class="unsupported-view">
+                                                <h1 class="unsupported-view-message">
+                                                    {$t({defaultMessage: "Invalid URL"})}
+                                                </h1>
+                                                <a class="unsupported-view-link" href="#feed">
+                                                    {$t({defaultMessage: "Go to combined feed"})}
+                                                </a>
+                                            </div>
+                                        }
+                                    >
+                                        <Match when={view() === "inbox"}>
+                                            <InboxView />
+                                        </Match>
+                                        <Match when={channel_topics()}>
+                                            {(current) => (
+                                                <InboxChannelView
+                                                    channel_id={current().channel_id}
+                                                />
+                                            )}
+                                        </Match>
+                                        <Match when={view() === "recent"}>
+                                            <RecentView />
+                                        </Match>
+                                        <Match when={view() === "drafts"}>
+                                            <DraftsView previous_narrow={previous_narrow()} />
+                                        </Match>
+                                        <Match when={view() === "scheduled"}>
+                                            <ScheduledMessagesView />
+                                        </Match>
+                                        <Match when={view() === "reminders"}>
+                                            <RemindersView />
+                                        </Match>
+                                    </Switch>
+                                </div>
+                            }
+                        >
+                            {(current_narrow) => (
+                                <div class="message-sheet">
+                                    <MessageFeed
+                                        narrow={current_narrow()}
+                                        anchor_message_id={anchor_message_id()}
+                                    />
+                                    <NewMessageAnnouncer narrow={current_narrow()} />
+                                </div>
+                            )}
+                        </Show>
+                        {/* One box for every view, so that going to another
+                            view keeps the focus in an open message. */}
+                        <Show when={has_compose_box()}>
+                            <div class="compose-area">
+                                <Show when={narrow()}>
+                                    {(current_narrow) => (
+                                        <ScheduledMessagesIndicator narrow={current_narrow()} />
+                                    )}
+                                </Show>
+                                <ComposeBox
+                                    narrow={narrow()}
+                                    start_narrow={channel_topics_narrow()}
+                                    at_message={anchor_message_id() !== undefined}
+                                    on_emoji_button={emoji_picker.open}
                                 />
-                                <NewMessageAnnouncer narrow={current_narrow()} />
+                                {emoji_picker.view()}
                             </div>
-                        )}
-                    </Show>
-                    {/* One box for every view, so that going to another
-                        view keeps the focus in an open message. */}
-                    <Show when={has_compose_box()}>
-                        <div class="compose-area">
-                            <Show when={narrow()}>
-                                {(current_narrow) => (
-                                    <ScheduledMessagesIndicator narrow={current_narrow()} />
-                                )}
-                            </Show>
-                            <ComposeBox
-                                narrow={narrow()}
-                                start_narrow={channel_topics_narrow()}
-                                at_message={anchor_message_id() !== undefined}
-                                on_emoji_button={emoji_picker.open}
+                        </Show>
+                    </main>
+                    <Show when={show_user_list()}>
+                        <aside
+                            id={right_sidebar_id}
+                            class={[
+                                "app-right-column",
+                                {"app-right-column-open": open_overlay() === "right"},
+                            ]}
+                            aria-label={$t({defaultMessage: "Users"})}
+                        >
+                            <RightSidebar
+                                narrow={narrow() ?? channel_topics_narrow()}
+                                filter_input_ref={(element) => {
+                                    user_filter_input = element;
+                                }}
                             />
-                            {emoji_picker.view()}
-                        </div>
+                        </aside>
                     </Show>
-                </main>
-                <Show when={show_user_list()}>
-                    <aside
-                        id={right_sidebar_id}
-                        class={[
-                            "app-right-column",
-                            {"app-right-column-open": open_overlay() === "right"},
-                        ]}
-                        aria-label={$t({defaultMessage: "Users"})}
-                    >
-                        <RightSidebar
-                            narrow={narrow() ?? channel_topics_narrow()}
-                            filter_input_ref={(element) => {
-                                user_filter_input = element;
-                            }}
-                        />
-                    </aside>
-                </Show>
+                </div>
             </div>
             <DraftSavedNotice />
             <Show when={overlays_wanted()}>

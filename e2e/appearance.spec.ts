@@ -33,12 +33,12 @@ test("the dark theme follows the system color scheme", async ({page}) => {
     await page.goto("/#feed");
     await expect(page.locator(".message-feed .message-row").first()).toBeVisible();
     expect(await luminance(page, "body", "backgroundColor")).toBeGreaterThan(0.7);
-    expect(await luminance(page, ".message-sheet", "backgroundColor")).toBeGreaterThan(0.7);
+    expect(await luminance(page, ".app-sheet", "backgroundColor")).toBeGreaterThan(0.7);
     expect(await luminance(page, ".message-row", "color")).toBeLessThan(0.1);
 
     await page.emulateMedia({colorScheme: "dark"});
     expect(await luminance(page, "body", "backgroundColor")).toBeLessThan(0.05);
-    expect(await luminance(page, ".message-sheet", "backgroundColor")).toBeLessThan(0.05);
+    expect(await luminance(page, ".app-sheet", "backgroundColor")).toBeLessThan(0.05);
     expect(await luminance(page, ".message-row", "color")).toBeGreaterThan(0.5);
 });
 
@@ -154,7 +154,7 @@ test("prints black on white in the dark theme", async ({page, me}) => {
     await expect(page.locator(".message-feed").getByText("For paper.")).toBeVisible();
     await page.emulateMedia({colorScheme: "dark", media: "print"});
     expect(await luminance(page, ".message-row", "color")).toBeLessThan(0.1);
-    for (const selector of ["body", ".app-navbar", ".message-sheet", ".message-row-selected"]) {
+    for (const selector of ["body", ".app-layout", ".app-sheet", ".message-row-selected"]) {
         const element = page.locator(selector).first();
         await expect(element).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
         await expect(element).toHaveCSS("background-image", "none");

@@ -3,7 +3,7 @@
 .notifications-banner {
     flex: none;
     background-color: var(--color-background-sheet);
-    border: 1px solid var(--color-border-sheet);
+    border: 1px solid var(--color-line);
     border-radius: 12px;
     box-shadow: var(--box-shadow-sheet);
 }

@@ -147,15 +147,8 @@
         overflow-wrap: anywhere;
         white-space: normal;
         hyphens: auto;
-        /* Opaque, over the wash's own color, since messages lie
-           under it. */
-        background:
-            linear-gradient(
-                var(--color-background-popover-menu),
-                var(--color-background-popover-menu)
-            ),
-            var(--color-background-stuck-sidebar-heading);
-        border: 1px solid var(--color-border-popover-menu);
+        background-color: var(--color-background-frame-top);
+        border: 1px solid var(--color-line-strong);
         border-radius: 10px;
         box-shadow: var(--box-shadow-popover-menu);
     }
