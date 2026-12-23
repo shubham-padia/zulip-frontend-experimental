@@ -2,7 +2,7 @@ import type {NarrowTermContext} from "../narrow_terms.ts";
 import {name_key} from "../util.ts";
 
 import {find_channel} from "./channel_info.ts";
-import {find_channel_by_name, find_users_by_name} from "./find_by_name.ts";
+import {find_users_by_name, get_sub} from "./find_by_name.ts";
 import {plain_users} from "./plain_state.ts";
 import type {AppState} from "./types.ts";
 
@@ -13,7 +13,7 @@ export function make_narrow_url_context(state: AppState): NarrowTermContext {
         // Archived channels keep their names in links, as in Zulip.
         channel_name: (channel_id) => find_channel(state, channel_id)?.name,
         // Zulip looks up channels by name without regard to case.
-        channel_id_by_name: (name) => find_channel_by_name(state, name)?.stream_id,
+        channel_id_by_name: (name) => get_sub(name, state)?.stream_id,
         channel_id_by_old_name: (name) => state.channel_ids_by_old_name[name_key(name)],
         user_full_name: (user_id) => state.users[user_id]?.full_name,
         // As the web app's search, an email, or a full name only one

@@ -9,7 +9,7 @@
 
 import {can_subscribe_others, has_content_access} from "../channels/channel_permissions.ts";
 import {INCOMING_WEBHOOK_BOT_TYPE} from "../settings/api/bots.ts";
-import {find_channel_by_name, find_users_by_name} from "../state/find_by_name.ts";
+import {find_users_by_name, get_sub_by_name} from "../state/find_by_name.ts";
 import type {AppState} from "../state/types.ts";
 import {get_recursive_group_members, get_user_group_from_name} from "../state/user_groups.ts";
 
@@ -24,6 +24,7 @@ export type WarningState = Pick<
     | "channels"
     | "unsubscribed_channels"
     | "archived_channels"
+    | "channel_ids_by_old_name"
     | "channel_subscribers"
 >;
 
@@ -108,8 +109,8 @@ export function find_group_mentions(
 export function find_channel_links(content: string, state: WarningState): number[] {
     const channel_ids = new Set<number>();
     for (const text of match_texts(channel_link_pattern, content)) {
-        const channel = find_channel_by_name(state, text);
-        if (channel !== undefined && !channel.is_archived) {
+        const channel = get_sub_by_name(text, state);
+        if (channel !== undefined) {
             channel_ids.add(channel.stream_id);
         }
     }
