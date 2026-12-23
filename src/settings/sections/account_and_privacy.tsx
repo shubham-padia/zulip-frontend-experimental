@@ -238,17 +238,20 @@ export function AccountAndPrivacySection(): JSX.Element {
             <PrivacySubsection />
 
             <SettingsSubsection title={$t({defaultMessage: "API key"})}>
-                <p class="account-api-key-note">
-                    {$t({
-                        defaultMessage:
-                            "An API key can be used to programmatically access a Zulip account. Anyone with access to your API key has the ability to read your messages, send messages on your behalf, and otherwise impersonate you on Zulip, so you should guard your API key as carefully as you guard your password.",
-                    })}
-                    <br />
-                    {$t({
-                        defaultMessage:
-                            "We recommend creating bots and using the bots' accounts and API keys to access the Zulip API, unless the task requires access to your account.",
-                    })}
-                </p>
+                <div class="account-api-key-note">
+                    <p>
+                        {$t({
+                            defaultMessage:
+                                "An API key can be used to programmatically access a Zulip account. Anyone with access to your API key has the ability to read your messages, send messages on your behalf, and otherwise impersonate you on Zulip, so you should guard your API key as carefully as you guard your password.",
+                        })}
+                    </p>
+                    <p>
+                        {$t({
+                            defaultMessage:
+                                "We recommend creating bots and using the bots' accounts and API keys to access the Zulip API, unless the task requires access to your account.",
+                        })}
+                    </p>
+                </div>
                 <span
                     class="account-api-key-button-container"
                     data-tooltip={

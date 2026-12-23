@@ -47,6 +47,10 @@
             opacity: 1;
         }
 
+        &::-webkit-calendar-picker-indicator {
+            opacity: 0.65;
+        }
+
         &[readonly] {
             color: var(--color-text-muted);
         }
