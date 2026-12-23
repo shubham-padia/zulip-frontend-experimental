@@ -4,7 +4,7 @@
    does in the app. */
 
 /* The names below are Zulip's. */
-/* stylelint-disable selector-class-pattern */
+/* stylelint-disable selector-class-pattern, selector-id-pattern */
 
 @media (forced-colors: active) {
     :is(
@@ -21,7 +21,8 @@
         outline: 2px solid Highlight !important;
     }
 
-    .stats-page .buttons .button.selected {
+    /* The ID that matches nothing makes this win over stats_page.css. */
+    :is(.stats-page, #server-pages#server-pages) .buttons .button.selected {
         forced-color-adjust: none;
         color: SelectedItemText !important;
         background-color: SelectedItem !important;
