@@ -274,6 +274,7 @@
 
     .recipient-header-control-icon,
     .app-icon {
+        stroke-width: var(--button-icon-stroke-width);
         width: calc(var(--scaled-px) * 16);
         height: calc(var(--scaled-px) * 16);
     }
