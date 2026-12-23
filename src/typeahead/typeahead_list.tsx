@@ -124,6 +124,42 @@ export function TypeaheadOption(props: {
     );
 }
 
+// How many options are drawn at once. No list shows more without
+// scrolling.
+const FIRST_OPTIONS = 10;
+
+// The items to draw. Those in view come first, and the others once the
+// browser has shown them, so that a long list does not delay what the
+// user types. Until then, the others stay as they were, which keeps
+// the scrollbar in place.
+function create_drawn_items<T>(items: () => readonly T[]): () => readonly T[] {
+    const [shown_items, set_shown_items] = createSignal<readonly T[]>([]);
+    createEffect(items, (current) => {
+        if (current.length <= FIRST_OPTIONS) {
+            return undefined;
+        }
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const frame = requestAnimationFrame(() => {
+            timer = setTimeout(() => {
+                set_shown_items(() => current);
+            }, 0);
+        });
+        return () => {
+            cancelAnimationFrame(frame);
+            clearTimeout(timer);
+        };
+    });
+    return createMemo((previous: readonly T[] = []): readonly T[] => {
+        const current = items();
+        return current.length <= FIRST_OPTIONS || shown_items() === current
+            ? current
+            : [
+                  ...current.slice(0, FIRST_OPTIONS),
+                  ...previous.slice(FIRST_OPTIONS, current.length),
+              ];
+    });
+}
+
 export function TypeaheadList<T>(props: {
     id: string;
     label: string;
@@ -139,10 +175,17 @@ export function TypeaheadList<T>(props: {
     placement?: "above" | "below" | "inline";
     class?: string;
 }): JSX.Element {
+    const drawn_items = create_drawn_items(() => props.items);
     createEffect(
-        () => props.navigation.active_index(),
+        () => {
+            // One past the first options may not be drawn yet.
+            const index = props.navigation.active_index();
+            return index < FIRST_OPTIONS || index < drawn_items().length ? index : undefined;
+        },
         (index) => {
-            scroll_to_option(props.id, index);
+            if (index !== undefined) {
+                scroll_to_option(props.id, index);
+            }
         },
     );
     return (
@@ -151,7 +194,7 @@ export function TypeaheadList<T>(props: {
                 <div id={props.id} class="typeahead-list" role="listbox" aria-label={props.label}>
                     {/* Rows are kept by position: suggestions are rebuilt on
                         each keystroke, as fresh objects for the same items. */}
-                    <For each={props.items} keyed={false}>
+                    <For each={drawn_items()} keyed={false}>
                         {(item, index) => (
                             <TypeaheadOption
                                 list_id={props.id}
