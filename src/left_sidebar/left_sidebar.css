@@ -104,6 +104,24 @@
         transparent;
 }
 
+/* Once the sidebar scrolls, its rows fade out below the filter. */
+.left-sidebar-scroll[data-scrolled]
+    > :is(.left-sidebar-content, .left-sidebar-list)::before {
+    content: "";
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: block;
+    height: 16px;
+    margin-block-end: -16px;
+    margin-inline: -8px;
+    background-image: linear-gradient(
+        var(--color-background-stuck-sidebar-heading),
+        transparent
+    );
+    pointer-events: none;
+}
+
 /* The chip behind the current row. Its position and height are set
    from the row's. */
 .left-sidebar-glide {
