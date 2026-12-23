@@ -62,22 +62,6 @@ export async function create_scheduled_message(
     return response.scheduled_message_id;
 }
 
-export async function update_scheduled_message(
-    account: Account,
-    scheduled_message_id: number,
-    fields: ScheduledMessageFields,
-    signal?: AbortSignal,
-): Promise<void> {
-    await api_request({
-        account,
-        method: "PATCH",
-        path: `/scheduled_messages/${scheduled_message_id}`,
-        params: fields_params(fields),
-        schema: z.object({}),
-        ...(signal !== undefined && {signal}),
-    });
-}
-
 export async function delete_scheduled_message(
     account: Account,
     scheduled_message_id: number,

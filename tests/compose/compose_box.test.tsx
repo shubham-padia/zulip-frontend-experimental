@@ -14,7 +14,7 @@ import {feed_selection} from "../../src/message_feed/message_selection.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {scheduled_message_editing} from "../../src/scheduled_messages/scheduled_message_editing.ts";
 import {use_app} from "../../src/state/app_context.ts";
-import type {AppActions, AppState, Message} from "../../src/state/types.ts";
+import type {AppActions, AppState, Message, ScheduledMessage} from "../../src/state/types.ts";
 import {view_reply_target} from "../../src/views/reply_target.ts";
 import {
     make_app_state,
@@ -2646,31 +2646,23 @@ describe("editing a scheduled message", () => {
     });
 
     const tomorrow_at_four = new Date(2026, 11, 2, 16).getTime() / 1000;
-    const tomorrow_at_nine = new Date(2026, 11, 2, 9).getTime() / 1000;
+    const channel_message = make_scheduled_message({
+        scheduled_message_id: 70,
+        stream_id: 9,
+        topic: "lunch",
+        content: "Pizza?",
+        scheduled_delivery_timestamp: tomorrow_at_four,
+    });
+    const direct_message = make_scheduled_message({
+        scheduled_message_id: 71,
+        type: "private",
+        user_ids: [8],
+        content: "Psst",
+        scheduled_delivery_timestamp: tomorrow_at_four,
+    });
 
-    function state_with_scheduled_messages(): AppState {
-        const state = dm_state();
-        state.scheduled_messages = {
-            70: make_scheduled_message({
-                scheduled_message_id: 70,
-                stream_id: 9,
-                topic: "lunch",
-                content: "Pizza?",
-                scheduled_delivery_timestamp: tomorrow_at_four,
-            }),
-            71: make_scheduled_message({
-                scheduled_message_id: 71,
-                type: "private",
-                user_ids: [8],
-                content: "Psst",
-                scheduled_delivery_timestamp: tomorrow_at_four,
-            }),
-        };
-        return state;
-    }
-
-    function edit(app: RenderedApp, scheduled_message_id: number): void {
-        scheduled_message_editing(app.state).request_edit(scheduled_message_id);
+    function edit(app: RenderedApp, scheduled_message: ScheduledMessage): void {
+        scheduled_message_editing(app.state).request_edit(scheduled_message);
         flush();
     }
 
@@ -2678,23 +2670,22 @@ describe("editing a scheduled message", () => {
         return container.querySelector(".compose-schedule-banner-text")?.textContent;
     }
 
-    it("opens the message in the box, and saves it with the same time", async () => {
+    it("opens the message in the box, and offers its earlier time", async () => {
         const {container, calls, app} = mount(
             {kind: "topic", channel_id: 9, topic: "lunch"},
-            {state: state_with_scheduled_messages(), open: false},
+            {state: dm_state(), open: false},
         );
-        edit(app, 70);
+        edit(app, channel_message);
         expect(is_open(container)).toBe(true);
         expect(textarea(container).value).toBe("Pizza?");
         expect(topic_input(container).value).toBe("lunch");
-        expect(banner_text(container)).toBe(
-            "You are editing a message scheduled for Dec 2, 2026 at 4:00 PM.",
-        );
+        expect(banner_text(container)).toBe("This message is no longer scheduled to be sent.");
         type(textarea(container), "Pizza at noon?");
+        const button = container.querySelector(":scope .compose-schedule-banner .action-button");
+        expect(button?.textContent).toBe("Schedule for Dec 2, 2026 at 4:00 PM");
         click(container, ".compose-schedule-banner .action-button");
         expect(calls).toContainEqual([
-            "update_scheduled_message",
-            70,
+            "schedule_message",
             {kind: "channel", channel_id: 9, topic: "lunch"},
             "Pizza at noon?",
             tomorrow_at_four,
@@ -2704,50 +2695,29 @@ describe("editing a scheduled message", () => {
         expect(banner_text(container)).toContain(
             "Your message has been scheduled for Dec 2, 2026 at 4:00 PM.",
         );
-        // Scheduling again makes a new message.
-        type(textarea(container), "Another");
-        click(container, ".compose-send-hint");
-        click(container, '[role="menuitem"]');
-        click(container, '[data-send-later-option="tomorrow_nine_am"]');
-        expect(calls.filter((call) => call[0] === "schedule_message")).toHaveLength(1);
     });
 
-    it("reschedules the message from the send menu", () => {
-        const {container, calls, app} = mount(
-            {kind: "dm", user_ids: [8]},
-            {state: state_with_scheduled_messages()},
-        );
-        edit(app, 71);
+    it("offers the earlier time in the send menu, also without the banner", () => {
+        const {container, app} = mount({kind: "dm", user_ids: [8]}, {state: dm_state()});
+        edit(app, direct_message);
         expect(textarea(container).value).toBe("Psst");
+        click(container, ".compose-schedule-banner-dismiss");
+        expect(container.querySelector(".compose-schedule-banner")).toBeNull();
         click(container, ".compose-send-hint");
         const labels = [...container.querySelectorAll('[role="menuitem"]')].map(
             (item) => item.textContent,
         );
         expect(labels).toContain("Schedule for Dec 2, 2026 at 4:00 PM");
-        click(container, '[role="menuitem"]');
-        click(container, '[data-send-later-option="tomorrow_nine_am"]');
-        expect(calls).toContainEqual([
-            "update_scheduled_message",
-            71,
-            {kind: "dm", user_ids: [8]},
-            "Psst",
-            tomorrow_at_nine,
-        ]);
     });
 
-    it("sends the message now, deleting the scheduled one", async () => {
+    it("sends the message as a new one", async () => {
         const {container, calls, app} = mount(
             {kind: "topic", channel_id: 9, topic: "lunch"},
-            {state: state_with_scheduled_messages()},
+            {state: dm_state()},
         );
-        edit(app, 70);
+        edit(app, channel_message);
         click(container, ".compose-send-button");
         await settle();
-        const names = calls.map((call) => call[0]);
-        expect(names.indexOf("delete_scheduled_message")).toBeLessThan(
-            names.indexOf("send_message"),
-        );
-        expect(calls).toContainEqual(["delete_scheduled_message", 70]);
         expect(calls).toContainEqual([
             "send_message",
             {kind: "channel", channel_id: 9, topic: "lunch"},
@@ -2756,39 +2726,14 @@ describe("editing a scheduled message", () => {
         expect(container.querySelector(".compose-schedule-banner")).toBeNull();
     });
 
-    it("says when the message is no longer scheduled", () => {
+    it("forgets the earlier time when the box closes", () => {
         const {container, app} = mount(
             {kind: "topic", channel_id: 9, topic: "lunch"},
-            {state: state_with_scheduled_messages()},
+            {state: dm_state()},
         );
-        edit(app, 70);
-        app.update((draft) => {
-            delete draft.scheduled_messages[70];
-        });
-        expect(banner_text(container)).toBe("This message is no longer scheduled to be sent.");
-        expect(textarea(container).value).toBe("Pizza?");
-    });
-
-    it("ends editing when the box closes", () => {
-        const {container, calls, app} = mount(
-            {kind: "topic", channel_id: 9, topic: "lunch"},
-            {state: state_with_scheduled_messages()},
-        );
-        edit(app, 70);
+        edit(app, channel_message);
         click(container, ".compose-close-button");
         click(container, ".compose-reply-button");
         expect(container.querySelector(".compose-schedule-banner")).toBeNull();
-        type(textarea(container), "New");
-        click(container, ".compose-send-button");
-        expect(calls.filter((call) => call[0] === "delete_scheduled_message")).toEqual([]);
-    });
-
-    it("ignores a request for a message that is gone", () => {
-        const {container, app} = mount(
-            {kind: "topic", channel_id: 9, topic: "lunch"},
-            {state: state_with_scheduled_messages(), open: false},
-        );
-        edit(app, 404);
-        expect(is_open(container)).toBe(false);
     });
 });

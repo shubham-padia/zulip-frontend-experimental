@@ -964,13 +964,6 @@ export type AppActions = {
         content: string,
         scheduled_delivery_timestamp: number,
     ) => Promise<number>;
-    // Changes a scheduled message's recipient, content and time.
-    update_scheduled_message: (
-        scheduled_message_id: number,
-        to: MessageRecipient,
-        content: string,
-        scheduled_delivery_timestamp: number,
-    ) => Promise<void>;
     delete_scheduled_message: (scheduled_message_id: number) => Promise<void>;
     // Schedules a reminder about a message, and returns its id. The
     // server's event adds it to the state.

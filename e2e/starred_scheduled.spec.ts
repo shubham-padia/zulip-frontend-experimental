@@ -63,9 +63,9 @@ test("schedules, edits and deletes a scheduled message", async ({page, me}) => {
     await card.locator(".scheduled-message-body").click();
     await expect(page).toHaveURL(/\/topic\//);
     await expect(field).toHaveValue("See you tomorrow.");
-    await expect(banner).toContainText("You are editing a message scheduled for");
+    await expect(banner).toContainText("This message is no longer scheduled to be sent.");
     await field.fill("See you tomorrow at nine.");
-    await banner.getByRole("button", {name: "Save"}).click();
+    await banner.getByRole("button", {name: /^Schedule for/u}).click();
     await expect(banner).toContainText("Your message has been scheduled for");
     await expect
         .poll(async () => (await get_scheduled_messages(me)).map((message) => message.content))

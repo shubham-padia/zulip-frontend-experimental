@@ -576,11 +576,6 @@ export function ComposeBox(props: {
             return;
         }
         const sent_to = banner_recipient();
-        // Without a scheduled message, sending does not wait, so that the
-        // message shows at once.
-        if (scheduling.is_editing() && !(await scheduling.unschedule_edited())) {
-            return;
-        }
         scheduling.forget();
 
         const message_content = content_to_send(typed);
@@ -649,7 +644,6 @@ export function ComposeBox(props: {
     // As Zulip's "Save draft and start a new message".
     function start_new_message(): void {
         compose.start_new_message();
-        // The draft is no longer the scheduled message.
         scheduling.forget();
         preview.hide();
         update_typing(undefined);
