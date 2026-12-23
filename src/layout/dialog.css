@@ -104,6 +104,16 @@
         padding: 2px 20px 18px;
         overflow-y: auto;
         font-size: calc(var(--scaled-px) * 14);
+        /* A line at the bottom while there is more to scroll to: at the
+           end of the content, its background comes to lie over it. */
+        background:
+            linear-gradient(
+                    var(--color-background-dialog),
+                    var(--color-background-dialog)
+                )
+                bottom / 100% 2px no-repeat local,
+            linear-gradient(var(--color-line), var(--color-line)) bottom / 100%
+                1px no-repeat scroll;
 
         .dialog-form > & {
             padding-bottom: 6px;
