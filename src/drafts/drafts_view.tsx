@@ -599,7 +599,7 @@ export function DraftsView(props: {
                             {$t({defaultMessage: "Select all drafts"})}
                         </button>
                         <Button
-                            variant="danger"
+                            variant="danger-outline"
                             size="small"
                             class="drafts-delete-selected-button"
                             disabled={selected_ids().length === 0}

@@ -79,7 +79,8 @@
     color: var(--color-text-message-default);
     background-color: var(--color-background-control);
     border: 1px solid var(--color-line-strong);
-    border-radius: 99px;
+    border-radius: var(--border-radius-button);
+    box-shadow: var(--box-shadow-control);
     transition:
         background-color 150ms,
         border-color 150ms,
@@ -99,7 +100,7 @@
     box-sizing: border-box;
     width: calc(var(--scaled-px) * 14);
     height: calc(var(--scaled-px) * 14);
-    border: 1.5px solid currentcolor;
+    border: 1px solid var(--color-text-faint);
     border-radius: 4px;
 
     [aria-checked="true"] > & {
