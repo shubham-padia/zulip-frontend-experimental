@@ -21,7 +21,6 @@
         var(--scaled-px) * 14 * var(--base-line-height-unitless) + 2 *
             var(--left-sidebar-row-padding-block)
     );
-    --color-selected-row: hsl(221deg 67% 94%);
 
     /* Rows as tall as a finger needs. */
     @media (hover: none) {
@@ -131,7 +130,7 @@
     inset-inline: 8px;
     height: 0;
     border-radius: var(--border-radius-row);
-    background-color: var(--color-selected-row);
+    background-color: var(--color-background-selected-row);
     box-shadow: 0 1px 3px hsl(0deg 0% 0% / 28%);
     opacity: 0;
     pointer-events: none;
@@ -392,22 +391,22 @@
 /* The current row, on the light chip, which the glide puts behind it,
    and the buttons over its end. */
 .left-sidebar-item.is-active > :not(.topic-list) {
-    --color-text-default: hsl(228deg 10% 10%);
-    --color-text-muted: hsl(225deg 9% 27%);
+    --color-text-default: var(--color-text-selected-row);
+    --color-text-muted: hsl(223deg 30% 36%);
     --color-text-sidebar-row: var(--color-text-default);
     --color-mention-text: hsl(36deg 100% 23%);
     --color-unread-count: var(--color-text-default);
     --color-unread-count-muted: var(--color-text-muted);
     --color-background-quiet-hover: hsl(222deg 40% 20% / 7%);
     --color-background-quiet-pressed: hsl(222deg 40% 20% / 13%);
-    --color-icon-behind: var(--color-selected-row);
+    --color-icon-behind: var(--color-background-selected-row);
 
     color-scheme: light;
 }
 
 .left-sidebar-item.is-active > .left-sidebar-row {
     color: var(--color-text-default);
-    font-weight: 500;
+    font-weight: 600;
 }
 
 /* Every row's icon has the same box, so that they share one center line,
@@ -472,6 +471,8 @@
 .unread-count {
     user-select: none;
     flex: none;
+    /* Puts its smaller digits on the name's baseline. */
+    margin-block-start: calc(var(--scaled-px) * 1.5);
     margin-inline-start: auto;
     min-width: calc(var(--scaled-px) * 20);
     height: calc(var(--scaled-px) * 18);
@@ -825,7 +826,7 @@
 /* The zoomed list has no glide chip: its current row and the row
    under the keyboard cursor wear the chip themselves. */
 .left-sidebar-zoomed-scroll .dm-item.is-active > .left-sidebar-row {
-    background-color: var(--color-selected-row);
+    background-color: var(--color-background-selected-row);
 }
 
 .left-sidebar-zoomed-scroll .dm-item.is-highlighted > .left-sidebar-row,
