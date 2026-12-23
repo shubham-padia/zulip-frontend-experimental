@@ -11,6 +11,7 @@ import {is_edited, is_moved} from "../message_edit_history/edit_history.ts";
 import {MessageEditNotice} from "../message_edit_history/message_edit_notice.tsx";
 import {message_hash} from "../message_link.ts";
 import {is_user_muted} from "../muted_users.ts";
+import {is_sheet_mode} from "../popovers/popover_sheet.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {MessageReminders} from "../reminders/message_reminders.tsx";
 import {RenderedContent} from "../rendered_markdown/rendered_content.tsx";
@@ -207,9 +208,12 @@ export function MessageRow(props: {
     // As Zulip's view_user_card_tooltip, with the U shortcut.
     const card_tooltip = create_tooltip({placement: "top", delay_ms: LONG_HOVER_DELAY_MS});
     const message_actions = use_message_actions();
+    // On a phone, they are sheets with what the controls offer, so the
+    // controls stay hidden behind them.
     const popover_open = (): boolean =>
-        message_actions?.menu()?.message_id === props.message.id ||
-        message_actions?.reaction_picker()?.message_id === props.message.id;
+        !is_sheet_mode() &&
+        (message_actions?.menu()?.message_id === props.message.id ||
+            message_actions?.reaction_picker()?.message_id === props.message.id);
     const editing = createMemo(() => message_actions?.edit_mode(props.message.id));
     const [just_edited, set_just_edited] = createSignal(false);
     createEffect(

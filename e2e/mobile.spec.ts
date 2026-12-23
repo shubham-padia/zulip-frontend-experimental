@@ -41,6 +41,22 @@ async function long_press(
     await cdp.detach();
 }
 
+// Pulls a sheet down by its top, over most of its height.
+async function swipe_down(page: Page, sheet: Locator): Promise<void> {
+    const box = (await sheet.boundingBox())!;
+    const point = {x: box.x + box.width / 2, y: box.y + 20};
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [point]});
+    for (const part of [0.1, 0.3, 0.6]) {
+        await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{x: point.x, y: point.y + box.height * part}],
+        });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
+    await cdp.detach();
+}
+
 // A sheet lies along the bottom of the window, across its width.
 async function expect_sheet(page: Page, sheet: Locator): Promise<void> {
     await expect(sheet).toHaveClass(/\bpopover-sheet\b/);
@@ -57,7 +73,7 @@ async function expect_sheet(page: Page, sheet: Locator): Promise<void> {
     await expect(page.locator(".popover-sheet-scrim")).toBeVisible();
 }
 
-test("a tap shows a message's controls, and a long press opens its menu", async ({
+test("a long press opens a message's actions as a sheet, a tap does not", async ({
     page,
     me,
     othello,
@@ -67,21 +83,16 @@ test("a tap shows a message's controls, and a long press opens its menu", async 
     await open_topic(page, me, topic);
     const row = page.locator(`.message-feed .message-row[data-message-id="${message_id}"]`);
     const body = row.locator(".message-body");
-    // The controls fade in and out, rather than leave the layout.
     const control = row.locator(".message-control-menu");
     await expect(body).toHaveText("Hold me.");
     await expect(control).toHaveCSS("opacity", "0");
 
-    await body.tap();
-    await expect(row).toHaveClass(/\bmessage-row-touch-controls\b/);
-    await expect(control).toHaveCSS("opacity", "1");
-    await body.tap();
-    await expect(row).not.toHaveClass(/\bmessage-row-touch-controls\b/);
-    await expect(control).toHaveCSS("opacity", "0");
-
-    await long_press(page, body);
     const menu = page.locator(".message-menu");
+    await body.tap();
+    await long_press(page, body);
     await expect(menu).toBeVisible();
+    // The sheet has all of the controls, which stay hidden behind it.
+    await expect(control).toHaveCSS("opacity", "0");
     await expect_sheet(page, menu);
     // Lifting the finger does not choose the item under it.
     await expect(menu).toBeVisible();
@@ -90,6 +101,24 @@ test("a tap shows a message's controls, and a long press opens its menu", async 
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(page.locator(".popover-sheet-scrim")).toHaveCount(0);
+
+    // A tap on an emoji reacts, and a second one takes it back.
+    const reaction = row.locator(".message-reaction");
+    const thumbs_up = menu.getByRole("menuitemcheckbox", {name: "+1"});
+    await long_press(page, body);
+    await thumbs_up.tap();
+    await expect(menu).toBeHidden();
+    await expect(reaction).toHaveCount(1);
+    await long_press(page, row.locator(".message-content"));
+    await expect(thumbs_up).toBeChecked();
+    await thumbs_up.tap();
+    await expect(reaction).toHaveCount(0);
+
+    // The sheet follows a finger that pulls it down.
+    await long_press(page, body);
+    await expect_sheet(page, menu);
+    await swipe_down(page, menu);
+    await expect(menu).toBeHidden();
 });
 
 test("the You tab opens help as a sheet, which a tap outside closes", async ({page}) => {
@@ -249,8 +278,7 @@ test("the edit form's buttons fit on one line", async ({page, me}) => {
     const topic = unique_topic("edit phone");
     await send_channel_message(me, {channel: CHANNEL, topic}, "Typo hree.");
     await open_topic(page, me, topic);
-    await page.locator(".message-row .message-content").tap();
-    await page.locator(".message-control-menu").tap();
+    await long_press(page, page.locator(".message-row .message-content"));
     await page.getByRole("menuitem", {name: "Edit message"}).tap();
     const buttons = page.locator(".message-edit-buttons");
     await expect(buttons.getByRole("button", {name: "Save"})).toBeVisible();

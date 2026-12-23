@@ -11,6 +11,7 @@ import {Portal} from "@solidjs/web";
 import {For, Match, Show, Switch, createEffect, createMemo, flush, untrack} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import {create_media_query} from "../layout/media_query.ts";
 import {message_condense} from "../message_feed/condense.ts";
 import type {PopoverAnchor} from "../popovers/popover.tsx";
 import {
@@ -27,7 +28,11 @@ import type {Message} from "../state/types.ts";
 import type {MenuPoint, MenuView, MessageActions} from "./message_actions.ts";
 import {hides_first_control} from "./message_controls.tsx";
 import {menu_items} from "./message_menu_items.tsx";
+import {MessageSheet} from "./message_sheet.tsx";
 import {ReactionPicker} from "./reaction_picker.tsx";
+
+// Where popovers are sheets, as in popover_sheet.ts.
+const PHONE_QUERY = "(width < 768px)";
 
 // The element a popover of the message opens by: the control it
 // opened from, else the message's control of that kind, else the
@@ -57,8 +62,16 @@ function MenuContent(props: {
     const groups = createMemo(() =>
         menu_items(props.message, app.state, props.message_actions, condense),
     );
+    const is_phone = create_media_query(() => PHONE_QUERY);
     return (
         <Switch>
+            <Match when={props.view.kind === "items" && is_phone()}>
+                <MessageSheet
+                    message={props.message}
+                    groups={groups()}
+                    message_actions={props.message_actions}
+                />
+            </Match>
             <Match when={props.view.kind === "items"}>
                 {/* Kept by position: a change to the message, such as an
                     edit, builds the groups anew, and must not take the

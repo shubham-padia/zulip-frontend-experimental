@@ -105,6 +105,24 @@ export function find_emoji(data: EmojiData | undefined, name: string): EmojiDict
     return data.emojis_by_name.values().find((candidate) => candidate.aliases.includes(name));
 }
 
+// Whether the user already reacted to the message with an emoji, as the
+// web app's reaction picker marks them. Follows the message.
+export function create_has_reacted(message_id: () => number): (emoji: EmojiDict) => boolean {
+    const {state} = use_app();
+    const reacted_keys = createMemo(
+        () =>
+            new Set(
+                (state.messages[message_id()]?.reactions ?? [])
+                    .filter((reaction) => reaction.user_id === state.current_user_id)
+                    .map((reaction) => `${reaction.reaction_type},${reaction.emoji_code}`),
+            ),
+    );
+    return (emoji) => {
+        const {reaction_type, emoji_code} = emoji_reaction_details(emoji);
+        return reacted_keys().has(`${reaction_type},${emoji_code}`);
+    };
+}
+
 export function ReactionPicker(props: {
     message_id: number;
     anchor: HTMLElement;
@@ -112,20 +130,7 @@ export function ReactionPicker(props: {
 }): JSX.Element {
     const {state} = use_app();
     const emoji_data = use_emoji_data(state);
-    // As the web app's reaction picker, the emoji the user already
-    // reacted with are marked, and update as the user picks.
-    const reacted_keys = createMemo(
-        () =>
-            new Set(
-                (state.messages[props.message_id]?.reactions ?? [])
-                    .filter((reaction) => reaction.user_id === state.current_user_id)
-                    .map((reaction) => `${reaction.reaction_type},${reaction.emoji_code}`),
-            ),
-    );
-    const has_reacted = (emoji: EmojiDict): boolean => {
-        const {reaction_type, emoji_code} = emoji_reaction_details(emoji);
-        return reacted_keys().has(`${reaction_type},${emoji_code}`);
-    };
+    const has_reacted = create_has_reacted(() => props.message_id);
     let popover: HTMLDivElement | undefined;
     const close = (focus_anchor: boolean): void => {
         props.message_actions.close_reaction_picker();
