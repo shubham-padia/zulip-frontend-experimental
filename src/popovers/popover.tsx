@@ -156,6 +156,9 @@ export function Popover(props: {
     // Whether a key, such as the shortcut that opened the popover,
     // closes it as Esc does.
     closes_on_key?: (event: KeyboardEvent) => boolean;
+    // Moves the focus once closed, for a popover that did not open from
+    // its anchor.
+    return_focus?: (() => void) | undefined;
     children: JSX.Element;
 }): JSX.Element {
     let popover: HTMLDivElement | undefined;
@@ -192,7 +195,7 @@ export function Popover(props: {
     }
 
     function close(reason: PopoverCloseReason): void {
-        const anchor = props.anchor;
+        const {anchor, return_focus} = props;
         // An item may have moved focus on purpose, such as to the
         // compose box, which keeps it.
         const active = document.activeElement;
@@ -202,12 +205,12 @@ export function Popover(props: {
             active !== document.body &&
             popover?.contains(active) !== true;
         props.on_close(reason);
-        if (
-            reason !== "outside" &&
-            !focus_moved_away &&
-            anchor instanceof HTMLElement &&
-            anchor.isConnected
-        ) {
+        if (reason === "outside" || focus_moved_away) {
+            return;
+        }
+        if (return_focus !== undefined) {
+            return_focus();
+        } else if (anchor instanceof HTMLElement && anchor.isConnected) {
             anchor.focus({preventScroll: true});
         }
     }

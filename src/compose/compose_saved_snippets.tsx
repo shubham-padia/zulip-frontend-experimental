@@ -165,6 +165,8 @@ export function create_saved_snippets_tool(options: {
                             role="dialog"
                             class="saved-snippets-popover"
                             on_close={close_list}
+                            // Its keys open it from the message.
+                            return_focus={opened_by_keyboard() ? options.focus : undefined}
                         >
                             <SavedSnippetsList
                                 snippets={shown()}
