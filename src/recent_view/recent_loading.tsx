@@ -12,7 +12,7 @@ const NAME_WIDTHS: readonly string[] = ["46%", "62%", "38%", "54%", "70%", "42%"
 
 export function RecentLoading(): JSX.Element {
     return (
-        <div class="loading-placeholder" aria-hidden="true">
+        <div class="recent-table loading-placeholder" aria-hidden="true">
             <For each={NAME_WIDTHS}>
                 {(width) => (
                     <div class="recent-loading-row recent-grid loading-placeholder-item">
