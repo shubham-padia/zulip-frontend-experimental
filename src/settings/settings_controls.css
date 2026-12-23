@@ -394,7 +394,8 @@
 
     & > .settings-field {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        /* The name keeps a third, so that wide controls wrap. */
+        grid-template-columns: minmax(33%, 1fr) minmax(0, auto);
         align-items: center;
         min-height: calc(var(--scaled-px) * 54);
         column-gap: 24px;
