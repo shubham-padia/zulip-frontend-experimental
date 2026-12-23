@@ -16,6 +16,11 @@ test("links to a renamed topic and a moved message still lead to them", async ({
         {channel: CHANNEL, topic: old_topic},
         "Moved along.",
     );
+    // The server may keep a message under its old topic that is moved
+    // before it is done sending it, so this waits until the message shows.
+    await open_topic(page, me, old_topic);
+    await expect(page.locator(".message-row")).toContainText("Moved along.");
+    await page.goto("about:blank");
     await move_messages(me, message_id, new_topic);
     const channel_id = await get_channel_id(me, CHANNEL);
     const old_link = `/#narrow/channel/${channel_id}-${CHANNEL}/topic/${encodeURIComponent(old_topic)}`;
