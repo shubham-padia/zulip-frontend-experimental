@@ -35,7 +35,7 @@
 .org-list-code {
     padding: 1px 4px;
     border-radius: 4px;
-    background-color: var(--color-background-settings-table-zebra);
+    background-color: var(--color-background-quiet-hover);
     font-family: var(--font-family-mono);
     font-size: 0.9em;
     overflow-wrap: anywhere;
@@ -56,15 +56,15 @@
     line-height: 1.6154;
 }
 
-/* Patterns and URL templates in tables are code, which the redesign
-   breaks anywhere instead of wrapping awkwardly at slashes, hyphens
-   and braces. */
+/* Patterns and URL templates in tables are code, which breaks
+   anywhere instead of wrapping awkwardly at slashes, hyphens and
+   braces. */
 .settings-table-cell .org-list-monospace {
     word-break: break-all;
 }
 
 .org-list-help-link {
-    color: var(--color-accent-settings);
+    color: var(--color-accent-text);
     text-decoration: none;
 }
 
@@ -72,14 +72,14 @@
     text-decoration: underline;
 }
 
-/* An example of the values to enter, as the redesign's card. */
+/* An example of the values to enter. */
 .org-list-example-card {
     box-sizing: border-box;
     max-width: 34em;
     margin-bottom: 16px;
-    border: 1px solid var(--color-border-settings-table);
+    border: 1px solid var(--color-line);
     border-radius: 8px;
-    background-color: var(--color-background-settings-table-zebra);
+    background-color: var(--color-background-quiet-hover);
 }
 
 .org-list-example-heading {
@@ -99,18 +99,18 @@
     gap: 4px 8px;
     align-items: baseline;
     padding: 8px 12px;
-    font-size: var(--base-font-size-px);
+    font-size: calc(var(--scaled-px) * 14);
     line-height: 1.4667;
 }
 
 .org-list-example-row + .org-list-example-row {
-    border-top: 1px solid var(--color-border-settings-table);
+    border-top: 1px solid var(--color-line);
 }
 
 .org-list-example-heading + .org-list-example-rows .org-list-example-row {
     padding: 2px 14px;
     border-top: 0;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .org-list-example-heading
@@ -129,7 +129,7 @@
 }
 
 /* Within a section's intro, the example is a plain list of label
-   and value pairs, as the redesign's section lead. */
+   and value pairs. */
 .org-list-example-card.settings-list-intro-part
     .org-list-example-rows
     .org-list-example-row {
@@ -138,11 +138,11 @@
 }
 
 .org-list-example-card.settings-list-intro-part {
-    max-width: calc(var(--base-font-size-px) * 50.6667);
+    max-width: calc(var(--scaled-px) * 760);
     margin: 0;
-    border-width: 0 1px;
+    border: 0;
     border-radius: 0;
-    background-color: var(--color-background-settings-list-intro);
+    background-color: var(--color-background-quiet-hover);
 }
 
 .org-list-monospace-input.settings-text-input {

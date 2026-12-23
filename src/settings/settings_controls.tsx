@@ -1,6 +1,6 @@
-// The building blocks of settings sections, in the look of the
-// "Tidy" settings redesign: subsections with a title, fields with a
-// label and description, and the controls in them. They follow
+// The building blocks of settings sections: subsections with a title,
+// fields with a label and description, and the controls in them. They
+// follow
 // zulip/zulip's settings templates (Apache-2.0), such as
 // web/templates/settings/settings_checkbox.hbs and
 // dropdown_options_widget.hbs.
@@ -12,7 +12,6 @@
 
 import "../controls/field.css";
 import "./settings_controls.css";
-import "./settings_theme.css";
 
 import type {JSX} from "@solidjs/web";
 import {
@@ -458,49 +457,27 @@ export function SettingsSelect(props: {
     const own_id = createUniqueId();
     const id = (): string => props.id ?? own_id;
     return (
-        <span class="settings-select-wrapper">
-            <select
-                id={id()}
-                class={["settings-select", props.class]}
-                disabled={props.disabled}
-                aria-label={props.label}
-                data-tooltip={props.tooltip}
-                aria-labelledby={
-                    props.subject_id === undefined ? undefined : `${id()} ${props.subject_id}`
-                }
-                onChange={(event) => {
-                    props.on_change(event.currentTarget.value);
-                }}
-            >
-                <For each={props.options}>
-                    {(option) => (
-                        <option value={option.value} selected={option.value === props.value}>
-                            {option.label}
-                        </option>
-                    )}
-                </For>
-            </select>
-            <SelectChevronIcon class="settings-select-chevron" />
-        </span>
-    );
-}
-
-// The redesign's up/down chevron of a dropdown, drawn inline rather
-// than as a background image, so that it takes the theme's color.
-export function SelectChevronIcon(props: {class: string}): JSX.Element {
-    return (
-        <svg
-            class={props.class}
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <select
+            id={id()}
+            class={["field-input settings-select", props.class]}
+            disabled={props.disabled}
+            aria-label={props.label}
+            data-tooltip={props.tooltip}
+            aria-labelledby={
+                props.subject_id === undefined ? undefined : `${id()} ${props.subject_id}`
+            }
+            onChange={(event) => {
+                props.on_change(event.currentTarget.value);
+            }}
         >
-            <path d="M5 6.25 8 3.25l3 3M5 9.75l3 3 3-3" />
-        </svg>
+            <For each={props.options}>
+                {(option) => (
+                    <option value={option.value} selected={option.value === props.value}>
+                        {option.label}
+                    </option>
+                )}
+            </For>
+        </select>
     );
 }
 
@@ -577,7 +554,7 @@ export function SettingsTextInput(props: {
             }}
             id={props.id}
             type={props.type ?? "text"}
-            class={["settings-text-input", props.class]}
+            class={["field-input settings-text-input", props.class]}
             value={props.value}
             placeholder={props.placeholder}
             maxlength={props.maxlength}
@@ -637,7 +614,7 @@ export function SettingsTextarea(props: {
                 props.ref?.(element);
             }}
             id={props.id}
-            class={["settings-textarea", props.class]}
+            class={["field-input settings-textarea", props.class]}
             value={props.value}
             maxlength={props.maxlength}
             disabled={props.disabled}

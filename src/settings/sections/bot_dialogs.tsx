@@ -506,7 +506,7 @@ export function ApiKeyDialog(props: {bot: User; on_close: () => void}): JSX.Elem
                     <input
                         id={id}
                         type="text"
-                        class="settings-text-input settings-api-key-input"
+                        class="field-input settings-text-input settings-api-key-input"
                         value={api_key() ?? ""}
                         readonly
                     />

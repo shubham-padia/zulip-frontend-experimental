@@ -1,15 +1,8 @@
 /* The personal settings lists: bots, alert words, uploaded files,
-   topics and muted users, as the redesign's settings.css. */
-
-:root {
-    --color-background-settings-input-suffix: light-dark(
-        hsl(240deg 10% 96%),
-        hsl(0deg 0% 100% / 6%)
-    );
-}
+   topics and muted users. */
 
 .settings-personal-list-link {
-    color: var(--color-accent-settings);
+    color: var(--color-accent-text);
     text-decoration: none;
 }
 
@@ -25,7 +18,7 @@
 
 .settings-personal-list-loading {
     margin: 0;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .settings-table-header-cell.settings-table-actions-header {
@@ -40,7 +33,7 @@
     font-style: italic;
 }
 
-/* As the redesign, long names wrap, but not below a readable width. */
+/* Long names wrap, but not below a readable width. */
 .settings-table-cell-wrap.settings-user-topic-channel {
     min-width: calc(6em + 24px);
 }
@@ -60,9 +53,31 @@
     white-space: pre-wrap;
 }
 
+@container app (width < 62em) {
+    .settings-table .settings-user-topic-select {
+        width: calc(var(--scaled-px) * 140);
+    }
+
+    .settings-table-cell-wrap.settings-user-topic-channel {
+        min-width: calc(5em + 24px);
+    }
+
+    .settings-table-cell-wrap.settings-user-topic-name {
+        min-width: calc(7em + 24px);
+    }
+}
+
 @container app (width < 38.4em) {
     .settings-table .settings-user-topic-select {
-        width: calc(var(--base-font-size-px) * 9.6667);
+        width: calc(var(--scaled-px) * 128);
+    }
+
+    .settings-table-cell-wrap.settings-user-topic-channel {
+        min-width: calc(5em + 14px);
+    }
+
+    .settings-table-cell-wrap.settings-user-topic-name {
+        min-width: calc(7em + 14px);
     }
 }
 
@@ -127,19 +142,19 @@
     display: flex;
     align-items: center;
     padding: 0 10px;
-    border: 1px solid var(--color-border-settings-field);
+    border: 1px solid var(--color-line-strong);
     border-inline-start: 0;
-    border-start-end-radius: 6px;
-    border-end-end-radius: 6px;
-    background-color: var(--color-background-settings-input-suffix);
-    color: var(--color-text-settings-muted);
+    border-start-end-radius: var(--border-radius-button);
+    border-end-end-radius: var(--border-radius-button);
+    background-color: var(--color-background-quiet-hover);
+    color: var(--color-text-muted);
     white-space: nowrap;
 }
 
 .settings-field-hint {
     display: block;
     margin-top: 4px;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
 }
@@ -153,7 +168,7 @@
 
 .settings-avatar-optional .settings-field-hint {
     margin: 0;
-    font-size: var(--base-font-size-px);
+    font-size: calc(var(--scaled-px) * 14);
 }
 
 .settings-avatar-picker {
@@ -173,7 +188,7 @@
 .settings-avatar-picker-file-name {
     min-width: 0;
     overflow: hidden;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -182,7 +197,7 @@
 .settings-avatar-picker-error {
     flex-basis: 100%;
     margin: 0;
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
     font-size: calc(var(--scaled-px) * 13);
 }
 
@@ -206,14 +221,10 @@
     min-width: 0;
 }
 
-.settings-text-input:read-only {
-    color: var(--color-text-settings-muted);
-}
-
 .settings-dialog-text {
     margin: 0 0 12px;
 }
 
 .settings-text-failed {
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
 }

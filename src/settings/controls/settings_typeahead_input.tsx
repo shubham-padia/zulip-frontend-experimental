@@ -1,6 +1,7 @@
 // A settings text field that suggests values while the user types, or
 // after a click, and takes any other text too.
 
+import "../../controls/field.css";
 import "./settings_typeahead_input.css";
 
 import type {JSX} from "@solidjs/web";
@@ -39,7 +40,7 @@ export function SettingsTypeaheadInput(props: {
             <input
                 id={props.id}
                 type="text"
-                class={["settings-text-input", props.class]}
+                class={["field-input settings-text-input", props.class]}
                 role="combobox"
                 aria-autocomplete="list"
                 aria-controls={list_id}

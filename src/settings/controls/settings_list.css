@@ -1,30 +1,18 @@
-/* Settings lists, as the redesign's settings_panel_list_header and
-   its intro text. */
-
-:root {
-    --color-background-settings-list-intro: light-dark(
-        hsl(230deg 25% 98.5%),
-        hsl(0deg 0% 100% / 4%)
-    );
-}
-
-/* A section's intro reads as one tinted card, as the redesign's
-   section lead: each run of intro paragraphs, and parts such as a
-   worked example between them, draws one box, the first paragraph in
-   the default text color and the rest as secondary text, with a
-   clear gap before the controls. */
+/* A section's intro reads as one tinted card: each run of intro
+   paragraphs, and parts such as a worked example between them, draws
+   one box, the first paragraph in the default text color and the rest
+   as secondary text, with a clear gap before the controls. */
 :is(.settings-list-intro, .settings-list-intro-part) {
     box-sizing: border-box;
-    max-width: calc(var(--base-font-size-px) * 50.6667);
+    max-width: calc(var(--scaled-px) * 760);
     margin: 0;
     padding: 8px 16px 0;
-    border: solid var(--color-border-settings-table);
-    border-width: 0 1px;
+    border: 0;
     border-radius: 0;
-    background-color: var(--color-background-settings-list-intro);
-    color: var(--color-text-settings-muted);
-    font-size: var(--base-font-size-px);
-    line-height: 1.4667;
+    background-color: var(--color-background-quiet-hover);
+    color: var(--color-text-muted);
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.5;
     text-wrap: pretty;
 }
 
@@ -33,18 +21,16 @@
 ) {
     margin-bottom: 20px;
     padding-bottom: 12px;
-    border-bottom-width: 1px;
-    border-end-start-radius: 8px;
-    border-end-end-radius: 8px;
+    border-end-start-radius: 10px;
+    border-end-end-radius: 10px;
 }
 
 .settings-list-intro:not(
     :is(.settings-list-intro, .settings-list-intro-part) + .settings-list-intro
 ) {
     padding-top: 12px;
-    border-top-width: 1px;
-    border-start-start-radius: 8px;
-    border-start-end-radius: 8px;
+    border-start-start-radius: 10px;
+    border-start-end-radius: 10px;
     color: var(--color-text-default);
 }
 

@@ -8,7 +8,7 @@
 
 .emoji-settings-override-warning {
     display: inline-flex;
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
 }
 
 .emoji-settings-override-icon {
@@ -45,9 +45,9 @@
     justify-content: center;
     width: calc(var(--scaled-px) * 56);
     height: calc(var(--scaled-px) * 56);
-    border: 1px dashed var(--color-border-settings-field);
+    border: 1px dashed var(--color-line-strong);
     border-radius: 8px;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
 }
 
 .emoji-upload-placeholder {
@@ -76,13 +76,13 @@
 
 .emoji-upload-file-name {
     overflow: hidden;
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 13);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .emoji-upload-error {
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
     font-size: calc(var(--scaled-px) * 13);
 }

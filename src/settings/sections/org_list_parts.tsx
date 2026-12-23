@@ -7,7 +7,7 @@ import {$t} from "../../i18n.ts";
 import {use_server_page_url} from "../../routing/server_page_url.ts";
 import {TaggedText} from "../controls/settings_list.tsx";
 
-// An example of the values to enter, as the redesign's card of label
+// An example of the values to enter, as a card of label
 // and code pairs, with an optional sentence above them.
 export function ExampleCard(props: {
     heading?: string;

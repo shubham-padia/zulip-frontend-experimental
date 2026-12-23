@@ -95,7 +95,7 @@ export function ProfileFieldInput(props: {
                     <input
                         id={id}
                         type="date"
-                        class="settings-text-input"
+                        class="field-input settings-text-input"
                         value={props.value}
                         disabled={props.disabled}
                         onInput={(event) => {

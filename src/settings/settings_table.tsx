@@ -1,5 +1,5 @@
-// The table of a settings list, such as users, bots or linkifiers,
-// in the redesign's "soft zebra" style. Sections render the rows;
+// The table of a settings list, such as users, bots or linkifiers.
+// Sections render the rows;
 // this gives the header, the sticky header row and the empty state.
 
 import "./settings_table.css";

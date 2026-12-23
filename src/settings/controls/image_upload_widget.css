@@ -1,7 +1,6 @@
-/* The "Tidy" redesign's image_upload_widget (zulip/zulip branch
-   settings-tidy, web/styles/settings.css): an image with a hairline
-   ring; hovering darkens it and shows the action, and a round chip at
-   the top right deletes. Each use sets the size of its image. */
+/* An image with a hairline ring: hovering darkens it and shows the
+   action, and a round chip at the top right deletes. Each use sets
+   the size of its image. */
 
 :root {
     --color-border-image-upload: light-dark(
@@ -23,7 +22,7 @@
     border-radius: 10px;
     background-color: var(
         --image-upload-background,
-        var(--color-background-settings-field)
+        var(--color-background-input)
     );
     box-shadow: 0 0 0 1px var(--color-border-image-upload);
 }
@@ -69,7 +68,7 @@
 }
 
 .image-upload-button:focus-visible {
-    outline: 2px solid var(--color-border-settings-field-focus);
+    outline: var(--focus-ring-outline);
     outline-offset: -2px;
 }
 
@@ -146,7 +145,7 @@
 .image-upload-error {
     max-width: max(var(--image-upload-width), var(--scaled-px) * 160);
     margin: 8px 0 0;
-    color: var(--color-text-settings-failed);
+    color: var(--color-danger);
     font-size: calc(var(--scaled-px) * 13);
     line-height: 1.3846;
 }

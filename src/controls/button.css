@@ -1,5 +1,4 @@
-/* The app's buttons, as Frosted's .btn. They take the accent of the
-   overlay they are in; see settings_theme.css. */
+/* The app's buttons, as Frosted's .btn. */
 
 /* In a layer, so that a component's own class overrides these
    whatever the order the files load in. */

@@ -135,19 +135,11 @@
     gap: 8px;
     min-width: 0;
 
-    & .settings-select-wrapper {
+    & .settings-select {
         flex: 1 1 0;
+        width: auto;
         min-width: 0;
     }
-
-    & .settings-select {
-        width: 100%;
-        text-overflow: ellipsis;
-    }
-}
-
-.channels-overlay-toolbar :is(.settings-select, .settings-filter) {
-    font-size: calc(var(--scaled-px) * 13.5);
 }
 
 .channels-overlay-error {

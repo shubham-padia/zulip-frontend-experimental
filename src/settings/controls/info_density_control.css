@@ -12,9 +12,9 @@
     align-items: stretch;
     height: calc(var(--scaled-px) * 34);
     box-sizing: border-box;
-    border: 1px solid var(--color-border-settings-input);
+    border: 1px solid var(--color-line-strong);
     border-radius: 6px;
-    background-color: var(--color-background-settings-input);
+    background-color: var(--color-background-input);
 }
 
 .info-density-buttons-disabled {
@@ -30,18 +30,18 @@
     border: 0;
     border-radius: 5px;
     background: none;
-    color: var(--color-text-settings);
+    color: var(--color-text-default);
     cursor: pointer;
 }
 
 .info-density-button:focus-visible {
-    outline: 2px solid var(--color-border-settings-field-focus);
+    outline: var(--focus-ring-outline);
     outline-offset: -2px;
 }
 
 .info-density-button:disabled,
 .info-density-button[aria-disabled="true"] {
-    color: var(--color-text-settings-muted);
+    color: var(--color-text-muted);
     cursor: default;
     opacity: 0.6;
 }
@@ -52,7 +52,7 @@
 }
 
 .info-density-button:hover:not(:disabled, [aria-disabled="true"]) {
-    background-color: var(--color-background-settings-close-hover);
+    background-color: var(--color-background-quiet-hover);
 }
 
 .info-density-icon {

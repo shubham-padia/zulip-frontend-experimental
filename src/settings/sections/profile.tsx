@@ -76,7 +76,7 @@ function ProfileTextInput(props: {
         <input
             id={props.id}
             type={props.type}
-            class="settings-text-input"
+            class="field-input settings-text-input"
             value={props.value}
             maxlength={props.maxlength}
             disabled={props.disabled}
@@ -175,7 +175,7 @@ function ProfileFieldInput(props: {
                             <input
                                 id={id}
                                 type="date"
-                                class="settings-text-input profile-date-input"
+                                class="field-input settings-text-input profile-date-input"
                                 value={value()}
                                 disabled={!editable()}
                                 onChange={(event) => {
