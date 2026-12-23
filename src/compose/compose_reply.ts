@@ -9,7 +9,7 @@
 
 import {$t, intl} from "../i18n.ts";
 import {message_url} from "../message_link.ts";
-import {sorted_other_user_ids} from "../narrow_url.ts";
+import {sorted_other_user_ids} from "../narrow_terms.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {AppState, Message} from "../state/types.ts";

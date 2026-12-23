@@ -21,8 +21,9 @@ import {
     MoreVerticalIcon,
 } from "../icons.tsx";
 import {use_message_actions} from "../message_actions/message_actions.ts";
+import {sorted_other_user_ids} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
-import {narrow_to_hash, sorted_other_user_ids} from "../narrow_url.ts";
+import {narrow_to_hash} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self} from "../people.ts";
 import {narrow_link} from "../popovers/channel_popover.tsx";
 import {is_popover_open_from, toggle_popover} from "../popovers/popover_state.ts";
