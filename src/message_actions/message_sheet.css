@@ -3,40 +3,14 @@
 
 /* As specific as popover_sheet.css, for every page of the menu. */
 :root .message-menu.popover-sheet:popover-open {
-    --color-background-message-sheet: light-dark(
-        hsl(223deg 33% 96%),
-        hsl(223deg 28% 13%)
-    );
-    --color-message-sheet-grip: light-dark(
-        hsl(221deg 19% 80%),
-        hsl(224deg 19% 35%)
-    );
-
     max-height: 86dvh;
-    padding-block: 8px calc(26px + env(safe-area-inset-bottom));
-    padding-inline: max(12px, var(--safe-area-inline-start))
-        max(12px, var(--safe-area-inline-end));
-    background-color: var(--color-background-message-sheet);
-    border: 0;
-    border-radius: 20px 20px 0 0;
+}
 
-    /* The grip, which says that the sheet can be pulled down. */
-    &::before {
-        content: "";
-        display: block;
-        width: 36px;
-        height: 4px;
-        margin: 0 auto 11px;
-        background-color: var(--color-message-sheet-grip);
-        border-radius: 2px;
-    }
-
-    @media (forced-colors: active) {
-        border-top: 1px solid CanvasText;
-
-        &::before {
-            background-color: CanvasText;
-        }
+/* Neither is a row of a list, which a line would part from the last. */
+.message-sheet-reaction,
+.message-sheet-button {
+    &.popover-menu-item::before {
+        content: none;
     }
 }
 
@@ -82,51 +56,6 @@
 
 .message-sheet-quote-text {
     color: var(--color-text-muted);
-}
-
-.message-sheet-card {
-    padding: 0;
-    overflow: hidden;
-    background-color: var(--color-background-dialog);
-    border-radius: 12px;
-
-    & > .popover-menu-item {
-        position: relative;
-        gap: 14px;
-        min-height: max(46px, var(--scaled-px) * 46);
-        padding: 6px 14px;
-        font-size: calc(var(--scaled-px) * 16);
-        white-space: normal;
-        border-radius: 0;
-
-        /* A finger that has just held the message is over the sheet, and
-           would mark the item under it. */
-        @media (hover: none) {
-            &:hover:not(:active, :focus-visible) {
-                background: none;
-            }
-        }
-    }
-
-    /* A line from where the labels start. */
-    & > .popover-menu-item + .popover-menu-item::before {
-        content: "";
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline: calc(28px + var(--scaled-px) * 20) 0;
-        height: 1px;
-        background-color: var(--color-line);
-    }
-
-    & > .popover-menu-item > .popover-menu-item-icon {
-        width: calc(var(--scaled-px) * 20);
-        height: calc(var(--scaled-px) * 20);
-    }
-
-    & > .popover-menu-item-danger,
-    & > .popover-menu-item-danger > .popover-menu-item-icon {
-        color: light-dark(hsl(356deg 60% 47%), hsl(357deg 100% 78%));
-    }
 }
 
 .message-sheet-reactions {
