@@ -42,6 +42,8 @@ export function CreateChannelSubscribers(props: {
     on_change: (chosen: ChosenSubscribers) => void;
     // Whether the input has text that is not a pill yet.
     on_text_change: (has_text: boolean) => void;
+    // For an Enter in the empty input.
+    on_submit: () => void;
     // While the channel is created, so that the list stays as sent.
     disabled: boolean;
 }): JSX.Element {
@@ -89,6 +91,7 @@ export function CreateChannelSubscribers(props: {
                         props.on_change({...props.chosen, pills});
                     }}
                     on_text_change={props.on_text_change}
+                    on_submit={props.on_submit}
                     disabled={props.disabled}
                 />
                 <p class="create-channel-hint">
