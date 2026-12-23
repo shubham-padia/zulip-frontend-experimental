@@ -71,13 +71,22 @@ export function popover_menu_items(popover: HTMLElement): HTMLElement[] {
     return [...popover.querySelectorAll<HTMLElement>(ITEM_SELECTOR)];
 }
 
+// Where the focus starts. As in Zulip's confirm_dialog.ts, a question
+// starts at the button that confirms it.
+function first_focus(part: HTMLElement): HTMLElement | undefined {
+    return (
+        part.querySelector<HTMLElement>(":scope .popover-confirm-accept") ??
+        popover_menu_items(part)[0]
+    );
+}
+
 // After part of a popover changes, such as to ask a question, focuses
-// the first item there.
+// its first item, or the question's answer.
 export function focus_first_item(get_part: () => HTMLElement | null | undefined): void {
     queueMicrotask(() => {
         const part = get_part();
         if (part !== null && part !== undefined) {
-            popover_menu_items(part)[0]?.focus();
+            first_focus(part)?.focus();
         }
     });
 }
@@ -244,7 +253,7 @@ export function Popover(props: {
         const checked = untrack(() => props.focus_checked === true)
             ? items.find((item) => item.getAttribute("aria-checked") === "true")
             : undefined;
-        focus_popover(element, checked ?? items[0]);
+        focus_popover(element, checked ?? first_focus(element));
         const focused = document.activeElement;
         if (focused !== null && focused !== element && !shows_focus(focused)) {
             unseen_focus = focused;
@@ -255,7 +264,7 @@ export function Popover(props: {
         // drops the focus, and the next keys would be the page's.
         const items_observer = new MutationObserver(() => {
             if (element.isConnected && document.activeElement === document.body) {
-                focus_popover(element, popover_menu_items(element)[0]);
+                focus_popover(element, first_focus(element));
             }
         });
         items_observer.observe(element, {childList: true, subtree: true});
