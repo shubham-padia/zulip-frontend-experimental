@@ -151,7 +151,7 @@ function BuddyRow(props: {
     // As the web app's presence_row, the "with status" style shows
     // the user's status text under their name.
     const shown_status_text = (): string | undefined =>
-        style() === "with_status" ? state.user_status_texts[props.user_id] : undefined;
+        style() !== "compact" ? state.user_status_texts[props.user_id] : undefined;
     // As the web app's buddy list tooltips: at once, to the left of
     // the row.
     const tooltip = create_tooltip({placement: "left", delay_ms: 0});
