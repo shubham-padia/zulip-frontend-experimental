@@ -16,6 +16,7 @@ import {Button} from "../controls/button.tsx";
 import {FilterField} from "../controls/filter_field.tsx";
 import {$t} from "../i18n.ts";
 import {ChannelIcon, CloseIcon} from "../icons.tsx";
+import {create_pending_ids} from "../pending_ids.ts";
 import {CardButton} from "../popovers/card_button.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {ChannelInfo, User} from "../state/types.ts";
@@ -178,7 +179,7 @@ export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.
     const user = (): User => props.user;
     const [filter, set_filter] = createSignal("");
     const {notice, show} = create_notice();
-    const [pending, set_pending] = createSignal<ReadonlySet<number>>(new Set());
+    const removals = create_pending_ids();
     const is_me = (): boolean => user().user_id === state.current_user_id;
 
     // The channels of other users are fetched when the tab opens, and
@@ -237,18 +238,15 @@ export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.
             return;
         }
         show(undefined);
-        set_pending((current) => new Set([...current, channel.stream_id]));
-        try {
-            await (is_me()
-                ? actions.unsubscribe_from_channel(channel.stream_id)
-                : actions.unsubscribe_user(channel.stream_id, user().user_id));
-        } catch (error) {
-            show({kind: "error", text: error_text(error)});
-        } finally {
-            set_pending(
-                (current) => new Set([...current].filter((id) => id !== channel.stream_id)),
-            );
-        }
+        await removals.run(channel.stream_id, async () => {
+            try {
+                await (is_me()
+                    ? actions.unsubscribe_from_channel(channel.stream_id)
+                    : actions.unsubscribe_user(channel.stream_id, user().user_id));
+            } catch (error) {
+                show({kind: "error", text: error_text(error)});
+            }
+        });
     }
 
     async function subscribe(channel_id: number): Promise<boolean> {
@@ -329,7 +327,7 @@ export function UserChannelsTab(props: {user: User; on_close: () => void}): JSX.
                                             <RemoveButton
                                                 label={$t({defaultMessage: "Unsubscribe"})}
                                                 title={settings_only_reason(channel)}
-                                                pending={pending().has(channel.stream_id)}
+                                                pending={removals.is_pending(channel.stream_id)}
                                                 on_click={() => {
                                                     void unsubscribe(channel);
                                                 }}
@@ -366,7 +364,7 @@ export function UserGroupsTab(props: {user: User}): JSX.Element {
     const user = (): User => props.user;
     const [filter, set_filter] = createSignal("");
     const {notice, show} = create_notice();
-    const [pending, set_pending] = createSignal<ReadonlySet<number>>(new Set());
+    const removals = create_pending_ids();
     const is_me = (): boolean => user().user_id === state.current_user_id;
     const rows = createMemo(() => user_group_rows(state, user()));
     const shown = createMemo(() => rows().filter((row) => matches(row.group.name, filter())));
@@ -374,14 +372,13 @@ export function UserGroupsTab(props: {user: User}): JSX.Element {
 
     async function remove(group_id: number): Promise<void> {
         show(undefined);
-        set_pending((current) => new Set([...current, group_id]));
-        try {
-            await actions.set_user_group_member(group_id, user().user_id, false);
-        } catch (error) {
-            show({kind: "error", text: error_text(error)});
-        } finally {
-            set_pending((current) => new Set([...current].filter((id) => id !== group_id)));
-        }
+        await removals.run(group_id, async () => {
+            try {
+                await actions.set_user_group_member(group_id, user().user_id, false);
+            } catch (error) {
+                show({kind: "error", text: error_text(error)});
+            }
+        });
     }
 
     async function add(group_id: number): Promise<boolean> {
@@ -474,7 +471,7 @@ export function UserGroupsTab(props: {user: User}): JSX.Element {
                                                       )
                                             }
                                             disabled={!row.is_direct_member}
-                                            pending={pending().has(row.group.id)}
+                                            pending={removals.is_pending(row.group.id)}
                                             on_click={() => {
                                                 void remove(row.group.id);
                                             }}
