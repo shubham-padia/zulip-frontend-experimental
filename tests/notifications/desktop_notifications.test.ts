@@ -227,6 +227,7 @@ describe("create_desktop_notifications", () => {
         desktop.close_all();
         expect(api.open()).toEqual([]);
         expect(desktop.message_ids()).toEqual([]);
+        expect(on_change).toHaveBeenCalled();
         on_change.mockClear();
         desktop.close_all();
         expect(on_change).not.toHaveBeenCalled();

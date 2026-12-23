@@ -7,6 +7,7 @@ import {
     remove_all_unreads,
     remove_unread,
     set_unread_channel,
+    unread_place,
 } from "../../src/state/unread.ts";
 import type {CountDisplay} from "../../src/state/unread_counts.ts";
 import {
@@ -53,6 +54,19 @@ it("counts unread messages by channel and topic", () => {
     expect(topic_unread_count(counts, 11, "lunch")).toBe(0);
     // Unread messages that are not channel messages.
     expect(counts.direct_messages).toBe(2);
+});
+
+it("knows where unread messages are, loaded or not", () => {
+    const state = make_app_state({
+        current_user_id: 11,
+        unread_message_ids: unread(1, 2, 3),
+        unread_channel_messages: {1: {stream_id: 9, topic: "lunch"}},
+        unread_direct_messages: {2: "8,12"},
+    });
+    expect(unread_place(state, 1)).toEqual({type: "stream", stream_id: 9, topic: "lunch"});
+    expect(unread_place(state, 2)).toEqual({type: "private", recipient_ids: [8, 12, 11]});
+    // A direct message of a conversation the client does not know.
+    expect(unread_place(state, 3)).toBeUndefined();
 });
 
 it("follows the counts as messages are read, unread and moved", () => {
