@@ -2,6 +2,16 @@
 <html lang="en" dir="ltr">
     <head>
         <meta charset="utf-8" />
+        <!-- A second barrier, should a fault in the app let through HTML
+             that someone else wrote: only the app's own script files run.
+             Documents that the app opens from data: and blob: URLs are
+             bound by it too. Says nothing about pictures, styles, frames
+             and requests, which may come from sites that an administrator
+             chooses. -->
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="script-src 'self'; object-src 'none'; base-uri 'none'"
+        />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1, viewport-fit=cover"
