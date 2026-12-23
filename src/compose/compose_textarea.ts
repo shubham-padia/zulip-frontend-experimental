@@ -147,8 +147,13 @@ export function handle_page_key(
 
 // The direction of the text being written. The browser finds it from
 // the first letters, which for a quote are the word "quote", so as
-// Zulip's rtl.ts, the letters after it decide there.
-export function text_direction(text: string): "auto" | "ltr" | "rtl" {
+// Zulip's rtl.ts, the letters after it decide there. An empty field,
+// which the browser would take for left to right, shows its
+// placeholder in the direction of the app.
+export function text_direction(text: string): "auto" | "ltr" | "rtl" | undefined {
+    if (text === "") {
+        return undefined;
+    }
     if (!text.startsWith("```quote")) {
         return "auto";
     }
