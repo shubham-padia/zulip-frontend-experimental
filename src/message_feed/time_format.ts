@@ -2,7 +2,12 @@
 // web/src/timerender.ts. Formats come from Intl in the user's
 // locale.
 
-import {calendar_days_between, format_day_of_year, is_same_day} from "../dates.ts";
+import {
+    calendar_days_between,
+    format_day_of_year,
+    is_same_day,
+    time_format_options,
+} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
 import {time_zone_with_utc_offset} from "../rendered_markdown/postprocess_content.ts";
 
@@ -39,15 +44,6 @@ export function format_recipient_date(
         text = format_day_of_year(time, now);
     }
     return {text, title};
-}
-
-// As timerender.get_format_options_for_type's "time": the hour and
-// minute, in 24-hour or 12-hour time as the user's
-// twenty_four_hour_time setting says.
-export function time_format_options(twenty_four_hour_time: boolean): Intl.DateTimeFormatOptions {
-    return twenty_four_hour_time
-        ? {hourCycle: "h23", hour: "2-digit", minute: "2-digit"}
-        : {hourCycle: "h12", hour: "numeric", minute: "2-digit"};
 }
 
 // The time beside a message, such as "1:30 PM" or "13:30".

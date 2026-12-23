@@ -44,6 +44,15 @@ export function format_day_of_year(
     });
 }
 
+// As timerender.get_format_options_for_type's "time": the hour and
+// minute, in 24-hour or 12-hour time as the user's
+// twenty_four_hour_time setting says.
+export function time_format_options(twenty_four_hour_time: boolean): Intl.DateTimeFormatOptions {
+    return twenty_four_hour_time
+        ? {hourCycle: "h23", hour: "2-digit", minute: "2-digit"}
+        : {hourCycle: "h12", hour: "numeric", minute: "2-digit"};
+}
+
 // "Just now", "5 minutes ago", "Yesterday", "12 days ago" or a date,
 // as the web app's timerender.relative_time_string_from_date, which
 // has a short form of the minutes for narrow places.

@@ -4,8 +4,8 @@
 // scheduled_messages_feed_ui.ts (Apache-2.0).
 
 import type {ComposeStartOptions} from "../compose/compose_state.ts";
+import {time_format_options} from "../dates.ts";
 import {$t, intl} from "../i18n.ts";
-import {time_format_options} from "../message_feed/time_format.ts";
 import type {Narrow} from "../narrow_url.ts";
 import type {AppState, ScheduledMessage} from "../state/types.ts";
 import {array_compare, lower_same} from "../util.ts";
