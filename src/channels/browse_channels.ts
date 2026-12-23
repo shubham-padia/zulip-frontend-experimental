@@ -1,7 +1,7 @@
 // The channels the Channels overlay lists, as zulip/zulip's web/src/
 // stream_settings_ui.ts (Apache-2.0) filters and sorts them.
 
-import {find_channel, get_unsorted_subs, is_subscribed_to} from "../state/channel_info.ts";
+import {find_channel, get_unsorted_subs, is_subscribed} from "../state/channel_info.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {AppState, ChannelInfo} from "../state/types.ts";
 import {strcmp} from "../util.ts";
@@ -45,13 +45,13 @@ function sort_compare(sort: ChannelSort): (a: ChannelInfo, b: ChannelInfo) => nu
 }
 
 function in_tab(state: BrowseState, channel: ChannelInfo, tab: ChannelsTab): boolean {
-    const is_subscribed = is_subscribed_to(state, channel.stream_id);
+    const subscribed = is_subscribed(state, channel.stream_id);
     if (tab === "subscribed") {
-        return is_subscribed;
+        return subscribed;
     }
     // Channels the user may not subscribe to are only in "All".
     if (tab === "available") {
-        return !is_subscribed && can_toggle_subscription(state, channel);
+        return !subscribed && can_toggle_subscription(state, channel);
     }
     return true;
 }
@@ -157,7 +157,7 @@ export function next_shown_list(
     const subscribed_ids = new Set(
         [...Object.keys(state.channels), ...Object.keys(state.archived_channels)]
             .map(Number)
-            .filter((channel_id) => is_subscribed_to(state, channel_id)),
+            .filter((channel_id) => is_subscribed(state, channel_id)),
     );
     const tab = shown_tab(route, subscribed_ids, previous);
     const kept_ids = new Set<number>();

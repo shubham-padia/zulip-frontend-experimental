@@ -15,8 +15,7 @@ import {get_mention_syntax} from "../people.ts";
 import {
     default_code_block_language,
     get_channel_info,
-    is_subscribed_channel,
-    subscribed_channels,
+    get_unsorted_subs,
 } from "../state/channel_info.ts";
 import {get_sub_by_name} from "../state/find_by_name.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
@@ -468,20 +467,11 @@ function get_all_candidates(
         const matcher = get_stream_matcher(token);
         // As in the web app, also the channels the user could join, and
         // archived ones.
-        const channels = [
-            ...subscribed_channels(context.state).filter((channel) => matcher(channel)),
-            ...[
-                ...Object.values(context.state.unsubscribed_channels),
-                ...Object.values(context.state.archived_channels),
-            ].filter(
-                // The name first, as it leaves few of the channels of a
-                // large organization to check.
-                (channel) =>
-                    matcher(channel) &&
-                    !is_subscribed_channel(channel) &&
-                    has_content_access(context.state, channel),
-            ),
-        ];
+        const channels = get_unsorted_subs(context.state).filter(
+            // The name first, as it leaves few of the channels of a large
+            // organization to check.
+            (channel) => matcher(channel) && has_content_access(context.state, channel),
+        );
         return {
             completing: "stream",
             token,

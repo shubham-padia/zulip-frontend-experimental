@@ -18,7 +18,8 @@ import {
 } from "../user_roles.ts";
 import {is_numeric_string, strcmp} from "../util.ts";
 
-type InviteState = GroupPermissionState & Pick<AppState, "channels" | "unsubscribed_channels">;
+type InviteState = GroupPermissionState &
+    Pick<AppState, "channels" | "unsubscribed_channels" | "archived_channels">;
 
 export function can_invite_users_by_email(state: GroupPermissionState): boolean {
     return user_has_permission_for_group_setting(
