@@ -93,9 +93,8 @@
 }
 
 @container app (width < 30em) {
-    .channel-settings-tabs {
-        max-width: calc(100% - 24px);
-        margin: 0 12px;
+    .channel-settings-tabs .segmented-tab {
+        padding-inline: 5px;
     }
 }
 

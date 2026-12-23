@@ -181,10 +181,6 @@
 
 .user-profile .segmented-tabs {
     margin: 0 20px 12px;
-
-    @container app (width < 30em) {
-        margin-inline: 12px;
-    }
 }
 
 .user-profile-panel {

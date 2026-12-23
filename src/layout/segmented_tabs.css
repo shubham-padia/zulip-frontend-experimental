@@ -41,7 +41,8 @@
 
         &:focus-visible {
             outline: var(--focus-ring-outline);
-            outline-offset: var(--focus-ring-outline-offset);
+            /* Outside, it would cover the next tab. */
+            outline-offset: -2px;
         }
 
         &:is([aria-selected="true"], [aria-current="page"]) {
