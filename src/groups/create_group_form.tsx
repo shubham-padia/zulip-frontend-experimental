@@ -19,12 +19,10 @@ import {
 
 import {error_text} from "../api/error_text.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
-import {Button, ButtonLink} from "../controls/button.tsx";
 import {create_form_value} from "../forms/form_value.ts";
 import {$t} from "../i18n.ts";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
-import {load_subscribers_of_channels} from "../settings/group_pills.ts";
-import {subscriber_fetch_failure} from "../settings/subscriber_fetch_failure.ts";
+import {CreateFormFooter, create_subscribers_loading} from "../settings/create_form.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_group_permission_setting_config} from "../state/group_permission_settings.ts";
 import type {GroupSettingValue, UserGroup} from "../state/types.ts";
@@ -143,31 +141,16 @@ export function CreateGroupForm(): JSX.Element {
         return false;
     }
 
-    const [is_loading_members, set_is_loading_members] = createSignal(false);
-    const is_busy = (): boolean => is_loading_members() || creating_name() !== undefined;
-    let is_closed = false;
-    onSettled(() => () => {
-        is_closed = true;
-    });
-
-    // The group must not be created without those that a channel's
-    // pill still stands for. Whether it may be created now.
-    async function load_members(channel_ids: number[]): Promise<boolean> {
-        set_is_loading_members(true);
-        const failed_channel = await load_subscribers_of_channels(channel_ids, state, actions);
-        set_is_loading_members(false);
-        if (failed_channel !== undefined && !is_closed) {
-            set_members_error(subscriber_fetch_failure(failed_channel));
-        }
-        return failed_channel === undefined && !is_closed;
-    }
+    const subscribers_loading = create_subscribers_loading(set_members_error);
+    const is_busy = (): boolean =>
+        subscribers_loading.is_loading() || creating_name() !== undefined;
 
     async function submit(): Promise<void> {
         if (!check_name()) {
             return;
         }
         const {channel_ids = []} = members().selection;
-        if (channel_ids.length > 0 && !(await load_members(channel_ids))) {
+        if (channel_ids.length > 0 && !(await subscribers_loading.load(channel_ids))) {
             return;
         }
         const {user_ids, group_ids} = chosen_member_ids(members(), state);
@@ -196,6 +179,15 @@ export function CreateGroupForm(): JSX.Element {
                 error_text(error, $t({defaultMessage: "Error creating user group."})),
             );
         }
+    }
+
+    function submit_label(): string {
+        if (step() === "settings") {
+            return $t({defaultMessage: "Continue to add members"});
+        }
+        return creating_name() === undefined
+            ? $t({defaultMessage: "Create"})
+            : $t({defaultMessage: "Creating group…"});
     }
 
     return (
@@ -324,45 +316,19 @@ export function CreateGroupForm(): JSX.Element {
                         </Show>
                     </Show>
                 </div>
-                <Show when={request_error()}>
-                    {(message) => (
-                        <p class="create-channel-error create-channel-request-error" role="alert">
-                            {message()}
-                        </p>
-                    )}
-                </Show>
-                <div class="create-channel-actions">
-                    <Show when={step() === "members"}>
-                        <Button
-                            variant="secondary"
-                            class="create-group-back"
-                            disabled={is_busy()}
-                            onClick={() => {
-                                set_step("settings");
-                            }}
-                        >
-                            {$t({defaultMessage: "Back to settings"})}
-                        </Button>
-                    </Show>
-                    <ButtonLink variant="secondary" href={groups_tab_hash("your")}>
-                        {$t({defaultMessage: "Cancel"})}
-                    </ButtonLink>
-                    <Button
-                        type="submit"
-                        variant="primary"
-                        disabled={is_busy()}
-                        aria-busy={is_busy() ? "true" : undefined}
-                    >
-                        <Show
-                            when={step() === "members"}
-                            fallback={$t({defaultMessage: "Continue to add members"})}
-                        >
-                            {creating_name() === undefined
-                                ? $t({defaultMessage: "Create"})
-                                : $t({defaultMessage: "Creating group…"})}
-                        </Show>
-                    </Button>
-                </div>
+                <CreateFormFooter
+                    error={request_error()}
+                    on_back={
+                        step() === "members"
+                            ? () => {
+                                  set_step("settings");
+                              }
+                            : undefined
+                    }
+                    cancel_url={groups_tab_hash("your")}
+                    submit_label={submit_label()}
+                    is_busy={is_busy()}
+                />
             </form>
             {/* Outside the form, for its own form not to submit this one. */}
             <Show when={renaming()}>

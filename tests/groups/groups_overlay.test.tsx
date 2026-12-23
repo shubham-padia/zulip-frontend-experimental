@@ -1081,7 +1081,7 @@ describe("GroupsOverlay", () => {
             "othello",
         );
         // Going back and on again keeps the members, and Enter creates.
-        container.querySelector<HTMLButtonElement>(".create-group-back")!.click();
+        container.querySelector<HTMLButtonElement>(".create-channel-back")!.click();
         flush();
         expect(document.activeElement).toBe(
             container.querySelector(":scope .create-group-form .field-input"),
