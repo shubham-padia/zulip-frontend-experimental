@@ -20,7 +20,7 @@ export function add_code_block_headers(content: DocumentFragment): void {
         header.dataset["language"] = block.getAttribute("data-code-language") ?? "";
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "copy-code-button";
+        button.className = "icon-button copy-code-button";
         const label = $t({defaultMessage: "Copy code"});
         button.setAttribute("aria-label", label);
         button.dataset["tooltip"] = label;
@@ -107,7 +107,7 @@ export function update_playground_buttons(
         }
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "playground-link-button";
+        button.className = "icon-button playground-link-button";
         let label = $t({defaultMessage: "View in playground"});
         const [playground] = language_playgrounds;
         if (language_playgrounds.length === 1 && playground !== undefined) {
