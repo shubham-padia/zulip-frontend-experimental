@@ -555,7 +555,7 @@
        follows, as tables do. */
     .codehilite,
     .spoiler-block {
-        margin-top: var(--markdown-interelement-space-px);
+        margin-top: 8px;
 
         &:not(:last-child) {
             margin-bottom: var(--markdown-interelement-doubled-space-px);
