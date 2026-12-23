@@ -275,6 +275,9 @@ export function create_actions(context: ActionContext): DataActions {
     // as unread.
     const unread_queue = new Set<number>();
     let unread_sending: Promise<void> | undefined;
+    // Tells a request for earlier changes, which waits to be sent
+    // again, that the user made another one.
+    const read_flag_changes = new EventTarget();
     function restore_unread(messages: {id: number; entry: UnreadEntry}[]): void {
         update((draft) => {
             for (const {id, entry} of messages) {
@@ -318,6 +321,7 @@ export function create_actions(context: ActionContext): DataActions {
             unread_queue.add(id);
         }
         restore_unread(marked);
+        read_flag_changes.dispatchEvent(new Event("change"));
         unread_sending ??= (async () => {
             try {
                 // The server applies changes in the order they come,
@@ -338,7 +342,7 @@ export function create_actions(context: ActionContext): DataActions {
                         if (!is_transient_error(error)) {
                             throw error;
                         }
-                        await wait_to_retry(error, failures, signal);
+                        await wait_to_retry(error, failures, signal, read_flag_changes);
                         failures += 1;
                         continue;
                     }
@@ -2061,6 +2065,7 @@ export function create_actions(context: ActionContext): DataActions {
                         remove_unread(draft, id);
                     }
                 });
+                read_flag_changes.dispatchEvent(new Event("change"));
             }
             if (read_queue.size === 0) {
                 return;
@@ -2081,7 +2086,7 @@ export function create_actions(context: ActionContext): DataActions {
                             }
                             // As the web app's message_flags.ts, keep
                             // what the user already sees as read.
-                            await wait_to_retry(error, failures, signal);
+                            await wait_to_retry(error, failures, signal, read_flag_changes);
                             failures += 1;
                             continue;
                         }
