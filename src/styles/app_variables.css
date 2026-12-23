@@ -39,9 +39,9 @@
     --font-family-mono:
         "Source Code Pro", ui-monospace, sfmono-regular, menlo, consolas,
         monospace;
-    --font-size-sidebar-heading: calc(var(--scaled-px) * 12.5);
-    --font-weight-sidebar-heading: 600;
-    --letter-spacing-sidebar-heading: 0.01em;
+    --font-size-sidebar-heading: calc(var(--scaled-px) * 12);
+    --font-weight-sidebar-heading: 500;
+    --letter-spacing-sidebar-heading: normal;
 
     /* Layout. */
     --header-height: calc(var(--scaled-px) * 52);
