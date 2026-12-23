@@ -160,12 +160,17 @@ it("adds poll options, but not duplicates", () => {
     expect(sent_events(app)).toEqual([{type: "new_option", idx: 4, option: "Salad"}]);
     expect(input.value).toBe("");
 
+    // Before the server has answered, the next one gets its own index.
+    type_into(input, "Stew");
+    press(input, "Enter");
+    expect(sent_events(app)).toContainEqual({type: "new_option", idx: 5, option: "Stew"});
+
     // Escape closes the field, without the option in it.
     type_into(input, "Curry");
     press(input, "Escape");
     expect(app.container.querySelector(".poll-new-option")).toBeNull();
     expect(document.activeElement).toBe(app.container.querySelector(".poll-start-adding"));
-    expect(sent_events(app)).toHaveLength(1);
+    expect(sent_events(app)).toHaveLength(2);
     app.dispose();
 });
 
