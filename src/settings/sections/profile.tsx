@@ -278,7 +278,7 @@ export function ProfileSection(): JSX.Element {
     return (
         <div class="profile-settings">
             <div class="profile-main-panel">
-                <SettingsSubsection title={$t({defaultMessage: "Profile"})}>
+                <SettingsSubsection>
                     <SettingsField
                         label={$t({defaultMessage: "Name"})}
                         for_id={name_id}
