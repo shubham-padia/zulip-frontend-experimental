@@ -51,6 +51,16 @@
         }
     }
 
+    /* A phone number, an address or English text keeps its own order on
+       a right-to-left page, at the page's side. */
+    :where(input:not([type="date"]), textarea):where(.field-input) {
+        unicode-bidi: plaintext;
+        /* Chrome and Safari know match-parent only by this name. */
+        /* stylelint-disable-next-line declaration-property-value-no-unknown */
+        text-align: -webkit-match-parent;
+        text-align: match-parent;
+    }
+
     /* A select, or a button that opens a list of its own. The arrow is drawn with gradients, as an image could not follow
        the text's color. */
     :is(select, .field-select).field-input {

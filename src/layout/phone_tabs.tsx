@@ -24,7 +24,7 @@ function TabCount(props: {count: number}): JSX.Element {
     return (
         <Show when={props.count > 0}>
             <span class="phone-tab-count">
-                {props.count > 99 ? "99+" : props.count}
+                <bdi>{props.count > 99 ? "99+" : props.count}</bdi>
                 <span class="visually-hidden"> {$t({defaultMessage: "Unread"})}</span>
             </span>
         </Show>

@@ -21,6 +21,13 @@ export function reading_order_key(key: string): string {
     return key;
 }
 
+// On a right-to-left page, a name written left to right would take the
+// "#" and ">" beside it along. For text that can hold no markup, these
+// are Unicode's characters for an isolated part.
+export function isolated_name(name: string): string {
+    return is_page_rtl() ? `\u{2068}${name}\u{2069}` : name;
+}
+
 // The left of something of this width that lines up with the anchor's
 // start or end edge, kept this far inside the window.
 export function aligned_left(

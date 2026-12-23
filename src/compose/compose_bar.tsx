@@ -7,6 +7,7 @@ import {createMemo} from "solid-js";
 
 import {$t} from "../i18n.ts";
 import {AtSignIcon, PlusIcon, SendDirectMessageIcon, SmileIcon} from "../icons.tsx";
+import {isolated_name} from "../layout/page_direction.ts";
 import {narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {get_recipient_names, is_conversation_with_self, is_valid_user_id} from "../people.ts";
@@ -33,9 +34,9 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
         return $t(
             {defaultMessage: "Message {recipient_names}"},
             {
-                recipient_names: get_recipient_names(user_ids, state, {
-                    show_muted_names: true,
-                }).join(", "),
+                recipient_names: isolated_name(
+                    get_recipient_names(user_ids, state, {show_muted_names: true}).join(", "),
+                ),
             },
         );
     }
@@ -46,7 +47,10 @@ export function reply_button_label(narrow: Narrow | undefined, state: AppState):
     }
     return $t(
         {defaultMessage: "Message #{channel_name} > {topic_name}"},
-        {channel_name, topic_name: topic_display_name(topic, state.realm)},
+        {
+            channel_name: isolated_name(channel_name),
+            topic_name: isolated_name(topic_display_name(topic, state.realm)),
+        },
     );
 }
 
