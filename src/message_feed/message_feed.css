@@ -75,6 +75,13 @@
         background-color: var(--color-background-sheet);
     }
 
+    /* The header above has room of its own below its text. */
+    &:not(.recipient-block-continued)
+        > .recipient-block-messages
+        > .new-messages-line:first-child {
+        margin-top: -2px;
+    }
+
     &:not(.recipient-block-continues) > .recipient-block-messages {
         border-end-start-radius: var(--border-radius-message-feed-card);
         border-end-end-radius: var(--border-radius-message-feed-card);
