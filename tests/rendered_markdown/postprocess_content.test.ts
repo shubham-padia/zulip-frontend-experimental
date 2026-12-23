@@ -8,7 +8,17 @@ import {
     toggle_spoiler,
     upload_path,
 } from "../../src/rendered_markdown/postprocess_content.ts";
-import type {PostprocessContext} from "../../src/rendered_markdown/postprocess_content.ts";
+import type {
+    LinkedChannel,
+    PostprocessContext,
+} from "../../src/rendered_markdown/postprocess_content.ts";
+
+const denmark: LinkedChannel = {
+    name: "Denmark",
+    invite_only: false,
+    is_web_public: false,
+    is_archived: false,
+};
 
 const context: PostprocessContext = {
     current_user_id: 11,
@@ -21,7 +31,7 @@ const context: PostprocessContext = {
             [3, {name: "support", has_current_user: true}],
             [4, {name: "Everyone except guests", has_current_user: false}],
         ]).get(group_id),
-    channel_name: (channel_id) => (channel_id === 9 ? "Denmark" : undefined),
+    channel: (channel_id) => (channel_id === 9 ? denmark : undefined),
     channel_color: (channel_id) => (channel_id === 9 ? "#76ce90" : undefined),
     empty_topic_display_name: "general chat",
     twenty_four_hour_time: false,
@@ -452,6 +462,24 @@ describe("postprocess_content", () => {
         ]);
         expect(links[2]!.querySelector(".empty-topic-display")!.textContent).toBe("general chat");
         expect(links[3]!.style.getPropertyValue("--color-channel-link")).toBe("#76ce90");
+    });
+
+    it("shows an icon in links to private, web-public and archived channels", () => {
+        const icon_class = (fields: Partial<LinkedChannel>): string | null | undefined => {
+            const {root} = process(
+                '<p><a class="stream" data-stream-id="9" href="/#narrow/channel/9-old">#old</a> <a class="stream-topic" data-stream-id="9" href="/#narrow/channel/9-old/topic/lunch">#old &gt; lunch</a></p>',
+                {channel: () => ({...denmark, ...fields})},
+            );
+            const links = [...root.querySelectorAll("a")];
+            expect(links.map((link) => link.textContent)).toEqual(["#Denmark", "#Denmark > lunch"]);
+            const classes = links.map((link) => link.querySelector("svg")?.getAttribute("class"));
+            expect(classes[1]).toBe(classes[0]);
+            return classes[0];
+        };
+        expect(icon_class({})).toBeUndefined();
+        expect(icon_class({invite_only: true})).toContain("zulip-icon-lock");
+        expect(icon_class({is_web_public: true})).toContain("zulip-icon-globe");
+        expect(icon_class({invite_only: true, is_archived: true})).toContain("zulip-icon-archive");
     });
 
     it("highlights alert words in text and in a topic link's topic", () => {
