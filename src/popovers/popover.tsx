@@ -250,6 +250,16 @@ export function Popover(props: {
             unseen_focus = focused;
         }
 
+        // An item may go while it has the focus, such as when someone
+        // else deactivates the person on a card. The browser then
+        // drops the focus, and the next keys would be the page's.
+        const items_observer = new MutationObserver(() => {
+            if (element.isConnected && document.activeElement === document.body) {
+                focus_popover(element, popover_menu_items(element)[0]);
+            }
+        });
+        items_observer.observe(element, {childList: true, subtree: true});
+
         // A press on the anchor is left to the anchor, which toggles
         // the popover.
         const on_pointerdown = (event: PointerEvent): void => {
@@ -287,6 +297,7 @@ export function Popover(props: {
         window.addEventListener("scroll", on_layout_change, {capture: true});
         window.addEventListener("resize", on_layout_change);
         return () => {
+            items_observer.disconnect();
             dialog?.removeEventListener("close", on_dialog_close);
             document.removeEventListener("pointerdown", on_pointerdown, true);
             window.removeEventListener("scroll", on_layout_change, true);
