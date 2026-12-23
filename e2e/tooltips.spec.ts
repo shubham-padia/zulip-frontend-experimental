@@ -77,4 +77,17 @@ test.describe("tooltips", () => {
         await expect(tooltip).toHaveCount(1);
         await expect(tooltip).toHaveText("Hide left sidebar");
     });
+
+    test("a menu's button shows its tooltip once Escape closes the menu", async ({page}) => {
+        await page.goto("/#feed");
+        const gear = page.getByRole("banner").getByRole("button", {name: "Main menu"});
+        const menu = page.getByRole("menu", {name: "Main menu"});
+        await gear.focus();
+        await page.keyboard.press("Enter");
+        await expect(menu).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+        await expect(gear).toBeFocused();
+        await expect(page.getByRole("tooltip")).toBeVisible();
+    });
 });
