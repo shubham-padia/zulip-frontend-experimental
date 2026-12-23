@@ -47,6 +47,15 @@
     align-items: center;
     gap: 8px;
     padding: 18px 28px 0;
+
+    /* Large text on a phone. */
+    @container app (width < 22em) {
+        gap: 6px;
+
+        & > .action-button {
+            padding-inline: 7px;
+        }
+    }
 }
 
 .channel-settings-menu-button {
@@ -169,10 +178,14 @@
     grid-template-columns: repeat(12, calc(var(--scaled-px) * 24));
     gap: 6px;
     align-items: center;
+
+    /* Twelve don't fit beside the list, or on a phone. */
+    @container app (width < 62em) {
+        grid-template-columns: repeat(6, calc(var(--scaled-px) * 32));
+    }
 }
 
 .channel-settings-color-swatch {
-    width: calc(var(--scaled-px) * 24);
     height: calc(var(--scaled-px) * 24);
     padding: 0;
     border: 0;
@@ -252,12 +265,32 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px;
+
+    /* Under the label, on a phone. */
+    @container app (width < 40em) {
+        justify-content: flex-start;
+    }
 }
 
 .channel-settings-no-folders {
     margin: 0 0 16px;
     color: var(--color-text-muted);
+}
+
+/* Longer in some languages than a phone is wide. */
+.channel-settings-reset-row .action-button {
+    max-width: 100%;
+    padding-block: 4px;
+    white-space: normal;
+}
+
+/* Beside the list, a narrow card leaves its names more room. */
+.channel-settings .settings-card {
+    @container app (48em <= width < 62em) {
+        --settings-field-width: calc(var(--scaled-px) * 150);
+    }
 }
 
 /* Across from the title, as in the settings' lists. */
