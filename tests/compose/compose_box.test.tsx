@@ -2,8 +2,9 @@ import {Show, createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {ApiError} from "../../src/api/client.ts";
+import {reply_button_label} from "../../src/compose/compose_bar.tsx";
 import type {EmojiButtonContext} from "../../src/compose/compose_box.tsx";
-import {ComposeBox, reply_button_label} from "../../src/compose/compose_box.tsx";
+import {ComposeBox} from "../../src/compose/compose_box.tsx";
 import {compose_controller} from "../../src/compose/compose_state.ts";
 import {global_time_syntax} from "../../src/compose/compose_time_picker.tsx";
 import {should_enter_send} from "../../src/compose/enter_sends.ts";
