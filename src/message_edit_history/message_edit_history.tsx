@@ -11,7 +11,6 @@ import {For, Match, Show, Switch, createEffect, createSignal} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
 import type {MessageHistoryEntry} from "../api/messages.ts";
-import {vivid_channel_color} from "../channel_color.ts";
 import {$t} from "../i18n.ts";
 import {Dialog, DialogBody} from "../layout/dialog.tsx";
 import {format_full_time} from "../message_feed/time_format.ts";
@@ -67,19 +66,9 @@ function ChangeLine<T>(props: {
 
 function Version(props: {version: EditHistoryVersion}): JSX.Element {
     const {state} = use_app();
-    const channel_color = (): string | undefined => {
-        const id = props.version.stream_id;
-        return id === undefined ? undefined : vivid_channel_color(state.channels[id]?.color);
-    };
     return (
         <li class="edit-history-version" tabindex="0">
-            <div
-                class={[
-                    "edit-history-version-header",
-                    {"edit-history-version-header-channel": props.version.stream_id !== undefined},
-                ]}
-                style={{"--color-recipient-channel": channel_color()}}
-            >
+            <div class="edit-history-version-header">
                 <span class="edit-history-version-notice">{props.version.notice}</span>
                 <time
                     class="edit-history-version-time"
