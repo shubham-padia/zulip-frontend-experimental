@@ -1308,6 +1308,34 @@ it("keeps the current channel in view when a channel is pinned", async () => {
     get_rect.mockRestore();
 });
 
+it("goes back to the current row only for another view", async () => {
+    const {set_state, set_narrow} = render_sidebar({kind: "topic", channel_id: 9, topic: "lunch"});
+    const next_frame = async (): Promise<unknown> =>
+        new Promise((resolve) => {
+            requestAnimationFrame(resolve);
+        });
+    await next_frame();
+    const get_rect = vi
+        .spyOn(Element.prototype, "getBoundingClientRect")
+        .mockImplementation(function (this: Element) {
+            return this.matches(".left-sidebar-scroll")
+                ? new DOMRect(0, 0, 200, 100)
+                : new DOMRect(0, 500, 200, 20);
+        });
+    const scroll = vi.fn<(this: Element) => void>();
+    Element.prototype.scrollIntoView = scroll;
+    set_state((state) => {
+        state.topics[9] = [{topic: "new", max_message_id: 900}, ...(state.topics[9] ?? [])];
+    });
+    flush();
+    await next_frame();
+    expect(scroll).not.toHaveBeenCalled();
+    set_narrow({kind: "topic", channel_id: 9, topic: "new"});
+    await next_frame();
+    expect(scroll.mock.contexts.map((row) => row.textContent)).toEqual(["new"]);
+    get_rect.mockRestore();
+});
+
 it("shows a current topic with no messages", () => {
     const {container} = render_sidebar({kind: "topic", channel_id: 12, topic: "new topic"});
     const rows = [...container.querySelectorAll(".topic-row")];
