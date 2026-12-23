@@ -9,16 +9,18 @@ test("shows an uploaded image in its proportions, and opens it", async ({page, m
     await open_topic(page, me, topic);
     await expect(page.locator(".message-row")).toHaveCount(1);
     await page.keyboard.press("r");
-    await page.locator(".compose-file-input").setInputFiles({
-        name: "wide.png",
-        mimeType: "image/png",
-        buffer: await page.screenshot({clip: {x: 0, y: 0, width: 600, height: 300}}),
-    });
-    await expect(page.getByRole("textbox", {name: "Message"})).toHaveValue(/\/user_uploads\//);
+    const buffer = await page.screenshot({clip: {x: 0, y: 0, width: 600, height: 300}});
+    await page.locator(".compose-file-input").setInputFiles([
+        {name: "wide.png", mimeType: "image/png", buffer},
+        {name: "other.png", mimeType: "image/png", buffer},
+    ]);
+    await expect(page.getByRole("textbox", {name: "Message"})).toHaveValue(
+        /\/user_uploads\/[^]*\/user_uploads\//,
+    );
     await page.getByRole("button", {name: "Send", exact: true}).click();
 
     // The server's own rendering, once it has the thumbnail.
-    const image = page.locator(".message-thumbnail-gallery img.inline-image[src^='blob:']");
+    const image = page.locator(".message-thumbnail-gallery img.inline-image[src^='blob:']").first();
     await expect(image).toBeVisible({timeout: 15_000});
     await expect
         .poll(async () => {
@@ -28,4 +30,19 @@ test("shows an uploaded image in its proportions, and opens it", async ({page, m
         .toBe(20);
     await image.click();
     await expect(page.getByRole("dialog").getByText("wide.png").first()).toBeVisible();
+
+    // The current picture's mark makes way for the focus ring, also in
+    // a high contrast theme.
+    const current = page.locator(".lightbox-media-list-item[aria-current]");
+    for (const forcedColors of ["none", "active"] as const) {
+        await page.emulateMedia({forcedColors});
+        await current.evaluate((element: HTMLElement) => {
+            element.blur();
+        });
+        await expect(current).toHaveCSS("outline-style", "solid");
+        const mark = await current.evaluate((element) => getComputedStyle(element).outlineColor);
+        await page.keyboard.press("Shift+Tab");
+        await current.focus();
+        await expect(current).not.toHaveCSS("outline-color", mark);
+    }
 });

@@ -228,8 +228,23 @@
 
     &.lightbox-media-list-item-selected {
         opacity: 1;
-        outline: 2px solid var(--color-text-lightbox);
-        outline-offset: 2px;
+
+        /* The focus ring takes the same place. */
+        &:not(:focus-visible) {
+            outline: 2px solid var(--color-text-lightbox);
+            outline-offset: 2px;
+        }
+
+        /* The picture covers the fill that high contrast themes give
+           to what is current. */
+        @media (forced-colors: active) {
+            outline: 2px solid CanvasText !important;
+            outline-offset: 2px !important;
+
+            .lightbox-media-list &:focus-visible {
+                outline: 3px solid Highlight !important;
+            }
+        }
     }
 
     .lightbox-media-list-image {
