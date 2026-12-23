@@ -153,7 +153,11 @@ describe("EmojiPicker", () => {
         press(filter, "Enter");
         expect(picked).toEqual(["smile"]);
 
+        expect(app.container.querySelector(".emoji-picker-no-results")).toBeNull();
         type(filter, "zzz");
+        expect(app.container.querySelector(".emoji-picker-no-results")!.textContent).toBe(
+            "No matching results",
+        );
         press(filter, "Enter");
         expect(press(filter, "ArrowDown")).toBe(false);
         expect(picked).toEqual(["smile"]);

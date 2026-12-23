@@ -145,6 +145,13 @@
     }
 }
 
+.emoji-picker-no-results {
+    margin: 0;
+    padding: 2px 8px;
+    font-size: calc(var(--scaled-px) * 14);
+    color: var(--color-text-muted);
+}
+
 .emoji-picker-emoji {
     display: grid;
     place-items: center;
