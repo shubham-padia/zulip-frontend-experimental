@@ -2,6 +2,7 @@
 // web/src/popup_banners.ts (Apache-2.0): that the client cannot reach
 // the server and when it tries again, and that it is reloading.
 
+import "../controls/frame_banner.css";
 import "./popup_banners.css";
 
 import type {JSX} from "@solidjs/web";
@@ -77,7 +78,10 @@ function ConnectionErrorBanner(props: {failure: {retry_delay_seconds: number}}):
             </span>
             <button
                 type="button"
-                class={["popup-banner-button", {"popup-banner-button-trying": trying()}]}
+                class={[
+                    "frame-banner-button popup-banner-button",
+                    {"popup-banner-button-trying": trying()},
+                ]}
                 aria-busy={trying() ? "true" : "false"}
                 onClick={() => {
                     set_retried_failure(props.failure);
@@ -112,10 +116,10 @@ export function PopupBanners(): JSX.Element {
                 <Match when={!is_closed() ? failing() : undefined}>
                     {(status) => (
                         <div
-                            class="popup-banner popup-banner-danger connection-error-banner frame-colors"
+                            class="popup-banner frame-banner frame-banner-danger connection-error-banner frame-colors"
                             role="alert"
                         >
-                            <CircleAlertIcon class="popup-banner-icon" />
+                            <CircleAlertIcon class="frame-banner-icon" />
                             <ConnectionErrorBanner failure={status()} />
                             <IconButton
                                 class="popup-banner-close"
@@ -131,10 +135,10 @@ export function PopupBanners(): JSX.Element {
                 <Match when={reloading()}>
                     {(status) => (
                         <div
-                            class="popup-banner popup-banner-info reloading-banner frame-colors"
+                            class="popup-banner frame-banner popup-banner-info reloading-banner frame-colors"
                             role="status"
                         >
-                            <InfoIcon class="popup-banner-icon" />
+                            <InfoIcon class="frame-banner-icon" />
                             <span class="popup-banner-label">
                                 {status().is_update === true
                                     ? $t({

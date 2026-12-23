@@ -2,6 +2,7 @@
 // zulip/zulip's popup_banners.open_found_missing_unreads_banner
 // (Apache-2.0).
 
+import "../controls/frame_banner.css";
 import "../popup_banners/popup_banners.css";
 
 import type {JSX} from "@solidjs/web";
@@ -16,8 +17,11 @@ export function OlderUnreadsBanner(props: {on_jump: () => void}): JSX.Element {
     return (
         <Show when={!closed()}>
             <div class="popup-banners">
-                <div class="popup-banner popup-banner-warning frame-colors" role="status">
-                    <CircleAlertIcon class="popup-banner-icon" />
+                <div
+                    class="popup-banner frame-banner frame-banner-warning frame-colors"
+                    role="status"
+                >
+                    <CircleAlertIcon class="frame-banner-icon" />
                     <span class="popup-banner-label">
                         {$t({
                             defaultMessage:
@@ -26,7 +30,7 @@ export function OlderUnreadsBanner(props: {on_jump: () => void}): JSX.Element {
                     </span>
                     <button
                         type="button"
-                        class="popup-banner-button"
+                        class="frame-banner-button popup-banner-button"
                         onClick={() => {
                             props.on_jump();
                         }}

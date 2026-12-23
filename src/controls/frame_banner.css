@@ -1,0 +1,52 @@
+/* What the alerts across the window and the banner over the message
+   sheet have in common: the frame's navy, with a tint of what they
+   are about. Their element is also a .frame-colors. */
+
+.frame-banner {
+    --color-frame-banner-intent: var(--color-accent-text);
+
+    display: flex;
+    align-items: center;
+    font-size: calc(var(--scaled-px) * 14);
+    line-height: 1.35;
+    color: var(--color-text-default);
+    background-color: color-mix(
+        in srgb,
+        var(--color-frame-banner-intent) 20%,
+        var(--color-background-frame)
+    );
+}
+
+.frame-banner-danger {
+    --color-frame-banner-intent: var(--color-danger);
+}
+
+.frame-banner-warning {
+    --color-frame-banner-intent: var(--color-compose-banner-warning);
+}
+
+.frame-banner-icon {
+    flex: none;
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
+    color: var(--color-frame-banner-intent);
+}
+
+.frame-banner-button {
+    font: inherit;
+    font-weight: 500;
+    color: inherit;
+    background-color: var(--color-background-quiet-pressed);
+    border: none;
+    border-radius: var(--border-radius-button);
+    cursor: pointer;
+    transition: background-color 150ms;
+
+    &:hover {
+        background-color: var(--color-background-quiet-selected);
+    }
+
+    &:active {
+        background-color: var(--color-line-strong);
+    }
+}

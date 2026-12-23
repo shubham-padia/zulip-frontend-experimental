@@ -1,7 +1,5 @@
 /* Floats over the top of the message sheet, centered on it, as the
-   web app's #popup_banners_wrapper. Its navy, with a tint of what it
-   is about, stands out from the sheet and matches the alerts above
-   the navbar. */
+   web app's #popup_banners_wrapper. */
 .popup-banners {
     position: absolute;
     top: 20px;
@@ -14,23 +12,11 @@
 }
 
 .popup-banner {
-    --color-popup-banner-intent: var(--color-accent-text);
-
-    display: flex;
     gap: 10px;
-    align-items: center;
     box-sizing: border-box;
     max-width: min(var(--scaled-px) * 640, 100%);
     padding-block: 7px;
     padding-inline: 14px 8px;
-    font-size: calc(var(--scaled-px) * 14);
-    line-height: 1.35;
-    color: var(--color-text-default);
-    background-color: color-mix(
-        in srgb,
-        var(--color-popup-banner-intent) 20%,
-        var(--color-background-frame)
-    );
     border: 1px solid var(--color-line);
     border-radius: var(--border-radius-popover-menu);
     box-shadow: var(--box-shadow-popover-menu);
@@ -38,23 +24,8 @@
     animation: popup-banner-enter var(--duration-dialog) var(--easing-frosted);
 }
 
-.popup-banner-danger {
-    --color-popup-banner-intent: var(--color-danger);
-}
-
-.popup-banner-warning {
-    --color-popup-banner-intent: var(--color-compose-banner-warning);
-}
-
 .popup-banner-info {
     padding-inline-end: 14px;
-}
-
-.popup-banner-icon {
-    flex: none;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-    color: var(--color-popup-banner-intent);
 }
 
 .popup-banner-label {
@@ -67,22 +38,6 @@
     flex: none;
     height: calc(var(--scaled-px) * 30);
     padding: 0 12px;
-    font: inherit;
-    font-weight: 500;
-    color: inherit;
-    background-color: var(--color-background-quiet-pressed);
-    border: none;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition: background-color 150ms;
-
-    &:hover {
-        background-color: var(--color-background-quiet-selected);
-    }
-
-    &:active {
-        background-color: var(--color-line-strong);
-    }
 }
 
 .popup-banner-spinner {

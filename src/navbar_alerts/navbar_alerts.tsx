@@ -1,6 +1,7 @@
 // The alert bar above the navbar, as zulip/zulip's
 // #navbar_alerts_wrapper (Apache-2.0).
 
+import "../controls/frame_banner.css";
 import "./navbar_alerts.css";
 
 import type {JSX} from "@solidjs/web";
@@ -57,7 +58,12 @@ const APPS_URL = "https://zulip.com/apps/";
 
 function LearnMoreLink(props: {href: string}): JSX.Element {
     return (
-        <a class="navbar-alert-button" href={props.href} target="_blank" rel="noopener noreferrer">
+        <a
+            class="frame-banner-button navbar-alert-button"
+            href={props.href}
+            target="_blank"
+            rel="noopener noreferrer"
+        >
             {$t({defaultMessage: "Learn more"})}
         </a>
     );
@@ -101,7 +107,7 @@ function ManyUnreadsAlert(props: {many_unreads: ManyUnreads; on_close: () => voi
             <span class="navbar-alert-buttons">
                 <button
                     type="button"
-                    class="navbar-alert-button"
+                    class="frame-banner-button navbar-alert-button"
                     disabled={marking()}
                     onClick={() => {
                         void mark_all_as_read();
@@ -111,7 +117,7 @@ function ManyUnreadsAlert(props: {many_unreads: ManyUnreads; on_close: () => voi
                 </button>
                 <button
                     type="button"
-                    class="navbar-alert-button navbar-alert-button-quiet"
+                    class="frame-banner-button navbar-alert-button navbar-alert-button-quiet"
                     onClick={() => {
                         props.on_close();
                     }}
@@ -158,7 +164,7 @@ function TimeZoneOffer(props: {time_zone: string}): JSX.Element {
             <span class="navbar-alert-buttons">
                 <button
                     type="button"
-                    class="navbar-alert-button"
+                    class="frame-banner-button navbar-alert-button"
                     disabled={saving()}
                     onClick={() => {
                         const time_zone = props.time_zone;
@@ -184,7 +190,7 @@ function TimeZoneOffer(props: {time_zone: string}): JSX.Element {
                 </button>
                 <button
                     type="button"
-                    class="navbar-alert-button navbar-alert-button-quiet"
+                    class="frame-banner-button navbar-alert-button navbar-alert-button-quiet"
                     disabled={saving()}
                     onClick={() => {
                         void save(
@@ -225,7 +231,7 @@ function LinkAlert(props: {
             <span class="navbar-alert-label">{props.label}</span>
             <span class="navbar-alert-buttons">
                 <a
-                    class="navbar-alert-button"
+                    class="frame-banner-button navbar-alert-button"
                     href={props.href}
                     target={props.external === true ? "_blank" : undefined}
                     rel={props.external === true ? "noopener noreferrer" : undefined}
@@ -296,16 +302,16 @@ export function NavbarAlerts(): JSX.Element {
                 {(current) => (
                     <div
                         class={[
-                            "navbar-alert frame-colors",
-                            `navbar-alert-${alert_intent(current())}`,
+                            "navbar-alert frame-banner frame-colors",
+                            `frame-banner-${alert_intent(current())}`,
                         ]}
                         role="alert"
                     >
                         <Show
                             when={alert_intent(current()) === "info"}
-                            fallback={<CircleAlertIcon class="navbar-alert-icon" />}
+                            fallback={<CircleAlertIcon class="frame-banner-icon" />}
                         >
-                            <InfoIcon class="navbar-alert-icon" />
+                            <InfoIcon class="frame-banner-icon" />
                         </Show>
                         <div class="navbar-alert-content">
                             <Switch>
@@ -320,7 +326,7 @@ export function NavbarAlerts(): JSX.Element {
                                                 <Show when={is_organization_owner(state)}>
                                                     <button
                                                         type="button"
-                                                        class="navbar-alert-button"
+                                                        class="frame-banner-button navbar-alert-button"
                                                         onClick={() => {
                                                             open_convert_dialog();
                                                         }}
@@ -423,7 +429,7 @@ export function NavbarAlerts(): JSX.Element {
                                                 />
                                                 <button
                                                     type="button"
-                                                    class="navbar-alert-button navbar-alert-button-quiet"
+                                                    class="frame-banner-button navbar-alert-button navbar-alert-button-quiet"
                                                     onClick={() => {
                                                         save_muted_messages_alert_dismissal_time(
                                                             Date.now(),
@@ -448,7 +454,7 @@ export function NavbarAlerts(): JSX.Element {
                                         <LearnMoreLink href={UPGRADE_NAG_HELP_URL} />
                                         <button
                                             type="button"
-                                            class="navbar-alert-button navbar-alert-button-quiet"
+                                            class="frame-banner-button navbar-alert-button navbar-alert-button-quiet"
                                             onClick={() => {
                                                 const now = Date.now();
                                                 save_upgrade_nag_dismissal_time(now);

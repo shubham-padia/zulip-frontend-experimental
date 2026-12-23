@@ -361,7 +361,7 @@ describe("NavbarAlerts", () => {
             }),
         });
         const alert = rendered.container.querySelector(".navbar-alert")!;
-        expect(alert.classList.contains("navbar-alert-danger")).toBe(true);
+        expect(alert.classList.contains("frame-banner-danger")).toBe(true);
         expect(alert.querySelector(".navbar-alert-label")!.textContent).toBe(
             "This demo organization will be automatically deleted in 3 days, unless it's converted into a permanent organization.",
         );
@@ -378,7 +378,7 @@ describe("NavbarAlerts", () => {
         expect(
             rendered.container
                 .querySelector(".navbar-alert")!
-                .classList.contains("navbar-alert-info"),
+                .classList.contains("frame-banner-info"),
         ).toBe(true);
         // Only an owner may convert the organization.
         const convert = (): HTMLButtonElement | undefined =>

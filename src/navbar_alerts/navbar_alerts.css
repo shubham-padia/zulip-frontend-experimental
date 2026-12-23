@@ -1,37 +1,9 @@
 /* A bar across the window, above the navbar, as the web app's
-   navbar alerts. It belongs to the frame: the navbar's navy with a
-   tint of what the alert is about. */
+   navbar alerts. */
 .navbar-alert {
-    --color-navbar-alert-intent: var(--color-accent-text);
-
-    display: flex;
-    align-items: center;
     gap: 8px;
     padding-block: 6px;
     padding-inline: 16px 8px;
-    font-size: calc(var(--scaled-px) * 14);
-    line-height: 1.35;
-    color: var(--color-text-default);
-    background-color: color-mix(
-        in srgb,
-        var(--color-navbar-alert-intent) 20%,
-        var(--color-background-frame)
-    );
-}
-
-.navbar-alert-icon {
-    flex: none;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-    color: var(--color-navbar-alert-intent);
-}
-
-.navbar-alert-danger {
-    --color-navbar-alert-intent: var(--color-danger);
-}
-
-.navbar-alert-warning {
-    --color-navbar-alert-intent: var(--color-compose-banner-warning);
 }
 
 .navbar-alert-content {
@@ -46,12 +18,12 @@
 /* On phones the text takes several lines, which read better from the
    edge, with the close button beside the first. */
 @container app (width < 32em) {
-    .navbar-alert {
+    .navbar-alert.frame-banner {
         align-items: flex-start;
         padding-block: 10px;
     }
 
-    .navbar-alert-icon {
+    .navbar-alert > .frame-banner-icon {
         margin-block-start: 1px;
     }
 
@@ -71,25 +43,9 @@
     align-items: center;
     height: calc(var(--scaled-px) * 28);
     padding: 0 11px;
-    font: inherit;
-    font-weight: 500;
-    color: inherit;
     text-decoration: none;
-    background-color: var(--color-background-quiet-pressed);
-    border: none;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition: background-color 150ms;
-
-    &:hover {
-        background-color: var(--color-background-quiet-selected);
-    }
-
-    &:active {
-        background-color: var(--color-line-strong);
-    }
 }
 
-.navbar-alert-button-quiet {
+.navbar-alert-button-quiet:not(:hover, :active) {
     background: none;
 }
