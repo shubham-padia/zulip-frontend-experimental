@@ -209,6 +209,7 @@
     "Welcome to Zulip!": "Tere tulemast, see on Zulip!",
     "Which messages do you want to mark as read? This action cannot be undone.": "Mis sõnumeid tahaksid loetuks märkida? Seda tegevust ei saa tagasi pöörata.",
     "Who can access your email address": "Kellel on ligipääs sinu e-posti aadressile",
+    "You are not allowed to mention user group ''{user_group_name}''.": "Sa ei tohi manida „{user_group_name}“ kasutajagruppi.",
     "Your password": "Sinu salasõna",
     "{file} exceeds the maximum file size for attachments ({variable} MB).": "{file}faili suurus ületab manustele lubatud suuruse ({variable} MB)."
 }

@@ -226,10 +226,19 @@ export function create_translator_finder(
             if (suffix === null) {
                 return [];
             }
-            return whole_message(message.slice(0, suffix.index)).map((translate) => (catalog) => {
-                const translation = translate(catalog) ?? "";
-                return translation === "" ? undefined : translation + suffix[0];
-            });
+            const text = message.slice(0, suffix.index);
+            const add_suffix = (translation: string): string | undefined =>
+                translation === "" ? undefined : translation + suffix[0];
+            return [
+                ...whole_message(text).map(
+                    (translate) => (catalog: Catalog) => add_suffix(translate(catalog) ?? ""),
+                ),
+                // Where Zulip's label is a sentence of its own.
+                ...whole_message(`${text}.`).map(
+                    (translate) => (catalog: Catalog) =>
+                        add_suffix((translate(catalog) ?? "").replace(/[.。।]$/, "")),
+                ),
+            ];
         });
     }
 

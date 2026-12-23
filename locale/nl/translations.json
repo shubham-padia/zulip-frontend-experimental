@@ -657,6 +657,7 @@
     "External account type": "Extern accounttype",
     "External accounts": "Externe accounts",
     "Failed adding channel to the folder: {error}": "Kanaal toevoegen aan map mislukt: {error}",
+    "Failed adding one or more channels: {error}": "Toevoegen van een of meerdere kanalen mislukt: {error}",
     "Failed removing channel from the folder: {error}": "Kanaal verwijderen uit de map mislukt: {error}",
     "Failed removing one or more channels from the folder: {error}": "Fout bij het verwijderen van een of meerdere kanalen uit de map: {error}",
     "Failed to create video call.": "Video-oproep maken mislukt.",

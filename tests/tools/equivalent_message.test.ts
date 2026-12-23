@@ -99,6 +99,9 @@ describe("create_translator_finder", () => {
         expect(translate("Added: {names}.", catalog)).toBe("Hinzugefügt: {names}.");
         expect(translate("(guest)", catalog)).toBe("(Gast)");
         expect(translate("Role {name}", catalog)).toBeUndefined();
+        expect(translate("Failed: {error}", {"Failed.": "失敗しました。"})).toBe(
+            "失敗しました: {error}",
+        );
     });
 
     it("puts sentences together only when all are translated", () => {
