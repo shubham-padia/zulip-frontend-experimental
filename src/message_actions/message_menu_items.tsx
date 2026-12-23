@@ -51,6 +51,8 @@ export type MenuItem = {
     hotkey: string | undefined;
     icon: (props: {class: string}) => JSX.Element;
     danger?: boolean;
+    // Shows another page of the menu.
+    keep_open?: boolean;
     run: () => void;
 };
 
@@ -148,6 +150,7 @@ export function menu_items(
             hotkey: undefined,
             icon: TrashIcon,
             danger: true,
+            keep_open: true,
             run() {
                 message_actions.set_menu_view({kind: "confirm_delete"});
             },
@@ -205,6 +208,7 @@ export function menu_items(
             label: $t({defaultMessage: "Remind me about this"}),
             hotkey: undefined,
             icon: AlarmClockIcon,
+            keep_open: true,
             run() {
                 message_actions.set_menu_view({kind: "remind"});
             },
