@@ -1,6 +1,5 @@
 /* The emoji picker is a frosted popover menu, Frosted's .pop, with
-   its .emo grid: six 38px buttons a row that grow under the pointer.
-   Frosted's picker has no filter, tabs or preview: the filter is its
+   its .emo grid, with buttons that grow under the pointer. Frosted's picker has no filter, tabs or preview: the filter is its
    compose field (.cin), the tabs its toolbar buttons (.tbtn), and the
    headings its .pop-h. */
 
@@ -8,9 +7,9 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    /* Six buttons and their gaps, the grid's and the menu's padding,
+    /* Eight buttons and their gaps, the grid's and the menu's padding,
        and the border. */
-    width: calc(6 * var(--scaled-px) * 38 + 5 * 2px + 2 * 2px + 2 * 6px + 2px);
+    width: calc(8 * var(--scaled-px) * 36 + 7 * 2px + 2 * 2px + 2 * 6px + 2px);
     max-width: calc(100vw - 16px);
     padding: 6px;
     font-size: calc(var(--scaled-px) * 14);
@@ -103,8 +102,8 @@
 .emoji-picker-tab {
     display: grid;
     place-items: center;
-    width: calc(var(--scaled-px) * 22);
-    height: calc(var(--scaled-px) * 26);
+    width: calc(var(--scaled-px) * 26);
+    height: calc(var(--scaled-px) * 28);
     margin: 0;
     padding: 0;
     color: var(--color-text-muted);
@@ -136,14 +135,14 @@
 }
 
 .emoji-picker-tab-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .emoji-picker-map {
     position: relative;
     overflow-y: auto;
-    height: calc(var(--scaled-px) * 240);
+    height: calc(var(--scaled-px) * 268);
     overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: light-dark(hsl(0deg 0% 0% / 18%), hsl(0deg 0% 100% / 18%))
@@ -163,12 +162,12 @@
 .emoji-picker-grid {
     display: grid;
     /* Narrower where a scrollbar takes room. */
-    grid-template-columns: repeat(6, minmax(0, calc(var(--scaled-px) * 38)));
+    grid-template-columns: repeat(8, minmax(0, calc(var(--scaled-px) * 36)));
     gap: 2px;
     padding: 2px;
 
     .popover-sheet & {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(8, minmax(0, 1fr));
     }
 }
 
@@ -176,7 +175,7 @@
     display: grid;
     place-items: center;
     width: 100%;
-    height: calc(var(--scaled-px) * 38);
+    height: calc(var(--scaled-px) * 36);
     margin: 0;
     padding: 0;
     font-size: calc(var(--scaled-px) * 21);
