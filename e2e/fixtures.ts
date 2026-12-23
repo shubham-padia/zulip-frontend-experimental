@@ -56,6 +56,12 @@ export const test = base.extend<{
         page.on("pageerror", (error) => {
             errors.push(error.stack ?? error.message);
         });
+        // The page's Content-Security-Policy stopped a part of the app.
+        page.on("console", (message) => {
+            if (message.text().includes("Content Security Policy")) {
+                errors.push(message.text());
+            }
+        });
         await use(page);
         await page.unrouteAll({behavior: "ignoreErrors"});
         if (!allows_page_errors) {
