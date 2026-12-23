@@ -11,6 +11,7 @@ import {Match, Show, Switch, createMemo, createSignal} from "solid-js";
 import {unsubscribe_users} from "../api/channels.ts";
 import {$t} from "../i18n.ts";
 import {MemberTable} from "../member_table/member_table.tsx";
+import {create_pending_ids} from "../pending_ids.ts";
 import {
     SettingsBanner,
     SettingsFilterInput,
@@ -33,7 +34,7 @@ import {UnsubscribeDialog} from "./unsubscribe_dialog.tsx";
 export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Element {
     const {state, actions, account} = use_app();
     const [filter, set_filter] = createSignal("");
-    const [removing, set_removing] = createSignal<ReadonlySet<number>>(new Set());
+    const removals = create_pending_ids();
     const [remove_error, set_remove_error] = createSignal<string>();
     const [confirming_removal, set_confirming_removal] = createSignal<User>();
 
@@ -60,14 +61,13 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
 
     async function remove(user_id: number): Promise<void> {
         set_remove_error(undefined);
-        set_removing((ids) => new Set([...ids, user_id]));
-        try {
-            await send_removal(user_id);
-        } catch (error) {
-            set_remove_error(error_message(error));
-        } finally {
-            set_removing((ids) => new Set([...ids].filter((id) => id !== user_id)));
-        }
+        await removals.run(user_id, async () => {
+            try {
+                await send_removal(user_id);
+            } catch (error) {
+                set_remove_error(error_message(error));
+            }
+        });
     }
 
     // As the web app, asks first when unsubscribing would lose the
@@ -123,7 +123,7 @@ export function ChannelSubscribersTab(props: {channel: ChannelInfo}): JSX.Elemen
                             })}
                             remove_label={$t({defaultMessage: "Unsubscribe"})}
                             can_remove={(member) => may_remove(member.id)}
-                            is_removing={(member) => removing().has(member.id)}
+                            is_removing={(member) => removals.is_pending(member.id)}
                             on_remove={(member) => {
                                 if (member.type === "user" && member.user !== undefined) {
                                     on_remove(member.user);
