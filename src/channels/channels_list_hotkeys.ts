@@ -42,7 +42,12 @@ export function use_channel_list_hotkeys(options: {
             // Not from a dialog over the overlay, such as a
             // confirmation.
             const focused = document.activeElement;
-            if (focused instanceof Element && focused.closest("dialog") !== options.dialog()) {
+            // The page has the focus once the focused row left the list.
+            if (
+                focused instanceof Element &&
+                focused !== document.body &&
+                focused.closest("dialog") !== options.dialog()
+            ) {
                 return false;
             }
             if (

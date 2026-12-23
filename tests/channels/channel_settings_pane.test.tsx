@@ -1204,6 +1204,14 @@ describe("ChannelSettingsPane", () => {
         key("ArrowLeft");
         await settle();
         expect(window.location.hash).toBe("#channels/available");
+        // The row that had the focus may not be in this list.
+        if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+        }
+        expect(document.activeElement).toBe(document.body);
+        key("ArrowLeft");
+        await settle();
+        expect(window.location.hash).toBe("#channels/subscribed");
         container.querySelector<HTMLElement>(".channels-overlay-close")!.focus();
         key("N");
         await settle();
