@@ -5,7 +5,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createEffect} from "solid-js";
 
 import {PresenceDot} from "../controls/presence_dot.tsx";
-import {ConversationIcon} from "../conversation_icon.tsx";
+import {ConversationPictures} from "../conversation_pictures.tsx";
 import {EmojiGlyph} from "../emoji/emoji_glyph.tsx";
 import {$t} from "../i18n.ts";
 import {BotIcon} from "../icons.tsx";
@@ -23,7 +23,7 @@ import {UnreadCount, UnreadMentionMarker} from "./sidebar_row_parts.tsx";
 function DmIcon(props: {item: DmListItem}): JSX.Element {
     return (
         <span class={["dm-icon", {"presence-holder": props.item.presence !== undefined}]}>
-            <ConversationIcon user_ids={props.item.user_ids} class="dm-people-icon" />
+            <ConversationPictures user_ids={props.item.user_ids} class="dm-pictures" />
             <Show when={props.item.presence}>
                 {(presence) => <PresenceDot status={presence()} />}
             </Show>
