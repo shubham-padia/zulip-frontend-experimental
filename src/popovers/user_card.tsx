@@ -24,23 +24,27 @@ import {Popover, PopoverMenuItem} from "./popover.tsx";
 import {UserCardActions, sent_by_hash, user_dm_hash} from "./user_card_actions.tsx";
 import {UserCardDetails} from "./user_card_details.tsx";
 
-// The card of a user the client does not know, such as one that the
-// organization's settings keep the current user from seeing, as
+// The card of a user without a profile: a deleted one, of whom only
+// the name is left, or one that the client does not know, such as one
+// that the organization's settings keep the current user from seeing.
+// As user_card_popover_for_deleted_user.hbs and
 // user_card_popover_for_unknown_user.hbs.
-function UnknownUserCard(
+function UserCardWithoutProfile(
     props: PopoverFrame & {
         user_id: number;
-        sent_by_hash: string;
+        deleted_user: User | undefined;
     },
 ): JSX.Element {
     const {state} = use_app();
+    const name = (): string =>
+        props.deleted_user?.full_name ?? $t({defaultMessage: "Unknown user"});
     return (
         <Popover
             anchor={props.anchor}
             placement={props.placement}
-            label={$t({defaultMessage: "Unknown user"})}
+            label={name()}
             role="dialog"
-            class="user-card user-card-unknown"
+            class="user-card"
             on_close={props.on_close}
         >
             <div class="user-card-header">
@@ -48,10 +52,20 @@ function UnknownUserCard(
                     <UserPicture class="user-card-avatar" user_id={props.user_id} />
                 </span>
                 <div class="user-card-header-text">
-                    <div class="user-card-name">{$t({defaultMessage: "Unknown user"})}</div>
+                    <div class="user-card-name">
+                        {name()}
+                        <Show when={props.deleted_user?.is_bot}>
+                            <BotIcon class="user-card-bot-icon" />
+                        </Show>
+                    </div>
+                    <Show when={props.deleted_user}>
+                        <div class="user-card-role">
+                            {$t({defaultMessage: "This user has been deleted."})}
+                        </div>
+                    </Show>
                 </div>
             </div>
-            <Show when={!state.is_spectator}>
+            <Show when={props.deleted_user === undefined && !state.is_spectator}>
                 <div
                     class="user-card-actions"
                     role="menu"
@@ -60,46 +74,10 @@ function UnknownUserCard(
                     <PopoverMenuItem
                         icon={MessageSquareIcon}
                         label={$t({defaultMessage: "View messages sent"})}
-                        href={props.sent_by_hash}
+                        href={sent_by_hash(user_dm_hash(state, props.user_id))}
                     />
                 </div>
             </Show>
-        </Popover>
-    );
-}
-
-// The card of a deleted user, of whom only the name is left, as
-// user_card_popover_for_deleted_user.hbs.
-function DeletedUserCard(
-    props: PopoverFrame & {
-        user: User;
-    },
-): JSX.Element {
-    return (
-        <Popover
-            anchor={props.anchor}
-            placement={props.placement}
-            label={props.user.full_name}
-            role="dialog"
-            class="user-card"
-            on_close={props.on_close}
-        >
-            <div class="user-card-header">
-                <span class="user-card-avatar-container">
-                    <UserPicture class="user-card-avatar" user_id={props.user.user_id} />
-                </span>
-                <div class="user-card-header-text">
-                    <div class="user-card-name">
-                        {props.user.full_name}
-                        <Show when={props.user.is_bot}>
-                            <BotIcon class="user-card-bot-icon" />
-                        </Show>
-                    </div>
-                    <div class="user-card-role">
-                        {$t({defaultMessage: "This user has been deleted."})}
-                    </div>
-                </div>
-            </div>
         </Popover>
     );
 }
@@ -126,27 +104,13 @@ export function UserCard(
         <Show
             when={user()?.is_deleted === true ? undefined : user()}
             fallback={
-                <Show
-                    when={user()}
-                    fallback={
-                        <UnknownUserCard
-                            user_id={props.user_id}
-                            sent_by_hash={sent_by_hash(user_dm_hash(state, props.user_id))}
-                            anchor={props.anchor}
-                            placement={props.placement}
-                            on_close={props.on_close}
-                        />
-                    }
-                >
-                    {(deleted_user) => (
-                        <DeletedUserCard
-                            user={deleted_user()}
-                            anchor={props.anchor}
-                            placement={props.placement}
-                            on_close={props.on_close}
-                        />
-                    )}
-                </Show>
+                <UserCardWithoutProfile
+                    user_id={props.user_id}
+                    deleted_user={user()}
+                    anchor={props.anchor}
+                    placement={props.placement}
+                    on_close={props.on_close}
+                />
             }
         >
             {(shown_user) => (
