@@ -7,7 +7,7 @@ import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import {format_recipient_date} from "../../src/message_feed/time_format.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
-import type {MarkReadOnScrollPolicy, NarrowMessages} from "../../src/state/types.ts";
+import type {AppState, MarkReadOnScrollPolicy, NarrowMessages} from "../../src/state/types.ts";
 import {add_unread} from "../../src/state/unread.ts";
 import {
     make_app_state,
@@ -862,13 +862,13 @@ function read_feed(
     );
     const state = make_feed_state(narrow, messages, {fields: options.fields ?? {}});
     const unread = options.unread ?? [1, 2, 3];
-    state.unread_message_ids = Object.fromEntries(unread.map((id) => [id, true]));
-    state.unread_channel_messages =
-        narrow.kind === "dm"
-            ? {}
-            : Object.fromEntries(unread.map((id) => [id, {stream_id: 9, topic: "lunch"}]));
-    state.unread_direct_messages =
-        narrow.kind === "dm" ? Object.fromEntries(unread.map((id) => [id, "8"])) : {};
+    for (const id of unread) {
+        add_unread(
+            state,
+            id,
+            narrow.kind === "dm" ? {conversation: "8"} : {stream_id: 9, topic: "lunch"},
+        );
+    }
     state.user_settings.web_mark_read_on_scroll_policy = options.policy ?? "always";
     return render_with_app(
         () => <MessageFeed narrow={narrow} anchor_message_id={options.anchor_message_id} />,
@@ -1162,6 +1162,22 @@ it("notes where the user subscribed or unsubscribed in a channel's feed", async 
     app.dispose();
 });
 
+// A feed of messages in Denmark > lunch.
+function make_unread_feed_state(
+    narrow: Narrow,
+    message_ids: number[],
+    unread_ids: number[],
+): AppState {
+    const state = make_feed_state(
+        narrow,
+        message_ids.map((id) => make_channel_message({id})),
+    );
+    for (const id of unread_ids) {
+        add_unread(state, id, {stream_id: 9, topic: "lunch"});
+    }
+    return state;
+}
+
 function selected_ids(container: HTMLElement): number[] {
     return [...container.querySelectorAll<HTMLElement>(".message-row-selected")].map((row) =>
         Number(row.dataset["messageId"]),
@@ -1252,17 +1268,7 @@ it("loads the oldest or newest messages for Home and End", async () => {
 it("opens at the first unread message, selected", async () => {
     const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
     const app = render_with_app(() => <MessageFeed narrow={topic} />, {
-        state: {
-            ...make_feed_state(
-                topic,
-                [1, 2, 3].map((id) => make_channel_message({id})),
-            ),
-            unread_message_ids: {2: true, 3: true},
-            unread_channel_messages: {
-                2: {stream_id: 9, topic: "lunch"},
-                3: {stream_id: 9, topic: "lunch"},
-            },
-        },
+        state: make_unread_feed_state(topic, [1, 2, 3], [2, 3]),
     });
     await settle();
     expect(app.actions.calls).toContainEqual(["load_narrow", topic, 2]);
@@ -1275,13 +1281,7 @@ it("reads the messages the selection moves past, and all of them at the end", as
     vi.spyOn(document, "hasFocus").mockReturnValue(true);
     const topic: Narrow = {kind: "topic", channel_id: 9, topic: "lunch"};
     const app = render_with_app(() => <MessageFeed narrow={topic} anchor_message_id={1} />, {
-        state: {
-            ...make_feed_state(
-                topic,
-                [1, 2, 3, 4].map((id) => make_channel_message({id})),
-            ),
-            unread_message_ids: {1: true, 2: true, 3: true, 4: true},
-        },
+        state: make_unread_feed_state(topic, [1, 2, 3, 4], [1, 2, 3, 4]),
     });
     await settle();
     await next_frame();

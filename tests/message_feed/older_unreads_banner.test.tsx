@@ -3,6 +3,7 @@ import {afterEach, beforeEach, expect, it, vi} from "vitest";
 
 import {MessageFeed} from "../../src/message_feed/message_feed.tsx";
 import type {Narrow} from "../../src/narrow_url.ts";
+import {add_unread} from "../../src/state/unread.ts";
 import {make_app_state, make_channel, make_channel_message} from "../fixtures/app_state.ts";
 import {set_visibility} from "../fixtures/fake_intersection.ts";
 import {install_fake_layout} from "../fixtures/fake_layout.ts";
@@ -43,11 +44,9 @@ async function open(options: {
             fields: {found_oldest: false},
         },
     );
-    state.unread_message_ids = {6: true, 7: true};
-    state.unread_channel_messages = {
-        6: {stream_id: 9, topic: "lunch"},
-        7: {stream_id: 9, topic: "lunch"},
-    };
+    for (const id of [6, 7]) {
+        add_unread(state, id, {stream_id: 9, topic: "lunch"});
+    }
     const app = render_with_app(
         () => <MessageFeed narrow={narrow} anchor_message_id={options.anchor_message_id} />,
         {state, actions: {find_message_id: vi.fn().mockResolvedValue(options.first_unread_id)}},

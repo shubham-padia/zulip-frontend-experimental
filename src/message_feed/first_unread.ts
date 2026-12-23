@@ -10,7 +10,7 @@ import {
     place_matches_narrow,
 } from "../state/narrow_filter.ts";
 import type {AppState} from "../state/types.ts";
-import {unread_place} from "../state/unread.ts";
+import {direct_message_key, unread_place} from "../state/unread.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
 
 import {narrow_can_mark_messages_read} from "./read_policy.ts";
@@ -26,6 +26,8 @@ type UnreadState = Pick<
     | "unread_channel_messages"
     | "unread_direct_messages"
     | "unread_mention_ids"
+    | "unread_topic_counts"
+    | "unread_direct_message_counts"
 >;
 
 // Of the "is:" terms, without the negated ones.
@@ -76,11 +78,39 @@ function may_be_first_unread(state: UnreadState, narrow: Narrow, message_id: num
     return place !== undefined && place_matches_narrow(place, narrow, state);
 }
 
+// Whether a conversation or channel has unread messages, by the counts
+// the state keeps, so that opening one without any does not go through
+// all the unread messages of other ones.
+function may_have_unread(state: UnreadState, narrow: Narrow): boolean {
+    switch (narrow.kind) {
+        case "topic":
+            return (
+                (state.unread_topic_counts[narrow.channel_id]?.[narrow.topic.toLowerCase()] ?? 0) >
+                0
+            );
+        case "channel":
+            return Object.values(state.unread_topic_counts[narrow.channel_id] ?? {}).some(
+                (count) => count > 0,
+            );
+        case "dm":
+            return (
+                (state.unread_direct_message_counts[
+                    direct_message_key(narrow.user_ids, state.current_user_id)
+                ] ?? 0) > 0
+            );
+    }
+    return true;
+}
+
 // The message a narrow opens at, selected: its first unread one, or
 // undefined for its newest one. Narrows the client cannot apply,
 // such as searches, open at their newest message.
 export function first_unread_message_id(state: UnreadState, narrow: Narrow): number | undefined {
-    if (!opens_at_first_unread(narrow) || !can_apply_locally(narrow)) {
+    if (
+        !opens_at_first_unread(narrow) ||
+        !can_apply_locally(narrow) ||
+        !may_have_unread(state, narrow)
+    ) {
         return undefined;
     }
     const unread_ids =
