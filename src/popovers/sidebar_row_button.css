@@ -1,0 +1,17 @@
+/* An icon button over the end of a sidebar's row, which shows while
+   the row is hovered or the button is in use. */
+
+.sidebar-row-button {
+    position: absolute;
+    top: 0;
+    /* Of a row's first line. */
+    height: var(--left-sidebar-row-height, 100%);
+    opacity: var(--sidebar-row-button-opacity, 0);
+    transition: opacity 120ms;
+
+    &:hover,
+    &:focus-visible,
+    &[aria-expanded="true"] {
+        opacity: 1;
+    }
+}

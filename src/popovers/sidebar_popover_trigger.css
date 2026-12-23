@@ -7,48 +7,16 @@
 }
 
 .sidebar-popover-trigger {
-    position: absolute;
-    top: 0;
     inset-inline-end: 2px;
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: calc(var(--scaled-px) * 24);
-    /* Of a row's first line. */
-    height: var(--left-sidebar-row-height, 100%);
-    padding: 0;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-popover-menu-item);
-    cursor: pointer;
-    opacity: 0;
-    transition: opacity 120ms;
+
+    & > .icon-button-icon {
+        width: calc(var(--scaled-px) * 16);
+        height: calc(var(--scaled-px) * 16);
+    }
 
     /* A user's row is as tall as the avatar in it. */
     .buddy-list-item > & {
         height: 100%;
-    }
-
-    &:hover {
-        opacity: 1;
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
-    }
-
-    &:focus-visible,
-    &[aria-expanded="true"] {
-        opacity: 1;
-    }
-
-    /* The sidebar would cut off a ring around the first row's. */
-    &:focus-visible {
-        outline-offset: -2px;
     }
 
     :is(.left-sidebar-row, .buddy-row):hover ~ & {
@@ -78,15 +46,10 @@
    ellipsis, in a lighter shade and beside the unread count. */
 @media (hover: none) {
     .sidebar-popover-trigger {
-        opacity: 0.6;
+        --sidebar-row-button-opacity: 0.6;
     }
 
     :is(.left-sidebar-row, .buddy-row):has(~ .sidebar-popover-trigger) {
         padding-inline-end: 28px;
     }
-}
-
-.sidebar-popover-trigger-icon {
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
 }

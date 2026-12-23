@@ -2,7 +2,9 @@
 // sidebar: the vertical ellipsis at the end of its row, and a right
 // click on the row, as in Zulip.
 
+import "../controls/icon_button.css";
 import "./sidebar_popover_trigger.css";
+import "./sidebar_row_button.css";
 
 import type {JSX} from "@solidjs/web";
 
@@ -43,7 +45,7 @@ export function SidebarPopoverButton(props: {target: SidebarRequest}): JSX.Eleme
                 button = element;
             }}
             type="button"
-            class="sidebar-popover-trigger"
+            class="icon-button icon-button-small sidebar-row-button sidebar-popover-trigger"
             aria-label={trigger_label(props.target)}
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
@@ -51,7 +53,7 @@ export function SidebarPopoverButton(props: {target: SidebarRequest}): JSX.Eleme
                 toggle_popover(with_anchor(props.target, event.currentTarget));
             }}
         >
-            <MoreVerticalIcon class="sidebar-popover-trigger-icon" />
+            <MoreVerticalIcon class="icon-button-icon" />
         </button>
     );
 }

@@ -27,6 +27,8 @@ import {
 } from "../state/unread_counts.ts";
 import {LazyRows} from "../views/lazy_rows.tsx";
 
+import "../controls/icon_button.css";
+import "../popovers/sidebar_row_button.css";
 import "./left_sidebar.css";
 import {use_channel_list} from "./channel_list_context.ts";
 import {NewTopicButton} from "./new_topic_button.tsx";
@@ -119,14 +121,14 @@ export function ChannelRow(props: {channel: Channel; zoomed?: boolean}): JSX.Ele
             <Show when={props.zoomed !== true}>
                 <button
                     type="button"
-                    class="channel-search-topics-button"
+                    class="icon-button icon-button-small sidebar-row-button channel-search-topics-button"
                     aria-label={$t({defaultMessage: "Search topics"})}
                     data-tooltip={$t({defaultMessage: "Search topics"})}
                     onClick={() => {
                         list.zoom_in(channel().stream_id);
                     }}
                 >
-                    <SearchIcon class="channel-search-topics-icon" />
+                    <SearchIcon class="icon-button-icon" />
                 </button>
             </Show>
             <Show when={can_post_in(channel(), state)}>

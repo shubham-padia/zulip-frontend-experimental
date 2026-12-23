@@ -2,6 +2,8 @@
 // sidebar, as the web app's stream_sidebar_row.hbs,
 // topic_list_new_topic.hbs and stream_list.ts.
 
+import "../controls/icon_button.css";
+import "../popovers/sidebar_row_button.css";
 import "./new_topic_button.css";
 
 import type {JSX} from "@solidjs/web";
@@ -55,14 +57,14 @@ export function NewTopicButton(props: NewTopicButtonProps): JSX.Element {
     return (
         <button
             type="button"
-            class="channel-new-topic-button"
+            class="icon-button icon-button-small sidebar-row-button channel-new-topic-button"
             aria-label={label()}
             data-tooltip={label()}
             onClick={() => {
                 start_new_topic(state, props, "");
             }}
         >
-            <PlusIcon class="channel-new-topic-icon" />
+            <PlusIcon class="icon-button-icon" />
         </button>
     );
 }

@@ -66,27 +66,9 @@
 }
 
 .condensed-views-menu-button {
-    display: grid;
-    place-items: center;
+    /* The views need the room more. */
+    flex-shrink: 1;
     width: calc(var(--scaled-px) * 22);
-    height: calc(var(--scaled-px) * 24);
-    padding: 0;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    background: none;
-    color: var(--color-text-muted);
-    cursor: pointer;
-
-    &:hover,
-    &[aria-expanded="true"] {
-        background: var(--color-background-quiet-hover);
-        color: var(--color-text-default);
-    }
-}
-
-.condensed-views-menu-icon {
-    width: calc(var(--scaled-px) * 15);
-    height: calc(var(--scaled-px) * 15);
 }
 
 /* "Other views" reads quieter than the views themselves. */
