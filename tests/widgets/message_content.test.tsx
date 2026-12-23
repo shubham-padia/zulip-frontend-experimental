@@ -124,6 +124,12 @@ it("shows a poll in place of its text, and votes", () => {
     app.dispose();
 });
 
+it("keeps a poll's options and counts apart in its text, such as when copied", () => {
+    const app = render_widget(8, poll);
+    expect(app.container.querySelector(".poll-option")!.textContent).toBe("Pizza 0");
+    app.dispose();
+});
+
 it("adds poll options, but not duplicates", () => {
     const app = render_widget(8, poll);
     receive(app, 11, {type: "new_option", idx: 3, option: "Soup"});
