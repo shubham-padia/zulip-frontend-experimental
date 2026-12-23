@@ -6,8 +6,8 @@ import type {SettingsDropdownOption} from "../../src/settings/controls/settings_
 import {
     SettingsDropdown,
     filter_dropdown_options,
-    place_dropdown_list,
 } from "../../src/settings/controls/settings_dropdown.tsx";
+import {place_dropdown_list} from "../../src/settings/controls/settings_dropdown_placement.ts";
 import {is_popover_open, stub_popover_api} from "../fixtures/popover.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
