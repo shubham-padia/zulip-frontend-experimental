@@ -45,9 +45,11 @@ export function UserPicture(props: UserPictureProps): JSX.Element {
         return last?.url === url() ? last.kind : known_picture_kind(url());
     };
     const initials = createMemo(() => name_initials(state.users[props.user_id]?.full_name ?? ""));
-    const [is_slow, set_is_slow] = createSignal(false);
+    // The picture that took too long, so that another one gets its time.
+    const [slow_url, set_slow_url] = createSignal<string>();
     const show_initials = (): boolean =>
-        initials().length > 0 && (kind() === "generated" || (kind() === undefined && is_slow()));
+        initials().length > 0 &&
+        (kind() === "generated" || (kind() === undefined && slow_url() === url()));
     const shared = omit(
         props,
         "user_id",
@@ -68,13 +70,13 @@ export function UserPicture(props: UserPictureProps): JSX.Element {
     }
 
     createEffect(
-        () => kind() === undefined,
-        (is_unknown) => {
-            if (!is_unknown) {
+        () => (kind() === undefined ? url() : undefined),
+        (unknown_url) => {
+            if (unknown_url === undefined) {
                 return undefined;
             }
             const timeout = setTimeout(() => {
-                set_is_slow(true);
+                set_slow_url(unknown_url);
             }, SLOW_PICTURE_MS);
             return () => {
                 clearTimeout(timeout);

@@ -140,6 +140,31 @@ it("shows a new picture when it changes", async () => {
     app.dispose();
 });
 
+it("gives a changed picture its own time to load", () => {
+    vi.useFakeTimers();
+    const state = make_app_state();
+    state.users[42] = make_user({
+        user_id: 42,
+        full_name: "Alex Kim",
+        avatar_url: "/user_avatars/2/slow-before.png",
+    });
+    const app = render_with_app(() => <UserPicture user_id={42} class="picture" />, {state});
+    const initials = (): Element | null => app.container.querySelector(".user-initials");
+    vi.advanceTimersByTime(300);
+    flush();
+    expect(initials()).not.toBeNull();
+
+    app.update((draft) => {
+        draft.users[42]!.avatar_url = "/user_avatars/2/slow-after.png";
+    });
+    expect(initials()).toBeNull();
+    vi.advanceTimersByTime(300);
+    flush();
+    expect(initials()).not.toBeNull();
+    app.dispose();
+    vi.useRealTimers();
+});
+
 it("shows every copy of a picture, whichever loads first", async () => {
     const fetch_picture = stub_picture("\u{89}PNG IHDR pHYs");
     const state = make_app_state();
