@@ -13,6 +13,7 @@ import {
     place_matches_narrow,
 } from "../../src/state/narrow_filter.ts";
 import {narrow_key} from "../../src/state/narrow_key.ts";
+import type {Message} from "../../src/state/types.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_channel, make_channel_info} from "../fixtures/example_channel.ts";
 import {make_channel_message, make_direct_message} from "../fixtures/example_message.ts";
@@ -367,6 +368,105 @@ describe("filter narrows", () => {
         expect(place_matches_narrow(place, {kind: "channel", channel_id: 9}, filter_state)).toBe(
             true,
         );
+    });
+});
+
+// More of the cases of zulip/zulip's web/tests/filter.test.cjs
+// (Apache-2.0).
+describe("Zulip's cases of messages in a view", () => {
+    it.each([
+        {
+            name: "an uploaded audio file",
+            content:
+                '<p><audio controls preload="metadata" src="/user_uploads/randompath/test.mp3" title="zulip.mp3"></audio></p>',
+            has: ["attachment"],
+        },
+        {
+            name: "an image in the text",
+            content:
+                '<p><img alt="Screenshot" class="inline-image" data-original-content-type="image/png" data-original-dimensions="1488x1130" data-original-src="/user_uploads/randompath/test.png" src="/user_uploads/thumbnail/randompath/test.png/840x560.webp"></p>',
+            has: ["image", "attachment"],
+        },
+        {
+            name: "an image under the text",
+            content:
+                '<p><a href="/user_uploads/randompath/test.jpeg">test.jpeg</a></p><div class="message_inline_image"><a href="/user_uploads/randompath/test.jpeg" title="test.jpeg"><img src="/user_uploads/randompath/test.jpeg"></a></div>',
+            has: ["link", "image", "attachment"],
+        },
+        {
+            name: "a link",
+            content: '<p><a href="http://chat.zulip.org">chat.zulip.org</a></p>',
+            has: ["link"],
+        },
+        {
+            name: "another uploaded file",
+            content: '<p><a href="/user_uploads/randompath/attachment.ext">attachment.ext</a></p>',
+            has: ["link", "attachment"],
+        },
+        {name: "text", content: "<p>Testing</p>", has: []},
+    ])("knows what a message with $name has", ({content, has}) => {
+        const message = make_channel_message({id: 1, content});
+        const found = ["link", "image", "attachment", "reaction"].filter((operand) =>
+            message_matches_narrow(
+                message,
+                {kind: "filter", terms: [{operator: "has", operand, negated: false}]},
+                state,
+            ),
+        );
+        expect(found).toEqual(has);
+    });
+
+    it("needs every term to match", () => {
+        const matches = (message: Message, ...terms: NarrowCanonicalTerm[]): boolean =>
+            message_matches_narrow(message, {kind: "filter", terms}, state);
+        const starred_in_bar: NarrowCanonicalTerm[] = [
+            {operator: "channel", operand: 9, negated: false},
+            {operator: "topic", operand: "Bar", negated: false},
+            {operator: "is", operand: "starred", negated: false},
+        ];
+        const bar = make_channel_message({id: 5, stream_id: 9, topic: "bar", is_starred: true});
+        expect(matches(bar, ...starred_in_bar)).toBe(true);
+        expect(matches({...bar, is_starred: false}, ...starred_in_bar)).toBe(false);
+        expect(
+            matches(
+                make_channel_message({id: 5, stream_id: 9, topic: "foo", is_starred: true}),
+                ...starred_in_bar,
+            ),
+        ).toBe(false);
+        expect(
+            matches(
+                make_direct_message({id: 5, recipient_ids: [8, 11], is_starred: true}),
+                ...starred_in_bar,
+            ),
+        ).toBe(false);
+        const id_in_bar: NarrowCanonicalTerm[] = [
+            {operator: "id", operand: 5, negated: false},
+            {operator: "topic", operand: "bar", negated: false},
+        ];
+        expect(matches(bar, ...id_in_bar)).toBe(true);
+        expect(matches({...bar, id: 6}, ...id_in_bar)).toBe(false);
+    });
+
+    it("counts only topics of channels as resolved", () => {
+        const resolved: Narrow = {
+            kind: "filter",
+            terms: [{operator: "is", operand: "resolved", negated: false}],
+        };
+        const in_topic = (topic: string): boolean =>
+            message_matches_narrow(
+                make_channel_message({id: 1, stream_id: 9, topic}),
+                resolved,
+                state,
+            );
+        expect(in_topic("✔ foo")).toBe(true);
+        expect(in_topic("foo")).toBe(false);
+        expect(
+            message_matches_narrow(
+                make_direct_message({id: 2, recipient_ids: [8, 11]}),
+                resolved,
+                state,
+            ),
+        ).toBe(false);
     });
 });
 

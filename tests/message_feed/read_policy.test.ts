@@ -49,6 +49,75 @@ describe("narrow_can_mark_messages_read", () => {
     });
 });
 
+// As can_mark_messages_read in zulip/zulip's web/tests/filter.test.cjs
+// (Apache-2.0): what narrows a view down makes it a search.
+describe("Zulip's cases of views that do not mark messages as read", () => {
+    const views: [string, NarrowCanonicalTerm[]][] = [
+        ["every message", []],
+        ["a channel", [{operator: "channel", operand: 9, negated: false}]],
+        [
+            "a topic",
+            [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "topic", operand: "bar", negated: false},
+            ],
+        ],
+        ["a conversation", [{operator: "dm", operand: [8], negated: false}]],
+        ["a group conversation", [{operator: "dm", operand: [8, 12], negated: false}]],
+        ["direct messages", [{operator: "is", operand: "dm", negated: false}]],
+        ["in:all", [{operator: "in", operand: "all", negated: false}]],
+        ["in:home", [{operator: "in", operand: "home", negated: false}]],
+        ["is:muted", [{operator: "is", operand: "muted", negated: false}]],
+    ];
+    const narrowed_by = [false, true].flatMap((negated): NarrowCanonicalTerm[] => [
+        {operator: "has", operand: "link", negated},
+        {operator: "has", operand: "image", negated},
+        {operator: "has", operand: "attachment", negated},
+        {operator: "has", operand: "reaction", negated},
+        {operator: "is", operand: "starred", negated},
+        {operator: "is", operand: "mentioned", negated},
+        {operator: "is", operand: "alerted", negated},
+        {operator: "is", operand: "unread", negated},
+        {operator: "search", operand: "keyword", negated},
+    ]);
+    narrowed_by.push({operator: "is", operand: "followed", negated: true});
+
+    it.each(views)("%s, narrowed down further", (_name, terms) => {
+        const marking = narrowed_by.filter((term) =>
+            narrow_can_mark_messages_read({kind: "filter", terms: [...terms, term]}, false),
+        );
+        expect(marking).toEqual([]);
+        // The resolved topics of all channels are whole conversations.
+        expect(
+            narrow_can_mark_messages_read(
+                {
+                    kind: "filter",
+                    terms: [...terms, {operator: "is", operand: "resolved", negated: false}],
+                },
+                false,
+            ),
+        ).toBe(terms.length === 0);
+    });
+
+    it.each<[string, NarrowCanonicalTerm[]]>([
+        ["all but a channel", [{operator: "channel", operand: 9, negated: true}]],
+        [
+            "all but a topic",
+            [
+                {operator: "channel", operand: 9, negated: false},
+                {operator: "topic", operand: "bar", negated: true},
+            ],
+        ],
+        ["all but a conversation", [{operator: "dm", operand: [8], negated: true}]],
+        ["-in:home", [{operator: "in", operand: "home", negated: true}]],
+        ["is:muted", [{operator: "is", operand: "muted", negated: false}]],
+        ["an unknown in:", [{operator: "in", operand: "xxxxxxxxx", negated: false}]],
+        ["an unknown -in:", [{operator: "in", operand: "xxxxxxxxx", negated: true}]],
+    ])("%s", (_name, terms) => {
+        expect(narrow_can_mark_messages_read({kind: "filter", terms}, false)).toBe(false);
+    });
+});
+
 describe("not_marking_reason", () => {
     const reason = (
         narrow: Narrow,
