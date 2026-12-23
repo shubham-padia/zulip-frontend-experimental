@@ -231,3 +231,20 @@ test("Recent conversations keeps the focus when an unread count goes", async ({p
     await page.keyboard.press("Enter");
     await expect(rows.nth(2).locator(".recent-conversation-link")).toBeFocused();
 });
+
+test("a participant's card in Recent conversations leaves the message being written", async ({
+    page,
+    othello,
+}) => {
+    const topic = unique_topic("recent card");
+    await send_channel_message(othello, {channel: CHANNEL, topic}, "Hello.");
+    await page.goto("/#recent");
+    const row = page.locator(".recent-row", {hasText: topic});
+    await expect(row).toHaveCount(1);
+    await page.keyboard.press("c");
+    const textarea = page.locator(".compose-textarea");
+    await textarea.fill("Not sent yet");
+    await row.locator(".recent-avatar-user").click();
+    await expect(page.locator(".user-card")).toBeVisible();
+    await expect(textarea).toHaveValue("Not sent yet");
+});

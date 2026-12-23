@@ -54,7 +54,7 @@ function ParticipantAvatars(props: {sender_ids: number[]}): JSX.Element {
                                 }
                             >
                                 <UserPicture
-                                    class="recent-avatar recent-avatar-user"
+                                    class="recent-avatar recent-avatar-user user-card-trigger"
                                     user_id={sender_id}
                                     label={user().full_name}
                                     data-tooltip={user().full_name}
