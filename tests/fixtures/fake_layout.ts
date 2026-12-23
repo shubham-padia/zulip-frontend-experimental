@@ -26,12 +26,15 @@ class FakeResizeObserver {
 
     observe(target: Element): void {
         this.targets.add(target);
-        // Real observers report after the current task.
+        // Real observers report after the current task, unless they
+        // stopped watching the element by then.
         const height = target.classList.contains("message-length-inner")
             ? CONTENT_HEIGHT
             : VIEWPORT_HEIGHT;
         queueMicrotask(() => {
-            this.callback([{target, contentRect: {width: 800, height}}]);
+            if (this.targets.has(target)) {
+                this.callback([{target, contentRect: {width: 800, height}}]);
+            }
         });
     }
 
