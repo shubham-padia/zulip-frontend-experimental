@@ -127,6 +127,20 @@ describe("LinkifierSettings", () => {
         expect(rendered.container.textContent).toContain("No linkifiers configured.");
     });
 
+    it("keeps the focus on a linkifier's handle when the list changes", () => {
+        rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state()});
+        const handle = rendered.container.querySelector<HTMLElement>(".row-move-handle")!;
+        handle.focus();
+        rendered.update((draft) => {
+            const linkifiers = draft.settings_data["realm_linkifiers"];
+            if (Array.isArray(linkifiers)) {
+                draft.settings_data["realm_linkifiers"] = linkifiers.slice(0, 1);
+            }
+        });
+        expect(rendered.container.querySelectorAll("tr[data-linkifier-id]")).toHaveLength(1);
+        expect(document.activeElement).toBe(handle);
+    });
+
     it("is read-only for members, and hides newer columns from older servers", () => {
         rendered = render_with_app(() => <LinkifierSettings />, {state: linkifier_state(400)});
         expect(rendered.container.textContent).not.toContain("Add linkifier");
