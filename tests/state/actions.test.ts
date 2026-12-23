@@ -2,6 +2,7 @@ import {createStore, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import type {ServerEvent, UpdateMessageEvent} from "../../src/api/server_events.ts";
+import {server_event_schema} from "../../src/api/server_events.ts";
 import {server_message_schema} from "../../src/api/server_message.ts";
 import {hotkey_feedback} from "../../src/hotkeys/hotkey_feedback.ts";
 import type {Narrow} from "../../src/narrow_url.ts";
@@ -27,6 +28,7 @@ import {
     requests_of,
     server_private_message,
     server_stream_message,
+    server_subscription,
     stub_fetch_sequence,
     success,
 } from "../fixtures/server_payloads.ts";
@@ -1025,6 +1027,71 @@ describe("load_older", () => {
         state.narrows = {};
         await expect(failing).rejects.toThrow();
         expect(state.narrows).toEqual({});
+    });
+});
+
+describe("changes missed while not subscribed to the channel", () => {
+    const lunch = {kind: "topic", channel_id: 9, topic: "lunch"} as const;
+    const dinner = {kind: "topic", channel_id: 9, topic: "dinner"} as const;
+
+    function response(message: Record<string, unknown>): [number, unknown] {
+        return success({
+            messages: [{...server_stream_message({id: 30, ...message}), flags: ["read"]}],
+            found_oldest: true,
+            found_newest: true,
+            found_anchor: false,
+            history_limited: false,
+        });
+    }
+
+    function set_subscribed(app: ReturnType<typeof setup>, is_subscribed: boolean): void {
+        const subscriptions = [server_subscription(9, "Denmark", "#76ce90")];
+        const op = is_subscribed ? "add" : "remove";
+        const events = [
+            server_event_schema.parse({id: 1, type: "subscription", op, subscriptions}),
+        ];
+        app.actions.note_events(events);
+        apply_events(app.state, events);
+    }
+
+    it.each([
+        ["while still not subscribed", false],
+        ["once subscribed again", true],
+    ])("shows them %s", async (_name, subscribes_again) => {
+        const replies = [
+            response({subject: "lunch"}),
+            response({subject: "dinner", content: "<p>new</p>"}),
+        ];
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(async (url: string) => {
+                await Promise.resolve();
+                if (!url.includes("/messages")) {
+                    return Response.json({result: "success", msg: "", topics: []});
+                }
+                const [status, body] = replies.shift()!;
+                return Response.json(body, {status});
+            }),
+        );
+        const app = setup();
+        const {state, actions} = app;
+        await actions.load_narrow(lunch);
+        // Marked as unread here a moment ago, which the server does
+        // not know yet.
+        add_unread(state, 30, {stream_id: 9, topic: "lunch"});
+        set_subscribed(app, false);
+        if (subscribes_again) {
+            set_subscribed(app, true);
+        }
+        await actions.load_narrow(dinner);
+        expect(state.messages[30]).toMatchObject({
+            topic: "dinner",
+            content: "<p>new</p>",
+            is_read: false,
+        });
+        expect(state.unread_topic_counts).toEqual({9: {dinner: 1}});
+        expect(state.narrows["topic:9:lunch"]?.message_ids).toEqual([]);
+        expect(state.narrows["topic:9:dinner"]?.message_ids).toEqual([30]);
     });
 });
 
