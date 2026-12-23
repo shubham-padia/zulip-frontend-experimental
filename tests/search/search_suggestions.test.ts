@@ -625,6 +625,7 @@ describe("get_search_suggestions, as in Zulip's tests", () => {
 
     it.each([
         ["is:dm", ["is:dm", "dm:102", "dm:42", "dm:103", "dm:41", "dm:101"]],
+        ["is:private", ["is:dm", "dm:102", "dm:42", "dm:103", "dm:41", "dm:101"]],
         ["is:pr", ["is:dm"]],
         ["pm-with", ["pm-with", "dm:"]],
         ["pm-with:t", ["dm:101"]],

@@ -934,6 +934,10 @@ export function get_search_suggestions(options: SearchSuggestionOptions): string
         operand: "",
         negated: false,
     };
+    // For anyone with "is:private" in their muscle memory.
+    if (last.operator === "is" && last.operand.toLowerCase() === "private") {
+        last = {...last, operand: "dm"};
+    }
     let preceding = text_terms.slice(0, -1);
 
     // "sender:Ted Sm" is one person, not sender:Ted and a search.
