@@ -27,6 +27,9 @@ export function add_code_block_headers(content: DocumentFragment): void {
         button.append(copy_icon(), check_icon());
         header.append(button);
         block.prepend(header);
+        // Tells compose_paste.ts, where the code is pasted, that the
+        // block names its language.
+        block.classList.add("zulip-code-block");
     }
 }
 
