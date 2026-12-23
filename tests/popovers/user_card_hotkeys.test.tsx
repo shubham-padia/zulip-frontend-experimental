@@ -26,6 +26,34 @@ function card(): HTMLElement | null {
     return document.querySelector<HTMLElement>(".user-card");
 }
 
+it("keeps the keyboard when the item with the focus goes", async () => {
+    const app = render_with_app(
+        () => (
+            <>
+                <MessageFeed narrow={narrow} />
+                <PopoverLayer />
+            </>
+        ),
+        {state: make_state()},
+    );
+    await settle();
+    row(app, 1).click();
+    flush();
+    press("u");
+    const message_item = document.activeElement!;
+    expect(message_item.textContent).toContain("Message");
+    // A deactivated person cannot get direct messages.
+    app.update((draft) => {
+        for (const user of Object.values(draft.users)) {
+            user.is_active = user.full_name !== "King Hamlet";
+        }
+    });
+    expect(message_item.isConnected).toBe(false);
+    await settle();
+    expect(document.activeElement).toBe(card()!.querySelector(".popover-menu-item"));
+    app.dispose();
+});
+
 describe("the u keyboard shortcut", () => {
     it("toggles the selected message's sender's card, as the web app", async () => {
         const app = render_with_app(
