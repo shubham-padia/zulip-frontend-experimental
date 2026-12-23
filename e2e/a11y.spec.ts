@@ -75,3 +75,24 @@ test("the keyboard shortcuts dialog keeps focus in", async ({page}) => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
 });
+
+test("a high contrast theme shows the current view, the selection and the focus", async ({
+    page,
+}) => {
+    await page.emulateMedia({forcedColors: "active"});
+    await page.goto("/#inbox");
+    const background = async (selector: string): Promise<string> =>
+        page
+            .locator(selector)
+            .first()
+            .evaluate((element) => getComputedStyle(element).backgroundColor);
+    await expect(page.locator(".view-row[aria-current='page']")).toBeVisible();
+    expect(await background(".view-row[aria-current='page']")).not.toBe(
+        await background(".view-row:not([aria-current])"),
+    );
+    const filter = page.locator(".left-sidebar-filter-input");
+    await filter.focus();
+    await expect(filter).toHaveCSS("outline-style", "solid");
+    await page.goto("/#feed");
+    await expect(page.locator(".message-row-selected")).toHaveCSS("outline-style", "solid");
+});
