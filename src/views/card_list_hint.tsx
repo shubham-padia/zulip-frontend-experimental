@@ -5,6 +5,7 @@ import "./card_list_hint.css";
 
 import type {JSX} from "@solidjs/web";
 
+import {KeyboardKey} from "../controls/keyboard_key.tsx";
 import {is_touch_screen} from "../layout/media_query.ts";
 import {$t_jsx} from "../t_jsx.tsx";
 
@@ -20,7 +21,7 @@ export function CardListHint(props: {
             {is_touch_screen()
                 ? props.touch_text
                 : $t_jsx(props.text, {
-                      "z-shortcut": () => <kbd class="card-list-hint-key">Enter</kbd>,
+                      "z-shortcut": () => <KeyboardKey>Enter</KeyboardKey>,
                   })}
             {props.children}
         </p>

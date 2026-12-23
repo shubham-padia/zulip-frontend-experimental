@@ -1,0 +1,15 @@
+/* The name of a key in a sentence. */
+@layer shared {
+    .keyboard-key {
+        display: inline-block;
+        padding: 0 5px;
+        font: inherit;
+        font-size: calc(var(--scaled-px) * 12);
+        font-weight: 500;
+        line-height: calc(17 / 12);
+        color: var(--color-text-default);
+        background-color: var(--color-background-quiet-hover);
+        border: 1px solid var(--color-line-strong);
+        border-radius: 5px;
+    }
+}
