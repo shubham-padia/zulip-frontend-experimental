@@ -126,7 +126,7 @@ export function Popover(
         closes_on_key?: (event: KeyboardEvent) => boolean;
         // Gives the focus back in the anchor's place, unless a press
         // outside closed the popover.
-        return_focus?: (by_keyboard: boolean) => void;
+        return_focus?: ((by_keyboard: boolean) => void) | undefined;
         children: JSX.Element;
     },
 ): JSX.Element {

@@ -182,7 +182,7 @@ describe("create_saved_snippets_tool", () => {
     });
 
     it("opens with Ctrl+' from the message field, focusing the first snippet", async () => {
-        const {textarea} = mount();
+        const {textarea, focused} = mount();
         textarea.focus();
         textarea.dispatchEvent(
             new KeyboardEvent("keydown", {key: "'", ctrlKey: true, bubbles: true}),
@@ -191,6 +191,11 @@ describe("create_saved_snippets_tool", () => {
         expect(document.querySelector(".saved-snippets-popover")).not.toBeNull();
         await settle();
         expect(document.activeElement).toBe(row_button(5, ".saved-snippet-item"));
+
+        const escape = new KeyboardEvent("keydown", {key: "Escape", bubbles: true});
+        row_button(5, ".saved-snippet-item").dispatchEvent(escape);
+        flush();
+        expect(focused()).toBe(1);
     });
 
     it("ignores Ctrl+' elsewhere and when disabled", () => {
