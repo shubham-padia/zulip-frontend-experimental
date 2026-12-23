@@ -6,6 +6,7 @@ import "./inbox_channel_menu_button.css";
 
 import type {JSX} from "@solidjs/web";
 
+import {IconButton} from "../controls/icon_button.tsx";
 import {$t} from "../i18n.ts";
 import {MoreVerticalIcon} from "../icons.tsx";
 
@@ -14,15 +15,15 @@ import {is_popover_open_from, toggle_popover} from "./popover_state.ts";
 export function InboxChannelMenuButton(props: {channel_id: number}): JSX.Element {
     let button: HTMLButtonElement | undefined;
     return (
-        <button
+        <IconButton
             ref={(element) => {
                 button = element;
             }}
-            type="button"
             class="inbox-channel-menu-button"
             data-nav-col=""
-            aria-label={$t({defaultMessage: "Channel actions"})}
-            data-tooltip={$t({defaultMessage: "Channel actions"})}
+            label={$t({defaultMessage: "Channel actions"})}
+            icon={MoreVerticalIcon}
+            size="bar"
             aria-haspopup="menu"
             aria-expanded={is_popover_open_from(button) ? "true" : "false"}
             onClick={(event) => {
@@ -36,8 +37,6 @@ export function InboxChannelMenuButton(props: {channel_id: number}): JSX.Element
                     placement: "right-start",
                 });
             }}
-        >
-            <MoreVerticalIcon class="app-icon" />
-        </button>
+        />
     );
 }

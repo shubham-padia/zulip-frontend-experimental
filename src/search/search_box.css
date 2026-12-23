@@ -109,34 +109,14 @@
 }
 
 .search-box-clear {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: calc(var(--scaled-px) * 26);
-    height: calc(var(--scaled-px) * 26);
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: var(--border-radius-button);
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
+    &:focus-visible {
+        outline-offset: var(--focus-ring-outline-offset);
     }
 
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
+    .icon-button-icon {
+        width: calc(var(--scaled-px) * 14);
+        height: calc(var(--scaled-px) * 14);
     }
-}
-
-.search-box-clear-icon {
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
 }
 
 /* A pill is a Frosted chip, tinted with the accent rather than a

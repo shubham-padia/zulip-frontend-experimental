@@ -8,9 +8,9 @@ import type {JSX} from "@solidjs/web";
 import type {Component} from "solid-js";
 import {merge, omit} from "solid-js";
 
-// "small" beside text or in a field, "large" for an overlay's own
-// buttons.
-export type IconButtonSize = "small" | "normal" | "large";
+// "small" beside text or in a field, "bar" in a bar or a list's row,
+// "large" for an overlay's own buttons.
+export type IconButtonSize = "small" | "bar" | "normal" | "large";
 // "inherit" takes the color of the banner the button is in, and
 // "danger" turns red on hover, for what destroys something.
 export type IconButtonTone = "muted" | "inherit" | "danger";
