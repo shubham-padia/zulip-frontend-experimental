@@ -116,7 +116,7 @@ export function create_tooltip(options: {
     }
     onCleanup(() => {
         clearTimeout(timer);
-        remove();
+        clearTimeout(close_timer);
     });
 
     function on_key_down(event: KeyboardEvent): void {

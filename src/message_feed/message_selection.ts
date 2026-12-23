@@ -200,7 +200,10 @@ export function feed_selection(state: AppState): FeedSelection {
         let current: number | undefined;
         let current_owner: symbol | undefined;
         let current_read: ((message_id: number) => void) | undefined;
-        const [selected_id, set_signal] = createSignal<number | undefined>(undefined);
+        const [selected_id, set_signal] = createSignal<number | undefined>(undefined, {
+            // A feed gives it up when it goes.
+            ownedWrite: true,
+        });
         function set_selected_id(id: number | undefined): void {
             current = id;
             set_signal(id);

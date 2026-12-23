@@ -62,7 +62,9 @@ export function MessageEditNotice(props: {message: Message}): JSX.Element {
         clearTimeout(timer);
         set_anchor(undefined);
     }
-    onCleanup(hide);
+    onCleanup(() => {
+        clearTimeout(timer);
+    });
 
     const handlers = {
         onPointerEnter(event: PointerEvent & {currentTarget: HTMLElement}) {

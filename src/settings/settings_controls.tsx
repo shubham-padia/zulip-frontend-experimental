@@ -23,6 +23,7 @@ import {
     createContext,
     createEffect,
     createMemo,
+    createRoot,
     createSignal,
     createUniqueId,
     getOwner,
@@ -159,7 +160,7 @@ export const KeptChangesContext = createContext<KeptChanges | null>(null);
 
 // The changes live as long as the component that calls this.
 export function create_kept_changes(): KeptChanges {
-    const owner = getOwner();
+    const owner = createRoot(() => getOwner());
     const all = new Map<string, PendingChanges>();
     return (key) => {
         const existing = all.get(key);
