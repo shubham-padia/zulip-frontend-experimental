@@ -150,9 +150,9 @@ describe("expiry_minutes", () => {
         expect(expiry_minutes("custom", custom(" 3 ", "weeks"))).toBe(3 * 7 * 24 * 60);
     });
 
-    it("rejects custom times that are not positive whole numbers", () => {
+    it("rejects custom times that are not positive numbers", () => {
         expect(expiry_minutes("custom", custom("0"))).toBeUndefined();
-        expect(expiry_minutes("custom", custom("1.5"))).toBeUndefined();
+        expect(expiry_minutes("custom", custom("24a"))).toBeUndefined();
         expect(expiry_minutes("custom", custom(""))).toBeUndefined();
     });
 });

@@ -5,6 +5,7 @@
 // date of its own anyway.
 
 import {$t, intl} from "../../i18n.ts";
+import {check_time_input} from "../../util.ts";
 
 const minutes_per_day = 24 * 60;
 
@@ -109,17 +110,13 @@ export function custom_deletion_label(limits: DeletionLimits): string {
 }
 
 // The custom time, in minutes, or undefined while it is not a whole
-// number the limits allow. As the web app's check_time_input, "24a"
-// is not a number, and "2.5" counts as 2.
+// number the limits allow.
 export function custom_deletion_minutes(
     limits: DeletionLimits,
     input: string,
     unit: DeletionUnit,
 ): number | undefined {
-    if (Number.isNaN(Number(input))) {
-        return undefined;
-    }
-    const count = Number.parseInt(input, 10);
+    const count = check_time_input(input);
     if (Number.isNaN(count) || count < 0) {
         return undefined;
     }
