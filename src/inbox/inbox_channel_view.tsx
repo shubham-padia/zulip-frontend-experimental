@@ -22,7 +22,8 @@ import {create_kept_value} from "../views/view_position.ts";
 import type {TopicsFilter} from "../views/views_util.ts";
 import {topics_filter_schema} from "../views/views_util.ts";
 
-import {InboxPage, InboxTopicRowView} from "./inbox_ui.tsx";
+import {InboxPage} from "./inbox_page.tsx";
+import {InboxTopicRowView} from "./inbox_row.tsx";
 import {get_channel_view_rows} from "./inbox_util.ts";
 
 export const INBOX_CHANNEL_FILTERS_KEY = "zulip_new_frontend.inbox_channel_filters";
