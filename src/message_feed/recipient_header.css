@@ -236,53 +236,15 @@
     }
 }
 
-.recipient-header-control,
-.recipient-header-controls .visibility-policy-button {
-    display: grid;
-    place-items: center;
-    width: calc(var(--scaled-px) * 26);
-    height: calc(var(--scaled-px) * 26);
-    padding: 0;
-    color: var(--color-text-muted);
-    background: none;
-    border: 0;
-    border-radius: 7px;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        color 150ms;
-
-    &:hover,
-    &[aria-expanded="true"] {
-        color: var(--color-text-default);
-        background-color: var(--color-background-quiet-hover);
-    }
-
-    &:active {
-        background-color: var(--color-background-quiet-pressed);
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: -2px;
-    }
-
-    .recipient-header-control-icon,
-    .app-icon {
-        stroke-width: var(--button-icon-stroke-width);
-        width: calc(var(--scaled-px) * 16);
-        height: calc(var(--scaled-px) * 16);
-    }
+.recipient-header-controls .icon-button > .icon-button-icon {
+    stroke-width: var(--button-icon-stroke-width);
+    width: calc(var(--scaled-px) * 16);
+    height: calc(var(--scaled-px) * 16);
 }
 
 .recipient-header-control-on,
 .recipient-header-control-on:hover {
     color: var(--color-accent-text);
-}
-
-.recipient-header-control:disabled {
-    cursor: default;
-    opacity: 0.5;
 }
 
 /* The day of the conversation's first message, at the header's end. */

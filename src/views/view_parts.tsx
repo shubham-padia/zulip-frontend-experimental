@@ -1,5 +1,6 @@
 // Small parts that Inbox and Recent conversations share.
 
+import "../controls/icon_button.css";
 import "./view_parts.css";
 
 import type {JSX} from "@solidjs/web";
@@ -89,7 +90,7 @@ export function TopicMenuButton(props: {channel_id: number; topic: string}): JSX
                 button = element;
             }}
             type="button"
-            class="visibility-policy-button view-topic-menu-button"
+            class="icon-button icon-button-bar visibility-policy-button view-topic-menu-button"
             data-nav-col=""
             aria-label={$t({defaultMessage: "Topic actions"})}
             data-tooltip={$t({defaultMessage: "Topic actions"})}
@@ -105,7 +106,7 @@ export function TopicMenuButton(props: {channel_id: number; topic: string}): JSX
                 });
             }}
         >
-            <MoreVerticalIcon class="app-icon" />
+            <MoreVerticalIcon class="icon-button-icon" />
         </button>
     );
 }
