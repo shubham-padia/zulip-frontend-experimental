@@ -143,6 +143,7 @@ export function create_tooltip(options: {
                         }
                     }
                     let observer: ResizeObserver | undefined;
+                    let show_timer: ReturnType<typeof setTimeout> | undefined;
                     onSettled(() => {
                         window.addEventListener("scroll", on_scroll, {
                             capture: true,
@@ -152,6 +153,7 @@ export function create_tooltip(options: {
                         return () => {
                             window.removeEventListener("scroll", on_scroll, true);
                             document.removeEventListener("keydown", on_key_down, true);
+                            clearTimeout(show_timer);
                             observer?.disconnect();
                         };
                     });
@@ -178,7 +180,11 @@ export function create_tooltip(options: {
                         <Portal>
                             <div
                                 ref={(tooltip) => {
-                                    queueMicrotask(() => {
+                                    // A menu that closes gives the focus
+                                    // back to its button before it is done
+                                    // hiding, and the browser refuses to
+                                    // show another popover until then.
+                                    show_timer = setTimeout(() => {
                                         // In the top layer, so it shows
                                         // over modal dialogs too.
                                         if (
@@ -188,7 +194,7 @@ export function create_tooltip(options: {
                                             tooltip.showPopover();
                                         }
                                         place(tooltip);
-                                    });
+                                    }, 0);
                                     // Content that updates live can
                                     // change the tooltip's size.
                                     if (typeof ResizeObserver !== "undefined") {
