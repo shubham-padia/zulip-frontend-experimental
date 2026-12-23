@@ -174,8 +174,21 @@ test("hiding a sidebar keeps the message being read in its place", async ({page,
     await open_topic(page, me, topic);
     const selected = page.locator(".message-feed .message-row-selected");
     const newest_id = await selected.getAttribute("data-message-id");
-    await page.locator(".message-feed-list").hover();
+    const list = page.locator(".message-feed-list");
+    await list.hover();
+    // Scrolling loads the older messages. With a server this near,
+    // they can come while the list still settles at its end and goes
+    // back there, so start over once they are there.
     await page.mouse.wheel(0, -900);
+    await expect
+        .poll(async () => list.evaluate((element) => element.scrollHeight))
+        .toBeGreaterThan(2200);
+    const above_end = async (): Promise<number> =>
+        list.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop);
+    await page.mouse.wheel(0, 9000);
+    await expect.poll(above_end).toBeLessThan(2);
+    await page.mouse.wheel(0, -900);
+    await expect.poll(above_end).toBeGreaterThan(800);
     // The selection comes along.
     await expect(selected).not.toHaveAttribute("data-message-id", newest_id!);
     await expect(selected).toBeInViewport();
