@@ -125,7 +125,8 @@ test("messages are read as the user moves past them, and all of them at the end"
 }) => {
     const topic = unique_topic("moving");
     const message_ids: number[] = [];
-    for (let i = 1; i <= 25; i += 1) {
+    // Enough that the scroll below does not reach the end.
+    for (let i = 1; i <= 40; i += 1) {
         message_ids.push(await send_channel_message(iago, {channel: CHANNEL, topic}, `Row ${i}.`));
     }
     const [first_id, second_id] = message_ids;
@@ -142,7 +143,7 @@ test("messages are read as the user moves past them, and all of them at the end"
     expect(await get_message_flags(me, message_ids.at(-1)!)).not.toContain("read");
 
     await page.keyboard.press("End");
-    for (const message_id of [message_ids[20]!, message_ids.at(-1)!]) {
+    for (const message_id of [message_ids[35]!, message_ids.at(-1)!]) {
         await expect.poll(async () => get_message_flags(me, message_id)).toContain("read");
     }
 });
