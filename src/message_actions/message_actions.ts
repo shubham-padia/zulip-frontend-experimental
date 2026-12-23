@@ -227,6 +227,15 @@ function show_notice(text: string): void {
     }, NOTICE_DURATION_MS);
 }
 
+// Whether one of the dialogs that a feed shows for its messages is open.
+export function has_open_dialog(message_actions: MessageActions): boolean {
+    return (
+        message_actions.moving() !== undefined ||
+        message_actions.read_receipts() !== undefined ||
+        message_actions.reporting() !== undefined
+    );
+}
+
 export function create_message_actions(options: {
     narrow: Narrow;
     state: AppState;

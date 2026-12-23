@@ -18,7 +18,6 @@ import {error_text} from "../api/error_text.ts";
 import {create_compose_fade} from "../compose/compose_fade.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
-import {deferred_component} from "../deferred_component.tsx";
 import {has_next_unread_topic, next_unread_direct_message} from "../hotkeys/next_unread.ts";
 import {
     go_to_next_unread_direct_message,
@@ -56,6 +55,8 @@ import {copy_context, install_copy_handler} from "./copy_messages.ts";
 import {DateDivider} from "./date_divider.tsx";
 import {EmptyNarrowNotice} from "./empty_narrow_help.tsx";
 import {EndOfResultsNotice, HistoryLimitNotice} from "./end_of_results_notice.tsx";
+import type {FeedDialogsHost} from "./feed_dialogs_host.tsx";
+import {create_feed_dialogs_host} from "./feed_dialogs_host.tsx";
 import {feed_end} from "./feed_end.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {register_feed_place} from "./feed_place.ts";
@@ -97,10 +98,6 @@ import {create_topic_edits} from "./topic_edits.ts";
 import {TrailingBookend} from "./trailing_bookend.tsx";
 import {TypingNotifications} from "./typing_notifications.tsx";
 import "./message_feed.css";
-
-const FeedDialogs = deferred_component(
-    async () => (await import("./feed_dialogs.tsx")).FeedDialogs,
-);
 
 // Older messages load once the top of the feed is this close, and
 // newer ones once its bottom is.
@@ -322,6 +319,7 @@ function NarrowFeed(props: {
     anchor_message_id: number | undefined;
     // Where the feed opens instead, such as where the user left it.
     opening_place: MessagePlace | undefined;
+    dialogs: FeedDialogsHost;
 }): JSX.Element {
     const {state, actions} = use_app();
     const now = create_now();
@@ -531,6 +529,9 @@ function NarrowFeed(props: {
         actions,
         selection,
         revealed_messages,
+    });
+    onSettled(() => {
+        props.dialogs.show(message_actions);
     });
     use_message_hotkeys(message_actions, state, actions);
     use_user_card_hotkeys(message_actions, state);
@@ -765,6 +766,7 @@ function NarrowFeed(props: {
             }
             const selected_id = selection.current_id();
             if (selected_id !== undefined && narrow_key(next.narrow) !== narrow_key(props.narrow)) {
+                props.dialogs.keep_open_for_next_feed();
                 open_next_feed_at(next.narrow, {
                     message_id: selected_id,
                     offset: message_offset(selected_id),
@@ -1562,7 +1564,6 @@ function NarrowFeed(props: {
                     <TypingNotifications narrow={props.narrow} />
                 </Show>
                 <MessagePopovers message_actions={message_actions} root={() => root} />
-                <FeedDialogs message_actions={message_actions} />
                 <MessageNotice message_actions={message_actions} />
                 <EditLastMessageHotkey
                     state={state}
@@ -1581,7 +1582,11 @@ function NarrowFeed(props: {
 // A feed opens where the user left it or came from, or else at the
 // message a link names. The feed opens once; a new anchor opens a new
 // feed.
-function OpenedFeed(props: {narrow: Narrow; anchor_message_id: number | undefined}): JSX.Element {
+function OpenedFeed(props: {
+    narrow: Narrow;
+    anchor_message_id: number | undefined;
+    dialogs: FeedDialogsHost;
+}): JSX.Element {
     const {state} = use_app();
     const opening_place = untrack(() =>
         take_opening_place(state, props.narrow, props.anchor_message_id),
@@ -1591,6 +1596,7 @@ function OpenedFeed(props: {narrow: Narrow; anchor_message_id: number | undefine
             narrow={props.narrow}
             anchor_message_id={props.anchor_message_id}
             opening_place={opening_place}
+            dialogs={props.dialogs}
         />
     );
 }
@@ -1603,6 +1609,7 @@ export function MessageFeed(props: {
     anchor_message_id?: number | undefined;
 }): JSX.Element {
     const [times_reopened, set_times_reopened] = createSignal(0);
+    const dialogs = create_feed_dialogs_host();
     // As the web app's hashchange.ts: a link to the message this view
     // was opened at, such as a quote's "said", changes no hash, so
     // the feed is told to go to the message again.
@@ -1633,10 +1640,17 @@ export function MessageFeed(props: {
     const feed_key = (): string =>
         `${narrow_key(props.narrow)} ${props.anchor_message_id ?? ""} ${times_reopened()}`;
     return (
-        <Show when={feed_key()} keyed>
-            {(_key) => (
-                <OpenedFeed narrow={props.narrow} anchor_message_id={props.anchor_message_id} />
-            )}
-        </Show>
+        <>
+            <Show when={feed_key()} keyed>
+                {(_key) => (
+                    <OpenedFeed
+                        narrow={props.narrow}
+                        anchor_message_id={props.anchor_message_id}
+                        dialogs={dialogs}
+                    />
+                )}
+            </Show>
+            {dialogs.view()}
+        </>
     );
 }
