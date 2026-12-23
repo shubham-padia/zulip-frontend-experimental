@@ -21,18 +21,18 @@ function format_user_count(count: number): string {
     return new Intl.NumberFormat(intl.locale, {notation: "compact"}).format(count);
 }
 
+export type BuddySectionHeader = {
+    title: string;
+    count: number;
+    // The exact count, and of whom, such as "3 participants".
+    tooltip: string;
+    collapsed: boolean;
+    on_toggle: () => void;
+};
+
 export function BuddySection(props: {
     // Undefined for the one section of a view without sections.
-    header:
-        | {
-              title: string;
-              count: number;
-              // The exact count, and of whom, such as "3 participants".
-              tooltip: string;
-              collapsed: boolean;
-              on_toggle: () => void;
-          }
-        | undefined;
+    header: BuddySectionHeader | undefined;
     user_ids: number[];
     empty_message: string | undefined;
     // Leads to all of the section's users, if the list leaves out
@@ -40,7 +40,7 @@ export function BuddySection(props: {
     view_all?: {label: string; href: string} | undefined;
     dm_user_ids: readonly number[];
     highlighted_user_id: number | undefined;
-    is_unsubscribed_participant?: (user_id: number) => boolean;
+    is_unsubscribed_participant?: ((user_id: number) => boolean) | undefined;
     on_open: () => void;
 }): JSX.Element {
     const list_id = createUniqueId();
