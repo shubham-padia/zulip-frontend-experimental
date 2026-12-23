@@ -62,7 +62,7 @@
     height: calc(var(--scaled-px) * 14);
     box-sizing: border-box;
     border: 1px solid var(--color-text-faint);
-    border-radius: 4px;
+    border-radius: calc(var(--scaled-px) * 4);
 
     [aria-pressed="true"] > & {
         color: var(--color-on-accent);
@@ -99,8 +99,8 @@
 .recent-grid {
     display: grid;
     grid-template-columns:
-        minmax(calc(var(--scaled-px) * 140), calc(var(--scaled-px) * 200))
         minmax(0, 1fr)
+        minmax(0, 3fr)
         calc(var(--scaled-px) * 128)
         calc(var(--scaled-px) * 110);
     column-gap: 10px;
@@ -406,8 +406,8 @@
    conversation and time columns stay. On a tablet the sidebar takes
    much of the screen, so this goes by the view's own width, and by
    the font size. */
-@container message-sheet (width <= 42.6667em) {
-    /* 640px at 15px/1em */
+@container message-sheet (width <= 46.6667em) {
+    /* 700px at 15px/1em */
     .recent-grid {
         grid-template-columns: minmax(0, 1fr) calc(var(--scaled-px) * 88);
     }
