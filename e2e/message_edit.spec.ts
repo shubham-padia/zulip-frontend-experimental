@@ -196,14 +196,21 @@ test("several messages are edited at once, each in a field of the user's size", 
     await expect(first).toHaveValue("First, edited");
 
     await first.hover();
-    const box = (await first.boundingBox())!;
-    await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width - 4, box.y + box.height + 60, {steps: 4});
-    await page.mouse.up();
+    const height = (await first.boundingBox())!.height;
+    // The feed may still be scrolling to the second message's buttons,
+    // so that the drag misses the corner.
+    await expect(async () => {
+        const box = (await first.boundingBox())!;
+        await page.mouse.move(box.x + box.width - 4, box.y + box.height - 4);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width - 4, box.y + box.height + 60, {steps: 4});
+        await page.mouse.up();
+        expect((await first.boundingBox())!.height).toBeGreaterThan(height + 40);
+    }).toPass({timeout: 10_000});
     await first.press("End");
     await first.pressSequentially(" again");
-    expect((await first.boundingBox())!.height).toBeGreaterThan(box.height + 40);
+    // Typing keeps the user's size.
+    expect((await first.boundingBox())!.height).toBeGreaterThan(height + 40);
 
     await row(first_id).locator(".message-edit-save").click();
     await expect(row(first_id)).toContainText("First, edited again");
