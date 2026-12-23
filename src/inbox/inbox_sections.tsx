@@ -6,10 +6,10 @@ import "../controls/icon_button.css";
 import type {JSX} from "@solidjs/web";
 import {Show} from "solid-js";
 
-import {vivid_channel_color} from "../channel_color.ts";
+import {channel_name_color, vivid_channel_color} from "../channel_color.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
-import {BellOffIcon, ChannelIcon, ChevronDownIcon, navigation_icons} from "../icons.tsx";
+import {BellOffIcon, ChannelIcon, ChevronDownIcon} from "../icons.tsx";
 import {InboxChannelMenuButton} from "../popovers/inbox_channel_menu_button.tsx";
 import {use_app} from "../state/app_context.ts";
 import type {FoldKind} from "../tooltips/fold_tooltip.tsx";
@@ -43,7 +43,7 @@ export type InboxFolds = {
 };
 
 // The height of a channel's header and the space around it, in rows.
-const GROUP_HEADER_ROWS = 1.4;
+const GROUP_HEADER_ROWS = 1.2;
 
 // A section's rows, which fold away under its header. Folded rows
 // are inert, so that neither Tab nor the arrow keys reach them.
@@ -69,7 +69,7 @@ function FoldToggle(props: {
 }): JSX.Element {
     const {hover_props, FoldTooltip} = create_fold_tooltip({
         delay_ms: LONG_HOVER_DELAY_MS,
-        points_at: ".inbox-chevron",
+        points_at: ".inbox-group-name, .inbox-folder-name",
         label: () => fold_label(props.kind, props.collapsed),
     });
     return (
@@ -85,7 +85,6 @@ function FoldToggle(props: {
                     props.on_toggle();
                 }}
             >
-                <ChevronDownIcon class="inbox-chevron" />
                 {props.children}
             </button>
             <FoldTooltip />
@@ -101,7 +100,7 @@ function CollapsedUnreads(props: {
     has_unread_mention: boolean;
 }): JSX.Element {
     return (
-        <Show when={props.collapsed}>
+        <Show when={props.collapsed && props.unread_count > 0}>
             <UnreadMentionMarker show={props.has_unread_mention} />
             <span class="view-unread-count view-unread-count-static">{props.unread_count}</span>
         </Show>
@@ -114,7 +113,7 @@ function GroupHeader(props: {
     // A control after the unread count.
     end?: JSX.Element;
     title: string;
-    icon: JSX.Element;
+    icon?: JSX.Element;
     unread_count: number;
     has_unread_mention: boolean;
     on_mark_as_read?: () => void;
@@ -160,6 +159,7 @@ function GroupHeader(props: {
                 )}
             </Show>
             {props.end}
+            <ChevronDownIcon class="inbox-chevron" />
             <Show when={props.channel_id}>
                 {(channel_id) => <InboxChannelMenuButton channel_id={channel_id()} />}
             </Show>
@@ -183,7 +183,6 @@ export function InboxDirectMessageSection(props: {
                 folds={props.folds}
                 section_id={DM_SECTION_ID}
                 title={$t({defaultMessage: "Direct messages"})}
-                icon={<navigation_icons.direct_message class="inbox-group-icon" />}
                 unread_count={props.direct_messages.unread_count}
                 has_unread_mention={props.direct_messages.has_unread_mention}
             />
@@ -210,7 +209,11 @@ function ChannelGroup(props: {folds: InboxFolds; item: InboxChannel}): JSX.Eleme
                     "inbox-channel-group-muted": channel().is_muted,
                 },
             ]}
-            style={{"--color-inbox-channel": vivid_channel_color(channel().color)}}
+            style={{
+                "--color-inbox-channel": vivid_channel_color(channel().color),
+                "--color-inbox-channel-name-light": channel_name_color(channel().color, "light"),
+                "--color-inbox-channel-name-dark": channel_name_color(channel().color, "dark"),
+            }}
         >
             <GroupHeader
                 folds={props.folds}
@@ -310,6 +313,7 @@ export function InboxFolderSection(props: {
                     unread_count={props.folder.unread_count}
                     has_unread_mention={props.folder.has_unread_mention}
                 />
+                <ChevronDownIcon class="inbox-chevron" />
             </div>
             <Fold id={`${section_id()}-rows`} collapsed={props.folds.is_collapsed(section_id())}>
                 <LazyRows

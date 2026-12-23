@@ -90,7 +90,7 @@
     container: message-sheet / inline-size;
 }
 
-.app-main-column:has(> .message-sheet > .message-feed-cards) {
+.app-main-column:has(> .message-sheet > :is(.message-feed-cards, .inbox-view)) {
     background-color: var(--color-background-behind-cards);
 }
 

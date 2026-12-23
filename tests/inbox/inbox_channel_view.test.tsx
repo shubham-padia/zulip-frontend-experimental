@@ -186,7 +186,9 @@ describe("InboxChannelView", () => {
         const {container} = render_view(13, {state});
         await settle();
         expect(texts(container, ".inbox-row-name")).toEqual(["old"]);
-        expect(container.querySelector(".inbox-row-visibility-spacer")).not.toBeNull();
+        expect(
+            container.querySelector(".visibility-policy-button:not(.view-topic-menu-button)"),
+        ).toBeNull();
     });
 
     it("shows the topics known when fetching fails", async () => {
