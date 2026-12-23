@@ -9,7 +9,7 @@ import {For, Match, Show, Switch} from "solid-js";
 
 import {compose_controller} from "../compose/compose_state.ts";
 import {$t} from "../i18n.ts";
-import {StarIcon, navigation_icons} from "../icons.tsx";
+import {MessageSquareIcon, SearchIcon, StarIcon, navigation_icons} from "../icons.tsx";
 import type {Narrow} from "../narrow_url.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
 import {use_app} from "../state/app_context.ts";
@@ -83,12 +83,18 @@ export function BannerParts(props: {parts: BannerPart[]}): JSX.Element {
 // bubble for a conversation.
 function EmptyNarrowIcon(props: {icon: EmptyNarrowBanner["icon"]}): JSX.Element {
     return (
-        <Switch fallback={<navigation_icons.direct_message class="app-icon" />}>
+        <Switch fallback={<MessageSquareIcon class="app-icon" />}>
             <Match when={props.icon === "starred"}>
                 <navigation_icons.starred class="app-icon" />
             </Match>
             <Match when={props.icon === "mentioned"}>
                 <navigation_icons.mentions class="app-icon" />
+            </Match>
+            <Match when={props.icon === "search"}>
+                <SearchIcon class="app-icon" />
+            </Match>
+            <Match when={props.icon === "direct_message"}>
+                <navigation_icons.direct_message class="app-icon" />
             </Match>
         </Switch>
     );

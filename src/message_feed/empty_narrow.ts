@@ -30,7 +30,7 @@ export type EmptyNarrowBanner = {
     title: BannerPart[];
     description?: BannerPart[];
     // The icon above the text: the view's own, or a speech bubble.
-    icon?: "starred" | "mentioned";
+    icon?: "starred" | "mentioned" | "search" | "direct_message";
     // The same search in all public channels, for a narrow whose
     // results may leave out the history of channels the user joined
     // late or never joined.
@@ -130,7 +130,7 @@ function muted_topics_banner(): PickedBanner {
 }
 
 function no_search_results(): PickedBanner {
-    return {title: [$t({defaultMessage: "No search results."})]};
+    return {title: [$t({defaultMessage: "No search results."})], icon: "search"};
 }
 
 function no_search_results_from_history(): BannerPart[] {
@@ -144,7 +144,7 @@ function no_search_results_from_history(): BannerPart[] {
 // of channels when the results may be incomplete.
 function no_search_results_title(ctx: BannerContext): PickedBanner {
     return ctx.show_search_shared_history
-        ? {title: no_search_results_from_history(), show_action: true}
+        ? {title: no_search_results_from_history(), show_action: true, icon: "search"}
         : no_search_results();
 }
 
@@ -383,6 +383,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
                 case "alerted":
                     return {
                         title: no_search_results_from_history(),
+                        icon: "search",
                         show_action: ctx.show_search_shared_history,
                     };
             }
@@ -421,6 +422,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
         case "has":
             return {
                 title: no_search_results_from_history(),
+                icon: "search",
                 show_action: ctx.show_search_shared_history,
             };
         case "mentions": {
@@ -534,6 +536,14 @@ function public_search_hash(terms: readonly NarrowCanonicalTerm[], state: AppSta
     );
 }
 
+function is_of_direct_messages(terms: readonly NarrowCanonicalTerm[]): boolean {
+    return (
+        positive_terms(terms, "dm").length > 0 ||
+        positive_terms(terms, "dm-including").length > 0 ||
+        positive_terms(terms, "is").some((term) => term.operand === "dm")
+    );
+}
+
 export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarrowBanner {
     if (is_in_home(narrow)) {
         const title = [$t({defaultMessage: "There are no messages in your combined feed."})];
@@ -569,8 +579,10 @@ export function empty_narrow_banner(narrow: Narrow, state: AppState): EmptyNarro
         // look empty with messages.
         has_hidden_messages: (state.narrows[narrow_key(narrow)]?.message_ids.length ?? 0) > 0,
     };
-    const {show_action, ...banner} =
-        terms.length === 1 ? single_term_banner(first, ctx) : multi_term_banner(terms, ctx);
+    const {show_action, ...banner}: PickedBanner = {
+        ...(is_of_direct_messages(terms) && {icon: "direct_message"}),
+        ...(terms.length === 1 ? single_term_banner(first, ctx) : multi_term_banner(terms, ctx)),
+    };
     if (show_action !== true) {
         return banner;
     }
