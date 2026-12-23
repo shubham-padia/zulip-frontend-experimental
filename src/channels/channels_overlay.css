@@ -2,13 +2,6 @@
    dimmed, blurred app, as the prototype's keyboard shortcuts
    dialog. */
 
-:root {
-    --color-background-channels-overlay-button: light-dark(
-        hsl(0deg 0% 100%),
-        hsl(230deg 28% 16%)
-    );
-}
-
 .channels-overlay {
     box-sizing: border-box;
     width: min(var(--base-font-size-px) * 48, calc(100vw - 32px));
