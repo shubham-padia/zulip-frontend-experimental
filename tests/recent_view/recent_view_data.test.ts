@@ -195,6 +195,16 @@ describe("conversation_passes_filters", () => {
         expect(shown({participated: true})).toEqual(["9:lunch"]);
     });
 
+    it("shows archived channels the user is subscribed to", () => {
+        const state = make_state();
+        state.archived_channels = {10: {...state.channels[10]!, is_archived: true}};
+        delete state.channels[10];
+        expect(shown({}, state)).toContain("10:castle");
+        expect(shown({search: "verona"}, state)).toEqual(["10:castle"]);
+        state.archived_channels = {10: make_channel_info({stream_id: 10, is_archived: true})};
+        expect(shown({}, state)).not.toContain("10:castle");
+    });
+
     it("filters topics by visibility", () => {
         expect(shown({topics: "unmuted_topics"})).toEqual(["9:dinner", "dm:12", "9:lunch"]);
         const state = make_state({user_topics: {9: {dinner: "followed"}}});

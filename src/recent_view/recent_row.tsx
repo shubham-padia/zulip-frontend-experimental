@@ -17,6 +17,7 @@ import {narrow_near_hash, narrow_permalink_hash, narrow_to_hash} from "../narrow
 import {get_recipient_names} from "../people.ts";
 import {toggle_popover} from "../popovers/popover_state.ts";
 import {use_app} from "../state/app_context.ts";
+import {subscribed_channel} from "../state/channel_info.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {Channel, VisibilityPolicy} from "../state/types.ts";
 import {get_visibility_policy} from "../state/user_topics.ts";
@@ -122,7 +123,7 @@ function ChannelChip(props: {channel: Channel | undefined; in_column: boolean}):
 function TopicCells(props: {conversation: RecentTopic}): JSX.Element {
     const {state, actions} = use_app();
     const url_context = make_narrow_url_context(state);
-    const channel = createMemo(() => state.channels[props.conversation.channel_id]);
+    const channel = createMemo(() => subscribed_channel(state, props.conversation.channel_id));
     const policy = (): VisibilityPolicy | undefined =>
         get_visibility_policy(state, props.conversation.channel_id, props.conversation.topic);
     const narrow = (): Narrow => ({
@@ -181,20 +182,24 @@ function TopicCells(props: {conversation: RecentTopic}): JSX.Element {
                         void report_failure(state, actions.mark_narrow_as_read(narrow()));
                     }}
                 />
-                <VisibilityPolicyButton
-                    policy={policy()}
-                    channel={channel()}
-                    on_change={(new_policy) => {
-                        void report_failure(
-                            state,
-                            actions.set_topic_visibility_policy(
-                                props.conversation.channel_id,
-                                props.conversation.topic,
-                                new_policy,
-                            ),
-                        );
-                    }}
-                />
+                {/* As in the web app, an archived channel's topics have no
+                    visibility button. */}
+                <Show when={channel()?.is_archived !== true}>
+                    <VisibilityPolicyButton
+                        policy={policy()}
+                        channel={channel()}
+                        on_change={(new_policy) => {
+                            void report_failure(
+                                state,
+                                actions.set_topic_visibility_policy(
+                                    props.conversation.channel_id,
+                                    props.conversation.topic,
+                                    new_policy,
+                                ),
+                            );
+                        }}
+                    />
+                </Show>
                 <TopicMenuButton
                     channel_id={props.conversation.channel_id}
                     topic={props.conversation.topic}

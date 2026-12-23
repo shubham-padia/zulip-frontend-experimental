@@ -291,6 +291,17 @@ describe("RecentView", () => {
         expect(container.querySelector(".recent-load-more")!.textContent).toBe("");
     });
 
+    it("shows topics of archived channels without a visibility button", () => {
+        const state = make_state();
+        state.archived_channels = {9: {...state.channels[9]!, is_archived: true}};
+        delete state.channels[9];
+        const {container} = render_recent(state);
+        const row = container.querySelector(".recent-row[data-topic='lunch']")!;
+        expect(row.querySelector(".recent-channel-name")?.textContent).toBe("Denmark");
+        // Only the topic's menu is left.
+        expect(row.querySelectorAll(":scope .visibility-policy-button")).toHaveLength(1);
+    });
+
     it("filters with the chips, and remembers them", () => {
         const {container} = render_recent();
         expect(chip(container, "Include DMs").getAttribute("aria-pressed")).toBe("true");

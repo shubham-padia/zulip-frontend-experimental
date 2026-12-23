@@ -8,6 +8,7 @@ import type {FolderFilter} from "../channels/channels_route.ts";
 import {$t} from "../i18n.ts";
 import {build_people_matcher, get_display_full_name, get_recipient_names} from "../people.ts";
 import {listed_visibility_policy} from "../popovers/kept_topic_visibility.ts";
+import {subscribed_channel} from "../state/channel_info.ts";
 import type {AppState, Message} from "../state/types.ts";
 import {direct_message_key} from "../state/unread.ts";
 import {topic_display_name, topic_key} from "../topics.ts";
@@ -264,6 +265,7 @@ export function conversation_unread_count(
 type FilterState = Pick<
     AppState,
     | "channels"
+    | "archived_channels"
     | "users"
     | "current_user_id"
     | "user_topics"
@@ -307,7 +309,7 @@ export function conversation_passes_filters(
             return user !== undefined && matcher(user);
         });
     }
-    const channel = state.channels[conversation.channel_id];
+    const channel = subscribed_channel(state, conversation.channel_id);
     if (channel === undefined) {
         return false;
     }
@@ -335,7 +337,7 @@ function sort_names(
 ): {channel: string; conversation: string} {
     if (conversation.kind === "topic") {
         return {
-            channel: state.channels[conversation.channel_id]?.name ?? "",
+            channel: subscribed_channel(state, conversation.channel_id)?.name ?? "",
             conversation: conversation.topic,
         };
     }
