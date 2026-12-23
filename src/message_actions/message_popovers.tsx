@@ -443,13 +443,16 @@ function MenuContent(props: {
                     aria-label={$t({defaultMessage: "Message actions"})}
                     class="message-menu-list"
                 >
-                    <For each={groups()}>
+                    {/* Kept by position: a change to the message, such as an
+                        edit, builds the groups anew, and must not take the
+                        focused item away. */}
+                    <For each={groups()} keyed={false}>
                         {(group, index) => (
                             <>
-                                <Show when={index() > 0}>
+                                <Show when={index > 0}>
                                     <PopoverMenuSeparator />
                                 </Show>
-                                <For each={group} keyed={(item) => item.key}>
+                                <For each={group()} keyed={(item) => item.key}>
                                     {(item) => (
                                         <button
                                             type="button"
