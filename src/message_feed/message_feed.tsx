@@ -62,6 +62,7 @@ import {create_feed_dialogs_host} from "./feed_dialogs_host.tsx";
 import {feed_end} from "./feed_end.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {register_feed_place} from "./feed_place.ts";
+import {create_first_new_message} from "./first_new_message.ts";
 import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {view_after_move} from "./follow_moved_messages.ts";
 import {create_loading_older_notice} from "./loading_older_notice.ts";
@@ -75,6 +76,7 @@ import {feed_selection, updated_selection} from "./message_selection.ts";
 import {create_revealed_messages} from "./muted_messages.tsx";
 import type {RevealedMessages} from "./muted_messages.tsx";
 import {visible_message_ids} from "./muted_topics.ts";
+import {NewMessagesLine} from "./new_messages_line.tsx";
 import {create_older_unreads} from "./older_unreads.ts";
 import {OlderUnreadsBanner} from "./older_unreads_banner.tsx";
 import type {MessagePlace} from "./opening_place.ts";
@@ -209,8 +211,6 @@ function BlockView(props: {
                 <RecipientHeader
                     message={header_message()}
                     narrow={props.narrow}
-                    year_changed={props.block.year_changed}
-                    now={props.now}
                     match_topic={
                         props.search_matches?.[props.block.header_message_id]?.match_subject
                     }
@@ -291,8 +291,12 @@ function BlockView(props: {
                                         year_changed={run().year_changed}
                                         now={props.now}
                                         narrow={props.narrow}
+                                        starts_new_messages={run().starts_new_messages}
                                     />
                                 )}
+                            </Show>
+                            <Show when={run().starts_new_messages && !run().date_divider}>
+                                <NewMessagesLine />
                             </Show>
                             <For each={run().message_ids}>
                                 {(message_id, index) => (
@@ -335,6 +339,12 @@ function NarrowFeed(props: {
         {equals: same_ids},
     );
     const revealed_messages = create_revealed_messages(state);
+    const new_from_id = create_first_new_message({
+        state,
+        message_ids,
+        is_loaded: () => narrow_messages()?.loading === false,
+        is_watched: () => at_bottom && client_activity(state).is_active && document.hasFocus(),
+    });
     const blocks = createMemo(() =>
         group_messages(
             message_ids(),
@@ -342,6 +352,7 @@ function NarrowFeed(props: {
             narrow_terms(props.narrow, state.current_user_id).some(
                 ({operator, negated}) => operator === "channel" && negated !== true,
             ),
+            new_from_id(),
         ),
     );
     const topic_edits = create_topic_edits(
@@ -695,6 +706,9 @@ function NarrowFeed(props: {
             }
         })();
     }
+    const announce_selection = create_selection_announcer(state, selection.current_id);
+    // The selected message stands out more while keys move it.
+    const [selects_with_keys, set_selects_with_keys] = createSignal(false);
     const navigation = create_feed_navigation({
         selection,
         message_ids,
@@ -704,7 +718,10 @@ function NarrowFeed(props: {
             );
             return index === -1 ? undefined : index;
         },
-        announce_selection: create_selection_announcer(state, selection.current_id),
+        announce_selection() {
+            set_selects_with_keys(true);
+            announce_selection();
+        },
         root: () => root,
         list: () => list,
         stop_positioning: note_user_move,
@@ -892,6 +909,7 @@ function NarrowFeed(props: {
     // The user's own scrolling also ends the move to a linked
     // message, which would undo it.
     function note_user_input(): void {
+        set_selects_with_keys(false);
         user_scroll_until = performance.now() + USER_SCROLL_WINDOW_MS;
         note_user_move();
     }
@@ -1383,7 +1401,7 @@ function NarrowFeed(props: {
             block_observer.unobserve(element);
         };
     }
-    // As the message's recipient header shows it.
+    // The day of the conversation's first message here.
     function recipient_date(message_id: number): string {
         const block = blocks().find((candidate) =>
             candidate.sender_runs.some((run) => run.message_ids.includes(message_id)),
@@ -1440,7 +1458,7 @@ function NarrowFeed(props: {
                 ref={(element) => {
                     root = element;
                 }}
-                class="message-feed"
+                class={["message-feed", {"message-feed-selects-with-keys": selects_with_keys()}]}
                 data-narrow-kind={props.narrow.kind}
             >
                 <Show when={state_view() === "messages"}>
@@ -1532,27 +1550,30 @@ function NarrowFeed(props: {
                         </div>
                     </Show>
                 </Show>
-                <ScrollToBottomButtonView
-                    mode={scroll_button_mode()}
-                    ref={(element) => {
-                        scroll_button_element = element;
-                    }}
-                    on_click={() => {
-                        switch (scroll_button_mode()) {
-                            case "next_unread_topic":
-                                go_to_next_unread_topic(state, props.narrow, {
-                                    only_followed_topics: false,
-                                });
-                                break;
-                            case "next_unread_direct_message":
-                                go_to_next_unread_direct_message(state, props.narrow);
-                                break;
-                            default:
-                                scroll_button.hide();
-                                navigation.to_bottom();
-                        }
-                    }}
-                />
+                {/* At the list's end, above the banners. */}
+                <div class="scroll-to-bottom-button-place">
+                    <ScrollToBottomButtonView
+                        mode={scroll_button_mode()}
+                        ref={(element) => {
+                            scroll_button_element = element;
+                        }}
+                        on_click={() => {
+                            switch (scroll_button_mode()) {
+                                case "next_unread_topic":
+                                    go_to_next_unread_topic(state, props.narrow, {
+                                        only_followed_topics: false,
+                                    });
+                                    break;
+                                case "next_unread_direct_message":
+                                    go_to_next_unread_direct_message(state, props.narrow);
+                                    break;
+                                default:
+                                    scroll_button.hide();
+                                    navigation.to_bottom();
+                            }
+                        }}
+                    />
+                </div>
                 <Show when={state_view() === "loading"}>
                     <MessageFeedLoading />
                 </Show>

@@ -1,0 +1,24 @@
+/* A line in a color of its own, with "New" at its end. */
+
+.new-messages-line {
+    display: flex;
+    align-items: center;
+    height: calc(var(--scaled-px) * 16);
+    margin: 10px var(--message-row-padding-inline) 0;
+
+    &::before {
+        content: "";
+        flex: 1;
+        border-bottom: 1px solid var(--color-new-messages-line);
+    }
+}
+
+.new-messages-label {
+    flex: none;
+    padding-inline-start: 8px;
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 600;
+    line-height: calc(var(--scaled-px) * 16);
+    color: var(--color-text-new-messages);
+    user-select: none;
+}

@@ -1110,7 +1110,7 @@ it("opened at a message in a channel, does not mark messages as read", async () 
     vi.restoreAllMocks();
 });
 
-it("shows the date where the day changes inside a block", async () => {
+it("shows the date where the feed starts and where the day changes", async () => {
     const day_one = new Date(2025, 0, 1, 23).getTime() / 1000;
     const day_two = new Date(2025, 0, 2, 1).getTime() / 1000;
     const app = render_with_app(() => <MessageFeed narrow={combined_feed} />, {
@@ -1122,14 +1122,15 @@ it("shows the date where the day changes inside a block", async () => {
     await settle();
     const block = app.container.querySelector(".recipient-block-messages")!;
     expect([...block.children].map((child) => child.className)).toEqual([
+        "date-divider",
         "message-row message-row-includes-sender",
         "date-divider",
         // The newest message starts selected.
         "message-row message-row-includes-sender message-row-selected",
     ]);
-    expect(block.querySelector(".date-divider")!.textContent).toBe(
-        format_recipient_date(day_two, new Date(), false).text,
-    );
+    expect(
+        [...block.querySelectorAll(".date-divider")].map((divider) => divider.textContent),
+    ).toEqual([day_one, day_two].map((day) => format_recipient_date(day, new Date(), false).text));
     app.dispose();
 });
 

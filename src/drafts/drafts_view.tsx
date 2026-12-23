@@ -64,7 +64,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
     const {state} = use_app();
     const time = (): JSX.Element => (
         <span
-            class="recipient-header-date"
+            class="draft-card-time"
             data-tooltip={format_exact_time(
                 props.draft.updated_at / 1000,
                 state.user_settings.twenty_four_hour_time,

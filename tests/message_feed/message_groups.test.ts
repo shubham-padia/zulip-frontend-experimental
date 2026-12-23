@@ -154,8 +154,9 @@ describe("group_messages", () => {
                     sender_id: 8,
                     message_ids: [1],
                     continued: false,
-                    date_divider: false,
+                    date_divider: true,
                     year_changed: false,
+                    starts_new_messages: false,
                 },
             ],
             [
@@ -165,12 +166,13 @@ describe("group_messages", () => {
                     continued: false,
                     date_divider: false,
                     year_changed: false,
+                    starts_new_messages: false,
                 },
             ],
         ]);
     });
 
-    it("puts a date divider where the day changes inside a block", () => {
+    it("puts a date divider where the feed or a day starts", () => {
         const blocks = group([
             make_channel_message({id: 1, timestamp: at(2025, 12, 31, 23)}),
             make_channel_message({id: 2, sender_id: 12, timestamp: at(2025, 12, 31, 23)}),
@@ -188,13 +190,12 @@ describe("group_messages", () => {
             ),
         ).toEqual([
             [
-                {message_ids: [1], date_divider: false, year_changed: false},
+                {message_ids: [1], date_divider: true, year_changed: false},
                 {message_ids: [2], date_divider: false, year_changed: false},
                 {message_ids: [3], date_divider: true, year_changed: true},
                 {message_ids: [4], date_divider: true, year_changed: false},
             ],
-            // A new block has the date in its header instead.
-            [{message_ids: [5], date_divider: false, year_changed: false}],
+            [{message_ids: [5], date_divider: true, year_changed: false}],
         ]);
     });
 
@@ -206,6 +207,22 @@ describe("group_messages", () => {
             make_channel_message({id: 4, topic: "d", timestamp: at(2026, 1, 2)}),
         ]);
         expect(blocks.map(({year_changed}) => year_changed)).toEqual([false, false, true, false]);
+    });
+
+    it("starts a run, with its sender, at the first new message", () => {
+        const day = at(2026, 11, 30);
+        const messages = [1, 2, 4, 5].map((id) => make_channel_message({id, timestamp: day}));
+        const runs = (new_from_id: number): (number[] | boolean)[][] =>
+            group_messages([1, 2, 4, 5], by_id(messages), false, new_from_id).flatMap((block) =>
+                block.sender_runs.map((run) => [run.message_ids, run.starts_new_messages]),
+            );
+        expect(runs(4)).toEqual([
+            [[1, 2], false],
+            [[4, 5], true],
+        ]);
+        // The message is gone, so the next one is the first new one.
+        expect(runs(3)).toEqual(runs(4));
+        expect(runs(1)).toEqual([[[1, 2, 4, 5], true]]);
     });
 
     it("skips message ids it has no message for", () => {
@@ -221,8 +238,9 @@ describe("group_messages", () => {
                         sender_id: 8,
                         message_ids: [1, 3],
                         continued: false,
-                        date_divider: false,
+                        date_divider: true,
                         year_changed: false,
+                        starts_new_messages: false,
                     },
                 ],
                 year_changed: false,
@@ -276,6 +294,7 @@ describe("group_messages", () => {
                 continued: false,
                 date_divider: true,
                 year_changed: true,
+                starts_new_messages: false,
             },
         ]);
     });

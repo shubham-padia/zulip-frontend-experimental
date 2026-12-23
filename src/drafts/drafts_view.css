@@ -168,9 +168,22 @@
    border. */
 .recipient-header.draft-card-header {
     position: static;
+
+    --recipient-header-icon-inline-start: 0;
+    --recipient-header-icon-margin-inline: 0 8px;
+
     padding-inline: 16px;
     backdrop-filter: none;
     border-top: 0;
+}
+
+.draft-card-time {
+    flex: none;
+    margin-inline-start: auto;
+    font-size: calc(var(--scaled-px) * 12);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
 }
 
 .draft-card-unknown {

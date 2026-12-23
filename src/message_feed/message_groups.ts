@@ -18,11 +18,13 @@ export type SenderRun = {
     // The run goes on from the end of the previous block, so it does
     // not show its sender again.
     continued: boolean;
-    // The run starts a new day inside its block, so a date divider
-    // goes above it, as Zulip's want_date_divider. The date shows the
-    // year when it changed.
+    // The run starts a new day, or the feed, so a date divider goes
+    // above it. The date shows the year when it changed.
     date_divider: boolean;
     year_changed: boolean;
+    // The run's first message is the first one new to the user, so a
+    // line above it says so.
+    starts_new_messages: boolean;
     // A divider above the run says so, as Zulip's
     // want_subscription_status_divider.
     subscription_change: SubscriptionChange | undefined;
@@ -42,7 +44,7 @@ export type RecipientBlock = {
     continues: boolean;
     sender_runs: SenderRun[];
     // The conversation's messages start in a different year than the
-    // messages before them, so the header's date shows the year.
+    // messages before them, so the date copied with them shows it.
     year_changed: boolean;
     // A note above the header says so, as Zulip's bookend_top.
     subscription_change: SubscriptionChange | undefined;
@@ -83,11 +85,13 @@ function same_year(a: Message, b: Message): boolean {
 
 // Messages missing from `messages` are skipped. With
 // `shows_subscription_changes`, for messages of one channel, the
-// groups note where the user subscribed or unsubscribed.
+// groups note where the user subscribed or unsubscribed. The messages
+// from `new_from_id` on are new to the user.
 export function group_messages(
     message_ids: readonly number[],
     messages: Readonly<Record<number, Message>>,
     shows_subscription_changes = false,
+    new_from_id?: number,
 ): RecipientBlock[] {
     const blocks: RecipientBlock[] = [];
     let block: RecipientBlock | undefined;
@@ -96,12 +100,19 @@ export function group_messages(
     // Whether the user was not subscribed when the last message that
     // tells was sent.
     let was_historical: boolean | undefined;
+    let found_new = false;
 
     for (const message_id of message_ids) {
         const message = messages[message_id];
         if (message === undefined) {
             continue;
         }
+
+        const starts_new_messages: boolean =
+            !found_new && new_from_id !== undefined && message.id >= new_from_id;
+        found_new ||= starts_new_messages;
+        const new_day: boolean = previous === undefined || !same_day(previous, message);
+        const year_changed: boolean = previous !== undefined && !same_year(previous, message);
 
         let subscription_change: SubscriptionChange | undefined;
         if (shows_subscription_changes && message.is_historical !== undefined) {
@@ -116,8 +127,9 @@ export function group_messages(
                 sender_id: message.sender_id,
                 message_ids: [message.id],
                 continued: false,
-                date_divider: false,
-                year_changed: false,
+                date_divider: new_day,
+                year_changed,
+                starts_new_messages,
                 subscription_change: undefined,
             };
             block = {
@@ -126,7 +138,7 @@ export function group_messages(
                 continued: false,
                 continues: false,
                 sender_runs: [run],
-                year_changed: previous !== undefined && !same_year(previous, message),
+                year_changed,
                 subscription_change,
             };
             blocks.push(block);
@@ -134,10 +146,10 @@ export function group_messages(
             continue;
         }
 
-        const new_day = !same_day(previous, message);
         const same_run =
             run?.sender_id === message.sender_id &&
             !new_day &&
+            !starts_new_messages &&
             // A /me message always shows its sender, as in Zulip.
             !previous.is_me_message &&
             !message.is_me_message;
@@ -163,7 +175,8 @@ export function group_messages(
                 message_ids: [message.id],
                 continued: same_run,
                 date_divider: new_day,
-                year_changed: new_day && !same_year(previous, message),
+                year_changed,
+                starts_new_messages,
                 subscription_change,
             };
             block.sender_runs.push(run);

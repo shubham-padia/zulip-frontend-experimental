@@ -47,9 +47,7 @@ afterEach(() => {
 const combined_feed: Narrow = {kind: "combined_feed"};
 
 function render_header(message: Message, narrow: Narrow = combined_feed): HTMLElement {
-    const app = render_with_app(() => (
-        <RecipientHeader message={message} narrow={narrow} year_changed={false} now={now} />
-    ));
+    const app = render_with_app(() => <RecipientHeader message={message} narrow={narrow} />);
     return app.container.querySelector(".recipient-header")!;
 }
 
@@ -68,7 +66,6 @@ it("names the channel and topic in the combined feed", () => {
     expect(topic.getAttribute("data-tooltip")).toBe("Go to #Denmark > lunch");
     expect(topic.getAttribute("data-tooltip-hotkey")).toBe("S");
     expect(header.style.getPropertyValue("--color-recipient-channel")).toBe("#42c071");
-    expect(header.querySelector(".recipient-header-date")!.textContent).toBe("Today");
 });
 
 it("links the channel to its list of topics when the setting says so", () => {
@@ -79,8 +76,6 @@ it("links the channel to its list of topics when the setting says so", () => {
             <RecipientHeader
                 message={make_channel_message({id: 1, stream_id: 9})}
                 narrow={combined_feed}
-                year_changed={false}
-                now={now}
             />
         ),
         {state},
@@ -95,35 +90,23 @@ it("links the channel to its list of topics when the setting says so", () => {
 });
 
 it("opens the Scroll to popover from a date", () => {
-    function check_date(date: HTMLButtonElement): void {
-        expect(date.textContent).toBe("Today");
-        expect(date.dataset["tooltip"]).toBe("Scroll to date");
-        expect(date.dataset["tooltipNote"]).toBe("Monday, November 30, 2026");
-        expect(date.getAttribute("aria-haspopup")).toBe("menu");
-        date.click();
-        flush();
-        expect(open_popover()).toMatchObject({
-            kind: "scroll_to_time",
-            narrow: {kind: "starred"},
-            timestamp: today,
-            anchor: date,
-        });
-        expect(date.getAttribute("aria-expanded")).toBe("true");
-        close_popover();
-    }
-
-    for (const message of [
-        make_channel_message({id: 1, timestamp: today}),
-        make_direct_message({id: 2, timestamp: today}),
-    ]) {
-        const header = render_header(message, {kind: "starred"});
-        check_date(header.querySelector<HTMLButtonElement>("button.recipient-header-date")!);
-    }
-
     const {container} = render_with_app(() => (
         <DateDivider timestamp={today} year_changed={false} now={now} narrow={{kind: "starred"}} />
     ));
-    check_date(container.querySelector("button")!);
+    const date = container.querySelector("button")!;
+    expect(date.textContent).toBe("Today");
+    expect(date.dataset["tooltip"]).toBe("Scroll to date");
+    expect(date.dataset["tooltipNote"]).toBe("Monday, November 30, 2026");
+    expect(date.getAttribute("aria-haspopup")).toBe("menu");
+    date.click();
+    flush();
+    expect(open_popover()).toMatchObject({
+        kind: "scroll_to_time",
+        narrow: {kind: "starred"},
+        timestamp: today,
+        anchor: date,
+    });
+    expect(date.getAttribute("aria-expanded")).toBe("true");
 });
 
 it("has no tooltip where the link leads to the open conversation", () => {
@@ -181,8 +164,6 @@ it("marks an archived channel, as it is archived", () => {
         <RecipientHeader
             message={make_channel_message({id: 1, stream_id: 9, topic: "lunch"})}
             narrow={combined_feed}
-            year_changed={false}
-            now={now}
         />
     ));
     const header = app.container.querySelector<HTMLElement>(".recipient-header")!;
@@ -208,8 +189,6 @@ it("names the empty topic as the realm does", () => {
         <RecipientHeader
             message={make_channel_message({id: 1, topic: ""})}
             narrow={combined_feed}
-            year_changed={false}
-            now={now}
         />
     ));
     app.update((draft) => {
@@ -236,8 +215,6 @@ it("marks bots and guests among the other people, live", () => {
         <RecipientHeader
             message={make_direct_message({id: 1, recipient_ids: [8, 11, 12]})}
             narrow={combined_feed}
-            year_changed={false}
-            now={now}
         />
     ));
     const link = (): HTMLElement => app.container.querySelector("a.recipient-header-dm-label")!;
@@ -300,12 +277,7 @@ function render_in_feed(
             });
             return (
                 <MessageActionsContext value={message_actions}>
-                    <RecipientHeader
-                        message={message}
-                        narrow={combined_feed}
-                        year_changed={false}
-                        now={now}
-                    />
+                    <RecipientHeader message={message} narrow={combined_feed} />
                 </MessageActionsContext>
             );
         },
