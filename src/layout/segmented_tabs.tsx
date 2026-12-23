@@ -21,6 +21,31 @@ type SegmentedTab<K extends string> = {
     disabled_reason?: string;
 };
 
+// On a phone, the tabs can be wider than the screen, above all with the
+// long words of some languages, and scroll. Gives the ref of the
+// element that holds them.
+function keep_selected_in_view(selected: () => string): (element: HTMLElement) => void {
+    let tabs: HTMLElement | undefined;
+    createEffect(selected, () => {
+        // A dialog that holds the tabs may only be opening now.
+        const frame = requestAnimationFrame(() => {
+            // Where all of them fit, this could only scroll the page.
+            if (tabs !== undefined && tabs.scrollWidth > tabs.clientWidth) {
+                tabs.querySelector("[aria-current], [aria-selected='true']")?.scrollIntoView({
+                    block: "nearest",
+                    inline: "center",
+                });
+            }
+        });
+        return () => {
+            cancelAnimationFrame(frame);
+        };
+    });
+    return (element) => {
+        tabs = element;
+    };
+}
+
 export function SegmentedTabs<K extends string>(props: {
     label: string;
     value: K;
@@ -34,6 +59,7 @@ export function SegmentedTabs<K extends string>(props: {
     on_change: (key: K) => void;
 }): JSX.Element {
     const buttons = new Map<K, HTMLButtonElement>();
+    const keep_selected = keep_selected_in_view(() => props.value);
     const move = (step: number): void => {
         const tabs = props.tabs.filter((tab) => tab.disabled !== true);
         const index = tabs.findIndex((tab) => tab.key === props.value);
@@ -45,6 +71,7 @@ export function SegmentedTabs<K extends string>(props: {
     };
     return (
         <div
+            ref={keep_selected}
             class={["segmented-tabs", props.class]}
             role="tablist"
             aria-label={props.label}
@@ -103,31 +130,9 @@ export function SegmentedLinks<K extends string>(props: {
     class?: string;
     on_click?: (key: K) => void;
 }): JSX.Element {
-    let nav: HTMLElement | undefined;
-    // On a phone, the tabs can be wider than the screen.
-    createEffect(
-        () => props.value,
-        () => {
-            // A dialog that holds the tabs may only be opening now.
-            const frame = requestAnimationFrame(() => {
-                nav?.querySelector("[aria-current]")?.scrollIntoView?.({
-                    block: "nearest",
-                    inline: "center",
-                });
-            });
-            return () => {
-                cancelAnimationFrame(frame);
-            };
-        },
-    );
+    const keep_selected = keep_selected_in_view(() => props.value);
     return (
-        <nav
-            ref={(element) => {
-                nav = element;
-            }}
-            class={["segmented-tabs", props.class]}
-            aria-label={props.label}
-        >
+        <nav ref={keep_selected} class={["segmented-tabs", props.class]} aria-label={props.label}>
             <For each={props.tabs} keyed={(tab) => tab.key}>
                 {(tab) => (
                     <Show

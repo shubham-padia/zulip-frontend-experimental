@@ -12,6 +12,9 @@
         padding: 3px;
         background-color: var(--color-background-segmented-control);
         border-radius: var(--border-radius-popover-menu);
+        /* Names that fit in no other way scroll. */
+        overflow-x: auto;
+        scrollbar-width: none;
     }
 
     .segmented-tab {
