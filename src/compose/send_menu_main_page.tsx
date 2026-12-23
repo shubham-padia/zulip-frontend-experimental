@@ -39,7 +39,6 @@ export function SendMenuMainPage(props: {
     on_schedule_for: (timestamp: number) => void;
     on_new_message: (() => void) | undefined;
     draft_count: number | undefined;
-    on_follow_link: () => void;
 }): JSX.Element {
     const choices = (): {
         enter_sends: boolean;
@@ -90,7 +89,7 @@ export function SendMenuMainPage(props: {
                 {(schedule) => (
                     <>
                         <PopoverMenuSeparator />
-                        <SendMenuItem on_choose={props.on_choose_time}>
+                        <SendMenuItem keep_open on_choose={props.on_choose_time}>
                             <CalendarIcon class="popover-menu-item-icon" />
                             {$t({defaultMessage: "Schedule message"})}
                         </SendMenuItem>
@@ -117,15 +116,7 @@ export function SendMenuMainPage(props: {
                                 </SendMenuItem>
                             )}
                         </Show>
-                        <a
-                            class="popover-menu-item"
-                            role="menuitem"
-                            tabindex={-1}
-                            href="#scheduled"
-                            onClick={() => {
-                                props.on_follow_link();
-                            }}
-                        >
+                        <a class="popover-menu-item" role="menuitem" href="#scheduled">
                             <navigation_icons.scheduled class="popover-menu-item-icon" />
                             {$t({defaultMessage: "View scheduled messages"})}
                         </a>
@@ -145,15 +136,7 @@ export function SendMenuMainPage(props: {
             </Show>
             <Show when={props.draft_count !== undefined}>
                 <PopoverMenuSeparator />
-                <a
-                    class="popover-menu-item"
-                    role="menuitem"
-                    tabindex={-1}
-                    href={drafts_hash}
-                    onClick={() => {
-                        props.on_follow_link();
-                    }}
-                >
+                <a class="popover-menu-item" role="menuitem" href={drafts_hash}>
                     <navigation_icons.drafts class="popover-menu-item-icon" />
                     {$t({defaultMessage: "View drafts"})}
                     <Show when={(props.draft_count ?? 0) > 0}>
