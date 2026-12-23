@@ -1,5 +1,5 @@
 /* The footer of the Zulip server's own pages: quiet text on the
-   wash. */
+   navy. */
 
 /* The names below are Zulip's. */
 /* stylelint-disable selector-class-pattern, no-descending-specificity */
@@ -7,6 +7,9 @@
 /* As in server_pages.css, the ID that matches nothing makes these win
    over Zulip's styles. */
 :is(#footer, #server-pages#server-pages) {
+    --color-line: hsl(0deg 0% 100% / 13%);
+
+    color-scheme: dark;
     font-size: calc(var(--base-font-size-px) - 2px);
     color: var(--color-text-muted);
     background: none;
@@ -50,6 +53,7 @@
         margin-bottom: 0.4em;
         font-size: inherit;
         line-height: var(--base-line-height-unitless);
+        color: inherit;
         border: 0;
     }
 

@@ -14,8 +14,10 @@
     color: var(--color-text-default);
     /* The navy of the app's frame, which is dark in both themes. */
     color-scheme: dark;
+    /* The same as behind it, for the bars that text scrolls under. */
     background-color: transparent;
     background-image: var(--background-image-frame);
+    background-attachment: fixed;
     border: 0;
     box-shadow: none;
 

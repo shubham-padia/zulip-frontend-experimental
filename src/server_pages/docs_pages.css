@@ -21,6 +21,7 @@
 :is(.top-menu, .top-menu-mobile, #server-pages#server-pages) {
     background-color: transparent;
     background-image: var(--background-image-frame);
+    background-attachment: fixed;
     backdrop-filter: none;
 
     .top-menu-item {
@@ -28,7 +29,7 @@
     }
 }
 
-/* A sheet on the wash, with the list of integrations or one of them. */
+/* A sheet on the navy, with the list of integrations or one of them. */
 :is(.portico-landing.integrations, #server-pages#server-pages) {
     --color-integrations-category-text: var(--color-text-muted);
 
@@ -38,8 +39,8 @@
     .main {
         color: var(--color-text-default);
         background-color: var(--color-background-sheet);
-        border: 1px solid var(--color-line);
-        border-radius: var(--border-radius-sheet);
+        border: 0;
+        border-radius: var(--border-radius-dialog);
         box-shadow: var(--box-shadow-sheet);
     }
 
@@ -141,6 +142,10 @@
     }
 
     .button {
+        font-family: inherit;
+        font-size: calc(var(--base-font-size-px) - 0.5px);
+        font-weight: 600;
+        letter-spacing: normal;
         color: var(--color-on-action);
         background-color: var(--color-action);
         border-radius: var(--border-radius-button);
@@ -173,8 +178,8 @@
     }
 }
 
-/* The API documentation and the policies: a list of pages beside the
-   text. */
+/* The API documentation and the policies: a list of pages on the navy
+   beside the text on a sheet, as the app's sidebar and messages. */
 :is(.portico-container.help, #server-pages#server-pages) {
     .header {
         position: sticky;
@@ -202,9 +207,10 @@
     .sidebar {
         top: var(--header-height);
         height: calc(100vh - var(--header-height));
-        color: var(--color-text-sidebar-row);
+        color: hsl(222deg 45% 84%);
+        color-scheme: dark;
         background: none;
-        border-inline-end: 1px solid var(--color-line);
+        border: 0;
 
         & h1,
         & h2 {
@@ -223,17 +229,33 @@
         }
 
         & a.highlighted {
-            color: var(--color-text-default);
-            background-color: var(--color-background-quiet-selected);
+            color: hsl(225deg 7% 11%);
+            background-color: hsl(222deg 60% 90%);
+            border-start-end-radius: var(--border-radius-row);
+            border-end-end-radius: var(--border-radius-row);
         }
+    }
+
+    /* On phones, the list opens over the text, below its button. */
+    .sidebar.show {
+        background-color: var(--color-background-frame);
     }
 
     .hamburger path {
         fill: var(--color-text-default);
     }
 
+    .sidebar.show ~ .hamburger path {
+        fill: hsl(0deg 0% 100%);
+    }
+
     .markdown {
+        box-sizing: border-box;
+        min-height: calc(100vh - var(--header-height) - 8px);
+        margin-block-end: 8px;
         background-color: var(--color-background-sheet);
+        border-radius: var(--border-radius-sheet);
+        box-shadow: var(--box-shadow-sheet);
     }
 }
 
@@ -363,7 +385,8 @@
     }
 }
 
-/* The digest: the server's email, which is made for a white page. */
+/* The digest: the server's email, whose styles are in its elements, so
+   only !important can give it the look of the app's messages. */
 :is(.digest-container, #server-pages#server-pages) {
     padding: 2em 16px;
 
@@ -373,6 +396,7 @@
         font-size: calc(var(--base-font-size-px) * 1.6);
         font-weight: 600;
         color: var(--color-text-default);
+        color-scheme: dark;
     }
 
     .digest-page-title:has(h1) {
@@ -383,11 +407,50 @@
     .digest-email-html {
         /* Emails can be wider than a phone. */
         overflow-x: auto;
-        color: hsl(225deg 7% 11%);
-        color-scheme: light;
-        background-color: light-dark(hsl(0deg 0% 100%), hsl(222deg 20% 92%));
-        border-radius: var(--border-radius-sheet);
-        box-shadow: var(--box-shadow-sheet);
+        color: var(--color-text-default);
+        background-color: var(--color-background-sheet);
+        border-radius: var(--border-radius-dialog);
+        box-shadow: var(--box-shadow-popover-menu);
+
+        & a {
+            color: var(--color-accent-text) !important;
+            text-decoration: none !important;
+
+            &:hover {
+                text-decoration: underline !important;
+            }
+        }
+
+        .messages {
+            width: auto !important;
+            font-family: inherit !important;
+            font-size: calc(var(--base-font-size-px) - 1px) !important;
+        }
+
+        .hot_convo_recipient_block {
+            overflow: hidden;
+            border: 1px solid var(--color-line-strong) !important;
+            border-radius: var(--border-radius-message);
+        }
+
+        .hot_convo_recipient_header {
+            padding: 0.5em 0.9em !important;
+            font-weight: 600 !important;
+            background-color: var(--color-background-message-hover) !important;
+            border-bottom: 1px solid var(--color-line) !important;
+        }
+
+        .hot_convo_message_content {
+            margin: 0.6em 0.4em !important;
+        }
+
+        .digest_paragraph {
+            margin: 0.6em 0 1.2em !important;
+            font-family: inherit !important;
+            font-size: inherit !important;
+            line-height: inherit !important;
+            color: var(--color-text-muted);
+        }
     }
 
     .digest-email-container > pre {
@@ -395,12 +458,13 @@
         font-family: var(--font-family-mono);
         color: var(--color-text-default);
         background-color: var(--color-background-sheet);
-        border: 1px solid var(--color-line);
-        border-radius: var(--border-radius-sheet);
-        box-shadow: var(--box-shadow-sheet);
+        border: 0;
+        border-radius: var(--border-radius-dialog);
+        box-shadow: var(--box-shadow-popover-menu);
     }
 
     .digest-address-link {
         color: var(--color-text-muted);
+        color-scheme: dark;
     }
 }
