@@ -1,41 +1,5 @@
-/* Notices from keyboard shortcuts, such as "You're done!" after the
-   last unread topic: a dark pill at the bottom, as Frosted's toast. */
-
-.hotkey-feedback-region {
-    position: fixed;
-    bottom: calc(var(--scaled-px) * 22 + env(safe-area-inset-bottom));
-    left: 50%;
-    z-index: 300;
-    max-width: calc(100vw - 32px);
-    transform: translateX(-50%);
-    pointer-events: none;
-}
-
-.hotkey-feedback {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 10px 14px;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-toast);
-    background-color: var(--color-background-toast);
-    border-radius: 8px;
-    box-shadow: var(--box-shadow-toast);
-    pointer-events: auto;
-    animation: hotkey-feedback-enter var(--duration-dialog)
-        var(--easing-frosted);
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
-}
-
-@keyframes hotkey-feedback-enter {
-    from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.97);
-    }
-}
+/* What keyboard shortcuts say in a toast, such as "You're done!" after
+   the last unread topic. */
 
 .hotkey-feedback-title {
     font-weight: 600;
@@ -46,20 +10,6 @@
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 2px;
-}
-
-.hotkey-feedback-action {
-    flex: none;
-    padding: 0;
-    font: inherit;
-    font-weight: 600;
-    color: inherit;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    white-space: nowrap;
-    background: none;
-    border: 0;
-    cursor: pointer;
 }
 
 .hotkey-feedback-spinner {

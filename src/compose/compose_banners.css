@@ -14,10 +14,6 @@
         hsl(142deg 60% 55%)
     );
     --color-compose-banner-info: var(--color-accent);
-    --color-compose-sent-toast-action: light-dark(
-        hsl(221deg 100% 80%),
-        hsl(224deg 71% 45%)
-    );
 }
 
 .compose-banners {
@@ -105,70 +101,8 @@
     margin-inline-start: auto;
 }
 
-/* Frosted's toast. */
-.compose-sent-toast-region {
-    position: fixed;
-    bottom: calc(var(--scaled-px) * 22);
-    left: 50%;
-    z-index: 60;
-    max-width: calc(100vw - 32px);
-    transform: translateX(-50%);
-    pointer-events: none;
-}
-
-.compose-sent-toast {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    font-size: calc(var(--scaled-px) * 14);
-    color: var(--color-text-notice);
-    background-color: var(--color-background-notice);
-    backdrop-filter: blur(12px);
-    border-radius: 12px;
-    box-shadow: var(--box-shadow-notice);
-    pointer-events: auto;
-    animation: compose-sent-toast-enter var(--duration-dialog)
-        var(--easing-frosted);
-}
-
-@keyframes compose-sent-toast-enter {
-    from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.97);
-    }
-}
-
-.compose-sent-toast-text {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.compose-sent-toast-action {
-    flex: none;
-    padding: 0;
-    font: inherit;
-    font-weight: 600;
-    color: var(--color-compose-sent-toast-action);
-    text-decoration: none;
-    cursor: pointer;
-    background: none;
-    border: none;
-    border-radius: 6px;
-
-    &:hover {
-        text-decoration: underline;
-    }
-
-    &:focus-visible {
-        outline: var(--focus-ring-outline);
-        outline-offset: var(--focus-ring-outline-offset);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .compose-banner,
-    .compose-sent-toast {
+    .compose-banner {
         animation: none;
     }
 }

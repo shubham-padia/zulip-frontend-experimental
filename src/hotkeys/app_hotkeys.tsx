@@ -9,6 +9,7 @@ import "./app_hotkeys.css";
 import type {JSX} from "@solidjs/web";
 import {Show, onSettled} from "solid-js";
 
+import {ToastRegion} from "../controls/toast.tsx";
 import {drafts_hash} from "../drafts/drafts_data.ts";
 import {info_overlay} from "../help/info_overlay_state.ts";
 import {asked_to_log_in} from "../login/login_prompt.ts";
@@ -280,11 +281,11 @@ export function AppHotkeys(props: {
     return (
         <>
             <DeprecationNoticeDialog />
-            <div class="hotkey-feedback-region" role="status" aria-live="polite">
+            <ToastRegion>
                 <Show when={feedback.current()}>
                     {(current) => (
                         <div
-                            class="hotkey-feedback"
+                            class="toast hotkey-feedback"
                             onMouseEnter={feedback.hold}
                             onMouseLeave={feedback.release}
                         >
@@ -294,12 +295,14 @@ export function AppHotkeys(props: {
                             <Show when={current().title}>
                                 {(title) => <span class="hotkey-feedback-title">{title()}</span>}
                             </Show>
-                            <span class="hotkey-feedback-text">{feedback_text(current())}</span>
+                            <span class="toast-text hotkey-feedback-text">
+                                {feedback_text(current())}
+                            </span>
                             <Show when={current().action}>
                                 {(action) => (
                                     <button
                                         type="button"
-                                        class="hotkey-feedback-action"
+                                        class="toast-action"
                                         onClick={() => {
                                             action().run();
                                         }}
@@ -311,7 +314,7 @@ export function AppHotkeys(props: {
                         </div>
                     )}
                 </Show>
-            </div>
+            </ToastRegion>
         </>
     );
 }

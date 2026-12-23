@@ -273,7 +273,9 @@
         hsl(225deg 7% 14%),
         hsl(221deg 11% 24%)
     );
+    --color-border-toast: light-dark(transparent, hsl(0deg 0% 100% / 10%));
     --color-text-toast: hsl(0deg 0% 100%);
+    --color-text-toast-action: hsl(214deg 100% 80%);
     --box-shadow-toast: 0 4px 14px
         light-dark(hsl(0deg 0% 0% / 22%), hsl(0deg 0% 0% / 50%));
 
@@ -357,19 +359,12 @@
     );
     --color-border-date-divider: var(--color-line);
 
-    /* Message actions: the floating pill of controls, the star,
-       notices and the dialog's scrim. */
+    /* Message actions: the floating pill of controls, the star
+       and the dialog's scrim. */
     --color-background-message-controls: var(--color-background-popover-menu);
     --box-shadow-message-controls: 0 2px 6px
         light-dark(hsl(0deg 0% 0% / 14%), hsl(0deg 0% 0% / 40%));
     --color-star: light-dark(hsl(39deg 89% 52%), hsl(42deg 95% 60%));
-    --color-background-notice: light-dark(
-        hsl(225deg 7% 14%),
-        hsl(222deg 30% 88% / 92%)
-    );
-    --color-text-notice: light-dark(hsl(0deg 0% 100%), hsl(225deg 7% 11%));
-    --box-shadow-notice: 0 10px 30px
-        light-dark(hsl(0deg 0% 0% / 25%), hsl(0deg 0% 0% / 45%));
     --color-background-scrim: light-dark(
         hsl(232deg 40% 20% / 18%),
         hsl(230deg 40% 4% / 45%)
