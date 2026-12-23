@@ -75,13 +75,19 @@
 
 /* The current view, above the compose box. */
 .message-sheet {
-    container: message-sheet / inline-size;
     position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
+}
+
+/* The lists fit their filters to this width. The message feed is not
+   such a container, as styling its rows would then take longer on
+   every scroll. */
+.message-sheet-with-list {
+    container: message-sheet / inline-size;
 }
 
 .app-main-column:has(> .message-sheet > .message-feed-cards) {

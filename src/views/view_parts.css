@@ -43,7 +43,7 @@
         margin: 0;
     }
 
-    .message-sheet:has(> .inbox-view .view-tools) .narrow-title {
+    .sheet-title:has(+ .inbox-view) .narrow-title {
         padding-inline-end: calc(
             var(--scaled-px) * 396 + var(--message-row-padding-inline)
         );
@@ -63,7 +63,7 @@
         margin: 0;
     }
 
-    .message-sheet:has(> .recent-view .view-tools) .narrow-title {
+    .sheet-title:has(+ .recent-view) .narrow-title {
         padding-inline-end: calc(
             var(--scaled-px) * 766 + var(--message-row-padding-inline)
         );
