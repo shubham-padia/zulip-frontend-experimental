@@ -48,6 +48,8 @@
 }
 
 .channel-picker-name {
+    /* Leaves room for the tails of letters such as "g". */
+    line-height: 1.4;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

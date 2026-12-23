@@ -190,6 +190,8 @@
 
     ~ .topic-input-field .topic-input {
         padding-inline-start: 7px;
+        /* On the line of the channel's name. */
+        padding-block-end: 2px;
     }
 }
 
