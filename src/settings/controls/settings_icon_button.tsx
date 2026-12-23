@@ -5,6 +5,7 @@ import type {JSX} from "@solidjs/web";
 import {createUniqueId} from "solid-js";
 
 import {IconButton} from "../../controls/icon_button.tsx";
+import type {IconComponent} from "../../icons.tsx";
 
 export function SettingsIconButton(props: {
     // For screen readers, and the tooltip.
@@ -12,7 +13,7 @@ export function SettingsIconButton(props: {
     // The id of what the button is for, which screen readers say after
     // the label.
     subject_id?: string;
-    icon: (props: {class: string}) => JSX.Element;
+    icon: IconComponent;
     // A tooltip other than the label, such as why it is disabled.
     tooltip?: string | undefined;
     intent?: "neutral" | "danger" | "success";

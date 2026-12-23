@@ -5,12 +5,16 @@
 // readers; the controls that hold them carry labels.
 
 import type {JSX} from "@solidjs/web";
+import type {Component} from "solid-js";
 import {Match, Switch, createUniqueId} from "solid-js";
 
 import "./icons.css";
 import type {ChannelInfo} from "./state/types.ts";
 
 type IconProps = {class: string};
+
+// Any of the icons, for what draws the one it is given.
+export type IconComponent = Component<IconProps>;
 
 // Each icon also gets the class Zulip's icon font gives the same
 // icon, such as zulip-icon-hashtag, so styles and tests can tell

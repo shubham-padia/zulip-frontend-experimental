@@ -10,6 +10,7 @@ import {For, Match, Show, Switch, createEffect, createMemo, createSignal, untrac
 import {copy_conversation_link} from "../copy_conversation_link.ts";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {
     BellIcon,
     BellOffIcon,
@@ -53,8 +54,6 @@ import {topic_popover_data} from "./topic_popover_data.ts";
 import "./topic_popover.css";
 
 type TopicPopoverView = "menu" | "confirm_unstar" | "confirm_delete";
-
-type IconComponent = (props: {class: string}) => JSX.Element;
 
 function visibility_label(policy: VisibilityPolicy | undefined): string {
     switch (policy) {

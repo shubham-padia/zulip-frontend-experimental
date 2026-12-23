@@ -12,6 +12,7 @@ import type {JSX} from "@solidjs/web";
 import {Show, createUniqueId} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {BotIcon, CloseIcon, DeactivatedIcon} from "../icons.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
 import type {CardTarget} from "../popovers/popover_state.ts";
@@ -111,7 +112,7 @@ export function PillButton(props: {
     // The id of what the button is for, which screen readers say after
     // the label.
     subject_id?: string;
-    icon: (props: {class: string}) => JSX.Element;
+    icon: IconComponent;
     class?: string;
     // Leaves the button out of the Tab order, where a key does the
     // same.

@@ -5,10 +5,10 @@
 import "./copy_button.css";
 
 import type {JSX} from "@solidjs/web";
-import type {Component} from "solid-js";
 import {Show} from "solid-js";
 
 import {$t} from "../i18n.ts";
+import type {IconComponent} from "../icons.tsx";
 import {CheckIcon, CopyIcon} from "../icons.tsx";
 
 import {create_copied_state} from "./copied_state.ts";
@@ -19,7 +19,7 @@ export function CopyButton(props: {
     text: string;
     label: string;
     // An icon other than the copy icon, such as for a link.
-    icon?: Component<{class: string}>;
+    icon?: IconComponent;
     size?: IconButtonSize;
     class?: string;
 }): JSX.Element {
