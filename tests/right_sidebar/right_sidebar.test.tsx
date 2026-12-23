@@ -15,6 +15,7 @@ import {
 } from "../fixtures/app_state.ts";
 import {text_with_emoji} from "../fixtures/emoji_text.ts";
 import {hover_tooltip} from "../fixtures/hover.ts";
+import {mark_keyboard_used} from "../fixtures/keyboard.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -295,6 +296,7 @@ describe("RightSidebar", () => {
     it("says in a tooltip how many users of which kind a section has", () => {
         const {container, set_narrow} = render_sidebar({kind: "channel", channel_id: 9});
         const toggles = container.querySelectorAll<HTMLButtonElement>(".buddy-list-section-toggle");
+        mark_keyboard_used();
         const tooltip_of = (toggle: HTMLButtonElement): string | undefined => {
             toggle.focus();
             flush();
@@ -682,6 +684,7 @@ describe("RightSidebar", () => {
         // Keyboard focus shows it too, describing the row.
         vi.setSystemTime(new Date((100 + 25 * 60) * 1000));
         vi.spyOn(polonius, "matches").mockReturnValue(true);
+        mark_keyboard_used();
         polonius.focus();
         flush();
         const tooltip = document.querySelector("[role='tooltip']")!;

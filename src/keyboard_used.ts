@@ -31,3 +31,8 @@ export function install_keyboard_used(page: Document): void {
 export function was_pointer_used(): boolean {
     return document.documentElement.classList.contains("pointer-used");
 }
+
+// Whether the last press was of a key.
+export function is_keyboard_used(): boolean {
+    return document.documentElement.classList.contains("keyboard-used");
+}

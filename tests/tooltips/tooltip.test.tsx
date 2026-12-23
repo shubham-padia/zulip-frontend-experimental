@@ -6,6 +6,7 @@ import {afterEach, describe, expect, it, vi} from "vitest";
 import type {TooltipController} from "../../src/tooltips/tooltip.tsx";
 import {create_tooltip} from "../../src/tooltips/tooltip.tsx";
 import {compute_tooltip_position} from "../../src/tooltips/tooltip_position.ts";
+import {mark_keyboard_used} from "../fixtures/keyboard.ts";
 
 let dispose: (() => void) | undefined;
 
@@ -95,11 +96,21 @@ describe("create_tooltip", () => {
     it("shows on keyboard focus and hides on blur", () => {
         const {button, tooltip} = render_button({placement: "top"});
         const matches = vi.spyOn(button, "matches").mockReturnValue(true);
+        mark_keyboard_used();
         button.focus();
         flush();
         expect(matches).toHaveBeenCalledWith(":focus-visible");
         expect(tooltip()).not.toBeNull();
         button.blur();
+        flush();
+        expect(tooltip()).toBeNull();
+    });
+
+    it("does not show on focus that the app moves before any key is pressed", () => {
+        document.documentElement.classList.remove("keyboard-used");
+        const {button, tooltip} = render_button({placement: "top"});
+        vi.spyOn(button, "matches").mockReturnValue(true);
+        button.focus();
         flush();
         expect(tooltip()).toBeNull();
     });

@@ -19,6 +19,7 @@ import {
 import {set_visibility} from "../fixtures/fake_intersection.ts";
 import {VIEWPORT_HEIGHT, install_fake_layout, report_resize} from "../fixtures/fake_layout.ts";
 import {make_feed_state, make_narrow_messages} from "../fixtures/feed_state.ts";
+import {mark_keyboard_used} from "../fixtures/keyboard.ts";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 
@@ -705,6 +706,7 @@ it("offers to scroll to the bottom after the user scrolls up", async () => {
     await scroll_up();
     expect(button.classList.contains("scroll-to-bottom-button-shown")).toBe(true);
     // Its tooltip names the End shortcut, as Zulip's.
+    mark_keyboard_used();
     button.focus();
     flush();
     expect(document.querySelector(".tooltip")!.textContent).toBe("Scroll to bottomEnd");
@@ -749,6 +751,7 @@ it("offers the next unread conversation at the end of one", async () => {
         add_unread(draft, 50, {stream_id: 1, topic: "dinner"});
     });
     expect(is_shown()).toBe(true);
+    mark_keyboard_used();
     button.focus();
     flush();
     expect(document.querySelector(".tooltip")!.textContent).toBe("Go to next unread topicN");
