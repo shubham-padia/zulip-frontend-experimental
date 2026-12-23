@@ -30,6 +30,7 @@ import {
     update_channel_folder,
 } from "../api/channel_folders.ts";
 import {read_channels, set_channel_folder} from "../api/channels.ts";
+import {DialogTextField} from "../controls/dialog_text_field.tsx";
 import {SettingsDialog} from "../controls/settings_dialog.tsx";
 import {SettingsIconButton} from "../controls/settings_icon_button.tsx";
 import {SettingsAddButton, SettingsListHeader} from "../controls/settings_list_header.tsx";
@@ -39,7 +40,6 @@ import {
     SettingsEmptyState,
     SettingsFilterInput,
     SettingsSelect,
-    SettingsTextInput,
     SettingsTextarea,
 } from "../settings_controls.tsx";
 import {read_setting} from "../settings_data.ts";
@@ -86,12 +86,8 @@ function FolderFields(props: {
     const limits = use_folder_limits();
     return (
         <>
-            <label class="org-list-dialog-label" for={`${id}-name`}>
-                {$t({defaultMessage: "Channel folder name"})}
-            </label>
-            <SettingsTextInput
-                id={`${id}-name`}
-                class="org-list-dialog-input"
+            <DialogTextField
+                label={$t({defaultMessage: "Channel folder name"})}
                 value={props.name}
                 disabled={props.disabled === true}
                 maxlength={limits.name()}
