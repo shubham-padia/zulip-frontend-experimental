@@ -34,7 +34,9 @@ import {narrow_from_terms, narrow_to_hash} from "../narrow_url.ts";
 import {use_app} from "../state/app_context.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {with_plain_users} from "../state/plain_state.ts";
+import type {LazySnapshot} from "../typeahead/lazy_snapshot.ts";
 import {create_recency_snapshot} from "../typeahead/people_ranking.ts";
+import type {Recency} from "../typeahead/people_ranking.ts";
 import type {TypeaheadNavigation} from "../typeahead/typeahead_list.tsx";
 import {create_typeahead_navigation, typeahead_option_id} from "../typeahead/typeahead_list.tsx";
 
@@ -48,6 +50,12 @@ import type {SearchGroupKind, SearchOption} from "./search_results.ts";
 import {group_options, group_suggestions_by_kind} from "./search_results.ts";
 import {SearchResults} from "./search_results_list.tsx";
 import {current_narrow_lines, get_search_suggestions} from "./search_suggestions.ts";
+
+// The recency of people and topics, and up to which older message.
+type RecencyAsOf = {
+    oldest_message_id: number | undefined;
+    snapshot: LazySnapshot<Recency>;
+};
 
 export function SearchWindow(props: {
     // The current view, to search in it.
@@ -64,9 +72,17 @@ export function SearchWindow(props: {
     const initial = untrack(() => props.initial_contents);
     const [pills, set_pills] = createSignal<NarrowCanonicalTerm[]>(initial.pills);
     const [text, set_text] = createSignal(initial.text);
-    // How recently people wrote and topics had messages, kept while
-    // the window is open.
-    const recency = create_recency_snapshot(state);
+    // How recently people wrote and topics had messages. Kept until
+    // the user types on, as older messages arrive, so that suggestions
+    // don't move under the highlight.
+    const recency = createMemo((previous?: RecencyAsOf): RecencyAsOf => {
+        text();
+        const oldest_message_id = untrack(() => state.recent_view_history.oldest_message_id);
+        return previous !== undefined && previous.oldest_message_id === oldest_message_id
+            ? previous
+            : {oldest_message_id, snapshot: create_recency_snapshot(state)};
+    });
+    const get_recency = (): Recency => recency().snapshot.get();
     const [shaking, set_shaking] = createSignal(false);
     // An operator that a filter button added, to fill in.
     const [chosen_operator, set_chosen_operator] = createSignal<string>();
@@ -123,7 +139,7 @@ export function SearchWindow(props: {
             narrow: props.narrow,
             state: searched_state,
             context,
-            get_recency: recency.get,
+            get_recency,
             load_channel_topics: actions.load_channel_topics,
             // Many people must not leave out the topics.
             ...(is_plain_text() && {limit: Infinity}),
@@ -161,6 +177,20 @@ export function SearchWindow(props: {
         ...base_navigation,
         active_index: () => (highlighting() ? base_navigation.active_index() : -1),
     };
+
+    async function load_history(): Promise<void> {
+        try {
+            await actions.load_recent_view_history();
+        } catch {
+            // It suggests from the messages that it has.
+        }
+    }
+
+    // The web app has loaded this history since it started, and suggests
+    // its topics.
+    onSettled(() => {
+        void load_history();
+    });
 
     // Going elsewhere, such as with the browser's back button, closes it.
     // The event of a change from just before it opened may still come.
@@ -344,7 +374,7 @@ export function SearchWindow(props: {
     }
 
     const topic_timestamp = (channel_id: number, topic: string): number | undefined => {
-        const message_id = recency.get().channel_topics.get(channel_id)?.get(topic);
+        const message_id = get_recency().channel_topics.get(channel_id)?.get(topic);
         return message_id === undefined ? undefined : state.messages[message_id]?.timestamp;
     };
 

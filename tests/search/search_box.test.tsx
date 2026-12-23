@@ -6,7 +6,7 @@ import {format_date_operand} from "../../src/search/date_suggestions.ts";
 import {SearchBox} from "../../src/search/search_box.tsx";
 import {term_without_user} from "../../src/search/search_pill.tsx";
 import {split_matches} from "../../src/search/search_results.ts";
-import {make_app_state, make_user} from "../fixtures/app_state.ts";
+import {make_app_state, make_channel_message, make_user} from "../fixtures/app_state.ts";
 import type {RenderedApp} from "../fixtures/render_with_app.tsx";
 import {render_with_app} from "../fixtures/render_with_app.tsx";
 
@@ -124,6 +124,27 @@ describe("split_matches", () => {
 });
 
 describe("SearchBox", () => {
+    it("suggests the topics of older messages that arrive while it is open", async () => {
+        // The server's list of a channel's topics is not loaded.
+        render_box(undefined, make_app_state({topics: {}}));
+        press(window, "/");
+        await settle();
+        const input = field();
+        expect(rendered!.actions.calls).toContainEqual(["load_recent_view_history"]);
+        type(input, "picni");
+        expect(options()).toEqual(["Search all messages for “picni”"]);
+
+        rendered!.update((draft) => {
+            draft.messages[40] = make_channel_message({id: 40, stream_id: 9, topic: "picnic"});
+            draft.recent_view_history.oldest_message_id = 40;
+        });
+        // Nothing moves until the user types on.
+        expect(options()).toHaveLength(1);
+        type(input, "picnic");
+        expect(options()[0]).toContain("picnic");
+        expect(options()).toHaveLength(2);
+    });
+
     it("names its buttons in tooltips, as the web app", () => {
         const container = render_box({
             kind: "filter",
