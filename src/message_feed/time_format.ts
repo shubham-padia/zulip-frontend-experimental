@@ -55,7 +55,28 @@ export function format_message_time(timestamp: number, twenty_four_hour_time: bo
     return intl.formatTime(new Date(timestamp * 1000), time_format_options(twenty_four_hour_time));
 }
 
-// The same without "AM" or "PM", such as "1:30".
+// The time of a message that another one quotes, with its date unless
+// both are from the same day.
+export function format_quoted_time(
+    timestamp: number,
+    quoting_timestamp: number | undefined,
+    twenty_four_hour_time: boolean,
+): string {
+    const time = new Date(timestamp * 1000);
+    if (
+        quoting_timestamp !== undefined &&
+        calendar_days_between(time, new Date(quoting_timestamp * 1000)) === 0
+    ) {
+        return format_message_time(timestamp, twenty_four_hour_time);
+    }
+    return intl.formatDate(time, {
+        day: "numeric",
+        month: "short",
+        ...time_format_options(twenty_four_hour_time),
+    });
+}
+
+// The same as format_message_time without "AM" or "PM", such as "1:30".
 export function format_short_message_time(
     timestamp: number,
     twenty_four_hour_time: boolean,
