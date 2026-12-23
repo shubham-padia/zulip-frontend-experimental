@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest";
 
 import type {Submessage} from "../../src/api/server_message.ts";
-import {compute_widget, next_idx} from "../../src/widgets/widget_data.ts";
+import {compute_widget, create_next_idx} from "../../src/widgets/widget_data.ts";
 
 // A message from user 8 with these submessages, as JSON, from the
 // given senders.
@@ -155,7 +155,7 @@ describe("compute_widget for other messages", () => {
     });
 });
 
-describe("next_idx", () => {
+describe("create_next_idx", () => {
     it("follows the user's own highest index", () => {
         const poll_widget = widget_of(
             [8, poll],
@@ -163,14 +163,24 @@ describe("next_idx", () => {
             [12, {type: "new_option", idx: 9, option: "Salad"}],
         );
         expect.assert(poll_widget?.widget_type === "poll");
-        expect(next_idx(poll_widget, 11)).toBe(5);
-        expect(next_idx(poll_widget, 13)).toBe(1);
+        expect(create_next_idx()(poll_widget, 11)).toBe(5);
+        expect(create_next_idx()(poll_widget, 13)).toBe(1);
         const todo_widget = widget_of(
             [8, todo],
             [11, {type: "new_task", key: 6, task: "Laundry", desc: "", completed: false}],
         );
         expect.assert(todo_widget?.widget_type === "todo");
-        expect(next_idx(todo_widget, 11)).toBe(7);
-        expect(next_idx(todo_widget, 8)).toBe(1);
+        expect(create_next_idx()(todo_widget, 11)).toBe(7);
+        expect(create_next_idx()(todo_widget, 8)).toBe(1);
+    });
+
+    it("counts the options that the widget does not show yet", () => {
+        const next_idx = create_next_idx();
+        const before = widget_of([8, poll]);
+        const later = widget_of([8, poll], [11, {type: "new_option", idx: 6, option: "Soup"}]);
+        expect.assert(before?.widget_type === "poll" && later?.widget_type === "poll");
+        expect(next_idx(before, 11)).toBe(1);
+        expect(next_idx(before, 11)).toBe(2);
+        expect(next_idx(later, 11)).toBe(7);
     });
 });

@@ -15,7 +15,7 @@ import {UserPicture} from "../user_picture/user_picture.tsx";
 
 import {EditableWidgetTitle} from "./widget_controls.tsx";
 import type {Poll, WidgetOutboundData} from "./widget_data.ts";
-import {next_idx} from "./widget_data.ts";
+import {create_next_idx} from "./widget_data.ts";
 
 const MAX_PICTURES = 3;
 
@@ -26,6 +26,7 @@ export function PollWidget(props: {
     send: (data: WidgetOutboundData) => Promise<boolean>;
 }): JSX.Element {
     const {state} = use_app();
+    const next_idx = create_next_idx();
     const [new_option, set_new_option] = createSignal("");
     const is_my_poll = (): boolean => props.sender_id === state.current_user_id;
     const option_exists = createMemo(() =>

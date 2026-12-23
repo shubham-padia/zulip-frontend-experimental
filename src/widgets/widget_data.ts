@@ -264,9 +264,8 @@ export function is_poll_edited(message: {submessages: Submessage[]}): boolean {
     );
 }
 
-// The index for the user's next new poll option or task: one past the
-// highest the user has used, so that their keys stay unique.
-export function next_idx(widget: Poll | TodoList, user_id: number): number {
+// The highest index that the user has given a poll option or task, or 0.
+function highest_own_idx(widget: Poll | TodoList, user_id: number): number {
     const own_idxs =
         widget.widget_type === "poll"
             ? widget.options
@@ -277,7 +276,18 @@ export function next_idx(widget: Poll | TodoList, user_id: number): number {
                   .map(({key}) => key.split(","))
                   .filter(([, sender]) => sender === String(user_id))
                   .map(([idx]) => Number(idx));
-    return Math.max(0, ...own_idxs) + 1;
+    return Math.max(0, ...own_idxs);
+}
+
+// Gives each new poll option or task of the user an index of its own.
+// The ones just sent, which the widget does not show yet, count too,
+// since one with the same index would replace the other.
+export function create_next_idx(): (widget: Poll | TodoList, user_id: number) => number {
+    let last_idx = 0;
+    return (widget, user_id) => {
+        last_idx = Math.max(last_idx, highest_own_idx(widget, user_id)) + 1;
+        return last_idx;
+    };
 }
 
 export type WidgetOutboundData =
