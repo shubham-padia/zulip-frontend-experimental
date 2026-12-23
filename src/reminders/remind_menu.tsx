@@ -114,6 +114,7 @@ export function RemindMenu(props: {
                             role="menuitem"
                             class="popover-menu-item"
                             data-remind-option="custom"
+                            data-keep-open=""
                             onClick={() => {
                                 set_custom_value(
                                     datetime_local_value(new Date(Date.now() + 60 * 60 * 1000)),

@@ -4,6 +4,7 @@ import {
     clean_up_feed_environment,
     menu,
     menu_labels,
+    menu_message_id,
     render_feed,
     row,
     settle,
@@ -45,8 +46,8 @@ describe("right-click on a message", () => {
     it("opens the message's menu at the mouse", async () => {
         const app = await render();
         expect(await right_click(paragraph(app, 1))).toBe(false);
-        expect(menu()!.dataset["messageId"]).toBe("1");
-        expect([menu()!.style.left, menu()!.style.top]).toEqual(["40px", "50px"]);
+        expect(menu_message_id()).toBe("1");
+        expect([menu()!.style.left, menu()!.style.top]).toEqual(["40px", "56px"]);
         app.dispose();
     });
 

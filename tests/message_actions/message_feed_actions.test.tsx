@@ -801,6 +801,24 @@ describe("moving", () => {
         app.dispose();
     });
 
+    it("moves with J and K, and starts a question at its answer", async () => {
+        const app = await render_feed();
+        control(app, 2, "menu").click();
+        await settle();
+        const items = [...menu()!.querySelectorAll<HTMLElement>("[role='menuitem']")];
+        press("j", {}, items[0]);
+        expect(document.activeElement).toBe(items[1]);
+        press("k", {}, items[1]);
+        expect(document.activeElement).toBe(items[0]);
+
+        document.querySelector<HTMLButtonElement>(".message-menu-delete")!.click();
+        await settle();
+        const accept = menu()!.querySelector(".popover-confirm-accept");
+        expect(accept).not.toBeNull();
+        expect(document.activeElement).toBe(accept);
+        app.dispose();
+    });
+
     it("follows the selected message to its new topic", async () => {
         const replace = vi.fn();
         const assign = vi.fn();
