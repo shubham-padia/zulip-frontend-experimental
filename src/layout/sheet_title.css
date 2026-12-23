@@ -10,28 +10,114 @@
     box-sizing: border-box;
     border-block-end: 1px solid var(--color-line);
 
-    /* The name of a conversation, with its actions always in view. */
+    /* A conversation: its name over its channel, with the people in it
+       and its actions, always in view, at the end. */
     > .recipient-header {
-        position: static;
+        position: relative;
         flex: 1;
         min-height: 0;
         padding-block: 0;
-        font-size: calc(var(--scaled-px) * 16);
-        letter-spacing: -0.011em;
+        padding-inline-end: var(--message-row-padding-inline);
         border: 0;
         backdrop-filter: none;
+    }
 
-        &.recipient-header-channel {
-            grid-template-columns:
-                minmax(0, max-content) auto
-                [topic-start] minmax(0, max-content) [controls-start] 1fr
-                [controls-end];
-        }
+    > .recipient-header-channel:has(> .recipient-header-channel-name) {
+        grid-template-columns:
+            [topic-start] minmax(0, max-content) minmax(0, 1fr)
+            [people-start] auto [controls-start] auto [controls-end];
+        grid-template-rows: auto auto;
+        gap: 1px 0;
+        align-content: center;
+    }
+
+    .recipient-header-topic,
+    .recipient-header-dm-label {
+        font-size: calc(var(--scaled-px) * 17);
+        line-height: calc(var(--scaled-px) * 22);
+        letter-spacing: -0.012em;
+    }
+
+    .recipient-header-topic {
+        grid-row: 1;
+        grid-column: topic-start / people-start;
+        justify-self: start;
+        max-width: 100%;
+    }
+
+    .recipient-header-topic-edit {
+        grid-row: 1 / 3;
+    }
+
+    .recipient-header-channel-name,
+    .conversation-people-count {
+        grid-row: 2;
+        font-size: calc(var(--scaled-px) * 13);
+        line-height: calc(var(--scaled-px) * 18);
+    }
+
+    .recipient-header-channel-name {
+        grid-column: 1;
+        margin-inline-start: 0;
+    }
+
+    .conversation-people-count {
+        grid-column: 2;
+        color: var(--color-text-muted);
+    }
+
+    .recipient-header-separator {
+        display: none;
+    }
+
+    /* The channel's icon on a tile, where the messages' pictures are. */
+    .recipient-header-channel-icon {
+        position: absolute;
+        inset-block-start: calc(50% - var(--avatar-size) / 2);
+        inset-inline-start: var(--message-row-padding-inline);
+        width: var(--avatar-size);
+        height: var(--avatar-size);
+        padding: calc(var(--scaled-px) * 9);
+        margin: 0;
+        box-sizing: border-box;
+        background-color: var(--color-background-title-tile);
+        border-radius: var(--border-radius-title-tile);
+    }
+
+    .conversation-picture {
+        margin-inline-end: var(--message-row-column-gap);
+    }
+
+    .conversation-people-pictures {
+        grid-row: 1 / 3;
+        grid-column: people-start;
+        padding-inline-start: 16px;
     }
 
     .recipient-header-controls {
+        grid-row: 1 / 3;
         padding-inline-start: 12px;
         background: none;
         opacity: 1;
+    }
+
+    .recipient-header-control,
+    .recipient-header-controls .visibility-policy-button {
+        width: calc(var(--scaled-px) * 30);
+        height: calc(var(--scaled-px) * 30);
+
+        .recipient-header-control-icon,
+        .app-icon {
+            width: calc(var(--scaled-px) * 18);
+            height: calc(var(--scaled-px) * 18);
+        }
+    }
+}
+
+/* The name needs the room more than the pictures do. */
+@container sheet-title (width < 37.3333em) {
+    /* 560px at 15px/1em */
+    .conversation-people-pictures {
+        display: none;
     }
 }
