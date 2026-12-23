@@ -440,6 +440,7 @@ export function SettingsSelect(props: {
     disabled?: boolean;
     label?: string;
     class?: string;
+    tooltip?: string;
 }): JSX.Element {
     return (
         <span class="settings-select-wrapper">
@@ -448,6 +449,7 @@ export function SettingsSelect(props: {
                 class={["settings-select", props.class]}
                 disabled={props.disabled}
                 aria-label={props.label}
+                data-tooltip={props.tooltip}
                 onChange={(event) => {
                     props.on_change(event.currentTarget.value);
                 }}

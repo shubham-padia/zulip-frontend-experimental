@@ -1283,16 +1283,19 @@ describe("the Channels overlay's folder filter", () => {
             "Europe",
         ]);
         expect(select.value).toBe("1");
+        expect(select.dataset["tooltip"]).toBe("Viewing channels in Europe");
         expect(rows(container)).toEqual(["Scotland"]);
         select.value = "uncategorized";
         select.dispatchEvent(new Event("change"));
         flush();
+        expect(select.dataset["tooltip"]).toBe("Viewing uncategorized channels");
         expect(rows(container)).toEqual(["Denmark", "Rome"]);
 
         // Channels without a folder are only offered while there are any.
         select.value = "any";
         select.dispatchEvent(new Event("change"));
         flush();
+        expect(select.dataset["tooltip"]).toBe("Filter by folder");
         update((draft) => {
             for (const channel of [
                 ...Object.values(draft.channels),

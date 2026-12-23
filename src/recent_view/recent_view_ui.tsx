@@ -20,6 +20,7 @@ import * as z from "zod/mini";
 
 import {vivid_channel_color} from "../channel_color.ts";
 import type {FolderFilter} from "../channels/channels_route.ts";
+import {folder_filter_name, folder_filter_tooltip} from "../channels/folder_filter.ts";
 import {Button} from "../controls/button.tsx";
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {toggle_topic_mute} from "../hotkeys/toggle_topic_mute.ts";
@@ -175,30 +176,6 @@ export function RecentView(): JSX.Element {
     const rows = createMemo(() => sort_recent_conversations(filtered(), sort(), state));
 
     let view: HTMLDivElement | undefined;
-
-    function folder_name(value: FolderFilter): string {
-        if (value === "any") {
-            return $t({defaultMessage: "Any folder"});
-        }
-        if (value === "uncategorized") {
-            return $t({defaultMessage: "Uncategorized"});
-        }
-        return state.channel_folders[value]?.name ?? "";
-    }
-
-    // As folder_dropdown_widget.get_tooltip_text_for_folder_filter.
-    function folder_tooltip(value: FolderFilter): string {
-        if (value === "any") {
-            return $t({defaultMessage: "Filter by folder"});
-        }
-        if (value === "uncategorized") {
-            return $t({defaultMessage: "Viewing uncategorized channels"});
-        }
-        return $t(
-            {defaultMessage: "Viewing channels in {folder_name}"},
-            {folder_name: folder_name(value)},
-        );
-    }
 
     function update_filters(change: Partial<SavedFilters>): void {
         const next = {...saved(), ...change};
@@ -763,10 +740,10 @@ export function RecentView(): JSX.Element {
                         <FolderFilterDropdown
                             current={folder()}
                             active={folder() !== "any"}
-                            tooltip={folder_tooltip(folder())}
+                            tooltip={folder_filter_tooltip(state, folder())}
                             options={folder_options().map((value) => ({
                                 value,
-                                label: folder_name(value),
+                                label: folder_filter_name(state, value),
                                 italic: typeof value === "string",
                             }))}
                             on_change={(value) => {
