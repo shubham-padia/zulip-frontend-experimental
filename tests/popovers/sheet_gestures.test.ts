@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it} from "vitest";
 
 import {watch_sheet_closing} from "../../src/popovers/sheet_gestures.ts";
+import {stub_close_watcher} from "../fixtures/close_watcher.ts";
 import {set_window_width, stub_media_queries} from "../fixtures/media_query.ts";
 
 let sheet: HTMLElement;
@@ -102,18 +103,7 @@ describe("watch_sheet_closing", () => {
     });
 
     it("closes on the Back button, where the browser tells", () => {
-        const watchers: (EventTarget & {destroyed: boolean})[] = [];
-        class FakeCloseWatcher extends EventTarget {
-            destroyed = false;
-            constructor() {
-                super();
-                watchers.push(this);
-            }
-            destroy(): void {
-                this.destroyed = true;
-            }
-        }
-        vi.stubGlobal("CloseWatcher", FakeCloseWatcher);
+        const watchers = stub_close_watcher();
         watch();
         expect(watchers).toHaveLength(1);
         watchers[0]!.dispatchEvent(new Event("close"));

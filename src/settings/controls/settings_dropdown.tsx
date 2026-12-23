@@ -12,11 +12,21 @@ import "../../popovers/popover.css";
 import "./settings_dropdown.css";
 
 import type {JSX} from "@solidjs/web";
-import {For, Show, createEffect, createMemo, createSignal, createUniqueId, flush} from "solid-js";
+import {
+    For,
+    Show,
+    createEffect,
+    createMemo,
+    createSignal,
+    createUniqueId,
+    flush,
+    onCleanup,
+} from "solid-js";
 
 import {$t} from "../../i18n.ts";
 import type {IconComponent} from "../../icons.tsx";
 import {ChannelIcon} from "../../icons.tsx";
+import {watch_back} from "../../popovers/sheet_gestures.ts";
 import type {ChannelInfo} from "../../state/types.ts";
 
 import {LIST_MAX_HEIGHT_PX, create_dropdown_placement} from "./settings_dropdown_placement.ts";
@@ -277,6 +287,11 @@ export function SettingsDropdown<T extends number | string>(props: {
         },
     });
 
+    let stop_watching_back: (() => void) | undefined;
+    onCleanup(() => {
+        stop_watching_back?.();
+    });
+
     function show(initial_query = ""): void {
         if (props.disabled === true || open() || popover === undefined) {
             return;
@@ -294,6 +309,9 @@ export function SettingsDropdown<T extends number | string>(props: {
         placement.place();
         (show_search() ? search : listbox)?.focus({preventScroll: true});
         placement.listen();
+        stop_watching_back = watch_back(() => {
+            close(true);
+        });
     }
 
     function close(focus_button: boolean): void {
@@ -301,7 +319,8 @@ export function SettingsDropdown<T extends number | string>(props: {
             return;
         }
         placement.stop();
-        placement.stop();
+        stop_watching_back?.();
+        stop_watching_back = undefined;
         set_open(false);
         if (popover?.isConnected === true) {
             popover.hidePopover();

@@ -8,6 +8,8 @@ import {
     filter_dropdown_options,
 } from "../../../src/settings/controls/settings_dropdown.tsx";
 import {place_dropdown_list} from "../../../src/settings/controls/settings_dropdown_placement.ts";
+import {stub_close_watcher} from "../../fixtures/close_watcher.ts";
+import {stub_media_queries} from "../../fixtures/media_query.ts";
 import {is_popover_open, stub_popover_api} from "../../fixtures/popover.ts";
 import type {RenderedApp} from "../../fixtures/render_with_app.tsx";
 import {render_with_app} from "../../fixtures/render_with_app.tsx";
@@ -158,6 +160,21 @@ describe("place_dropdown_list", () => {
 });
 
 describe("SettingsDropdown", () => {
+    it("closes on a phone's Back button, and not what is around it", () => {
+        stub_media_queries(480);
+        const watchers = stub_close_watcher();
+        const {container} = render_dropdown();
+        button(container).click();
+        flush();
+        expect(is_popover_open(popover(container))).toBe(true);
+        watchers[0]!.dispatchEvent(new Event("close"));
+        flush();
+        expect(is_popover_open(popover(container))).toBe(false);
+        expect(watchers[0]!.destroyed).toBe(true);
+        Reflect.deleteProperty(globalThis, "CloseWatcher");
+        stub_media_queries(1024);
+    });
+
     it("names its list by the label of the field", () => {
         rendered = render_with_app(() => (
             <>

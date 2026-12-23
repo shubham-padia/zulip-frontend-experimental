@@ -107,7 +107,10 @@ function watch_swipe_down(sheet: HTMLElement, close: () => void): () => void {
     };
 }
 
-function watch_back(close: () => void): () => void {
+// Watches for Android's Back while something is open on a phone, which
+// otherwise closes the dialog around it, or leaves the view. Returns a
+// function that stops watching.
+export function watch_back(close: () => void): () => void {
     if (typeof CloseWatcher === "undefined" || !is_sheet_mode()) {
         return () => undefined;
     }
