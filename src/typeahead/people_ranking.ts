@@ -127,9 +127,8 @@ export function create_recency_snapshot(state: RecencyState): LazySnapshot<Recen
 
 // A channel's topics, newest first, as far as the client knows them,
 // for suggestions that must not wait: the server's list, if it is
-// loaded, otherwise the topics of the loaded messages. As the web
-// app's stream_topic_history.get_recent_topic_names.
-export function known_topics(
+// loaded, otherwise the topics of the loaded messages.
+export function get_recent_topic_names(
     state: Pick<AppState, "topics">,
     get_recency: () => Pick<Recency, "channel_topics">,
     channel_id: number,

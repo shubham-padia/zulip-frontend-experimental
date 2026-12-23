@@ -20,7 +20,7 @@ import {SettingsField, SettingsSelect, SettingsTextInput} from "../settings_cont
 import {read_setting} from "../settings_data.ts";
 
 import {email_not_configured} from "./account_data.ts";
-import {bot_type_label, embedded_services, is_valid_bot_short_name} from "./bots_data.ts";
+import {bot_type_label, embedded_services, validate_bot_short_name} from "./bots_data.ts";
 
 // From feature level 447, PATCH /bots/{bot_id} takes a short_name.
 export const bot_short_name_feature_level = 447;
@@ -103,7 +103,7 @@ export function AddBotDialog(props: {
             on_close={props.on_close}
             on_submit={async () => {
                 const short = short_name().trim();
-                if (!is_valid_bot_short_name(short)) {
+                if (!validate_bot_short_name(short)) {
                     throw new UserError(invalid_short_name_message());
                 }
                 await create_bot(account, {

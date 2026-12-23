@@ -47,8 +47,8 @@ const content_filters: Record<GifRating, string> = {
     "pg-13": "low",
 };
 
-// As the web app's to_klipy_locale: "en" is "en_US".
-function klipy_locale(language: string): string {
+// "en" is "en_US".
+function to_klipy_locale(language: string): string {
     try {
         const locale = new Intl.Locale(language).maximize();
         return locale.region === undefined
@@ -93,7 +93,7 @@ export function gif_request_url(
     url.searchParams.set("media_filter", "tinygif,mediumgif");
     url.searchParams.set(
         "locale",
-        provider.name === "klipy" ? klipy_locale(options.language) : options.language,
+        provider.name === "klipy" ? to_klipy_locale(options.language) : options.language,
     );
     url.searchParams.set("contentfilter", content_filters[options.rating]);
     if (options.position !== undefined) {

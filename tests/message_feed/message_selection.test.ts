@@ -2,11 +2,11 @@ import {describe, expect, it} from "vitest";
 
 import {
     adjacent_message_id,
+    amount_to_paginate,
     autoscroll_distance,
     closest_message_id,
     feed_selection,
     is_long_message,
-    page_scroll_amount,
     passed_message_ids,
     recenter_scroll_delta,
     selection_in_view,
@@ -117,10 +117,10 @@ describe("autoscroll_distance", () => {
     });
 });
 
-describe("page_scroll_amount", () => {
+describe("amount_to_paginate", () => {
     it("is a page less some overlap, and at least a pixel", () => {
-        expect(page_scroll_amount(area)).toBe(645);
-        expect(page_scroll_amount({top: 0, bottom: 10})).toBe(1);
+        expect(amount_to_paginate(area)).toBe(645);
+        expect(amount_to_paginate({top: 0, bottom: 10})).toBe(1);
     });
 });
 

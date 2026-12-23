@@ -117,9 +117,9 @@ export type QuoteMenuTarget = {
     hotkeys_agree: boolean;
 };
 
-// What the menu of a message quotes, as get_quote_menu_selection: the
-// selection, if it covers the message, else the message.
-export function quote_menu_target(
+// What the menu of a message quotes: the selection, if it covers the
+// message, else the message.
+export function get_quote_menu_selection(
     message_id: number,
     selected: QuoteTarget | undefined,
 ): QuoteMenuTarget {

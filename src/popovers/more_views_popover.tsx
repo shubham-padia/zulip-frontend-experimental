@@ -17,8 +17,8 @@ import {$t} from "../i18n.ts";
 import {EyeIcon, EyeOffIcon, MarkAsReadIcon, PinIcon} from "../icons.tsx";
 import type {SidebarView} from "../left_sidebar/navigation_views.ts";
 import {
+    get_built_in_popover_condensed_views,
     get_sidebar_views,
-    popover_condensed_views,
     view_fragment,
 } from "../left_sidebar/navigation_views.ts";
 import {UnreadCount} from "../left_sidebar/sidebar_row_parts.tsx";
@@ -48,7 +48,7 @@ export function MoreViewsPopover(
     );
     const views = createMemo((): SidebarView[] =>
         props.condensed
-            ? popover_condensed_views(all_views())
+            ? get_built_in_popover_condensed_views(all_views())
             : all_views().filter((view) => !view.is_pinned),
     );
     // As the web app, the home view's options show outside the home

@@ -28,7 +28,7 @@ import {
 } from "../topic_link_syntax.ts";
 import {get_final_topic_display_name} from "../topics.ts";
 import type {GroupItem, PersonItem, Recency} from "../typeahead/people_ranking.ts";
-import {MAX_ITEMS, known_topics} from "../typeahead/people_ranking.ts";
+import {MAX_ITEMS, get_recent_topic_names} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {get_person_suggestions} from "../typeahead/person_suggestions.ts";
 import {sorter} from "../typeahead/typeahead.ts";
@@ -307,7 +307,7 @@ function get_topic_candidates(
         }
         return completion;
     }
-    const topics = known_topics(context.state, () => context.recency, channel.stream_id);
+    const topics = get_recent_topic_names(context.state, () => context.recency, channel.stream_id);
     const is_new_topic = token !== "" && topics.every((topic) => !lower_same(topic, token));
     if (is_new_topic) {
         topics.push(token);

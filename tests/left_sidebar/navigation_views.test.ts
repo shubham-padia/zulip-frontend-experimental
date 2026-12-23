@@ -3,12 +3,12 @@ import {describe, expect, it} from "vitest";
 import type {BuiltInView, SidebarView} from "../../src/left_sidebar/navigation_views.ts";
 import {
     foldable_views,
+    get_built_in_popover_condensed_views,
     get_built_in_primary_condensed_views,
     get_sidebar_views,
     home_view,
     is_view_pinned,
     navigation_views_supported,
-    popover_condensed_views,
     view_fragment,
     view_hotkey,
 } from "../../src/left_sidebar/navigation_views.ts";
@@ -112,7 +112,7 @@ describe("the folded and collapsed views", () => {
             "mentions",
             "starred",
         ]);
-        expect(popover_condensed_views(views(state)).map((each) => each.id)).toEqual([
+        expect(get_built_in_popover_condensed_views(views(state)).map((each) => each.id)).toEqual([
             "my_reactions",
             "drafts",
         ]);
@@ -125,7 +125,7 @@ describe("the folded and collapsed views", () => {
             "starred",
             "my_reactions",
         ]);
-        expect(popover_condensed_views(views(state)).map((each) => each.id)).toEqual([
+        expect(get_built_in_popover_condensed_views(views(state)).map((each) => each.id)).toEqual([
             "recent",
             "drafts",
         ]);

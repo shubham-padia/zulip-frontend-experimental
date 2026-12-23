@@ -178,9 +178,9 @@ function channel_missing_banner(): PickedBanner {
     };
 }
 
-// An empty search, which names the common words the server left
-// out of it, as the web app's empty_search_query_banner.
-function empty_search_banner(
+// An empty search, which names the common words the server left out
+// of it.
+function empty_search_query_banner(
     terms: readonly NarrowCanonicalTerm[],
     ctx: BannerContext,
 ): PickedBanner {
@@ -246,7 +246,7 @@ function multi_term_banner(
         };
     }
     if (positive_terms(terms, "search").length > 0) {
-        return empty_search_banner(terms, ctx);
+        return empty_search_query_banner(terms, ctx);
     }
     const [channel] = channels;
     if (channels.length === 1 && channel !== undefined) {
@@ -426,7 +426,7 @@ function single_term_banner(term: NarrowCanonicalTerm, ctx: BannerContext): Pick
         case "channels":
             return {title: [$t({defaultMessage: "There are no messages here."})]};
         case "search":
-            return empty_search_banner([term], ctx);
+            return empty_search_query_banner([term], ctx);
         case "has":
             return {
                 title: no_search_results_from_history(),

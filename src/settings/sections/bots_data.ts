@@ -173,8 +173,7 @@ export type BotConfig = {
     token?: string | undefined;
 };
 
-// As bot_helper.generate_bot_config_file_content.
-function config_section(heading: string, options: BotConfig): string {
+function generate_bot_config_file_content(heading: string, options: BotConfig): string {
     const lines = [
         heading,
         `email=${options.email}`,
@@ -188,13 +187,13 @@ function config_section(heading: string, options: BotConfig): string {
 
 // A zuliprc file, which signs API requests as a user or a bot.
 export function zuliprc_content(bot: BotConfig): string {
-    return config_section("[api]", bot);
+    return generate_bot_config_file_content("[api]", bot);
 }
 
 // The configuration of a Zulip Botserver that runs the bots. Whoever
 // sets it up fills in the name of each bot's code as its heading.
 export function botserverrc_content(bots: readonly BotConfig[]): string {
-    return bots.map((bot) => config_section("[]", bot)).join("");
+    return bots.map((bot) => generate_bot_config_file_content("[]", bot)).join("");
 }
 
 // The bots that the user can run on a Zulip Botserver.
@@ -211,8 +210,7 @@ export function bot_short_name(email: string): string {
     return local.endsWith("-bot") ? local.slice(0, -"-bot".length) : local;
 }
 
-// As bot_helper.validate_bot_short_name, adapted from Django's
-// EmailValidator.
-export function is_valid_bot_short_name(value: string): boolean {
+// Adapted from Django's EmailValidator.
+export function validate_bot_short_name(value: string): boolean {
     return /^[\w!#$%&'*+/=?^`{|}~-]+(\.[\w!#$%&'*+/=?^`{|}~-]+)*$/i.test(value);
 }

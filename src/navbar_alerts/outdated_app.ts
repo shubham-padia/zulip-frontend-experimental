@@ -2,10 +2,9 @@
 
 import {known_browser_regex, supported_browser_regex} from "./supported_browsers.ts";
 
-// As the web app's browser_support.is_browser_unsupported_old_version:
-// browsers that browserslist does not know get the benefit of the
+// Browsers that browserslist does not know get the benefit of the
 // doubt.
-export function is_browser_unsupported(user_agent: string): boolean {
+export function is_browser_unsupported_old_version(user_agent: string): boolean {
     return known_browser_regex.test(user_agent) && !supported_browser_regex.test(user_agent);
 }
 

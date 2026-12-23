@@ -7,9 +7,9 @@ import type {Message} from "../state/types.ts";
 
 import {emoji_code_to_text} from "./emoji.ts";
 
-// As hash_parser.is_same_server_message_link: a link to a message
-// on this server, such as "#narrow/channel/9-Denmark/near/5".
-function is_message_link(href: string): boolean {
+// A link to a message on this server, such as
+// "#narrow/channel/9-Denmark/near/5".
+function is_same_server_message_link(href: string): boolean {
     return /^\/?#narrow\/(?:channel|dm)\/(?:.*\/)?near\/\d+\/?$/.test(href);
 }
 
@@ -18,7 +18,7 @@ function is_message_link(href: string): boolean {
 function is_user_said_paragraph(element: Element): boolean {
     const mentions = element.querySelectorAll(".user-mention");
     const message_links = [...element.querySelectorAll("a[href]")].filter((link) =>
-        is_message_link(link.getAttribute("href") ?? ""),
+        is_same_server_message_link(link.getAttribute("href") ?? ""),
     );
     const [mention] = mentions;
     const [message_link] = message_links;
