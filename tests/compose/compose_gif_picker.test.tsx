@@ -229,6 +229,19 @@ describe("create_gif_tool", () => {
         expect(blocks).toEqual([]);
     });
 
+    it("closes when the user goes to another view", () => {
+        stub_fetch_routes({
+            "https://tenor.googleapis.com/v2/featured": () =>
+                json_response(200, tenor_page([], "")),
+        });
+        mount();
+        use_tool("compose-gif-item");
+        window.history.replaceState(null, "", "#recent");
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+        flush();
+        expect(picker()).toBeNull();
+    });
+
     it("shows GIPHY's attribution", () => {
         stub_fetch_routes({
             "https://api.giphy.com/v1/gifs/trending": () =>
