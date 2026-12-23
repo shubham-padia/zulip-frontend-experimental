@@ -149,11 +149,18 @@
     }
 }
 
-/* The unread sort, an arrow alone, shows its arrow in either state,
-   faint until used, and in the accent color while it sorts. */
+/* The unread sort, an unread dot with an arrow, shows its arrow in
+   either state, and the accent color while it sorts. */
 .recent-unread-sort-button {
     padding-inline: 5px;
-    color: var(--color-text-faint);
+
+    &::before {
+        content: "";
+        width: calc(var(--scaled-px) * 7);
+        height: calc(var(--scaled-px) * 7);
+        background-color: currentcolor;
+        border-radius: 50%;
+    }
 
     .recent-sort-arrow {
         visibility: visible;
