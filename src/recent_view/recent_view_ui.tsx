@@ -235,6 +235,10 @@ export function RecentView(): JSX.Element {
         view: () => view,
     });
 
+    // As in a new organization.
+    const has_no_conversations = (): boolean =>
+        all_conversations().length === 0 && !is_loading() && !nothing_loaded();
+
     function change_search(value: string): void {
         kept_search.set(state, value);
         set_search(value);
@@ -386,7 +390,7 @@ export function RecentView(): JSX.Element {
                     />
                 </div>
                 <div
-                    class="recent-table"
+                    class={["recent-table", {"is-empty": has_no_conversations()}]}
                     role="table"
                     aria-label={$t({defaultMessage: "Recent conversations"})}
                     aria-rowcount={rows().length + 1}
@@ -423,7 +427,23 @@ export function RecentView(): JSX.Element {
                         <EmptyState
                             icon={<navigation_icons.recent class="app-icon" />}
                             title={$t({defaultMessage: "No conversations."})}
-                        />
+                        >
+                            <Button
+                                variant="primary"
+                                onClick={() => {
+                                    compose_controller(state).request({
+                                        kind: "start",
+                                        options: {
+                                            message_type: "channel",
+                                            trigger: "new_conversation",
+                                            keep_composebox_empty: true,
+                                        },
+                                    });
+                                }}
+                            >
+                                {$t({defaultMessage: "Start new conversation"})}
+                            </Button>
+                        </EmptyState>
                     </Show>
                 </Show>
                 <Show when={rows().length === 0 && is_loading()}>
