@@ -64,6 +64,7 @@
 .realm-logo-title {
     margin: 0 0 10px;
     font-size: calc(var(--scaled-px) * 14);
+    font-weight: 500;
     line-height: 1.3333;
 }
 
@@ -93,13 +94,13 @@
     --image-upload-padding: 8px;
 }
 
-.realm-logo-upload {
 .realm-icon-upload .realm-icon-upload-tile {
     display: grid;
     padding: 0;
     font-size: calc(var(--scaled-px) * 56);
 }
 
+.realm-logo-upload {
     --image-upload-width: calc(var(--scaled-px) * 232);
     --image-upload-height: calc(var(--scaled-px) * 67);
     --image-upload-padding: 6px 10px;

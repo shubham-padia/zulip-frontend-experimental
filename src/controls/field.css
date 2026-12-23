@@ -156,6 +156,12 @@
             border-color: var(--color-action);
         }
 
+        /* Gray, so that an empty one does not look as if it could be
+           checked. */
+        &:disabled:not(:checked) {
+            background-color: var(--color-line-strong);
+        }
+
         &:hover:not(:disabled) {
             border-color: var(--color-action);
         }
