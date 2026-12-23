@@ -191,6 +191,7 @@
     border: 0;
     border-radius: var(--border-radius-button);
     background-color: var(--color-swatch);
+    forced-color-adjust: none;
     cursor: pointer;
 
     &[aria-checked="true"] {

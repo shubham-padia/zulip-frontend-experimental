@@ -67,6 +67,14 @@
     color: var(--color-text-image-upload);
 }
 
+/* High contrast themes would show the text over the picture all the
+   time. */
+@media (forced-colors: active) {
+    .image-upload-frame:not(:hover) .image-upload-overlay:not(:focus-visible) {
+        opacity: 0;
+    }
+}
+
 .image-upload-button:focus-visible {
     outline: var(--focus-ring-outline);
     outline-offset: -2px;
