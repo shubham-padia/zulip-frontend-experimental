@@ -4195,25 +4195,21 @@ describe("scheduled messages", () => {
         ]);
     });
 
-    it("updates and deletes a scheduled direct message", async () => {
-        const fetch_mock = stub_fetch_sequence([success(), success()]);
+    it("schedules and deletes a direct message", async () => {
+        const fetch_mock = stub_fetch_sequence([success({scheduled_message_id: 70}), success()]);
         const {actions} = setup();
-        await actions.update_scheduled_message(
-            70,
-            {kind: "dm", user_ids: [8, 12]},
-            "Changed",
-            1_764_700_000,
-        );
+        await actions.schedule_message({kind: "dm", user_ids: [8, 12]}, "Later", 1_764_700_000);
         await actions.delete_scheduled_message(70);
         expect(requests_of(fetch_mock)).toEqual([
             {
-                method: "PATCH",
-                path: "/scheduled_messages/70",
+                method: "POST",
+                path: "/scheduled_messages",
                 params: {
                     type: "direct",
                     to: "[8,12]",
-                    content: "Changed",
+                    content: "Later",
                     scheduled_delivery_timestamp: "1764700000",
+                    read_by_sender: "true",
                 },
             },
             {method: "DELETE", path: "/scheduled_messages/70", params: {}},
