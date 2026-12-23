@@ -18,6 +18,18 @@
     initial-value: hsl(224deg 50% 28%);
 }
 
+@property --color-background-selected-row {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(224deg 100% 95%);
+}
+
+@property --color-text-selected-row {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: hsl(224deg 51% 21%);
+}
+
 :root {
     /* color_scheme.ts sets it to the user's theme. */
     --page-color-scheme: light dark;
@@ -105,11 +117,20 @@
     /* The frame, a little lighter at the top. */
     --color-background-frame: light-dark(
         hsl(224deg 51% 21%),
-        hsl(222deg 41% 11%)
+        hsl(227deg 55% 10%)
     );
     --color-background-frame-top: light-dark(
         hsl(224deg 50% 28%),
-        hsl(225deg 42% 15%)
+        hsl(228deg 50% 13%)
+    );
+    /* The current row of the sidebar. */
+    --color-background-selected-row: light-dark(
+        hsl(224deg 100% 95%),
+        hsl(224deg 73% 88%)
+    );
+    --color-text-selected-row: light-dark(
+        hsl(224deg 51% 21%),
+        hsl(228deg 50% 13%)
     );
     --background-image-frame: linear-gradient(
         172deg,
@@ -167,9 +188,11 @@
     /* The sheet, with the messages and the user list. */
     --color-background-sheet: light-dark(
         hsl(0deg 0% 100%),
-        hsl(223deg 22% 13%)
+        hsl(224deg 21% 14%)
     );
-    --box-shadow-sheet: 0 1px 3px hsl(0deg 0% 0% / 30%);
+    --box-shadow-sheet:
+        0 0 0 1px light-dark(transparent, hsl(0deg 0% 100% / 9%)),
+        0 1px 3px hsl(0deg 0% 0% / 30%);
     /* Panels on the sheet, such as the compose box. */
     --color-background-panel: var(--color-background-sheet);
     --box-shadow-panel: 0 1px 3px
