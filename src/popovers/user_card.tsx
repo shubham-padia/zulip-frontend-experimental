@@ -22,7 +22,6 @@ import type {PopoverAnchor, PopoverCloseReason} from "./popover.tsx";
 import {Popover, PopoverMenuItem} from "./popover.tsx";
 import type {PopoverPlacement} from "./popover_position.ts";
 import {UserCardActions, sent_by_hash, user_dm_hash} from "./user_card_actions.tsx";
-import {user_hue} from "./user_card_data.ts";
 import {UserCardDetails} from "./user_card_details.tsx";
 
 // The card of a user the client does not know, such as one that the
@@ -170,10 +169,7 @@ export function UserCard(props: {
                         hotkey_name(event, has_mac_keyboard()) === "U"
                     }
                 >
-                    <div
-                        class="user-card-banner"
-                        style={{"--user-card-hue": user_hue(shown_user().user_id)}}
-                    />
+                    <div class="user-card-banner" />
                     <div class="user-card-person">
                         <span
                             class={[

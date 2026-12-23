@@ -326,9 +326,3 @@ export function can_direct_message(
         is_user_in_setting_group(group, user.user_id, state)
     );
 }
-
-// A color of the user's own, as a hue: the golden angle keeps those of
-// users who joined one after the other apart.
-export function user_hue(user_id: number): number {
-    return Math.round((user_id * 137.508) % 360);
-}
