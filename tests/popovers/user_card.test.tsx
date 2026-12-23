@@ -490,7 +490,14 @@ describe("UserCard", () => {
         expect(text_of(card()!, ".user-card-date-joined")).toBe("Joined May 1, 2024");
         expect(card()!.textContent).not.toContain("Not active");
         expect(app.actions.presence_calls).toEqual([]);
-        expect(labels(card()!)).toEqual(["View direct messages", "View messages sent"]);
+        expect(labels(card()!)).toEqual([]);
+        expect(card()!.querySelector("[role=menu]")).toBeNull();
+    });
+
+    it("has no actions for spectators on the card of an unknown user", () => {
+        const {card} = open_card(99, {state: make_app_state({is_spectator: true})});
+        expect(text_of(card()!, ".user-card-name")).toBe("Unknown user");
+        expect(labels(card()!)).toEqual([]);
     });
 
     it("sends a direct message from the compose box, or in the conversation without one", () => {

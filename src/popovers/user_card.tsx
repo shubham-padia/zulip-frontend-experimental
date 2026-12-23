@@ -35,6 +35,7 @@ function UnknownUserCard(props: {
     placement: PopoverPlacement;
     on_close: (reason: PopoverCloseReason) => void;
 }): JSX.Element {
+    const {state} = use_app();
     return (
         <Popover
             anchor={props.anchor}
@@ -52,17 +53,19 @@ function UnknownUserCard(props: {
                     <div class="user-card-name">{$t({defaultMessage: "Unknown user"})}</div>
                 </div>
             </div>
-            <div
-                class="user-card-actions"
-                role="menu"
-                aria-label={$t({defaultMessage: "User actions"})}
-            >
-                <PopoverMenuItem
-                    icon={<MessageSquareIcon class="popover-menu-item-icon" />}
-                    label={$t({defaultMessage: "View messages sent"})}
-                    href={props.sent_by_hash}
-                />
-            </div>
+            <Show when={!state.is_spectator}>
+                <div
+                    class="user-card-actions"
+                    role="menu"
+                    aria-label={$t({defaultMessage: "User actions"})}
+                >
+                    <PopoverMenuItem
+                        icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                        label={$t({defaultMessage: "View messages sent"})}
+                        href={props.sent_by_hash}
+                    />
+                </div>
+            </Show>
         </Popover>
     );
 }

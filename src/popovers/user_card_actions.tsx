@@ -136,8 +136,8 @@ export function UserCardActions(props: {
                 actions_element = element;
             }}
             class="user-card-actions"
-            role={view() === "menu" ? "menu" : undefined}
-            aria-label={$t({defaultMessage: "User actions"})}
+            role={view() === "menu" && !state.is_spectator ? "menu" : undefined}
+            aria-label={state.is_spectator ? undefined : $t({defaultMessage: "User actions"})}
         >
             <Switch>
                 <Match when={view() === "menu"}>
@@ -273,20 +273,24 @@ export function UserCardActions(props: {
                         </Show>
                         <PopoverMenuSeparator />
                     </Show>
-                    <PopoverMenuItem
-                        icon={<UserGroupIcon class="popover-menu-item-icon" />}
-                        label={
-                            is_me()
-                                ? $t({defaultMessage: "View messages with yourself"})
-                                : $t({defaultMessage: "View direct messages"})
-                        }
-                        href={dm_hash()}
-                    />
-                    <PopoverMenuItem
-                        icon={<MessageSquareIcon class="popover-menu-item-icon" />}
-                        label={$t({defaultMessage: "View messages sent"})}
-                        href={sent_by_hash(dm_hash())}
-                    />
+                    {/* As in Zulip, not even the links are for
+                        spectators. */}
+                    <Show when={!state.is_spectator}>
+                        <PopoverMenuItem
+                            icon={<UserGroupIcon class="popover-menu-item-icon" />}
+                            label={
+                                is_me()
+                                    ? $t({defaultMessage: "View messages with yourself"})
+                                    : $t({defaultMessage: "View direct messages"})
+                            }
+                            href={dm_hash()}
+                        />
+                        <PopoverMenuItem
+                            icon={<MessageSquareIcon class="popover-menu-item-icon" />}
+                            label={$t({defaultMessage: "View messages sent"})}
+                            href={sent_by_hash(dm_hash())}
+                        />
+                    </Show>
                     <Show when={!state.is_spectator && !is_me()}>
                         <PopoverMenuSeparator />
                         {/* As in Zulip, muting asks first, and
