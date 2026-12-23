@@ -3,15 +3,17 @@
 import {afterEach, expect, it, vi} from "vitest";
 
 import {
+    array_compare,
     clamp,
     escape_html,
     escape_regexp,
+    is_numeric_string,
     lower_same,
     name_key,
     parse_json,
     robust_url_decode,
-    same_ids,
     sha256_hash,
+    sorted_ids,
     strcmp,
 } from "../src/util.ts";
 
@@ -30,10 +32,23 @@ it("compares strings by locale", () => {
 });
 
 it("compares lists of ids in order", () => {
-    expect(same_ids([], [])).toBe(true);
-    expect(same_ids([1, 2], [1, 2])).toBe(true);
-    expect(same_ids([1, 2], [2, 1])).toBe(false);
-    expect(same_ids([1], [1, 2])).toBe(false);
+    expect(array_compare([], [])).toBe(true);
+    expect(array_compare([1, 2], [1, 2])).toBe(true);
+    expect(array_compare([1, 2], [2, 1])).toBe(false);
+    expect(array_compare([1], [1, 2])).toBe(false);
+});
+
+it("sorts ids and leaves out repeated ones", () => {
+    const ids = [31, 4, 2, 4];
+    expect(sorted_ids(ids)).toEqual([2, 4, 31]);
+    expect(ids).toEqual([31, 4, 2, 4]);
+});
+
+it("knows texts that are a number", () => {
+    expect(is_numeric_string("0123")).toBe(true);
+    expect(is_numeric_string("")).toBe(false);
+    expect(is_numeric_string("-1")).toBe(false);
+    expect(is_numeric_string("1a")).toBe(false);
 });
 
 it("decodes what it can of malformed URL-encoded text", () => {

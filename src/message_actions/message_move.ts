@@ -12,7 +12,7 @@ import {
     is_empty_topic_only_channel,
 } from "../state/topics_policy.ts";
 import type {AppState, ChannelMessage, MessageMove} from "../state/types.ts";
-import {lower_same} from "../util.ts";
+import {lower_same, sorted_ids} from "../util.ts";
 
 export type PropagateMode = MessageMove["propagate_mode"];
 
@@ -124,13 +124,16 @@ export function loaded_topic_message_ids(
     state: Pick<AppState, "messages">,
     topic: TopicRef,
 ): number[] {
-    return Object.values(state.messages)
-        .filter(
-            (message): message is ChannelMessage =>
-                message.type === "stream" && !message.is_local_echo && same_topic(message, topic),
-        )
-        .map((message) => message.id)
-        .toSorted((a, b) => a - b);
+    return sorted_ids(
+        Object.values(state.messages)
+            .filter(
+                (message): message is ChannelMessage =>
+                    message.type === "stream" &&
+                    !message.is_local_echo &&
+                    same_topic(message, topic),
+            )
+            .map((message) => message.id),
+    );
 }
 
 // The messages the client has of those a move takes, as the web app's

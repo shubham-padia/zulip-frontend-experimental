@@ -8,6 +8,7 @@ import {get_recursive_group_members} from "../state/user_groups.ts";
 import type {GroupItem, Recency, UserItem} from "../typeahead/people_ranking.ts";
 import type {SuggestionState} from "../typeahead/person_suggestions.ts";
 import {get_person_suggestions} from "../typeahead/person_suggestions.ts";
+import {is_numeric_string} from "../util.ts";
 
 export type DmRecipientSuggestion = UserItem | GroupItem;
 
@@ -84,7 +85,7 @@ export function add_dm_recipient(
 }
 
 function find_user_id(text: string, state: Pick<AppState, "users">): number | undefined {
-    if (/^\d+$/.test(text)) {
+    if (is_numeric_string(text)) {
         return state.users[Number(text)]?.user_id;
     }
     const key = text.toLowerCase();

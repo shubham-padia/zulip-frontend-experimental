@@ -16,7 +16,7 @@ import {
     ROLE_MODERATOR,
     ROLE_OWNER,
 } from "../user_roles.ts";
-import {strcmp} from "../util.ts";
+import {is_numeric_string, strcmp} from "../util.ts";
 
 type InviteState = GroupPermissionState & Pick<AppState, "channels" | "unsubscribed_channels">;
 
@@ -172,7 +172,7 @@ export function expiry_minutes(
     if (choice !== "custom") {
         return Number(choice);
     }
-    if (!/^\d+$/.test(custom.value.trim())) {
+    if (!is_numeric_string(custom.value.trim())) {
         return undefined;
     }
     const value = Number.parseInt(custom.value, 10);

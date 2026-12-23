@@ -3,6 +3,7 @@
 // actions.
 
 import type {FetchedMessage, ServerMessage} from "../api/server_message.ts";
+import {sorted_ids} from "../util.ts";
 
 import type {MessagePlace} from "./narrow_filter.ts";
 import {
@@ -73,9 +74,9 @@ export function convert_message(server_message: ServerMessage, flags: string[]):
     return {
         ...base,
         type: "private",
-        recipient_ids: server_message.display_recipient
-            .map((recipient) => recipient.id)
-            .toSorted((a, b) => a - b),
+        recipient_ids: sorted_ids(
+            server_message.display_recipient.map((recipient) => recipient.id),
+        ),
     };
 }
 

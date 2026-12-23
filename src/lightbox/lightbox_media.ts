@@ -5,7 +5,7 @@
 import {upload_download_url} from "../links.ts";
 import {IMAGE_WRAPPER_SELECTOR, upload_path} from "../rendered_markdown/postprocess_content.ts";
 import {with_thumbnail_name} from "../rendered_markdown/thumbnail.ts";
-import {robust_url_decode} from "../util.ts";
+import {is_numeric_string, robust_url_decode} from "../util.ts";
 
 export type LightboxMedia = {
     kind: "image" | "video" | "embed";
@@ -49,7 +49,7 @@ export function parse_youtube_start_time(url: string): number | undefined {
     if (t === null) {
         return undefined;
     }
-    if (/^\d+$/.test(t)) {
+    if (is_numeric_string(t)) {
         return Number(t);
     }
     const match = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(t);
