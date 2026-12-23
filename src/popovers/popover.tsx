@@ -367,6 +367,9 @@ export function PopoverMenuItem(props: {
     // A link, such as to a narrow, instead of a button.
     href?: string | undefined;
     danger?: boolean;
+    // Shows the item, but does not let the user choose it, and says
+    // why in its tooltip.
+    disabled_reason?: string | undefined;
     // Leaves the popover open when chosen.
     keep_open?: boolean;
     class?: string;
@@ -398,10 +401,21 @@ export function PopoverMenuItem(props: {
                     class={classes()}
                     role="menuitem"
                     aria-label={props.full_name}
-                    data-tooltip={props.full_name}
+                    // Not the disabled attribute, with which some
+                    // browsers show no tooltip.
+                    aria-disabled={props.disabled_reason === undefined ? undefined : "true"}
+                    data-tooltip={props.disabled_reason ?? props.full_name}
                     data-tooltip-hotkey={props.full_name === undefined ? undefined : props.hotkey}
-                    data-keep-open={props.keep_open === true ? "" : undefined}
-                    onClick={() => props.on_click?.()}
+                    data-keep-open={
+                        props.keep_open === true || props.disabled_reason !== undefined
+                            ? ""
+                            : undefined
+                    }
+                    onClick={() => {
+                        if (props.disabled_reason === undefined) {
+                            props.on_click?.();
+                        }
+                    }}
                 >
                     {content()}
                 </button>
