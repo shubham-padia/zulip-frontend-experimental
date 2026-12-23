@@ -6,6 +6,7 @@
 import type {ChannelInfo} from "../state/types.ts";
 import type {MemberItem} from "../typeahead/member_ranking.ts";
 import {group_matching_names} from "../typeahead/people_ranking.ts";
+import {is_numeric_string} from "../util.ts";
 
 export type NamedItem = MemberItem | {type: "channel"; channel: ChannelInfo};
 
@@ -55,7 +56,7 @@ export function items_from_text<T extends NamedItem>(
         const item =
             get_suggestions(name).find((suggestion) =>
                 item_names(suggestion).some((item_name) => item_name?.toLowerCase() === lower_name),
-            ) ?? (/^\d+$/.test(name) ? find_user(Number(name)) : undefined);
+            ) ?? (is_numeric_string(name) ? find_user(Number(name)) : undefined);
         if (item === undefined) {
             return false;
         }

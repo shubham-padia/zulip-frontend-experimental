@@ -65,7 +65,7 @@ import type {NarrowCanonicalTerm} from "../narrow_terms.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {toggled_resolved_name} from "../resolved_topic.ts";
 import {save_spectator_setting} from "../storage/spectator_settings_storage.ts";
-import {sha256_hash} from "../util.ts";
+import {sha256_hash, sorted_ids} from "../util.ts";
 
 import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
@@ -1080,7 +1080,7 @@ export function create_actions(context: ActionContext): DataActions {
         narrow_messages.message_ids.splice(
             0,
             narrow_messages.message_ids.length,
-            ...[...ids, ...arrived].toSorted((a, b) => a - b),
+            ...sorted_ids([...ids, ...arrived]),
         );
         narrow_messages.found_oldest = response.found_oldest;
         narrow_messages.history_limited = response.history_limited === true;
@@ -1992,9 +1992,7 @@ export function create_actions(context: ActionContext): DataActions {
                     : {
                           ...base,
                           type: "private",
-                          recipient_ids: [
-                              ...new Set([...to.user_ids, state.current_user_id]),
-                          ].toSorted((a, b) => a - b),
+                          recipient_ids: sorted_ids([...to.user_ids, state.current_user_id]),
                       };
             };
             const echo = make_echo(local_id, true);

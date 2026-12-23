@@ -12,7 +12,7 @@ import type {ServerReminder} from "../api/reminders.ts";
 import type {ServerScheduledMessage} from "../api/scheduled_messages.ts";
 import {default_page_params} from "../api/server_page.ts";
 import {build_settings_data} from "../settings/settings_data.ts";
-import {name_key} from "../util.ts";
+import {name_key, sorted_ids} from "../util.ts";
 
 import {dm_conversation_key} from "./dm_conversations.ts";
 import {set_presences} from "./presence.ts";
@@ -284,7 +284,7 @@ export function convert_scheduled_message(
         : {
               ...fields,
               type: "private",
-              user_ids: scheduled_message.to.toSorted((a, b) => a - b),
+              user_ids: sorted_ids(scheduled_message.to),
           };
 }
 

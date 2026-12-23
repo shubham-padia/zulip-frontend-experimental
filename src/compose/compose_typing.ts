@@ -10,7 +10,7 @@ import type {PermissionState} from "../state/message_permissions.ts";
 import {can_post_messages_in_channel} from "../state/message_permissions.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
 import type {AppState} from "../state/types.ts";
-import {lower_same} from "../util.ts";
+import {lower_same, sorted_ids} from "../util.ts";
 
 import type {ComposeRecipient} from "./compose_recipient.ts";
 
@@ -32,7 +32,7 @@ export function typing_recipient(
         ) {
             return undefined;
         }
-        return {type: "direct", user_ids: recipient.user_ids.toSorted((a, b) => a - b)};
+        return {type: "direct", user_ids: sorted_ids(recipient.user_ids)};
     }
     if (!state.user_settings.send_stream_typing_notifications) {
         return undefined;

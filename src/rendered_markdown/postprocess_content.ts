@@ -11,7 +11,7 @@ import {image_emojiset, unicode_emoji_url} from "../emoji/emoji_images.ts";
 import {$t, intl} from "../i18n.ts";
 import {decode_hash_component} from "../narrow_url.ts";
 import type {ChannelInfo} from "../state/types.ts";
-import {escape_html, robust_url_decode} from "../util.ts";
+import {escape_html, is_numeric_string, robust_url_decode} from "../util.ts";
 
 import {highlight_alert_words} from "./alert_words.ts";
 import {add_code_block_headers} from "./code_blocks.ts";
@@ -341,7 +341,7 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
             }
             continue;
         }
-        if (user_id === undefined || !/^\d+$/.test(user_id)) {
+        if (user_id === undefined || !is_numeric_string(user_id)) {
             continue;
         }
         if (Number(user_id) === context.current_user_id) {
@@ -379,7 +379,7 @@ function process_mentions(content: DocumentFragment, context: PostprocessContext
     for (const mention of content.querySelectorAll<HTMLElement>(".user-group-mention")) {
         const group_id = mention.dataset["userGroupId"];
         const group =
-            group_id === undefined || !/^\d+$/.test(group_id)
+            group_id === undefined || !is_numeric_string(group_id)
                 ? undefined
                 : context.user_group(Number(group_id));
         if (group === undefined) {

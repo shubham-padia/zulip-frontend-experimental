@@ -50,7 +50,7 @@ import {contains_no_partial_conversations, narrow_terms} from "../state/narrow_f
 import {narrow_key} from "../state/narrow_key.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import type {ChannelInfo, Message, SearchMatch} from "../state/types.ts";
-import {same_ids} from "../util.ts";
+import {array_compare} from "../util.ts";
 import {EmptyState} from "../views/empty_state.tsx";
 
 import {message_condense} from "./condense.ts";
@@ -370,7 +370,7 @@ function NarrowFeed(props: {
     const narrow_messages = createMemo(() => state.narrows[narrow_key(props.narrow)]);
     const message_ids = createMemo(
         () => visible_message_ids(props.narrow, narrow_messages()?.message_ids ?? [], state),
-        {equals: same_ids},
+        {equals: array_compare},
     );
     const revealed_messages = create_revealed_messages(state);
     const new_from_id = create_first_new_message({
@@ -397,7 +397,7 @@ function NarrowFeed(props: {
             )?.header_message_id,
     );
     const block_keys = createMemo(() => blocks().map((block) => block.key), {
-        equals: same_ids,
+        equals: array_compare,
     });
     const block_by_key = createMemo(() => new Map(blocks().map((block) => [block.key, block])));
     const channel_id = createMemo(() => narrow_place(props.narrow).channel_id);
