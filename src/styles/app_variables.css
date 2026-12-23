@@ -441,6 +441,10 @@
         hsl(223deg 100% 59% / 11%),
         hsl(223deg 100% 72% / 16%)
     );
+    --color-message-reaction-background-reacted-hover: light-dark(
+        hsl(223deg 100% 59% / 17%),
+        hsl(223deg 100% 72% / 23%)
+    );
     --color-message-reaction-text: var(--color-text-message-default);
     --color-message-reaction-text-reacted: var(--color-accent-text);
 

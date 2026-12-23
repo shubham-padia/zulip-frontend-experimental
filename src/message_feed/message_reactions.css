@@ -47,6 +47,13 @@
         color: var(--color-message-reaction-text-reacted);
         background-color: var(--color-message-reaction-background-reacted);
         border-color: var(--color-message-reaction-border-reacted);
+
+        &:hover:not(:disabled) {
+            background-color: var(
+                --color-message-reaction-background-reacted-hover
+            );
+            border-color: var(--color-message-reaction-border-reacted);
+        }
     }
 
     &.message-reaction-new {
