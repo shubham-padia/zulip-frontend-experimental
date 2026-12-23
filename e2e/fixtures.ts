@@ -4,9 +4,12 @@ import {
     type ZulipUser,
     archive_channel,
     create_channel,
+    deactivate_user,
     dev_login,
     dev_login_cookies,
     get_channel_id,
+    mark_onboarding_step_as_read,
+    register_user,
     send_channel_message,
     stop_time_zone_offers,
 } from "./zulip_api.ts";
@@ -24,6 +27,7 @@ export const test = base.extend<{
     me: ZulipUser;
     othello: ZulipUser;
     small_channel: {name: string; channel_id: number};
+    new_user: ZulipUser;
 }>({
     // undefined starts the app logged out.
     user_email: [undefined, {option: true}],
@@ -48,6 +52,18 @@ export const test = base.extend<{
         const channel_id = await create_channel(me, name, [othello]);
         await use({name, channel_id});
         await archive_channel(me, channel_id);
+    },
+    // For what would disturb the tests that share a user. They get none
+    // of what welcomes new users, and are deactivated afterwards, so
+    // that channels don't fill up.
+    // eslint-disable-next-line no-empty-pattern
+    async new_user({}, use) {
+        const user = await register_user();
+        await stop_time_zone_offers(user);
+        await mark_onboarding_step_as_read(user, "navigation_tour_video");
+        await mark_onboarding_step_as_read(user, "intro_inbox_view_modal");
+        await use(user);
+        await deactivate_user(await dev_login("desdemona@zulip.com"), user.user_id);
     },
     // A route callback may still wait for the server as a test ends.
     async page({page, allows_page_errors}, use) {

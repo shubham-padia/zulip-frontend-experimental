@@ -175,3 +175,41 @@ test("deactivates a bot and reactivates it", async ({page}) => {
     await expect(dialog).toBeHidden();
     await expect(row.getByRole("button", {name: "Deactivate bot"})).toBeVisible();
 });
+
+test("deactivates a user and reactivates them", async ({page, new_user}) => {
+    const settings = await open_section(page, "users");
+    const dialog = settings.locator(".settings-dialog");
+    const name = new_user.full_name;
+    const row = settings.getByRole("row", {name: new_user.email});
+
+    async function choose_action(label: string): Promise<void> {
+        await row.getByRole("button", {name: "Actions"}).click();
+        await page.getByRole("menuitem", {name: label}).click();
+    }
+
+    await settings.getByRole("textbox", {name: "Filter users"}).fill(new_user.email);
+    await choose_action("Deactivate user");
+    await expect(dialog).toContainText(`Deactivate ${name}?`);
+    await dialog.getByRole("button", {name: "Deactivate"}).click();
+    await expect(dialog).toBeHidden();
+
+    // The row stays, so that a mistake can be undone at once.
+    await choose_action("Reactivate user");
+    await expect(dialog).toContainText(`Reactivate ${name}`);
+    await dialog.getByRole("button", {name: "Confirm"}).click();
+    await expect(dialog).toBeHidden();
+
+    await choose_action("Deactivate user");
+    await dialog.getByRole("button", {name: "Deactivate"}).click();
+    await expect(dialog).toBeHidden();
+
+    await page.goto("/#organization/users/deactivated");
+    await settings.getByRole("textbox", {name: "Filter deactivated users"}).fill(new_user.email);
+    await choose_action("Reactivate user");
+    await dialog.getByRole("button", {name: "Confirm"}).click();
+    await expect(dialog).toBeHidden();
+
+    await page.goto("/#organization/users/active");
+    await settings.getByRole("textbox", {name: "Filter users"}).fill(new_user.email);
+    await expect(row).toBeVisible();
+});
