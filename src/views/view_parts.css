@@ -25,6 +25,11 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 12px;
+
+    /* It takes a line of its own rather than less. */
+    & > .filter-field {
+        min-width: calc(var(--scaled-px) * 160);
+    }
 }
 
 /* Where there is room, they are at the end of the title row, whose text
