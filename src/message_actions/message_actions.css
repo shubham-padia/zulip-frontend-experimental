@@ -7,8 +7,9 @@
     /* On the message's first line, for its star. */
     top: calc(var(--message-row-padding-top) - 3px);
     inset-inline-end: 20px;
-    /* Over the message above, and under the stuck header. */
-    z-index: 0;
+    /* Over the message above and the content of its own, and under the
+       stuck header. */
+    z-index: 1;
     display: flex;
     gap: 1px;
     /* Room for the border that shows with the buttons. A transparent
