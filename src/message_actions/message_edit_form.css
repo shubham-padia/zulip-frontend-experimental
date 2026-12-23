@@ -81,6 +81,10 @@
     margin-inline-start: auto;
 }
 
+.message-edit-save {
+    order: 1;
+}
+
 .message-edit-hint {
     margin-inline: 6px 4px;
     font-size: calc(var(--scaled-px) * 12);

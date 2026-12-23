@@ -108,6 +108,10 @@ test("Tab goes from the topic to the message, then to Send", async ({page, me}) 
     await page.keyboard.type(" Edited.");
     await page.keyboard.press("Tab");
     await expect(page.locator(".message-edit-save")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".message-edit-cancel")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.locator(".message-edit-save")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator(".message-row", {hasText: "Enter. Edited."})).toBeVisible();
 });
