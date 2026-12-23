@@ -13,6 +13,7 @@ import * as z from "zod/mini";
 import type {SubscriptionPropertyChange} from "../../api/channels.ts";
 import {update_subscription_properties} from "../../api/channels.ts";
 import {HelpLink} from "../../controls/help_link.tsx";
+import {IconButton} from "../../controls/icon_button.tsx";
 import {$t} from "../../i18n.ts";
 import {ChannelIcon, CloseIcon, HelpIcon} from "../../icons.tsx";
 import {browser_notification_api} from "../../notifications/desktop_notifications.ts";
@@ -447,11 +448,16 @@ function ChannelNotificationRows(props: {
                                                 {channel.name}
                                             </span>
                                             <Show when={channel.is_muted}>
-                                                <button
-                                                    type="button"
-                                                    class="notification-table-icon-button notification-table-unmute"
-                                                    aria-label={$t({defaultMessage: "Unmute"})}
-                                                    data-tooltip={$t({defaultMessage: "Unmute"})}
+                                                <IconButton
+                                                    class="notification-table-unmute"
+                                                    label={$t({defaultMessage: "Unmute"})}
+                                                    icon={(icon) => (
+                                                        <PreferenceIcon
+                                                            name="mute"
+                                                            class={icon.class}
+                                                        />
+                                                    )}
+                                                    size="small"
                                                     onClick={() => {
                                                         void save([
                                                             {
@@ -461,33 +467,25 @@ function ChannelNotificationRows(props: {
                                                             },
                                                         ]);
                                                     }}
-                                                >
-                                                    <PreferenceIcon
-                                                        name="mute"
-                                                        class="notification-table-icon"
-                                                    />
-                                                </button>
+                                                />
                                             </Show>
-                                            <button
-                                                type="button"
-                                                class="notification-table-icon-button notification-table-reset"
-                                                aria-label={$t({
+                                            <IconButton
+                                                class="notification-table-reset"
+                                                label={$t({
                                                     defaultMessage:
                                                         "Reset to default notifications",
                                                 })}
-                                                data-tooltip={$t({
-                                                    defaultMessage:
-                                                        "Reset to default notifications",
-                                                })}
+                                                icon={(icon) => (
+                                                    <PreferenceIcon
+                                                        name="reset"
+                                                        class={icon.class}
+                                                    />
+                                                )}
+                                                size="small"
                                                 onClick={() => {
                                                     set_resetting(channel);
                                                 }}
-                                            >
-                                                <PreferenceIcon
-                                                    name="reset"
-                                                    class="notification-table-icon"
-                                                />
-                                            </button>
+                                            />
                                         </span>
                                     </td>
                                     <ChannelCheckboxCells
@@ -711,16 +709,14 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                             >
                                 {$t({defaultMessage: "Enable notifications"})}
                             </button>
-                            <button
-                                type="button"
-                                class="notifications-settings-banner-close"
-                                aria-label={$t({defaultMessage: "Close"})}
+                            <IconButton
+                                label={$t({defaultMessage: "Close"})}
+                                tooltip={false}
+                                icon={CloseIcon}
                                 onClick={() => {
                                     set_banner_closed(true);
                                 }}
-                            >
-                                <CloseIcon class="notifications-settings-banner-close-icon" />
-                            </button>
+                            />
                         </div>
                     </SettingsBanner>
                 </Show>
@@ -775,18 +771,15 @@ function DesktopNotificationsSubsection(props: {source: SettingsSource}): JSX.El
                     })),
                 ]}
             >
-                <button
-                    type="button"
-                    class="notifications-play-sound"
-                    aria-label={$t({defaultMessage: "Play sound"})}
-                    data-tooltip={$t({defaultMessage: "Play sound"})}
+                <IconButton
+                    label={$t({defaultMessage: "Play sound"})}
+                    icon={(icon) => <PreferenceIcon name="play-circle" class={icon.class} />}
+                    size="large"
                     disabled={binding.read_only() || !sound_enabled() || sound() === "none"}
                     onClick={() => {
                         play_sound(sound());
                     }}
-                >
-                    <PreferenceIcon name="play-circle" class="notifications-play-sound-icon" />
-                </button>
+                />
             </BoundSelect>
             <BoundSelect
                 binding={binding}

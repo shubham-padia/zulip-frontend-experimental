@@ -55,30 +55,10 @@
     width: 100%;
 }
 
+/* Before the browser's 16px calendar button. */
 .profile-date-clear {
     position: absolute;
-    /* Left of the browser's 16px calendar button, which sits inside
-       the field's 11px padding. */
     inset-inline-end: calc(var(--scaled-px) * 34);
-    display: grid;
-    place-items: center;
-    width: calc(var(--scaled-px) * 24);
-    height: calc(var(--scaled-px) * 24);
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: var(--color-text-settings-muted);
-    cursor: pointer;
-}
-
-.profile-date-clear:hover {
-    color: var(--color-text-settings);
-}
-
-.profile-date-clear-icon {
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
 }
 
 .profile-avatar {
