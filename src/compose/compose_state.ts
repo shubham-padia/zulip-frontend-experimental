@@ -107,6 +107,9 @@ export type MessageEditor = {
 // The topic an open compose box was addressed to before it moved.
 export type MovedFrom = {channel_id: number; topic: string};
 
+// A message as it was when the server was asked to schedule it.
+export type MessageToSchedule = {draft_id: string; draft: Draft};
+
 export type ComposeController = {
     // Reactive.
     snapshot: Accessor<ComposeSnapshot>;
@@ -145,6 +148,16 @@ export type ComposeController = {
     // Saves the message as a draft while it is sent, and empties the
     // box. Returns the draft's id, undefined if the box is closed.
     start_sending: () => string | undefined;
+    // Saves the message as a draft while the server is asked to
+    // schedule it. It stays in the box until the server has it, as in
+    // Zulip. Returns undefined if the box is closed.
+    start_scheduling: () => MessageToSchedule | undefined;
+    // Whether the box still has just that message, rather than more
+    // text, or another message.
+    is_in_box: (message: MessageToSchedule) => boolean;
+    // The message from start_scheduling is scheduled. What the user
+    // made of its draft meanwhile stays.
+    scheduled: (message: MessageToSchedule) => void;
     // Keeps the message as a draft and empties the box, which then
     // restores no draft until the narrow changes, as Zulip's
     // prevent_draft_restoring, so that the user can send several
@@ -170,8 +183,8 @@ export type ComposeController = {
     is_reply: Accessor<boolean>;
     // The message from start_sending was sent.
     sent: (draft_id: string) => void;
-    // The message from start_sending failed, so its draft is
-    // restored the next time the box opens to its recipient.
+    // The message from start_sending or start_scheduling failed, so its
+    // draft is restored the next time the box opens to its recipient.
     send_failed: (draft_id: string) => void;
     // Passes a request to the compose box, which handles it at once.
     // Without a compose box on screen, nothing happens. Returns
@@ -290,6 +303,14 @@ function create_compose_controller(state: AppState): ComposeController {
         }
         draft_id = drafts.add(draft);
         return draft_id;
+    }
+
+    // Makes a draft that was being sent an ordinary one again.
+    function stop_sending(sending_draft_id: string): void {
+        const draft = drafts.get(sending_draft_id);
+        if (draft !== undefined) {
+            drafts.edit(sending_draft_id, {...draft, is_sending_saving: false});
+        }
     }
 
     // As Zulip's update_draft without no_notify.
@@ -614,6 +635,25 @@ function create_compose_controller(state: AppState): ComposeController {
             publish();
             return sending_draft_id;
         },
+        start_scheduling() {
+            const saved_id = update_draft({force_save: true, is_sending_saving: true});
+            const draft = saved_id === undefined ? undefined : drafts.get(saved_id);
+            return saved_id === undefined || draft === undefined
+                ? undefined
+                : {draft_id: saved_id, draft};
+        },
+        is_in_box: (message) =>
+            open &&
+            draft_id === message.draft_id &&
+            content === message.draft.content &&
+            same_recipient_exactly(message.draft, recipient),
+        scheduled(message) {
+            if (drafts.get(message.draft_id)?.content === message.draft.content) {
+                drafts.delete([message.draft_id]);
+            } else {
+                stop_sending(message.draft_id);
+            }
+        },
         save_for_next_session() {
             const being_sent = Object.entries(drafts.get_all())
                 .filter(([, draft]) => draft.is_sending_saving)
@@ -653,12 +693,7 @@ function create_compose_controller(state: AppState): ComposeController {
         sent(sent_draft_id) {
             drafts.delete([sent_draft_id]);
         },
-        send_failed(failed_draft_id) {
-            const draft = drafts.get(failed_draft_id);
-            if (draft !== undefined) {
-                drafts.edit(failed_draft_id, {...draft, is_sending_saving: false});
-            }
-        },
+        send_failed: stop_sending,
         request(request) {
             if (request_handler === undefined) {
                 return false;
