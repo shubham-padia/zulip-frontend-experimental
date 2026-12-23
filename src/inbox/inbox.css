@@ -36,7 +36,7 @@
        direct messages. */
     --color-inbox-tint: var(--color-inbox-channel, var(--color-recipient-dm));
 
-    margin-bottom: 18px;
+    margin-bottom: 12px;
 }
 
 .inbox-group-header,
@@ -51,7 +51,7 @@
 
 /* As the header of a conversation in a feed. */
 .inbox-group-header {
-    border-block: 1px solid var(--color-line);
+    border-block-start: 1px solid var(--color-border-recipient-header);
 
     &:hover {
         background-color: var(--color-background-quiet-hover);

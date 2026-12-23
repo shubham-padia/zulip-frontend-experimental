@@ -41,7 +41,7 @@ export function recipient_header_height_px(
     if (is_one_conversation(narrow)) {
         return 0;
     }
-    return 40 * scaled_px(user_font_size_px(state.settings_data));
+    return 48 * scaled_px(user_font_size_px(state.settings_data));
 }
 
 // As much of a message shows above the compose box when it keeps its
