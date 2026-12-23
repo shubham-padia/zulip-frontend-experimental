@@ -23,6 +23,7 @@ import {$t, intl} from "../i18n.ts";
 import {
     ChannelIcon,
     CheckIcon,
+    ChevronRightIcon,
     CloseIcon,
     DirectMessageIcon,
     FileTextIcon,
@@ -160,7 +161,7 @@ function DraftHeader(props: {draft: Draft}): JSX.Element {
                                 {channel()?.name ?? $t({defaultMessage: "No channel selected"})}
                             </span>
                         </span>
-                        <span class="recipient-header-divider" aria-hidden="true" />
+                        <ChevronRightIcon class="recipient-header-separator" />
                         <span
                             class={[
                                 "recipient-header-topic",

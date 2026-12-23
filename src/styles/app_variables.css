@@ -403,11 +403,11 @@
        color. */
     --color-recipient-dm: hsl(215deg 16% 47%);
     --color-recipient-channel-fallback: hsl(215deg 16% 60%);
-    /* What recipient header tints are mixed over, so that a sticky
-       header stays opaque enough to hide the messages under it. */
-    --color-background-recipient-header-base: light-dark(
-        hsl(0deg 0% 100% / 90%),
-        hsl(230deg 28% 11% / 90%)
+    /* The sheet's color, and opaque enough for a sticky header to hide
+       the messages under it. */
+    --color-background-recipient-header: light-dark(
+        hsl(0deg 0% 100% / 95%),
+        hsl(230deg 28% 11% / 95%)
     );
     --color-text-recipient-header: var(--color-text-default);
     --color-date: light-dark(hsl(228deg 19% 35%), hsl(225deg 16% 68%));

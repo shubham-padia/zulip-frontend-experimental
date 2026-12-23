@@ -13,6 +13,7 @@ import {
     BotIcon,
     ChannelIcon,
     CheckIcon,
+    ChevronRightIcon,
     DirectMessageIcon,
     EditIcon,
     ExternalLinkIcon,
@@ -177,7 +178,7 @@ function ChannelHeader(
                         </i>
                     </Show>
                 </a>
-                <span class="recipient-header-divider" aria-hidden="true" />
+                <ChevronRightIcon class="recipient-header-separator" />
             </Show>
             <Show
                 when={topic_edits.find(props.message.id)}
