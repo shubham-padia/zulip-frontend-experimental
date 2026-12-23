@@ -281,9 +281,12 @@ test("a channel's menu button shows without hovering, beside its unread count", 
     await expect(count).toBeVisible();
     const menu_button = channel.locator("> .sidebar-popover-trigger");
     await expect(menu_button).not.toHaveCSS("opacity", "0");
-    const count_box = await count.boundingBox();
-    const button_box = await menu_button.boundingBox();
-    expect(count_box!.x + count_box!.width).toBeLessThanOrEqual(button_box!.x + 2);
+    // A count grows for a moment when it changes.
+    await expect(async () => {
+        const count_box = await count.boundingBox();
+        const button_box = await menu_button.boundingBox();
+        expect(count_box!.x + count_box!.width).toBeLessThanOrEqual(button_box!.x + 2);
+    }).toPass();
     await menu_button.tap();
     await expect_sheet(page, page.locator(".popover-menu:popover-open"));
 });
