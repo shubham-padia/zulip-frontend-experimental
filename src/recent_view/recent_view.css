@@ -289,6 +289,10 @@
    visibility policy sits at the end of the cell. */
 .recent-cell-conversation .visibility-policy-button {
     margin-inline-start: auto;
+
+    + .view-topic-menu-button {
+        margin-inline-start: 0;
+    }
 }
 
 /* A touch screen has no pointer to show the button of a topic with the
