@@ -32,8 +32,9 @@
     }
 }
 
-/* On a phone, on a line of its own under the buttons. */
-@container app (width < 38.4em) {
+/* On a line of its own under the buttons, on a phone and where the
+   list of channels leaves little room. */
+@container app ((width < 38.4em) or ((width >= 53.3333em) and (width < 62em))) {
     .channel-people {
         flex-basis: 100%;
         margin-block: 4px 0;
