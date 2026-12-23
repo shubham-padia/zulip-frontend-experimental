@@ -9,7 +9,7 @@ import * as z from "zod/mini";
 import type {InvitationFailure} from "../api/invites.ts";
 import {$t, $t_parts} from "../i18n.ts";
 import {use_server_page_url} from "../routing/server_page_url.ts";
-import {has_billing_access} from "../settings/realm_plan.ts";
+import {user_has_billing_access} from "../settings/realm_plan.ts";
 import {read_setting} from "../settings/settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {is_organization_admin} from "../state/permissions.ts";
@@ -88,7 +88,7 @@ export function InviteFailureAdvice(props: {failure: InvitationFailure}): JSX.El
             <Show when={props.failure.license_limit_reached}>
                 <p class="invite-banner-text">
                     <Show
-                        when={has_billing_access(state)}
+                        when={user_has_billing_access(state)}
                         fallback={$t_parts(
                             {
                                 defaultMessage:

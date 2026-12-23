@@ -18,11 +18,11 @@ import {
     PLAN_TYPE_PLUS,
     PLAN_TYPE_STANDARD,
     PLAN_TYPE_STANDARD_FREE,
-    has_billing_access,
     is_on_paid_plan,
     is_plan_limited,
     plan_offers,
     realm_plan_type,
+    user_has_billing_access,
 } from "../settings/realm_plan.ts";
 import {use_app} from "../state/app_context.ts";
 
@@ -101,7 +101,7 @@ export function GearMenuPlanOffers(): JSX.Element {
 export function GearMenuBillingItems(): JSX.Element {
     const {state, account} = use_app();
     const server_page_url = use_server_page_url();
-    const can_bill = createMemo(() => has_billing_access(state));
+    const can_bill = createMemo(() => user_has_billing_access(state));
 
     // The desktop app opens links in the browser, which may not be
     // signed in to the server, so it needs the page's own address.

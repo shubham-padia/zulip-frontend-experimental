@@ -65,9 +65,9 @@ export function seconds_to_next_limit(
     return limits.length === 0 ? undefined : Math.min(...limits) - age;
 }
 
-// As message_edit.is_message_editable_ignoring_permissions: neither
-// messages nor edits that the server has not confirmed can be changed.
-function is_editable_ignoring_permissions(message: Message): boolean {
+// Neither messages nor edits that the server has not confirmed can be
+// changed.
+function is_message_editable_ignoring_permissions(message: Message): boolean {
     return (
         !message.is_local_echo &&
         message.failed_request !== true &&
@@ -79,8 +79,7 @@ function sent_by_me(state: PermissionState, message: Message): boolean {
     return message.sender_id === state.current_user_id;
 }
 
-// As stream_data.user_can_move_messages_within_channel.
-export function can_move_messages_within_channel(
+export function user_can_move_messages_within_channel(
     state: PermissionState,
     channel: ChannelInfo,
 ): boolean {
@@ -101,8 +100,10 @@ export function can_move_messages_within_channel(
     );
 }
 
-// As stream_data.user_can_move_messages_out_of_channel.
-function can_move_messages_out_of_channel(state: PermissionState, channel: ChannelInfo): boolean {
+function user_can_move_messages_out_of_channel(
+    state: PermissionState,
+    channel: ChannelInfo,
+): boolean {
     return (
         can_administer_channel(state, channel) ||
         user_has_permission_for_group_setting(
@@ -125,7 +126,7 @@ function can_move_messages_out_of_channel(state: PermissionState, channel: Chann
 export function can_resolve_topics(state: PermissionState, channel: ChannelInfo): boolean {
     const realm_group = state.realm.realm_can_resolve_topics_group;
     if (realm_group === undefined) {
-        return can_move_messages_within_channel(state, channel);
+        return user_can_move_messages_within_channel(state, channel);
     }
     return (
         user_has_permission_for_group_setting(
@@ -146,14 +147,14 @@ export function can_resolve_topics(state: PermissionState, channel: ChannelInfo)
 // As the topic actions popover's can_move_topic: whether the user
 // may move a topic to another channel, and so also rename it.
 export function can_move_topic(state: PermissionState, channel: ChannelInfo): boolean {
-    return can_move_messages_out_of_channel(state, channel);
+    return user_can_move_messages_out_of_channel(state, channel);
 }
 
 // As the topic actions popover's can_rename_topic.
 export function can_rename_topic(state: PermissionState, channel: ChannelInfo): boolean {
     return (
         !is_empty_topic_only_channel(channel, state.realm) &&
-        can_move_messages_within_channel(state, channel)
+        user_can_move_messages_within_channel(state, channel)
     );
 }
 
@@ -181,7 +182,7 @@ export function is_content_editable(
     buffer_seconds = 0,
 ): boolean {
     return (
-        is_editable_ignoring_permissions(message) &&
+        is_message_editable_ignoring_permissions(message) &&
         message.submessages.length === 0 &&
         !is_in_archived_channel(state, message) &&
         state.realm.realm_allow_message_editing &&
@@ -198,14 +199,14 @@ export function is_topic_editable(
     message: Message,
     buffer_seconds = 0,
 ): boolean {
-    if (!is_editable_ignoring_permissions(message) || message.type !== "stream") {
+    if (!is_message_editable_ignoring_permissions(message) || message.type !== "stream") {
         return false;
     }
     const channel = get_channel_info(state, message.stream_id);
     if (
         channel === undefined ||
         is_empty_topic_only_channel(channel, state.realm) ||
-        !can_move_messages_within_channel(state, channel)
+        !user_can_move_messages_within_channel(state, channel)
     ) {
         return false;
     }
@@ -236,11 +237,11 @@ export function is_channel_editable(
     message: Message,
     buffer_seconds = 0,
 ): boolean {
-    if (!is_editable_ignoring_permissions(message) || message.type !== "stream") {
+    if (!is_message_editable_ignoring_permissions(message) || message.type !== "stream") {
         return false;
     }
     const channel = get_channel_info(state, message.stream_id);
-    if (channel === undefined || !can_move_messages_out_of_channel(state, channel)) {
+    if (channel === undefined || !user_can_move_messages_out_of_channel(state, channel)) {
         return false;
     }
     return (
@@ -311,8 +312,8 @@ export function channels_for_move(
                 return false;
             }
             const may_rename =
-                (current !== undefined && can_move_messages_within_channel(state, current)) ||
-                can_move_messages_within_channel(state, channel);
+                (current !== undefined && user_can_move_messages_within_channel(state, current)) ||
+                user_can_move_messages_within_channel(state, channel);
             if (!may_rename) {
                 if (from.topic !== "" && is_empty_topic_only_channel(channel, state.realm)) {
                     return false;
@@ -337,8 +338,7 @@ export function can_move_message(state: PermissionState, message: Message): bool
     return is_topic_editable(state, message) || is_channel_editable(state, message);
 }
 
-// As message_delete.is_message_sent_by_my_bot.
-function sent_by_my_bot(state: PermissionState, message: Message): boolean {
+function is_message_sent_by_my_bot(state: PermissionState, message: Message): boolean {
     const sender = state.users[message.sender_id];
     return sender?.is_bot === true && sender.bot_owner_id === state.current_user_id;
 }
@@ -371,7 +371,10 @@ export function can_delete_message(state: PermissionState, message: Message): bo
     ) {
         return true;
     }
-    if ((!sent_by_me(state, message) && !sent_by_my_bot(state, message)) || message.is_local_echo) {
+    if (
+        (!sent_by_me(state, message) && !is_message_sent_by_my_bot(state, message)) ||
+        message.is_local_echo
+    ) {
         return false;
     }
     if (

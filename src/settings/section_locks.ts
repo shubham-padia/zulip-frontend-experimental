@@ -12,8 +12,8 @@ import {
 import {plain_users} from "../state/plain_state.ts";
 import type {AppState} from "../state/types.ts";
 
-import {allowed_bot_types} from "./sections/bots_data.ts";
-import {can_add_custom_emoji} from "./sections/emoji_permissions.ts";
+import {get_allowed_bot_types} from "./sections/bots_data.ts";
+import {user_can_add_custom_emoji} from "./sections/emoji_permissions.ts";
 import type {SettingsSection} from "./settings_sections.ts";
 
 export function can_see_section(state: AppState, section: SettingsSection): boolean {
@@ -36,7 +36,7 @@ export function section_lock_reason(state: AppState, section: SettingsSection): 
     if (section.key === "bots") {
         const can_use_bots =
             is_organization_admin(state) ||
-            allowed_bot_types(state).length > 0 ||
+            get_allowed_bot_types(state).length > 0 ||
             Object.values(plain_users(state)).some(
                 (user) => user.is_bot && user.bot_owner_id === state.current_user_id,
             );
@@ -53,7 +53,7 @@ export function section_lock_reason(state: AppState, section: SettingsSection): 
                 ? undefined
                 : $t({defaultMessage: "Only organization owners can edit these settings."});
         case "emoji-settings":
-            return can_add_custom_emoji(state)
+            return user_can_add_custom_emoji(state)
                 ? undefined
                 : $t({defaultMessage: "You do not have permission to add custom emoji."});
         case "users":

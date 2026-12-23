@@ -5,7 +5,7 @@ import {createEffect, createSignal} from "solid-js";
 
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
-import {can_move_messages_within_channel} from "../state/message_permissions.ts";
+import {user_can_move_messages_within_channel} from "../state/message_permissions.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 
 import type {TopicRef} from "./message_move.ts";
@@ -56,8 +56,9 @@ export function create_move_destination(options: {
         }
         const target = channel();
         return (
-            (from_channel !== undefined && can_move_messages_within_channel(state, from_channel)) ||
-            (target !== undefined && can_move_messages_within_channel(state, target))
+            (from_channel !== undefined &&
+                user_can_move_messages_within_channel(state, from_channel)) ||
+            (target !== undefined && user_can_move_messages_within_channel(state, target))
         );
     };
     const typed_topic = (): string | undefined => {
