@@ -15,11 +15,8 @@
 }
 
 .search-box {
-    --search-box-width: min(var(--scaled-px) * 300, 28vw);
-    --search-box-width-focused: min(var(--scaled-px) * 360, 34vw);
-
     display: flex;
-    flex: none;
+    min-width: 0;
     align-items: center;
 }
 
@@ -34,7 +31,7 @@
     align-items: center;
     gap: 8px;
     box-sizing: border-box;
-    width: var(--search-box-width);
+    width: 100%;
     height: calc(var(--scaled-px) * 32);
     margin: 0;
     padding-block: 0;
@@ -49,7 +46,6 @@
         background-color 200ms;
 
     &:focus-within {
-        width: var(--search-box-width-focused);
         background-color: var(--color-background-input);
         border-color: var(--color-border-input-focus);
         box-shadow: var(--box-shadow-input-focus);
@@ -337,19 +333,9 @@
     box-shadow: 0 0 0 1px var(--color-border-search-highlight);
 }
 
-@container app (width < 80em) {
-    .search-box {
-        --search-box-width: calc(var(--scaled-px) * 220);
-        --search-box-width-focused: calc(var(--scaled-px) * 260);
-    }
-}
-
 /* As the Frosted look on narrow screens: a button, which opens the
-   field over the navbar. Frosted does this below 760px. Here the
-   left sidebar stays a column down to 768px, so the button takes over
-   from 1000px, where the field would leave the title too little
-   room; both grow with the font size. */
-@container app (width < 66.667em) {
+   field over the navbar, where the left sidebar is an overlay. */
+@container app (width < 51.2em) {
     .search-box .search-box-open-button {
         display: grid;
     }

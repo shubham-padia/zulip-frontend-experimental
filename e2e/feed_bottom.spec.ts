@@ -28,19 +28,19 @@ test("the newest message stays next to the compose box", async ({page, me, othel
     await expect.poll(below).toBeLessThan(10);
     expect((await feed_edges(page)).above).toBeGreaterThan(200);
     // The conversation's name stays above the empty space.
-    const header_top = async (): Promise<number> => {
+    const title_gap = async (): Promise<number> => {
         const list_box = (await feed.locator(".message-feed-list").boundingBox())!;
-        const header_box = (await feed.locator(".recipient-header").boundingBox())!;
-        return Math.round(header_box.y - list_box.y);
+        const title_box = (await feed.locator(".sheet-title").boundingBox())!;
+        return Math.round(list_box.y - title_box.y - title_box.height);
     };
-    await expect.poll(header_top).toBe(0);
+    await expect.poll(title_gap).toBe(0);
 
     // The compose box takes its place from the empty space.
     await page.keyboard.press("r");
     const textarea = page.locator(".compose-textarea");
     await textarea.fill("One\nTwo\nThree\nFour");
     await expect.poll(below).toBeLessThan(10);
-    await expect.poll(header_top).toBe(0);
+    await expect.poll(title_gap).toBe(0);
     await textarea.fill("Sent from here.");
     await page.getByRole("button", {name: "Send", exact: true}).click();
     await expect(feed.getByText("Sent from here.")).toBeInViewport();

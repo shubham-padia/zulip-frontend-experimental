@@ -100,6 +100,7 @@
         --message-row-padding-inline: 16px;
     }
 
+    --sheet-title-height: calc(var(--scaled-px) * 48);
     /* opening_place.ts knows this height too. */
     --recipient-header-min-height: calc(var(--scaled-px) * 40);
 

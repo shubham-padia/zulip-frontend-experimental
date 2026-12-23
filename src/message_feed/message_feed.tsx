@@ -25,6 +25,8 @@ import {
 } from "../hotkeys/next_unread_navigation.ts";
 import {$t} from "../i18n.ts";
 import {CircleAlertIcon} from "../icons.tsx";
+import {ConversationName, NarrowTitle} from "../layout/narrow_title.tsx";
+import {SheetTitle} from "../layout/sheet_title.tsx";
 import {EditLastMessageHotkey} from "../message_actions/edit_last_message.tsx";
 import {MessageActionsContext, create_message_actions} from "../message_actions/message_actions.ts";
 import {use_message_click} from "../message_actions/message_click.ts";
@@ -34,7 +36,7 @@ import {MessageNotice} from "../message_actions/message_notice.tsx";
 import {MessagePopovers} from "../message_actions/message_popovers.tsx";
 import {use_message_right_click} from "../message_actions/message_right_click.ts";
 import {use_message_touch} from "../message_actions/message_touch.ts";
-import {is_dm_feed, narrow_place} from "../narrow_place.ts";
+import {is_dm_feed, is_one_conversation, narrow_place} from "../narrow_place.ts";
 import type {Narrow} from "../narrow_url.ts";
 import {narrow_to_hash} from "../narrow_url.ts";
 import {use_user_card_hotkeys} from "../popovers/user_card_hotkeys.ts";
@@ -206,7 +208,11 @@ function BlockView(props: {
 }): JSX.Element {
     const {state} = use_app();
     const header = (): JSX.Element => (
-        <Show when={state.messages[props.block.header_message_id]}>
+        <Show
+            when={
+                !is_one_conversation(props.narrow) && state.messages[props.block.header_message_id]
+            }
+        >
             {(header_message) => (
                 <RecipientHeader
                     message={header_message()}
@@ -380,7 +386,7 @@ function NarrowFeed(props: {
     const estimated_block_height = (): number =>
         untrack(
             () =>
-                recipient_header_height_px(state) +
+                recipient_header_height_px(state, props.narrow) +
                 (ESTIMATED_MESSAGE_HEIGHT_PX * message_ids().length) / Math.max(1, blocks().length),
         );
 
@@ -950,7 +956,7 @@ function NarrowFeed(props: {
     function update_stuck_header(): void {
         const top = list.scrollOffset;
         const items = blocks();
-        const header_height = untrack(() => recipient_header_height_px(state));
+        const header_height = untrack(() => recipient_header_height_px(state, props.narrow));
         const next = items[list.findItemIndex(top + header_height)];
         const block = next?.continued === true ? next : items[list.findItemIndex(top)];
         set_stuck_key(block?.continued === true ? block.key : undefined);
@@ -1442,6 +1448,12 @@ function NarrowFeed(props: {
         return "empty";
     });
 
+    // The message whose conversation the title names, with its actions.
+    const title_message = createMemo(() => {
+        const block = is_one_conversation(props.narrow) ? blocks()[0] : undefined;
+        return block && state.messages[block.header_message_id];
+    });
+
     createEffect(
         () => state_view() === "messages",
         (has_list) => {
@@ -1461,6 +1473,20 @@ function NarrowFeed(props: {
                 class={["message-feed", {"message-feed-selects-with-keys": selects_with_keys()}]}
                 data-narrow-kind={props.narrow.kind}
             >
+                <SheetTitle>
+                    <Show when={title_message()} fallback={<NarrowTitle narrow={props.narrow} />}>
+                        {(message) => (
+                            <>
+                                <ConversationName narrow={props.narrow} />
+                                <RecipientHeader
+                                    message={message()}
+                                    narrow={props.narrow}
+                                    topic_edits={topic_edits}
+                                />
+                            </>
+                        )}
+                    </Show>
+                </SheetTitle>
                 <Show when={state_view() === "messages"}>
                     <VList
                         ref={list}
