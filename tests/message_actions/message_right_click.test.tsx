@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, describe, expect, it} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
 import {
     clean_up_feed_environment,
@@ -39,6 +39,15 @@ async function right_click(target: Element): Promise<boolean> {
     return opens;
 }
 
+// jsdom has no layout, so this tells where selected text shows.
+function show_text_at(places: Map<string, DOMRect>): void {
+    Range.prototype.getClientRects = function get_client_rects(): DOMRectList {
+        const place = places.get(this.toString());
+        const rects = place === undefined ? [] : [place];
+        return Object.assign(rects, {item: (index: number) => rects[index] ?? null});
+    };
+}
+
 const paragraph = (app: RenderedApp, id: number): Element =>
     row(app, id).querySelector(":scope .message-content p")!;
 
@@ -62,6 +71,7 @@ describe("right-click on a message", () => {
         const app = await render();
         expect(await right_click(paragraph(app, 1).querySelector("a")!)).toBe(true);
         expect(await right_click(row(app, 1).querySelector(".message-sender-name")!)).toBe(true);
+        expect(await right_click(row(app, 1))).toBe(true);
         expect(menu()).toBeNull();
         app.dispose();
     });
@@ -77,17 +87,55 @@ describe("right-click on a message", () => {
 
     it("quotes the selection when beside it, and keeps the browser's menu for others", async () => {
         const app = await render();
-        // jsdom has no layout, so no selected text is under the mouse.
-        Range.prototype.getClientRects = (): DOMRectList => {
-            const rects: DOMRect[] = [];
-            return Object.assign(rects, {item: (index: number) => rects[index] ?? null});
-        };
+        show_text_at(new Map());
         window.getSelection()!.selectAllChildren(paragraph(app, 1));
         expect(await right_click(paragraph(app, 2))).toBe(true);
         expect(menu()).toBeNull();
         expect(await right_click(paragraph(app, 1))).toBe(false);
         expect(menu_labels()[0]).toBe("Quote selection");
         window.getSelection()!.removeAllRanges();
+        app.dispose();
+    });
+
+    it("keeps the browser's menu on selected text", async () => {
+        const app = await render();
+        const text = paragraph(app, 1).firstChild!;
+        const link_text = paragraph(app, 1).querySelector("a")!.firstChild!;
+        // "llo " is under the mouse, "li" is beside it.
+        show_text_at(
+            new Map([
+                ["llo ", new DOMRect(30, 40, 20, 20)],
+                ["li", new DOMRect(100, 40, 20, 20)],
+            ]),
+        );
+        window.getSelection()!.setBaseAndExtent(text, 2, link_text, 2);
+        expect(await right_click(paragraph(app, 1))).toBe(true);
+        expect(menu()).toBeNull();
+        window.getSelection()!.setBaseAndExtent(link_text, 0, link_text, 2);
+        expect(await right_click(paragraph(app, 1))).toBe(false);
+        expect(menu_labels()[0]).toBe("Quote selection");
+        window.getSelection()!.removeAllRanges();
+        app.dispose();
+    });
+
+    it("opens the menu on a Mac's Control-click, and ignores the click after it", async () => {
+        const platform = vi.spyOn(navigator, "platform", "get");
+        platform.mockReturnValue("MacIntel");
+        const app = await render();
+        const target = paragraph(app, 1);
+        const init = {button: 0, ctrlKey: true, bubbles: true, cancelable: true};
+        target.dispatchEvent(new MouseEvent("mousedown", init));
+        expect(target.dispatchEvent(new MouseEvent("contextmenu", init))).toBe(false);
+        await settle();
+        const on_click = vi.fn();
+        document.body.addEventListener("click", on_click);
+        target.dispatchEvent(new MouseEvent("click", init));
+        expect(on_click).not.toHaveBeenCalled();
+        expect(menu()).not.toBeNull();
+        target.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        expect(on_click).toHaveBeenCalledOnce();
+        document.body.removeEventListener("click", on_click);
+        platform.mockRestore();
         app.dispose();
     });
 });

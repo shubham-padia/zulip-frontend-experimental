@@ -104,6 +104,60 @@ describe("keyboard shortcuts", () => {
         app.dispose();
     });
 
+    it("add to the message's first reaction", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.messages[2]!.reactions = [
+                {
+                    emoji_name: "tada",
+                    emoji_code: "1f389",
+                    reaction_type: "unicode_emoji",
+                    user_id: 8,
+                },
+            ];
+        });
+        press("=");
+        await settle();
+        expect(app.actions.calls).toContainEqual([
+            "toggle_reaction",
+            2,
+            {emoji_name: "tada", emoji_code: "1f389", reaction_type: "unicode_emoji"},
+        ]);
+        app.dispose();
+    });
+
+    it("leave alone a message that is still being sent", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            draft.messages[2]!.is_local_echo = true;
+        });
+        press("i");
+        await settle();
+        expect(menu()).toBeNull();
+        app.dispose();
+    });
+
+    it("do nothing where the message does not allow it", async () => {
+        const app = await render_feed();
+        app.update((draft) => {
+            // Nobody may move messages now, and the message has no
+            // links.
+            draft.realm.realm_can_move_messages_between_topics_group = -1;
+            draft.realm.realm_can_move_messages_between_channels_group = -1;
+            // The user leaves the channel.
+            draft.unsubscribed_channels[9] = draft.channels[9]!;
+            delete draft.channels[9];
+        });
+        const calls_before = app.actions.calls.length;
+        press("m");
+        press("M", {shiftKey: true});
+        press("L", {shiftKey: true});
+        await settle();
+        expect(document.querySelector(".message-move-dialog")).toBeNull();
+        expect(app.actions.calls).toHaveLength(calls_before);
+        app.dispose();
+    });
+
     it("quote the message into the compose box and copy its link", async () => {
         const write_text = vi.fn(async () => {
             await Promise.resolve();

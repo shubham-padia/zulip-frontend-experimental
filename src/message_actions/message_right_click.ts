@@ -64,6 +64,7 @@ export function use_message_right_click(
 ): void {
     onSettled(() => {
         const feed = root();
+        /* v8 ignore if -- @preserve The feed is there once it has settled. */
         if (feed === undefined) {
             return undefined;
         }
