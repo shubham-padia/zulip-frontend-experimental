@@ -2113,12 +2113,12 @@ function blur_focus(): void {
     }
 }
 
-it("focuses the left sidebar filter, or the topic filter, with q", () => {
+it("focuses the left sidebar filter, or a zoomed-in filter, with q", () => {
     // jsdom does not lay out; the sidebar's fields are on screen.
     const get_client_rects = vi
         .spyOn(HTMLElement.prototype, "getClientRects")
         .mockReturnValue(document.createElement("div").getClientRects());
-    const {container} = render_sidebar({kind: "channel", channel_id: 9});
+    const {container} = render_sidebar({kind: "channel", channel_id: 9}, state_with_many_dms());
     const press_q = (): void => {
         window.dispatchEvent(new KeyboardEvent("keydown", {key: "q", code: "KeyQ"}));
         flush();
@@ -2133,6 +2133,14 @@ it("focuses the left sidebar filter, or the topic filter, with q", () => {
     get_client_rects.mockReturnValue(on_screen);
     press_q();
     expect(document.activeElement).toBe(container.querySelector(".left-sidebar-filter-input"));
+
+    container.querySelector<HTMLButtonElement>(".left-sidebar-more-dms")!.click();
+    flush();
+    blur_focus();
+    press_q();
+    expect(document.activeElement).toBe(container.querySelector(".left-sidebar-dm-filter-input"));
+    container.querySelector<HTMLButtonElement>(".left-sidebar-zoom-back")!.click();
+    flush();
 
     blur_focus();
     container

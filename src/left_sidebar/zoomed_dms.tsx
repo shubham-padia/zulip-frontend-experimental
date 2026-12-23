@@ -19,7 +19,11 @@ import "./left_sidebar.css";
 import {SidebarFilter} from "./sidebar_filter.tsx";
 import {use_stuck_headings} from "./stuck_headings.ts";
 
-export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => void}): JSX.Element {
+export function ZoomedDms(props: {
+    narrow: Narrow | undefined;
+    filter_input_ref: (element: HTMLInputElement) => void;
+    on_back: () => void;
+}): JSX.Element {
     const {state} = use_app();
     const {counts} = shared_unread_counts(state);
     const filter = create_dm_filter(() => props.narrow);
@@ -77,6 +81,7 @@ export function ZoomedDms(props: {narrow: Narrow | undefined; on_back: () => voi
                 <SidebarFilter
                     input_ref={(element) => {
                         filter_input = element;
+                        props.filter_input_ref(element);
                     }}
                     class="left-sidebar-dm-filter-input"
                     placeholder={$t({defaultMessage: "Filter direct messages"})}

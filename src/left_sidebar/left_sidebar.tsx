@@ -107,6 +107,7 @@ export function LeftSidebar(props: {
     const [dms_zoomed, set_dms_zoomed] = createSignal(false);
     let topic_filter_input: HTMLInputElement | undefined;
     let filter_input: HTMLInputElement | undefined;
+    let dm_filter_input: HTMLInputElement | undefined;
 
     const current = createMemo(() => sidebar_narrow(props.narrow, state), {
         equals: (a, b) => a?.channel_id === b?.channel_id && a?.topic === b?.topic,
@@ -144,13 +145,14 @@ export function LeftSidebar(props: {
     });
 
     // As Zulip's query_streams: Q filters the left sidebar, or, zoomed
-    // in, the channel's topics. AppLayout shows a hidden sidebar
-    // first; one still off screen is left alone.
+    // in, the direct messages or the channel's topics. AppLayout shows
+    // a hidden sidebar first; one still off screen is left alone.
     use_hotkeys({
         keys: ["Q"],
         priority: hotkey_priority.app,
         run() {
-            const input = zoomed_channel() === undefined ? filter_input : topic_filter_input;
+            const zoomed_input = zoomed_channel() === undefined ? filter_input : topic_filter_input;
+            const input = dms_zoomed() ? dm_filter_input : zoomed_input;
             if (input?.isConnected !== true || input.getClientRects().length === 0) {
                 return false;
             }
@@ -630,7 +632,13 @@ export function LeftSidebar(props: {
                     </div>
                 </div>
                 <Show when={dms_zoomed()}>
-                    <ZoomedDms narrow={props.narrow} on_back={zoom_out_dms} />
+                    <ZoomedDms
+                        narrow={props.narrow}
+                        filter_input_ref={(element) => {
+                            dm_filter_input = element;
+                        }}
+                        on_back={zoom_out_dms}
+                    />
                 </Show>
             </div>
         </ChannelListContext>
