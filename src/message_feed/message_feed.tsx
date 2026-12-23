@@ -1338,7 +1338,7 @@ function NarrowFeed(props: {
                 ) {
                     // As in the web app, the user goes on from where
                     // they were, rather than past what they missed.
-                    at_bottom = false;
+                    set_at_bottom(false);
                 } else if (untrack(() => sent_by_user_after(previous?.last))) {
                     // As in the web app, the user sees what they sent.
                     follows_new_messages = false;
