@@ -73,9 +73,8 @@ test.describe("tooltips", () => {
         await page.keyboard.press("Tab");
         await page.keyboard.press("Shift+Tab");
         await expect(toggle).toBeFocused();
-        // The home link's tooltip fades out first.
-        await expect(tooltip).toHaveCount(1);
-        await expect(tooltip).toHaveText("Hide left sidebar");
+        // The home link's tooltip may still be fading out.
+        await expect(tooltip).toHaveText(["Hide left sidebar"]);
     });
 
     test("a control shows its tooltip when a closing menu gives it the focus back", async ({
