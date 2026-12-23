@@ -6,8 +6,11 @@ test.use({user_email: "shiva@zulip.com"});
 test("Y opens a channel's list of topics, which updates live", async ({page, me, othello}) => {
     const topic = unique_topic("topic list");
     await send_channel_message(othello, {channel: CHANNEL, topic}, "One.");
-    await open_topic(page, me, topic);
-    await expect(page.locator(".narrow-title-topic")).toHaveText(topic);
+    // Opening the topic itself would mark its message as read.
+    const open = unique_topic("open topic");
+    await send_channel_message(othello, {channel: CHANNEL, topic: open}, "Zero.");
+    await open_topic(page, me, open);
+    await expect(page.locator(".narrow-title-topic")).toHaveText(open);
 
     await page.keyboard.press("y");
     const channel_id = await get_channel_id(me, CHANNEL);
