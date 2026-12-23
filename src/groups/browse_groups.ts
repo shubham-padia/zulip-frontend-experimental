@@ -149,10 +149,6 @@ export type ChosenMembers = {
     removed_group_ids: number[];
 };
 
-export function has_direct_members(group: UserGroup | undefined): boolean {
-    return group !== undefined && group.members.length + group.direct_subgroup_ids.length > 0;
-}
-
 // As expand_group_pill in the web app's add_group_members_pill.ts:
 // the group's own members and groups take its place.
 export function replace_group_with_members(

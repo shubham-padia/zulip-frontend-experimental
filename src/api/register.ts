@@ -435,7 +435,6 @@ export const unread_msgs_schema = z.object({
     mentions: unread_ids_schema,
     old_unreads_missing: z.boolean(),
 });
-export type UnreadMsgs = z.infer<typeof unread_msgs_schema>;
 
 const gif_rating_options_schema = z.record(z.string(), z.object({id: z.number()}));
 
