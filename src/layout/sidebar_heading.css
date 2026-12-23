@@ -29,7 +29,7 @@
     width: calc(var(--scaled-px) * 14);
     height: calc(var(--scaled-px) * 14);
     transition:
-        rotate 260ms var(--easing-frosted),
+        rotate var(--duration-dialog) var(--easing-frosted),
         opacity 150ms;
 
     .sidebar-heading-toggle[aria-expanded="false"] & {

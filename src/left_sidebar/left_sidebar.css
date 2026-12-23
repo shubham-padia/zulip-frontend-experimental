@@ -136,7 +136,7 @@
     opacity: 0;
     pointer-events: none;
     transition:
-        transform 280ms var(--easing-frosted),
+        transform var(--duration-dialog) var(--easing-frosted),
         opacity 200ms;
 }
 
@@ -319,7 +319,7 @@
 }
 
 .left-sidebar-section-body:not([hidden]) {
-    animation: left-sidebar-enter 300ms var(--easing-frosted);
+    animation: left-sidebar-enter var(--duration-dialog) var(--easing-frosted);
 }
 
 .left-sidebar-list,
@@ -332,7 +332,7 @@
 }
 
 .topic-list {
-    animation: left-sidebar-enter 300ms var(--easing-frosted);
+    animation: left-sidebar-enter var(--duration-dialog) var(--easing-frosted);
 }
 
 .left-sidebar-row {
@@ -739,7 +739,7 @@
     flex: 1;
     flex-direction: column;
     min-height: 0;
-    animation: left-sidebar-enter 300ms var(--easing-frosted);
+    animation: left-sidebar-enter var(--duration-dialog) var(--easing-frosted);
 }
 
 .left-sidebar-zoom-back {

@@ -52,9 +52,9 @@
     opacity: 0;
     transform: translateY(6px);
     transition:
-        visibility 300ms,
-        opacity 300ms var(--easing-frosted),
-        transform 300ms var(--easing-frosted),
+        visibility var(--duration-dialog),
+        opacity var(--duration-dialog) var(--easing-frosted),
+        transform var(--duration-dialog) var(--easing-frosted),
         background-color 150ms;
 
     &:hover {
