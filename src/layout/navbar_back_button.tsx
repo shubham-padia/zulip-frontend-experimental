@@ -20,19 +20,20 @@ import type {AppState} from "../state/types.ts";
 
 // Where up from the narrow is, or undefined where the narrow is the
 // home view.
-export function up_hash(narrow: Narrow, state: AppState): string | undefined {
-    if (narrow.kind === "topic") {
+export function up_hash(narrow: Narrow | undefined, state: AppState): string | undefined {
+    if (narrow?.kind === "topic") {
         return narrow_to_hash(
             {kind: "channel", channel_id: narrow.channel_id},
             make_narrow_url_context(state),
         );
     }
     const home = home_view_hash(state);
-    return narrow.kind === "combined_feed" && home === "#feed" ? undefined : home;
+    return narrow?.kind === "combined_feed" && home === "#feed" ? undefined : home;
 }
 
 export function NavbarBackButton(props: {
-    narrow: Narrow;
+    // Undefined for a view that is not a narrow.
+    narrow: Narrow | undefined;
     // How many of the browser's history entries before this one are
     // this app's.
     history_depth: number;

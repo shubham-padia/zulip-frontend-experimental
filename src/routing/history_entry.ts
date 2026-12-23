@@ -20,6 +20,21 @@ export function set_history_entry_shows_all_topics(shows_all_topics: boolean): v
     }
 }
 
+const channels_list_schema = z.object({zulip_shows_channels_list: z.boolean()});
+
+// Whether a phone showed the list of channels over the view when the
+// user left the entry.
+export function history_entry_shows_channels_list(): boolean {
+    const parsed = channels_list_schema.safeParse(window.history.state);
+    return parsed.success && parsed.data.zulip_shows_channels_list;
+}
+
+export function set_history_entry_shows_channels_list(shows_list: boolean): void {
+    if (history_entry_shows_channels_list() !== shows_list) {
+        update_history_entry({zulip_shows_channels_list: shows_list});
+    }
+}
+
 // Keeps whatever else the entry's state holds.
 export function update_history_entry(fields: Record<string, unknown>): void {
     const state: unknown = window.history.state;

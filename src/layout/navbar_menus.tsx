@@ -61,7 +61,7 @@ import {open_select_language} from "./select_language.ts";
 
 const SERVER_UPGRADE_URL = "https://zulip.readthedocs.io/en/stable/production/upgrade.html";
 
-export function HelpMenu(): JSX.Element {
+export function HelpMenu(props: {menu_ref?: (element: HTMLElement) => void}): JSX.Element {
     const {state} = use_app();
     const server_page_url = use_server_page_url();
     const overlay = info_overlay(state);
@@ -70,6 +70,9 @@ export function HelpMenu(): JSX.Element {
     return (
         <>
             <NavbarMenu
+                menu_ref={(element) => {
+                    props.menu_ref?.(element);
+                }}
                 label={$t({defaultMessage: "Help menu"})}
                 button_class="navbar-icon-button help-menu-button"
                 tooltip_hotkey="G ←"
@@ -142,6 +145,7 @@ export function HelpMenu(): JSX.Element {
 }
 
 export function GearMenu(props: {
+    menu_ref?: (element: HTMLElement) => void;
     // Whether to load the controls the menu shares with the settings.
     loads_appearance_controls: boolean;
 }): JSX.Element {
@@ -192,6 +196,7 @@ export function GearMenu(props: {
         <NavbarMenu
             menu_ref={(element) => {
                 menu = element;
+                props.menu_ref?.(element);
             }}
             label={$t({defaultMessage: "Main menu"})}
             button_class="navbar-icon-button gear-menu-button"
