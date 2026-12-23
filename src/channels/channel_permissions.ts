@@ -13,7 +13,10 @@ import {
     is_organization_admin,
 } from "../state/permissions.ts";
 import type {AppState, ChannelInfo, GroupSettingValue} from "../state/types.ts";
-import {is_user_in_setting_group} from "../state/user_groups.ts";
+import {
+    is_setting_group_set_to_nobody_group,
+    is_user_in_setting_group,
+} from "../state/user_groups.ts";
 
 type PermissionState = Pick<
     AppState,
@@ -67,15 +70,11 @@ export function organization_would_lose_access(
     state: Pick<PermissionState, "user_groups">,
     channel: ChannelInfo,
 ): boolean {
-    const is_nobody = (value: GroupSettingValue): boolean =>
-        typeof value === "number"
-            ? state.user_groups[value]?.name === "role:nobody"
-            : value.direct_members.length === 0 && value.direct_subgroups.length === 0;
     return (
         channel.invite_only &&
         channel.subscriber_count === 1 &&
-        is_nobody(channel.can_subscribe_group) &&
-        is_nobody(channel.can_add_subscribers_group)
+        is_setting_group_set_to_nobody_group(channel.can_subscribe_group, state) &&
+        is_setting_group_set_to_nobody_group(channel.can_add_subscribers_group, state)
     );
 }
 

@@ -18,8 +18,7 @@ import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import {presence_status} from "../state/presence.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
-import {get_recursive_group_members} from "../state/user_groups.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name, get_recursive_group_members} from "../state/user_groups.ts";
 
 import type {PopoverFrame} from "./popover.tsx";
 import {Popover, PopoverMenuItem} from "./popover.tsx";

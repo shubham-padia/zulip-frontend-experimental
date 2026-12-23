@@ -14,8 +14,8 @@ import {group_member_count} from "../settings/realm_settings_data.ts";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
+import {get_display_group_name} from "../state/user_groups.ts";
 import {ChannelTypeaheadItem} from "../typeahead/channel_typeahead_item.tsx";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
 import {PersonTypeaheadItem} from "../typeahead/person_typeahead_item.tsx";
 
 import type {Pill} from "./pill_input.tsx";

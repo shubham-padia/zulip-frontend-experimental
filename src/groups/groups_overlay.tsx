@@ -24,8 +24,7 @@ import {UpgradeBanner} from "../settings/upgrade_banner.tsx";
 import {use_app} from "../state/app_context.ts";
 import {is_current_user_guest} from "../state/permissions.ts";
 import type {UserGroup} from "../state/types.ts";
-import {is_user_in_group} from "../state/user_groups.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name, is_user_in_group} from "../state/user_groups.ts";
 import {EmptyStateIcon} from "../views/empty_state.tsx";
 import {LazyRows} from "../views/lazy_rows.tsx";
 
@@ -90,7 +89,7 @@ function GroupRow(props: {
                         defaultMessage:
                             "You are a member of this group because you are a member of a subgroup ({subgroup_names}).",
                     },
-                    {subgroup_names: associated_subgroup_names(state, props.group)},
+                    {subgroup_names: associated_subgroup_names(props.group, state)},
                 );
             }
             return can_toggle()
