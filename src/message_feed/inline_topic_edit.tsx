@@ -15,7 +15,7 @@ import {$t} from "../i18n.ts";
 import {CheckIcon, CloseIcon} from "../icons.tsx";
 import {FormDialog} from "../layout/dialog.tsx";
 import {move_blocker} from "../message_actions/message_move.ts";
-import {PartialMoveText} from "../message_actions/move_messages_dialog.tsx";
+import {PartialMoveText} from "../message_actions/move_messages_notes.tsx";
 import {use_app} from "../state/app_context.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {can_use_empty_topic} from "../state/topics_policy.ts";
