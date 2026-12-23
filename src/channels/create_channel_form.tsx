@@ -471,7 +471,7 @@ export function CreateChannelForm(props: {
                             {$t({defaultMessage: "Back to settings"})}
                         </button>
                     </Show>
-                    <ButtonLink variant="quiet" href={channels_tab_hash("all")}>
+                    <ButtonLink variant="secondary" href={channels_tab_hash("all")}>
                         {$t({defaultMessage: "Cancel"})}
                     </ButtonLink>
                     <Button

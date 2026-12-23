@@ -598,7 +598,7 @@ export function UserProfileManage(props: {user: User; on_cancel: () => void}): J
                         </span>
                     </Show>
                     <Button
-                        variant="quiet"
+                        variant="secondary"
                         disabled={saving()}
                         onClick={() => {
                             props.on_cancel();

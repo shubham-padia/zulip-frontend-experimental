@@ -168,7 +168,7 @@ export function FormDialog(props: FormDialogProps): JSX.Element {
                     {props.footer_extra}
                     <Show when={props.hide_cancel !== true}>
                         <Button
-                            variant="quiet"
+                            variant="secondary"
                             size="small"
                             class="dialog-cancel"
                             onClick={() => {

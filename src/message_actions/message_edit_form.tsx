@@ -582,7 +582,7 @@ export function MessageEditForm(props: {
                         {saving() ? $t({defaultMessage: "Saving…"}) : $t({defaultMessage: "Save"})}
                     </Button>
                     <Button
-                        variant="quiet"
+                        variant="secondary"
                         size="small"
                         class="message-edit-cancel"
                         onClick={cancel}

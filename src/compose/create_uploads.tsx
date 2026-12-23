@@ -232,7 +232,7 @@ function UploadItem(props: {upload: Upload; on_cancel: () => void}): JSX.Element
             </span>
             <Show when={!props.upload.done}>
                 <Button
-                    variant="quiet"
+                    variant="secondary"
                     size="small"
                     onClick={() => {
                         props.on_cancel();

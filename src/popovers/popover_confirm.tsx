@@ -35,7 +35,7 @@ export function PopoverConfirm(props: {
             </Show>
             <div class="popover-confirm-buttons">
                 <Button
-                    variant="quiet"
+                    variant="secondary"
                     size="small"
                     onClick={() => {
                         props.on_cancel();
