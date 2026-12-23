@@ -44,6 +44,9 @@ export function chosen_member_ids(
     };
 }
 
+// Where the chosen members keep whom the preview crosses out.
+const removed_ids_key = {user: "removed_user_ids", group: "removed_group_ids"} as const;
+
 export function CreateGroupMembers(props: {
     input_id: string;
     chosen: ChosenMembers;
@@ -115,29 +118,15 @@ export function CreateGroupMembers(props: {
                 remove_label={$t({defaultMessage: "Remove"})}
                 can_remove={() => !props.disabled}
                 on_remove={({type, id}) => {
-                    const {removed_user_ids, removed_group_ids} = props.chosen;
-                    props.on_change({
-                        ...props.chosen,
-                        ...(type === "user"
-                            ? {removed_user_ids: [...removed_user_ids, id]}
-                            : {removed_group_ids: [...removed_group_ids, id]}),
-                    });
+                    const key = removed_ids_key[type];
+                    props.on_change({...props.chosen, [key]: [...props.chosen[key], id]});
                 }}
-                is_removed={({type, id}) =>
-                    (type === "user"
-                        ? props.chosen.removed_user_ids
-                        : props.chosen.removed_group_ids
-                    ).includes(id)
-                }
+                is_removed={({type, id}) => props.chosen[removed_ids_key[type]].includes(id)}
                 on_restore={({type, id}) => {
-                    const without = (ids: number[]): number[] =>
-                        ids.filter((removed_id) => removed_id !== id);
-                    const {removed_user_ids, removed_group_ids} = props.chosen;
+                    const key = removed_ids_key[type];
                     props.on_change({
                         ...props.chosen,
-                        ...(type === "user"
-                            ? {removed_user_ids: without(removed_user_ids)}
-                            : {removed_group_ids: without(removed_group_ids)}),
+                        [key]: props.chosen[key].filter((removed_id) => removed_id !== id),
                     });
                 }}
             />
