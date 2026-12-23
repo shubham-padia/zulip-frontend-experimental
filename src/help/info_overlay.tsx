@@ -128,7 +128,7 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
             ref={(element) => {
                 dialog = element;
             }}
-            class="info-overlay"
+            class="info-overlay page-colors"
             aria-label={tabs.find((tab) => tab.key === current_tab())?.label}
             onClose={() => {
                 props.overlay.close();
