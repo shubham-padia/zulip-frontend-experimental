@@ -1,7 +1,5 @@
-/* The user groups overlay: the Channels overlay's frosted dialog,
-   with the groups on the left and the selected group on the
-   right, as the web app's two-pane settings overlays. Below 800px
-   one pane shows at a time. */
+/* The user groups overlay: the Channels overlay, with what only
+   groups have. */
 
 :root {
     --color-background-group-danger: light-dark(
@@ -14,34 +12,9 @@
     );
 }
 
-.groups-overlay-body {
-    display: grid;
-    grid-template-columns:
-        minmax(
-            calc(var(--base-font-size-px) * 18.6667),
-            calc(var(--base-font-size-px) * 24)
-        )
-        minmax(0, 1fr);
-    flex: 1;
-    min-height: 0;
-    border-top: 1px solid var(--color-line);
-}
-
-.groups-overlay-left {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    border-inline-end: 1px solid var(--color-line);
-}
-
-.groups-overlay-toolbar {
-    flex-flow: column nowrap;
-    align-items: stretch;
-    padding: 12px 20px;
-}
-
 .groups-overlay-filters {
     display: flex;
+    flex: 1 1 100%;
     gap: 8px;
 }
 
@@ -55,10 +28,6 @@
     text-overflow: ellipsis;
 }
 
-.groups-overlay-list {
-    padding: 0 8px 12px;
-}
-
 /* A long name makes room for the tag after it. */
 .groups-overlay-row-title {
     display: flex;
@@ -70,178 +39,13 @@
     color: var(--color-text-muted);
 }
 
-.groups-overlay-row {
-    gap: 2px;
-    padding-block: 0;
-    padding-inline: 6px 0;
-
-    &.is-highlighted .channels-overlay-row-name {
-        color: var(--color-accent-text);
-    }
-}
-
-.groups-overlay-row-link {
-    align-items: center;
-    padding-inline-start: 6px;
-}
-
-.groups-overlay-row-description {
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-}
-
-.groups-overlay-row-chevron {
-    flex: none;
-    width: calc(var(--scaled-px) * 16);
-    height: calc(var(--scaled-px) * 16);
-    color: var(--color-text-muted);
-    opacity: 0;
-
-    .is-highlighted &,
-    .groups-overlay-row:hover & {
-        opacity: 1;
-    }
-}
-
-/* The web app's join and leave check, as a round Frosted toggle. */
-.groups-overlay-check {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: calc(var(--scaled-px) * 22);
-    height: calc(var(--scaled-px) * 22);
-    padding: 0;
-    border: 1.5px solid var(--color-line-strong);
-    border-radius: 50%;
-    background: var(--color-background-channels-overlay-button);
-    color: transparent;
-    cursor: pointer;
-    transition:
-        background-color 150ms,
-        border-color 150ms,
-        color 150ms;
-
-    &:disabled {
-        cursor: not-allowed;
-        opacity: 0.45;
-    }
-
-    &:hover:not(:disabled) {
-        border-color: var(--color-border-input-focus);
-        color: var(--color-text-muted);
-    }
-}
-
-.groups-overlay-check-checked {
-    border-color: transparent;
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-
-    &:hover:not(:disabled) {
-        border-color: transparent;
-        background: var(--color-accent-hover);
-        color: var(--color-on-accent);
-    }
-}
-
-.groups-overlay-check-icon {
-    width: calc(var(--scaled-px) * 14);
-    height: calc(var(--scaled-px) * 14);
-}
-
-.groups-overlay-right {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    overflow-y: auto;
-    background-color: var(--color-background-behind-cards);
-}
-
-.groups-overlay-nothing-selected {
-    justify-content: center;
-    border-top: 0;
-
-    & > .action-button {
-        margin-top: 8px;
-    }
-}
-
 .groups-overlay-permission-text {
     margin: 0;
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 14);
 }
 
-.group-settings-name {
-    display: flex;
-    flex: 1 1 calc(var(--scaled-px) * 200);
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    margin: 0;
-    font-size: calc(var(--scaled-px) * 16);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-}
-
-.groups-overlay-create {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-
-    & > .group-settings-name {
-        flex: none;
-        padding: 16px 20px 12px;
-    }
-}
-
-@container app (width < 53.333em) {
-    .groups-overlay-body {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .groups-overlay-left {
-        border-inline-end: 0;
-    }
-
-    .groups-overlay-right {
-        display: none;
-    }
-
-    .channels-overlay-detail-open {
-        & .groups-overlay-left {
-            display: none;
-        }
-
-        & .groups-overlay-right {
-            display: flex;
-        }
-    }
-}
-
 /* A group's settings. */
-
-.group-settings {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-}
-
-.group-settings-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 12px;
-    padding: 16px 20px 12px;
-}
-
-.group-settings-name-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
 
 .group-settings-deactivated-tag {
     flex: none;
@@ -252,12 +56,8 @@
     color: var(--color-text-muted);
     font-size: calc(var(--scaled-px) * 12);
     font-weight: 500;
+    letter-spacing: normal;
     vertical-align: 1px;
-}
-
-.group-settings-buttons {
-    display: flex;
-    gap: 8px;
 }
 
 .group-settings-deactivate {
@@ -286,60 +86,25 @@
     }
 }
 
-.group-settings-tabs {
-    align-self: flex-start;
-    margin: 0 20px 4px;
-}
-
-.group-settings-body {
-    flex: 1;
-    min-height: 0;
-}
-
 .group-settings-section {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 16px 20px 24px;
+    gap: 20px;
 }
 
 .group-settings-banner {
-    margin: 0;
+    margin: 0 0 16px;
     padding: 10px 12px;
     border-radius: var(--border-radius-row);
     background: var(--color-background-group-banner);
     font-size: calc(var(--scaled-px) * 14);
 }
 
-.group-settings-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.group-settings-label-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-height: calc(var(--scaled-px) * 28);
-
-    & .create-channel-label {
-        margin: 0;
-    }
-}
-
 .group-settings-description {
-    margin: 0;
-    overflow-wrap: anywhere;
     white-space: pre-wrap;
 }
 
-.group-add-members .settings-banner p {
-    margin: 0;
-}
-
 .group-settings-details,
-.group-settings-hint,
 .group-membership-status {
     margin: 0;
     color: var(--color-text-muted);
@@ -350,35 +115,6 @@
     color: var(--color-accent-text);
 }
 
-.group-settings-subtitle {
-    margin: 0;
-    font-size: calc(var(--scaled-px) * 15);
-    font-weight: 600;
-
-    & a {
-        color: inherit;
-        text-decoration: none;
-
-        &:hover {
-            color: var(--color-accent-text);
-        }
-    }
-}
-
-.group-settings-permissions {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding-top: 14px;
-    border-top: 1px solid var(--color-line);
-}
-
-.group-permission-fields {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
 .group-settings-empty {
     margin: 0;
     padding: 24px 0;
@@ -386,58 +122,17 @@
     text-align: center;
 }
 
-.group-add-members {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.group-add-members-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-
-    & .member-pill-field {
-        flex: 1;
-    }
-}
-
-.group-add-members-submit {
-    height: calc(var(--scaled-px) * 34);
-}
-
-.group-members-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-
-    & .group-settings-subtitle {
-        flex: 1;
-    }
-}
-
-.group-members-filter {
-    flex: 0 1 calc(var(--scaled-px) * 220);
-}
-
 .group-assigned-permissions {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 12px;
 }
 
 /* Larger than the headings of the areas, channels and groups in it. */
-.group-assigned-permissions > .group-settings-subtitle {
+.group-settings-subtitle {
+    margin: 0;
     font-size: calc(var(--scaled-px) * 17);
-}
-
-.group-assigned-permission-list {
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--color-line);
-
-    &:last-child {
-        border-bottom: 0;
-    }
+    font-weight: 600;
 }
 
 .group-assigned-permission-header {
@@ -458,16 +153,17 @@
         align-items: center;
         gap: 5px;
         color: inherit;
+        text-decoration: none;
+
+        &:hover {
+            color: var(--color-accent-text);
+        }
     }
 }
 
 .group-assigned-permission-owner-icon {
     width: 1em;
     height: 1em;
-}
-
-.create-group-form {
-    border-top: 1px solid var(--color-line);
 }
 
 .create-group-rename {
@@ -483,6 +179,14 @@
     &:hover {
         text-decoration: underline;
     }
+}
+
+.create-group-subtitle {
+    margin: 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-line);
+    font-size: calc(var(--scaled-px) * 15);
+    font-weight: 600;
 }
 
 .create-group-back {

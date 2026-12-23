@@ -69,6 +69,7 @@ export function GroupMemberInput(props: {
     // What Enter does once something is chosen.
     on_submit?: () => void;
     id?: string;
+    class?: string;
     placement?: "above" | "below";
 }): JSX.Element {
     const {state} = use_app();
@@ -128,6 +129,7 @@ export function GroupMemberInput(props: {
 
     return (
         <MemberPillInput
+            class={props.class}
             pills={pills()}
             on_change={change_pills}
             suggest={get_suggestions}

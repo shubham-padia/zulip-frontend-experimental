@@ -210,9 +210,9 @@ describe("GroupsOverlay", () => {
         const {container, actions, update} = await render_overlay("#groups/all", {
             state: admin_state(),
         });
-        const join = row(container, 24).querySelector<HTMLButtonElement>(".groups-overlay-check")!;
+        const join = row(container, 24).querySelector<HTMLButtonElement>(".groups-overlay-join")!;
         expect(join.disabled).toBe(false);
-        expect(join.getAttribute("aria-pressed")).toBe("false");
+        expect(join.textContent).toBe("Join group");
         join.click();
         await next_task();
         expect(actions.calls).toEqual([
@@ -221,7 +221,7 @@ describe("GroupsOverlay", () => {
         update((draft) => {
             draft.user_groups[24]!.members.push(11);
         });
-        expect(join.getAttribute("aria-pressed")).toBe("true");
+        expect(join.textContent).toBe("Leave group");
         // Joining a group opens it.
         expect(window.location.hash).toBe("#groups/24/hamletcharacters/general");
         expect(join.dataset["tooltip"]).toBe("Leave group hamletcharacters");
@@ -289,7 +289,7 @@ describe("GroupsOverlay", () => {
     it("focuses the row of a group opened by its link", async () => {
         const {container} = await render_overlay("#groups/24/hamletcharacters/general");
         expect(document.activeElement).toBe(
-            row(container, 24).querySelector(".groups-overlay-row-link"),
+            row(container, 24).querySelector(".channels-overlay-row-link"),
         );
     });
 
@@ -374,7 +374,9 @@ describe("GroupsOverlay", () => {
         const nobody = fields[4]!.querySelector<HTMLInputElement>(".member-pill-input")!;
         expect(nobody.disabled).toBe(true);
         expect(nobody.placeholder).toBe("Nobody");
-        expect(fields.every((field) => field.dataset["tooltip"] !== undefined)).toBe(true);
+        expect(
+            fields.every((field) => field.querySelector(":scope > [data-tooltip]") !== null),
+        ).toBe(true);
     });
 
     it("renames, deactivates and reactivates a group", async () => {
@@ -854,7 +856,7 @@ describe("GroupsOverlay", () => {
         await go_to("#groups/24/hamletcharacters/members");
         expect(selected()).toBe("Members");
         const link = (): string | null | undefined =>
-            row(container, 24).querySelector(".groups-overlay-row-link")?.getAttribute("href");
+            row(container, 24).querySelector(".channels-overlay-row-link")?.getAttribute("href");
         expect(link()).toBe("#groups/24/hamletcharacters/members");
         remember_group_settings_tab("general");
         flush();
@@ -1203,7 +1205,7 @@ describe("GroupsOverlay", () => {
         state.settings_data = {zulip_plan_is_not_limited: false};
         const {container} = await render_overlay("#groups/your", {state});
         expect(
-            container.querySelector(":scope .groups-overlay-nothing-selected .settings-banner")
+            container.querySelector(":scope .channels-overlay-settings-empty .settings-banner")
                 ?.textContent,
         ).toBe("Available on Zulip Cloud Standard.");
     });

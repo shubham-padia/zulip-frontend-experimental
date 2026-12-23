@@ -17,12 +17,12 @@ test("creates a user group, leaves it and joins it again", async ({page, me}) =>
     await expect(overlay).toBeVisible();
     await expect(page).toHaveURL(/#groups\/your$/);
 
-    // The header and the empty right pane both have the link.
-    await overlay.getByRole("link", {name: "Create user group"}).first().click();
-    await overlay.getByLabel("User group name").fill(name);
-    await overlay.getByLabel("User group description").fill("Made by the end-to-end tests.");
-    await overlay.getByRole("button", {name: "Continue to add members"}).click();
-    await overlay.getByRole("button", {name: "Create", exact: true}).click();
+    await overlay.getByRole("link", {name: "Create user group"}).click();
+    const form = page.getByRole("dialog", {name: "Create user group"});
+    await form.getByLabel("User group name").fill(name);
+    await form.getByLabel("User group description").fill("Made by the end-to-end tests.");
+    await form.getByRole("button", {name: "Continue to add members"}).click();
+    await form.getByRole("button", {name: "Create", exact: true}).click();
 
     // It opens the new group, with Iago as its member.
     await expect(page).toHaveURL(/#groups\/\d+\/e2e-group-/);

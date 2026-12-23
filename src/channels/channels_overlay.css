@@ -552,7 +552,7 @@
 }
 
 /* With a second pane beside the list. */
-.channels-overlay:is(:has(.channels-overlay-body), .groups-overlay) {
+.channels-overlay:has(.channels-overlay-body) {
     width: min(max(860px, var(--scaled-px) * 1040), calc(100vw - 32px));
     height: min(var(--scaled-px) * 780, calc(100vh - 40px));
 }
@@ -581,7 +581,6 @@
     background-color: var(--color-background-behind-cards);
 }
 
-/* In the middle, as in the user groups. */
 .channels-overlay-settings-empty {
     display: flex;
     flex: 1;
@@ -613,11 +612,6 @@
     position: absolute;
     inset-block-start: 12px;
     inset-inline-end: 12px;
-
-    /* In the user groups' header. */
-    .channels-overlay-header & {
-        position: static;
-    }
 }
 
 .channels-overlay-back {
@@ -627,7 +621,7 @@
 /* On a phone, the overlay takes the whole screen, as the settings do. */
 @container app (width < 32em) {
     .channels-overlay,
-    .channels-overlay:is(:has(.channels-overlay-body), .groups-overlay) {
+    .channels-overlay:has(.channels-overlay-body) {
         width: 100vw;
         max-width: 100vw;
         height: 100dvh;

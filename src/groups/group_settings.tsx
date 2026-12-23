@@ -3,6 +3,7 @@
 // user_group_edit_members.ts: its name and buttons, then the
 // General, Members and Permissions tabs.
 
+import "../channels/channel_settings.css";
 import "../controls/field.css";
 
 import type {JSX} from "@solidjs/web";
@@ -17,7 +18,6 @@ import {group_setting_value_schema} from "../api/register.ts";
 import type {GroupPermissionSetting} from "../api/user_groups.ts";
 import {channel_settings_hash} from "../channels/channels_route.ts";
 import {Button} from "../controls/button.tsx";
-import {IconButton} from "../controls/icon_button.tsx";
 import {$t, intl} from "../i18n.ts";
 import {ChannelIcon, EditIcon} from "../icons.tsx";
 import {SegmentedLinks} from "../layout/segmented_tabs.tsx";
@@ -26,7 +26,6 @@ import {update_realm} from "../settings/api/realm.ts";
 import {CreationDetails} from "../settings/controls/creation_details.tsx";
 import {create_picker_texts} from "../settings/controls/picker_texts.ts";
 import {SettingsDialog} from "../settings/controls/settings_dialog.tsx";
-import {SettingsIconButton} from "../settings/controls/settings_icon_button.tsx";
 import {load_subscribers_of_channels, loaded_subscriber_ids} from "../settings/group_pills.ts";
 import {
     KeptChangesContext,
@@ -34,6 +33,7 @@ import {
     SettingsBanner,
     SettingsCheckbox,
     SettingsFilterInput,
+    SettingsSubsection,
     create_kept_changes,
     create_pending_changes,
 } from "../settings/settings_controls.tsx";
@@ -70,6 +70,7 @@ import {
     can_remove_members_from_user_group,
     group_permission_settings,
 } from "./group_permissions.ts";
+import {GroupTile} from "./group_tile.tsx";
 import type {GroupSettingsTab} from "./groups_route.ts";
 import {group_edit_hash} from "./groups_route.ts";
 
@@ -317,90 +318,93 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
 
     return (
         <>
-            <div class="group-settings-title">
-                <h3 class="group-settings-name">
-                    <span
-                        dir="auto"
-                        class="group-settings-name-text"
-                        data-tooltip={get_display_group_name(props.group.name)}
-                        data-tooltip-truncated=""
-                    >
-                        {get_display_group_name(props.group.name)}
-                    </span>
-                    <Show when={props.group.deactivated}>
-                        <span class="group-settings-deactivated-tag">
-                            {$t({defaultMessage: "Deactivated"})}
+            <div class="channel-settings-header">
+                <GroupTile class="channel-settings-tile" />
+                <div class="channel-settings-heading">
+                    <h3 class="channel-settings-title-name">
+                        <span dir="auto" class="group-settings-name-text">
+                            {get_display_group_name(props.group.name)}
                         </span>
-                    </Show>
-                </h3>
-                <Show when={!props.group.is_system_group}>
-                    <div class="group-settings-buttons">
-                        <Show when={can_manage()}>
-                            <SettingsIconButton
-                                class="group-settings-edit-info"
-                                label={$t({defaultMessage: "Change group info"})}
-                                icon={EditIcon}
-                                on_click={() => {
-                                    set_editing(true);
-                                }}
-                            />
+                        <Show when={props.group.deactivated}>
+                            <span class="group-settings-deactivated-tag">
+                                {$t({defaultMessage: "Deactivated"})}
+                            </span>
                         </Show>
-                        <span data-tooltip={membership_hint()}>
-                            <Button
-                                variant={is_direct_member() ? "secondary" : "primary"}
-                                size="small"
-                                class="group-settings-join"
-                                disabled={!can_join_or_leave() || request.pending()}
-                                aria-busy={request.pending() ? "true" : undefined}
-                                onClick={() => {
-                                    join_or_leave();
-                                }}
-                            >
-                                {is_direct_member()
-                                    ? $t({defaultMessage: "Leave group"})
-                                    : $t({defaultMessage: "Join group"})}
-                            </Button>
-                        </span>
-                        <Show when={can_manage()}>
-                            <Show
-                                when={props.group.deactivated}
-                                fallback={
-                                    <Button
-                                        variant="secondary"
-                                        size="small"
-                                        class="group-settings-deactivate"
-                                        onClick={() => {
-                                            set_confirming_deactivation(true);
-                                        }}
-                                    >
-                                        {$t({defaultMessage: "Deactivate group"})}
-                                    </Button>
-                                }
-                            >
+                    </h3>
+                    <p class="channel-settings-description group-settings-description">
+                        {props.group.description === ""
+                            ? $t({defaultMessage: "No description."})
+                            : props.group.description}
+                    </p>
+                </div>
+            </div>
+            <Show when={!props.group.is_system_group}>
+                <div class="channel-settings-title-buttons">
+                    <span data-tooltip={membership_hint()}>
+                        <Button
+                            variant={is_direct_member() ? "secondary" : "primary"}
+                            class="group-settings-join"
+                            disabled={!can_join_or_leave() || request.pending()}
+                            aria-busy={request.pending() ? "true" : undefined}
+                            onClick={() => {
+                                join_or_leave();
+                            }}
+                        >
+                            {is_direct_member()
+                                ? $t({defaultMessage: "Leave group"})
+                                : $t({defaultMessage: "Join group"})}
+                        </Button>
+                    </span>
+                    <Show when={can_manage()}>
+                        <button
+                            type="button"
+                            class="channel-settings-menu-button group-settings-edit"
+                            aria-label={$t({defaultMessage: "Change group info"})}
+                            data-tooltip={$t({defaultMessage: "Change group info"})}
+                            onClick={() => {
+                                set_editing(true);
+                            }}
+                        >
+                            <EditIcon class="channel-settings-button-icon" />
+                        </button>
+                    </Show>
+                    <Show when={can_manage()}>
+                        <Show
+                            when={props.group.deactivated}
+                            fallback={
                                 <Button
                                     variant="secondary"
-                                    size="small"
-                                    class="group-settings-reactivate"
-                                    disabled={request.pending()}
+                                    class="group-settings-deactivate"
                                     onClick={() => {
-                                        void request.run(async () => {
-                                            await actions.update_user_group(props.group.id, {
-                                                deactivated: false,
-                                            });
-                                        });
+                                        set_confirming_deactivation(true);
                                     }}
                                 >
-                                    {$t({defaultMessage: "Reactivate group"})}
+                                    {$t({defaultMessage: "Deactivate group"})}
                                 </Button>
-                            </Show>
+                            }
+                        >
+                            <Button
+                                variant="secondary"
+                                class="group-settings-reactivate"
+                                disabled={request.pending()}
+                                onClick={() => {
+                                    void request.run(async () => {
+                                        await actions.update_user_group(props.group.id, {
+                                            deactivated: false,
+                                        });
+                                    });
+                                }}
+                            >
+                                {$t({defaultMessage: "Reactivate group"})}
+                            </Button>
                         </Show>
-                    </div>
-                </Show>
-            </div>
+                    </Show>
+                </div>
+            </Show>
             <Show when={editing()}>
                 <EditGroupDialog
                     group={props.group}
-                    focus="name"
+                    focus="description"
                     on_close={() => {
                         set_editing(false);
                     }}
@@ -430,7 +434,6 @@ function GroupTitle(props: {group: UserGroup}): JSX.Element {
 
 function GeneralTab(props: {group: UserGroup}): JSX.Element {
     const {state, actions} = use_app();
-    const [editing, set_editing] = createSignal(false);
     const can_manage = (): boolean => can_manage_user_group(state, props.group);
     const pending = create_pending_changes("general");
     const texts = create_picker_texts();
@@ -457,7 +460,7 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
     }
 
     return (
-        <div class="group-settings-section">
+        <>
             <Show when={props.group.deactivated}>
                 <p class="group-settings-banner">
                     {$t({
@@ -466,60 +469,17 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                     })}
                 </p>
             </Show>
-            <div class="group-settings-field">
-                <div class="group-settings-label-row">
-                    <h4 class="create-channel-label">{$t({defaultMessage: "Description"})}</h4>
-                    <Show when={!props.group.is_system_group && can_manage()}>
-                        <IconButton
-                            class="group-settings-edit"
-                            label={$t({defaultMessage: "Change group info"})}
-                            icon={EditIcon}
-                            onClick={() => {
-                                set_editing(true);
-                            }}
-                        />
-                    </Show>
-                </div>
-                <p class="group-settings-description">
-                    {props.group.description === ""
-                        ? $t({defaultMessage: "No description."})
-                        : props.group.description}
-                </p>
-            </div>
-            <Show when={editing()}>
-                <EditGroupDialog
-                    group={props.group}
-                    focus="description"
-                    on_close={() => {
-                        set_editing(false);
-                    }}
-                />
-            </Show>
-            <p class="group-settings-details">
-                <Show when={!props.group.is_system_group && props.group.date_created}>
-                    {(date_created) => (
-                        <>
-                            <CreationDetails
-                                creator_id={props.group.creator_id}
-                                date_created={date_created()}
-                            />{" "}
-                        </>
-                    )}
-                </Show>
-                {$t({defaultMessage: "Group ID: {group_id}."}, {group_id: props.group.id})}
-            </p>
             <Show when={!props.group.is_system_group}>
-                <section class="group-settings-permissions">
-                    <div class="group-assigned-permission-header">
-                        <h4 class="group-settings-subtitle">
-                            {$t({defaultMessage: "Group permissions"})}
-                        </h4>
+                <SettingsSubsection
+                    title={$t({defaultMessage: "Group permissions"})}
+                    status={
                         <SaveDiscardButtons
                             pending={pending}
                             save_disabled={texts.any()}
                             on_save={save}
                         />
-                    </div>
+                    }
+                >
                     <GroupPermissionFields
                         values={values()}
                         group_id={props.group.id}
@@ -536,9 +496,22 @@ function GeneralTab(props: {group: UserGroup}): JSX.Element {
                             );
                         }}
                     />
-                </section>
+                </SettingsSubsection>
             </Show>
-        </div>
+            <p class="channel-settings-creation group-settings-details">
+                <Show when={!props.group.is_system_group && props.group.date_created}>
+                    {(date_created) => (
+                        <>
+                            <CreationDetails
+                                creator_id={props.group.creator_id}
+                                date_created={date_created()}
+                            />{" "}
+                        </>
+                    )}
+                </Show>
+                {$t({defaultMessage: "Group ID: {group_id}."}, {group_id: props.group.id})}
+            </p>
+        </>
     );
 }
 
@@ -782,99 +755,104 @@ function MembersTab(props: {group: UserGroup}): JSX.Element {
                         void add();
                     }}
                 >
-                    <h4 class="group-settings-subtitle">{$t({defaultMessage: "Add members"})}</h4>
-                    <div
-                        class="group-add-members-row"
-                        data-tooltip={
-                            can_add()
-                                ? undefined
-                                : $t({
-                                      defaultMessage:
-                                          "You are not allowed to add members to this group",
-                                  })
-                        }
-                    >
-                        <GroupMemberInput
-                            selection={to_add()}
-                            excluded_user_ids={props.group.members}
-                            on_change={set_to_add}
-                            on_text_change={set_has_text}
-                            groups={subgroup_candidates()}
-                            allow_channels
-                            allow_expand
-                            placeholder={$t({
-                                defaultMessage:
-                                    "Add users or groups. Use #channelname to add all subscribers.",
-                            })}
-                            label={$t({defaultMessage: "Add members"})}
-                            disabled={!can_add() || add_request.pending()}
-                            on_submit={() => {
-                                void add();
-                            }}
-                        />
-                        <span
+                    <SettingsSubsection title={$t({defaultMessage: "Add members"})}>
+                        <div
+                            class="channel-settings-add-subscribers group-add-members-row"
                             data-tooltip={
-                                can_add() && !add_request.pending() && nothing_to_add()
-                                    ? $t({defaultMessage: "Enter who should be added."})
-                                    : undefined
+                                can_add()
+                                    ? undefined
+                                    : $t({
+                                          defaultMessage:
+                                              "You are not allowed to add members to this group",
+                                      })
                             }
                         >
-                            <Button
-                                type="submit"
-                                variant="tinted"
-                                class="group-add-members-submit"
-                                disabled={
-                                    !can_add() ||
-                                    add_request.pending() ||
-                                    nothing_to_add() ||
-                                    has_text()
+                            <GroupMemberInput
+                                class="settings-pill-field"
+                                selection={to_add()}
+                                excluded_user_ids={props.group.members}
+                                on_change={set_to_add}
+                                on_text_change={set_has_text}
+                                groups={subgroup_candidates()}
+                                allow_channels
+                                allow_expand
+                                placeholder={$t({
+                                    defaultMessage:
+                                        "Add users or groups. Use #channelname to add all subscribers.",
+                                })}
+                                label={$t({defaultMessage: "Add members"})}
+                                disabled={!can_add() || add_request.pending()}
+                                on_submit={() => {
+                                    void add();
+                                }}
+                            />
+                            <span
+                                data-tooltip={
+                                    can_add() && !add_request.pending() && nothing_to_add()
+                                        ? $t({defaultMessage: "Enter who should be added."})
+                                        : undefined
                                 }
                             >
-                                {$t({defaultMessage: "Add"})}
-                            </Button>
-                        </span>
-                    </div>
-                    <p class="group-settings-hint">
-                        <AddMembersHint />
-                    </p>
-                    <RequestError error={add_request.error()} />
-                    <Show when={added()}>
-                        {(result) => (
-                            <SettingsBanner variant="success">
-                                <For each={added_members_text(result())}>
-                                    {(line) => <p>{line}</p>}
-                                </For>
-                            </SettingsBanner>
-                        )}
-                    </Show>
+                                <Button
+                                    type="submit"
+                                    variant="secondary"
+                                    class="group-add-members-submit"
+                                    disabled={
+                                        !can_add() ||
+                                        add_request.pending() ||
+                                        nothing_to_add() ||
+                                        has_text()
+                                    }
+                                >
+                                    {$t({defaultMessage: "Add"})}
+                                </Button>
+                            </span>
+                        </div>
+                        <p class="channel-settings-hint group-settings-hint">
+                            <AddMembersHint />
+                        </p>
+                        <RequestError error={add_request.error()} />
+                        <Show when={added()}>
+                            {(result) => (
+                                <SettingsBanner variant="success">
+                                    <For each={added_members_text(result())}>
+                                        {(line) => <p>{line}</p>}
+                                    </For>
+                                </SettingsBanner>
+                            )}
+                        </Show>
+                    </SettingsSubsection>
                 </form>
             </Show>
-            <div class="group-members-header">
-                <h4 class="group-settings-subtitle">{$t({defaultMessage: "Members"})}</h4>
-                <SettingsFilterInput
-                    class="group-members-filter"
-                    value={filter()}
-                    label={$t({defaultMessage: "Filter members"})}
-                    on_input={set_filter}
+            <SettingsSubsection
+                plain
+                title={$t({defaultMessage: "Members"})}
+                status={
+                    <SettingsFilterInput
+                        value={filter()}
+                        label={$t({defaultMessage: "Filter members"})}
+                        on_input={set_filter}
+                    />
+                }
+            >
+                <RequestError error={remove_request.error()} />
+                <MemberTable
+                    label={$t({defaultMessage: "Members"})}
+                    group_ids={props.group.direct_subgroup_ids}
+                    user_ids={props.group.members}
+                    filter={filter()}
+                    empty_message={$t({defaultMessage: "This group has no members."})}
+                    no_match_message={$t({
+                        defaultMessage: "No group members match your current filter.",
+                    })}
+                    remove_label={$t({defaultMessage: "Remove"})}
+                    can_remove={can_remove}
+                    is_removing={remove_request.pending}
+                    on_remove={(member) => {
+                        on_remove(member.type === "user" ? "members" : "subgroups", member.id);
+                    }}
                 />
-            </div>
-            <RequestError error={remove_request.error()} />
-            <MemberTable
-                label={$t({defaultMessage: "Members"})}
-                group_ids={props.group.direct_subgroup_ids}
-                user_ids={props.group.members}
-                filter={filter()}
-                empty_message={$t({defaultMessage: "This group has no members."})}
-                no_match_message={$t({
-                    defaultMessage: "No group members match your current filter.",
-                })}
-                remove_label={$t({defaultMessage: "Remove"})}
-                can_remove={can_remove}
-                is_removing={remove_request.pending}
-                on_remove={(member) => {
-                    on_remove(member.type === "user" ? "members" : "subgroups", member.id);
-                }}
-            />
+            </SettingsSubsection>
             <Show when={confirming_leave()}>
                 <SettingsDialog
                     title={$t(
@@ -972,31 +950,33 @@ function AssignedPermissionList<Setting extends string>(props: {
                 <h5 class="group-assigned-permission-owner">{props.title}</h5>
                 <SaveDiscardButtons pending={pending} on_save={remove_unchecked} />
             </div>
-            <For each={props.permissions} keyed={(permission) => permission.setting}>
-                {(permission) => {
-                    const setting = untrack(() => permission().setting);
-                    const assigned = (): boolean => is_assigned(setting);
-                    const explanation = (): string | undefined => {
-                        const reason = permission().kept_because;
-                        return reason === undefined ||
-                            (reason.type === "not_allowed" && !props.explain_not_allowed)
-                            ? undefined
-                            : kept_permission_text(reason);
-                    };
-                    return (
-                        <SettingsCheckbox
-                            class="group-assigned-permission"
-                            label={permission().label}
-                            checked={pending.value(setting, assigned, z.boolean())}
-                            on_change={(checked) => {
-                                pending.set(setting, checked, assigned());
-                            }}
-                            disabled={permission().kept_because !== undefined}
-                            description={explanation()}
-                        />
-                    );
-                }}
-            </For>
+            <div class="settings-card">
+                <For each={props.permissions} keyed={(permission) => permission.setting}>
+                    {(permission) => {
+                        const setting = untrack(() => permission().setting);
+                        const assigned = (): boolean => is_assigned(setting);
+                        const explanation = (): string | undefined => {
+                            const reason = permission().kept_because;
+                            return reason === undefined ||
+                                (reason.type === "not_allowed" && !props.explain_not_allowed)
+                                ? undefined
+                                : kept_permission_text(reason);
+                        };
+                        return (
+                            <SettingsCheckbox
+                                class="group-assigned-permission"
+                                label={permission().label}
+                                checked={pending.value(setting, assigned, z.boolean())}
+                                on_change={(checked) => {
+                                    pending.set(setting, checked, assigned());
+                                }}
+                                disabled={permission().kept_because !== undefined}
+                                description={explanation()}
+                            />
+                        );
+                    }}
+                </For>
+            </div>
         </div>
     );
 }
@@ -1154,10 +1134,10 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
         {tab: "permissions", label: $t({defaultMessage: "Permissions"})},
     ];
     return (
-        <div class="group-settings" data-group-id={props.group.id}>
+        <div class="channel-settings group-settings" data-group-id={props.group.id}>
             <GroupTitle group={props.group} />
             <SegmentedLinks
-                class="group-settings-tabs"
+                class="channel-settings-tabs group-settings-tabs"
                 label={$t({defaultMessage: "Group settings"})}
                 value={shown_tab()}
                 tabs={tabs().map(({tab, label}) => ({
@@ -1168,7 +1148,7 @@ export function GroupSettings(props: {group: UserGroup; tab: GroupSettingsTab}):
                 }))}
                 on_click={remember_group_settings_tab}
             />
-            <div class="group-settings-body">
+            <div class="channel-settings-content">
                 <KeptChangesContext value={kept_changes}>
                     <Switch>
                         <Match when={shown_tab() === "members"}>
