@@ -237,6 +237,21 @@ describe("message actions menu", () => {
         app.dispose();
     });
 
+    it("keeps the focused item when someone edits the message", async () => {
+        const app = await render_feed();
+        control(app, 1, "menu").click();
+        await settle();
+        const focused = document.activeElement;
+        expect(focused?.role).toBe("menuitem");
+        app.update((draft) => {
+            draft.messages[1]!.content = "<p>Hello</p>";
+            draft.messages[1]!.last_edit_timestamp = 1;
+        });
+        flush();
+        expect(document.activeElement).toBe(focused);
+        app.dispose();
+    });
+
     it("asks before deleting", async () => {
         const app = await render_feed();
         control(app, 2, "menu").click();

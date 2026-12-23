@@ -294,17 +294,19 @@ export function TopicPopover(props: {
                                     {$t({defaultMessage: "There are no messages in this topic."})}
                                 </p>
                             </Show>
-                            <For each={shown().groups}>
+                            {/* Kept by position: each change to the topic builds
+                                the groups anew. */}
+                            <For each={shown().groups} keyed={false}>
                                 {(group, index) => (
                                     <>
                                         <Show
                                             when={
-                                                index() > 0 || shown().visibility_options.length > 0
+                                                index > 0 || shown().visibility_options.length > 0
                                             }
                                         >
                                             <PopoverMenuSeparator />
                                         </Show>
-                                        <For each={group}>
+                                        <For each={group()}>
                                             {(item) => {
                                                 const Icon = item_icon(item);
                                                 return (

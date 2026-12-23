@@ -118,6 +118,18 @@ describe("TopicPopover actions", () => {
         ]);
     });
 
+    it("keeps the focused item when the topic changes", () => {
+        const app = open_topic();
+        const focused = item("Move topic");
+        focused.focus();
+        expect(document.activeElement).toBe(focused);
+        app.update((draft) => {
+            draft.messages[70] = make_channel_message({id: 70, stream_id: 9, topic: "lunch"});
+            draft.starred_message_ids[70] = true;
+        });
+        expect(document.activeElement).toBe(focused);
+    });
+
     it("offers an archived channel's topic no visibility or changes", () => {
         const state = make_state();
         const channel = state.channels[9]!;
