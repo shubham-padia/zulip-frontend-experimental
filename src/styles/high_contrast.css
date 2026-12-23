@@ -9,6 +9,8 @@
         [aria-pressed="true"],
         [role="tab"][aria-selected="true"],
         [role="option"][aria-selected="true"],
+        [role="menuitemradio"][aria-checked="true"],
+        .phone-tab-current,
         .theme-picker-option:has(:checked)
     ) {
         &,
@@ -18,6 +20,18 @@
         }
 
         background-color: SelectedItem !important;
+
+        /* On that color, the usual ring would not show. */
+        &:focus-visible {
+            outline: 2px solid SelectedItemText !important;
+            outline-offset: -4px;
+        }
+    }
+
+    /* A dialog's shadow and scrim are gone, so it needs an edge. */
+    :is(dialog, [aria-modal="true"]) {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
     }
 
     .message-row.message-row-selected {

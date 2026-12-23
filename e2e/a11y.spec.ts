@@ -105,4 +105,7 @@ test("a high contrast theme shows the current view, the selection and the focus"
     await expect(
         page.locator(".message-row:not(.message-row-selected) .message-controls").first(),
     ).toHaveCSS("border-top-width", "0px");
+    // An overlay has an edge.
+    await page.goto("/#settings/preferences");
+    await expect(page.getByRole("dialog")).toHaveCSS("outline-style", "solid");
 });
