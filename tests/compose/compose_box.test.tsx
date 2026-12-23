@@ -2211,6 +2211,14 @@ describe("uploads", () => {
         expect(calls.filter((call) => call[0] === "upload_file")).toHaveLength(2);
     });
 
+    it("focuses the message for files dropped where it has no recipient yet", () => {
+        const {container} = mount(undefined, {open: false});
+        dispatch(document.body, "drop", transfer({files: [text_file()]}));
+        flush();
+        expect(textarea(container).value).toBe("[Uploading notes.txt…]()\n");
+        expect(document.activeElement).toBe(textarea(container));
+    });
+
     it("embeds images", async () => {
         const state = make_app_state();
         state.realm.zulip_feature_level = 500;
