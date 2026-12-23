@@ -15,6 +15,7 @@ import type {VListHandle} from "virtua/solid";
 
 import {create_selection_announcer} from "../a11y/selection_announcer.ts";
 import {error_text} from "../api/error_text.ts";
+import {create_today} from "../clock.ts";
 import {create_compose_fade} from "../compose/compose_fade.ts";
 import {compose_controller} from "../compose/compose_state.ts";
 import {Button} from "../controls/button.tsx";
@@ -133,32 +134,6 @@ const TYPING_ITEM = -1;
 // Before it, the end of a channel's feed, once the newest message is
 // loaded.
 const BOOKEND_ITEM = -2;
-
-// The current time, updated at each local midnight so that "Today"
-// and "Yesterday" stay right.
-function create_now(): () => Date {
-    const [now, set_now] = createSignal(new Date());
-    onSettled(() => {
-        let timer: ReturnType<typeof setTimeout>;
-        const schedule = (): void => {
-            const current = new Date();
-            const next_midnight = new Date(
-                current.getFullYear(),
-                current.getMonth(),
-                current.getDate() + 1,
-            );
-            timer = setTimeout(() => {
-                set_now(new Date());
-                schedule();
-            }, next_midnight.getTime() - current.getTime());
-        };
-        schedule();
-        return () => {
-            clearTimeout(timer);
-        };
-    });
-    return now;
-}
 
 function TrackedMessageRow(props: {
     message: Message;
@@ -366,7 +341,7 @@ function NarrowFeed(props: {
     dialogs: FeedDialogsHost;
 }): JSX.Element {
     const {state, actions} = use_app();
-    const now = create_now();
+    const now = create_today();
 
     const feed_key = untrack(() => narrow_key(props.narrow));
     const narrow_messages = createMemo(() => state.narrows[narrow_key(props.narrow)]);
