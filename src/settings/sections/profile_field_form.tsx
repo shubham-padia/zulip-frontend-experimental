@@ -197,6 +197,34 @@ function ChoicesEditor(props: {
     );
 }
 
+function ChoicesField(props: {
+    choices: EditorChoice[];
+    on_change: (choices: EditorChoice[]) => void;
+}): JSX.Element {
+    return (
+        <div class="settings-field">
+            <span class="settings-field-label">{$t({defaultMessage: "Field choices"})}</span>
+            <ChoicesEditor choices={props.choices} on_change={props.on_change} />
+        </div>
+    );
+}
+
+function UrlPatternField(props: {value: string; on_input: (value: string) => void}): JSX.Element {
+    const id = createUniqueId();
+    return (
+        <SettingsField label={$t({defaultMessage: "URL pattern"})} for_id={id}>
+            <SettingsTextInput
+                id={id}
+                type="url"
+                value={props.value}
+                maxlength={1024}
+                placeholder="https://example.com/path/%(username)s"
+                on_input={props.on_input}
+            />
+        </SettingsField>
+    );
+}
+
 // The checkboxes at the end of both forms.
 function FieldFlags(props: {
     type: number;
@@ -309,7 +337,6 @@ export function AddProfileFieldDialog(props: {
     const subtype_id = createUniqueId();
     const name_id = createUniqueId();
     const hint_id = createUniqueId();
-    const url_id = createUniqueId();
 
     return (
         <SettingsDialog
@@ -407,24 +434,10 @@ export function AddProfileFieldDialog(props: {
                     />
                 </SettingsField>
                 <Show when={type() === SELECT}>
-                    <div class="settings-field">
-                        <span class="settings-field-label">
-                            {$t({defaultMessage: "Field choices"})}
-                        </span>
-                        <ChoicesEditor choices={choices()} on_change={set_choices} />
-                    </div>
+                    <ChoicesField choices={choices()} on_change={set_choices} />
                 </Show>
                 <Show when={type() === EXTERNAL_ACCOUNT && subtype() === CUSTOM_SUBTYPE}>
-                    <SettingsField label={$t({defaultMessage: "URL pattern"})} for_id={url_id}>
-                        <SettingsTextInput
-                            id={url_id}
-                            type="url"
-                            value={url_pattern()}
-                            maxlength={1024}
-                            placeholder="https://example.com/path/%(username)s"
-                            on_input={set_url_pattern}
-                        />
-                    </SettingsField>
+                    <UrlPatternField value={url_pattern()} on_input={set_url_pattern} />
                 </Show>
                 <FieldFlags
                     type={type()}
@@ -560,7 +573,6 @@ export function EditProfileFieldDialog(props: {
     const name_id = createUniqueId();
     const hint_id = createUniqueId();
     const subtype_id = createUniqueId();
-    const url_id = createUniqueId();
 
     return (
         <>
@@ -618,12 +630,7 @@ export function EditProfileFieldDialog(props: {
                         />
                     </SettingsField>
                     <Show when={type() === SELECT}>
-                        <div class="settings-field">
-                            <span class="settings-field-label">
-                                {$t({defaultMessage: "Field choices"})}
-                            </span>
-                            <ChoicesEditor choices={choices()} on_change={set_choices} />
-                        </div>
+                        <ChoicesField choices={choices()} on_change={set_choices} />
                     </Show>
                     <Show when={type() === EXTERNAL_ACCOUNT}>
                         <SettingsField
@@ -648,18 +655,7 @@ export function EditProfileFieldDialog(props: {
                             />
                         </SettingsField>
                         <Show when={server_external()?.subtype === CUSTOM_SUBTYPE}>
-                            <SettingsField
-                                label={$t({defaultMessage: "URL pattern"})}
-                                for_id={url_id}
-                            >
-                                <SettingsTextInput
-                                    id={url_id}
-                                    type="url"
-                                    value={url_pattern()}
-                                    maxlength={1024}
-                                    on_input={set_url_pattern}
-                                />
-                            </SettingsField>
+                            <UrlPatternField value={url_pattern()} on_input={set_url_pattern} />
                         </Show>
                     </Show>
                     <FieldFlags
