@@ -16,6 +16,7 @@ import {$t} from "../i18n.ts";
 import {CloseIcon} from "../icons.tsx";
 import {create_backdrop_click} from "../layout/backdrop_click.ts";
 import {SegmentedTabs} from "../layout/segmented_tabs.tsx";
+import {watch_leaving_view} from "../routing/on_leave_view.ts";
 import {create_overlay_hash} from "../routing/overlay_hash.ts";
 
 import type {InfoTab} from "./help_hash.ts";
@@ -101,6 +102,19 @@ export function InfoOverlayDialog(props: {overlay: InfoOverlay}): JSX.Element {
                 overlay_hash.leave();
             }
         },
+    );
+
+    // Opened with a key or a button, it has no URL of its own.
+    createEffect(
+        () => props.overlay.tab() !== undefined,
+        (open) =>
+            open
+                ? watch_leaving_view(() => {
+                      if (parse_info_hash(window.location.hash) === undefined) {
+                          props.overlay.close();
+                      }
+                  })
+                : undefined,
     );
 
     // Each tab starts at its top.

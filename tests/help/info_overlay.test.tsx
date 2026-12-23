@@ -67,6 +67,18 @@ describe("InfoOverlayDialog", () => {
         }
     });
 
+    it("closes when the user goes to another view", async () => {
+        const {app, dialog} = render_overlay();
+        info_overlay(app.state).open("keyboard-shortcuts");
+        flush();
+        await go_to("#message-formatting");
+        expect(dialog.open).toBe(true);
+        expect(selected_tab(dialog)).toBe("Message formatting");
+        await go_to("#recent");
+        expect(dialog.open).toBe(false);
+        expect(window.location.hash).toBe("#recent");
+    });
+
     it("opens on the tab asked for, and switches tabs", () => {
         const {app, dialog} = render_overlay();
         const overlay = info_overlay(app.state);

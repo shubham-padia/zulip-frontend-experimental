@@ -18,6 +18,7 @@ import {$t, intl} from "../i18n.ts";
 import {GifIcon} from "../icons.tsx";
 import {Modal} from "../layout/modal.tsx";
 import {reading_order_key} from "../layout/page_direction.ts";
+import {on_leave_view} from "../routing/on_leave_view.ts";
 import {use_app} from "../state/app_context.ts";
 import type {GifProvider} from "../state/types.ts";
 
@@ -197,6 +198,10 @@ function GifPicker(props: {
     onCleanup(() => {
         clearTimeout(search_timer);
         controller?.abort();
+    });
+
+    on_leave_view(() => {
+        props.on_close();
     });
 
     return (
