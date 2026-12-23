@@ -2,7 +2,7 @@ import type {JSX} from "@solidjs/web";
 import {createSignal, flush} from "solid-js";
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 
-import {AvatarPicker} from "../../../src/settings/sections/bot_dialogs.tsx";
+import {AvatarPicker} from "../../../src/settings/controls/avatar_picker.tsx";
 import {OrganizationBotsSection} from "../../../src/settings/sections/bots.tsx";
 import type {AppState} from "../../../src/state/types.ts";
 import {UserProfileOverlay} from "../../../src/user_profile/user_profile.tsx";
