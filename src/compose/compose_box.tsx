@@ -431,6 +431,20 @@ export function ComposeBox(props: {
             return true;
         },
     });
+    // As Zulip's process_enter_key and process_cmd_or_ctrl_enter_key,
+    // with the focus on the preview's button or nowhere. Enter alone
+    // presses a button that has the focus.
+    use_hotkeys({
+        keys: ["Enter", "Ctrl+Enter", "Cmd+Enter"],
+        priority: hotkey_priority.compose,
+        run(key, event) {
+            if (!preview.is_shown() || (key === "Enter" && event.target !== document.body)) {
+                return false;
+            }
+            preview.handle_enter(event);
+            return true;
+        },
+    });
     use_compose_click_away({
         compose_element: () => compose_element,
         is_open: open,

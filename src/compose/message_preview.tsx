@@ -35,6 +35,9 @@ export type MessagePreview = {
     hide: () => void;
     // Shows or hides it, and moves the focus to the button or the text.
     toggle: () => void;
+    // Sends or saves the message, or goes back to the text, for an
+    // Enter key press.
+    handle_enter: (event: KeyboardEvent) => void;
     // Where the text shows otherwise.
     view: () => JSX.Element;
 };
@@ -173,10 +176,20 @@ export function create_message_preview(options: {
         }
     }
 
+    // As Zulip's handle_enter_key_with_preview_open.
+    function handle_enter(event: KeyboardEvent): void {
+        if (should_enter_send(event, state.user_settings.enter_sends)) {
+            options.submit();
+        } else {
+            toggle();
+        }
+    }
+
     return {
         is_shown: () => preview() !== undefined,
         hide,
         toggle,
+        handle_enter,
         view: () => (
             <Show when={preview()}>
                 {(current) => (
@@ -188,16 +201,9 @@ export function create_message_preview(options: {
                         aria-label={$t({defaultMessage: "Message preview"})}
                         aria-busy={current().pending ? "true" : undefined}
                         onKeyDown={(event) => {
-                            // As Zulip's
-                            // handle_enter_key_with_preview_open.
-                            if (event.key !== "Enter") {
-                                return;
-                            }
-                            event.preventDefault();
-                            if (should_enter_send(event, state.user_settings.enter_sends)) {
-                                options.submit();
-                            } else {
-                                toggle();
+                            if (event.key === "Enter") {
+                                event.preventDefault();
+                                handle_enter(event);
                             }
                         }}
                     >
