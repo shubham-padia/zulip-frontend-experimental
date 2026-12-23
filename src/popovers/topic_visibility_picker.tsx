@@ -2,7 +2,7 @@
 // names and icons of the policies, for every menu that offers them.
 
 import type {JSX} from "@solidjs/web";
-import {For, Match, Switch} from "solid-js";
+import {For, Match, Show, Switch} from "solid-js";
 
 import {report_failure} from "../hotkeys/report_failure.ts";
 import {$t} from "../i18n.ts";
@@ -18,6 +18,19 @@ export function visibility_choice_label(policy: VisibilityPolicy | undefined): s
             return $t({defaultMessage: "Unmute"});
         case "followed":
             return $t({defaultMessage: "Follow"});
+    }
+    return $t({defaultMessage: "Default"});
+}
+
+// How the topic is now, beside the icon of the choice.
+function visibility_state(policy: VisibilityPolicy | undefined): string {
+    switch (policy) {
+        case "muted":
+            return $t({defaultMessage: "Muted"});
+        case "unmuted":
+            return $t({defaultMessage: "Unmuted"});
+        case "followed":
+            return $t({defaultMessage: "Followed"});
     }
     return $t({defaultMessage: "Default"});
 }
@@ -75,6 +88,9 @@ export function TopicVisibilityPicker(props: {
                         }}
                     >
                         <VisibilityPolicyIcon policy={option} class="popover-menu-item-icon" />
+                        <Show when={option === props.current}>
+                            <span class="topic-visibility-state">{visibility_state(option)}</span>
+                        </Show>
                     </button>
                 )}
             </For>
