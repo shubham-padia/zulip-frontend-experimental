@@ -1,5 +1,7 @@
 import {flush, onSettled} from "solid-js";
 
+import {is_page_covered} from "../layout/page_cover.ts";
+
 // As Zulip's upload.initialize: files dropped anywhere else in
 // the app go into the message, or into an open message edit
 // form, else opening the box to reply to the selected message, or
@@ -23,8 +25,20 @@ export function use_page_drops(options: {
             document.addEventListener("pointermove", on_dragend, {once: true});
         };
         const on_dragover = (event: DragEvent): void => {
-            if (!dragging_from_page && event.dataTransfer?.types.includes("Files") === true) {
-                event.preventDefault();
+            const transfer = event.dataTransfer;
+            if (
+                event.defaultPrevented ||
+                dragging_from_page ||
+                transfer?.types.includes("Files") !== true
+            ) {
+                return;
+            }
+            // Otherwise the browser would open the file in place of
+            // the app.
+            event.preventDefault();
+            // The user would not see it go into the message.
+            if (is_page_covered()) {
+                transfer.dropEffect = "none";
             }
         };
         const on_drop = (event: DragEvent): void => {
@@ -38,6 +52,9 @@ export function use_page_drops(options: {
                 return;
             }
             event.preventDefault();
+            if (is_page_covered()) {
+                return;
+            }
             if (!options.is_open()) {
                 // As Zulip, a message edit form that is open takes the
                 // files instead, the last one if there are several.

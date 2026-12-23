@@ -2336,6 +2336,21 @@ describe("uploads", () => {
         expect(calls.filter((call) => call[0] === "upload_file")).toHaveLength(2);
     });
 
+    it("does not take files dropped on a dialog over the page", () => {
+        const {container, calls} = mount(topic_narrow);
+        const dialog = document.createElement("dialog");
+        dialog.open = true;
+        document.body.append(dialog);
+        const files = {...transfer({files: [text_file("dropped.txt")]}), dropEffect: "copy"};
+        // The browser must not open the file either.
+        expect(dispatch(dialog, "dragover", files).defaultPrevented).toBe(true);
+        expect(files.dropEffect).toBe("none");
+        expect(dispatch(dialog, "drop", files).defaultPrevented).toBe(true);
+        dialog.remove();
+        expect(textarea(container).value).toBe("");
+        expect(calls.filter((call) => call[0] === "upload_file")).toEqual([]);
+    });
+
     it("focuses the message for files dropped where it has no recipient yet", () => {
         const {container} = mount(undefined, {open: false});
         dispatch(document.body, "drop", transfer({files: [text_file()]}));
