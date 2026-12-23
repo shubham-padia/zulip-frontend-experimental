@@ -12,8 +12,11 @@
     height: var(--header-height);
     padding: 0;
     color: var(--color-text-default);
-    background-color: var(--color-background-sheet);
-    border-bottom: 1px solid var(--color-line);
+    /* The navy of the app's frame, which is dark in both themes. */
+    color-scheme: dark;
+    background-color: transparent;
+    background-image: var(--background-image-frame);
+    border: 0;
     box-shadow: none;
 
     .header-main {
