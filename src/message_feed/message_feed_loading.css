@@ -2,14 +2,16 @@
    so that nothing seems to move when they arrive. */
 
 .message-feed-loading {
+    /* It stays while the messages find their place under it. */
+    position: absolute;
+    inset: 0;
     display: flex;
-    flex: 1 1 auto;
     flex-direction: column;
     justify-content: flex-end;
     gap: 18px;
-    min-height: 0;
     padding: 22px var(--message-row-padding-inline);
     overflow: hidden;
+    pointer-events: none;
 }
 
 .message-feed-loading-message {

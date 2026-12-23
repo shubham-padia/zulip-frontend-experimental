@@ -64,6 +64,7 @@ import {create_feed_dialogs_host} from "./feed_dialogs_host.tsx";
 import {feed_end} from "./feed_end.ts";
 import {create_feed_navigation} from "./feed_navigation.ts";
 import {register_feed_place} from "./feed_place.ts";
+import {create_feed_reveal} from "./feed_reveal.ts";
 import {create_first_new_message} from "./first_new_message.ts";
 import {first_unread_message_id, opening_message_id} from "./first_unread.ts";
 import {view_after_move} from "./follow_moved_messages.ts";
@@ -417,11 +418,12 @@ function NarrowFeed(props: {
                 (ESTIMATED_MESSAGE_HEIGHT_PX * message_ids().length) / Math.max(1, blocks().length),
         );
 
-    const initial_heights = (): VListHandle["cache"] =>
-        untrack(() => kept_block_heights(state, feed_key, list_items())) ?? [
-            [],
-            estimated_block_height(),
-        ];
+    let has_kept_heights = false;
+    const initial_heights = (): VListHandle["cache"] => {
+        const kept = untrack(() => kept_block_heights(state, feed_key, list_items()));
+        has_kept_heights = kept !== undefined;
+        return kept ?? [[], estimated_block_height()];
+    };
 
     // Loading older messages adds blocks before the first one, and
     // the list then keeps its position from the end, so what is on
@@ -1052,6 +1054,34 @@ function NarrowFeed(props: {
         }
     }
 
+    function is_scrolled_to_bottom(): boolean {
+        const viewport = root?.querySelector(".message-feed-list");
+        return (
+            viewport !== null &&
+            viewport !== undefined &&
+            viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop < 2
+        );
+    }
+
+    // How far a message's row is below the middle of the feed, or below
+    // the offset from its top. Undefined while the list doesn't draw it.
+    function distance_from_place(
+        message_id: number,
+        offset: number | undefined,
+    ): {row_top: number; delta: number; viewport: Element} | undefined {
+        const row = document.querySelector<HTMLElement>(
+            `.message-feed-list [data-message-id="${CSS.escape(String(message_id))}"]`,
+        );
+        const viewport = row?.closest(".message-feed-list");
+        if (row === null || viewport === null || viewport === undefined) {
+            return undefined;
+        }
+        const row_top = row.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+        // A row taller than the view shows its start.
+        const place = offset ?? Math.max(0, (viewport.clientHeight - row.offsetHeight) / 2);
+        return {row_top, delta: row_top - place, viewport};
+    }
+
     // Scrolling to the block draws it. The row is then centered, and
     // kept there while the list measures the blocks around it, which
     // can move it, until it stays still for some frames. With an
@@ -1095,19 +1125,12 @@ function NarrowFeed(props: {
                 positioning = false;
                 return;
             }
-            const row = document.querySelector<HTMLElement>(
-                `.message-feed-list [data-message-id="${CSS.escape(String(message_id))}"]`,
-            );
-            const viewport = row?.closest(".message-feed-list");
-            if (row === null || viewport === null || viewport === undefined) {
+            const distance = distance_from_place(message_id, offset);
+            if (distance === undefined) {
                 still_frames = 0;
                 list.scrollToIndex(index, {align: "start"});
             } else {
-                const row_top =
-                    row.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
-                // A row taller than the view shows its start.
-                const delta =
-                    row_top - (offset ?? Math.max(0, (list.viewportSize - row.offsetHeight) / 2));
+                const {row_top, delta, viewport} = distance;
                 // Near an end of the feed, the row stops short of its
                 // place. Trying again would let the list undo the
                 // user's scrolling: it repeats a scroll when it
@@ -1206,6 +1229,8 @@ function NarrowFeed(props: {
         };
     });
 
+    const reveal = create_feed_reveal(() => root?.querySelector<HTMLElement>(".message-feed-list"));
+
     const place_keeper = create_place_keeper({
         state,
         narrow: untrack(() => props.narrow),
@@ -1287,6 +1312,7 @@ function NarrowFeed(props: {
                     scrolled_to_start = true;
                     set_at_bottom(true);
                     scroll_to_bottom();
+                    reveal.show_once_placed(() => has_kept_heights && is_scrolled_to_bottom());
                 } else if (target === undefined) {
                     // Wait for the messages around the anchor.
                     return;
@@ -1294,10 +1320,15 @@ function NarrowFeed(props: {
                     scrolled_to_start = true;
                     set_at_bottom(false);
                     selection.set_selected_id(target);
-                    scroll_to_message(
-                        target,
-                        target === opening_place?.message_id ? opening_place.offset : undefined,
-                    );
+                    const offset =
+                        target === opening_place?.message_id ? opening_place.offset : undefined;
+                    scroll_to_message(target, offset);
+                    reveal.show_once_placed(() => {
+                        const distance = has_kept_heights
+                            ? distance_from_place(target, offset)
+                            : undefined;
+                        return distance !== undefined && Math.abs(distance.delta) < 2;
+                    });
                 }
             } else if (at_bottom && untrack(is_newest_loaded) && last !== previous?.last) {
                 if (
@@ -1516,6 +1547,7 @@ function NarrowFeed(props: {
                         "message-feed-cards":
                             !is_one_conversation(props.narrow) && state_view() !== "empty",
                         "message-feed-selects-with-keys": selects_with_keys(),
+                        "message-feed-opening": !reveal.is_shown(),
                     },
                 ]}
                 data-narrow-kind={props.narrow.kind}
@@ -1650,7 +1682,12 @@ function NarrowFeed(props: {
                         }}
                     />
                 </div>
-                <Show when={state_view() === "loading"}>
+                <Show
+                    when={
+                        state_view() === "loading" ||
+                        (state_view() === "messages" && !reveal.is_shown())
+                    }
+                >
                     <MessageFeedLoading />
                 </Show>
                 <Show when={state_view() === "error"}>
