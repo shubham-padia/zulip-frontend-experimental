@@ -398,8 +398,8 @@ export function ApiKeyDialog(props: {on_close: () => void}): JSX.Element {
             >
                 {(key) => (
                     <>
-                        <div class="account-api-key">
-                            <code class="account-api-key-value">{key()}</code>
+                        <div class="settings-copy-row">
+                            <code class="settings-copy-value">{key()}</code>
                             <SettingsCopyButton
                                 label={$t({defaultMessage: "Copy API key"})}
                                 text={key}

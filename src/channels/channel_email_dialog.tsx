@@ -183,7 +183,7 @@ export function ChannelEmailDialog(props: {
                 <p class="channel-email-heading">
                     {$t({defaultMessage: "Channel email address:"})}
                 </p>
-                <div class="channel-email-address-row">
+                <div class="settings-copy-row">
                     <Show
                         when={shown_address()}
                         fallback={
@@ -197,7 +197,7 @@ export function ChannelEmailDialog(props: {
                     >
                         {(text) => (
                             <>
-                                <code class="channel-email-address">{text()}</code>
+                                <code class="settings-copy-value">{text()}</code>
                                 <SettingsCopyButton
                                     label={$t({defaultMessage: "Copy email address"})}
                                     text={text}

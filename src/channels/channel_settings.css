@@ -265,22 +265,19 @@
     gap: 12px;
 }
 
+/* As the labels of its fields. */
 .channel-email-question,
 .channel-email-heading {
     margin: 0;
-    font-weight: 600;
+    font-weight: 500;
 }
 
-.channel-email-address-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: calc(var(--scaled-px) * 32);
+.channel-email-heading {
+    margin-block: 4px -6px;
 }
 
-.channel-email-address {
-    overflow-wrap: anywhere;
-    user-select: all;
+.channel-email-dialog > .settings-checkbox {
+    margin-block: 0;
 }
 
 .channel-email-placeholder {
