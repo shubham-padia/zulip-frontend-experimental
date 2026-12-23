@@ -60,6 +60,7 @@ import {get_channel_info} from "./channel_info.ts";
 import {set_channel_subscribers} from "./channel_subscribers.ts";
 import type {DeleteEcho} from "./delete_echo.ts";
 import {echo_delete} from "./delete_echo.ts";
+import {create_echo} from "./echo_changes.ts";
 import {apply_events} from "./events.ts";
 import {is_subscribed_channel, user_list_style_codes, web_home_view_code} from "./initial_state.ts";
 import {create_message_fetch} from "./message_fetch.ts";
@@ -103,49 +104,6 @@ export function create_actions(context: ActionContext): DataActions {
     const {account, state, update, signal} = context;
 
     const pending_reactions = new Set<string>();
-
-    // Shows a change before the server confirms it, and undoes it if
-    // the request fails.
-    async function with_echo(
-        change: (draft: AppState) => void,
-        undo: (draft: AppState) => void,
-        request: () => Promise<void>,
-    ): Promise<void> {
-        update(change);
-        try {
-            await request();
-        } catch (error) {
-            if (!signal.aborted) {
-                update(undo);
-            }
-            throw error;
-        }
-    }
-
-    // As with_echo, for a change that events describe. What the
-    // change leaves for the server to tell, such as the messages of a
-    // topic no longer muted, is fetched once the server has it too.
-    async function echo_events(
-        events: ServerEvent[],
-        undo_events: ServerEvent[],
-        request: () => Promise<void>,
-    ): Promise<void> {
-        const stale_narrow_keys = new Set<string>();
-        const apply =
-            (changes: ServerEvent[]) =>
-            (draft: AppState): void => {
-                for (const key of apply_events(draft, changes).stale_narrow_keys) {
-                    stale_narrow_keys.add(key);
-                }
-            };
-        try {
-            await with_echo(apply(events), apply(undo_events), request);
-        } finally {
-            for (const key of stale_narrow_keys) {
-                void refresh_narrow_in_background(key);
-            }
-        }
-    }
 
     // Shows a move of a whole topic before the server's events
     // confirm it, with the views that follow it, and undoes it if the
@@ -316,6 +274,7 @@ export function create_actions(context: ActionContext): DataActions {
     const message_fetch = create_message_fetch(context, topics, message_store);
     const {refresh_narrow_in_background, find_dm_conversation} = message_fetch;
     const unread_ops = create_unread_ops(context);
+    const {with_echo, echo_events} = create_echo(context, refresh_narrow_in_background);
 
     const actions: DataActions = {
         ...create_people_actions(context),
