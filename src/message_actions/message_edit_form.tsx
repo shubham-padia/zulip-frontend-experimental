@@ -13,7 +13,6 @@ import {Show, createSignal, flush, onCleanup, onSettled, untrack} from "solid-js
 
 import {error_text} from "../api/error_text.ts";
 import {is_edit_conflict} from "../api/messages.ts";
-import {create_clock} from "../clock.ts";
 import {ComposeCallButtons} from "../compose/compose_call_buttons.tsx";
 import {create_compose_emoji_picker} from "../compose/compose_emoji_picker.tsx";
 import {format_shortcut, insert_inline} from "../compose/compose_format.ts";
@@ -51,9 +50,11 @@ import {CheckIcon, CopyIcon, PreviewIcon} from "../icons.tsx";
 import {use_tex_renderer} from "../markdown/tex_renderer.ts";
 import {use_app} from "../state/app_context.ts";
 
+import {use_edit_field_height} from "./edit_field_height.ts";
+import {create_edit_time_limit} from "./edit_time_limit.ts";
 import type {MessageActions} from "./message_actions.ts";
 import {edit_error_text} from "./message_actions.ts";
-import {edit_limit_tooltip, edit_seconds_left, edit_timer_text} from "./message_edit_timer.ts";
+import {edit_limit_tooltip, edit_timer_text} from "./message_edit_timer.ts";
 import {use_message_edit_typing} from "./message_edit_typing.ts";
 import {create_edit_warnings} from "./message_edit_warnings.tsx";
 import type {EditMode} from "./message_edits.ts";
@@ -61,12 +62,6 @@ import {message_edits} from "./message_edits.ts";
 
 // As Zulip's copy confirmation, before the source closes.
 const COPIED_CLOSE_DELAY_MS = 1000;
-
-// Grows the field with its content, up to the CSS max-height.
-function fit_height(textarea: HTMLTextAreaElement): void {
-    textarea.style.setProperty("height", "auto");
-    textarea.style.setProperty("height", `${textarea.scrollHeight + 2}px`);
-}
 
 // The message as it will look, in place of the textarea.
 export function MessageEditForm(props: {
@@ -102,34 +97,17 @@ export function MessageEditForm(props: {
         }
     }
 
-    // As Zulip, a height that the user gave the field, by dragging its
-    // corner, stays. The browser sets it as the field's style.
-    let fitted_height: string | undefined;
-
-    function note_height(field: HTMLTextAreaElement): void {
-        const {height} = field.style;
-        if (fitted_height !== undefined && height !== fitted_height) {
-            edits.keep_height(props.message_id, height);
-        }
-    }
-
-    function fit(field: HTMLTextAreaElement): void {
-        note_height(field);
-        const height = edits.height(props.message_id);
-        if (height === undefined) {
-            fit_height(field);
-        } else {
-            field.style.setProperty("height", height);
-        }
-        fitted_height = field.style.height;
-    }
+    const field_height = use_edit_field_height({
+        message_id: () => props.message_id,
+        get_textarea: () => textarea,
+    });
 
     // Shows the text to edit, with the cursor at its end.
     function show_text(take_focus: boolean): void {
         if (textarea === undefined) {
             return;
         }
-        fit(textarea);
+        field_height.fit(textarea);
         if (take_focus) {
             textarea.focus();
             textarea.setSelectionRange(textarea.value.length, textarea.value.length);
@@ -174,41 +152,9 @@ export function MessageEditForm(props: {
         };
     });
 
-    // As maybe_autosize_message_edit_box.
-    onSettled(() => {
-        const on_resize = (): void => {
-            edits.forget_heights();
-            fitted_height = undefined;
-            if (textarea !== undefined) {
-                fit(textarea);
-            }
-        };
-        window.addEventListener("resize", on_resize);
-        return () => {
-            window.removeEventListener("resize", on_resize);
-            if (textarea !== undefined) {
-                note_height(textarea);
-            }
-        };
+    const {seconds_left, time_is_up, limit_seconds} = create_edit_time_limit({
+        sent_at: () => (read_only() ? undefined : message()?.timestamp),
     });
-
-    // The edit time limit, counted down each second, as Zulip's
-    // message_edit_countdown_timer.
-    const limit_seconds = (): number | null => state.realm.realm_message_content_edit_limit_seconds;
-    const {now} = create_clock(1000);
-    // Fixed when the form opens, as in Zulip, which then counts down.
-    const opened_at = Date.now();
-    const seconds_left = (): number | undefined => {
-        const sent = message()?.timestamp;
-        if (read_only() || sent === undefined) {
-            return undefined;
-        }
-        const at_open = edit_seconds_left(sent, limit_seconds(), opened_at);
-        return at_open === undefined
-            ? undefined
-            : Math.max(0, at_open - Math.floor((now().getTime() - opened_at) / 1000));
-    };
-    const time_is_up = (): boolean => seconds_left() === 0;
 
     // The message's conversation, which names a call's room.
     function recipient(): ComposeRecipient {
@@ -498,7 +444,7 @@ export function MessageEditForm(props: {
                     placeholder={original() === undefined ? $t({defaultMessage: "Loading…"}) : ""}
                     onInput={(event) => {
                         set_content(event.currentTarget.value);
-                        fit(event.currentTarget);
+                        field_height.fit(event.currentTarget);
                         if (!read_only()) {
                             typeahead.on_input();
                         }
