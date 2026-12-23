@@ -123,7 +123,7 @@ export function PollWidget(props: {
                     }}
                 />
                 <Button
-                    variant="primary"
+                    variant="secondary"
                     size="small"
                     class="poll-add-option"
                     disabled={option_exists()}

@@ -138,7 +138,10 @@
     }
 }
 
+/* Beside its votes also when it takes several lines; the voters may
+   take a line of their own. */
 .poll-option-text {
+    max-width: calc(100% - 3.5em);
     overflow-wrap: anywhere;
 }
 
