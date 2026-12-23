@@ -63,6 +63,7 @@ describe("keep_in_view", () => {
 describe("create_pan_zoom", () => {
     function make_frame(pan_zoom: ReturnType<typeof create_pan_zoom>): {
         touch: (type: "down" | "move" | "end", id: number, x: number, y: number) => void;
+        turn_wheel: (delta_y: number, x: number, y: number) => WheelEvent;
     } {
         const element = document.createElement("div");
         const img = document.createElement("img");
@@ -80,7 +81,19 @@ describe("create_pan_zoom", () => {
         element.addEventListener("pointerdown", pan_zoom.on_pointer_down);
         element.addEventListener("pointermove", pan_zoom.on_pointer_move);
         element.addEventListener("pointerup", pan_zoom.on_pointer_end);
+        element.addEventListener("wheel", pan_zoom.on_wheel);
         return {
+            turn_wheel(delta_y, client_x, client_y) {
+                const event = new WheelEvent("wheel", {
+                    deltaY: delta_y,
+                    clientX: client_x,
+                    clientY: client_y,
+                    cancelable: true,
+                });
+                element.dispatchEvent(event);
+                flush();
+                return event;
+            },
             touch(type, pointer_id, client_x, client_y) {
                 element.dispatchEvent(
                     new PointerEvent(type === "end" ? "pointerup" : `pointer${type}`, {
@@ -119,5 +132,37 @@ describe("create_pan_zoom", () => {
         pan_zoom.reset();
         flush();
         expect(pan_zoom.zoom()).toBe(1);
+    });
+
+    it("zooms about the pointer with the mouse wheel", () => {
+        const pan_zoom = create_pan_zoom();
+        const {turn_wheel} = make_frame(pan_zoom);
+        // jsdom puts the frame's center at the page's corner.
+        const event = turn_wheel(-100, 100, 50);
+        // The page behind does not scroll.
+        expect(event.defaultPrevented).toBe(true);
+        expect(pan_zoom.zoom()).toBeCloseTo(ZOOM_STEP ** 0.5);
+        turn_wheel(-100, 100, 50);
+        expect(pan_zoom.zoom()).toBeCloseTo(ZOOM_STEP);
+        turn_wheel(100, 100, 50);
+        turn_wheel(100, 100, 50);
+        expect(pan_zoom.zoom()).toBeCloseTo(1);
+    });
+
+    it("does nothing for events without a frame", () => {
+        const pan_zoom = create_pan_zoom();
+        pan_zoom.on_wheel(new WheelEvent("wheel", {deltaY: -100}));
+        pan_zoom.on_pointer_down(new PointerEvent("pointerdown"));
+        pan_zoom.on_pointer_move(new PointerEvent("pointermove", {clientX: 50}));
+        flush();
+        expect(pan_zoom.is_reset()).toBe(true);
+        expect(pan_zoom.moving()).toBe(false);
+    });
+
+    it("zooms about the middle with the buttons", () => {
+        const pan_zoom = create_pan_zoom();
+        pan_zoom.zoom_by(ZOOM_STEP);
+        flush();
+        expect(pan_zoom.transform()).toBe(`translate(0px, 0px) scale(${ZOOM_STEP})`);
     });
 });
