@@ -18,6 +18,7 @@ import {
     realm_group_setting_sections,
 } from "../settings/realm_group_setting_labels.ts";
 import {read_setting} from "../settings/settings_data.ts";
+import {get_unsorted_subs} from "../state/channel_info.ts";
 import {is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
 import {get_user_group_from_name, is_subgroup_of_target_group} from "../state/user_groups.ts";
@@ -214,11 +215,7 @@ export function get_assigned_channel_permissions(
                 state.realm.zulip_feature_level >= (channel_setting_feature_levels[name] ?? 0),
         )
         .map(({name, label}) => ({name, label: label()}));
-    return [
-        ...Object.values(state.channels),
-        ...Object.values(state.unsubscribed_channels),
-        ...Object.values(state.archived_channels),
-    ]
+    return get_unsorted_subs(state)
         .map((channel) => ({
             channel,
             permissions: assigned_permissions(

@@ -3,6 +3,8 @@ import {lower_same} from "../util.ts";
 import {is_subscribed_channel} from "./initial_state.ts";
 import type {AppState, Channel, ChannelInfo} from "./types.ts";
 
+type ChannelsState = Pick<AppState, "channels" | "unsubscribed_channels" | "archived_channels">;
+
 // A channel the current user can see, whether or not they are
 // subscribed to it.
 export function get_channel_info(
@@ -14,7 +16,7 @@ export function get_channel_info(
 
 // A channel the user can see, subscribed, not, or archived.
 export function find_channel(
-    state: Pick<AppState, "channels" | "unsubscribed_channels" | "archived_channels">,
+    state: ChannelsState,
     channel_id: number,
 ): ChannelInfo | Channel | undefined {
     return (
@@ -22,6 +24,35 @@ export function find_channel(
         state.unsubscribed_channels[channel_id] ??
         state.archived_channels[channel_id]
     );
+}
+
+// Every channel the user can see: those they are subscribed to, the
+// others, and archived ones.
+export function get_unsorted_subs(state: ChannelsState): (ChannelInfo | Channel)[] {
+    return [
+        ...Object.values(state.channels),
+        ...Object.values(state.unsubscribed_channels),
+        ...Object.values(state.archived_channels),
+    ];
+}
+
+// The channel with a name. Channel names are unique regardless of
+// case.
+export function get_sub(name: string, state: ChannelsState): ChannelInfo | Channel | undefined {
+    return get_unsorted_subs(state).find((channel) => lower_same(channel.name, name));
+}
+
+// The channel with a name, or that had it before it was renamed.
+export function get_sub_by_name(
+    name: string,
+    state: ChannelsState & Pick<AppState, "channel_ids_by_old_name">,
+): ChannelInfo | Channel | undefined {
+    const channel = get_sub(name, state);
+    if (channel !== undefined) {
+        return channel;
+    }
+    const channel_id = state.channel_ids_by_old_name[name.toLowerCase()];
+    return channel_id === undefined ? undefined : find_channel(state, channel_id);
 }
 
 // The newest message of a topic that this client knows of.
