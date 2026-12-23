@@ -10,8 +10,6 @@ import {Portal} from "@solidjs/web";
 import {Show, createEffect, createMemo, createSignal, createUniqueId, untrack} from "solid-js";
 
 import {error_text} from "../api/error_text.ts";
-import type {MoveTimeLimit} from "../api/messages.ts";
-import {move_time_limit_of} from "../api/messages.ts";
 import {ChannelPicker} from "../compose/channel_picker.tsx";
 import {TopicInput} from "../compose/topic_input.tsx";
 import {IconButton} from "../controls/icon_button.tsx";
@@ -48,7 +46,12 @@ import {
     unsubscribed_participants,
 } from "./message_move.ts";
 import {create_move_destination} from "./move_destination.ts";
-import {PartialMoveText, UnsubscribedParticipantsWarning} from "./move_messages_notes.tsx";
+import {
+    MovedCount,
+    PartialMoveText,
+    UnsubscribedParticipantsWarning,
+} from "./move_messages_notes.tsx";
+import {create_move_submission} from "./move_submission.ts";
 
 // As the web app's message_edit, the notices default to what the
 // user last chose.
@@ -144,6 +147,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
     const {
         from,
         message,
+        message_id,
         only_topic_edit,
         narrow,
         from_channel,
@@ -156,6 +160,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
         return {
             from: {...props.from},
             message,
+            message_id: message?.id,
             only_topic_edit: props.only_topic_edit,
             narrow: props.narrow,
             from_channel,
@@ -199,13 +204,8 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
     };
     const [notify_new, set_notify_new] = createSignal(notify_new_thread_default);
     const [notify_old, set_notify_old] = createSignal(notify_old_thread_default);
-    const [saving, set_saving] = createSignal(false);
-    const [error, set_error] = createSignal<string | undefined>(undefined);
-    // After the server refused to move messages older than its time
-    // limits, the move of the others the user may confirm.
-    const [partial, set_partial] = createSignal<
-        {limit: MoveTimeLimit; move: MessageMove} | undefined
-    >(undefined);
+    const {saving, error, set_error, partial, submit_move, confirm_partial} =
+        create_move_submission({from, message_id, on_moved});
     let channel_button: HTMLButtonElement | undefined;
     let topic_input: HTMLInputElement | undefined;
     const opener = document.activeElement;
@@ -223,27 +223,11 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
             })
         );
     };
-    const count_text = (): string | undefined => {
+    const moved_count = (): {count: number; exact: boolean} | undefined => {
         const mode = propagate_mode();
-        if (mode === undefined) {
-            return undefined;
-        }
-        const {count, exact} = moved_message_count(narrow, state, from, mode, message?.id);
-        return exact
-            ? $t(
-                  {
-                      defaultMessage:
-                          "{count, plural, one {# message} other {# messages}} will be moved.",
-                  },
-                  {count},
-              )
-            : $t(
-                  {
-                      defaultMessage:
-                          "At least {count, plural, one {# message} other {# messages}} will be moved.",
-                  },
-                  {count},
-              );
+        return mode === undefined
+            ? undefined
+            : moved_message_count(narrow, state, from, mode, message_id);
     };
     const title = (): string => {
         const names = {
@@ -296,7 +280,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                   from,
                   to_channel_id: channel_id(),
                   mode,
-                  message_id: message?.id,
+                  message_id,
               });
     });
 
@@ -329,24 +313,6 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
         }
     }
 
-    async function send(message_id: number, move: MessageMove): Promise<void> {
-        set_saving(true);
-        set_error(undefined);
-        try {
-            await actions.move_messages(message_id, move);
-            on_moved(move);
-        } catch (error_) {
-            const limit = move_time_limit_of(error_);
-            if (limit !== undefined && partial() === undefined) {
-                set_partial({limit, move});
-                return;
-            }
-            set_error(error_text(error_, $t({defaultMessage: "Could not move the messages."})));
-        } finally {
-            set_saving(false);
-        }
-    }
-
     async function submit(): Promise<void> {
         const mode = propagate_mode();
         if (saving() || mode === undefined || blocker() !== undefined) {
@@ -361,39 +327,7 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
         };
         notify_new_thread_default = notify_new();
         notify_old_thread_default = notify_old();
-        if (message !== undefined) {
-            await send(message.id, move);
-            return;
-        }
-        set_saving(true);
-        let message_id: number | undefined;
-        try {
-            message_id = await actions.get_topic_message_id(from.stream_id, from.topic);
-        } catch (error_) {
-            set_error(error_text(error_, $t({defaultMessage: "Error moving topic"})));
-            return;
-        } finally {
-            set_saving(false);
-        }
-        if (message_id === undefined) {
-            set_error($t({defaultMessage: "There are no messages to move."}));
-            return;
-        }
-        await send(message_id, move);
-    }
-
-    // As the web app's handle_message_move_failure_due_to_time_limit:
-    // the messages the user may move are the newest ones of the
-    // topic.
-    async function confirm_partial(): Promise<void> {
-        const current = partial();
-        if (current === undefined || saving()) {
-            return;
-        }
-        await send(current.limit.first_message_id_allowed_to_move, {
-            ...current.move,
-            propagate_mode: "change_later",
-        });
+        await submit_move(move);
     }
 
     return (
@@ -521,8 +455,8 @@ export function MoveForm(props: MoveFormProps): JSX.Element {
                             }}
                         />
                     </Show>
-                    <Show when={count_text()}>
-                        {(text) => <p class="message-move-count">{text()}</p>}
+                    <Show when={moved_count()}>
+                        {(moved) => <MovedCount count={moved().count} exact={moved().exact} />}
                     </Show>
                     <label class="message-move-checkbox">
                         <input
