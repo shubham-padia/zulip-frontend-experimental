@@ -1,5 +1,5 @@
 /* Personal settings / Profile: the fields on the left and, on the right, the avatar with the
-   role and join date. Below 768px the side panel goes on top. */
+   role and join date. In less room the side panel goes on top. */
 
 .profile-settings {
     display: flex;
@@ -82,10 +82,12 @@
 
 .profile-detail {
     display: flex;
+    flex-wrap: wrap;
 }
 
 .profile-detail-title {
     min-width: calc(var(--scaled-px) * 64);
+    margin-inline-end: 6px;
     color: var(--color-text-muted);
 }
 
@@ -99,6 +101,7 @@
     top: 20px;
     justify-content: center;
     width: 100%;
+    white-space: normal;
 }
 
 .profile-preview-icon {
@@ -154,7 +157,7 @@
     overflow-wrap: anywhere;
 }
 
-@container app (width < 51.2em) {
+@container app (width < 62em) {
     /* A small picture, with the name, the role and the date beside it. */
     .profile-side-panel {
         display: grid;
@@ -192,7 +195,6 @@
 
     .profile-side-panel .profile-detail-title {
         min-width: 0;
-        margin-inline-end: 6px;
     }
 
     .profile-side-panel .profile-avatar-source {
