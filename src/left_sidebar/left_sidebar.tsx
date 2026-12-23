@@ -48,8 +48,6 @@ import {sidebar_narrow} from "./sidebar_narrow.ts";
 import {create_sidebar_topics} from "./sidebar_topics.ts";
 import {create_sidebar_views} from "./sidebar_views.ts";
 import {use_stuck_headings} from "./stuck_headings.ts";
-import type {TopicMenuHook} from "./topic_list.tsx";
-import {sidebar_topic_menu} from "./topic_list.tsx";
 import {make_topic_search, offers_topic_search, parse_topic_search} from "./topic_list_data.ts";
 import {ViewsSection} from "./views_section.tsx";
 import {ZoomedChannel} from "./zoomed_channel.tsx";
@@ -81,14 +79,11 @@ function ChannelSectionActions(props: {
 
 // Takes the current narrow, or undefined in a view that is not a
 // narrow, and the location's hash, which names such views.
-// topic_menu replaces the topic rows' menu, which is the sidebar's
-// topic popover by default.
 export function LeftSidebar(props: {
     narrow: Narrow | undefined;
     hash: string;
     // False where the sidebar is a screen of its own, over the view.
     marks_current_view?: boolean;
-    topic_menu?: TopicMenuHook;
 }): JSX.Element {
     const {state, actions} = use_app();
 
@@ -286,7 +281,6 @@ export function LeftSidebar(props: {
             }
             return is_topic_search() ? channel_topic_list(channel) : undefined;
         },
-        topic_menu: () => props.topic_menu ?? sidebar_topic_menu,
         open_channel,
         zoom_in: zoom.zoom_in,
     };
