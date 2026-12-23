@@ -490,15 +490,19 @@ function get_all_candidates(
         // As in the web app, also the channels the user could join, and
         // archived ones.
         const channels = [
-            ...subscribed_channels(context.state),
+            ...subscribed_channels(context.state).filter((channel) => matcher(channel)),
             ...[
                 ...Object.values(context.state.unsubscribed_channels),
                 ...Object.values(context.state.archived_channels),
             ].filter(
+                // The name first, as it leaves few of the channels of a
+                // large organization to check.
                 (channel) =>
-                    !is_subscribed_channel(channel) && has_content_access(context.state, channel),
+                    matcher(channel) &&
+                    !is_subscribed_channel(channel) &&
+                    has_content_access(context.state, channel),
             ),
-        ].filter((channel) => matcher(channel));
+        ];
         return {
             completing: "stream",
             token,
