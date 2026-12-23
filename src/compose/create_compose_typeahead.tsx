@@ -123,6 +123,9 @@ export function place_at_caret(menu: HTMLElement, textarea: HTMLTextAreaElement)
     menu.style.setProperty("top", `${top - frame.top}px`);
     menu.style.setProperty("bottom", "auto");
     menu.style.setProperty("left", `${left - frame.left}px`);
+    // In a language written right to left, the right edge would win
+    // over the left one.
+    menu.style.setProperty("right", "auto");
     menu.style.setProperty("transform-origin", above ? "bottom left" : "top left");
 }
 

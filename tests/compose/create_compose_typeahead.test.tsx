@@ -445,6 +445,7 @@ describe("place_at_caret", () => {
         vi.stubGlobal("innerWidth", 1280);
         vi.stubGlobal("innerHeight", 800);
         place_at_caret(menu, textarea);
+        expect(menu.style.getPropertyValue("right")).toBe("auto");
         return menu.style;
     }
 
