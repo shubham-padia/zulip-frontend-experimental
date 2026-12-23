@@ -106,6 +106,7 @@ it("shows a poll in place of its text, and votes", () => {
     expect(sent_events(app)).toEqual([{type: "vote", key: "canned,0", vote: 1}]);
     // The vote shows when the server sends it back.
     expect(votes()[0]!.getAttribute("aria-pressed")).toBe("false");
+    expect(votes()[0]!.querySelector(":scope .poll-check > svg")).toBeNull();
     receive(app, 11, {type: "vote", key: "canned,0", vote: 1});
     receive(app, 8, {type: "vote", key: "canned,0", vote: 1});
     receive(app, 8, {type: "vote", key: "canned,1", vote: 1});
@@ -114,6 +115,7 @@ it("shows a poll in place of its text, and votes", () => {
     expect(shares()).toEqual(["50%", "50%"]);
     expect(app.container.querySelector(".poll-footer")!.textContent).toContain("4 votes");
     expect(votes()[0]!.getAttribute("aria-pressed")).toBe("true");
+    expect(votes()[0]!.querySelector(":scope .poll-check > svg")).not.toBeNull();
     expect(votes()[0]!.getAttribute("aria-label")).toBe("2 votes for Pizza");
     expect(votes()[0]!.dataset["tooltip"]).toBe("Iago, King Hamlet");
     expect(votes()[0]!.getAttribute("aria-description")).toBe("Iago, King Hamlet");
