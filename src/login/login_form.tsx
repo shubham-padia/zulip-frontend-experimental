@@ -165,6 +165,7 @@ export function LoginForm(props: {
                 {(html) => (
                     <div
                         class="login-card-lead login-realm-description"
+                        dir="auto"
                         // The server renders and sanitizes the description.
                         // eslint-disable-next-line solid/no-innerhtml
                         innerHTML={html()}
