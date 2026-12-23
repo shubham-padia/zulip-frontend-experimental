@@ -18,7 +18,11 @@ import {$t, intl} from "../i18n.ts";
 import {get_channel_info} from "../state/channel_info.ts";
 import {is_organization_admin} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, User, UserGroup} from "../state/types.ts";
-import {is_user_in_group} from "../state/user_groups.ts";
+import {
+    get_realm_user_groups,
+    get_user_groups_of_user,
+    is_user_in_group,
+} from "../state/user_groups.ts";
 import {role_name} from "../user_roles.ts";
 
 type ProfileState = Pick<
@@ -213,13 +217,7 @@ export type UserGroupRow = {
 // groups and deactivated groups are left out.
 export function user_group_rows(state: ProfileState, user: User): UserGroupRow[] {
     const is_me = user.user_id === state.current_user_id;
-    return Object.values(state.user_groups)
-        .filter(
-            (group) =>
-                !group.is_system_group &&
-                !group.deactivated &&
-                is_user_in_group(group.id, user.user_id, state),
-        )
+    return get_user_groups_of_user(user.user_id, state)
         .toSorted(compare_by_name)
         .map((group) => {
             const is_direct_member = group.members.includes(user.user_id);
@@ -251,11 +249,9 @@ export function groups_to_join(state: ProfileState, user: User): UserGroup[] {
     if (!user.is_active) {
         return [];
     }
-    return Object.values(state.user_groups)
+    return get_realm_user_groups(state)
         .filter(
             (group) =>
-                !group.is_system_group &&
-                !group.deactivated &&
                 !group.members.includes(user.user_id) &&
                 can_add_members_to_user_group(state, group),
         )

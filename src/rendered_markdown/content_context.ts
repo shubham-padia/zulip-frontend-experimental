@@ -1,8 +1,7 @@
 import {vivid_channel_color} from "../channel_color.ts";
 import {find_channel, subscription_color} from "../state/channel_info.ts";
 import type {AppState} from "../state/types.ts";
-import {is_user_in_group} from "../state/user_groups.ts";
-import {get_display_group_name} from "../typeahead/people_ranking.ts";
+import {get_display_group_name, is_user_in_group} from "../state/user_groups.ts";
 
 import type {PostprocessContext} from "./postprocess_content.ts";
 import {image_preview_settings} from "./thumbnail.ts";

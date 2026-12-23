@@ -2,7 +2,6 @@ import {describe, expect, it} from "vitest";
 
 import {
     associated_subgroup_names,
-    can_be_subgroup,
     default_setting_value,
     filter_groups,
     replace_group_with_members,
@@ -10,6 +9,7 @@ import {
     selection_from_setting_value,
     setting_value_from_selection,
 } from "../../src/groups/browse_groups.ts";
+import {check_group_can_be_subgroup, get_potential_subgroups} from "../../src/state/user_groups.ts";
 import {make_app_state} from "../fixtures/app_state.ts";
 import {make_system_group, make_user_group} from "../fixtures/example_group.ts";
 
@@ -44,13 +44,15 @@ describe("browse_groups", () => {
     it("offers only subgroups that make no cycle", () => {
         const state = groups_state();
         const [a, b, c] = [state.user_groups[30]!, state.user_groups[31]!, state.user_groups[32]!];
-        expect(can_be_subgroup(state, b, a)).toBe(false);
-        expect(can_be_subgroup(state, a, b)).toBe(false);
-        expect(can_be_subgroup(state, a, a)).toBe(false);
-        expect(can_be_subgroup(state, c, a)).toBe(false);
-        expect(can_be_subgroup(state, state.user_groups[16]!, a)).toBe(false);
-        expect(can_be_subgroup(state, state.user_groups[15]!, a)).toBe(true);
-        expect(can_be_subgroup(state, a, undefined)).toBe(true);
+        expect(check_group_can_be_subgroup(b, a, state)).toBe(false);
+        expect(check_group_can_be_subgroup(a, b, state)).toBe(false);
+        expect(check_group_can_be_subgroup(a, a, state)).toBe(false);
+        expect(check_group_can_be_subgroup(c, a, state)).toBe(false);
+        expect(check_group_can_be_subgroup(state.user_groups[15]!, a, state)).toBe(true);
+        expect(get_potential_subgroups(a, state)).toEqual([
+            state.user_groups[9],
+            state.user_groups[15],
+        ]);
     });
 
     it("converts between setting values and pills", () => {
@@ -105,7 +107,7 @@ describe("associated_subgroup_names", () => {
                 43: make_user_group({id: 43, name: "sales", members: [11]}),
             },
         });
-        expect(associated_subgroup_names(state, group)).toBe("design & icons");
+        expect(associated_subgroup_names(group, state)).toBe("design & icons");
     });
 });
 

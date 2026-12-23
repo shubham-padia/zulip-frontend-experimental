@@ -20,8 +20,9 @@ import {
 import {read_setting} from "../settings/settings_data.ts";
 import {is_organization_admin, is_organization_owner} from "../state/permissions.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
+import {get_user_group_from_name, is_subgroup_of_target_group} from "../state/user_groups.ts";
 
-import {get_recursive_subgroup_ids, get_system_group, get_tab_groups} from "./browse_groups.ts";
+import {get_tab_groups} from "./browse_groups.ts";
 import {can_manage_user_group, group_permission_settings} from "./group_permissions.ts";
 
 // Why a permission cannot be taken from the group.
@@ -63,7 +64,7 @@ export function value_without_group(
               };
     return rest.direct_members.length + rest.direct_subgroups.length > 0
         ? rest
-        : (get_system_group(state, "role:nobody")?.id ?? rest);
+        : (get_user_group_from_name("role:nobody", state)?.id ?? rest);
 }
 
 const allows_nobody_schema = z.record(
@@ -93,11 +94,9 @@ function find_supergroup(
 ): UserGroup | undefined {
     const assigned_ids = typeof value === "number" ? [value] : value.direct_subgroups;
     return assigned_ids
+        .filter((group_id) => is_subgroup_of_target_group(group_id, group.id, state))
         .map((group_id) => state.user_groups[group_id])
-        .find(
-            (assigned) =>
-                assigned !== undefined && get_recursive_subgroup_ids(state, assigned).has(group.id),
-        );
+        .at(0);
 }
 
 // The settings that give the group a permission.

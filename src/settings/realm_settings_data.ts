@@ -11,7 +11,11 @@ import * as z from "zod/mini";
 import {$t} from "../i18n.ts";
 import {build_people_matcher} from "../people.ts";
 import type {AppState, ChannelInfo, GroupSettingValue, UserGroup} from "../state/types.ts";
-import {get_recursive_group_members} from "../state/user_groups.ts";
+import {
+    get_realm_user_groups,
+    get_recursive_group_members,
+    get_user_group_from_name,
+} from "../state/user_groups.ts";
 import type {MemberItem} from "../typeahead/member_ranking.ts";
 import {compare_permission_holders, rank_members} from "../typeahead/member_ranking.ts";
 import {group_matching_names} from "../typeahead/people_ranking.ts";
@@ -92,14 +96,10 @@ export function system_group_option_name(group_name: string): string {
     return group_name;
 }
 
-export function find_group_by_name(state: GroupsState, name: string): UserGroup | undefined {
-    return Object.values(state.user_groups).find((group) => group.name === name);
-}
-
-// As the web app's check_system_user_group_allowed_for_setting. The
+// Whether a setting may name a system group. The
 // pill picker never offers "Nobody", which is an empty picker, and
 // hides full members while every member is a full member.
-export function is_system_group_allowed(
+export function check_system_user_group_allowed_for_setting(
     group_name: string,
     config: PermissionSettingConfig,
     options: {for_picker: boolean; waiting_period_threshold: number},
@@ -135,10 +135,13 @@ export function system_group_options(
 ): SelectOption[] {
     const options: SelectOption[] = [];
     for (const name of system_group_names) {
-        const group = find_group_by_name(state, name);
+        const group = get_user_group_from_name(name, state);
         if (
             group !== undefined &&
-            is_system_group_allowed(name, config, {for_picker: false, waiting_period_threshold})
+            check_system_user_group_allowed_for_setting(name, config, {
+                for_picker: false,
+                waiting_period_threshold,
+            })
         ) {
             options.push({value: String(group.id), label: system_group_option_name(name)});
         }
@@ -178,7 +181,9 @@ export function value_from_pills(pills: GroupSettingPill[], state: GroupsState):
         }
     }
     if (direct_members.length === 0 && direct_subgroups.length === 0) {
-        return find_group_by_name(state, "role:nobody")?.id ?? {direct_members, direct_subgroups};
+        return (
+            get_user_group_from_name("role:nobody", state)?.id ?? {direct_members, direct_subgroups}
+        );
     }
     const [only_group] = direct_subgroups;
     if (direct_members.length === 0 && direct_subgroups.length === 1 && only_group !== undefined) {
@@ -234,10 +239,10 @@ export function get_group_setting_suggestions(
     }
     const system_groups: UserGroup[] = [];
     for (const name of system_group_names) {
-        const group = find_group_by_name(state, name);
+        const group = get_user_group_from_name(name, state);
         if (
             group !== undefined &&
-            is_system_group_allowed(name, config, {
+            check_system_user_group_allowed_for_setting(name, config, {
                 for_picker: true,
                 waiting_period_threshold: options.waiting_period_threshold,
             })
@@ -245,11 +250,7 @@ export function get_group_setting_suggestions(
             system_groups.push(group);
         }
     }
-    const other_groups = config.require_system_group
-        ? []
-        : Object.values(state.user_groups).filter(
-              (group) => !group.is_system_group && !group.deactivated,
-          );
+    const other_groups = config.require_system_group ? [] : get_realm_user_groups(state);
     const groups = [...system_groups, ...other_groups].filter(
         (group) => !taken_groups.has(group.id),
     );

@@ -12,7 +12,11 @@ import {is_mentioned} from "../state/messages.ts";
 import {make_narrow_url_context} from "../state/narrow_url_context.ts";
 import {is_empty_topic_only_channel} from "../state/topics_policy.ts";
 import type {AppState, Message} from "../state/types.ts";
-import {is_user_group_mention_disallowed, is_user_in_setting_group} from "../state/user_groups.ts";
+import {
+    get_user_group_from_name,
+    is_user_group_mention_disallowed,
+    is_user_in_setting_group,
+} from "../state/user_groups.ts";
 import {topic_display_name} from "../topics.ts";
 import {escape_html} from "../util.ts";
 
@@ -92,10 +96,7 @@ function make_helpers(
         is_valid_user_id: (user_id) => state.users[user_id] !== undefined,
 
         get_user_group_from_name(name) {
-            const key = name.toLowerCase();
-            const group = Object.values(state.user_groups).find(
-                (group) => group.name.toLowerCase() === key,
-            );
+            const group = get_user_group_from_name(name, state);
             if (group === undefined) {
                 return undefined;
             }

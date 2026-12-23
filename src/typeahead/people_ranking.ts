@@ -6,7 +6,7 @@ import {$t} from "../i18n.ts";
 import {message_outlines} from "../state/message_outlines.ts";
 import type {MessageOutline} from "../state/message_outlines.ts";
 import type {AppState, User, UserGroup} from "../state/types.ts";
-import {get_recursive_group_members} from "../state/user_groups.ts";
+import {get_display_group_name, get_recursive_group_members} from "../state/user_groups.ts";
 import {topic_key} from "../topics.ts";
 
 import {create_lazy_snapshot} from "./lazy_snapshot.ts";
@@ -263,29 +263,6 @@ export function compare_people_for_relevance(
         return -compare_user_with_wildcard(person_b.user, context);
     }
     return person_a.idx - person_b.idx;
-}
-
-// The names of the system groups, as the web app shows them.
-export function get_display_group_name(group_name: string): string {
-    switch (group_name) {
-        case "role:internet":
-            return $t({defaultMessage: "Everyone on the internet"});
-        case "role:everyone":
-            return $t({defaultMessage: "Everyone including guests"});
-        case "role:members":
-            return $t({defaultMessage: "Everyone except guests"});
-        case "role:fullmembers":
-            return $t({defaultMessage: "Full members"});
-        case "role:moderators":
-            return $t({defaultMessage: "Moderators"});
-        case "role:administrators":
-            return $t({defaultMessage: "Administrators"});
-        case "role:owners":
-            return $t({defaultMessage: "Owners"});
-        case "role:nobody":
-            return $t({defaultMessage: "Nobody"});
-    }
-    return group_name;
 }
 
 // The names a group matches: its display name, and "Members" for
